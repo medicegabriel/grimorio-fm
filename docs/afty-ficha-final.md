@@ -95,6 +95,28 @@ Só a estrutura G2, em `/Afty` e `/Player`. Detalhe na sessão do dia em `docs/a
   `.afty-face-botao`. A face mora em `aparencia.face`. Com o token `--afty-face-virada` (por exemplo `2800ms`) a troca tem duração: a raiz
   leva `data-afty-virando="saindo"` e depois `"chegando"`, e a camada `.afty-virada` (tela cheia, por cima de tudo, sem estilo do app) existe
   nesse intervalo. A face troca no meio. Sem o token, ou com menos movimento no sistema, é imediata. Exemplo: `docs/tema-dehya.css`.
+- **A face segue a Transformação (2026-11-26, a ficha da Li Bao).** Com `--afty-face-segue: transformacao` em qualquer bloco do CSS
+  livre (lido do texto por `segueATransformacao`, como o `temDuasFaces`), ligar uma Transformação na aba Efeitos vira para a face 2 pela
+  mesma virada, e desligar volta para a 1. Decisões do autor: vale para criatura e personagem, o botão continua trocando à mão (a
+  Transformação manda só quando muda), e vale o interruptor GRAVADO, com ou sem combate (`transformacaoLigada`, que lê o interruptor
+  por Feitiço e a vaga de Sustentação). Ao abrir a Ficha a face só acerta, sem virada, porque a Transformação pode ter mudado com a
+  Ficha fechada. Uma mudança no meio de uma virada entra logo depois dela.
+- **O estado da ficha para o tema (2026-11-26).** Com tema ligado, a raiz do G2 leva o que a ficha vive, para o CSS reagir sem JavaScript
+  (`ficha-estado-tema.js`):
+  - `data-afty-nivel-pv`, `data-afty-nivel-pe` e `data-afty-nivel-alma`: `cheio`, `normal`, `baixo` (até a metade), `critico` (até um
+    quarto) e `zerado`;
+  - `data-afty-pv-temporario="sim"`;
+  - `data-afty-estado-vital` (`morrendo`, `estabilizado`, `morto`) e `data-afty-estado-alma` (`danificado` a `destruido`);
+  - `data-afty-combate="sim"` e `data-afty-transformacao="ligada"`;
+  - `data-afty-condicoes` (os nomes das Condições em slug, para `~=`), `data-afty-dominio` (a fase) e `data-afty-exaustao`;
+  - as variáveis `--afty-pv-fracao`, `--afty-pe-fracao` e `--afty-alma-fracao`, de 0 a 1, só de leitura.
+
+  O que está em repouso não entra.
+- **A camada de efeito (2026-11-26).** `.afty-camada-efeito` é filha da raiz e existe sempre com tema ligado. É fixa, de tela cheia, sem
+  clique, e fica acima do cabeçalho grudado (40) e abaixo dos painéis (1000 em diante). O app nunca a pinta, e ela some na impressão.
+  É o lugar do tema para vinheta, brilho ou gif que reage ao estado, com `::before` e `::after` livres. Com menos movimento no sistema
+  as animações dela param, mas um gif não para, e por isso a regra 17 do Prompt IA pede `@keyframes`. Imagem e gif entram por URL
+  pública `https`, nunca `data:` (regra 3).
 - **Recurso próprio.** `creature.recursoProprio = { nome, max }` é uma barra a mais, sempre a última, editada em Mais Opções, Recurso
   Próprio. O corrente é da sessão (`proprioAtual`), gasta e recupera só pelo painel da barra, e nenhum descanso mexe nele. Ganchos de tema:
   `[data-afty-vital="proprio"]`, `[data-afty-proprio="<nome>"]` e o token `--afty-proprio`.

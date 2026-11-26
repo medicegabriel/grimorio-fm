@@ -249,6 +249,29 @@
   .afty-ficha > .afty-virada { display: none; }
 }
 
+/* A CAMADA DE EFEITO (2026-11-26). Existe sempre que o tema está ligado, e o app nunca a pinta: é o lugar do tema para vinheta,
+   brilho ou gif que reage ao estado da ficha (`data-afty-nivel-pv`, `data-afty-transformacao` e os outros da raiz, ver
+   `ficha-estado-tema.js`). Fica acima do cabeçalho grudado (40) e abaixo dos painéis flutuantes (1000 em diante), não recebe
+   clique e não sai no papel. Com "menos movimento" no sistema, as animações dela param, inclusive as do `::before` e do
+   `::after`. Um gif não para por CSS, e por isso a regra 17 do prompt pede animação por `@keyframes`. */
+.afty-ficha > .afty-camada-efeito {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+}
+@media print {
+  .afty-ficha > .afty-camada-efeito { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .afty-ficha > .afty-camada-efeito,
+  .afty-ficha > .afty-camada-efeito::before,
+  .afty-ficha > .afty-camada-efeito::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 /* ============================================================ */
 /* CABEÇALHO — o que nunca sai da tela                          */
 /* ============================================================ */

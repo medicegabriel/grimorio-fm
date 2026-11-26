@@ -108,10 +108,12 @@ Estágios (ordem importa, cada canal só existe a partir do estágio dele):
    Espinho, Votos e Modificações Corporais. SEM contexto de combate. Desde 2026-10-03 o efeito
    cujo `quando` ou `expr` lê a bancada DESCE ao estágio principal (`separarEfeitosDeBancada`,
    afty-efeitos.js), salvo os canais lidos cedo (`CANAIS_LIDOS_NO_MONTANTE`: vagas, pontos de
-   Aptidão e os do pré-contexto). Treinamento continua sem `quando` de verdade: a "passagem
-   direta" de `paraCanal` o descarta antes (só `gatilhoSessao`/`quandoProf` funcionam), então nele
-   a regra só alcança a `expr`. Habilidades/Talentos/Aptidões AINDA NÃO existem neste estágio
-   (`contar()` e `tem_*` devolvem 0).
+   Aptidão e os do pré-contexto). A etapa de Treinamento escrita como `{ canal, expr }` passa o
+   `quando` adiante e desce do mesmo jeito (conferido em 2026-11-24 pelo `t-homebrew.mjs`). Desde
+   2026-11-24 a arma empunhada (`desarmado`, `arma_marcial`, `arma_pugilato`) também faz descer: o
+   contexto reduzido as declarava com zero e o efeito ficava preso aqui sem nunca somar.
+   Habilidades/Talentos/Aptidões AINDA NÃO existem neste estágio (`contar()` e `tem_*` devolvem 0,
+   e o efeito que os lê desce).
 3. Resolução de Habilidades/Talentos/Aptidões/Especializações.
 4. **Motor de Automação**: `efeitosDaTecnica(creature)` (afty-efeitos.js) coleta
    `funcionamentosDaFicha(creature)` (principal, adicionais do jogador e Funcionamentos de addon) e

@@ -2,6 +2,13 @@
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
   {
+    versao: "0.13.1",
+    titulo: "Carregamento Mais Rápido",
+    notas: [
+      { data: "2026-11-26", texto: "As telas abrem mais rápido, mostram o formato da página enquanto carregam e permitem tentar de novo se algo falhar." },
+    ],
+  },
+  {
     versao: "0.13",
     titulo: "Nova Página Inicial e Comunidade",
     notas: [

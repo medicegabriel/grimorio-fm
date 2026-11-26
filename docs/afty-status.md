@@ -85,6 +85,35 @@ Claude", e que toda atualização passe a ser publicada com a sua nota, "com lin
   16 KB), `npm run asserts` com 357 de 358 arquivos (só `t-reconciliacao-g00`, vermelho já anotado antes). No navegador, desktop
   e 375 px: sem rolagem lateral, histórico abre e fecha, console sem erro.
 
+## SESSÃO DE 2026-11-26 · A FACE DO TEMA SEGUE A TRANSFORMAÇÃO, E O ESTADO DA FICHA CHEGA AO CSS
+
+- **Pedido:** veio do chat "Frontend design e lore", em nome do autor. O tema de duas faces da Li Bao
+  (`D:\LiBao\tema-da-ficha\li-bao-tema.css`) deve virar para a face 2 quando a Transformação liga na aba Efeitos. O autor
+  acrescentou: dar ao tema, só por CSS, o que a ficha vive (perda de vida e o resto), para mudar cor e pôr efeito ou gif.
+- **Decisões do autor (2026-11-26):**
+  - vale para criatura e personagem;
+  - o botão de face continua;
+  - a face segue o interruptor GRAVADO, mesmo fora de combate.
+- **O que mudou:**
+  - `ficha/ficha-estado-tema.js` (novo, puro): `transformacaoLigada`, `nivelDoMedidor`, `faixaDoRecurso`, `fracaoDoRecurso` e
+    `estadoParaTema`;
+  - `ficha-tema.js`: `segueATransformacao`, a regra 16 do Prompt IA com o seguir, a regra 17 nova com o estado e a camada, as
+    exceções do bloco forte com `--afty-face-virada` e `--afty-face-segue`, e os atributos e a superfície novos. O filtro da invocação
+    deixou de pegar `data-afty-nivel-*` pelo começo do nome;
+  - `AftyFichaG2.jsx`: a virada virou `viraPara(destino)` com fila de uma, o efeito que segue a Transformação, os ganchos na raiz e
+    a camada `.afty-camada-efeito`;
+  - `efeitos/pecas.jsx`: o nível da barra vem de `nivelDoMedidor`, com a mesma conta;
+  - `ficha.css`: a camada, fixa e sem clique, com `z-index` 50, escondida na impressão e parada com menos movimento.
+- **Verificado:**
+  - `t-tema-estado.mjs` (44, novo), os vizinhos do tema e do G2 e o `t-revisao-g00`, com o módulo classificado;
+  - no `npm run dev`, em `/EraDeOuro`, com o tema da Li Bao numa ficha de teste e uma Transformação Duradoura:
+    - ligar vira de 1 para 2 em 3 s (`saindo`, a face troca em 1,5 s, `chegando`);
+    - fora de combate a face fica em 2, e recarregar abre em 2 sem virada;
+    - desligar volta para 1 pela virada, e o botão troca à mão nos dois sentidos;
+    - com 6 de 24 PV a raiz leva `critico` e `--afty-pv-fracao: 0.25`, e o gancho `:has` da Li Bao continua valendo;
+    - uma vinheta de teste na camada apareceu, pulsou e deixou o clique passar.
+- **Achado de fora:** a chave repetida do `AgoraG2.jsx`, registrada em `docs/a-fazer.md`.
+
 ## SESSÃO DE 2026-11-26 · CARREGAMENTO: LISTA SEM O COMPÊNDIO, ABERTURA SEM REGRAVAR E CARDS EM LEVAS
 
 O autor respondeu as duas decisões do diagnóstico ("Sim, como proposto" para o compêndio, "Sim, nas três rotas (Forma 3)" para o
@@ -501,6 +530,34 @@ O autor pode editar ao lado de Retirar Publicação. O formulário carrega o tí
 - Depois, a Personalizada ganhou o **Motor de Efeitos** (o editor da Característica Livre). As linhas resolvem antes das Ações, então sobem o Acerto e a CD da própria Ação, e entram na disputa das Características como uma Livre a mais: duas fontes do mesmo efeito não acumulam, e dado extra é proibido.
 - Guia em `docs/afty-invocacoes.md` ("Ação Personalizada e descrição que abre"), assert em `asserts/t-invocacao-acao-personalizada.mjs`. Prints de antes e depois em `C:\Projetos\Grimorio\outputs\feedback-lancamento\`. Com isto, dos cinco feedbacks do lançamento só o 2 (ajuste à mão) segue aberto, reservado ao Modo Livre.
 
+## SESSÃO DE 2026-11-24 · CRIAR HOMEBREW NA ABA ADDONS
+
+- **Pedido do autor:** uma seção "Criar Homebrew" na aba Addons, para *"até mesmo um leigo em programação"* criar addons genéricos sem JSON. É a Fase 2 (Oficina) do `docs/afty-addons.md`.
+- **Decisões (2026-11-24):** os tipos que não sobrecarregam nem viram só texto, menos o Feitiço (a aba de Feitiços já faz). Entram Origem, Clã e Treinamento com etapas. O Bônus é simples, com um botão Avançado. Vale nas duas pontas (criatura e personagem). Um pacote tem vários itens. O aviso âmbar "Acima do Padrão do Livro" não trava. A Origem vem com +2 fixo e 1 Ponto Livre, o Treinamento com Focos 1, 1, 1 e 2, e o Bônus não tem teto.
+- **O que foi feito:** a pasta nova `src/systems/afty/homebrew/` com 13 tipos, ida e volta estrita entre formulário e pacote, o rascunho no aparelho (`fm_homebrew_rascunho_aparelho_v1`) e "Editar Homebrew" no detalhe do addon. Salvar de novo sobe a versão no patch. Mudanças fora da pasta:
+  - `AftyTabAddons.jsx` liga a seção;
+  - `AftyCreatureBuilder.jsx` passa a prop `catalogos` e importa `APTIDAO_CATEGORIAS`;
+  - `afty-addons.js` exporta `problemasDoEfeito`;
+  - os dois módulos puros entraram em `docs/revisao-automacao/escopo.json` como INTERFACE, senão o `t-revisao-g00` reprovava.
+- **Achados:**
+  - **Clã de Origem do pacote:** o clã fica em `acrescenta.clas` e a Origem guarda só `{ id, nome }`. Escrito dentro da Origem, ele não ganhava o prefixo.
+  - **Estágio MONTANTE:** o efeito de Origem, Clã e Treinamento entra ali, então esses tipos não têm "Quando".
+  - **Características de Origem:** não têm efeito próprio no motor, e o bônus vai no nível da Origem.
+- **Segunda rodada, no mesmo dia (o autor pediu para aprimorar as limitações):**
+  - **"Quando" em Origem, Clã e Treinamento:** a nota do `CLAUDE.md` que dizia que o `quando` é descartado no MONTANTE estava velha desde 2026-10-03. O efeito que lê a bancada desce ao estágio principal. O formulário passou a oferecer "Quando" e Avançado em todo tipo, e o `CLAUDE.md` e a referência estrutural foram corrigidos.
+  - **"Desarmado" no MONTANTE:** valia zero e o efeito nunca somava. Agora `desarmado`, `arma_marcial` e `arma_pugilato` fazem o efeito descer (`efeitoLeBancada`). Nenhum conteúdo do livro ou dos addons lia essas variáveis num estágio de cima.
+  - **Bônus da Característica:** a linha sai na raiz da Origem ou do Clã com o `nome` da característica, e o hover mostra "Passos Leves +4".
+  - **Aviso na colagem:** o canal ou a fórmula errados dentro de `acrescenta` viram aviso no cartão Problemas (`avisosDeEfeitosDoPacote`), sem recusar. Os addons do repositório passam limpos.
+  - **Rascunho:** só existe enquanto há alteração sem salvar. Fechar não perde o trabalho, e salvar apaga o rascunho.
+  - **No navegador:**
+    - em `/Afty`, a Origem do pacote aplicou FOR +2, os Pontos Livres e a característica, e a Iniciativa foi de +3 para +7 com "Passos Leves +4" no hover;
+    - em `/EraDeOuro`, a seção abre, a lista de Origens segue a regra da Guilda e o homebrew do `/Afty` aparece, porque a biblioteca é a mesma.
+- **Verificado:**
+  - `t-homebrew.mjs` (97, com a segunda rodada);
+  - `t-ordem-modulos`, `t-app-entradas`, `t-revisao-g00`, a suíte inteira, o lint de `src/systems/afty` e o `vite build`;
+  - no `npm run dev` em `/Player`: o Talento com +2 de Defesa vai de 20 para 22, com "Pele de Ferro +2" no hover. "Editar Homebrew" para +3 grava 1.0.1, e "Atualizar Pela Biblioteca" leva a 23. O Avançado abre o editor do Motor, e em 375 px não há rolagem lateral;
+  - `/Afty` e `/EraDeOuro` foram abertos na segunda rodada.
+
 ## SESSÃO DE 2026-11-23 · FEEDBACKS DO LANÇAMENTO (3, 4 E 5)
 
 - **Rolar na Criatura do `/` (feedback 5).** Exceção de Forma 1 nova no `CombatTracker.jsx` e no `CombatantPanel.jsx`, a prop opcional `onRolar` (registrada no AGENTS.md, seção 6). Com ela, Iniciativa, Testes de Resistência (com a margem de crítico da ficha) e Perícias rolam no clique, e a Ação ganha Rolar Acerto e Rolar (dano) ao lado do Copiar. O `App.jsx` carrega a casca `ui/CriaturaComRolagem252.jsx` na tela `tracker`, que rola com `ui/rolagem-252.js` (o mesmo `rolarTeste` e `rolarDano` da Ficha do Afty, mais `gruposDaNotacao` para ler "4d10+26") e mostra a `BandejaDeRolagens252.jsx` no canto de baixo à esquerda, com Desvantagem, Normal e Vantagem. O painel da criatura da 2.5.2 no Encontro rola igual (números sublinhados em pontilhado) e mostra a bandeja grudada no topo. As linhas antes do fim do `CombatantPanel.jsx` não andaram, porque o `m252-vital.js` as cita como origem. Assert em `asserts/t-rolagem-252.mjs`. As rolagens do Encontro ainda não vão para o Registro.
@@ -509,6 +566,7 @@ O autor pode editar ao lado de Retirar Publicação. O formulário carrega o tí
 - **Texto da Ação no Encontro.** O painel da criatura da 2.5.2 (`PainelCriatura252`) lia só `description` e `finalTextManual`, e a Ação montada pelos campos (a Expansão do Jogo, seis das oito Ações dele) tem os dois vazios, então a dica não abria. O adaptador `m252-vital.js` expõe `textoDaAcao`, que chama o `resolveActionFinalText` da 2.5.2 (puro, importado como os outros), e a linha da Ação abre o texto no clique, igual ao cartão da ficha da 2.5.2. Assert em `asserts/t-encontro-texto-acao.mjs`, e o `t-encontro-252-porte` passou a aceitar o `fm-action-calc` na lista de imports.
 - Prints de antes e depois em `C:\Projetos\Grimorio\outputs\feedback-lancamento\`. O feedback 1 segue com decisão tomada e sem código, o 2 vai para o Modo Livre.
 - Na suíte, o `t-reconciliacao-g00` falha nesta árvore (65 integrações herdadas contra 118) com ou sem esta mudança.
+
 ## SESSÃO DE 2026-11-23 · CRIATURA DA GUILDA DESCE ATÉ O ND 1
 
 - **Pedido do autor:** "Na /era de ouro as criaturas estao travadas no level cap 3 deixe abaixar ainda mais o level".

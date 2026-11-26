@@ -2170,13 +2170,21 @@ function nomesLidosPor(src) {
  * (Habilidade Única, Estilo, Addon), que o contexto reduzido nem declara. Por
  * isso a segunda pergunta é "o contexto reduzido conhece o nome?": o que ele não
  * conhece só existe no estágio principal.
+ *
+ * ⚠ AS VARIÁVEIS DA ARMA EMPUNHADA TAMBÉM DESCEM (2026-11-24, achado do Criar
+ * Homebrew). O contexto reduzido DECLARA `desarmado`, `arma_marcial` e
+ * `arma_pugilato`, mas com zero, porque as armas da linha de dano só fecham no
+ * estágio principal. Um bônus de Origem ou de Treinamento com `quando:
+ * "desarmado"` ficava no montante e nunca somava, calado. Nenhum conteúdo do
+ * livro nem dos addons do repositório lia essas variáveis num estágio de cima.
  */
+const VARS_DO_ESTAGIO_PRINCIPAL = new Set(["desarmado", "arma_marcial", "arma_pugilato"]);
 export function efeitoLeBancada(e, ctxReduzido = {}) {
   const extra = e?.contextoDsl && typeof e.contextoDsl === "object" ? e.contextoDsl : {};
   for (const texto of [e?.quando, e?.expr]) {
     if (leContagemDaFicha(texto)) return true;
     for (const nome of nomesLidosPor(texto)) {
-      if (ehVarDaBancada(nome)) return true;
+      if (ehVarDaBancada(nome) || VARS_DO_ESTAGIO_PRINCIPAL.has(nome)) return true;
       if (!(nome in ctxReduzido) && !(nome in extra)) return true;
     }
   }

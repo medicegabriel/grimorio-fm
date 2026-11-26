@@ -82,7 +82,7 @@ import {
   cdDoTreinoEspecial, maxSucessosGuardados,
 } from "./afty-treinos-especiais";
 import {
-  APTIDAO_TRILHAS, APTIDAO_NIVEL_MAX, AFTY_APTIDOES,
+  APTIDAO_TRILHAS, APTIDAO_NIVEL_MAX, AFTY_APTIDOES, APTIDAO_CATEGORIAS,
   aptidoesDaCategoria, subgruposDaCategoria, abasAptidao, avaliarRequisitoAptidao, getAptidao, getCategoriaAptidao,
 } from "./afty-aptidoes";
 import {
@@ -1932,7 +1932,17 @@ export default function AftyCreatureBuilder({ existingCreature, onSave, onCancel
           {tabAtiva === "addons" && <TabAddons draft={draft} derived={derived} setAddons={setAddons} trocarFicha={setDraft}
             renderMotor={(efeitos, onChange) => <MotorEfeitosEditor efeitos={efeitos} onChange={onChange}
               rotulo="Efeito no Motor" comModo={false} pericias={derived.testes?.pericias}
-              fontesDano={derived.dano?.entradas} dslContexto={derived.contextoDsl} dslExtras={derived.combate?.estadosExtras} />} />}
+              fontesDano={derived.dano?.entradas} dslContexto={derived.contextoDsl} dslExtras={derived.combate?.estadosExtras} />}
+            /* As listas do Criar Homebrew. Chegam daqui porque o criador já importa os
+               catálogos: a pasta `homebrew/` importar `afty-equipamentos` mudaria a ordem
+               dos módulos (a tela branca de 2026-09-02). */
+            catalogos={{
+              armaCategorias: ARMA_CATEGORIAS, armaGrupos: ARMA_GRUPOS, armaPropriedades: ARMA_PROPRIEDADES,
+              armaDados: ARMA_DADOS, armaDadosProp: ARMA_DADOS_PROP, armaCriticos: ARMA_CRITICOS,
+              tiposDano: TIPOS_DANO, categoriasDano: CATEGORIAS_DANO,
+              aptidaoCategorias: APTIDAO_CATEGORIAS, aptidaoTrilhas: APTIDAO_TRILHAS,
+              condicaoForcas: CONDICAO_FORCAS, origens: origensDoSistema(draft),
+            }} />}
           {STUBS[tabAtiva] && <StubCard title={abasVisiveis.find((t) => t.id === tabAtiva)?.label} text={STUBS[tabAtiva]} />}
         </div>
       </div>

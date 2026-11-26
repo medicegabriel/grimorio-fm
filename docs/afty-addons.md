@@ -493,7 +493,7 @@ namespace. Vale a lição para as próximas: **validador que olha o FORMATO do i
 |---|---|---|---|---|
 | 0 | As 4 primitivas | **3 de 4** | o que falta no MOTOR para os casos reais do autor caberem | 8 |
 | 1 | Acrescentar por JSON | **Feita** (15 famílias) | registro, namespace, addon dentro da criatura, marca, linha morta | 3 a 7, 9 |
-| 2 | Oficina | Condicional | a tela de autoria, para quem não escreve JSON | 11 |
+| 2 | Oficina (Criar Homebrew) | **Primeira leva feita** (2026-11-24, 13 tipos) | a tela de autoria, para quem não escreve JSON | 11 |
 | 3 | Remendar e desligar | Condicional | mexer no raw | 11 |
 | 4 | Tabelas | Condicional | Graus novos, Patamares novos, coeficientes | 11 |
 | 5 | Função | Condicional | o escape hatch em JavaScript | 11 |
@@ -1889,9 +1889,73 @@ então é a melhor razão entre trabalho e resultado do projeto todo.
 Ver se aparece alguém escrevendo addon. As fases seguintes servem a quem NÃO escreve JSON, e o
 escopo declarado hoje é "um punhado de pessoas de confiança".
 
-### Fase 2: Oficina (condicional)
-A tela de autoria, reusando `TecnicaMotorEditor` e `TextoRico`. Uma família por vez, começando por
-Habilidade. As peças empilham: o formato do pacote não muda quando a tela chegar depois.
+### Fase 2: Oficina, o Criar Homebrew (primeira leva feita em 2026-11-24)
+O autor pediu, em 2026-11-24, uma seção "Criar Homebrew" na aba Addons para *"até mesmo um leigo em
+programação"* criar addons genéricos. O formato do pacote não mudou: o formulário monta o mesmo pacote
+da colagem e grava pela mesma `instalarPacote`.
+
+**Decisões do autor (2026-11-24).**
+
+| Pergunta | Resposta |
+|---|---|
+| Quais tipos | Os que não sobrecarregam, não pedem muitas etapas e não viram só texto. Feitiço fica fora porque a aba de Feitiços já faz. Origem, Clã e Treinamento entram, com etapas |
+| Efeitos | Bônus simples (canal, valor e Quando) mais o botão Avançado, que abre o `MotorEfeitosEditor` do criador |
+| Sistema | Criatura e personagem, em toda rota com a aba Addons |
+| Organização | Um pacote com vários itens |
+| Equilíbrio | Aviso âmbar "Acima do Padrão do Livro", sem travar. O teto é medido no catálogo do livro |
+| Padrões | Origem nova com +2 fixo e 1 Ponto Livre. Treinamento com Focos 1, 1, 1 e 2. Bônus sem teto |
+
+Isto troca o ponto de partida antigo (começar por Habilidade): Habilidade depende de classe, tipo,
+nível e escolhas, e nenhum addon do repositório usa a família.
+
+**Os 13 tipos.** Talento, Aptidão, Arma, Escudo, Uniforme, Ápice, Melhoria Superior, Estado de
+Combate (`bool`, que serve de "Quando"), Tipo de Dano, Condição, Treinamento (4 etapas e o Completo),
+Origem (Identidade, Atributos, Características e Bônus) e Clã (do Herdado ou de uma Origem do pacote).
+Ficam no JSON: Habilidade, Especialização, Marcador, Característica de Invocação, Grupo e Opção de
+Talento, Treino Especial, Lendária, Característica Amaldiçoada, Funcionamento, Feitiço, `permite`,
+`libera` e `substitui`.
+
+**Onde mora.** `src/systems/afty/homebrew/`:
+- `homebrew-formas.js`, puro, com `paraPacote`, a volta `doPacote` e `problemasDoRascunho`;
+- `homebrew-padrao.js`, puro, com `medirPadrao` e `avisosDePadrao`;
+- `CriarHomebrew.jsx`, `CartaoDoItem.jsx`, `BonusSimples.jsx` e `campos.jsx`.
+
+A aba (`AftyTabAddons.jsx`) liga a seção. O criador passa as listas que mudam com addon pela prop
+`catalogos`, para a pasta não importar `afty-equipamentos`. Assert: `t-homebrew.mjs`.
+
+**O "Quando" vale em todo tipo, inclusive Origem, Clã e Treinamento.** Eles entram no estágio
+MONTANTE, e o efeito que lê a bancada desce ao principal (`separarEfeitosDeBancada`). A primeira
+versão do formulário tirava o "Quando" desses três por causa de uma nota antiga do `CLAUDE.md`, e o
+teste mostrou que estava errada. O "Desarmado" era o único que não funcionava lá: o contexto reduzido
+declarava `desarmado` com zero, e o efeito ficava preso no montante. Desde 2026-11-24 as variáveis da
+arma empunhada também descem (`efeitoLeBancada`, afty-efeitos.js).
+
+**O Bônus da Característica mora na raiz.** O motor não lê efeito dentro de característica de Origem
+ou de Clã, só o `efeitos` da raiz (`coletarEfeitosOrigem`). O formulário escreve a linha na raiz com o
+`nome` da característica, que o `coletarEfeitos` respeita, e é esse nome que o hover mostra. Na volta,
+o efeito cujo `nome` é o de uma característica volta para ela.
+
+**O efeito errado na colagem vira aviso.** `avisosDeEfeitosDoPacote` (afty-addons.js) confere o
+`efeitos` das famílias de efeito direto e das etapas de Treinamento a cada `aplicarAddons`, e o canal
+inexistente ou a fórmula fora da sintaxe aparece no cartão Problemas. Não recusa o pacote. O
+Treinamento na forma antiga `{ tipo, valor }` e o `expr: "escolha:..."` ficam de fora. Os 231
+efeitos dessas famílias nos addons do repositório passam sem aviso.
+
+⚠ **O clã mora em `acrescenta.clas`.** A Origem do pacote que se divide guarda só `{ id, nome }`, como
+no `maldicao-era-de-ouro.json`. Sem isso o id do clã não é local, não ganha o prefixo e a ficha não o
+acha.
+
+⚠ **A volta é estrita.** "Editar Homebrew" só aparece quando `doPacote` devolve o pacote inteiro.
+Qualquer campo que o formulário não escreve (`permite`, `usos`, `variacaoDe`, família fora da lista)
+deixa o pacote só na colagem, para o formulário nunca apagar o que não entende. Nenhum addon do
+repositório abre hoje, porque todos usam algum campo assim.
+
+⚠ **Salvar de novo sobe a versão no patch** (1.0.0 para 1.0.1). É o que faz a ficha que já usa o
+pacote mostrar "Atualizar Pela Biblioteca". Os ids gravados nunca mudam, nem trocando o nome.
+
+**O rascunho só existe enquanto há alteração sem salvar.** Trocar de aba, recarregar ou Fechar não
+perde nada, e o próximo "Criar Homebrew" retoma. Salvar apaga o rascunho. "Novo Homebrew" com
+alteração pendente pede um segundo toque ("Descartar Alterações").
 
 ### Fase 3: remendar e desligar
 **Remendar está FEITO (2026-08-22).** Desligar continua fora. Ver a seção 14.

@@ -357,6 +357,18 @@ export const temDuasFaces = (tema) => {
   return t.ligado && /\[data-afty-face/.test(saneiaCss(t.css).replace(/\/\*[\s\S]*?\*\//g, ""));
 };
 
+/**
+ * O tema pede que a face SIGA A TRANSFORMAÇÃO (2026-11-26, pedido do autor para a ficha da Li Bao)? É o token
+ * `--afty-face-segue: transformacao` em qualquer bloco do CSS livre, lido do texto como o `temDuasFaces`, e só vale em tema
+ * de duas faces. Com ele, ligar uma Transformação na aba Efeitos vira para a face 2 pela virada, e desligar volta para a 1.
+ * O botão continua trocando à mão (autor, 2026-11-26): a Transformação manda na hora em que liga ou desliga.
+ */
+export const segueATransformacao = (tema) => {
+  const t = normalizaTema(tema);
+  return temDuasFaces(t)
+    && /--afty-face-segue\s*:\s*transformacao\b/i.test(saneiaCss(t.css).replace(/\/\*[\s\S]*?\*\//g, ""));
+};
+
 /** A outra face. */
 export const outraFace = (face) => (face === "2" ? "1" : "2");
 
@@ -781,7 +793,23 @@ ${FONTES_WEB.map((f) => `   - ${f.id}`).join("\n")}`
    \`[data-afty-virando="saindo"]\` na primeira metade (face antiga) e \`"chegando"\` na segunda (face
    nova). Anime só a opacidade da camada: ela cobre a tela no fim da primeira metade, que é quando
    as cores trocam, e descobre na segunda. Sem o token a troca é imediata. Não troque de fonte nem
-   de tamanho entre as faces, só cor, luz e ornamento, para o leiaute não pular.`
+   de tamanho entre as faces, só cor, luz e ornamento, para o leiaute não pular. Para a face seguir o
+   Feitiço de Transformação, ponha também \`--afty-face-segue: transformacao\` no bloco da raiz: ligar
+   uma Transformação na aba Efeitos vira para a face 2 pela mesma virada, e desligar volta para a 1.
+   O botão continua trocando à mão.
+17. O estado da ficha (opcional): a raiz diz o que a ficha está vivendo, para o tema reagir só com
+   CSS. \`[data-afty-nivel-pv="critico"]\` vale para a Vida (também \`cheio\`, \`normal\`, \`baixo\` e
+   \`zerado\`), e o mesmo para \`data-afty-nivel-pe\` e \`data-afty-nivel-alma\`. Ainda:
+   \`[data-afty-pv-temporario="sim"]\`, \`[data-afty-estado-vital="morrendo"]\` (também \`estabilizado\` e
+   \`morto\`), \`[data-afty-estado-alma="instavel"]\`, \`[data-afty-combate="sim"]\`,
+   \`[data-afty-transformacao="ligada"]\`, \`[data-afty-condicoes~="sangramento"]\` (os nomes das Condições
+   em minúsculas, sem acento e com hífen), \`[data-afty-dominio]\` e \`[data-afty-exaustao="3"]\`. As
+   variáveis \`--afty-pv-fracao\`, \`--afty-pe-fracao\` e \`--afty-alma-fracao\` vão de 0 a 1 e deixam a
+   cor andar com o número (\`opacity: calc(1 - var(--afty-pv-fracao))\`). Só leia essas três, nunca
+   escreva. Para vinheta, brilho ou gif por cima da ficha, use a camada \`.afty-camada-efeito\`: tela
+   cheia, sem clique, nunca pintada pelo app, com \`::before\` e \`::after\` livres. Imagem e gif entram
+   por URL pública \`https\`, nunca \`data:\`. A camada para as animações sozinha quando o sistema pede
+   menos movimento, mas um gif não para: prefira \`@keyframes\` de \`opacity\` e \`transform\`.`
     : "";
 
   const alvo = naFicha
@@ -849,8 +877,9 @@ ${tokens}
 
 **Nesse bloco vão SÓ as variáveis desta lista.** Ele é forte de propósito, e uma variável de componente
 escrita ali (como \`--afty-vital-cor\`) atropelaria a cor que cada recurso define por conta própria.${g2
-    ? ` As únicas exceções são os degraus de texto da regra 11 e os dois tokens das barras grudadas da
-regra 14 (\`--afty-fundo-grudado\` e \`--afty-peca-grudada\`), que também moram nesse bloco.`
+    ? ` As únicas exceções são os degraus de texto da regra 11, os dois tokens das barras grudadas da
+regra 14 (\`--afty-fundo-grudado\` e \`--afty-peca-grudada\`) e os dois das duas faces da regra 16
+(\`--afty-face-virada\` e \`--afty-face-segue\`), que também moram nesse bloco.`
     : ""}
 
 ## Os seletores disponíveis
@@ -1071,6 +1100,8 @@ const SUPERFICIES_G2 = [
   /* As duas faces (2026-11-16). Só existem em ficha cujo CSS cita `[data-afty-face`. */
   { grupo: "Duas Faces", seletor: ".afty-face-botao", oque: "o botão do cabeçalho que troca a face. Só existe em tema de duas faces" },
   { grupo: "Duas Faces", seletor: ".afty-virada", oque: "camada de tela cheia, por cima de tudo, que só existe enquanto a face vira. Sem estilo próprio: é a cortina do tema" },
+  /* O estado da ficha (2026-11-26). A camada existe sempre que o tema está ligado, e o app nunca a pinta. */
+  { grupo: "Estado", seletor: ".afty-camada-efeito", oque: "camada de tela cheia, sem clique, acima do cabeçalho e abaixo dos painéis, que o app nunca pinta: é onde o tema põe vinheta, brilho ou gif que reage ao estado da ficha. ::before e ::after livres" },
 ];
 
 /** O contrato descreve o alvo do editor, sem promover classes internas a API. */
@@ -1131,16 +1162,28 @@ export const ATRIBUTOS_DOC = [
   { seletor: "[data-afty-densidade=\"compacta\"]", oque: "a raiz quando o jogador pediu menos respiro. Também `confortavel`" },
   { seletor: "[data-afty-face=\"2\"]", oque: "a raiz na segunda face do tema. Também `1`. Citar este atributo no CSS é o que cria o botão de troca" },
   { seletor: "[data-afty-virando=\"saindo\"]", oque: "a raiz na primeira metade da virada, ainda na face antiga. Também `chegando`, a segunda metade, já na face nova" },
+  /* O estado da ficha (2026-11-26, `ficha-estado-tema.js`). Todos na raiz do G2, e ausentes no repouso. */
+  { seletor: "[data-afty-nivel-pv=\"critico\"]", oque: "a raiz com a Vida abaixo de um quarto. Também `cheio`, `normal`, `baixo` (abaixo da metade) e `zerado`. O mesmo vale para `data-afty-nivel-pe` e `data-afty-nivel-alma`" },
+  { seletor: "[data-afty-pv-temporario=\"sim\"]", oque: "a raiz com PV Temporário acima de zero" },
+  { seletor: "[data-afty-estado-vital=\"morrendo\"]", oque: "a raiz caída a 0 PV. Também `estabilizado` e `morto`. Ausente com a ficha viva" },
+  { seletor: "[data-afty-estado-alma=\"instavel\"]", oque: "a raiz pelo Estado da Alma: `danificado`, `instavel`, `critico`, `destruido`. Ausente com a Alma estável" },
+  { seletor: "[data-afty-combate=\"sim\"]", oque: "a raiz com Em Combate ligado" },
+  { seletor: "[data-afty-transformacao=\"ligada\"]", oque: "a raiz com uma Transformação ligada na aba Efeitos, pelo interruptor gravado (vale fora de combate)" },
+  { seletor: "[data-afty-condicoes~=\"sangramento\"]", oque: "a raiz com aquela Condição ativa. A lista leva os nomes em minúsculas, sem acento e com hífen, separados por espaço" },
+  { seletor: "[data-afty-dominio]", oque: "a raiz com a Expansão de Domínio no ar. O valor é a fase: `ativa`, `confronto`, `estendido`, `contestando`" },
+  { seletor: "[data-afty-exaustao=\"3\"]", oque: "a raiz pelo Nível de Exaustão, de 1 a 6. Ausente sem Exaustão" },
+  { seletor: "var(--afty-pv-fracao)", oque: "variável que a ficha escreve na raiz: a Vida de 0 a 1. Também `--afty-pe-fracao` e `--afty-alma-fracao`. Só leitura" },
 ];
 
 export function atributosDaEstrutura(estrutura = "classica") {
+  /* ⚠ O nome termina no `=` ou no `]`: `data-afty-nivel-pv` começa como `data-afty-nivel` e não é da invocação. */
   if (estrutura === "invocacao") return ATRIBUTOS_DOC.filter(a =>
-    /data-afty-(vital|nivel|stat|tom)/.test(a.seletor));
+    /data-afty-(vital|nivel|stat|tom)[=\]~]/.test(a.seletor));
   if (estrutura === "classica") return ATRIBUTOS_DOC.filter(a => !SO_G2.test(a.seletor));
-  return ATRIBUTOS_DOC.filter(a => !/data-afty-(compacto|com-retrato)/.test(a.seletor));
+  return ATRIBUTOS_DOC.filter(a => !/data-afty-(compacto|com-retrato)[=\]~]/.test(a.seletor));
 }
-/* As duas faces são do G2: a clássica e a invocação não têm o botão nem o atributo. */
-const SO_G2 = /data-afty-(estrutura|face|virando)/;
+/* As duas faces e o estado da ficha são do G2: a clássica e a invocação não têm o botão, a camada nem esses atributos. */
+const SO_G2 = /data-afty-(estrutura|face|virando|nivel-pv|nivel-pe|nivel-alma|pv-temporario|estado-vital|estado-alma|combate|transformacao|condicoes|dominio|exaustao)[=\]~]|--afty-(pv|pe|alma)-fracao/;
 
 /**
  * O mapa da página, para a IA saber que existe um CORPO.
