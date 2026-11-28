@@ -202,9 +202,11 @@ Função pura e síncrona em `afty-derive.js`. Recebe a ficha crua e devolve tod
 (`hp`, `pe`, `defesa`, `testes`, `dano`, `combate`). Estágios, e a ordem importa:
 
 1. Pré-contexto: atributos base, ND, patamar.
-2. **MONTANTE**: Treinamentos, Habilidades Gerais e os campos "+ OUTROS". Habilidades, Talentos e
-   Aptidões ainda não existem aqui, então `contar()` devolve 0 e `quando` é descartado (só
-   `gatilhoSessao` e `quandoProf` funcionam neste estágio).
+2. **MONTANTE**: Treinamentos, Origem, Clã, Habilidades Gerais e os campos "+ OUTROS". Habilidades,
+   Talentos e Aptidões ainda não existem aqui. O efeito cujo `quando` ou `expr` lê a bancada de
+   combate, `contar()`, `tem_*` ou a arma empunhada (`desarmado`, `arma_marcial`, `arma_pugilato`)
+   DESCE ao estágio principal (`separarEfeitosDeBancada`), salvo os canais de vaga
+   (`CANAIS_LIDOS_NO_MONTANTE`), que ficam e leem zero.
 3. Resolução de Habilidades, Talentos, Aptidões e Especializações.
 4. **Motor de Automação**: `efeitosDaTecnica` monta uma linha `{canal, expr, ...}` por efeito e
    descarta entrada inválida em silêncio (validar é papel da UI, não do motor).
@@ -306,7 +308,9 @@ Os dois catálogos têm filtros INVERSOS, e é a confusão mais comum:
 A Ficha Final (`ficha/AftyFicha.jsx`) é a tela de uso em jogo, pintada por variável CSS `--afty-*`
 e não por classe de cor do Tailwind, o que é o que torna o tema possível. O tema mora em
 `creature.aparencia`, dentro da criatura, para viajar de graça no export. Quatro camadas: preset,
-formulário, imagem, CSS livre. Ver `ficha/ficha-tema.js` e os exemplos em `themes/`.
+formulário, imagem, CSS livre. Ver `ficha/ficha-tema.js` e os exemplos em `themes/`. Desde 2026-11-26 a raiz do G2 também diz ao
+tema o que a ficha vive (faixas de PV, PE e Alma, estado vital, combate, Transformação, Condições e outros, mais
+`--afty-pv-fracao`) e traz a camada `.afty-camada-efeito`, ver `ficha/ficha-estado-tema.js`.
 
 ### Encontros e Sala
 
@@ -339,6 +343,7 @@ A interface do Afty está em alguns lugares, e saber qual poupa uma busca:
 | `ficha/` e `ficha/abas/` | a Ficha Final, suas abas de jogo (Ações, Buffs, Equipamentos, Habilidades, Invocações, Perícias) e os painéis `PainelDe*.jsx` |
 | `ui/` | o que criador e ficha compartilham: `fontes.jsx` monta o painel de fontes do hover, mais `vital.jsx`, `TextoRico.jsx` e as bancadas |
 | `src/celular/` | o app de celular (`docs/app-celular.md`): a pilha de telas no histórico (`pilha.js`, `usar-pilha-de-telas.js`, `camadas.js`), a folha de baixo (`FolhaInferior.jsx`) e a consulta única de celular (`pwa-config.js`). Painel novo que abre por toque usa `useCamadaDeVoltar` |
+| `homebrew/` (no afty) | o Criar Homebrew da aba Addons (2026-11-24): o formulário que monta um addon para quem não escreve JSON. `homebrew-formas.js` é a ida e a volta entre formulário e pacote, e `homebrew-padrao.js` mede o "Acima do Padrão do Livro" |
 | `criador-celular/` (no afty) | o criador no celular (etapa E6): o cabeçalho de uma linha, a faixa de resumo, a folha das seções e a camada de CSS presa a `[data-criador]`. A origem por toque longo do criador mora em `ui/fontes-toque.js` |
 | `src/systems/eradeouro/app/` | a casca da Guilda no celular (etapa E8): a barra de baixo, a lista de fichas do celular, a aba Sala e o Mais. Só `/EraDeOuro` e só no telefone (`cascaNoCelular` no `App.jsx`) |
 | `encontros/telas/` | as telas do Encontro (lista, planejamento, luta do Mestre, painel da criatura 2.5.2) e `encontro-g2.css` |

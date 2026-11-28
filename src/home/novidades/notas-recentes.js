@@ -13,11 +13,13 @@ export const NOVIDADES_RECENTES = [
     ],
   },
   {
-    versao: "0.14.6",
-    titulo: "Raio Negro Começa no Primeiro Kokusen",
+    versao: "0.15",
+    titulo: "Criar Homebrew e Temas que Reagem",
     notas: [
-      { data: "2026-11-27", texto: "No personagem, pegar a aptidão Raio Negro não aumenta mais a Energia sozinho. Use o botão Primeiro Kokusen, junto do Dano na aba Ações da ficha ou na aba Aptidões do criador. Com a aptidão, você ganha Energia igual ao seu Nível e 1 Nível de Aptidão em Aura. Sem ela, ganha metade do Nível em Energia. Se o personagem já tinha a aptidão, marque o botão uma vez e confira os Níveis de Aptidão no criador: o ponto livre que ela dava virou o nível em Aura.", onde: { rotulo: "Jogador", href: "/Jogador" } },
+      { data: "2026-11-28", texto: "Na aba Addons do criador, o botão Criar Homebrew monta seu próprio conteúdo por formulário, sem escrever código: talentos, aptidões, armas, escudos, uniformes, origens com clãs, treinamentos e mais.", onde: { rotulo: "Criador, Outros, Addons" } },
+      { data: "2026-11-28", texto: "O homebrew avisa quando um número passa do que o livro costuma dar, e pode ser reaberto para editar depois." },
+      { data: "2026-11-28", texto: "Temas de duas faces podem virar sozinhos quando uma Transformação é ligada na aba Efeitos, e voltar quando ela desliga." },
+      { data: "2026-11-28", texto: "O tema da ficha agora pode mudar de cor, ganhar brilho ou efeito quando a Vida cai, quando a ficha está morrendo, em combate ou com uma Condição.", onde: { rotulo: "Ficha, Aparência" } },
     ],
   },
-
 ];

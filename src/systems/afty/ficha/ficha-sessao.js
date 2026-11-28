@@ -25,6 +25,8 @@
  */
 
 import { normalizaConcedido, comConcessao, semConcessao } from "../afty-concessao";
+import { encerrarFuriaLutador, virarRodadaLutador } from "../../eclesiastes/lutador/combate";
+import { passarTurnoCombatente } from "../../eclesiastes/combatente/combate";
 import { definirAcaoAddon, consumirAcoesAddon, encerrarAcoesAddon } from "../afty-acoes-addon";
 import { maximosRecursosNaSessao } from "../afty-addons";
 import {
@@ -300,6 +302,10 @@ export function normalizaSessao(bruta, derived = null) {
     peTempFontes: normalizaPeTemp(bruta.peTempFontes),
     ...almaLida(bruta, base, derived),
     rodada: Math.max(0, inteiro(bruta.rodada, 0)),
+    ...(bruta.lutadorEcl && typeof bruta.lutadorEcl === "object" && !Array.isArray(bruta.lutadorEcl)
+      ? { lutadorEcl: bruta.lutadorEcl } : {}),
+    ...(bruta.combatenteEcl && typeof bruta.combatenteEcl === "object" && !Array.isArray(bruta.combatenteEcl)
+      ? { combatenteEcl: bruta.combatenteEcl } : {}),
     propriedadesArmas: normalizaPropriedadesArmas(bruta.propriedadesArmas),
     ataqueBasicoId: ["corpo", "amaldicoado"].includes(bruta.ataqueBasicoId) ? bruta.ataqueBasicoId : null,
     armasDaTecnica: bruta.armasDaTecnica && typeof bruta.armasDaTecnica === "object" && !Array.isArray(bruta.armasDaTecnica)
@@ -2703,11 +2709,17 @@ export function proximaRodada(sessao, derived = null, { preservarTurnoArmas = fa
      chave, 2026-09-28). Ver `mesa` em afty-derive.js. */
   /* A Exaustão de Técnica desce, e a Expansão no ar perde uma rodada da duração
      (Etapa 9). Ver `avancaExpansaoNaRodada`. */
+  const lutadorEcl = sessao.lutadorEcl ? virarRodadaLutador(sessao, derived) : null;
+  const fontesDoLutador = lutadorEcl && !lutadorEcl.furia && sessao.lutadorEcl.furia
+    ? encerrarFuriaLutador(sessao).pvTempFontes : null;
   const base = avancaExpansaoNaRodada({
     ...iniciaTurnoArmas(devolveUsos(sessao, (k) => k.startsWith("rodada:")), { novaRodada: true, preservarTurno: preservarTurnoArmas }),
     // A recarga da Técnica Máxima desce uma rodada (DA-08). Ver `avancaRecargas`.
     recargas: avancaRecargas(sessao),
     rodada: sessao.rodada + 1,
+    ...(lutadorEcl ? { lutadorEcl } : {}),
+    ...(fontesDoLutador ? { pvTempFontes: fontesDoLutador } : {}),
+    ...(sessao.combatenteEcl ? { combatenteEcl: passarTurnoCombatente(sessao) } : {}),
     servosMovimentosUsados: 0,
     gungnir: sessao.rodada === 0 ? normalizaGungnir() : avancarGungnir(sessao.gungnir),
     combate: expirarEstadosDaRodada(sessao.combate, derived),
@@ -2927,6 +2939,8 @@ export function descansar(sessao, derived, { marioneteId = null } = {}) {
     exaustaoTecnica: null,
     rodada: 0,
     propriedadesArmas: iniciaTurnoArmas(sessao, { novaRodada: true }).propriedadesArmas,
+    ...(sessao.lutadorEcl ? { lutadorEcl: {} } : {}),
+    ...(sessao.combatenteEcl ? { combatenteEcl: {} } : {}),
     // A Guarda volta a zero com a rodada: fora de combate não há guarda erguida,
     // e o próximo `iniciaCombate` (ou a saída da rodada 0) a reergue cheia.
     guardaGolpes: 0,
@@ -3334,7 +3348,9 @@ export const seisDoAutossuficienteUsado = (sessao) => !!sessao?.usos?.[CHAVE_GOL
 export function custoDoGolpeDaSessao(sessao, derived, { seis = false } = {}) {
   const auto = !!derived?.golpeEspecial?.autossuficiente;
   const abate = !auto ? 0 : (seis && !seisDoAutossuficienteUsado(sessao) ? 6 : 3);
-  return custoDoGolpe(marcasDoGolpe(sessao), { precisoRepetido: precisoPagoNaRodada(sessao), abate });
+  return custoDoGolpe(marcasDoGolpe(sessao), {
+    precisoRepetido: precisoPagoNaRodada(sessao), abate, minimoProprio: derived?.golpeEspecial?.minimoProprio,
+  });
 }
 
 /**

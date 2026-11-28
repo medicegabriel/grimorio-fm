@@ -21,6 +21,7 @@ import { useCamadaDeVoltar } from "../../../../celular/camadas";
 import { sinal } from "./util";
 
 import { temMarcacao, rotuloOpcao, atalhosDoRecurso } from "./pecas-logica";
+import { nivelDoMedidor } from "../ficha-estado-tema";
 export { ListaDeFontes };
 
 /* ---------------- painel flutuante ---------------- */
@@ -174,8 +175,7 @@ function Barra({ r, classe = "" }) {
 export function Medidor({ r, m, onAbrir, classe = "" }) {
   const fl = m.flash?.[r.tipo];
   /* As duas faixas da Ficha, como na 2.5.2: âmbar abaixo da metade e vermelho abaixo de um quarto, e o pulso é só do vermelho. */
-  const pctAtual = r.max > 0 ? (r.atual / r.max) * 100 : 100;
-  const nivel = pctAtual <= 25 ? "critico" : pctAtual <= 50 ? "baixo" : "normal";
+  const nivel = nivelDoMedidor(r.atual, r.max);
   return (
     <button type="button" className={`afty-vital m-medidor ${classe}`} data-afty-vital={r.tipo} data-afty-nivel={nivel} data-recurso={r.tipo} data-afty-proprio={r.proprio} data-alerta={nivel === "critico" ? "critico" : undefined} onClick={onAbrir}
       title={r.estado ?? undefined} data-estado={r.estado ?? undefined}

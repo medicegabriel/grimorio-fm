@@ -175,6 +175,10 @@ export function novaRodadaEspecializacao(s, { expirarSurto = true } = {}) {
 
 export function registrarAtaqueEspecializacao(s, desc, d) {
   if (desc.tipo !== "dano" || !desc.linhaArma) return s;
+  if (s.combatenteEcl) s = { ...s, combatenteEcl: {
+    ...s.combatenteEcl, atacou: true,
+    arte: s.combatenteEcl.arte === "silenciosa" ? null : s.combatenteEcl.arte,
+  } };
   const i = s.combate?.imitacao;
   const copiaUsada = i?.copia?.tipo === "ativa" && !i.copia.aprendida
     && desc.linhaArma.partes?.some((p) => p.label === d?.imitacao?.copia?.nome);

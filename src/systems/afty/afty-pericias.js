@@ -1166,7 +1166,7 @@ export function resolveDano(creature, ctx = {}) {
     const gruposCritico = (ef ? detalhesDoCanalEscopos(ef, "dadosCritico", escopos) : [])
       .map((d) => ({
         nome: d.nome, dados: Math.max(0, Math.trunc(Number(d.valor) || 0)), faces: facesDoDado, fixo: 0,
-        momento: "durante", multiplica: true, apenasCritico: true,
+        momento: "durante", multiplica: d.origem !== "ecl_cmb_c020", apenasCritico: true,
       }))
       .filter((g) => g.dados > 0);
     linha.gruposDano = danoPorArma
@@ -1261,10 +1261,12 @@ export function resolveDano(creature, ctx = {}) {
     // A marca geral de Fineza descreve o teste de categoria, não todas as armas.
     const base = !original.atributoManual && !atributoForcado
       ? (original.atributoSemFineza ?? original.atributo) : original.atributo;
+    const partesDaCategoria = original.ajusteAcertoEspecializacoes
+      ? original.partes.filter((p) => !p.ajusteEspecializacoes) : original.partes;
     const atq = { ...original, atributo: base,
-      bonus: original.bonus + modDe(base) - modDe(original.atributo),
-      partes: base === original.atributo ? original.partes
-        : [{ label: rotuloAttr(base), valor: modDe(base) }, ...original.partes.slice(1)],
+      bonus: original.bonus - (original.ajusteAcertoEspecializacoes ?? 0) + modDe(base) - modDe(original.atributo),
+      partes: base === original.atributo ? partesDaCategoria
+        : [{ label: rotuloAttr(base), valor: modDe(base) }, ...partesDaCategoria.slice(1)],
     };
     /* ⚠ NÃO SOMA EM CIMA DE UM ATAQUE QUE JÁ ESTÁ TREINADO. O Amaldiçoado é
        sempre treinado e já traz o BT dentro do `atq.bonus`: somar de novo aqui
@@ -1319,10 +1321,19 @@ export function resolveDano(creature, ctx = {}) {
     const partesFinais = usaPresa
       ? [{ label: `${rotuloAttr(trocaPresa.attr)} (${trocaPresa.fonte})`, valor: modDe(trocaPresa.attr) }, ...partesComFineza.slice(1)]
       : partesComFineza;
-    const acerto = bonusAtaque + trocaFineza + ganhoPresa + grauBonus + doMotor + btDaArma;
+    const parcelasEspecializacoes = ctx.ajustarAcertoEspecializacoes ? [
+      ...detalhesDoCanalEscopos(ef, "acertoArma", escopos),
+      ...detalhesDoCanal(ef, "bonusAcerto", ataqueId),
+    ] : [];
+    const ajusteEspecializacoes = ctx.ajustarAcertoEspecializacoes?.(parcelasEspecializacoes) ?? 0;
+    const duelo = ctx.acertoDueloEcl;
+    const bonusDuelo = duelo && ctx.ajustarAcertoEspecializacoes
+      ? duelo.valor + ctx.ajustarAcertoEspecializacoes([...parcelasEspecializacoes, duelo]) - ajusteEspecializacoes : 0;
+    const acerto = bonusAtaque + trocaFineza + ganhoPresa + grauBonus + doMotor + btDaArma + ajusteEspecializacoes;
     const textoDados = dadosAcerto.map((d) => `${d.qtd}d${d.faces}`).join(" + ");
     return {
       acerto,
+      ...(bonusDuelo ? { bonusDueloEcl: bonusDuelo } : {}),
       acertoDados: dadosAcerto,
       acertoTexto: textoDados ? `${acerto >= 0 ? "+" : "−"}${Math.abs(acerto)} + ${textoDados}` : null,
       acertoAtaque: atq.nome,
@@ -1332,6 +1343,7 @@ export function resolveDano(creature, ctx = {}) {
         ...(doGrau ? [{ label: "Grau da Ferramenta", valor: doGrau }] : []),
         ...fontes,
         ...fontesDe("acertoArma", escopos),
+        ...(ajusteEspecializacoes ? [{ label: "Orçamento de Acerto de Especialização", valor: ajusteEspecializacoes }] : []),
       ],
     };
   };
@@ -1374,7 +1386,7 @@ export function resolveDano(creature, ctx = {}) {
          FICHA e não do canal. Ver
          `dadoDesarmado` em afty-niveis-dano.js. Na criatura ele é ignorado. */
       ...monta(escoposBasico, atributoBasico, ctx.grauBasico, 20,
-        ctx.dadoBasico ?? DESARMADO_PADRAO, ctx.fonteDadoBasico ?? "Golpe Desarmado"),
+        ctx.dadoBasico ?? DESARMADO_PADRAO, ctx.fonteDadoBasico ?? "Golpe Desarmado", ctx.usarDadoBriga),
       // Manoplas e Faixas são o Ataque Básico, então o grau delas entra aqui.
       // As `fontesAcertoBasico` são o que o encantamento somou por fora do grau:
       // elas saem do total do grau e aparecem com o nome próprio no hover.
@@ -1596,11 +1608,21 @@ export function resolveTestes(creature, ctx = {}) {
   const escoposDe = (id, atributo) => [
     id, `atr:${atributo}`, ...(ehPericiaOficio(id) ? [ALVO_TODOS_OFICIOS] : []),
   ];
-  const bonusPorAtributo = (canal, id, atributo) =>
-    (ef ? valorCanalEscopos(ef, canal, escoposDe(id, atributo)) : 0);
-  const partesPorAtributo = (canal, id, atributo) =>
-    (ef ? detalhesDoCanalEscopos(ef, canal, escoposDe(id, atributo), true) : [])
-      .map((d) => ({ label: d.nome, valor: d.valor, ...(d.suplantado ? { suplantado: true } : {}) }));
+  const ajusteDePericia = (canal, escopos) => canal === "bonusPericia" && ctx.ajustarPericiaEspecializacoes
+    ? ctx.ajustarPericiaEspecializacoes(detalhesDoCanalEscopos(ef, canal, escopos)) : 0;
+  const bonusPorAtributo = (canal, id, atributo) => {
+    const escopos = escoposDe(id, atributo);
+    return (ef ? valorCanalEscopos(ef, canal, escopos) : 0) + ajusteDePericia(canal, escopos);
+  };
+  const partesPorAtributo = (canal, id, atributo) => {
+    const escopos = escoposDe(id, atributo);
+    const ajuste = ajusteDePericia(canal, escopos);
+    return [
+      ...(ef ? detalhesDoCanalEscopos(ef, canal, escopos, true) : [])
+        .map((d) => ({ label: d.nome, valor: d.valor, ...(d.suplantado ? { suplantado: true } : {}) })),
+      ...(ajuste ? [{ label: "Orçamento de Perícia de Especialização", valor: ajuste }] : []),
+    ];
+  };
   const rotuloAttr = (k) => AFTY_ATTRS.find((a) => a.key === k)?.label ?? k;
 
   /* Penalidade de armadura e escudo, cumulativa (autor, 2026-08-01). Vale só em
@@ -2003,6 +2025,8 @@ export function resolveTestes(creature, ctx = {}) {
       ? (ctx.tecnicaAttr || "inteligencia")
       : comTrocaDeAtaque(semTroca);
     const attr = ataqueManual[a.id] ?? atributoPadrao;
+    const ajusteAcertoEspecializacoes = ctx.ajustarAcertoEspecializacoes?.(detalhesDoCanal(ef, "bonusAcerto", a.id)) ?? 0;
+    const bonus = modDe(attr) + escalaFixa + (treinado ? bt : 0) + bonusDeEfeito("bonusAcerto", a.id) + ajusteAcertoEspecializacoes;
     return {
       ...a,
       atributo: attr,
@@ -2013,16 +2037,20 @@ export function resolveTestes(creature, ctx = {}) {
          concedida por escopo não troca o acerto por cima. */
       atributoManual: !!ataqueManual[a.id],
       treinado,
-      bonus: modDe(attr) + escalaFixa + (treinado ? bt : 0) + bonusDeEfeito("bonusAcerto", a.id),
+      bonus,
+      ...(ajusteAcertoEspecializacoes ? { ajusteAcertoEspecializacoes } : {}),
       /* Os dados extras viajam ao lado do bônus, igual ao TR: o bônus soma
          sempre e o dado é uma rolagem a mais. */
       dadosExtras: dadosNoAtaque,
-      textoBonus: comDados(modDe(attr) + escalaFixa + (treinado ? bt : 0) + bonusDeEfeito("bonusAcerto", a.id)),
+      textoBonus: comDados(bonus),
       partes: [
         { label: a.id === "amaldicoado" || ataqueManual[a.id] ? rotuloAttr(attr) : rotuloDoAtaque(attr, semTroca), valor: modDe(attr) },
         ...(usaEscalaDeNivel ? [{ label: ESCALA_ROTULO.fixa, valor: escalaFixa }] : []),
         ...(treinado ? [{ label: "Maestria", valor: bt }] : []),
         ...partesDeEfeito("bonusAcerto", a.id),
+        ...(ajusteAcertoEspecializacoes ? [{
+          label: "Orçamento de Acerto de Especialização", valor: ajusteAcertoEspecializacoes, ajusteEspecializacoes: true,
+        }] : []),
         ...partesDosDadosAtaque,
       ],
     };

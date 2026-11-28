@@ -2,13 +2,21 @@
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
   {
+    versao: "0.14.6",
+    titulo: "Raio Negro Começa no Primeiro Kokusen",
+    notas: [
+      { data: "2026-11-27", texto: "No personagem, pegar a aptidão Raio Negro não aumenta mais a Energia sozinho. Use o botão Primeiro Kokusen, junto do Dano na aba Ações da ficha ou na aba Aptidões do criador. Com a aptidão, você ganha Energia igual ao seu Nível e 1 Nível de Aptidão em Aura. Sem ela, ganha metade do Nível em Energia. Se o personagem já tinha a aptidão, marque o botão uma vez e confira os Níveis de Aptidão no criador: o ponto livre que ela dava virou o nível em Aura.", onde: { rotulo: "Jogador", href: "/Jogador" } },
+    ],
+  },
+  {
     versao: "0.14.5",
     titulo: "Vida Temporária Durante o Jogo",
     notas: [
       { data: "2026-11-27", texto: "Na ficha de combate da Criatura do Livro 2.5.2, o cartão Pontos de Vida ganhou o campo Vida Temporária. Digite o valor e use o botão Dar. Fica o maior valor, até metade do PV máximo, e o dano gasta essa vida depois da Guarda Inabalável e antes do PV. O mesmo campo aparece no painel dessa Criatura no Encontro.", onde: { rotulo: "Criatura", href: "/Criatura" } },
       { data: "2026-11-27", texto: "Na ficha do Jogador, toque na Vida, digite o valor e use o botão Dar de Vida Temporária. Fica o maior valor dado por esse botão, até metade da Vida máxima, e ele soma com a Vida Temporária de habilidades e itens. O dano gasta a Vida Temporária antes da Vida, e o X ao lado de Ajuste Manual tira o que foi dado pelo botão. Funciona também com essas fichas dentro do Encontro.", onde: { rotulo: "Jogador", href: "/Jogador" } },
     ],
-  },  {
+  },
+  {
     versao: "0.14.4",
     titulo: "Limpar o Histórico do Encontro",
     notas: [

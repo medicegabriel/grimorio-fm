@@ -1,0 +1,1716 @@
+[
+  {
+    "id": "ecl_cmb_c004",
+    "nome": "Duelo",
+    "tipo": "base",
+    "linhagem": "Duelista",
+    "requisitosTexto": "-.",
+    "descricao": "A partir do 2º nível, gaste 2 PE para escolher um oponente em alcance curto. Até o fim da cena, recebe +2 nas rolagens de dano contra ele. A cada cinco níveis de Combatente, pode gastar +1 PE na ativação para aumentar o dano em +1. Atacar outro oponente encerra o efeito. No 9º nível, recebe também T de Acerto contra o alvo, independentemente do PE adicional gasto."
+  },
+  {
+    "id": "ecl_cmb_c005",
+    "nome": "Durão",
+    "tipo": "base",
+    "linhagem": "Resiliência",
+    "requisitosTexto": "3º nível.",
+    "descricao": "Ao sofrer dano, pode gastar 4 PE para reduzir à metade o dano restante após as reduções fixas. Não pode aplicar Durão mais de uma vez à mesma instância."
+  },
+  {
+    "id": "ecl_cmb_c006",
+    "nome": "Armadilhas",
+    "tipo": "base",
+    "linhagem": "Armadilheiro",
+    "requisitosTexto": "-.",
+    "descricao": "Para preparar uma armadilha, gaste uma ação completa e 3 PE em ambiente com materiais adequados. A armadilha ocupa uma área de 3 m de lado adjacente a você e é acionada pela primeira criatura que entrar, salvo descrição contrária. Quem testemunhar a montagem sabe onde ela está, outras criaturas podem localizá-la com uma ação comum e Investigação (CD Sabedoria). Pode aplicar uma dose de veneno à armadilha como a uma arma."
+  },
+  {
+    "id": "ecl_cmb_c007",
+    "nome": "Artes do Combate",
+    "tipo": "base",
+    "linhagem": "Mestre de Posturas",
+    "requisitosTexto": "-.",
+    "descricao": "Seus PP máximos são N + mod. de Sabedoria (mínimo 0). Recupera 1 PP ao eliminar um inimigo hostil relevante, 2 PP ao analisar o campo com ação comum, metade do máximo em descanso curto e todos em descanso longo. Recuperação não ultrapassa o máximo. Conhece as cinco Artes: Arremesso Ágil: ao atacar corpo a corpo, gaste 1 PP para atacar um segundo alvo com arma de arremesso como ação livre, uma vez por rodada. Distração Letal: ao atacar, gaste 1 PP, no 9º nível, se acertar, reduz a Defesa do alvo em até T por uma rodada. Reduções dessa arte não se somam e competem com T de Acerto do usuário na resolução de ataques contra o alvo. Execução Silenciosa: ao atacar criatura desprevenida, gaste 1 PP para adicionar 1d6 de dano, +1d6 a cada dois pontos completos de mod. de Sabedoria. Golpe Descendente: gaste 1 PP ao atacar corpo a corpo, no 9º nível, ao acertar, recebe T de Defesa até o início do próximo turno. Investida Imediata: ao usar Atacar, gaste 2 PP para aproximar-se até mod. de Sabedoria × 1,5 m sem provocar ataques de oportunidade e executar a investida. Distração Letal e Golpe Descendente são conhecidas desde a aquisição das Artes, mas seus efeitos mecânicos e custos só ficam disponíveis no 9º nível."
+  },
+  {
+    "id": "ecl_cmb_c008",
+    "nome": "Golpe Especial",
+    "tipo": "base",
+    "linhagem": "Mestre de Armas",
+    "requisitosTexto": "-.",
+    "descricao": "Ao realizar um ataque ou Arte que inclua ataque, pode combinar propriedades e pagar seu custo total em PE (mínimo 1): Amplo (+2): atinge uma criatura adicional válida, Atroz (+1): +1 dado de dano, Impactante (+1): empurra 1,5 m a cada 15 de dano, Fortitude reduz à metade, Letal (+2): amplia a margem de ameaça em 1, Longo (+1): +1,5 m corpo a corpo ou +9 m à distância, Penetrante (+2): ignora RD igual a ⌊N/2⌋, Preciso (+1 no primeiro uso da rodada, +2 nos seguintes): vantagem, Sanguinário (+2): sangramento leve (CD de Especialização), podendo adquirir a propriedade duas vezes para sangramento médio, Lento (−2): exige ação completa, Sacrifício (−1): sofre 15 de dano ao efetuar o ataque, Desfocado (−1): −4 no Acerto, até três aplicações. Salvo exceção expressa, cada propriedade é aplicada uma vez por ataque."
+  },
+  {
+    "id": "ecl_cmb_c010",
+    "nome": "Extensão do Corpo",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "O alcance de ataques com armas corpo a corpo aumenta em 1,5 m. Recebe +2 em testes para evitar desarme. O benefício de Acerto foi transferido para Sincronia Perfeita."
+  },
+  {
+    "id": "ecl_cmb_c011",
+    "nome": "Ímpeto",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Gaste 1 PE para aumentar seu deslocamento em 5 m por uma rodada."
+  },
+  {
+    "id": "ecl_cmb_c015",
+    "nome": "Escalada Tática",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Recebe +2 em Atletismo. Ao escalar, mantém seu deslocamento normal e não fica desprevenido em razão da escalada."
+  },
+  {
+    "id": "ecl_cmb_c016",
+    "nome": "Fluxo Perfeito",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Se realizar pelo menos um ataque em seu turno e acertar todos, recebe 1 PE temporário no início do próximo turno, a partir de N12, recebe 2. Expiram ao fim desse turno."
+  },
+  {
+    "id": "ecl_cmb_c019",
+    "nome": "Crítico Melhorado",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Aumenta em 1 sua margem de ameaça de acerto crítico."
+  },
+  {
+    "id": "ecl_cmb_c020",
+    "nome": "Crítico Potente",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Ao obter um crítico, causa um dado adicional do mesmo tipo de dano da arma. Este dado é adicionado após a multiplicação normal do crítico."
+  },
+  {
+    "id": "ecl_cmb_c046",
+    "nome": "Renovação pelo Sangue",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Ao obter crítico contra inimigo hostil ou reduzi-lo a 0 PV, recupera 1 PE, no máximo uma vez por rodada. Não recupera duas vezes pelo mesmo ataque."
+  },
+  {
+    "id": "ecl_cmb_c048",
+    "nome": "Consumo Rápido",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Uma vez por rodada, pode ingerir uma bebida, preparado ou poção que esteja empunhando como ação livre, desde que o consumível exista nas regras da campanha."
+  },
+  {
+    "id": "ecl_cmb_c056",
+    "nome": "Golpe de Raspão",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Uma vez por rodada, ao errar um ataque, pode gastar 2 PE para causar metade do dano que causaria, sem aplicar efeitos que dependam de acerto."
+  },
+  {
+    "id": "ecl_cmb_c058",
+    "nome": "Escapista",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Recebe metade do mod. do atributo principal em Acrobacia para escapar, passar por espaços apertados ou inimigos e em testes de resistência contra efeitos de movimento."
+  },
+  {
+    "id": "ecl_cmb_c062",
+    "nome": "Esquiva Sobrenatural",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Nunca fica surpreendido."
+  },
+  {
+    "id": "ecl_cmb_c063",
+    "nome": "Ataque Concentrado",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Gerais",
+    "requisitosTexto": "Ataque Extra.",
+    "descricao": "Ao usar Atacar, pode substituir usos disponíveis de Ataque Extra ou Surto de Ação por dano concentrado. Para cada uso substituído, paga metade do custo em PE, arredondada para cima, e adiciona metade dos dados de dano de um ataque (arredondada para baixo, mínimo um dado) ao próximo ataque. Os usos são consumidos e não podem ser repetidos no turno."
+  },
+  {
+    "id": "ecl_cmb_c090",
+    "nome": "Evasão",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Ao passar em Reflexos contra efeito que reduziria dano à metade, não sofre dano, em falha, sofre dano normal. Não funciona com armadura pesada ou condição imóvel."
+  },
+  {
+    "id": "ecl_cmb_c091",
+    "nome": "Equilíbrio Sob Pressão",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Recebe +2 em Acrobacia e Atletismo. Ao equilibrar-se ou escalar, não fica desprevenido nem reduz seu deslocamento à metade."
+  },
+  {
+    "id": "ecl_cmb_c093",
+    "nome": "Manobra Dupla",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Uma vez por rodada, ao executar manobra de combate com arma versátil, pode pagar 1 PE para executar uma manobra diferente adicional."
+  },
+  {
+    "id": "ecl_cmb_c097",
+    "nome": "Último Sangue",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Ataques contra criaturas sangrando causam um dado extra de dano do mesmo tipo."
+  },
+  {
+    "id": "ecl_cmb_c013",
+    "nome": "Valentão",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Contra oponentes caídos, desprevenidos, flanqueados ou indefesos, recebe T de Acerto e +2 nas rolagens de dano."
+  },
+  {
+    "id": "ecl_cmb_c092",
+    "nome": "Esquiva Sagaz",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Recebe T de Defesa e Reflexos enquanto tiver liberdade de movimento e não vestir armadura pesada. O bônus de Reflexos permanece T (sem escalar independentemente por nível)."
+  },
+  {
+    "id": "ecl_cmb_c106",
+    "nome": "Tornado de Dor",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Gaste ação comum e 2 PE para realizar um ataque corpo a corpo comparado à Defesa de cada inimigo no alcance natural. Role dano uma vez, acrescentando +2 por inimigo acertado, e aplique-o aos atingidos."
+  },
+  {
+    "id": "ecl_cmb_c107",
+    "nome": "Oportunismo",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Uma vez por rodada, quando um inimigo adjacente sofrer dano causado por aliado, pode gastar 2 PE e sua reação para atacá-lo corpo a corpo."
+  },
+  {
+    "id": "ecl_cmb_c109",
+    "nome": "Velocidade Ladina",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Gerais",
+    "requisitosTexto": "Destreza 14; treinado em Iniciativa.",
+    "descricao": "Uma vez por rodada, pode gastar 2 PE para realizar ação de movimento adicional em seu turno."
+  },
+  {
+    "id": "ecl_cmb_c111",
+    "nome": "Aptidões de Combate",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Aumente em 1 sua aptidão em Aura ou Controle e Leitura. Pode adquirir duas vezes, uma para cada aptidão. Não acumula na mesma aptidão com o equivalente Aptidões de Luta."
+  },
+  {
+    "id": "ecl_cmb_c114",
+    "nome": "Crítico Aperfeiçoado",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Gerais",
+    "requisitosTexto": "Crítico Melhorado.",
+    "descricao": "O aumento de margem de ameaça de Crítico Melhorado passa a 2, substituindo o bônus anterior."
+  },
+  {
+    "id": "ecl_cmb_c138",
+    "nome": "Olhos nas Costas",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Enquanto puder reagir normalmente, não pode ser flanqueado."
+  },
+  {
+    "id": "ecl_cmb_c193",
+    "nome": "Recuo Calculado",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Uma vez por rodada, quando uma criatura errar um ataque corpo a corpo contra você, pode gastar 1 PE e sua Reação para se deslocar até metade de seu deslocamento.\n\nEsse movimento não provoca Reações da criatura que realizou o ataque, mas permanece sujeito às Reações de outras criaturas."
+  },
+  {
+    "id": "ecl_cmb_c194",
+    "nome": "Combate Improvisado",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Você pode utilizar objetos mundanos como armas improvisadas sem sofrer as penalidades normalmente associadas à sua utilização.\n\nO objeto utilizado possui o dano-base de uma arma simples de tamanho, peso e formato semelhantes, determinado pelo Mestre, sem adquirir automaticamente suas propriedades especiais.\n\nEnquanto utilizado dessa maneira, o objeto é considerado uma arma para os efeitos de seus poderes de combate, desde que satisfaça seus demais requisitos."
+  },
+  {
+    "id": "ecl_cmb_c195",
+    "nome": "Arsenal do Improviso",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Gerais",
+    "requisitosTexto": "Combate Improvisado.",
+    "descricao": "Seu domínio sobre armas improvisadas permite transformar objetos comuns em instrumentos de combate surpreendentemente eficientes.\n\nAo utilizar Combate Improvisado, o objeto pode utilizar o dano-base de uma arma marcial com a qual seja proficiente, desde que possua características físicas compatíveis.\n\nAlém disso, o objeto pode receber uma das seguintes propriedades, conforme sua estrutura:\n\n- Leve: objetos pequenos e facilmente manejáveis.\n- Ágil: objetos que permitem movimentos precisos.\n- Versátil: objetos que podem ser manejados com uma ou duas mãos.\n- Alongada: objetos suficientemente compridos para ampliar seu alcance.\n- Arremesso: objetos adequados para serem arremessados.\n\nA propriedade deve ser determinada de acordo com as características do objeto e não pode ser alterada enquanto ele permanecer inalterado.\n\nEste poder não concede propriedades amaldiçoadas, aprimoramentos de equipamento ou efeitos especiais de armas."
+  },
+  {
+    "id": "ecl_cmb_c196",
+    "nome": "Ruptura de Ritmo",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Uma vez por rodada, ao acertar um ataque com uma arma, pode gastar 3 PE para interromper o ritmo de combate da criatura atingida.\n\nA criatura deve realizar um teste de resistência de Fortitude contra sua CD de Especialização. Em falha, fica impossibilitada de utilizar Reações até o início de seu próximo turno.\n\nUma criatura submetida a este poder, independentemente do resultado do teste de resistência, não pode ser afetada novamente por Ruptura de Ritmo até o fim de seu próximo turno, inclusive por outros usuários do poder.\n\nEste poder não remove ações comuns ou de movimento, nem interrompe efeitos que já estejam ativos."
+  },
+  {
+    "id": "ecl_cmb_c197",
+    "nome": "Ataque Redirecionado",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Uma vez por rodada, imediatamente após errar um ataque com uma arma corpo a corpo, pode gastar 2 PE para redirecioná-lo contra outra criatura dentro do alcance da mesma arma.\n\nUtilize o resultado natural da rolagem original, recalculando os modificadores de ataque aplicáveis ao novo alvo, sem realizar uma nova rolagem.\n\nO ataque redirecionado substitui o ataque original, sendo considerado uma única instância de ataque. Dessa maneira, não ativa efeitos decorrentes da falha contra o alvo original.\n\nUma falha automática na rolagem original permanece uma falha automática."
+  },
+  {
+    "id": "ecl_cmb_c198",
+    "nome": "Retirada Coordenada",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Uma vez por rodada, ao utilizar a ação Desengajar, pode gastar 2 PE para orientar um aliado adjacente a realizar uma retirada coordenada.\n\nO aliado escolhido pode utilizar sua própria Reação para se deslocar até metade de seu deslocamento, sem provocar ataques de oportunidade durante esse movimento.\n\nO aliado deve possuir liberdade de movimentos e ser capaz de compreender suas instruções.\n\nEsse deslocamento não é considerado uma ação Desengajar realizada pelo aliado."
+  },
+  {
+    "id": "ecl_cmb_c199",
+    "nome": "Golpe de Abertura",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Gerais",
+    "requisitosTexto": "-.",
+    "descricao": "Uma vez por rodada, ao acertar um ataque com uma arma, pode optar por reduzir à metade o dano total do ataque, antes da aplicação das reduções de dano do alvo, para expor a guarda da criatura atingida.\n\nO próximo ataque realizado por um aliado contra essa criatura recebe vantagem, desde que seja realizado antes do início do próximo turno do usuário deste poder.\n\nO próprio usuário não pode usufruir da abertura criada por este poder.\n\nMúltiplas aplicações de Golpe de Abertura não se acumulam, e a abertura é encerrada após beneficiar um ataque."
+  },
+  {
+    "id": "ecl_cmb_c200",
+    "nome": "Comando de Retirada",
+    "tipo": "nivel",
+    "nivel": 17,
+    "linhagem": "Gerais",
+    "requisitosTexto": "Retirada Coordenada.",
+    "descricao": "Ao utilizar Retirada Coordenada, pode gastar 4 PE, em vez de 2 PE, para orientar até dois aliados dentro de seu alcance curto.\n\nCada aliado escolhido pode utilizar sua própria Reação para se deslocar até a totalidade de seu deslocamento, sem provocar ataques de oportunidade durante esse movimento.\n\nOs demais requisitos de Retirada Coordenada permanecem aplicáveis, exceto a exigência de adjacência, substituída pelo alcance curto.\n\nEsta habilidade aprimora Retirada Coordenada, não permitindo que ambas sejam utilizadas separadamente na mesma rodada."
+  },
+  {
+    "id": "ecl_cmb_c102",
+    "nome": "Duelo Irrecusável",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Duelista",
+    "requisitosTexto": "Duelo.",
+    "descricao": "O alvo de Duelo sofre penalidade no dano contra seus aliados igual ao bônus de dano de Duelo. A partir de N9, sofre também penalidade de Acerto contra eles igual a T. A penalidade de Acerto não escala com o PE adicional da ativação."
+  },
+  {
+    "id": "ecl_cmb_c045",
+    "nome": "Audácia",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Bucaneiro",
+    "requisitosTexto": "-.",
+    "descricao": "Ao realizar teste de perícia que não seja teste de ataque, pode gastar 2 PE para adicionar metade do mod. de Presença (arredondada para baixo)."
+  },
+  {
+    "id": "ecl_cmb_c057",
+    "nome": "Insolência",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Bucaneiro",
+    "requisitosTexto": "-.",
+    "descricao": "Pode utilizar seu mod. de Presença no lugar do atributo normalmente utilizado para calcular Defesa, não os soma. Não funciona com armadura pesada ou condição imóvel."
+  },
+  {
+    "id": "ecl_cmb_c095",
+    "nome": "Sucesso Atrai Sucesso",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Bucaneiro",
+    "requisitosTexto": "Audácia ou Insolência.",
+    "descricao": "Gaste 2 PE para ativar até o fim da cena. Cada crítico contra inimigo concede +2 cumulativo nas rolagens de dano, até seu mod. de Presença."
+  },
+  {
+    "id": "ecl_cmb_c137",
+    "nome": "Escaramuça",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Bucaneiro",
+    "requisitosTexto": "Destreza 14; dois poderes de Bucaneiro ou Esgrima.",
+    "descricao": "Ao se deslocar 6 m ou mais, recebe T de Defesa e Reflexos e +1d8 de dano em ataques corpo a corpo ou à distância em alcance curto até o início do próximo turno. Não funciona com armadura pesada."
+  },
+  {
+    "id": "ecl_cmb_c179",
+    "nome": "Escaramuça Superior",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Bucaneiro",
+    "requisitosTexto": "Escaramuça; mais dois poderes de Bucaneiro ou Esgrima.",
+    "descricao": "Ao ativar Escaramuça, adiciona B de Defesa e Reflexos ao T original, o dado adicional de dano passa de 1d8 para 1d12. Os bônus T e B competem separadamente com outras fontes."
+  },
+  {
+    "id": "ecl_cmb_c021",
+    "nome": "Esgrimista",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Esgrimista",
+    "requisitosTexto": "Inteligência 12.",
+    "descricao": "Com uma arma corpo a corpo leve ou ágil, adiciona seu mod. de Inteligência ao dano, limitado a N. Pode utilizar Inteligência no lugar do atributo normalmente usado para o ataque com essa arma, sem somá-los."
+  },
+  {
+    "id": "ecl_cmb_c022",
+    "nome": "Bloqueio Desconcertante",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Esgrimista",
+    "requisitosTexto": "Esgrimista.",
+    "descricao": "Quando uma criatura erra um ataque corpo a corpo contra você ou você bloqueia seu ataque com Aparar, pode gastar 1 PE para deixá-la desprevenida contra seu próximo ataque até o fim do seu próximo turno."
+  },
+  {
+    "id": "ecl_cmb_c089",
+    "nome": "Ataque Acrobático",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Esgrimista",
+    "requisitosTexto": "Um poder de Esgrima ou Bucaneiro.",
+    "descricao": "Se aproximar-se de inimigo por salto ou pirueta usando Atletismo ou Acrobacia e atacá-lo no mesmo turno, recebe +2 de dano no ataque. No N9, com dois outros poderes de Esgrima/Bucaneiro, recebe T de Acerto."
+  },
+  {
+    "id": "ecl_cmb_c115",
+    "nome": "En Garde",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Esgrimista",
+    "requisitosTexto": "Esgrimista; mais um poder de Esgrima.",
+    "descricao": "É uma postura. Empunhando arma corpo a corpo leve ou ágil, recebe T de Defesa e amplia em 2 a margem de ameaça com essa arma enquanto mantiver a postura."
+  },
+  {
+    "id": "ecl_cmb_c116",
+    "nome": "Esgrima de Duas Lâminas",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Esgrimista",
+    "requisitosTexto": "Esgrimista; mais um poder de Esgrima ou Duas Armas.",
+    "descricao": "Com duas armas corpo a corpo leves ou ágeis, ao usar Atacar pode gastar 1 PE para realizar dois ataques, um com cada arma. Se possuir Ambidestria ou Estilo de Duas Armas, pode usar esses efeitos sem a penalidade correspondente, sem obter ataques extras duplicados. Se possuir Aparar, pode utilizá-lo pela segunda vez na rodada, respeitando a disponibilidade de reações prevista pelo sistema."
+  },
+  {
+    "id": "ecl_cmb_c140",
+    "nome": "Corte Ágil",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Esgrimista",
+    "requisitosTexto": "Destreza 12; dois poderes de Esgrima ou Bucaneiro.",
+    "descricao": "Uma vez por rodada, ao atacar com arma ágil ou leve, gaste 1 PE para mover-se até metade do deslocamento antes ou depois do ataque. Não provoca reações inimigas."
+  },
+  {
+    "id": "ecl_cmb_c141",
+    "nome": "Passo Entre Ameaças",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Esgrimista",
+    "requisitosTexto": "Treinado em Acrobacia; dois poderes de Esgrima ou Bucaneiro.",
+    "descricao": "Ao usar Acrobacia para atravessar o espaço de inimigo, esse espaço não é terreno difícil e o alvo só pode usar Atletismo no teste oposto. Se vencer, recebe T de Defesa e Reflexos contra ele por uma rodada."
+  },
+  {
+    "id": "ecl_cmb_c142",
+    "nome": "Dança de Evasão",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Esgrimista",
+    "requisitosTexto": "Ataque Acrobático; mais um poder de Esgrima ou Bucaneiro.",
+    "descricao": "Se usar Ataque Acrobático e vencer teste oposto para atravessar o espaço do inimigo, o bônus de dano de Ataque Acrobático passa a metade do mod. do atributo principal e tanto ele quanto T de Acerto aplicam-se a todos os ataques contra esse alvo na rodada. Substitui o bônus anterior, não o soma."
+  },
+  {
+    "id": "ecl_cmb_c143",
+    "nome": "Passo Fluido",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Esgrimista",
+    "requisitosTexto": "Equilíbrio Sob Pressão; mais um poder de Esgrima ou Bucaneiro.",
+    "descricao": "Uma vez por rodada, ao acertar ataque, gaste 2 PE para mover-se até metade do deslocamento, ignorando terreno difícil e sem provocar reações inimigas."
+  },
+  {
+    "id": "ecl_cmb_c156",
+    "nome": "Touché",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Esgrimista",
+    "requisitosTexto": "Esgrimista; mais dois poderes de Esgrima.",
+    "descricao": "Ao se aproximar de inimigo e atacá-lo com arma corpo a corpo leve ou ágil no mesmo turno, pode gastar 2 PE para aumentar o dano em um passo e ampliar a margem de ameaça daquele ataque em metade do mod. do atributo principal."
+  },
+  {
+    "id": "ecl_cmb_c157",
+    "nome": "Pirouette",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Esgrimista",
+    "requisitosTexto": "En Garde; mais dois poderes de Esgrima.",
+    "descricao": "Enquanto estiver em En Garde, gaste uma ação de movimento para receber B de Defesa por uma rodada. Pode acumular com T de En Garde."
+  },
+  {
+    "id": "ecl_cmb_c158",
+    "nome": "Remise",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Esgrimista",
+    "requisitosTexto": "En Garde; mais dois poderes de Esgrima.",
+    "descricao": "Enquanto estiver em En Garde, uma vez por rodada, quando usar Atacar, pode gastar 2 PE para realizar um ataque adicional."
+  },
+  {
+    "id": "ecl_cmb_c178",
+    "nome": "Estocada no Flanco",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Esgrimista",
+    "requisitosTexto": "Passo Entre Ameaças; mais dois poderes de Esgrima ou Bucaneiro.",
+    "descricao": "Uma vez por rodada, ao vencer teste oposto para atravessar espaço inimigo, pode gastar 2 PE para atacá-lo."
+  },
+  {
+    "id": "ecl_cmb_c018",
+    "nome": "Ataque Furtivo",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Assassino",
+    "requisitosTexto": "-.",
+    "descricao": "Uma vez por rodada, ao acertar criatura desprevenida em corpo a corpo ou alcance curto, ou criatura que esteja flanqueando, causa +1d6 de dano, mais 1d6 a cada dois níveis completos de Combatente. Criaturas imunes a críticos são imunes a esse dano, salvo exceção expressa."
+  },
+  {
+    "id": "ecl_cmb_c044",
+    "nome": "Truque de Feitiçaria",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Assassino",
+    "requisitosTexto": "Inteligência 12.",
+    "descricao": "Aprende um Feitiço de nível 1 à escolha e pode conjurá-lo pagando seu custo normal em PE. Usa Inteligência como atributo principal do Feitiço. Pode selecionar novamente para aprender outro Feitiço de nível 1, repetições não contam como novos antecedentes."
+  },
+  {
+    "id": "ecl_cmb_c047",
+    "nome": "Presença Suprimida",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Assassino",
+    "requisitosTexto": "-.",
+    "descricao": "Recebe +2 em Furtividade, a penalidade por atacar e realizar ações chamativas passa a −5."
+  },
+  {
+    "id": "ecl_cmb_c054",
+    "nome": "Disfarce Operacional",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Assassino",
+    "requisitosTexto": "Treinado em Enganação.",
+    "descricao": "Com uniforme ou traje comum, gaste ação completa e 1 PE para transformá-lo temporariamente em outra vestimenta mundana até o fim da cena. Recebe metade do mod. do atributo principal em Enganação para disfarce e os benefícios do novo vestuário."
+  },
+  {
+    "id": "ecl_cmb_c059",
+    "nome": "Mão na Boca",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Assassino",
+    "requisitosTexto": "Treinado em Luta; Ataque Furtivo.",
+    "descricao": "Recebe +2 em testes de agarrar que não sejam testes de ataque contra Defesa. Ao acertar Ataque Furtivo contra criatura desprevenida, pode tentar agarrá-la como ação livre. Se conseguir, ela não pode falar enquanto estiver agarrada por você."
+  },
+  {
+    "id": "ecl_cmb_c060",
+    "nome": "Infiltração Calculada",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Assassino",
+    "requisitosTexto": "Inteligência 12; um poder de Assassino.",
+    "descricao": "Soma mod. de Inteligência aos testes de Prestidigitação e Furtividade, respeitando o teto de perícias."
+  },
+  {
+    "id": "ecl_cmb_c061",
+    "nome": "Sombra",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Assassino",
+    "requisitosTexto": "Treinado em Furtividade; um poder de Assassino.",
+    "descricao": "Recebe +2 em Furtividade (não acumula com Presença Suprimida), move-se normalmente sem penalidade de Furtividade e reduz a penalidade por ações chamativas para −10. Se possuir Presença Suprimida, usa a penalidade mais favorável de −5."
+  },
+  {
+    "id": "ecl_cmb_c065",
+    "nome": "Assassinar",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Assassino",
+    "requisitosTexto": "Ataque Furtivo.",
+    "descricao": "Gaste ação de movimento e 3 PE para analisar criatura em alcance curto. Até o fim do próximo turno, dobre os dados extras do primeiro Ataque Furtivo que causar dano a ela."
+  },
+  {
+    "id": "ecl_cmb_c066",
+    "nome": "Ataque Furtivo Letal",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Assassino",
+    "requisitosTexto": "Ataque Furtivo.",
+    "descricao": "Sempre que rolar o resultado máximo de um dado extra de Ataque Furtivo, role um dado adicional do mesmo tipo. Os dados adicionais assim gerados não explodem novamente (decisão de balanceamento)."
+  },
+  {
+    "id": "ecl_cmb_c067",
+    "nome": "Conhecimento Anatômico",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Assassino",
+    "requisitosTexto": "Treinado em Medicina; Ataque Furtivo.",
+    "descricao": "Contra humanoides, os dados do Ataque Furtivo aumentam em um passo."
+  },
+  {
+    "id": "ecl_cmb_c068",
+    "nome": "Emboscar",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Assassino",
+    "requisitosTexto": "Treinado em Furtividade; um poder de Assassino.",
+    "descricao": "Na primeira rodada de combate, pode gastar 2 PE para realizar uma ação comum adicional em seu turno, uma vez por combate."
+  },
+  {
+    "id": "ecl_cmb_c099",
+    "nome": "Bombardeiro Furtivo",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Assassino",
+    "requisitosTexto": "Ataque Furtivo; treinado em Ofício (alquimista).",
+    "descricao": "Pode aplicar Ataque Furtivo ao usar preparados alquímicos de dano, observando as condições e limites usuais de Ataque Furtivo."
+  },
+  {
+    "id": "ecl_cmb_c112",
+    "nome": "Precisão Furtiva",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Assassino",
+    "requisitosTexto": "Ataque Furtivo; treinado em Pontaria; mais um poder de Assassino.",
+    "descricao": "O alcance de Ataque Furtivo aumenta em uma categoria, de curto para médio ou médio para longo. Contra criatura desprevenida ou que esteja flanqueando, amplia sua margem de ameaça em 2."
+  },
+  {
+    "id": "ecl_cmb_c113",
+    "nome": "Primeiro, Sangue!",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Assassino",
+    "requisitosTexto": "Emboscar; Último Sangue.",
+    "descricao": "Durante a primeira rodada de combate, recebe T de Acerto e aumenta todos os dados de dano de seus ataques em dois passos."
+  },
+  {
+    "id": "ecl_cmb_c136",
+    "nome": "Roubo de Energia Amaldiçoada",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Assassino",
+    "requisitosTexto": "Truque de Feitiçaria; Ataque Furtivo.",
+    "descricao": "Ao causar dano com Ataque Furtivo, recebe 1 PE temporário por dado-base de Ataque Furtivo e remove a mesma quantidade de PE do alvo, limitada ao PE que ele possui. A transferência é limitada também a N e ocorre uma vez por cena por criatura, dados dobrados ou explosivos não geram PE adicional. Expiram no fim da cena."
+  },
+  {
+    "id": "ecl_cmb_c153",
+    "nome": "Assassino em Série",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Assassino",
+    "requisitosTexto": "Ataque Furtivo; mais dois poderes de Assassino.",
+    "descricao": "Uma vez por rodada, pode gastar 2 PE para aplicar Ataque Furtivo uma segunda vez na rodada, observando suas condições habituais."
+  },
+  {
+    "id": "ecl_cmb_c154",
+    "nome": "Mestre Assassino",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Assassino",
+    "requisitosTexto": "Ataque Furtivo; Assassinar; Ataque Furtivo Letal; treinado em Medicina e Percepção.",
+    "descricao": "Ao usar Assassinar, pode pagar +2 PE por cada opção escolhida: ativá-lo como ação livre, obter vantagem no ataque contra a criatura analisada, ignorar a imunidade a críticos da criatura para o Ataque Furtivo de Assassinar. Pode combinar as opções pagando o total."
+  },
+  {
+    "id": "ecl_cmb_c155",
+    "nome": "Assassinato Relâmpago",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Assassino",
+    "requisitosTexto": "Ataque Furtivo; Assassinar; mais um poder de Assassino; Mestre em Furtividade.",
+    "descricao": "Na primeira rodada, se atacar criatura desprevenida a partir da furtividade ou surpresa, o primeiro ataque contra ela é um crítico garantido se acertar. Não transforma uma falha em acerto. Uma vez por combate."
+  },
+  {
+    "id": "ecl_cmb_c175",
+    "nome": "Ladrão de Feitiços",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Assassino",
+    "requisitosTexto": "Roubo de Energia Amaldiçoada; Truque de Feitiçaria; Ataque Furtivo.",
+    "descricao": "Ao causar dano com Ataque Furtivo a criatura capaz de conjurar, pode gastar 1 PE por nível de um Feitiço que já a viu conjurar, até nível 4. Até o fim da cena, pode conjurar o Feitiço roubado, pagando seu custo normal e usando Inteligência como atributo principal."
+  },
+  {
+    "id": "ecl_cmb_c185",
+    "nome": "Mestre da Infiltração",
+    "tipo": "nivel",
+    "nivel": 17,
+    "linhagem": "Assassino",
+    "requisitosTexto": "Ataque Furtivo; Precisão Furtiva ou Mestre Assassino; mais dois poderes de Assassino.",
+    "descricao": "Ao realizar Ataque Furtivo ou teste de perícia próprio de operação de infiltração, pode gastar 5 PE para receber E de Acerto se for um teste de ataque, ou metade do mod. do atributo principal se for outra perícia. Não soma os dois bônus no mesmo teste."
+  },
+  {
+    "id": "ecl_cmb_c023",
+    "nome": "Arqueiro",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Arqueiro",
+    "requisitosTexto": "Sabedoria 12.",
+    "descricao": "Com armas de ataque à distância, adiciona seu mod. de Sabedoria ao dano, limitado a N. Pode usar Sabedoria em lugar do atributo normalmente utilizado no ataque, sem somá-los."
+  },
+  {
+    "id": "ecl_cmb_c024",
+    "nome": "Olhos de Águia",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Arqueiro",
+    "requisitosTexto": "-.",
+    "descricao": "Uma vez por rodada, pode gastar 1 PE para realizar Mirar como ação livre."
+  },
+  {
+    "id": "ecl_cmb_c069",
+    "nome": "Tiro Trespassante",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Arqueiro",
+    "requisitosTexto": "Arqueiro.",
+    "descricao": "Ao reduzir uma criatura a 0 PV com arma de disparo, pode gastar 1 PE para atacar uma segunda criatura adiante na mesma linha com a mesma arma e munição. Uma vez por rodada, esse ataque não reinicia o efeito."
+  },
+  {
+    "id": "ecl_cmb_c070",
+    "nome": "Mira Destrutiva",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Arqueiro",
+    "requisitosTexto": "Treinado em Percepção; um poder de Arqueiro ou Pistoleiro.",
+    "descricao": "Ao Mirar, pode abdicar da vantagem para escolher Olho, Braço, Perna ou Ferida Interna. O próximo ataque sofre −10 no Acerto e, se acertar, aplica por uma rodada a consequência correspondente na tabela de Ferimentos Complexos da campanha."
+  },
+  {
+    "id": "ecl_cmb_c094",
+    "nome": "Tiro de Supressão",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Arqueiro",
+    "requisitosTexto": "Marca da Presa.",
+    "descricao": "Quando causar dano com arco ou besta contra criatura marcada, ela sofre −1 cumulativo no dano até o fim da cena, limitado ao PE gasto na Marca da Presa."
+  },
+  {
+    "id": "ecl_cmb_c159",
+    "nome": "Tiro de Abate",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Arqueiro",
+    "requisitosTexto": "Marca da Presa; Espreitar; Sabedoria 16; mais um poder de Arqueiro ou Caçador.",
+    "descricao": "Ao Mirar, recebe B de Acerto e amplia a margem de ameaça em 2 nos ataques à distância até o fim do turno. Nesse período, os dados adicionais de Marca da Presa também são multiplicados em caso de crítico."
+  },
+  {
+    "id": "ecl_cmb_c186",
+    "nome": "Mestre do Disparo",
+    "tipo": "nivel",
+    "nivel": 17,
+    "linhagem": "Arqueiro",
+    "requisitosTexto": "Marca da Presa; Arqueiro; Tiro de Abate; mais um poder de Arqueiro ou Caçador.",
+    "descricao": "Pode ativar Marca da Presa como ação livre. Uma vez por rodada, ao atacar com arco ou besta um alvo marcado, pode fazer um ataque adicional contra ele."
+  },
+  {
+    "id": "ecl_cmb_c025",
+    "nome": "Pistoleiro",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Pistoleiro",
+    "requisitosTexto": "-.",
+    "descricao": "Recebe proficiência com armas de fogo e +2 nas rolagens de dano com elas."
+  },
+  {
+    "id": "ecl_cmb_c071",
+    "nome": "Pistoleiro Iniciado",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Pistoleiro",
+    "requisitosTexto": "Pistoleiro.",
+    "descricao": "Antes do ataque com arma de fogo, pode aumentar Emperrar em 2 para causar um dado adicional de dano se acertar."
+  },
+  {
+    "id": "ecl_cmb_c096",
+    "nome": "Cobrir de Pólvora",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Pistoleiro",
+    "requisitosTexto": "Pistoleiro.",
+    "descricao": "Gaste ação de movimento, 1 PE e uma bala para cobrir criatura em alcance curto com pólvora. Fica cega por uma rodada (Reflexos contra CD de Especialização evita), até o fim da cena, o próximo ataque contra ela causa +1d6 de fogo e a deixa em chamas."
+  },
+  {
+    "id": "ecl_cmb_c117",
+    "nome": "Grudar o Cano",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Pistoleiro",
+    "requisitosTexto": "Pistoleiro; treinado em Luta; mais um poder de Pistoleiro.",
+    "descricao": "Quando atacar com arma de fogo oponente adjacente, ignora a penalidade de −5 desse ataque e aumenta o dano em um passo."
+  },
+  {
+    "id": "ecl_cmb_c118",
+    "nome": "Pistoleiro Avançado",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Pistoleiro",
+    "requisitosTexto": "Pistoleiro; Pistoleiro Iniciado.",
+    "descricao": "Pode aumentar Emperrar em até 6, recebendo um dado adicional de dano a cada 2 pontos de aumento, substituindo o limite anterior. Quando criatura no primeiro alcance da arma de fogo tentar se mover, pode usar sua reação para atacá-la, se acertar, reduz em 4,5 m o deslocamento disponível dela até o fim do turno."
+  },
+  {
+    "id": "ecl_cmb_c160",
+    "nome": "Estampido Ensurdecedor",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Pistoleiro",
+    "requisitosTexto": "Grudar o Cano; mais dois poderes de Pistoleiro.",
+    "descricao": "Ao atacar à distância com arma de fogo, pode gastar 1 PE para deixar criaturas adjacentes abaladas e surdas. Fortitude (CD Presença) reduz a duração para uma rodada. A duração em falha não consta da fonte, provisoriamente dura até o fim da cena."
+  },
+  {
+    "id": "ecl_cmb_c161",
+    "nome": "Mestre Pistoleiro",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Pistoleiro",
+    "requisitosTexto": "Pistoleiro Avançado; mais dois poderes de Pistoleiro.",
+    "descricao": "Desemperrar arma de fogo exige ação de movimento. Amplia em 1 a margem de ameaça com armas de fogo."
+  },
+  {
+    "id": "ecl_cmb_c026",
+    "nome": "Marca da Presa",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Caçador",
+    "requisitosTexto": "-.",
+    "descricao": "Gaste uma ação de movimento e 1 PE para marcar uma criatura em alcance curto até o fim da cena. Seus ataques contra ela causam +1d4 de dano. A cada quatro níveis completos de Combatente, pode gastar +1 PE na ativação para adicionar +1d4 ao bônus. Uma única marca própria fica ativa por vez."
+  },
+  {
+    "id": "ecl_cmb_c032",
+    "nome": "Companheiro de Missão",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Caçador",
+    "requisitosTexto": "Presença 12; treinado em Sobrevivência.",
+    "descricao": "Possui um companheiro animal treinado para missões. Seus benefícios e estatísticas seguem a tabela de companheiros da campanha, ainda não incorporada. Não concede bônus numéricos indefinidos por conta própria."
+  },
+  {
+    "id": "ecl_cmb_c072",
+    "nome": "Espreitar",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Caçador",
+    "requisitosTexto": "Marca da Presa.",
+    "descricao": "Ao usar Marca da Presa, recebe +1 em testes de perícia contra a criatura marcada, exceto testes de ataque. O bônus aumenta em +1 por PE adicional gasto na Marca e dobra com Inimigo contra sua categoria, respeitando o teto de perícias."
+  },
+  {
+    "id": "ecl_cmb_c077",
+    "nome": "Imobilização Coordenada",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Caçador",
+    "requisitosTexto": "Companheiro de Missão.",
+    "descricao": "Gaste ação de movimento e 1 PE para tentar agarrar criatura em alcance curto usando Adestramento no lugar de Luta, com auxílio do companheiro. Se marcada, acrescente os dados de Marca da Presa como bônus no teste de manobra (respeita teto de perícia, não se aplica contra Defesa). Permanece agarrada até vencer teste de manobra contra o companheiro ou até você ordenar que solte, como ação livre."
+  },
+  {
+    "id": "ecl_cmb_c119",
+    "nome": "Olho do Falcão",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Caçador",
+    "requisitosTexto": "Marca da Presa; mais um poder de Caçador.",
+    "descricao": "Pode usar Marca da Presa em criaturas em alcance longo."
+  },
+  {
+    "id": "ecl_cmb_c120",
+    "nome": "Batedor Marcial",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Caçador",
+    "requisitosTexto": "Marca da Presa; mais um poder de Caçador.",
+    "descricao": "Pode usar Sobrevivência no lugar de Guerra. Ao passar em teste para analisar terreno, na próxima ativação de Marca da Presa na cena recupera 1 PE, no máximo uma vez por cena."
+  },
+  {
+    "id": "ecl_cmb_c162",
+    "nome": "Ponto Fraco",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Caçador",
+    "requisitosTexto": "Marca da Presa; mais dois poderes de Caçador ou Arqueiro.",
+    "descricao": "Contra criatura marcada, amplia a margem de ameaça em 2. O bônus dobra contra a categoria escolhida com Inimigo."
+  },
+  {
+    "id": "ecl_cmb_c163",
+    "nome": "Inimigo de Maldições ou Feiticeiros",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Caçador",
+    "requisitosTexto": "Marca da Presa; mais dois poderes de Caçador.",
+    "descricao": "Escolha permanentemente Maldições ou Feiticeiros. Ao marcar uma criatura da categoria escolhida, dobre os dados de dano adicionais de Marca da Presa. Só pode adquirir este poder uma vez."
+  },
+  {
+    "id": "ecl_cmb_c164",
+    "nome": "Avanço do Predador",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Caçador",
+    "requisitosTexto": "Marca da Presa; Ímpeto; mais um poder de Caçador.",
+    "descricao": "Uma vez por rodada, quando uma criatura marcada afastar-se voluntariamente, pode gastar 1 PE e sua reação para mover-se na direção dela até o limite de seu deslocamento."
+  },
+  {
+    "id": "ecl_cmb_c187",
+    "nome": "Sentinela",
+    "tipo": "nivel",
+    "nivel": 17,
+    "linhagem": "Caçador",
+    "requisitosTexto": "Marca da Presa; Avanço do Predador ou Batedor Marcial; mais dois poderes de Caçador.",
+    "descricao": "Uma vez por rodada, quando criatura marcada acertar ataque contra aliado, pode gastar 1 PE e reação para atacar a criatura, se estiver ao alcance de sua arma."
+  },
+  {
+    "id": "ecl_cmb_c188",
+    "nome": "Mestre Caçador",
+    "tipo": "nivel",
+    "nivel": 17,
+    "linhagem": "Caçador",
+    "requisitosTexto": "Marca da Presa; Ponto Fraco ou Inimigo de Maldições ou Feiticeiros; mais dois poderes de Caçador.",
+    "descricao": "Pode usar Marca da Presa como ação livre. Na ativação, pode pagar 5 PE para ampliar em 2 a margem de ameaça contra a criatura. Ao reduzir alvo marcado a 0 PV, recupera 5 PE, no máximo uma vez por rodada."
+  },
+  {
+    "id": "ecl_cmb_c027",
+    "nome": "Rastreador",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Explorador",
+    "requisitosTexto": "-.",
+    "descricao": "Recebe +2 em Sobrevivência e pode rastrear com seu deslocamento normal sem penalidade no teste."
+  },
+  {
+    "id": "ecl_cmb_c073",
+    "nome": "Explorador",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Explorador",
+    "requisitosTexto": "Rastreador ou Escalada Tática.",
+    "descricao": "Escolha ambiente aquático, costeiro, desértico, florestal, industrial, montanhoso, rural, subterrâneo ou urbano, a partir de N11 também pode escolher área de alta concentração de energia amaldiçoada. No ambiente, soma mod. de Sabedoria (mínimo +1) a Acrobacia, Atletismo, Furtividade, Percepção e Sobrevivência. A cada quatro níveis de Combatente após adquirir este poder, escolha outro ambiente ou aumente em +2 o bônus de perícia de um ambiente conhecido. No N9, com dois outros poderes de Exploração, recebe T de Defesa no ambiente. Aumentos ambientais de perícia não aumentam Defesa."
+  },
+  {
+    "id": "ecl_cmb_c074",
+    "nome": "Experiência de Campo",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Explorador",
+    "requisitosTexto": "Explorador.",
+    "descricao": "Escolha dois ambientes adicionais para Explorador. Pode adquirir novamente para outros ambientes, repetições não contam como antecedentes distintos."
+  },
+  {
+    "id": "ecl_cmb_c098",
+    "nome": "Investigador de Áreas Amaldiçoadas",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Explorador",
+    "requisitosTexto": "Um poder de Exploração ou Armadilhas.",
+    "descricao": "Em áreas de manifestação amaldiçoada, soma metade do mod. do atributo principal a Investigação para encontrar armadilhas e a TR contra elas. Desabilita mecanismos com ação comum em vez de 1d4 rodadas."
+  },
+  {
+    "id": "ecl_cmb_c108",
+    "nome": "Fuga Formidável",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Explorador",
+    "requisitosTexto": "Inteligência 12; dois poderes de Exploração.",
+    "descricao": "Gaste ação completa e 1 PE para analisar o ambiente. Até o fim da cena, recebe +3 m de deslocamento, metade do mod. do atributo principal em Acrobacia e Atletismo e ignora terreno difícil. Perde os benefícios ao fazer ação não relacionada à fuga, só pode atacar quem a impede e auxiliar aliados que também fogem."
+  },
+  {
+    "id": "ecl_cmb_c121",
+    "nome": "Caminho do Explorador",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Explorador",
+    "requisitosTexto": "Explorador; mais um poder de Exploração.",
+    "descricao": "Em ambiente escolhido com Explorador, ignora redução de deslocamento por terreno difícil e aumenta a CD para rastreá-lo em metade do mod. do atributo principal."
+  },
+  {
+    "id": "ecl_cmb_c139",
+    "nome": "Camuflagem",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Explorador",
+    "requisitosTexto": "Dois poderes de Exploração ou Assassino.",
+    "descricao": "Pode gastar 2 PE para se esconder mesmo sem cobertura ou camuflagem disponível."
+  },
+  {
+    "id": "ecl_cmb_c028",
+    "nome": "Armadilha: Garra de Contenção",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Armadilheiro",
+    "requisitosTexto": "Regra Armadilhas.",
+    "descricao": "A criatura que ativa a armadilha sofre 2d6 de perfuração e fica agarrada. Pode escapar com ação comum e teste de Força ou Acrobacia (CD Sabedoria)."
+  },
+  {
+    "id": "ecl_cmb_c029",
+    "nome": "Armadilha: Estilhaços",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Armadilheiro",
+    "requisitosTexto": "Regra Armadilhas.",
+    "descricao": "A criatura que ativa a armadilha sofre 6d6 de perfuração, Reflexos (CD Sabedoria) reduz à metade."
+  },
+  {
+    "id": "ecl_cmb_c030",
+    "nome": "Armadilha: Cabo de Contenção",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Armadilheiro",
+    "requisitosTexto": "Regra Armadilhas.",
+    "descricao": "O alvo faz Reflexos (CD Sabedoria). Em sucesso fica caído, em falha fica agarrado. Pode escapar com ação comum e Força ou Acrobacia (CD Sabedoria)."
+  },
+  {
+    "id": "ecl_cmb_c031",
+    "nome": "Armadilha: Rede de Contenção",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Armadilheiro",
+    "requisitosTexto": "Regra Armadilhas.",
+    "descricao": "As criaturas na área ficam enredadas e não podem sair dela, cada uma pode se libertar com ação comum e Força ou Acrobacia (CD 25). A área é terreno difícil. Ao preparar, escolha o número mínimo de criaturas presentes para ativá-la."
+  },
+  {
+    "id": "ecl_cmb_c075",
+    "nome": "Armadilheiro",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Armadilheiro",
+    "requisitosTexto": "Uma armadilha escolhida.",
+    "descricao": "A CD para localizar e resistir às suas armadilhas aumenta em metade do mod. do atributo principal, adiciona mod. de Sabedoria ao dano delas."
+  },
+  {
+    "id": "ecl_cmb_c122",
+    "nome": "Armadilha com Preparado",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Armadilheiro",
+    "requisitosTexto": "Armadilheiro; uma armadilha escolhida.",
+    "descricao": "Ao preparar armadilha, pode consumir uma dose de preparado alquímico para aplicar seus efeitos às criaturas afetadas, respeitando as resistências previstas no próprio preparado."
+  },
+  {
+    "id": "ecl_cmb_c076",
+    "nome": "Veneno Potente",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Envenenador",
+    "requisitosTexto": "Treinado em Ofício (alquimista).",
+    "descricao": "Aumenta a CD dos venenos que utiliza em metade do mod. do atributo principal. Fundamento excepcional de nível 5."
+  },
+  {
+    "id": "ecl_cmb_c123",
+    "nome": "Veneno Persistente",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Envenenador",
+    "requisitosTexto": "Veneno Potente.",
+    "descricao": "Uma dose de veneno aplicada a uma arma dura três ataques em vez de um. Exceção de antecedente por linhagem curta."
+  },
+  {
+    "id": "ecl_cmb_c165",
+    "nome": "Mestre Envenenador",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Envenenador",
+    "requisitosTexto": "Veneno Potente; Veneno Persistente; treinado em Medicina.",
+    "descricao": "Quando afetar uma criatura com veneno, pode gastar +2 PE por opção: aumentar os efeitos expressos em dados em um dado do mesmo tipo, aumentar a CD em metade do mod. do atributo principal, ignorar a imunidade a venenos. Pode combinar opções. Exceção de antecedente pela linha curta."
+  },
+  {
+    "id": "ecl_cmb_c033",
+    "nome": "Ambidestria",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Duas Armas",
+    "requisitosTexto": "Destreza 14.",
+    "descricao": "Se empunhar duas armas e pelo menos uma for leve, pode realizar dois ataques, um com cada arma, ao usar Atacar. Se fizer isso, sofre −2 em todos os testes de ataque até o início do próximo turno."
+  },
+  {
+    "id": "ecl_cmb_c078",
+    "nome": "Disparos Sincronizados",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Duas Armas",
+    "requisitosTexto": "Ambidestria.",
+    "descricao": "Com duas armas de disparo ou de fogo, realize os dois ataques correspondentes. Se ambos acertarem, combine seu dano em uma instância e aplique RD e fraquezas uma vez. A propriedade não concede ataques adicionais por si só."
+  },
+  {
+    "id": "ecl_cmb_c079",
+    "nome": "Lâminas Guardiãs",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Duas Armas",
+    "requisitosTexto": "Ambidestria.",
+    "descricao": "Empunhando duas armas corpo a corpo, recebe +2 em testes de resistência contra inimigos no alcance natural. A partir de N13, com três outros poderes de Duas Armas, recebe B de Defesa contra esses inimigos."
+  },
+  {
+    "id": "ecl_cmb_c080",
+    "nome": "Destruição Dupla",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Duas Armas",
+    "requisitosTexto": "Ambidestria; duas armas de grupos diferentes.",
+    "descricao": "O ataque da segunda arma causa +1 dado de dano do mesmo tipo. Ao obter crítico, pode gastar 1 PE para aplicar os Efeitos Críticos de ambos os grupos de armas."
+  },
+  {
+    "id": "ecl_cmb_c124",
+    "nome": "Sequência do Predador",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Duas Armas",
+    "requisitosTexto": "Ambidestria; mais um poder de Duas Armas.",
+    "descricao": "Ao usar Ambidestria com armas de tipos de dano diferentes, se acertar ambos os ataques, pode gastar 1 PE para tentar desarmar, derrubar ou quebrar contra o mesmo alvo."
+  },
+  {
+    "id": "ecl_cmb_c166",
+    "nome": "Sequência Dilaceradora",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Duas Armas",
+    "requisitosTexto": "Ambidestria; Sequência do Predador; mais um poder de Duas Armas.",
+    "descricao": "Ao usar Ambidestria, se acertar ambos os ataques, pode gastar 1 PE para causar +2d8 no segundo ataque."
+  },
+  {
+    "id": "ecl_cmb_c167",
+    "nome": "Chuva de Lâminas",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Duas Armas",
+    "requisitosTexto": "Ambidestria; Destreza 18; mais dois poderes de Duas Armas.",
+    "descricao": "Uma vez por rodada, ao usar Ambidestria, gaste 2 PE para realizar um terceiro ataque com a arma primária."
+  },
+  {
+    "id": "ecl_cmb_c189",
+    "nome": "Tempestade de Lâminas",
+    "tipo": "nivel",
+    "nivel": 17,
+    "linhagem": "Duas Armas",
+    "requisitosTexto": "Ambidestria; Chuva de Lâminas; Sequência do Predador ou Sequência Dilaceradora; mais um poder de Duas Armas.",
+    "descricao": "Ao usar Chuva de Lâminas, pode fazer um quarto ataque com a arma secundária, sem criar uma nova ação Atacar. A sequência própria de Ambidestria totaliza quatro ataques, outros efeitos seguem seus gatilhos e limites."
+  },
+  {
+    "id": "ecl_cmb_c012",
+    "nome": "Romper Resistências",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Mestre de Armas",
+    "requisitosTexto": "-.",
+    "descricao": "Ao realizar um Golpe Especial, pode gastar 1 PE adicional para ignorar até 10 pontos de RD, limitados a N. Soma-se a Penetrante, respeitando a RD existente."
+  },
+  {
+    "id": "ecl_cmb_c035",
+    "nome": "Golpes Potentes",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Mestre de Armas",
+    "requisitosTexto": "-.",
+    "descricao": "O dano-base de armas com as quais seja proficiente aumenta em um passo e suas rolagens de dano recebem +2. Armas Escolhidas substitui o aumento de passo com o grupo selecionado."
+  },
+  {
+    "id": "ecl_cmb_c100",
+    "nome": "Técnica de Lança",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Mestre de Armas",
+    "requisitosTexto": "Um poder de Mestre de Armas.",
+    "descricao": "Recebe +2 de dano com lanças, exceto lanças montadas e de justa. Empunhando uma lança elegível com duas mãos, aumenta seu dano em um passo e ela conta como alongada. No N13, com três outros poderes de Mestre de Armas, recebe B de Acerto com as lanças elegíveis."
+  },
+  {
+    "id": "ecl_cmb_c101",
+    "nome": "Domínio de Armas Tradicionais",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Mestre de Armas",
+    "requisitosTexto": "-; acesso geral.",
+    "descricao": "Recebe +2 de dano com espadas longas e bastardas, escudos leves e pesados, lanças montadas e de justa, maças e alabardas. A partir de N13, recebe B de Acerto com essas armas. Não exige antecedentes de linhagem."
+  },
+  {
+    "id": "ecl_cmb_c103",
+    "nome": "Inércia do Aço",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Mestre de Armas",
+    "requisitosTexto": "Um poder de Mestre de Armas.",
+    "descricao": "Ao acertar criatura com arma de duas mãos, pode gastar 3 PE para causar metade do dano do ataque a cada inimigo adjacente a ela. O dano propagado não é um novo ataque."
+  },
+  {
+    "id": "ecl_cmb_c126",
+    "nome": "Armas Escolhidas",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Mestre de Armas",
+    "requisitosTexto": "Golpes Potentes; mais um poder de Mestre de Armas.",
+    "descricao": "Escolha permanentemente um grupo de armas. Seu dano-base com esse grupo aumenta em três passos, substituindo o aumento de Golpes Potentes, o bônus fixo de dano de Golpes Potentes permanece."
+  },
+  {
+    "id": "ecl_cmb_c169",
+    "nome": "Armas Perfeitas",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Mestre de Armas",
+    "requisitosTexto": "Armas Escolhidas; mais dois poderes de Mestre de Armas.",
+    "descricao": "Ataques com armas do grupo escolhido ignoram até 10 de RD do tipo de dano causado."
+  },
+  {
+    "id": "ecl_cmb_c170",
+    "nome": "Técnicas da Força",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Mestre de Armas",
+    "requisitosTexto": "Golpes Potentes ou Investida Destruidora; mais dois poderes de Mestre de Armas ou Investidas.",
+    "descricao": "Aprende duas Artes. Nuvens Espirais: com ação completa, faça até três ataques contra inimigo no alcance, pagando 2 PP por ataque. Cada acerto causa +2d6 energético e empurra o alvo 3 m, acompanhando o movimento. Onda do Dragão: ao usar Atacar, gaste 5 PP para obter vantagem no ataque, se acertar, empurra 6 m, causa +3d12 energético e ignora metade da RD do alvo."
+  },
+  {
+    "id": "ecl_cmb_c190",
+    "nome": "Autossuficiente",
+    "tipo": "nivel",
+    "nivel": 17,
+    "linhagem": "Mestre de Armas",
+    "requisitosTexto": "Golpe Especial; Romper Resistências; mais três poderes de Mestre de Armas.",
+    "descricao": "Ao realizar Golpe Especial, recebe até 3 PE temporários utilizáveis apenas nesse ataque, uma vez por cena pode receber até 6. A redução efetiva não supera o custo total e não gera saldo ou recuperação real. O custo final em PE próprio é no mínimo 1. Seus ataques com armas causam +1 dado de dano."
+  },
+  {
+    "id": "ecl_cmb_c034",
+    "nome": "Arsenal Cíclico",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Arsenal Cíclico",
+    "requisitosTexto": "-.",
+    "descricao": "Uma vez por rodada, pode sacar ou trocar um item como ação livre. Após atacar com arma de um grupo e trocar para outro grupo na mesma rodada ou na seguinte, recebe +1 dado de dano com a nova arma até o fim do próximo turno. Trocas não acumulam dados adicionais desse efeito."
+  },
+  {
+    "id": "ecl_cmb_c052",
+    "nome": "Arremessos Potentes",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Arsenal Cíclico",
+    "requisitosTexto": "Ambidestria.",
+    "descricao": "Armas de arremesso causam dano um passo acima. No início do turno, pode gastar 1 PE para ignorar RD com essas armas até o fim do turno em valor igual ao menor entre BT e ⌊N/2⌋."
+  },
+  {
+    "id": "ecl_cmb_c053",
+    "nome": "Arremesso Disfarçado",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Arsenal Cíclico",
+    "requisitosTexto": "Treinado em Enganação.",
+    "descricao": "Uma vez por rodada, gaste ação de movimento para retirar e arremessar item que esteja vestindo contra criatura em alcance curto, como parte da ação, faça ataque com arma de arremesso ou use um preparado alquímico/poção previsto pela campanha."
+  },
+  {
+    "id": "ecl_cmb_c125",
+    "nome": "Ciclagem Absoluta",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Arsenal Cíclico",
+    "requisitosTexto": "Arsenal Cíclico; mais um poder de Arsenal Cíclico.",
+    "descricao": "Durante seu turno, pode trocar a arma empunhada a cada ataque. Ao trocar para uma arma de grupo diferente, recebe T de Acerto no próximo ataque daquele turno."
+  },
+  {
+    "id": "ecl_cmb_c104",
+    "nome": "Sincronia Perfeita",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Arsenal Cíclico",
+    "requisitosTexto": "Extensão do Corpo; acesso geral.",
+    "descricao": "O alcance adicional de Extensão do Corpo passa de 1,5 m para 3 m. Recebe vantagem em testes para evitar desarme e B de Acerto com armas corpo a corpo."
+  },
+  {
+    "id": "ecl_cmb_c168",
+    "nome": "Técnicas de Saque",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Arsenal Cíclico",
+    "requisitosTexto": "Arsenal Cíclico ou Arremessos Potentes; mais dois poderes de Arsenal Cíclico ou Mestre de Armas.",
+    "descricao": "Aprende duas Artes. Saque Devastador: ao fim do turno, gaste 2 PP para preparar o saque até o início do próximo turno. Quando for atacado, pode gastar 4 PP e reação para realizar teste de ataque contra o resultado do agressor. Se superar o resultado, anula o ataque adversário e acerta seu contra-ataque com +4d10 de dano da arma, ignorando RD. Se não superar, o ataque inimigo é resolvido normalmente e seu contra-ataque causa o dano comum da arma, sem dados extras, sem ignorar RD e sem ativar efeitos que dependam de um acerto confirmado. Esta interpretação conserva a cláusula original de dano em derrota, pendente de validação. Saque Trovão: gaste ação completa e 6 PP para mover-se até seu deslocamento sem ataques de oportunidade e atacar uma vez cada inimigo que passe a até 3 m durante o movimento."
+  },
+  {
+    "id": "ecl_cmb_c036",
+    "nome": "Bater e Correr",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Investidas",
+    "requisitosTexto": "-.",
+    "descricao": "Ao investir, pode continuar a se mover após atacar, até o limite do deslocamento da investida. Por 2 PE, pode investir em terreno difícil e sem a penalidade de Defesa da investida."
+  },
+  {
+    "id": "ecl_cmb_c037",
+    "nome": "Investida Destruidora",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Investidas",
+    "requisitosTexto": "-.",
+    "descricao": "Antes de rolar o ataque de uma investida, pode gastar 2 PE para causar +2d8 de dano se acertar."
+  },
+  {
+    "id": "ecl_cmb_c038",
+    "nome": "Investida Defensiva",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Investidas",
+    "requisitosTexto": "-.",
+    "descricao": "Ao investir, não sofre a penalidade de −2 na Defesa e o deslocamento da investida não ativa reações inimigas."
+  },
+  {
+    "id": "ecl_cmb_c081",
+    "nome": "Arremesso de Investida",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Investidas",
+    "requisitosTexto": "Um poder de Investidas.",
+    "descricao": "Ao investir, pode gastar 1 PE para atacar adicionalmente o alvo da investida com uma arma de arremesso, uma vez por rodada."
+  },
+  {
+    "id": "ecl_cmb_c082",
+    "nome": "Investida Ricochete",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Investidas",
+    "requisitosTexto": "Bater e Correr.",
+    "descricao": "Uma vez por rodada, ao acertar uma investida, pode gastar 2 PE para atacar outra criatura que consiga alcançar como parte da mesma investida."
+  },
+  {
+    "id": "ecl_cmb_c083",
+    "nome": "Investida Convicta",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Investidas",
+    "requisitosTexto": "Um poder de Investidas.",
+    "descricao": "Ao investir, pode gastar 1 PE para somar mod. de Presença ao dano. No N13, com três outros poderes de Investidas, recebe também B de Acerto naquele ataque."
+  },
+  {
+    "id": "ecl_cmb_c127",
+    "nome": "Investida Rasteira",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Investidas",
+    "requisitosTexto": "Dois poderes de Investidas.",
+    "descricao": "Ao acertar ataque corpo a corpo contra criatura que sofreu uma investida desde a última rodada, deixa-a desprevenida por uma rodada e caída se falhar em Reflexos. A fonte está truncada quanto à CD, provisoriamente, use CD de Especialização, sujeita à confirmação."
+  },
+  {
+    "id": "ecl_cmb_c039",
+    "nome": "Postura de Combate: Aríete Implacável",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Mestre de Posturas",
+    "requisitosTexto": "-.",
+    "descricao": "Enquanto mantiver a postura, suas investidas contra objetos e construtos causam +2d8 de dano. Deve deslocar-se em cada turno para mantê-la. A partir de N9, com dois outros poderes de Investidas ou Posturas, pode gastar 2 PP adicionais por +1 de Acerto nas investidas, até T. Aplique a regra geral de posturas."
+  },
+  {
+    "id": "ecl_cmb_c040",
+    "nome": "Postura de Combate: Castigo de Ferro",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Mestre de Posturas",
+    "requisitosTexto": "-.",
+    "descricao": "Quando um aliado adjacente sofrer ataque corpo a corpo, pode gastar 1 PE e sua reação para atacar o agressor, se estiver ao alcance. Aplique a regra geral de posturas."
+  },
+  {
+    "id": "ecl_cmb_c041",
+    "nome": "Postura de Combate: Foco de Batalha",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Mestre de Posturas",
+    "requisitosTexto": "-.",
+    "descricao": "Enquanto mantiver a postura, ao ser alvo de ataque hostil, recebe 1 PE temporário. Pode receber no máximo N PE temporários por cena dessa fonte, expiram no fim da cena."
+  },
+  {
+    "id": "ecl_cmb_c042",
+    "nome": "Postura de Combate: Muralha Intransponível",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Mestre de Posturas",
+    "requisitosTexto": "Escudo empunhado.",
+    "descricao": "Deslocamento reduzido para 3 m. Ao passar em Reflexos contra efeito que reduziria o dano à metade, não sofre dano. No N9 com dois outros poderes de Guardião/Posturas, pode pagar 2 PP adicionais por +1 de Defesa e Reflexos até T, no N13 com três outros, pode pagar 2 PP por ponto adicional até B. A soma máxima é T+B, cada faixa compete separadamente."
+  },
+  {
+    "id": "ecl_cmb_c084",
+    "nome": "Postura de Combate: Provocação Petulante",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Mestre de Posturas",
+    "requisitosTexto": "Uma postura conhecida ou poder de Guardião.",
+    "descricao": "Inimigos que iniciam turno em alcance curto fazem Vontade (CD Presença). Em falha, suas ações hostis devem ter você como alvo durante o turno, demais ações são livres. Efeito mental."
+  },
+  {
+    "id": "ecl_cmb_c085",
+    "nome": "Postura de Combate: Torre Inabalável",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Mestre de Posturas",
+    "requisitosTexto": "Uma postura conhecida ou poder de Guardião.",
+    "descricao": "Não pode ser movido à força por meios mundanos ou mágicos e não pode se deslocar voluntariamente. Pode substituir Reflexos e Vontade por Fortitude. A partir de N13, com três outros poderes de Posturas ou Guardião, recebe B de Defesa."
+  },
+  {
+    "id": "ecl_cmb_c086",
+    "nome": "Postura de Combate: Armamento Pesado",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Mestre de Posturas",
+    "requisitosTexto": "Uma postura conhecida ou poder de Mestre de Armas; arma corpo a corpo de duas mãos.",
+    "descricao": "Recebe +2 em Fortitude e dano com a arma. Para cada PP adicional na entrada, aumenta o bônus em +1, até bônus total igual ao maior entre 2 e metade do mod. do atributo principal. Ao acertar, pode empurrar 1,5 m. Deve atacar em cada turno para manter a postura."
+  },
+  {
+    "id": "ecl_cmb_c087",
+    "nome": "Postura de Combate: Quebra-Técnica",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Mestre de Posturas",
+    "requisitosTexto": "Uma postura conhecida ou poder de Guardião.",
+    "descricao": "Recebe resistência a técnicas amaldiçoadas +2, +1 por PP adicional gasto na entrada, até bônus total igual a 2 + ⌊N/2⌋. Uma vez por rodada, quando criatura ao alcance utilizar técnica amaldiçoada, pode gastar 1 PE e reação para atacá-la corpo a corpo. A resistência segue a definição da campanha, não equivale automaticamente a RD."
+  },
+  {
+    "id": "ecl_cmb_c128",
+    "nome": "Postura de Combate: Sequência Blindada",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Mestre de Posturas",
+    "requisitosTexto": "Duas posturas ou poderes de Guardião; armadura pesada.",
+    "descricao": "Ao usar Atacar, pode fazer um ataque desarmado além dos ataques concedidos pela ação, uma vez por ação. Esse ataque não inicia outra ação Atacar."
+  },
+  {
+    "id": "ecl_cmb_c129",
+    "nome": "Postura do Sol",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Mestre de Posturas",
+    "requisitosTexto": "Dois poderes de Posturas ou Mestre de Armas.",
+    "descricao": "Recebe T de Acerto e +1 dado de dano em seus ataques, mas sofre −4 de Defesa enquanto mantiver a postura."
+  },
+  {
+    "id": "ecl_cmb_c130",
+    "nome": "Postura da Lua",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Mestre de Posturas",
+    "requisitosTexto": "Dois poderes de Posturas ou Guardião.",
+    "descricao": "Recebe T de Defesa, pode Andar ou Desengajar como ação livre uma vez por turno e, como reação, reduz o dano de uma instância em N. Sofre −4 de Acerto e não adiciona o atributo normalmente utilizado ao dano de seus ataques."
+  },
+  {
+    "id": "ecl_cmb_c131",
+    "nome": "Postura da Terra",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Mestre de Posturas",
+    "requisitosTexto": "Dois poderes de Posturas, Guardião ou Resiliência.",
+    "descricao": "Não pode ser movido à força, adiciona BT a Fortitude e, no início de seu turno, recebe N PV temporários. Esses PV não acumulam entre turnos, usa o maior valor temporário disponível."
+  },
+  {
+    "id": "ecl_cmb_c132",
+    "nome": "Postura do Dragão",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Mestre de Posturas",
+    "requisitosTexto": "Dois poderes de Posturas ou Mestre de Armas.",
+    "descricao": "Sempre que realizar ataque que cause dano, cada outro inimigo a até 1,5 m do alvo faz TR de Fortitude, em falha, sofre metade do dano recebido pelo alvo. Dano propagado não é ataque e não reinicia a postura."
+  },
+  {
+    "id": "ecl_cmb_c133",
+    "nome": "Postura da Devastação",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Mestre de Posturas",
+    "requisitosTexto": "Dois poderes de Posturas ou Mestre de Armas.",
+    "descricao": "Cada acerto contra o mesmo alvo acumula +1 de Acerto para ataques subsequentes (até T) e 2 de RD ignorada (até duas vezes o menor entre BT e ⌊N/2⌋). Trocar de alvo ou encerrar a postura zera ambos os contadores."
+  },
+  {
+    "id": "ecl_cmb_c134",
+    "nome": "Preparação Rápida",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Mestre de Posturas",
+    "requisitosTexto": "Artes do Combate; ao menos duas posturas conhecidas.",
+    "descricao": "Assumir postura passa a exigir ação livre, mantendo o custo de PP. Ser empurrado não cancela a postura, exceto se alguma condição específica da postura não for mais cumprida. No máximo uma troca voluntária por turno."
+  },
+  {
+    "id": "ecl_cmb_c171",
+    "nome": "Postura da Tempestade",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Mestre de Posturas",
+    "requisitosTexto": "Três poderes de Posturas ou Investidas.",
+    "descricao": "Ao acertar ataque, alvo faz TR de Fortitude, em falha, fica caído. Se já estiver caído, faz novo teste e, em falha, fica imóvel até o início do próprio turno."
+  },
+  {
+    "id": "ecl_cmb_c172",
+    "nome": "Postura do Céu",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Mestre de Posturas",
+    "requisitosTexto": "Três poderes de Posturas.",
+    "descricao": "O alcance de seus ataques dobra e recebe +2 em testes de perícia, exceto testes de ataque. No início de cada turno, recebe 2 PP temporários que expiram no início do turno seguinte e não acumulam entre turnos. PP temporários não podem ser usados para reforços de duração superior à sua expiração (podem pagar entrada)."
+  },
+  {
+    "id": "ecl_cmb_c191",
+    "nome": "Mestre da Postura",
+    "tipo": "nivel",
+    "nivel": 17,
+    "linhagem": "Mestre de Posturas",
+    "requisitosTexto": "Preparação Rápida; três posturas conhecidas.",
+    "descricao": "Pode manter até duas posturas simultâneas, pagando a entrada e os reforços de cada uma. Benefícios das mesmas faixas não acumulam, todas as restrições e penalidades permanecem. Se duas posturas impuserem condições contraditórias que não possa cumprir simultaneamente, não podem ser mantidas juntas."
+  },
+  {
+    "id": "ecl_cmb_c110",
+    "nome": "Bloqueio Brutal",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Guardião",
+    "requisitosTexto": "Força 18; dois poderes de Guardião ou Resiliência.",
+    "descricao": "Uma vez por rodada, ao ser atingido por ataque, pode gastar 2 PE para rolar o dano de um ataque corpo a corpo e reduzir o dano recebido em valor igual ao resultado. A rolagem não é um ataque e não ativa efeitos de acerto ou crítico."
+  },
+  {
+    "id": "ecl_cmb_c144",
+    "nome": "Duelista Escudado",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Guardião",
+    "requisitosTexto": "Dois poderes de Guardião ou Duelista; Duelo.",
+    "descricao": "Enquanto Duelo estiver ativo e empunhar escudo, recebe RD igual ao bônus de dano de Duelo."
+  },
+  {
+    "id": "ecl_cmb_c146",
+    "nome": "Especialização em Armadura",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Guardião",
+    "requisitosTexto": "Três poderes de Guardião, Resiliência ou Posturas.",
+    "descricao": "Enquanto vestir armadura pesada, recebe RD 5. Unifica as entradas A41 e A45, não pode ser adquirida duas vezes."
+  },
+  {
+    "id": "ecl_cmb_c147",
+    "nome": "Solidez",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Guardião",
+    "requisitosTexto": "Três poderes de Guardião ou Posturas; escudo.",
+    "descricao": "Enquanto empunhar escudo, soma o bônus de Defesa proveniente do próprio escudo aos testes de resistência. Bônus de poderes marciais não são considerados bônus do escudo."
+  },
+  {
+    "id": "ecl_cmb_c148",
+    "nome": "Torre Armada",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Guardião",
+    "requisitosTexto": "Três poderes de Guardião ou Posturas.",
+    "descricao": "Quando inimigo errar ataque contra você, pode gastar 1 PE para receber metade do mod. do atributo principal nas rolagens de dano contra ele até o fim do próximo turno. Aplicações não se acumulam."
+  },
+  {
+    "id": "ecl_cmb_c180",
+    "nome": "Defensor de Civis",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Guardião",
+    "requisitosTexto": "Presença 16; acesso geral.",
+    "descricao": "Recebe B de Defesa e +2 em TR. Ao acertar inimigo que ameaça civis, recebe 2 PE temporários, até N por cena, que expiram no fim da cena. A geração exige ameaça real a civis, não alvos encenados."
+  },
+  {
+    "id": "ecl_cmb_c014",
+    "nome": "Firmeza de Espírito",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Resiliência",
+    "requisitosTexto": "-.",
+    "descricao": "No início da cena, recebe PV temporários iguais a N + mod. de Presença, até o fim da cena."
+  },
+  {
+    "id": "ecl_cmb_c150",
+    "nome": "Resoluto",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Resiliência",
+    "requisitosTexto": "Dois poderes de Resiliência ou Guardião.",
+    "descricao": "Uma vez por efeito, pode gastar 1 PE para refazer TR contra condição que já o afeta, somando metade do mod. do atributo principal. Em sucesso, encerra o efeito sobre si. Exceção de antecedente pela linha curta."
+  },
+  {
+    "id": "ecl_cmb_c151",
+    "nome": "Determinação Inabalável",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Resiliência",
+    "requisitosTexto": "Durão; dois poderes de Resiliência ou Guardião.",
+    "descricao": "Com metade dos PV máximos ou menos, recebe +2 em TR e o custo de Durão é reduzido em 1 PE (mínimo 1)."
+  },
+  {
+    "id": "ecl_cmb_c177",
+    "nome": "Evasão Aprimorada",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Resiliência",
+    "requisitosTexto": "Evasão; mais dois poderes de Resiliência, Guardião ou Esgrima.",
+    "descricao": "Ao sofrer efeito cujo Reflexos reduziria dano à metade, não sofre dano em sucesso e sofre metade em falha. Substitui Evasão. Não funciona com armadura pesada ou condição imóvel."
+  },
+  {
+    "id": "ecl_cmb_c182",
+    "nome": "Bravura Final",
+    "tipo": "nivel",
+    "nivel": 17,
+    "linhagem": "Resiliência",
+    "requisitosTexto": "Durão; Determinação Inabalável; mais dois poderes de Resiliência ou Guardião.",
+    "descricao": "Ao ser reduzido a 0 PV ou menos, pode gastar 3 PE para permanecer consciente e de pé até o fim da cena ou atingir o limiar de morte do sistema, o que ocorrer primeiro. Ao terminar, aplica os efeitos dos PV atuais. Não combina com Potência Antes de Cair no mesmo evento de queda. A duração não estava explícita na fonte, esta é uma proposta."
+  },
+  {
+    "id": "ecl_cmb_c183",
+    "nome": "Potência Antes de Cair",
+    "tipo": "nivel",
+    "nivel": 17,
+    "linhagem": "Resiliência",
+    "requisitosTexto": "Durão; Determinação Inabalável ou Resoluto; mais dois poderes de Resiliência ou Guardião.",
+    "descricao": "Uma vez por descanso longo, ao ser reduzido a 0 PV, pode interromper o turno em andamento e realizar imediatamente um turno final. Permanece com 0 PV, dano provoca falhas no teste de morte. Ao fim do turno, fica inconsciente e recebe um nível de exaustão. Não pode usar Bravura Final para o mesmo evento."
+  },
+  {
+    "id": "ecl_cmb_c017",
+    "nome": "Análise Tática",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Estrategista",
+    "requisitosTexto": "Treinado em Guerra.",
+    "descricao": "Recebe +2 em Guerra e pode utilizar essa perícia para identificar características de oponentes humanoides."
+  },
+  {
+    "id": "ecl_cmb_c049",
+    "nome": "Golpe Falso",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Estrategista",
+    "requisitosTexto": "-.",
+    "descricao": "Como reação quando um aliado ataca inimigo no seu alcance, faça uma finta de distração. O inimigo faz TR de Astúcia, em falha, o aliado recebe vantagem naquele ataque."
+  },
+  {
+    "id": "ecl_cmb_c050",
+    "nome": "Flanqueador Superior",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Estrategista",
+    "requisitosTexto": "-.",
+    "descricao": "Enquanto estiver flanqueando uma criatura, ela sofre −2 em testes de resistência. Múltiplas aplicações deste poder não se acumulam."
+  },
+  {
+    "id": "ecl_cmb_c051",
+    "nome": "Posicionamento Ameaçador",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Estrategista",
+    "requisitosTexto": "-.",
+    "descricao": "Enquanto não estiver furtivo, pode conceder benefícios de Flanco a aliados mesmo usando arma de disparo ou de fogo, desde que o alvo esteja no primeiro alcance da sua arma e possa vê-lo."
+  },
+  {
+    "id": "ecl_cmb_c064",
+    "nome": "Presença Paralisante",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Estrategista",
+    "requisitosTexto": "Presença 12; um poder de Estrategista.",
+    "descricao": "Soma mod. de Presença à Iniciativa. Se for o primeiro na ordem, recebe uma ação comum adicional na primeira rodada."
+  },
+  {
+    "id": "ecl_cmb_c152",
+    "nome": "Planejamento Marcial",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Estrategista",
+    "requisitosTexto": "Treinado em Guerra; três poderes de Estrategista.",
+    "descricao": "Uma vez por dia, gaste uma hora e 3 PE para escolher poder de Combatente ou de combate cujos requisitos satisfaça permanentemente. Recebe os benefícios até o dia seguinte. Não concede acesso a outra distinção, não conta como antecedente e não pode escolher o próprio Planejamento Marcial. Bônus temporários respeitam as faixas."
+  },
+  {
+    "id": "ecl_cmb_c176",
+    "nome": "Aventureiro Ávido",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Estrategista",
+    "requisitosTexto": "Acesso geral.",
+    "descricao": "Uma vez por rodada, pode gastar 5 PE para realizar ação comum ou de movimento adicional. Se possuir Surto Heroico, em vez disso o custo desse poder é reduzido em 2 PE, mínimo 1. Não concede duas ações pela mesma ativação."
+  },
+  {
+    "id": "ecl_cmb_c184",
+    "nome": "Entrada Triunfal",
+    "tipo": "nivel",
+    "nivel": 17,
+    "linhagem": "Estrategista",
+    "requisitosTexto": "Presença Paralisante; Análise Tática ou Planejamento Marcial; mais dois poderes de Estrategista.",
+    "descricao": "Se for o primeiro na iniciativa ao começar combate, recebe PV temporários iguais à metade dos PV máximos, até o fim da cena."
+  },
+  {
+    "id": "ecl_cmb_c043",
+    "nome": "Arma Amaldiçoada",
+    "tipo": "nivel",
+    "nivel": 2,
+    "linhagem": "Guerreiro Amaldiçoado",
+    "requisitosTexto": "Acesso à distinção.",
+    "descricao": "Ao conjurar Feitiço empunhando arma corpo a corpo, recebe +2 na rolagem de dano do Feitiço e pode usar a mão da arma para executar seus gestos."
+  },
+  {
+    "id": "ecl_cmb_c088",
+    "nome": "Estilo de Combate Amaldiçoado",
+    "tipo": "nivel",
+    "nivel": 5,
+    "linhagem": "Guerreiro Amaldiçoado",
+    "requisitosTexto": "Arma Amaldiçoada; treinado em Feitiçaria.",
+    "descricao": "Escolha definitivamente Reforço Amaldiçoado ou Dança Marcial. Reforço permite usar técnicas com equipamento de proteção sem teste de Feitiçaria e concede +1 em TR enquanto o veste. Dança concede +1 nas rolagens de dano com armas. Esses bônus aumentam em +1 por outro poder permanente da distinção conhecido. No N9, se possuir dois outros poderes da distinção, Dança concede T de Defesa, sem escalamento adicional por quantidade de poderes."
+  },
+  {
+    "id": "ecl_cmb_c135",
+    "nome": "Fogo e Aço",
+    "tipo": "nivel",
+    "nivel": 9,
+    "linhagem": "Guerreiro Amaldiçoado",
+    "requisitosTexto": "Arma Amaldiçoada; Estilo de Combate Amaldiçoado.",
+    "descricao": "Ao utilizar técnica amaldiçoada, recebe bônus de dano com armas igual ao nível da técnica, até o fim do próximo turno. No mesmo período, recebe bônus de Acerto igual ao nível da técnica limitado a T. Aplicações sucessivas substituem o efeito anterior, não o somam."
+  },
+  {
+    "id": "ecl_cmb_c173",
+    "nome": "Preparação Veloz",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Guerreiro Amaldiçoado",
+    "requisitosTexto": "Arma Amaldiçoada; Estilo de Combate Amaldiçoado; Fogo e Aço.",
+    "descricao": "Na primeira rodada do combate, pode usar uma técnica amaldiçoada de alcance pessoal como ação livre, uma vez por combate, pagando seu custo normal."
+  },
+  {
+    "id": "ecl_cmb_c174",
+    "nome": "Aparar Técnica",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Guerreiro Amaldiçoado",
+    "requisitosTexto": "Arma Amaldiçoada; Estilo de Combate Amaldiçoado; Fogo e Aço.",
+    "descricao": "Uma vez por rodada, ao falhar em TR contra técnica amaldiçoada, pode gastar 2 PE para fazer teste de ataque e usar o resultado no lugar do TR. Se superar a CD em 10 ou mais, evita completamente o efeito e o reflete contra a fonte, sem alterar outros alvos ou o restante da área. O teste de ataque respeita suas faixas de Acerto."
+  },
+  {
+    "id": "ecl_cmb_c192",
+    "nome": "Ataque Amaldiçoado",
+    "tipo": "nivel",
+    "nivel": 17,
+    "linhagem": "Guerreiro Amaldiçoado",
+    "requisitosTexto": "Arma Amaldiçoada; Estilo de Combate Amaldiçoado; Fogo e Aço; Preparação Veloz ou Aparar Técnica.",
+    "descricao": "Uma vez por rodada, ao realizar ataque corpo a corpo, pode gastar 2 PE para infundi-lo com energia amaldiçoada. Se acertar, pode usar técnica amaldiçoada com execução de ação comum ou de movimento como ação livre, pagando o custo normal e tendo a criatura atingida como alvo ou centro da área. A técnica não reinicia o gatilho deste poder."
+  }
+]

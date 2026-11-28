@@ -319,6 +319,14 @@
       "modo": "INTERFACE",
       "justificativa": "Feedback do lançamento (2026-11-23): o estado React das rolagens da Criatura da 2.5.2 (lista, modo do d20 e o rolar); sem catálogo de regra do Livro"
     },
+    "homebrew/homebrew-formas.js": {
+      "modo": "INTERFACE",
+      "justificativa": "Criar Homebrew (2026-11-24): o formulário da aba Addons que monta o pacote no formato da colagem e faz a volta; valida pelo validarPacote, sem catálogo de regra do Livro"
+    },
+    "homebrew/homebrew-padrao.js": {
+      "modo": "INTERFACE",
+      "justificativa": "Criar Homebrew (2026-11-24): o aviso Acima do Padrão do Livro, medido no catálogo do Livro que a tela entrega; sem número próprio de regra"
+    },
     "ui/fontes-toque.js": {
       "modo": "INTERFACE",
       "justificativa": "App Era de Ouro, etapa E6 (2026-11-20): toque longo que abre o painel de origem no criador; sem catálogo de regra do Livro"
@@ -792,6 +800,10 @@
     "ficha/ficha-concentracao.js": {
       "modo": "INTERFACE",
       "justificativa": "CL1 (2026-10-29): concentração ligada ao efeito, CD por causa e término (p.320 e 322) sobre a sessão; sem catálogo de regra do Livro"
+    },
+    "ficha/ficha-estado-tema.js": {
+      "modo": "INTERFACE",
+      "justificativa": "Tema da Ficha G2 (2026-11-26): traduz a sessão e o derive em atributos data-afty e variáveis na raiz para o CSS do tema, e lê o interruptor gravado da Transformação; sem catálogo de regra do Livro"
     },
     "ficha/ficha-vital.js": {
       "modo": "INTERFACE",

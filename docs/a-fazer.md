@@ -151,6 +151,18 @@ evento. Dependência nova, então com o autor de acordo.
 
 ---
 
+## Efeitos G2: chave repetida no "Agora" (achado em 2026-11-26)
+
+- `efeitos/AgoraG2.jsx` monta a chave de cada parte como `canal|alvo`. Um Feitiço com duas linhas no mesmo canal (no teste, uma
+  Transformação com "RD Geral" duas vezes) repete a chave, e o React avisa "Encountered two children with the same key" no console.
+  Na tela as duas linhas aparecem. O conserto é pôr o índice na chave. Ficou de fora da entrega do tema para não misturar.
+
+## Criar Homebrew: o que ficou para depois (2026-11-24)
+
+- **Pergunta ao autor:** a próxima leva do formulário. As candidatas são Característica Amaldiçoada (hoje quase sempre texto), Lendária (o resultado costuma ser fórmula) e as Escolhas do Treinamento (Encantamento ou Tipo de Dano escolhido).
+- **Pergunta ao autor:** o efeito errado dentro de `acrescenta` já aparece como aviso no cartão Problemas (2026-11-24, `avisosDeEfeitosDoPacote`), mas o pacote ainda instala. Recusar na colagem (`validarEfeitos: true` nas famílias) pode derrubar pacote antigo na ficha de alguém, então fica a decisão: manter só o aviso ou passar a recusar.
+
+
 ## Ficha do Sun Wukong (prévia da Guilda), o que segue de mesa (2026-11-21)
 
 A ficha está em `previas/sun-wukong-eradeouro.json` (criatura, ND 26, Calamidade, mesa Era de Ouro, origem Maldição Era de Ouro do
@@ -286,7 +298,8 @@ Feito na sessão do dia (ver `docs/afty-status.md`). Ficou de fora:
    quem cobra (os verbos de uso da mesa, com `opId` e estorno) e o que acontece sem saldo.
 2. **Recurso próprio fora do G2.** Não aparece no painel de combatente do Encontro, na ficha clássica nem no criador (a definição só se
    edita pelo menu da Ficha).
-3. **Asserts.** `recursoProprioDe`, `proprioDe`, `alteraProprio`, `temDuasFaces` e `duracaoDaVirada` não têm assert.
+3. **Asserts.** `recursoProprioDe`, `proprioDe` e `alteraProprio` não têm assert. O `temDuasFaces` e o `duracaoDaVirada` ganharam o
+   `t-tema-estado.mjs` em 2026-11-26.
 4. **Pergunta ao autor:** mais de um recurso próprio por ficha? Hoje é um só (`creature.recursoProprio`).
 
 ## Ficha Final: o que a consulta de Interlúdios, Votos e Resistências deixou aberto (2026-11-14)

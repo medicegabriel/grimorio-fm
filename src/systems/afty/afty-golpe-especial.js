@@ -106,7 +106,7 @@ export function normalizaGolpeEspecial(bruto) {
  * deles se perde, porque não servem para mais nada (autor, 2026-09-23: *"Abatem
  * o custo do Golpe"*).
  */
-export function custoDoGolpe(marcas = {}, { precisoRepetido = false, abate = 0 } = {}) {
+export function custoDoGolpe(marcas = {}, { precisoRepetido = false, abate = 0, minimoProprio = 0 } = {}) {
   const partes = [];
   for (const p of PROPRIEDADES_GOLPE) {
     const vezes = vezesDaPropriedade(p, marcas?.[p.id]);
@@ -116,7 +116,7 @@ export function custoDoGolpe(marcas = {}, { precisoRepetido = false, abate = 0 }
   }
   const soma = partes.reduce((total, p) => total + p.valor, 0);
   const total = Math.max(1, soma);
-  const abatido = Math.min(total, Math.max(0, Math.trunc(Number(abate) || 0)));
+  const abatido = Math.min(Math.max(0, total - minimoProprio), Math.max(0, Math.trunc(Number(abate) || 0)));
   return {
     partes, soma, total, abatido,
     aPagar: total - abatido,

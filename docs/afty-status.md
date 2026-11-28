@@ -295,6 +295,71 @@ Validação final e fechamento da leva. Nada foi commitado, nenhum SQL rodou, e 
   no Supabase de produção. As fichas de teste do P9 ficaram no armazenamento da origem `localhost:5174` (a limpeza pelo console foi negada
   pela permissão), sem conta e sem nuvem.
 - **Capturas** em `.audit/p9-20261128/`.
+- **Commit e merge (autor: "resolver os conflitos e dar commit push", sem coautoria).** Um commit com a leva e o trabalho de
+  2026-11-27 (o autor escolheu "Tudo"), sem `.audit/p8`, `.audit/p9` e `supabase/.temp`. No merge com o `origin/main` (Lutador e
+  Combatente unificados, tema que segue a Transformação), os sete conflitos ficaram com os dois lados: no `afty-habilidades.js` o filtro
+  de edição do Suporte soma com as listas nativas do Lutador e do Combatente (Bases, grupos, Alma Livre e o laço de poderes encadeados),
+  e a trava da ✦ vem antes do bloco do Lutador. No `afty-derive.js` a lista final de `inacessiveis` une as duas fontes e filtra pela
+  edição. No `afty-pericias.js` a troca presa à linha do P7 soma com o ajuste de acerto das Especializações. No criador, o contexto
+  dos requisitos leva os campos dos dois lados. Nas Novidades, as recentes ficam com a 0.16 e a 0.15, e a 0.14.6 desce para as
+  anteriores. Depois do merge: 375 de 376 arquivos (só o G00 da linha de base), `t-eclesiastes-lutador` e `-combatente` verdes,
+  build passando e reconciliação do G00 sem pendência.
+
+## SESSÃO DE 2026-11-28: BASE DE TRABALHO DE ECLESIASTES
+
+O autor confirmou o uso da rota existente `/Eclesiastes`. Worktree
+`eclesiastes` criada em `59b35e2`, versão da `origin/main` com deploy bem-sucedido
+reportado pela Vercel. A atualização direta do checkout original foi bloqueada
+por alterações locais em arquivos também modificados no remoto. O trabalho
+anterior permaneceu no checkout original.
+
+A rota respondeu HTTP 200 nos dois domínios públicos. A validação local de
+Eclesiastes passou em 217 asserts de escalas, especializações e guerra nativa.
+
+## SESSÃO DE 2026-11-28: LUTADOR UNIFICADO EM ECLESIASTES
+
+Integrado o catálogo de Lutador do documento do autor à edição Eclesiastes
+com 104 poderes escolhíveis, duas marcas e nove bases ou regras. O autor
+confirmou distinção a partir do nível 2, uma habilidade por Alma Livre,
+substituição dos poderes antigos e Atributo da Técnica como atributo principal.
+O criador migra os equivalentes e sinaliza escolhas sem correspondência.
+Progressão, cálculo de ficha e controles de combate estão descritos em
+`docs/eclesiastes-lutador.md`.
+
+Validação local: build e ESLint passaram. A seleção de regressão somou
+434 asserts. No Edge, o criador abriu as bases, a distinção e os poderes
+migrados. Na ficha de teste, Fúria e uma Combinação gastaram 3 PE no total,
+e o acerto confirmado atualizou a contagem para 1 de 5.
+
+Na preparação do commit, a `main` do GitHub ainda apontava para `59b35e2`,
+a base da worktree. O checkout original tem alterações próprias em dez
+arquivos da entrega. A preparação foi feita na worktree de Eclesiastes.
+
+## SESSÃO DE 2026-11-28: COMBATENTE UNIFICADO EM ECLESIASTES
+
+A edição ganhou o catálogo de Combatente do documento do autor. Armadilhas
+virou uma escolha de nível 2. As bases são Artes do Combate no 1, Duelo no 2,
+Durão no 3, Golpe Especial no 4 e Ataque Extra no 5. Os aprimoramentos
+aparecem no grupo 17, usam vagas comuns e conservam nível, fonte e
+antecedentes. Alma Livre saiu do Combatente desta edição. Guerra permanece
+manual. O guia da entrega fica em `docs/eclesiastes-combatente.md`.
+
+Build, ESLint e 662 asserts passaram. No Edge, Postura do Sol gastou 1 PP
+e Duelo gastou 2 PE. Uma ficha de nível 21 com os antecedentes liberou
+Maestria Marcial e manteve Domínio Absoluto bloqueado no mesmo grupo.
+
+No teste local, o autor corrigiu a classificação dos poderes com acesso
+nos níveis 21 e 26. No Lutador e no Combatente, eles pertencem ao grupo
+de nível 17, com nível mínimo indicado separadamente. O Edge local
+confirmou o grupo 17 e o bloqueio de O Peso do Mundo no Lutador 21.
+
+Na preparação da publicação conjunta, a `main` do GitHub estava em
+`59b35e2`, a mesma base da worktree. O deploy da base estava verde na
+Vercel e a rota de produção respondeu HTTP 200. A entrega reúne Lutador,
+Combatente e o ajuste do grupo 17.
+O build e o ESLint passaram, assim como 356 de 357 arquivos de teste.
+`t-reconciliacao-g00.mjs` encontrou 65 integrações herdadas em vez de 118,
+a mesma falha registrada na base.
 
 ## SESSÃO DE 2026-11-27 · RAIO NEGRO ESPERA O PRIMEIRO KOKUSEN NO JOGADOR
 
@@ -478,6 +543,35 @@ Claude", e que toda atualização passe a ser publicada com a sua nota, "com lin
 - **Verificado:** `npx eslint src/home/` limpo, `t-ordem-modulos` 71 de 71, `npx vite build` (histórico em pedaço próprio de
   16 KB), `npm run asserts` com 357 de 358 arquivos (só `t-reconciliacao-g00`, vermelho já anotado antes). No navegador, desktop
   e 375 px: sem rolagem lateral, histórico abre e fecha, console sem erro.
+
+## SESSÃO DE 2026-11-26 · A FACE DO TEMA SEGUE A TRANSFORMAÇÃO, E O ESTADO DA FICHA CHEGA AO CSS
+
+- **Pedido:** veio do chat "Frontend design e lore", em nome do autor. O tema de duas faces da Li Bao
+  (`D:\LiBao\tema-da-ficha\li-bao-tema.css`) deve virar para a face 2 quando a Transformação liga na aba Efeitos. O autor
+  acrescentou: dar ao tema, só por CSS, o que a ficha vive (perda de vida e o resto), para mudar cor e pôr efeito ou gif.
+- **Decisões do autor (2026-11-26):**
+  - vale para criatura e personagem;
+  - o botão de face continua;
+  - a face segue o interruptor GRAVADO, mesmo fora de combate.
+- **O que mudou:**
+  - `ficha/ficha-estado-tema.js` (novo, puro): `transformacaoLigada`, `nivelDoMedidor`, `faixaDoRecurso`, `fracaoDoRecurso` e
+    `estadoParaTema`;
+  - `ficha-tema.js`: `segueATransformacao`, a regra 16 do Prompt IA com o seguir, a regra 17 nova com o estado e a camada, as
+    exceções do bloco forte com `--afty-face-virada` e `--afty-face-segue`, e os atributos e a superfície novos. O filtro da invocação
+    deixou de pegar `data-afty-nivel-*` pelo começo do nome;
+  - `AftyFichaG2.jsx`: a virada virou `viraPara(destino)` com fila de uma, o efeito que segue a Transformação, os ganchos na raiz e
+    a camada `.afty-camada-efeito`;
+  - `efeitos/pecas.jsx`: o nível da barra vem de `nivelDoMedidor`, com a mesma conta;
+  - `ficha.css`: a camada, fixa e sem clique, com `z-index` 50, escondida na impressão e parada com menos movimento.
+- **Verificado:**
+  - `t-tema-estado.mjs` (44, novo), os vizinhos do tema e do G2 e o `t-revisao-g00`, com o módulo classificado;
+  - no `npm run dev`, em `/EraDeOuro`, com o tema da Li Bao numa ficha de teste e uma Transformação Duradoura:
+    - ligar vira de 1 para 2 em 3 s (`saindo`, a face troca em 1,5 s, `chegando`);
+    - fora de combate a face fica em 2, e recarregar abre em 2 sem virada;
+    - desligar volta para 1 pela virada, e o botão troca à mão nos dois sentidos;
+    - com 6 de 24 PV a raiz leva `critico` e `--afty-pv-fracao: 0.25`, e o gancho `:has` da Li Bao continua valendo;
+    - uma vinheta de teste na camada apareceu, pulsou e deixou o clique passar.
+- **Achado de fora:** a chave repetida do `AgoraG2.jsx`, registrada em `docs/a-fazer.md`.
 
 ## SESSÃO DE 2026-11-26 · CARREGAMENTO: LISTA SEM O COMPÊNDIO, ABERTURA SEM REGRAVAR E CARDS EM LEVAS
 
@@ -895,6 +989,34 @@ O autor pode editar ao lado de Retirar Publicação. O formulário carrega o tí
 - Depois, a Personalizada ganhou o **Motor de Efeitos** (o editor da Característica Livre). As linhas resolvem antes das Ações, então sobem o Acerto e a CD da própria Ação, e entram na disputa das Características como uma Livre a mais: duas fontes do mesmo efeito não acumulam, e dado extra é proibido.
 - Guia em `docs/afty-invocacoes.md` ("Ação Personalizada e descrição que abre"), assert em `asserts/t-invocacao-acao-personalizada.mjs`. Prints de antes e depois em `C:\Projetos\Grimorio\outputs\feedback-lancamento\`. Com isto, dos cinco feedbacks do lançamento só o 2 (ajuste à mão) segue aberto, reservado ao Modo Livre.
 
+## SESSÃO DE 2026-11-24 · CRIAR HOMEBREW NA ABA ADDONS
+
+- **Pedido do autor:** uma seção "Criar Homebrew" na aba Addons, para *"até mesmo um leigo em programação"* criar addons genéricos sem JSON. É a Fase 2 (Oficina) do `docs/afty-addons.md`.
+- **Decisões (2026-11-24):** os tipos que não sobrecarregam nem viram só texto, menos o Feitiço (a aba de Feitiços já faz). Entram Origem, Clã e Treinamento com etapas. O Bônus é simples, com um botão Avançado. Vale nas duas pontas (criatura e personagem). Um pacote tem vários itens. O aviso âmbar "Acima do Padrão do Livro" não trava. A Origem vem com +2 fixo e 1 Ponto Livre, o Treinamento com Focos 1, 1, 1 e 2, e o Bônus não tem teto.
+- **O que foi feito:** a pasta nova `src/systems/afty/homebrew/` com 13 tipos, ida e volta estrita entre formulário e pacote, o rascunho no aparelho (`fm_homebrew_rascunho_aparelho_v1`) e "Editar Homebrew" no detalhe do addon. Salvar de novo sobe a versão no patch. Mudanças fora da pasta:
+  - `AftyTabAddons.jsx` liga a seção;
+  - `AftyCreatureBuilder.jsx` passa a prop `catalogos` e importa `APTIDAO_CATEGORIAS`;
+  - `afty-addons.js` exporta `problemasDoEfeito`;
+  - os dois módulos puros entraram em `docs/revisao-automacao/escopo.json` como INTERFACE, senão o `t-revisao-g00` reprovava.
+- **Achados:**
+  - **Clã de Origem do pacote:** o clã fica em `acrescenta.clas` e a Origem guarda só `{ id, nome }`. Escrito dentro da Origem, ele não ganhava o prefixo.
+  - **Estágio MONTANTE:** o efeito de Origem, Clã e Treinamento entra ali, então esses tipos não têm "Quando".
+  - **Características de Origem:** não têm efeito próprio no motor, e o bônus vai no nível da Origem.
+- **Segunda rodada, no mesmo dia (o autor pediu para aprimorar as limitações):**
+  - **"Quando" em Origem, Clã e Treinamento:** a nota do `CLAUDE.md` que dizia que o `quando` é descartado no MONTANTE estava velha desde 2026-10-03. O efeito que lê a bancada desce ao estágio principal. O formulário passou a oferecer "Quando" e Avançado em todo tipo, e o `CLAUDE.md` e a referência estrutural foram corrigidos.
+  - **"Desarmado" no MONTANTE:** valia zero e o efeito nunca somava. Agora `desarmado`, `arma_marcial` e `arma_pugilato` fazem o efeito descer (`efeitoLeBancada`). Nenhum conteúdo do livro ou dos addons lia essas variáveis num estágio de cima.
+  - **Bônus da Característica:** a linha sai na raiz da Origem ou do Clã com o `nome` da característica, e o hover mostra "Passos Leves +4".
+  - **Aviso na colagem:** o canal ou a fórmula errados dentro de `acrescenta` viram aviso no cartão Problemas (`avisosDeEfeitosDoPacote`), sem recusar. Os addons do repositório passam limpos.
+  - **Rascunho:** só existe enquanto há alteração sem salvar. Fechar não perde o trabalho, e salvar apaga o rascunho.
+  - **No navegador:**
+    - em `/Afty`, a Origem do pacote aplicou FOR +2, os Pontos Livres e a característica, e a Iniciativa foi de +3 para +7 com "Passos Leves +4" no hover;
+    - em `/EraDeOuro`, a seção abre, a lista de Origens segue a regra da Guilda e o homebrew do `/Afty` aparece, porque a biblioteca é a mesma.
+- **Verificado:**
+  - `t-homebrew.mjs` (97, com a segunda rodada);
+  - `t-ordem-modulos`, `t-app-entradas`, `t-revisao-g00`, a suíte inteira, o lint de `src/systems/afty` e o `vite build`;
+  - no `npm run dev` em `/Player`: o Talento com +2 de Defesa vai de 20 para 22, com "Pele de Ferro +2" no hover. "Editar Homebrew" para +3 grava 1.0.1, e "Atualizar Pela Biblioteca" leva a 23. O Avançado abre o editor do Motor, e em 375 px não há rolagem lateral;
+  - `/Afty` e `/EraDeOuro` foram abertos na segunda rodada.
+
 ## SESSÃO DE 2026-11-23 · FEEDBACKS DO LANÇAMENTO (3, 4 E 5)
 
 - **Rolar na Criatura do `/` (feedback 5).** Exceção de Forma 1 nova no `CombatTracker.jsx` e no `CombatantPanel.jsx`, a prop opcional `onRolar` (registrada no AGENTS.md, seção 6). Com ela, Iniciativa, Testes de Resistência (com a margem de crítico da ficha) e Perícias rolam no clique, e a Ação ganha Rolar Acerto e Rolar (dano) ao lado do Copiar. O `App.jsx` carrega a casca `ui/CriaturaComRolagem252.jsx` na tela `tracker`, que rola com `ui/rolagem-252.js` (o mesmo `rolarTeste` e `rolarDano` da Ficha do Afty, mais `gruposDaNotacao` para ler "4d10+26") e mostra a `BandejaDeRolagens252.jsx` no canto de baixo à esquerda, com Desvantagem, Normal e Vantagem. O painel da criatura da 2.5.2 no Encontro rola igual (números sublinhados em pontilhado) e mostra a bandeja grudada no topo. As linhas antes do fim do `CombatantPanel.jsx` não andaram, porque o `m252-vital.js` as cita como origem. Assert em `asserts/t-rolagem-252.mjs`. As rolagens do Encontro ainda não vão para o Registro.
@@ -903,6 +1025,7 @@ O autor pode editar ao lado de Retirar Publicação. O formulário carrega o tí
 - **Texto da Ação no Encontro.** O painel da criatura da 2.5.2 (`PainelCriatura252`) lia só `description` e `finalTextManual`, e a Ação montada pelos campos (a Expansão do Jogo, seis das oito Ações dele) tem os dois vazios, então a dica não abria. O adaptador `m252-vital.js` expõe `textoDaAcao`, que chama o `resolveActionFinalText` da 2.5.2 (puro, importado como os outros), e a linha da Ação abre o texto no clique, igual ao cartão da ficha da 2.5.2. Assert em `asserts/t-encontro-texto-acao.mjs`, e o `t-encontro-252-porte` passou a aceitar o `fm-action-calc` na lista de imports.
 - Prints de antes e depois em `C:\Projetos\Grimorio\outputs\feedback-lancamento\`. O feedback 1 segue com decisão tomada e sem código, o 2 vai para o Modo Livre.
 - Na suíte, o `t-reconciliacao-g00` falha nesta árvore (65 integrações herdadas contra 118) com ou sem esta mudança.
+
 ## SESSÃO DE 2026-11-23 · CRIATURA DA GUILDA DESCE ATÉ O ND 1
 
 - **Pedido do autor:** "Na /era de ouro as criaturas estao travadas no level cap 3 deixe abaixar ainda mais o level".

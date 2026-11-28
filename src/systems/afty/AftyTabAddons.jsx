@@ -6,9 +6,9 @@
  * criador dos dois sistemas. O conteúdo e o export deste componente continuam
  * os mesmos.
  * ============================================================
- * A fase 1 dos Addons (`docs/afty-addons.md`): **acrescentar por JSON colado**,
- * sem tela de autoria. A Oficina, que é a tela para quem NÃO escreve JSON, é a
- * fase 2 e está condicionada a aparecer alguém que precise dela.
+ * A fase 1 dos Addons (`docs/afty-addons.md`): **acrescentar por JSON colado**.
+ * A fase 2 é o Criar Homebrew (2026-11-24, `homebrew/`): o formulário para quem
+ * NÃO escreve JSON, que monta o mesmo pacote e entra pela mesma `instalarPacote`.
  *
  * ⚠ ARQUIVO PRÓPRIO, e não uma seção do AftyCreatureBuilder.jsx. Aquele
  * arquivo tem 12 mil linhas e o Babel já avisa que passou dos 500KB ao
@@ -35,7 +35,9 @@
 
 import { useState } from "react";
 import ServosEditor from "./ui/ServosEditor";
-import { AlertTriangle, Trash2, RefreshCw, Download, Copy, Check, Lock } from "lucide-react";
+import { AlertTriangle, Trash2, RefreshCw, Download, Copy, Check, Lock, Hammer, Pencil } from "lucide-react";
+import CriarHomebrew from "./homebrew/CriarHomebrew";
+import { doPacote } from "./homebrew/homebrew-formas";
 import { Card } from "./ui/primitivos";
 import PainelDoCofre from "./ui/PainelDoCofre";
 import { cofreTrancado, destrancarDeVez } from "./afty-cofre";
@@ -163,7 +165,7 @@ function BlocosDeTexto({ blocos }) {
    o que ele muda. As ações de biblioteca ficam no fim, porque se usam bem menos que
    ligar e desligar. */
 function DetalheDoAddon({
-  item, pal, secoes, controles, onAlternar, onAtualizar, onGuardar, onCopiar, onRemover, copiado,
+  item, pal, secoes, controles, onAlternar, onAtualizar, onGuardar, onCopiar, onRemover, onEditar, copiado,
 }) {
   const [aberta, setAberta] = useState(false);
   const categoria = CATEGORIAS_DE_ADDON.find((c) => c.value === item.tipo)?.label ?? "Outros";
@@ -247,6 +249,12 @@ function DetalheDoAddon({
           {copiado ? <Check className="w-3 h-3 text-emerald-400" aria-hidden="true" /> : <Copy className="w-3 h-3" aria-hidden="true" />}
           Copiar JSON
         </button>
+        {onEditar && (
+          <button type="button" onClick={onEditar} className="afty-botao px-2 py-1 inline-flex items-center gap-1.5 text-[11px]">
+            <Pencil className="w-3 h-3" aria-hidden="true" />
+            Editar Homebrew
+          </button>
+        )}
         {item.estado === "desatualizado" && !item.copia?.composicao && (
           <button type="button" onClick={onAtualizar} className="afty-botao px-2 py-1 inline-flex items-center gap-1.5 text-[11px]">
             <RefreshCw className="w-3 h-3" aria-hidden="true" />
@@ -270,7 +278,7 @@ function DetalheDoAddon({
   );
 }
 
-export default function TabAddons({ draft, derived, setAddons, trocarFicha, renderMotor }) {
+export default function TabAddons({ draft, derived, setAddons, trocarFicha, renderMotor, catalogos }) {
   const [biblioteca, setBiblioteca] = useState(() => lerBiblioteca());
   const [texto, setTexto] = useState("");
   const [problemas, setProblemas] = useState([]);
@@ -284,6 +292,9 @@ export default function TabAddons({ draft, derived, setAddons, trocarFicha, rend
   const [senhaSaida, setSenhaSaida] = useState("");
   const [erroSaida, setErroSaida] = useState(null);
   const [escolhido, setEscolhido] = useState(null);
+  /* O Criar Homebrew aberto: `{ inicial }`, com o rascunho a editar ou nulo para
+     retomar o que estava sendo escrito. */
+  const [criando, setCriando] = useState(null);
 
   const naFicha = Array.isArray(draft.addons) ? draft.addons : [];
   // "Nesta Criatura" num lado e "Neste Personagem" no outro: a palavra sai da ficha.
@@ -379,6 +390,23 @@ export default function TabAddons({ draft, derived, setAddons, trocarFicha, rend
     } catch {
       setProblemas(["Não foi possível copiar. O navegador bloqueou o acesso à área de transferência."]);
     }
+  };
+
+  /* O Criar Homebrew salva pela MESMA porta da colagem. Ligar usa a cópia que a
+     biblioteca gravou, que já passou pelo `normalizarPacote`. */
+  const salvarHomebrew = (pacote, { ligar: ligarNaFicha }) => {
+    const r = instalarPacote(pacote, { substituir: true });
+    if (!r.ok) return { ok: false, problemas: r.problemas };
+    setBiblioteca(r.biblioteca);
+    setEscolhido(pacote.id);
+    const gravado = r.biblioteca.find((p) => p.id === pacote.id);
+    if (ligarNaFicha && gravado) ligar(gravado);
+    return { ok: true, problemas: [] };
+  };
+  const editarHomebrew = (i) => {
+    if (i.composto || !i.naBiblioteca) return null;
+    const rascunho = doPacote(i.pacote);
+    return rascunho ? () => setCriando({ inicial: rascunho }) : null;
   };
 
   // LINHA MORTA: o que a ficha cita e o mundo não tem (decisão 4 do autor).
@@ -540,12 +568,35 @@ export default function TabAddons({ draft, derived, setAddons, trocarFicha, rend
       <Card
         title="Addons"
         headerRight={(
-          <span className="text-[10px] font-mono text-slate-500 tabular-nums">
-            {ligados} {ligados === 1 ? "ligado" : "ligados"} de {itens.length}
+          <span className="flex items-center gap-2">
+            <span className="text-[10px] font-mono text-slate-500 tabular-nums">
+              {ligados} {ligados === 1 ? "ligado" : "ligados"} de {itens.length}
+            </span>
+            {!criando && (
+              <button
+                type="button"
+                onClick={() => { setCriando({ inicial: null }); setColando(false); setProblemas([]); }}
+                className="afty-botao px-2 py-1 inline-flex items-center gap-1.5 text-[11px]"
+              >
+                <Hammer className="w-3 h-3" aria-hidden="true" />
+                Criar Homebrew
+              </button>
+            )}
           </span>
         )}
       >
-        {colando && (
+        {criando && (
+          <CriarHomebrew
+            key={criando.inicial?.id ?? "rascunho"}
+            biblioteca={biblioteca}
+            catalogos={catalogos}
+            renderMotor={renderMotor}
+            inicial={criando.inicial}
+            onSalvar={salvarHomebrew}
+            onFechar={() => setCriando(null)}
+          />
+        )}
+        {!criando && colando && (
           <div className="mb-3 space-y-2">
             <textarea
               value={texto}
@@ -584,6 +635,7 @@ export default function TabAddons({ draft, derived, setAddons, trocarFicha, rend
           </div>
         )}
 
+        {!criando && (
         <ListaLateral
           itens={itens}
           tipos={CATEGORIAS_DE_ADDON}
@@ -613,10 +665,12 @@ export default function TabAddons({ draft, derived, setAddons, trocarFicha, rend
               onGuardar={() => guardar(item.copia)}
               onCopiar={() => copiar(item.composto ? item.pacote : (item.copia ?? item.pacote))}
               onRemover={() => remover(item.id)}
+              onEditar={editarHomebrew(item)}
               copiado={copiado === item.id}
             />
           )}
         </ListaLateral>
+        )}
       </Card>
     </div>
   );

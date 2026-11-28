@@ -156,6 +156,14 @@ Valem para a Guilda e para qualquer mesa futura.
 | A-93 | Mudar um nativo muda TODAS as fichas da mesa no próximo deploy. Mudança que altera número de ficha existente pede aviso ao autor antes |
 | A-94 | Regra de mesa que só esconde ou troca algo da tela é registrada como regra de tela, com a frase do autor como fonte |
 
+## 8.1 Criar Homebrew (2026-11-24)
+
+| Nº | Regra |
+|---|---|
+| A-95 | O Criar Homebrew da aba Addons gera o MESMO pacote da colagem. Tipo novo no formulário entra primeiro em `paraPacote` e `doPacote`, com ida e volta no `t-homebrew.mjs` |
+| A-96 | O `autor: "Templas"` (A-11) vale para os addons do repositório. O homebrew de quem usa o site leva o autor que a pessoa digitar |
+| A-97 | O aviso "Acima do Padrão do Livro" é medido no catálogo do livro, nunca num número escrito à mão, e nunca impede salvar |
+
 ## 9. Erros que já aconteceram (não repetir)
 
 1. Efeito validado e nunca aplicado, porque o exemplo do doc não tinha assert.

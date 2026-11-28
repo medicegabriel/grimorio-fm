@@ -22,7 +22,7 @@ import {
   defineFormaInvocacao, alternaOpcaoDeEntrada, ativaReservaInvocacao, pagaManutencaoCorpo, aplicaDanoNaMesa,
   formaMecha, separaMecha, trocaNucleo, mechaPermitido, emCombateNaSessao, estadoTita, aplicaDanoTitaCabeca,
   aplicaCuraTitaCabeca, defineVitalTitaCabeca, aplicaDanoTitaMembro, aplicaCuraTitaMembro,
-  defineVitalTitaMembro, usosGastosDe, marcaUso,
+  defineVitalTitaMembro, usosGastosDe, marcaUso, pvTempTotal, expansaoNaSessao,
 } from "./ficha-sessao";
 // A loja viva da sessão (2026-11-17): a mesma chave, lida e gravada sem passar por cima do que vem de outra aba.
 import {
@@ -37,6 +37,8 @@ import { registraRolagemArma, configuraArmaNaSessao, marcaErroDaArma, danoDaAmpl
 import { prepararRolagem } from "./abas-g2/rolagem-g2";
 import AcoesG2 from "./abas-g2/AcoesG2";
 import PericiasG2 from "./abas-g2/PericiasG2";
+import PainelLutador from "../../eclesiastes/lutador/PainelLutador";
+import PainelCombatente from "../../eclesiastes/combatente/PainelCombatente";
 import EquipamentosG2, { LinhaDeItem } from "./abas-g2/EquipamentosG2";
 import AbaCongelada from "./abas-g2/aba-congelada";
 import { BotaoGolpe } from "./abas-g2/MesaG2";
@@ -51,8 +53,9 @@ import PrimitivasDeAddon from "../ui/PrimitivasDeAddon";
 import { conteudoDaFicha, equipamentosDaFicha, alvosDeBusca } from "./ficha-conteudo";
 import {
   carregarTema, salvarTemaGlobal, cssDasVars, cssDoUsuario, temCssLivre, carregarDensidade, salvarDensidade,
-  normalizaTema, escopoDaInvocacao, SEM_CSS, temDuasFaces, outraFace, duracaoDaVirada,
+  normalizaTema, escopoDaInvocacao, SEM_CSS, temDuasFaces, outraFace, duracaoDaVirada, segueATransformacao,
 } from "./ficha-tema";
+import { estadoParaTema, transformacaoLigada } from "./ficha-estado-tema";
 import PainelDeRolagens from "./PainelDeRolagens";
 import BuscaGlobal from "./BuscaGlobal";
 import PainelDeAparencia from "./PainelDeAparencia";
@@ -917,6 +920,8 @@ export default function AftyFicha({
   const corpoG2 = {
     acoes: () => (
       <>
+      <PainelLutador derived={derived} sessao={sessao} onSessao={atualiza} rolar={rolar} />
+      <PainelCombatente derived={derived} sessao={sessao} onSessao={atualiza} rolar={rolar} />
       <AcoesG2
         mesaAliada={mesaAliada}
         painelConteudo={<PainelConteudo g2 parte="resto" derived={derived} sessao={sessao} onSessao={atualiza} />}
@@ -1004,9 +1009,13 @@ export default function AftyFicha({
   const [virando, setVirando] = useState(null);
   const viradaRef = useRef([]);
   useEffect(() => () => viradaRef.current.forEach(clearTimeout), []);
-  const alternaFace = useCallback(() => {
-    if (viradaRef.current.length) return;
-    const troca = () => setTema((t) => ({ ...t, face: outraFace(normalizaTema(t).face) }));
+  /* A face corrente e a que ficou esperando a virada acabar. A virada é uma só por vez, e quem chega no meio dela (a
+     Transformação desligada durante a explosão de ligar) entra logo depois, se ainda mudar alguma coisa. */
+  const faceRef = useRef(normalizaTema(tema).face);
+  const pendenteRef = useRef(null);
+  const viraParaRef = useRef(null);
+  const viraPara = useCallback((destino) => {
+    const troca = () => setTema((t) => ({ ...t, face: destino }));
     const raiz = raizRef.current;
     const parado = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const ms = raiz && !parado ? duracaoDaVirada(getComputedStyle(raiz).getPropertyValue("--afty-face-virada")) : 0;
@@ -1014,9 +1023,58 @@ export default function AftyFicha({
     setVirando("saindo");
     viradaRef.current = [
       setTimeout(() => { troca(); setVirando("chegando"); }, ms / 2),
-      setTimeout(() => { setVirando(null); viradaRef.current = []; }, ms),
+      setTimeout(() => {
+        setVirando(null);
+        viradaRef.current = [];
+        const espera = pendenteRef.current;
+        pendenteRef.current = null;
+        if (espera && espera !== faceRef.current) viraParaRef.current?.(espera);
+      }, ms),
     ];
   }, []);
+  /* Os dois refs andam com o render num efeito sem lista, declarado ANTES do que segue a Transformação: no mesmo commit ele
+     roda primeiro, e o efeito de baixo já lê a face nova. */
+  useEffect(() => { faceRef.current = normalizaTema(tema).face; viraParaRef.current = viraPara; });
+  const alternaFace = useCallback(() => {
+    if (viradaRef.current.length) return;
+    viraPara(outraFace(faceRef.current));
+  }, [viraPara]);
+
+  /* A FACE SEGUE A TRANSFORMAÇÃO (autor, 2026-11-26, a ficha da Li Bao). Opt-in pelo tema (`--afty-face-segue: transformacao`,
+     ver `segueATransformacao`). Ligar uma Transformação vira para a face 2 pela virada, desligar volta para a 1. Vale o
+     interruptor GRAVADO, com ou sem combate (`transformacaoLigada`). O botão continua trocando à mão: a Transformação manda só
+     quando muda. Na montagem, e quando o tema passa a seguir, a face só acerta, sem virada, porque a Transformação pode ter
+     mudado com a Ficha fechada (no Encontro, onde a Ficha sai sem tema). Acertar grava a face no tema, como o botão. */
+  const transformada = useMemo(() => transformacaoLigada(ficha.feiticos, sessao.combate), [ficha.feiticos, sessao.combate]);
+  const segue = duasFaces && segueATransformacao(tema);
+  const transformadaAntes = useRef(null);
+  useEffect(() => {
+    if (!segue) { transformadaAntes.current = null; return; }
+    const destino = transformada ? "2" : "1";
+    const primeira = transformadaAntes.current === null;
+    if (!primeira && transformadaAntes.current === transformada) return;
+    transformadaAntes.current = transformada;
+    if (viradaRef.current.length) { pendenteRef.current = destino; return; }
+    if (faceRef.current === destino) return;
+    if (primeira) setTema((t) => ({ ...t, face: destino }));
+    else viraPara(destino);
+  }, [segue, transformada, viraPara]);
+
+  /* O ESTADO DA FICHA PARA O TEMA (autor, 2026-11-26): Vida, Energia e Alma por faixa e de 0 a 1, o estado vital, a Alma, o
+     combate, a Transformação, as Condições, o Domínio e a Exaustão, na raiz, para o CSS do tema reagir sem JavaScript. Sem
+     tema (embutida ou `?semcss`) nada disso é escrito. Nomes e valores em `ficha-estado-tema.js`. */
+  const estadoTema = useMemo(() => (semTema ? null : estadoParaTema({
+    pv: { atual: sessao.hpAtual, max: derived.hp, temp: pvTempTotal(sessao) },
+    pe: derived.bloodfeast?.tem ? null : { atual: sessao.peAtual, max: derived.pe },
+    alma: { atual: sessao.almaAtual, max: derived.almaMax },
+    estadoAlma: derived.almaEstado?.chave,
+    estadoVital: sessao.vital?.estado,
+    combate: !!sessao.combate?.ativo,
+    transformada,
+    condicoes: (derived.condicoes?.lista ?? []).map((c) => c?.nome),
+    dominio: expansaoNaSessao(sessao)?.fase ?? null,
+    exaustao: derived.exaustao?.nivel,
+  })), [semTema, sessao, derived, transformada]);
 
   return (
     /* As primitivas de Addon que ESTA criatura enxerga. Sem provedor, ninguém
@@ -1026,8 +1084,11 @@ export default function AftyFicha({
     <>
     <HistoricoCtx.Provider value={ctxHistorico}>
     <div ref={raizRef} className="afty-ficha e-ficha-g2" id="afty-ficha" data-afty-estrutura="g2" data-afty-embutida={embutida ? "sim" : undefined} data-afty-fonte={tema.fonte ? "personalizada" : undefined} data-afty-densidade={densidade} data-g2-painel={ui.compacta ? "aberto" : undefined}
-      data-afty-face={duasFaces ? tema.face : undefined} data-afty-virando={duasFaces && virando ? virando : undefined}>
+      data-afty-face={duasFaces ? tema.face : undefined} data-afty-virando={duasFaces && virando ? virando : undefined}
+      {...estadoTema?.atributos} style={estadoTema?.estilo}>
       <CamadasDeCorrupcao corrupcao={derived.corrupcao} />
+      {/* A camada de efeito do tema: sempre presente com tema ligado, nunca pintada pelo app (`ficha.css`). */}
+      {!semTema && <div className="afty-camada-efeito" aria-hidden="true" />}
       {duasFaces && virando && <div className="afty-virada" aria-hidden="true" />}
       {/* ⚠ A ORDEM É A REGRA. Os dois blocos são CSS sem camada e de mesma
           especificidade, então quem vem depois vence: o CSS livre sobrepõe o

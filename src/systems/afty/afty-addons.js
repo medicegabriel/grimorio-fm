@@ -321,7 +321,7 @@ export function registrarCanaisDoMotor(ids, escopo = "criatura") {
  * `expr` vazia ou fora da sintaxe, `quando` fora da sintaxe. Variável não é
  * conferida: a que o pacote cita pode só existir na ficha que o carrega.
  */
-function problemasDoEfeito(onde, efeito) {
+export function problemasDoEfeito(onde, efeito) {
   if (!efeito || typeof efeito !== "object") return [`${onde}: precisa ser um objeto.`];
   const out = [];
   const canal = String(efeito.canal ?? "").trim();
@@ -2391,6 +2391,50 @@ export function pacoteDoId(id) {
  * não pela metade: meio addon é pior que nenhum, porque o que falta vira número
  * errado sem sintoma.
  */
+/**
+ * O efeito escrito DENTRO de uma entrada de `acrescenta` com canal que o Motor
+ * não tem ou fórmula fora da sintaxe (2026-11-24).
+ *
+ * ⚠ É AVISO, NÃO RECUSA. Só a família `opcoesTalento` recusa por efeito
+ * (`validarEfeitos`), e ligar a recusa nas outras poderia derrubar pacote antigo
+ * na ficha de alguém. Aqui o problema só aparece no cartão Problemas da aba, o
+ * que já resolve o pior caso: o canal escrito errado que entrava calado e não
+ * somava nada.
+ *
+ * ⚠ O FORMATO É POR FAMÍLIA. As de efeito direto usam `{ canal, expr }` no
+ * `efeitos` da entrada. O Treinamento aceita também a forma antiga `{ tipo,
+ * valor }` e o `expr: "escolha:..."` (ver `paraCanal` em afty-treinamentos.js),
+ * que ficam de fora. Os 231 efeitos dessas famílias nos addons do repositório
+ * passam sem aviso.
+ */
+const FAMILIAS_DE_EFEITO_DIRETO = new Set([
+  "talentos", "aptidoes", "apices", "melhoriasSuperiores", "lendarias", "origens", "clas", "habilidades",
+  "caracteristicasAmaldicoadas",
+]);
+const efeitoNaFormaDoMotor = (ef) => !(ef && typeof ef === "object" && ef.tipo !== undefined && ef.canal === undefined)
+  && !String(ef?.expr ?? "").startsWith("escolha:");
+export function avisosDeEfeitosDoPacote(p) {
+  const out = [];
+  for (const [familia, lista] of Object.entries(p?.acrescenta ?? {})) {
+    const rotulo = FAMILIAS.get(familia)?.rotulo ?? familia;
+    for (const entrada of Array.isArray(lista) ? lista : []) {
+      const nome = String(entrada?.nome ?? entrada?.id ?? "").trim();
+      const blocos = FAMILIAS_DE_EFEITO_DIRETO.has(familia) ? [["", entrada?.efeitos]]
+        : familia === "treinamentos" ? [
+          ...(Array.isArray(entrada?.etapas) ? entrada.etapas : []).map((et, i) => [`, etapa ${i + 1}`, et?.efeitos]),
+          [", Completo", entrada?.completo?.efeitos],
+        ] : [];
+      for (const [onde, efeitos] of blocos) {
+        (Array.isArray(efeitos) ? efeitos : []).forEach((ef, i) => {
+          if (!efeitoNaFormaDoMotor(ef)) return;
+          out.push(...problemasDoEfeito(`${rotulo} "${nome}"${onde}, efeito ${i + 1}`, ef));
+        });
+      }
+    }
+  }
+  return out;
+}
+
 export function aplicarAddons(pacotes = []) {
   const limpos = [];
   const problemas = [];
@@ -2420,6 +2464,10 @@ export function aplicarAddons(pacotes = []) {
   }
   const colisoes = colisoesDeVariavel(limpos);
   if (colisoes.length) problemas.push({ pacote: "(variáveis da DSL)", problemas: colisoes });
+  for (const p of limpos) {
+    const ruins = avisosDeEfeitosDoPacote(p);
+    if (ruins.length) problemas.push({ pacote: p.id, problemas: ruins });
+  }
 
   problemasDaUltimaAplicacao = problemas;
   return { aplicados: addonsAtivos(), problemas };

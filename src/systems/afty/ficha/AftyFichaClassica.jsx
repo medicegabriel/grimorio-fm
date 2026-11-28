@@ -74,6 +74,8 @@ import PainelDeAdaptacao from "./PainelDeAdaptacao";
 import PainelDoVislumbre from "./PainelDoVislumbre";
 import PainelOlhinhosLu from "./PainelOlhinhosLu";
 import PainelAcoesAddon from "./PainelAcoesAddon";
+import PainelLutador from "../../eclesiastes/lutador/PainelLutador";
+import PainelCombatente from "../../eclesiastes/combatente/PainelCombatente";
 import PainelContadoresSessao from "./PainelContadoresSessao";
 import PainelOrigens from "./PainelOrigens";
 import PainelConteudo, { OperacaoConteudoDoItem } from "./PainelConteudo";
@@ -740,6 +742,8 @@ export default function AftyFicha({
           <PainelOrigens derived={derived} sessao={sessao} onSessao={atualiza} />
           <PainelConteudo derived={derived} sessao={sessao} onSessao={atualiza} />
           <PainelAcoesAddon derived={derived} sessao={sessao} onSessao={atualiza} />
+          <PainelLutador derived={derived} sessao={sessao} onSessao={atualiza} rolar={rolar} />
+          <PainelCombatente derived={derived} sessao={sessao} onSessao={atualiza} rolar={rolar} />
           <PainelServos derived={derived} sessao={sessao} onSessao={atualiza} />
           <PainelContadoresSessao derived={derived} sessao={sessao} onSessao={atualiza} /></>}
         olhosAgulha={<PainelOlhosAgulha derived={derived} sessao={sessao} onSessao={atualiza} />}
