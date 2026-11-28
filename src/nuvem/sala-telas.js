@@ -77,6 +77,35 @@ export function faixaDoJogador(retrato) {
   };
 }
 
+/* ---------- quem está com a Sala aberta ---------- */
+
+const ORDEM_DO_PAPEL = { mestre: 0, jogador: 1, espectador: 2 };
+
+/**
+ * Quem está com o Encontro da Sala aberto agora (o Presence do canal, uma vez por conta, por mais abas que ela tenha) e quem é
+ * membro mas não está. Mestre primeiro, depois Jogador e Espectador, e o nome em ordem dentro do papel. Quem saiu da Sala
+ * (`removido_em`) não entra em nenhuma das duas listas.
+ *
+ * `conectado` é falso enquanto este aparelho não está no canal (conectando ou sem conexão): aí a lista não diz nada dos
+ * outros, e a tela mostra isso em vez de dar todo mundo como ausente. Conectado, a própria conta conta como presente mesmo
+ * antes do primeiro `sync` do Presence (esta aba é a prova).
+ */
+export function presencaNaSala(retrato) {
+  const eu = retrato?.eu?.conta ?? null;
+  const conectado = retrato?.fase === "pronta";
+  const online = new Set(conectado ? (retrato?.online ?? []) : []);
+  if (conectado && eu) online.add(eu);
+  const membros = arr(retrato?.membros).filter((m) => m?.conta && !m.removido_em)
+    .map((m) => ({ conta: m.conta, nome: m.nome || "Participante", avatar: m.avatar ?? null, papel: m.papel, eu: m.conta === eu }))
+    .sort((a, b) => (ORDEM_DO_PAPEL[a.papel] ?? 3) - (ORDEM_DO_PAPEL[b.papel] ?? 3) || a.nome.localeCompare(b.nome, "pt-BR"));
+  return {
+    conectado,
+    presentes: membros.filter((m) => online.has(m.conta)),
+    ausentes: membros.filter((m) => !online.has(m.conta)),
+    total: membros.length,
+  };
+}
+
 /* ---------- colegas e criaturas ---------- */
 
 const valorDoResumo = (r) => {
@@ -127,6 +156,15 @@ export const alvosDePedido = (retrato) => [
   ...colegasDaSala(retrato).map((c) => ({ id: c.id, nome: c.nome, tipo: "colega" })),
   ...criaturasDaSala(retrato).map((c) => ({ id: c.id, nome: c.nome, tipo: "criatura" })),
 ];
+
+/** Só os aliados cujo resumo o banco entregou ao jogador. */
+export function alvosAliadosDaSala(retrato, origem) {
+  const meu = retrato?.resumos?.[origem];
+  if (!meu || meu.dono !== retrato.eu?.conta) return [];
+  return arr(retrato.resumos).filter((r) => r.combatente !== origem && r.tipo !== "marcador"
+    && (r.tipo === "personagem" || r.visao !== "oculta") && (r.lado === "inimigo") === (meu.lado === "inimigo"))
+    .map((r) => ({ id: r.combatente, nome: r.nome, podeReceberEnergiaReversa: true }));
+}
 
 /* ---------- o Registro ---------- */
 
@@ -184,10 +222,12 @@ export function pedidosDoJogador(retrato) {
   const meus = idsMeus(retrato);
   const nomes = nomesDosCombatentes(retrato);
   const membros = nomesDosMembros(retrato);
+  const consentidos = new Set(sinaisDeAliados(retrato).filter((s) => s.tipo === "aceitar").map((s) => s.pedido));
   const linha = (o) => {
     const d = ehObjeto(o.dados) ? o.dados : {};
     return {
       id: o.operacao_id, seq: o.seq, estado: o.estado_pedido, tipo: d.tipo, valor: d.entrada?.valor ?? null,
+      rotulo: pedidoComEfeito(d) ? d.entrada.rotulo : null, consentido: consentidos.has(o.operacao_id),
       alvo: d.alvo, alvoNome: nomes[d.alvo] ?? "Combatente", autorConta: o.autor, autorNome: membros[o.autor] ?? "Alguém",
       autorCombatente: d.autor?.combatente ?? null, criadoEm: o.criado_em, dados: d,
     };
@@ -196,7 +236,8 @@ export function pedidosDoJogador(retrato) {
   const porRecente = (a, b) => b.seq - a.seq;
   return {
     feitos: pedidos.filter((p) => p.autorConta === eu).sort(porRecente),
-    recebidos: pedidos.filter((p) => p.autorConta !== eu && p.estado === "pendente" && meus.has(p.alvo)).sort(porRecente),
+    recebidos: pedidos.filter((p) => (p.autorConta !== eu || pedidoComEfeito(p.dados))
+      && p.estado === "pendente" && meus.has(p.alvo)).sort(porRecente),
   };
 }
 
@@ -214,6 +255,15 @@ export function pedidoDoJogador({ id, autor, alvo, tipo, valor, quando = Date.no
     entrada: { valor: Math.max(0, inteiro(valor)) },
     delta: [],
     quando,
+  };
+}
+
+export const pedidoComEfeito = (op) => op?.tipo === "sessao" && Array.isArray(op.entrada?.efeitosAlvo);
+
+export function pedidoDeAliado({ id, autor, alvo, efeitosAlvo, custo, rotulo, grupo, quando = Date.now() }) {
+  return {
+    ...pedidoDoJogador({ id, autor, alvo, tipo: "sessao", quando }), grupo,
+    entrada: { aplicadorId: autor.combatente, efeitosAlvo, custo, rotulo, grupo, alvoPorResumo: true },
   };
 }
 
@@ -248,6 +298,22 @@ export function rolarFormula(texto, { rotulo = "Rolagem", rng = Math.random } = 
 /* ---------- os sinais do jogador para o aparelho do Mestre ---------- */
 
 const idSeguro = (s) => String(s ?? "").replace(/[^A-Za-z0-9_.:-]/g, "_").slice(0, 60);
+
+export function sinalDeAliado(combatente, pedido, tipo) {
+  return {
+    id: `aliado:${tipo}:${idSeguro(pedido)}`, combatente, usoEmAliado: { pedido, tipo },
+    rolagem: { tipo: "info", rotulo: tipo === "aceitar" ? "Aceite de Pedido" : "Pedido de Desfazer", total: 0 },
+  };
+}
+
+export function sinaisDeAliados(retrato) {
+  return arr(retrato?.operacoes).flatMap((o) => {
+    const { combatente, usoEmAliado: sinal } = o.dados ?? {};
+    if (o.especie !== "rolagem" || o.escondida || typeof sinal?.pedido !== "string"
+      || !["aceitar", "desfazer"].includes(sinal.tipo) || !o.autor || retrato.resumos?.[combatente]?.dono !== o.autor) return [];
+    return [{ ...sinal, combatente, conta: o.autor, seq: o.seq }];
+  });
+}
 
 /** A iniciativa que o jogador rolou (ou escreveu) para um personagem dele. */
 export function sinalDeIniciativa({ combatente, total, mod = 0, natural = null, quando = Date.now() }) {

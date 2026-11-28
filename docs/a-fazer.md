@@ -7,6 +7,119 @@ arquivo md. Para outros colaboradores usarem ele também e ir anotando oq for pr
 
 ---
 
+## Suporte do Eclesiastes: o que o catálogo (P1) deixou na fila (2026-11-28)
+
+Plano em `C:/Projetos/Grimorio/PLANO-APROVADO-SUPORTE-ECLESIASTES.md`, fonte em `C:/Projetos/Grimorio/Rework Suporte.md`
+(SHA-256 `7e2330786df45e605bdc241ba9a524030b02b9ac0345157be974d14dd104e118`). Catálogo em `src/systems/eclesiastes/suporte/catalogo.js`.
+
+1. **Intervenção do Eclesiastes.** Saiu do catálogo por decisão do autor (decisão 9 do plano). O rework a traz "Com ressalvas":
+   rever os níveis em que ela passa a remover condições mais graves. Enquanto ela não volta, a Ápice Maré da Vida dispensa o
+   requisito dela nas fichas da edição (`dispensadoEm`, autor, 2026-11-28, "Sem o requisito").
+2. **Aura Anuladora** (`aura_anuladora`, `afty-aptidoes.js`). Volta à fila com a Intervenção, pela decisão 9. A marca ✦ diz que os
+   efeitos "podem ser anulados por recursos que anulem efeitos amaldiçoados", e hoje nada no motor anula um efeito ✦.
+3. **Condições da sessão do Eclesiastes.** Trocar pelas da tabela do Rework de Feitiços, que não tem força de condição. Também pela
+   decisão 9.
+4. **Texto da perícia Guerra.** A perícia entrou no P6 com `descricao` e `exemplos` vazios (`PERICIA_GUERRA`,
+   `afty-pericias-catalogo.js`). O autor ainda vai mandar o texto, que entra VERBATIM.
+5. **Listas que ainda não leem a edição.** A Concessão do Mestre (`afty-concessao.js:66`) e a Adaptação (`afty-adaptacao.js:112`)
+   listam o `AFTY_HABILIDADES` inteiro, com os dois Suportes, em qualquer ficha. Ficaram fora dos arquivos do P1.
+6. **Sobras do P6.**
+   - Listas escritas à mão ou lidas de `AFTY_PERICIAS` não oferecem a Guerra na ficha do Eclesiastes: o editor de Pacote
+     (`ParaAliadosG2.jsx` e `pacotes-familias.js`) e o Aliado Auxiliar (`afty-extras-nativos.js`).
+
+**Anotado:** 2026-11-28, Claude (P1, P6). Revisto no P9: a exceção `PERICIAS_FUTURAS_ECL` saiu, o G00 foi reconciliado e o
+`asserts/LEIA.md` ganhou as linhas dos asserts novos.
+
+---
+
+## Suporte do Eclesiastes: P4, o que ficou de mesa (2026-11-28)
+
+Usos em `ficha/ficha-conteudo-suporte-ecl.js`. Registro da etapa em `afty-status.md`, sessão de 2026-11-28, P4.
+
+1. **De mesa (N): o uso cobra, registra no histórico e mostra o texto.** Xadrez de Batalha (mover os aliados), Criar Oportunidade (rola o
+   1d10 à parte), Quebrar o Ritmo (mostra a CD), Liderar pelo Exemplo, Negação Crítica, Interferência, Ordens de Engajamento, Operações
+   Combinadas, Resposta Coordenada, Dividir Impacto, Dança das Lâminas, Punição Amaldiçoada, Instigar Violência, Sacrifício (o +BT d10 sai
+   numa rolagem à parte), Feitiçaria Performática, Ressoar e Prestidigitação (rolam Performance contra a CD, e o efeito no Feitiço é da
+   mesa), Apresentação Impactante (registro ao usar a Inspiração), Inspiração Antifeitiçaria (texto), Líder Impiedoso (o gatilho é da mesa)
+   e Líder Enérgico (a ação livre, sem uso). Inspirar Confiança na Sala fica com o Mestre (`soDireto`), e fora do Encontro não tem uso.
+2. **Leituras adotadas para o autor confirmar.**
+   - **General:** uma rolagem de 1d4 para cada aliado direcionado.
+   - **Purificação da Alma:** os usos (modificador de Presença) voltam no Descanso, pela chave `hab:`. O texto não diz a recarga.
+   - **Sobrecura:** sem Encontro, o PV temporário vai para o próprio Suporte. O texto fala em aliado.
+   - **Comunhão Vital:** lê qualquer cura do Suporte nesta rodada. A ficha não separa a cura de Feitiço das outras.
+   - **Armadura da Honra** e **Estandarte:** "no início de cada cena" é um botão, uma vez por cena.
+3. **A Inspiração no aliado não sai com a do Suporte.** No aliado, sai no Descanso ou no Encerrar (autor). Ligar ao fim da Inspiração do
+   emissor é a pendência "Pacote como duração do emissor" do plano.
+
+**Anotado:** 2026-11-28, Claude (P4). Revisto no P9: o que esperava o P7 entrou (ver o bloco seguinte) e o G00 foi reconciliado.
+
+---
+
+## Suporte do Eclesiastes: o que P5, P7 e a validação final (P9) deixaram (2026-11-28)
+
+1. **Leituras do P7 para o autor confirmar.**
+   - O dano lançado à mão (o -N da Vida e o Dano em grupo) gasta a marca da Inspiração Invencível, como qualquer dano.
+   - Um ataque de vários tipos de dano é um dano só para a Invencível.
+   - A Armadura Brilhante troca a Destreza pela Presença só quando a Presença é maior.
+   - A Mente Disciplinada alcança perícia, dano e Defesa, e não acerto, TR, CD nem manobras.
+2. **Limites do P7.** A Inspiração Imponente só vale Em Combate. O Revestimento criado pelo Addon conta 0 na variável do uniforme. A
+   prévia da reação (`preparaDanoRecebido`) não vê a marca da Invencível, que só entra ao aplicar. Nenhuma tela mostra os contadores de
+   ações (`acoesDisponiveis`). O Pacote não leva as ações do Estrategista nem da Inspirar Glória. O seletor do criador não lista o alvo
+   `feiticoCura`. O `Rework Suporte.md` ainda traz "CD das habilidades de Suporte" na Inspiração Imponente, que o autor corrigiu para a
+   CD geral.
+3. **Sala: as duas sessões não são gravadas na mesma transação (P5).** Num conflito depois do aceite, a origem e o destinatário podem
+   ficar uma gravada e a outra não, até o Registro retomar (sem cobrar duas vezes). Fechar isso pede uma RPC nova no
+   `supabase/salas.sql`, que o autor cola. Também falta a prova ao vivo com Suporte, destinatário e Mestre em três contas.
+4. **Criatura do Livro 2.5.2 fora do seletor de aliados (P2 e P8).** O seletor lista só combatentes do Afty. Confirmar com o autor.
+5. **Nome que quebra letra por letra.** Na Ficha embutida no Encontro, o cartão da Cura (`ficha/abas-g2/AcoesG2.jsx`) quebra "Energia
+   Reversa" em uma letra por linha quando a coluna aperta (visto na Criatura no P9, e no P8 na aba Ações).
+6. **Dados de teste do P8 no banco.** O P8 entrou com conta no Chrome para testar a Sala, e com o `.env.local` o `npm run dev` fala com o
+   Supabase de produção. Conferir na conta se sobraram fichas, Encontros ou Salas de teste. O `CLAUDE.md` ainda diz que o arquivo
+   não existe.
+
+Respondido pelo autor no P9: a Vida e a Energia temporárias dadas pela Inspiração no Encontro ficam até serem gastas ("Fica até
+gastar"), ao contrário do Pacote, a nota da Sala vai nas Novidades agora ("Publicar agora"), e os canais novos do P7 ficam só no
+Eclesiastes ("Restringir ao Eclesiastes", feito no P9, ver `afty-status.md`).
+
+**Anotado:** 2026-11-28, Claude (P9)
+
+---
+
+## Raio Negro no jogador: o que ficou fora da marca Primeiro Kokusen (2026-11-27)
+
+1. **Texto da Regra Geral "Raio Negro Geral".** Não está no Livro (`.md`, PDF e Grimório das Maldições). Vale o que o autor
+   disse: sem a Aptidão, com o primeiro Kokusen, metade do Nível de PE. Se a regra tiver texto, ele precisa entrar no site.
+2. **Dano de 1,5x sem a Aptidão.** O modo Raio Negro do Dano e a confirmação do golpe (`ficha-conteudo-combate.js`) seguem
+   exigindo a Aptidão. Uma ficha sem ela que acerte um Kokusen resolve o dano na mesa? Pergunta ao autor.
+3. **Encontro embutido.** O botão não aparece na Ficha aberta dentro do Encontro, que não grava a ficha. O jogador marca na
+   ficha dele, na Sala ou no criador.
+4. **Fichas antigas com a Aptidão.** Nada foi migrado: elas nascem sem a marca, e quem gastou o antigo ponto livre fica um
+   nível acima do orçamento. Pergunta ao autor se vale marcá-las sozinhas.
+
+**Anotado:** 2026-11-27, Claude
+
+---
+
+## Vida Temporária da 2.5.2: o que ficou fora do controle (2026-11-27)
+
+O controle novo dá a reserva `combatState.hpTemp` (`src/fm-pv-temporario.js`). Estes pontos são de antes dele e não mudaram.
+Cada um pede uma decisão do autor, e os que tocam `src/components/` pedem exceção nova.
+
+1. **Automações `hp_temp`** (Cobrir-se e as criadas à mão) seguem somando no excedente acima do máximo, sem teto, e numa
+   criatura ferida só curam. O Livro p.366 manda manter o maior, até metade do máximo, e o Cobrir-se abre exceção ao teto.
+   Depois de uma reserva dada, uma automação ainda soma por cima dela.
+2. **Dano na Alma** desce `hpCurrent` e come o excedente de automação, quando o Livro diz que ele ignora PV temporário. A reserva
+   nova não é tocada.
+3. **Variável `hp_temp` da automação** (`fm-dsl.js`) lê só o excedente, não a reserva.
+4. **Máximo que cai depois** (Dano na Alma, Atualizar Ficha): a reserva já dada não é aparada para a nova metade.
+
+5. **Jogador e Afty:** o teto de metade do PV vale só para o valor dado à mão. As outras fontes do `pvTempFontes` seguem sem
+   teto nem substituição, o que continua em CX4.
+
+**Anotado:** 2026-11-27, Claude, ao criar o controle
+
+---
+
 ## Carregamento: Minhas Fichas e a abertura da Ficha (diagnóstico de 2026-11-26)
 
 Medições e evidência em `docs/afty-status.md`, sessão de 2026-11-26. Os números são do celular com Slow 4G e CPU 4x. Cada item
@@ -115,10 +228,6 @@ Plano em `docs/afty-encontros.md`, seção "Rework visual e de usabilidade". Est
 O Encontro novo e a Sala estão feitos e documentados (`docs/afty-encontros.md`, `docs/nuvem-supabase.md`). A revisão final (8b) foi feita em 2026-11-18. O cadeado saiu
 no mesmo dia. Plano em `C:\Projetos\Grimorio\PLANO-APROVADO-ENCONTRO-UNIFICADO-SALA.md`.
 
-- **Antes da Fase 2 ligar `operarComAlvo` e `operarComGrupo` no Encontro novo** (revisão final, 2026-11-18): a operação do ALVO nasce com `entrada: {}` e, na
-  Sala, o autor do Mestre tem `combatente: null`. Assim `sala_interno.envolvidos` só enxerga o alvo, e a linha completa de `sala_operacoes` (com o `aplicadorId` da
-  origem no delta) fica legível para o dono do alvo, mesmo com a origem Oculta. Hoje só o Encontro de antes (código morto) chama os dois. Ao ligar, pôr a origem em
-  `entrada.aplicadorId` (o SQL já a lê) e um assert com origem Oculta.
 - **Antes da Fase 2 rolar o ataque de criatura contra personagem**: `sessaoParaODono` (`sala-oculto.js`) tira o detalhe da rolagem do histórico só quando o autor é
   Oculta. Com criatura em Só Nome ou Barra, o rótulo e a fórmula ficariam no histórico do dono, e o Registro público os corta. Hoje nenhuma operação sobre personagem
   leva `entrada.rolagem` de criatura.
@@ -127,10 +236,9 @@ no mesmo dia. Plano em `C:\Projetos\Grimorio\PLANO-APROVADO-ENCONTRO-UNIFICADO-S
 - **A ficha editada NA MESMA ABA da Sala não sobe** (o espelho só relê as fichas no evento `storage`, que só vem de outra aba). Hoje a tela do jogador grava tema,
   preferências e invocações pelo `useCreatureStorage` da própria aba. Dar ao espelho um "conferir fichas" chamado quando a lista da aba muda.
 
-- **Fase 2: automação de tudo.** Rolagem de ataque com um ou vários alvos, acerto contra a Defesa, dano por tipo abatendo a RD pela aba Defesas, crítico, área com
-  TR, buffs em aliados por `alvo`, tudo por **pedido** com Aceitar ou reação e Desfazer (o mesmo caminho de pedido da Sala). Interruptores do Mestre por Encontro, o
-  jogador desliga nas próprias rolagens, o alvo confirma antes. A Configuração "Automação" do Encontro já existe como "Em Breve". Inclui o Pacote para Aliados
-  como duração do emissor (abaixo).
+- **Fase 2 de automação dos usos contra inimigos.** Rolagem de ataque com um ou vários alvos, acerto contra a Defesa, dano por tipo abatendo a RD pela aba Defesas,
+  crítico e área com TR. Tudo por **pedido** com Aceitar ou reação e Desfazer. O Mestre configura por Encontro, o jogador desliga nas próprias rolagens e o alvo
+  confirma antes. A configuração Automação do Encontro aparece como Em Breve.
 - **Fase 3, bem mais tarde: VTT com mapa e tokens.** Nada foi construído. O id estável do combatente e o registro de operações já servem de base.
 - **Registro das ativações de regra da 2.5.2 no Registro do Encontro.** O retorno de uso some em 2,6 s e a frase fica só no `combatLog` do estado da criatura, que
   nenhuma tela mostra.
@@ -162,8 +270,8 @@ no mesmo dia. Plano em `C:\Projetos\Grimorio\PLANO-APROVADO-ENCONTRO-UNIFICADO-S
   2026-11-18: conferir o custo nas primeiras semanas.
 - **O contador de erros (`missCounter`) não tem botão na 2.5.2.** O motor e o redutor abatem a criatura em 3, mas nada no painel altera o
   contador (só a Característica "Fluxo" o lê). Não ligar botão sem perguntar ao autor.
-- **Fase 2: o Pacote para Aliados como duração do emissor.** Hoje ele conta como do receptor, que o ativa (autor, 2026-11-17, "Do Receptor,
-  até a Fase 2"), porque o `emissorId` do pacote é da biblioteca e não de um combatente.
+- **Duração do Pacote para Aliados pelo emissor.** Hoje conta como do receptor que ativa o pacote, conforme a decisão de 2026-11-17.
+  O `emissorId` identifica a ficha da biblioteca.
 - **Registro da migração perdido.** Sem `afty_encontros_site_migracao_v1` (aparelho limpo e sem nuvem), o Encontro migrado que a pessoa
   apagou volta, porque a chave antiga ainda o tem. Decidir depois da 8b se vale apagar a chave antiga depois de um tempo.
 - **Playwright fora do `package.json` e agora fora do `node_modules`.** Só os navegadores continuam instalados. A 6a instalou o módulo no
@@ -921,6 +1029,14 @@ Prévia: http://127.0.0.1:5330/. Barra antiga 9/10 preservada.
 
 ## Ficha Final: integração e desempenho
 
+### `ehPlayer` recebendo a ficha inteira
+**Onde:** `ficha/ficha-recebidos.js` (`traduzir`) e `ficha/efeitos/ParaAliadosG2.jsx` (`exportar`).
+**Situação:** `ehPlayer` espera o `rulesVersion` e recebe o objeto da ficha, então responde sempre falso. No Pacote
+exportado por um personagem, o emissor sai como `afty`. Em Recebidos, a leitura de quem disputa com quem usa o grupo único
+da criatura. A conta final é do motor. Visto em 2026-11-28 no export de um Personagem do `/Jogador`.
+**Precisa:** trocar pelas chamadas com `rulesVersion` (ou `sistemaDaFicha`) e conferir o texto da disputa nos dois sistemas.
+**Anotado:** 2026-11-28.
+
 ### Pacotes para Aliados: revisão, aceite e o que ficou de fora
 **Onde:** `ficha/pacotes-aliados.js`, `ficha/pacotes-familias.js`,
 `ficha/ficha-recebidos.js`, `ficha/efeitos/ParaAliadosG2.jsx` e
@@ -939,8 +1055,9 @@ resolvida. Clássica permanece padrão, G2 prévia.
 **Cobertura separada:** ficam SÓ COMO CONSULTA (número mostrado, sem mudar a
 ficha do aliado) os dados de dano de Feitiço Auxiliar, Comando Motivador,
 Guarda Sincronizada, Inspirar Aliados, Elevar Sucesso, Motivação pelo Triunfo,
-Apoio Focado e o bônus de Aptidão estendido do Estilo. PV Temporário concedido
-por pacote não existe ainda. Matriz e limites nos relatórios da entrega.
+Apoio Focado e o bônus de Aptidão estendido do Estilo. Motivação pelo Triunfo
+segue como consulta: o Pacote já entrega PV Temporário desde 2026-11-28, mas a
+fonte dela não foi ligada a ele. Matriz e limites nos relatórios da entrega.
 **Compatibilidade:** arquivo e instância antigos não são reescritos. Para
 instância antiga sem contador herdado, encerrar e reativar. Reexportar/importar
 quando a biblioteca ainda tem o prazo anterior às correções.

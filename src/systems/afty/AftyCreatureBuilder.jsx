@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useCallback, useEffect, useLayoutEffect } from "react";
+import React, { useState, useMemo, useRef, useCallback, useEffect, useLayoutEffect, createContext, useContext } from "react";
 import {
   Save, ChevronLeft, ChevronDown, Wand2, Sparkles, FlaskConical,
   Dumbbell, GraduationCap, BookOpen, Check, ArrowRight, Lock, Plus, X, Zap, GripVertical,
@@ -155,7 +155,8 @@ import {
 } from "./afty-equipamentos";
 import { evalNumber as evalNumberDsl, validateExpression } from "./afty-dsl";
 import { deriveAfty } from "./afty-derive";
-import { ECLESIASTES, ehFichaEclesiastes, prepararFichaEclesiastes, resistenciasDaFicha, vetaEspecializacaoEclesiastes } from "../eclesiastes/regras";
+import { MARCA_AMALDICOADA } from "../eclesiastes/suporte/catalogo";
+import { ECLESIASTES, canaisDaFicha, ehFichaEclesiastes, habilidadeValeNaFicha, periciasDaFicha, prepararFichaEclesiastes, resistenciasDaFicha, vetaEspecializacaoEclesiastes, vetaOpcaoEclesiastes, variaveisEscondidas } from "../eclesiastes/regras";
 // A aba de Feitiços por pontos de Eclesiastes (2026-11-23). Só importa folhas e `ui/`.
 import { EditorFeiticoEcl, LinhaListaEcl } from "../eclesiastes/feiticos/AbaFeiticosEcl";
 import { criarFeiticoEcl } from "../eclesiastes/feiticos/modelo";
@@ -1704,6 +1705,7 @@ export default function AftyCreatureBuilder({ existingCreature, onSave, onCancel
        porque os dois consumidores (`CanalPicker` e `VariavelPicker`) são folhas
        fundas deste arquivo. Ver `ui/usar-primitiva.js`. */
     <ResistenciasDaFicha.Provider value={resistenciasDaFicha(draft)}>
+    <FichaDoEditor.Provider value={draft}>
     <PrimitivasDeAddon primitivas={derived.primitivas}>
     <div data-criador="" className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-purple-950/30 text-white">
       <CamadasDeCorrupcao corrupcao={derived.corrupcao} />
@@ -1876,7 +1878,7 @@ export default function AftyCreatureBuilder({ existingCreature, onSave, onCancel
           )}
 {tabAtiva === "habilidades" && <TabHabilidades draft={draft} derived={derived} testarGolpeDaArma={testarGolpeDaArma} patch={patch} patchCore={patchCore} toggleArmaDedicada={toggleArmaDedicada} setArmaDaOrigem={setArmaDaOrigem} addFeitico={addFeitico} updateFeitico={updateFeitico} removeFeitico={removeFeitico} patchFeitico={patchFeitico} duplicarFeitico={duplicarFeitico} setReducoesCustoFeitico={setReducoesCustoFeitico} setTreinoEscolhaFeiticos={setTreinoEscolhaFeiticos} mudarFeiticosEcl={mudarFeiticosEcl} removeEstilo={removeEstilo} patchEstilo={patchEstilo} addFuncionamento={addFuncionamento} removeFuncionamento={removeFuncionamento} patchFuncionamento={patchFuncionamento} setGeralVezes={setGeralVezes} addDominio={addDominio} removeDominio={removeDominio} patchDominio={patchDominio} setDominioAtivo={setDominioAtivo} patchEspinho={patchEspinho} sistema={sistema} estiloApi={estiloApi} />}
           {tabAtiva === "especializacoes" && <TabEspecializacoes draft={draft} derived={derived} setEspecializacoes={setEspecializacoes} toggleHabilidade={toggleHabilidade} setHabilidadeVezes={setHabilidadeVezes} toggleEscolhaHabilidade={toggleEscolhaHabilidade} toggleTalento={toggleTalento} setTalentoVezes={setTalentoVezes} toggleEscolhaTalento={toggleEscolhaTalento} setMelhoriaVezes={setMelhoriaVezes} toggleLendaria={toggleLendaria} toggleEscolhaAltoNivel={toggleEscolhaAltoNivel} patchTecnicasCombate={patchTecnicasCombate} patchTalentosConfig={patchTalentosConfig} patchEspecializacaoConfig={patchEspecializacaoConfig} ativarImitacao={ativarImitacao} />}
-          {tabAtiva === "aptidoes" && <TabAptidoes draft={draft} derived={derived} setAptidaoNivel={setAptidaoNivel} setAptidaoExcedente={setAptidaoExcedente} toggleAptidao={toggleAptidao} setAptidaoOpcao={setAptidaoOpcao} setAptidaoVezes={setAptidaoVezes} setAptidaoOpcaoRepetida={setAptidaoOpcaoRepetida} />}
+          {tabAtiva === "aptidoes" && <TabAptidoes draft={draft} derived={derived} setPrimeiroKokusen={(primeiroKokusen) => patch({ primeiroKokusen })}setAptidaoNivel={setAptidaoNivel} setAptidaoExcedente={setAptidaoExcedente} toggleAptidao={toggleAptidao} setAptidaoOpcao={setAptidaoOpcao} setAptidaoVezes={setAptidaoVezes} setAptidaoOpcaoRepetida={setAptidaoOpcaoRepetida} />}
           {tabAtiva === "quimeras" && <TabQuimeras draft={draft} derived={derived} addQuimera={addQuimera} removeQuimera={removeQuimera} patchQuimera={patchQuimera} />}
           {tabAtiva === "invocacoes" && <TabInvocacoes draft={draft} derived={derived} addInvocacao={addInvocacao} removeInvocacao={removeInvocacao} duplicarInvocacao={duplicarInvocacao} moverInvocacao={moverInvocacao} patchInvocacao={patchInvocacao} patchInvocacaoAttr={patchInvocacaoAttr} efeitosApi={efeitosApi} addHorda={addHorda} removeHorda={removeHorda} patchHorda={patchHorda} addQuimera={addQuimera} removeQuimera={removeQuimera} patchQuimera={patchQuimera} addNucleos={addNucleos} removeNucleos={removeNucleos} patchNucleos={patchNucleos} />}
           {tabAtiva === "equipamentos" && <TabEquipamentos draft={draft} derived={derived} addEquipamento={addEquipamento} removeEquipamento={removeEquipamento} patchEquipamento={patchEquipamento} toggleFerramenta={toggleFerramenta} patchFerramenta={patchFerramenta} toggleEncantamento={toggleEncantamento} addArmaCustom={addArmaCustom} patchArmaCustom={patchArmaCustom} removeArmaCustom={removeArmaCustom} addAcessorioUnico={addAcessorioUnico} patchAcessorioUnico={patchAcessorioUnico} removeAcessorioUnico={removeAcessorioUnico} criados={criados} />}
@@ -1935,6 +1937,7 @@ export default function AftyCreatureBuilder({ existingCreature, onSave, onCancel
       </div>
     </div>
     </PrimitivasDeAddon>
+    </FichaDoEditor.Provider>
     </ResistenciasDaFicha.Provider>
   );
 }
@@ -4121,7 +4124,9 @@ function useDslGrupos(derived) {
   const extras = derived?.combate?.estadosExtras;
   // O grupo Marcas é de Addon. Ver `ui/usar-primitiva.js`.
   const contar = usePrimitiva("contar");
-  return useMemo(() => vocabularioDsl(ctx, extras, { contar }), [ctx, extras, contar]);
+  // As variáveis só do Eclesiastes somem fora dele (autor, 2026-11-28).
+  const ecl = !!derived?.eclesiastes;
+  return useMemo(() => vocabularioDsl(ctx, extras, { contar, esconder: variaveisEscondidas(ecl) }), [ctx, extras, contar, ecl]);
 }
 
 // A Loja reutiliza o editor completo sob o provedor de primitivas da ficha.
@@ -4136,7 +4141,11 @@ function TabCatarseComMotor({ draft, derived, patchCatarse }) {
     attrEff: derived.attrPermanente, aptidoes: derived.aptidoesEscolhidas,
     periciaProf: derived.periciaProf, resistenciaProf: derived.resistenciaProf,
     periciaOficios: derived.periciaOficios,
+    // Os requisitos de Talento e a marca ✦ do Suporte do Eclesiastes (2026-11-28).
+    talentos: derived.talentos?.escolhidas ?? [], semEnergia: !!derived.semEnergia,
   };
+  /* A edição chega pelo `gruposDeHabilidade(id, draft)`: o Suporte do livro some da
+     Loja do Eclesiastes e o do rework some das outras. */
   const opcoesOutraClasse = [...new Set(AFTY_HABILIDADES.map((h) => h.especializacaoId))]
     .filter((id) => !classes.has(id))
     .flatMap((id) => gruposDeHabilidade(id, draft).flatMap((g) => g.habilidades))
@@ -4188,7 +4197,13 @@ const ALVO_OPCOES_BASE = {
    escopo (ver `escoposDe` em afty-pericias.js): oferecer a opção em Valor Fixo
    ou em Treino gravaria um efeito que o motor descarta calado. A opção nasce
    logo antes da primeira linha de Ofício, que é onde o olho procura. */
-function alvoOpcoes(tipo, pericias = AFTY_PERICIAS, fontesDano = [], canal = null) {
+/* A FICHA ABERTA, para o editor do Motor filtrar as Habilidades pela edição (Suporte
+   do Eclesiastes, 2026-11-28). O `alvoOpcoes` é função solta e os dois editores que o
+   chamam são fundos, então a ficha desce por contexto, como as resistências. Sem
+   provedor, a lista é a das fichas de fora da edição. */
+const FichaDoEditor = createContext(null);
+
+function alvoOpcoes(tipo, pericias = AFTY_PERICIAS, fontesDano = [], canal = null, ficha = null) {
   if (tipo === "pericia") {
     const opcoes = pericias.map((p) => ({ value: p.id, label: p.nome }));
     if (canal !== "bonusPericia") return opcoes;
@@ -4203,7 +4218,7 @@ function alvoOpcoes(tipo, pericias = AFTY_PERICIAS, fontesDano = [], canal = nul
   if (tipo === "fonteCura") {
     return [
       ...FONTES_CURA.map((f) => ({ value: f.id, label: f.nome })),
-      ...[...AFTY_HABILIDADES, ...AFTY_TALENTOS, ...AFTY_APTIDOES]
+      ...[...AFTY_HABILIDADES.filter((h) => habilidadeValeNaFicha(h, ficha)), ...AFTY_TALENTOS, ...AFTY_APTIDOES]
         .filter((e) => e?.fonteCura && typeof e.fonteCura === "object")
         .map((e) => ({ value: e.id, label: String(e.fonteCura.nome ?? "").trim() || e.nome || e.id })),
     ];
@@ -4222,7 +4237,7 @@ function alvoOpcoes(tipo, pericias = AFTY_PERICIAS, fontesDano = [], canal = nul
      fica de fora: o id da mãe já alcança a herdeira. */
   if (tipo === "escolhaHabilidade") {
     return AFTY_HABILIDADES
-      .filter((h) => h.escolha && !h.herdadaDe)
+      .filter((h) => h.escolha && !h.herdadaDe && habilidadeValeNaFicha(h, ficha))
       .map((h) => ({ value: h.id, label: `${h.nome}: ${h.escolha.label ?? "Escolha"}` }));
   }
   /* O grupo de Talento que o Addon declarou (`vagasTalentoGrupo`). Os dois do
@@ -4246,11 +4261,11 @@ const ALVOS_GATILHO = [
 
 /* O alvo que a linha ganha ao trocar para um canal de alvo obrigatório: sem ele
    o seletor mostraria uma opção e a ficha guardaria outra (nenhuma). */
-function alvoPadrao(canalId, pericias = AFTY_PERICIAS, fontesDano = []) {
+function alvoPadrao(canalId, pericias = AFTY_PERICIAS, fontesDano = [], ficha = null) {
   const def = getCanal(canalId);
   if (!def?.alvoObrigatorio) return null;
   if (def.alvo === "periciaDado") return pericias[0] ? `${pericias[0].id}:d${FACES_DO_EDITOR[1]}` : null;
-  return alvoOpcoes(def.alvo, pericias, fontesDano, canalId)?.[0]?.value ?? null;
+  return alvoOpcoes(def.alvo, pericias, fontesDano, canalId, ficha)?.[0]?.value ?? null;
 }
 
 /* O alvo `periciaDado` é "<perícia>:d<faces>" (`percepcao:d4`, o formato do
@@ -4353,6 +4368,7 @@ function TecnicaMotorEditor({
   invocacoes = null,
 }) {
   const opcoesTR = useOpcoesTR();
+  const fichaDoEditor = useContext(FichaDoEditor);
   const comInvocacao = Array.isArray(invocacoes) && invocacoes.length > 0;
   const lista = Array.isArray(efeitos) ? efeitos : [];
   // Devolve só os campos de DADO, nunca os resolvidos. ⚠ A lista dos campos mora
@@ -4386,7 +4402,7 @@ function TecnicaMotorEditor({
       delete next.alvo;
       // Canal de alvo obrigatório nasce com o primeiro alvo, e não com "nenhum".
       if (next.escopo !== "invocacao") {
-        const padrao = alvoPadrao(partial.canal, pericias, fontesDano);
+        const padrao = alvoPadrao(partial.canal, pericias, fontesDano, fichaDoEditor);
         if (padrao) next.alvo = padrao;
       }
       // E invalida a mira em Ação quando o canal novo não é lido por ela.
@@ -4439,12 +4455,13 @@ function TecnicaMotorEditor({
              e o de alvo. Sem isso o seletor ofereceria perícia de criatura
              para um bônus que vai cair num shikigami. */
           const naInvocacao = ef.escopo === "invocacao";
-          const gruposDaLinha = naInvocacao ? INV_EFEITO_CANAL_GRUPOS : canalGrupos;
+          // Os canais só do Eclesiastes somem fora dele, salvo o que a linha já usa (autor, 2026-11-28).
+          const gruposDaLinha = canaisDaFicha(naInvocacao ? INV_EFEITO_CANAL_GRUPOS : (canalGrupos ?? EFEITO_CANAL_GRUPOS), fichaDoEditor, ef.canal);
           const alvos = !ef.alvoTipo
             ? null
             : naInvocacao ? alvoOpcoesInvocacao(ef.alvoTipo)
             : alvoOpcoesDe ? alvoOpcoesDe(ef.alvoTipo)
-            : ef.alvoTipo === "tr" ? opcoesTR : alvoOpcoes(ef.alvoTipo, pericias, fontesDano, ef.canal);
+            : ef.alvoTipo === "tr" ? opcoesTR : alvoOpcoes(ef.alvoTipo, pericias, fontesDano, ef.canal, fichaDoEditor);
           const tamanhoSimples = simplificarTamanho && ef.canal === "tamanho";
           const tamanhoValor = Math.trunc(Number(ef.expr) || 1);
           const tamanhoDirecao = tamanhoValor < 0 ? -1 : 1;
@@ -5717,7 +5734,7 @@ function FeiticosCard({ draft, derived, addFeitico, updateFeitico, removeFeitico
               ctx={{
                 ...(derived.feiticos.ctxEcl ?? { bt: derived.maestria ?? 2, nd: derived.nd ?? 1 }),
                 trs: resistenciasDaFicha(draft).map((r) => ({ value: r.value, label: r.label })),
-                pericias: AFTY_PERICIAS.map((p) => ({ value: p.id, label: p.nome })),
+                pericias: periciasDaFicha(draft).map((p) => ({ value: p.id, label: p.nome })),
                 atributos: AFTY_ATTRS.map((a) => ({ value: a.key, label: a.label })),
                 tiposDano: Object.entries(TIPOS_DANO).map(([value, label]) => ({ value, label })),
                 gruposDano: CATEGORIAS_DANO.map((c) => ({ value: c.id, label: c.nome })),
@@ -12228,6 +12245,14 @@ function HabilidadeCard({ habilidade, escolhida, concedida = false, fonteConcess
           >
             {habilidade.nome}
           </span>
+          {/* A marca ✦ do Suporte do Eclesiastes: a regra vai no hover. */}
+          {habilidade.amaldicoada && (
+            <DicaDeTexto titulo={MARCA_AMALDICOADA.titulo} texto={MARCA_AMALDICOADA.texto}>
+              <span className="text-[11px] leading-none text-purple-300 flex-shrink-0 cursor-help" aria-label={MARCA_AMALDICOADA.titulo}>
+                {MARCA_AMALDICOADA.simbolo}
+              </span>
+            </DicaDeTexto>
+          )}
           <span className="flex items-center gap-1 flex-shrink-0">
             {concedida && (
               <span
@@ -12339,7 +12364,7 @@ function HabilidadesEspecializacao({ draft, derived, toggleHabilidade, setHabili
   // Abre na primeira que TEM catálogo: sem isso, uma multiclasse com uma
   // especialização ainda não transcrita abriria num card vazio, escondendo a
   // que tem conteúdo atrás dele. (Falta transcrever só o Restringido.)
-  const comConteudo = especsVisiveis.filter((e) => gruposDeHabilidade(e.id).length > 0);
+  const comConteudo = especsVisiveis.filter((e) => gruposDeHabilidade(e.id, draft).length > 0);
   const emTalentos = espTab === TALENTOS_TAB;
   const ativa = especsVisiveis.find((e) => e.id === espTab) ?? comConteudo[0] ?? especsVisiveis[0];
 
@@ -12384,7 +12409,16 @@ function HabilidadesEspecializacao({ draft, derived, toggleHabilidade, setHabili
     periciaOficios: derived.periciaOficios,
     imitadas: derived.habilidades.imitadas,
     nivelPorHabilidade: derived.habilidades.nivelPorHabilidade,
+    // O requisito de Talento (a Punição Amaldiçoada pede o Feitiço Rápido) e a marca ✦,
+    // que trava a escolha na ficha sem energia (Suporte do Eclesiastes, 2026-11-28).
+    talentos: talentosEscolhidos,
+    semEnergia: !!derived.semEnergia,
   };
+  /* A opção Feitiço Rápido da Mudança de Fundamento some no Eclesiastes, igual ao
+     `resolveEscolhasHabilidade` do derive. */
+  const habilidadeParaTela = (h) => !h.escolha?.opcoes?.some((o) => vetaOpcaoEclesiastes(draft, o.id))
+    ? h
+    : { ...h, escolha: { ...h.escolha, opcoes: h.escolha.opcoes.filter((o) => !vetaOpcaoEclesiastes(draft, o.id)) } };
   // Talento lê o ND e a origem, nunca o nível de classe.
   const ctxTalento = {
     nd: derived.nd,
@@ -12594,7 +12628,7 @@ function HabilidadesEspecializacao({ draft, derived, toggleHabilidade, setHabili
               ) : (
                 <HabilidadeCard
                   key={h.id}
-                  habilidade={{ ...h, onToggle: () => { if (!roubadas?.includes(h.id)) toggleHabilidade(h.id); } }}
+                  habilidade={{ ...habilidadeParaTela(h), onToggle: () => { if (!roubadas?.includes(h.id)) toggleHabilidade(h.id); } }}
                   escolhida={efetivas.includes(h.id) || imitadasConfiguraveis.includes(h.id)}
                   concedida={concedidas.includes(h.id) || roubadas?.includes(h.id) || imitadasConfiguraveis.includes(h.id)}
                   fonteConcessao={imitadasConfiguraveis.includes(h.id) && !roubadas?.includes(h.id) ? "Imitação" : "Especialização"}
@@ -13073,6 +13107,8 @@ const ALTO_NIVEL_ABAS = [
    (o resolver sanea a ficha e a UI só exibe, convenção do projeto). */
 function AltoNivel({ derived, setMelhoriaVezes, toggleLendaria, toggleEscolhaAltoNivel }) {
   const [aba, setAba] = useState("melhorias");
+  // A edição da ficha, para o requisito `dispensadoEm` (Maré da Vida no Eclesiastes).
+  const fichaDoEditor = useContext(FichaDoEditor);
   /* O `catalogo` vem do motor já no livro desta ficha: as Melhorias com o texto
      do jogador no /Player, e as Lendárias sem as que saíram de lá. */
   const { ativo, melhorias, lendarias, escolhas, catalogo } = derived.altoNivel;
@@ -13095,6 +13131,7 @@ function AltoNivel({ derived, setMelhoriaVezes, toggleLendaria, toggleEscolhaAlt
     niveisPorEspec: derived.habilidades.niveisPorEspec,
     habilidades: derived.habilidades.escolhidas,
     lendarias: lendarias.escolhidas,
+    edicao: fichaDoEditor?.edicaoDeRegras ?? null,
   };
 
   const badge = (rotulo, r, titulo) => (
@@ -13207,7 +13244,7 @@ function AltoNivel({ derived, setMelhoriaVezes, toggleLendaria, toggleEscolhaAlt
 
 function TabAptidoes({
   draft, derived, setAptidaoNivel, toggleAptidao, setAptidaoOpcao,
-  setAptidaoVezes, setAptidaoOpcaoRepetida, setAptidaoExcedente,
+  setAptidaoVezes, setAptidaoOpcaoRepetida, setAptidaoExcedente, setPrimeiroKokusen,
 }) {
   // O motor resolve alocado + concedido (e devolve ao orçamento o que
   // não coube junto da concessão). A aba só exibe.
@@ -13362,22 +13399,40 @@ function TabAptidoes({
       <Card
         title="Aptidões Amaldiçoadas"
         headerRight={
-          <div
-            className="flex items-center gap-1.5 border border-slate-800 bg-slate-950/50 rounded-md px-2 py-1"
-            title="Aptidões escolhidas / permitidas (progressão e efeitos da ficha)"
-          >
-            <Sparkles className="w-3 h-3 text-purple-400 flex-shrink-0" />
-            <span className="text-[9px] uppercase tracking-wider text-slate-400">Aptidões</span>
-            <span className="font-mono text-xs font-bold tabular-nums whitespace-nowrap">
-              <span className={overAptidoes ? "text-rose-400" : "text-white"}>{gastasNaMao.length}</span>
-              <span className="text-slate-600"> / </span>
-              <span className="text-white">{totalAptidoes}</span>
-              {/* A concedida pela origem fica FORA do contador e aparece ao lado,
-                  em verde, com a mesma leitura da faixa concedida em Perícias. */}
-              {concedidas.length > 0 && (
-                <span className="text-emerald-300"> +{concedidas.length}</span>
-              )}
-            </span>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {derived.primeiroKokusen?.disponivel && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={derived.primeiroKokusen.marcado}
+                onClick={() => setPrimeiroKokusen(!derived.primeiroKokusen.marcado)}
+                className={`flex items-center gap-1.5 border rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
+                  derived.primeiroKokusen.marcado
+                    ? "border-purple-500 bg-purple-700 text-white"
+                    : "border-slate-800 bg-slate-950/50 text-slate-400 hover:text-white"
+                }`}
+              >
+                {derived.primeiroKokusen.marcado && <Check className="w-3 h-3 flex-shrink-0" aria-hidden="true" />}
+                Primeiro Kokusen
+              </button>
+            )}
+            <div
+              className="flex items-center gap-1.5 border border-slate-800 bg-slate-950/50 rounded-md px-2 py-1"
+              title="Aptidões escolhidas / permitidas (progressão e efeitos da ficha)"
+            >
+              <Sparkles className="w-3 h-3 text-purple-400 flex-shrink-0" />
+              <span className="text-[9px] uppercase tracking-wider text-slate-400">Aptidões</span>
+              <span className="font-mono text-xs font-bold tabular-nums whitespace-nowrap">
+                <span className={overAptidoes ? "text-rose-400" : "text-white"}>{gastasNaMao.length}</span>
+                <span className="text-slate-600"> / </span>
+                <span className="text-white">{totalAptidoes}</span>
+                {/* A concedida pela origem fica FORA do contador e aparece ao lado,
+                    em verde, com a mesma leitura da faixa concedida em Perícias. */}
+                {concedidas.length > 0 && (
+                  <span className="text-emerald-300"> +{concedidas.length}</span>
+                )}
+              </span>
+            </div>
           </div>
         }
       >
@@ -13668,12 +13723,13 @@ function MotorEfeitosEditor({
   // do feiticeiro. O seletor precisa mostrar exatamente os valores que a
   // expressão vai receber para servir de guia de verdade.
   const opcoesTR = useOpcoesTR();
+  const fichaDoEditor = useContext(FichaDoEditor);
   const contextoItem = efeitos.find((e) => e?.contextoDsl)?.contextoDsl;
   // O grupo Marcas é de Addon, igual ao `useDslGrupos`.
   const contar = usePrimitiva("contar");
   const dslGrupos = useMemo(
-    () => vocabularioDsl({ ...(dslContexto ?? {}), ...(contextoItem ?? {}) }, dslExtras, { contar }),
-    [dslContexto, dslExtras, contextoItem, contar],
+    () => vocabularioDsl({ ...(dslContexto ?? {}), ...(contextoItem ?? {}) }, dslExtras, { contar, esconder: variaveisEscondidas(fichaDoEditor) }),
+    [dslContexto, dslExtras, contextoItem, contar, fichaDoEditor],
   );
   const conhecidas = useDslConhecidas(dslGrupos);
   // Mesma lista de campos do editor do Funcionamento (ver `efeitoGravavel`): a
@@ -13687,7 +13743,7 @@ function MotorEfeitosEditor({
     // Trocar de canal invalida o alvo antigo: o vocabulário é outro.
     if (partial.canal !== undefined) {
       delete next.alvo;
-      const padrao = alvoPadrao(partial.canal, pericias, fontesDano);
+      const padrao = alvoPadrao(partial.canal, pericias, fontesDano, fichaDoEditor);
       if (padrao) next.alvo = padrao;
     }
     return next;
@@ -13698,14 +13754,14 @@ function MotorEfeitosEditor({
       {efeitos.map((ef, i) => {
         const chk = validateExpression(ef.expr || "", conhecidas);
         const tipoAlvo = getCanal(ef.canal)?.alvo;
-        const alvos = tipoAlvo === "tr" ? opcoesTR : alvoOpcoes(tipoAlvo, pericias, fontesDano, ef.canal);
+        const alvos = tipoAlvo === "tr" ? opcoesTR : alvoOpcoes(tipoAlvo, pericias, fontesDano, ef.canal, fichaDoEditor);
         return (
           <div
             key={i}
             className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[170px_120px_minmax(130px,1fr)_auto_24px] items-start gap-2"
           >
             <div className="col-span-2 sm:col-span-1 min-w-0">
-              <CanalPicker value={ef.canal} onChange={(v) => patch(i, { canal: v })} />
+              <CanalPicker value={ef.canal} onChange={(v) => patch(i, { canal: v })} grupos={canaisDaFicha(EFEITO_CANAL_GRUPOS, fichaDoEditor, ef.canal)} />
             </div>
             {getCanal(ef.canal)?.alvo === "periciaDado" && (
               <div className="col-span-2 sm:col-span-1 min-w-0">

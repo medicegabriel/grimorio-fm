@@ -54,7 +54,9 @@ for (const [sistema, tipo, defesa, cd, ataque] of [
   confere(trsAtuais, original.testes.resistencias
     .flatMap((r, i) => r.value === "astucia" ? [] : [[r.value, r.bonus - esperadosTR[i]]]), `TRs de ${rotulo}`);
   confere(trsAtuais.map(([id]) => id), ["reflexos", "fortitude", "vontade", "integridade"], `TRs disponíveis para ${rotulo}`);
-  confere(atual.testes.pericias.map((p) => p.bonus), original.testes.pericias.map((p) => p.bonus - 5), `Perícias de ${rotulo}`);
+  // A Guerra e o Ofício de desempate dela só existem na edição: compara as perícias em comum.
+  const doLivro = new Set(original.testes.pericias.map((p) => p.id));
+  confere(atual.testes.pericias.filter((p) => doLivro.has(p.id)).map((p) => p.bonus), original.testes.pericias.map((p) => p.bonus - 5), `Perícias de ${rotulo}`);
   confere(atual.testes.manobras.find((m) => m.id === "concentracao").executar,
     original.testes.manobras.find((m) => m.id === "concentracao").executar - defesa, `Concentração de ${rotulo}`);
   confere(atual.testes.manobras.find((m) => m.id === "agarrar").resistir,

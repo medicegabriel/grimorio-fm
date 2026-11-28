@@ -25,7 +25,7 @@ import {
 import { collectPassiveModifiers, ruleModifiers, ruleRequiresMet, activatedRulesOf, resolveResourceChanges, resolveConditionEffects, ruleHasSustainedEffect, summarizeRule, hasAutomation, collectActionDamageBoosts, collectActionRangeBoosts, collectImmuneConditions, collectReactionRules } from './fm-automation';
 import { collectAutomationEntities, applyRoundStartResources, applyTriggeredEffects, drainPeTemp } from './fm-automation-entities';
 import { collectConditionModifiers, summarizeConditionMods, conditionNotes, hasConditionEffect } from './fm-conditions';
-import { buildDslContext } from './fm-dsl';
+import { buildDslContext } from './fm-dsl'; import { avisoDePvTemporario, darPvTemporario, pvTemporarioTotal, reservaDePvTemporario, vidaAposDano, zerarPvTemporario } from '../fm-pv-temporario'; // Vida Temporária, ver o fim do arquivo (AGENTS.md seção 6)
 
 const ATTR_DEFS = [
   { key: 'forca',        label: 'FOR', accent: 'text-red-400' },
@@ -118,17 +118,17 @@ const DEFENSE_ROWS = {
 // SUBCOMPONENTES
 // ============================================================
 
-const VitalBar = ({ kind, current, max, onChange }) => {
+const VitalBar = ({ kind, current, max, onChange, temp = 0, extra = null }) => { // temp e extra: Vida Temporária, no fim
   const theme = VITAL_THEMES[kind];
   const Icon = theme.icon;
   const [delta, setDelta] = useState('');
   const pct = max > 0 ? Math.max(0, Math.min(100, (current / max) * 100)) : 0;
   const isCritical = pct < 25;
   const isLow = pct < 50;
-  // Excedente temporário: PV/PE acima do máximo (cura/ganho que transborda). A
-  // barra fica cheia e um segmento de outra cor é sobreposto, proporcional ao
-  // excesso (capado a 100%). Mesmo modelo do PE — o número também passa do máx.
-  const overflow = theme.overflow ? Math.max(0, (current ?? 0) - (max ?? 0)) : 0;
+  // Temporário: o excedente de PV/PE acima do máximo, mais a reserva de PV Temporário (`temp`). Um segmento
+  // de outra cor é sobreposto à barra, proporcional ao total (capado a 100%). Só o excedente passa o número
+  // do máximo, e a reserva aparece apenas no "+N".
+  const overflow = (theme.overflow ? Math.max(0, (current ?? 0) - (max ?? 0)) : 0) + temp;
   const overflowPct = overflow > 0 && max > 0 ? Math.min(100, (overflow / max) * 100) : 0;
   const overflowText = kind === 'hp' ? 'text-emerald-300' : 'text-cyan-300';
 
@@ -148,7 +148,7 @@ const VitalBar = ({ kind, current, max, onChange }) => {
         </div>
         <div className="flex items-baseline gap-1">
           <span className={`text-3xl font-bold tabular-nums ${
-            overflow > 0 ? overflowText : isCritical ? 'text-red-400 animate-pulse' : isLow ? 'text-amber-300' : 'text-white'
+            overflow > temp ? overflowText : isCritical ? 'text-red-400 animate-pulse' : isLow ? 'text-amber-300' : 'text-white'
           }`}>{current}</span>
           <span className="text-sm text-slate-500">/ {max}</span>
           {overflow > 0 && (
@@ -163,7 +163,7 @@ const VitalBar = ({ kind, current, max, onChange }) => {
              style={{ width: `${pct}%` }} />
         {overflowPct > 0 && (
           <div className={`absolute top-0 left-0 h-full transition-all duration-300 ${theme.overflowFill}`}
-               style={{ width: `${overflowPct}%` }} title={`+${overflow} temporário acima do máximo`} />
+               style={{ width: `${overflowPct}%` }} title={kind === 'hp' ? `+${overflow} de PV Temporário` : `+${overflow} temporário acima do máximo`} />
         )}
       </div>
 
@@ -183,7 +183,7 @@ const VitalBar = ({ kind, current, max, onChange }) => {
           aria-label={`Aumentar ${theme.label}`}>
           <Plus className="w-4 h-4" />
         </button>
-      </div>
+      </div>{extra}
     </div>
   );
 };
@@ -1600,12 +1600,12 @@ export default function CombatantPanel({
             const remainingDamage = damage - guardaAbsorbed;
             patch({
               guardaInabavalCurrent: currentGuarda - guardaAbsorbed,
-              hpCurrent: currentHp - remainingDamage,
+              ...vidaAposDano(combatState, remainingDamage), // a reserva de PV Temporário absorve antes do HP
               lastDamage: damage, // p/ reações on_damaged (DSL `dano`)
             });
           } else {
             // Toggle desligado: dano vai direto pro HP, Guarda intacta
-            patch({ hpCurrent: currentHp - damage, lastDamage: damage });
+            patch({ ...vidaAposDano(combatState, damage), lastDamage: damage });
           }
         } else {
           // Cura NORMAL: capa no máximo (limitado pela Alma). NÃO empurra acima
@@ -1623,7 +1623,7 @@ export default function CombatantPanel({
           const overflow = Math.abs(v);
           patch({
             guardaInabavalCurrent: 0,
-            hpCurrent: combatState.hpCurrent - overflow,
+            ...vidaAposDano(combatState, overflow),
           });
         } else {
           const guardaMax = stats.guardaInabavalMax ?? 0;
@@ -1966,7 +1966,7 @@ export default function CombatantPanel({
             <VitalBar key={kind} kind={kind}
               current={combatState[theme.key]}
               max={hpMax}
-              onChange={(v) => handlers.setVital(kind, v)} />
+              onChange={(v) => handlers.setVital(kind, v)} {...(kind === 'hp' ? propsDaVidaTemporaria(combatState, hpMax, patch, readOnly) : null)} />
           );
         })}
         <AlmaBar
@@ -2467,3 +2467,62 @@ const RolarDano = ({ action, notacao, onRolar }) => (
     Rolar
   </button>
 );
+
+// ============================================================
+// VIDA TEMPORÁRIA (2026-11-27, pedido do autor, AGENTS.md seção 6)
+// ============================================================
+// O controle no cartão de Pontos de Vida dá a reserva `combatState.hpTemp`. A regra mora em src/fm-pv-temporario.js,
+// que o Encontro também lê: vale o maior, até metade do PV máximo, e o dano gasta a reserva depois da Guarda e antes do PV.
+// Estes dois moram no fim do arquivo pelo mesmo motivo dos de rolar, logo acima.
+function propsDaVidaTemporaria(combatState, pvMax, aplicar, somenteLeitura) {
+  return {
+    temp: reservaDePvTemporario(combatState),
+    extra: somenteLeitura ? null : <VidaTemporaria estado={combatState} pvMax={pvMax} onAplicar={aplicar} />,
+  };
+}
+
+const VidaTemporaria = ({ estado, pvMax, onAplicar }) => {
+  const [valor, setValor] = useState('');
+  // O aviso vale enquanto o total for o do momento em que ele nasceu: um dano depois dele o apaga.
+  const [aviso, setAviso] = useState(null);
+  const total = pvTemporarioTotal(estado, pvMax);
+
+  const dar = () => {
+    const n = parseInt(valor, 10);
+    if (!Number.isFinite(n) || n <= 0) return;
+    const novo = darPvTemporario(estado, pvMax, n);
+    const texto = avisoDePvTemporario(estado, pvMax, n);
+    setAviso(texto ? { texto, total: pvTemporarioTotal(novo, pvMax) } : null);
+    if (novo !== estado) onAplicar(novo);
+    setValor('');
+  };
+
+  return (
+    <div className="mt-2">
+      <div className="flex items-center gap-2">
+        <input type="number" min="1" value={valor} onChange={(e) => { setValor(e.target.value); setAviso(null); }}
+          onKeyDown={(e) => e.key === 'Enter' && dar()}
+          placeholder="Vida Temporária"
+          className="flex-1 min-w-0 h-9 bg-slate-900 border border-slate-700 rounded px-1 text-center text-sm text-white font-mono placeholder:font-sans placeholder:text-[11px] focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
+          aria-label="Valor de Vida Temporária" />
+        <button type="button" onClick={dar}
+          className="flex-shrink-0 h-9 px-2 rounded bg-teal-950 hover:bg-teal-900 border border-teal-800 text-teal-200 text-sm font-bold transition-colors focus:outline-none focus:ring-2 focus:ring-teal-500"
+          aria-label="Dar Vida Temporária" title="Vale o maior valor, até metade do PV máximo">
+          Dar
+        </button>
+        {total > 0 && (
+          <button type="button" onClick={() => { setAviso(null); onAplicar(zerarPvTemporario(estado, pvMax)); }}
+            className="flex-shrink-0 flex items-center justify-center w-9 h-9 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500"
+            aria-label="Zerar Vida Temporária" title="Zerar Vida Temporária">
+            <X className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+      {aviso && aviso.total === total && (
+        <p className="mt-1.5! mb-0! flex items-center gap-1.5 text-xs text-amber-300" role="status">
+          <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />{aviso.texto}
+        </p>
+      )}
+    </div>
+  );
+};

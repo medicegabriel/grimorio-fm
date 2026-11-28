@@ -478,6 +478,14 @@ juntos entra com "Allow public access" desligado, e os eventos chegam. A primeir
 "MissingPartition: Realtime was unable to find the expected messages partition", e a segunda tentativa
 entra (o cliente tenta de novo sozinho).
 
+**Quem está com o Encontro aberto (2026-11-27).** O Presence usa a conta como chave (`presence.key`), então duas abas da
+mesma conta são duas entradas na mesma chave: a conta aparece uma vez e segue presente enquanto sobrar uma aba
+(`contasDoPresence`). As telas leem `presencaNaSala` (`sala-telas.js`) pela peça `Presentes` (`sala-ui/PecasSala.jsx`), no
+topo do Mestre e na faixa do jogador. Na queda do canal e no evento `offline` o retrato zera `online` (a cópia do Presence de
+quem caiu é velha), e o primeiro `sync` da reinscrição a refaz. Os outros só veem a queda quando o servidor percebe pela
+batida (esperado em dezenas de segundos, ainda não medido no projeto). ⚠ O `removeChannel` dispara CLOSED no canal que sai:
+ele deixa de ser o `canal` do cliente antes, senão o CLOSED agenda uma reinscrição que derruba o canal novo. Presença é de quem está em `/Sala/<código>`: o Encontro aberto pela lista não entra no canal.
+
 **O que o banco não esconde, resolvido no cliente.** O Mestre grava a sessão do personagem do jogador, que o
 dono lê inteira. Antes de gravar, o id de toda criatura Oculta vira um APELIDO sem significado (hash com o
 segredo da Sala, que só o aparelho do Mestre que a criou tem, em `encontro.sala.segredo`), e a entrada do
@@ -517,6 +525,29 @@ As telas moram em `src/nuvem/sala-ui/` (guia delas em `docs/afty-encontros.md`, 
   de uma criatura ganhou. A rolagem escondida é só do Mestre (`escondida: true`).
 - **Pedido do jogador**: `registrar("pedido", ...)` com a intenção e `delta: []`. O dono do alvo responde por `responder_pedido` com a operação medida no aparelho dele.
 - **Escrita que desiste**: `useSalaDoEncontro` devolve `falhas` e `tentarDeNovo`, e a tela do Mestre mostra o aviso.
+
+### Usos em Aliados na Sala (P5, 2026-11-28)
+
+O pedido `sessao` usa a mesma RPC dos pedidos existentes. Vai com `delta: []` e `entrada` com o aplicador, o grupo, o rótulo,
+`efeitosAlvo` e o resumo do custo de PE, ação e uso. O dado já rolado vai no efeito. O jogador seleciona pelos resumos permitidos pelo banco.
+Para evitar que o dono do alvo receba mudanças privadas da origem, a diferença da sessão da origem vai numa linha `rolagem` do próprio
+combatente, referenciada pelo custo. O banco protege o corpo completo dessa linha com a mesma leitura de ficha da origem.
+
+O dono do alvo mede o efeito no aparelho dele e envia um sinal de aceite. A Sala confere a autoria pelo dono do combatente no resumo.
+O aparelho do Mestre confirma o pedido e grava as duas sessões, inclusive quando o dono consentiu. O Mestre também pode aceitar pelo jogador.
+**Aceitar Sozinho**, desligado por padrão, usa o mesmo caminho quando o pedido chega. Na confirmação, o Mestre confere o efeito no alvo atual
+e se as mudanças do custo ainda cabem na sessão da origem. Pedido vazio não vira um aceite. Recusar não grava nenhuma das sessões.
+A cobrança manual de PE da Inspiração segue a escolha da ficha.
+
+`responder_pedido` escolhe uma única resposta e registra o lote junto do aceite. Cada sessão grava a sua mudança e o recibo do id na mesma
+versão. Se a conexão cair após a confirmação, o Mestre retoma pelo Registro e pula as partes já gravadas. Na Cura em Grupo, cada dono aceita
+a sua parcela. A origem paga no primeiro aceite e o grupo identifica o pagamento para os demais. Desfazer reverte as parcelas aplicadas e o
+custo do uso inteiro e recusa as parcelas ainda pendentes. O Mestre registra o lote do Desfazer como rolagem escondida para proteger as
+sessões de todos os alvos e publica as operações individuais com as permissões de sempre.
+
+O banco atual confirma o pedido numa transação e grava cada sessão em chamadas `gravar_ficha` separadas. Uma gravação pode ficar pendente
+até o Mestre voltar ou tentar de novo. Se o estado mudar depois da confirmação, um conflito que não possa ser reaplicado fica no aviso do
+Mestre. Para garantir a gravação simultânea das duas sessões mesmo nesse caso, seria necessária uma RPC transacional nova.
 
 ### Como usar a Sala (passo a passo)
 

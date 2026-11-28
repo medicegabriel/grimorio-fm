@@ -37,13 +37,17 @@
 
 // As duas listas cruas vêm de um módulo FOLHA para não fechar ciclo com
 // afty-origens.js, que as lê durante a própria inicialização. Ver o cabeçalho de lá.
-import { AFTY_PERICIAS, AFTY_ATAQUES, ehPericiaOficio, ALVO_TODOS_OFICIOS, ALVO_QUATRO_MANOBRAS } from "./afty-pericias-catalogo";
+import {
+  AFTY_PERICIAS, AFTY_ATAQUES, PERICIA_GUERRA, ehPericiaOficio, ALVO_TODOS_OFICIOS, ALVO_QUATRO_MANOBRAS,
+} from "./afty-pericias-catalogo";
 export { AFTY_PERICIAS, AFTY_ATAQUES };
 import { AFTY_ATTRS } from "./afty-schema";
-import { DANO_CRIATURA_POR_PATAMAR, ehFichaEclesiastes, resistenciasDaFicha } from "../eclesiastes/regras";
+import {
+  DANO_CRIATURA_POR_PATAMAR, ehFichaEclesiastes, periciasDaFicha, resistenciasDaFicha,
+} from "../eclesiastes/regras";
 import {
   valorCanal, detalhesDoCanal, valorCanalEscopos, detalhesDoCanalEscopos, escoposDaArma,
-  resolverEfeitosDanoFinal, casaEscopoDaLinha,
+  resolverEfeitosDanoFinal, casaEscopoDaLinha, atributosDeAtaqueDoMotor, atributosDeAtaqueDaLinha,
 } from "./afty-efeitos";
 // Quem separa a régua da criatura da do jogador nos três testes.
 import { regraDo } from "./afty-sistema";
@@ -61,7 +65,7 @@ import { vagasDoPacote, pacoteInicialDaFicha } from "./afty-especializacoes";
 
 /* AFTY_PERICIAS mora em ./afty-pericias-catalogo.js e é reexportado no topo. */
 
-const BY_ID = Object.fromEntries(AFTY_PERICIAS.map((p) => [p.id, p]));
+const BY_ID = Object.fromEntries([...AFTY_PERICIAS, PERICIA_GUERRA].map((p) => [p.id, p]));
 export const getPericia = (id) => BY_ID[id] || null;
 
 /* ============================================================ */
@@ -81,6 +85,9 @@ export const getPericia = (id) => BY_ID[id] || null;
  * ⚠ E POR ISSO NÃO EXISTE MAIS REMOVER PERÍCIA DO LIVRO: sem o painel de
  * sugestões não haveria como trazê-la de volta. Só as personalizadas saem, e o
  * botão Nova perícia as refaz.
+ *
+ * Qual é o catálogo "do livro" depende da edição: `periciasDaFicha`
+ * (eclesiastes/regras.js) acrescenta a Guerra nas fichas do Eclesiastes.
  */
 
 const ATTR_KEYS = new Set(AFTY_ATTRS.map((a) => a.key));
@@ -181,8 +188,9 @@ export function novaPericiaPersonalizada() {
 
 export function idsPericiasAtivas(creature) {
   const personalizadas = normalizarPericiasPersonalizadas(creature);
+  const doLivro = periciasDaFicha(creature);
   const disponiveis = new Set([
-    ...AFTY_PERICIAS.map((p) => p.id),
+    ...doLivro.map((p) => p.id),
     ...personalizadas.map((p) => p.id),
   ]);
   const ordemBruta = Array.isArray(creature?.periciasOrdem) ? creature.periciasOrdem : [];
@@ -197,13 +205,13 @@ export function idsPericiasAtivas(creature) {
      da vizinha de catálogo mais próxima que já está na lista. Empilhá-las no
      fim jogaria Direção, Sobrevivência e Teologia para baixo de tudo em toda
      ficha feita antes de 2026-08-30, que é quando elas passaram a entrar. */
-  for (let i = 0; i < AFTY_PERICIAS.length; i++) {
-    const id = AFTY_PERICIAS[i].id;
+  for (let i = 0; i < doLivro.length; i++) {
+    const id = doLivro[i].id;
     if (vistos.has(id)) continue;
     vistos.add(id);
     let pos = 0;
     for (let j = i - 1; j >= 0; j--) {
-      const anterior = ordem.indexOf(AFTY_PERICIAS[j].id);
+      const anterior = ordem.indexOf(doLivro[j].id);
       if (anterior >= 0) { pos = anterior + 1; break; }
     }
     ordem.splice(pos, 0, id);
@@ -225,7 +233,8 @@ export function idsPericiasAtivas(creature) {
  * O desempate é um Ofício, e não uma linha vazia, porque Ofício é a única
  * perícia que o personagem pode ter mais de uma vez: são vinte no livro (par),
  * então o extra aparece quando a ficha cria uma perícia personalizada ou uma
- * linha pelo botão Novo Ofício, que desde 2026-09-16 também entra na conta.
+ * linha pelo botão Novo Ofício, que desde 2026-09-16 também entra na conta. No
+ * Eclesiastes são vinte e uma com a Guerra, e a mesma conta dá o desempate.
  *
  * ⚠ E ELE É UM OFÍCIO DE VERDADE (autor, 2026-08-30): tem proficiência
  * própria e Ofícios escolhidos próprios, então dá para ser Treinado num e
@@ -318,7 +327,7 @@ const numerosGuardados = (creature) => {
 export function catalogoPericiasDaFicha(creature) {
   const personalizadas = normalizarPericiasPersonalizadas(creature);
   const porId = new Map([
-    ...AFTY_PERICIAS.map((p) => [p.id, p]),
+    ...periciasDaFicha(creature).map((p) => [p.id, p]),
     ...personalizadas.map((p) => [p.id, p]),
   ]);
   const lista = idsPericiasAtivas(creature).map((id) => porId.get(id)).filter(Boolean);
@@ -624,7 +633,7 @@ function partesDaMargem(base, fontes, total, label = "Margem Base") {
 function linhaDeDano({
   nd, regraDano, modChave, atributo, cl, grauArma, niveisDano, bonus,
   dadosExtras = 0, margemBase = 20, reducaoMargem = 0, ignoraRD = 0,
-  removeResistencia = false, fontes = [],
+  removeResistencia = false, fontes = [], fonteDoAtributo = null,
 }) {
   const { nd: coefND, escala, escalaCL = escala, dado } = regraDano;
   const arma = ARMA_BY_VALUE[grauArma] ?? ARMA_BY_VALUE.desarmado;
@@ -647,7 +656,7 @@ function linhaDeDano({
     partes: [
       { label: niveisDano ? `Nível ${nd} + ${niveisDano} × ${coefND}` : `Nível × ${coefND}`,
         valor: coefND * ndDano },
-      { label: `${rotuloAttr(atributo)} × ${escala}`, valor: escala * modChave },
+      { label: `${rotuloAttr(atributo)}${fonteDoAtributo ? ` (${fonteDoAtributo})` : ""} × ${escala}`, valor: escala * modChave },
       ...(cl && escalaCL ? [{ label: `Controle e Leitura × ${escalaCL}`, valor: escalaCL * cl }] : []),
       ...(arma.valor ? [{ label: arma.label, valor: arma.valor }] : []),
       ...fontes,
@@ -693,7 +702,7 @@ const textoDaLinha = (grupos, fixo) => {
 function linhaDeDanoJogador({
   dadoBase, niveis, modChave, atributo, bonus, fonteDado, grauRank = 0,
   dadosExtras = 0, margemBase = 20, reducaoMargem = 0, ignoraRD = 0,
-  removeResistencia = false, fontes = [], fonteSemAtributo = null,
+  removeResistencia = false, fontes = [], fonteSemAtributo = null, fonteDoAtributo = null,
 }) {
   const movido = moverNivel(dadoBase, niveis) ?? moverNivel("1d3", 0);
   const maiorDado = maiorDadoDe(movido) || 3;
@@ -754,7 +763,7 @@ function linhaDeDanoJogador({
         : []),
       /* Com o atributo tirado (Postura da Lua), a parcela fica em 0 e diz quem
          tirou, para o hover não mostrar "Força 0" sem explicação. */
-      { label: fonteSemAtributo ? `${rotuloAttr(atributo)} (${fonteSemAtributo})` : rotuloAttr(atributo), valor: modChave },
+      { label: fonteSemAtributo || fonteDoAtributo ? `${rotuloAttr(atributo)} (${fonteSemAtributo || fonteDoAtributo})` : rotuloAttr(atributo), valor: modChave },
       ...(grau ? [{ label: `${GRAU_LABEL[grau] ?? "Grau"} da Ferramenta`, valor: grau }] : []),
       ...fontes,
     ],
@@ -852,8 +861,11 @@ export function resolveDano(creature, ctx = {}) {
      dano"). O acerto já chega trocado da linha de Ataque do `resolveTestes`, e
      aqui é o outro lado, com a mesma regra: o maior modificador vence. As
      Técnicas de Combate não passam por aqui, porque trocam por conta própria. */
-  const trocasDeAtaque = AFTY_ATTRS.map((x) => x.key)
-    .filter((k) => (ef ? valorCanal(ef, "ataqueAtributo", k) : 0) > 0);
+  const trocasDeAtaque = atributosDeAtaqueDoMotor(ef, AFTY_ATTRS.map((x) => x.key));
+  /* A troca presa à LINHA (`escopoLinha`, P7, Esgrima Amaldiçoada: "armas leves ou de uma mão"): o atributo de maior
+     modificador entre os que a arma libera, ou null. */
+  const trocaDaLinha = (escopos) => atributosDeAtaqueDaLinha(ef, AFTY_ATTRS.map((x) => x.key), escopos)
+    .reduce((melhor, t) => (!melhor || modDe(t.attr) > modDe(melhor.attr) ? t : melhor), null);
   /* ⚠ A TROCA MANUAL DO ATAQUE VALE NO DANO (autor, 2026-10-02, "Acerto e
      Dano"), e vence a Fineza e o canal, como no acerto. Quem a decide é a linha
      de Ataque do `resolveTestes`, que já chega pronta no `ctx.ataques`. As armas
@@ -955,7 +967,7 @@ export function resolveDano(creature, ctx = {}) {
     return linha;
   };
 
-  const monta = (escopos, atributo, grauArma, margemBase, dadoBase = null, fonteDado = null, usarDadoArma = false) => {
+  const monta = (escopos, atributo, grauArma, margemBase, dadoBase = null, fonteDado = null, usarDadoArma = false, fonteDoAtributo = null) => {
     const danoPorArma = usarDadoArma || regraDo(ctx.sistema, "danoPorArma") === "player";
     const dadosExtras = Math.max(0, Math.trunc(canal("dadosDano", escopos)));
     const detalhesDados = ef ? detalhesDoCanalEscopos(ef, "dadosDano", escopos) : [];
@@ -998,6 +1010,7 @@ export function resolveDano(creature, ctx = {}) {
       fonteSemAtributo: semAtributo.length
         ? (String(semAtributo[0].nome ?? "").match(/\(([^()]+)\)\s*$/)?.[1] ?? semAtributo[0].nome ?? null)
         : null,
+      fonteDoAtributo,
       niveis: niveisCrus - descontoEscada,
       bonus: canal("danoBonus", escopos),
       dadosExtras,
@@ -1007,7 +1020,7 @@ export function resolveDano(creature, ctx = {}) {
       removeResistencia: canal("removeResistencia", escopos) > 0,
       fontes: fontesDe("danoBonus", escopos),
     }) : linhaDeDano({
-      nd, regraDano, atributo, modChave: modDe(atributo), cl, grauArma,
+      nd, regraDano, atributo, modChave: modDe(atributo), cl, grauArma, fonteDoAtributo,
       niveisDano: Math.max(0, niveisCrus),
       bonus: canal("danoBonus", escopos),
       dadosExtras,
@@ -1242,7 +1255,7 @@ export function resolveDano(creature, ctx = {}) {
      Treinamento à linha depois de o `resolveTestes` o ter tirado do tipo de
      ataque. `null` = decide o tipo, como sempre foi na criatura. */
   const acertoDe = (ataqueId, grauBonus, escopos, fontes = [], atributoForcado = null,
-    treinadaNaArma = null, rotuloTreino = "Maestria (Treinado na Arma)", finezaDaArma = false) => {
+    treinadaNaArma = null, rotuloTreino = "Maestria (Treinado na Arma)", finezaDaArma = false, trocaPresa = null) => {
     const original = ataques.find((a) => a.id === ataqueId);
     if (!original) return null;
     // A marca geral de Fineza descreve o teste de categoria, não todas as armas.
@@ -1298,7 +1311,15 @@ export function resolveDano(creature, ctx = {}) {
        viajam ao lado do número, como no TR: quem mostra junta os dois num texto
        e quem rola soma as duas coisas. */
     const dadosAcerto = Array.isArray(atq.dadosExtras) ? atq.dadosExtras : [];
-    const acerto = bonusAtaque + trocaFineza + grauBonus + doMotor + btDaArma;
+    /* A troca presa à linha (P7) entra por cima do atributo que a jogada acabou usando, e só quando é maior. A troca manual da
+       ficha vence, como vence a Fineza e o canal. A parte do atributo é sempre a primeira. */
+    const atributoDaJogada = atributoForcado ?? (finezaConcedida ? atq.atributoFineza : atq.atributo);
+    const usaPresa = !!trocaPresa && !atq.atributoManual && modDe(trocaPresa.attr) > modDe(atributoDaJogada);
+    const ganhoPresa = usaPresa ? modDe(trocaPresa.attr) - modDe(atributoDaJogada) : 0;
+    const partesFinais = usaPresa
+      ? [{ label: `${rotuloAttr(trocaPresa.attr)} (${trocaPresa.fonte})`, valor: modDe(trocaPresa.attr) }, ...partesComFineza.slice(1)]
+      : partesComFineza;
+    const acerto = bonusAtaque + trocaFineza + ganhoPresa + grauBonus + doMotor + btDaArma;
     const textoDados = dadosAcerto.map((d) => `${d.qtd}d${d.faces}`).join(" + ");
     return {
       acerto,
@@ -1306,7 +1327,7 @@ export function resolveDano(creature, ctx = {}) {
       acertoTexto: textoDados ? `${acerto >= 0 ? "+" : "−"}${Math.abs(acerto)} + ${textoDados}` : null,
       acertoAtaque: atq.nome,
       partesAcerto: [
-        ...partesComFineza,
+        ...partesFinais,
         ...(btDaArma ? [{ label: rotuloTreino, valor: btDaArma }] : []),
         ...(doGrau ? [{ label: "Grau da Ferramenta", valor: doGrau }] : []),
         ...fontes,
@@ -1396,10 +1417,17 @@ export function resolveDano(creature, ctx = {}) {
       && regraDo(ctx.sistema, "danoDoAcertoAmaldicoado") === "afty"
       ? (ataques.find((x) => x.id === "amaldicoado")?.atributo ?? null)
       : null;
-    const atributo = atributoDaArma ?? (usaTecnicas
+    const atributoDaLinha = atributoDaArma ?? (usaTecnicas
       ? atributoTecnicas
       : atributoAmaldicoado
         ?? atributoDe({ ...a, fineza: a.fineza || canal("finezaAtaque", escopos) > 0 }));
+    const ataqueDaArma = a.ataqueId ?? (a.distancia ? "distancia" : "corpo");
+    const trocaPresa = trocaDaLinha(escopos);
+    // No dano a troca presa vale pela mesma regra do acerto: só quando é maior, e a troca manual da ficha vence.
+    const usaPresa = !!trocaPresa && !ataques.find((x) => x.id === ataqueDaArma)?.atributoManual
+      && modDe(trocaPresa.attr) > modDe(atributoDaLinha);
+    const atributo = usaPresa ? trocaPresa.attr : atributoDaLinha;
+    const fonteDoAtributo = usaPresa ? trocaPresa.fonte : null;
     const linhaArma = {
       id: a.id, nome: a.nome, fonte: "arma",
       chaveArma: a.chaveArma ?? a.id, treinada: armaDecide ? !!a.treinada : !!ataques.find((atq) => atq.id === (a.ataqueId ?? (a.distancia ? "distancia" : "corpo")))?.treinado,
@@ -1416,15 +1444,15 @@ export function resolveDano(creature, ctx = {}) {
          (o Hemólito do Golem sai das Armas Naturais Aprimoradas). */
       ...(a.desarmado && !a.dadoArma
         ? monta(escopos, atributo, a.grauArma, a.critico ?? 20, ctx.dadoBasico ?? DESARMADO_PADRAO,
-          ctx.fonteDadoBasico ?? "Golpe Desarmado", a.usarDadoArma)
-        : monta(escopos, atributo, a.grauArma, a.critico ?? 20, a.dadoArma ?? null, "Dano da Arma", a.usarDadoArma)),
+          ctx.fonteDadoBasico ?? "Golpe Desarmado", a.usarDadoArma, fonteDoAtributo)
+        : monta(escopos, atributo, a.grauArma, a.critico ?? 20, a.dadoArma ?? null, "Dano da Arma", a.usarDadoArma, fonteDoAtributo)),
       // A ficha escolhe entre o ataque físico da categoria e o Ataque
       // Amaldiçoado. No jogador o atributo do dano continua vindo da arma, e
       // na criatura o Amaldiçoado o troca pelo de Técnica (ver acima).
       ...acertoDe(a.ataqueId ?? (a.distancia ? "distancia" : "corpo"),
         Math.max(0, Math.trunc(Number(a.acertoGrau) || 0)), escopos, a.fontesAcerto ?? [],
         atributoDaArma ?? (usaTecnicas ? atributoTecnicas : null),
-        armaDecide ? !!a.treinada : null, "Maestria (Treinado na Arma)", !!a.fineza),
+        armaDecide ? !!a.treinada : null, "Maestria (Treinado na Arma)", !!a.fineza, trocaPresa),
     };
     entradas.push(aplicaCriticoDaArma(linhaArma, propriedades, a.criticoExtraDados));
   }
@@ -1942,11 +1970,12 @@ export function resolveTestes(creature, ctx = {}) {
      os concedidos, porque a regra é "você pode". Só no corpo a corpo e na
      distância: o Amaldiçoado já lê o atributo da técnica. O dano lê o mesmo
      canal no `resolveDano` (autor: "Acerto e dano"). */
-  const trocasDeAtaque = AFTY_ATTRS.map((x) => x.key).filter((k) => bonusDeEfeito("ataqueAtributo", k) > 0);
+  const trocasDeAtaque = atributosDeAtaqueDoMotor(ef, AFTY_ATTRS.map((x) => x.key));
   const comTrocaDeAtaque = (base) => trocasDeAtaque.reduce((m, k) => (modDe(k) > modDe(m) ? k : m), base);
   const rotuloDoAtaque = (attr, base) => {
     if (attr === base) return rotuloAttr(attr);
-    const fonte = partesDeEfeito("ataqueAtributo", attr)[0]?.label;
+    // Só a troca sem recorte de arma assina a linha da categoria.
+    const fonte = (ef ? detalhesDoCanal(ef, "ataqueAtributo", attr) : []).find((d) => !d.escopoLinha)?.nome;
     return fonte ? `${rotuloAttr(attr)} (${fonte})` : rotuloAttr(attr);
   };
 
@@ -2203,7 +2232,7 @@ export function validarCatalogoPericias() {
   const ids = new Set();
   const nomes = new Set();
   const attrKeys = new Set(AFTY_ATTRS.map((a) => a.key));
-  for (const p of AFTY_PERICIAS) {
+  for (const p of [...AFTY_PERICIAS, PERICIA_GUERRA]) {
     if (ids.has(p.id)) erros.push(`id duplicado: ${p.id}`);
     ids.add(p.id);
     if (nomes.has(p.nome)) erros.push(`nome duplicado: ${p.nome}`);

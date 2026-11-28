@@ -13,7 +13,7 @@ import { CHAVE_GOLPE, marcasDeAgora, planoDoGolpe, rascunhoDoGolpe } from "./g2-
 import { planoDoUso } from "./g2-uso";
 import { opcoesRecebidas } from "./recebidos";
 import { faixaDeSangramento } from "../../afty-condicoes";
-import { chaveDaOpcaoRecebida, ehInstanciaDePacote, instanciaAtivaDe, instanciaDaOpcao, opcaoAtivavel, partesDaInstancia, semParteDaInstancia, textoDaParte } from "../pacotes-aliados";
+import { chaveDaOpcaoRecebida, ehInstanciaDePacote, instanciaAtivaDe, instanciaDaOpcao, opcaoAtivavel, partesDaInstancia, semParteDaInstancia, textoDaParte, textoDoBeneficio } from "../pacotes-aliados";
 /* ============================================================
    O HOOK: dados, estado de tela compartilhado, operações e resultado
    ============================================================ */
@@ -302,16 +302,19 @@ export function useGestor(m) {
       }
     },
     /* PACOTES PARA ALIADOS: ativar uma opção recebida cria UMA instância na sessão, com o benefício e o prazo dela a partir de agora. Não cobra
-       nada (o custo é do emissor), não cria PV temporário e não mexe na biblioteca. Confere na sessão de AGORA, dentro da mesma escrita: a
-       opção já ativa não ganha uma segunda instância (clique duplo, dois painéis), e a recusa não deixa nada pela metade. Devolve se passou. */
+       nada (o custo é do emissor) e não mexe na biblioteca. O PV e o PE temporários da opção entram na reserva por fonte na MESMA escrita
+       (`registraReservaDoPacote`), e saem junto da instância. Confere na sessão de AGORA: a opção já ativa não ganha uma segunda instância
+       (clique duplo, dois painéis), e a recusa não deixa nada pela metade. Devolve se passou. */
     ativarRecebido(o, { somaPresumida = false, verbo = "Ativado" } = {}) {
       const { entrada, opcao } = o.pacoteRecebido ?? {};
       if (!entrada || !opcaoAtivavel(opcao)) return false;
       if (instanciaAtivaDe(m.sessao, entrada.chave, opcao.id)) { m.avisar("Esta Opção Já Está Ativa"); return false; }
       const inst = instanciaDaOpcao(entrada, opcao, { id: `r${uid()}`, somaPresumida });
-      const ok = operar({ verbo, nome: opcao.nome, alvo: o.chave }, () => m.setMesa((mm) => (instanciaAtivaDe(mm.sessao, entrada.chave, opcao.id)
+      /* PV e PE temporários não estão nos números comparados: sem isto o resultado diria Sem Mudança nos Seus Números. */
+      const ganhos = Sessao.ganhosDaReserva(inst, m.derived).map((x) => textoDoBeneficio({ canal: x.canal, valor: x.valor })).join(", ");
+      const ok = operar({ verbo, nome: opcao.nome, alvo: o.chave, ...(ganhos ? { fora: ganhos } : {}) }, () => m.setMesa((mm) => (instanciaAtivaDe(mm.sessao, entrada.chave, opcao.id)
         ? mm
-        : { ...mm, sessao: { ...mm.sessao, buffs: [...(mm.sessao.buffs ?? []), inst] } })));
+        : { ...mm, sessao: Sessao.registraReservaDoPacote({ ...mm.sessao, buffs: [...(mm.sessao.buffs ?? []), inst] }, inst, m.derived) })));
       /* A mesma opção encerrada antes sai dos Encerrados: ela está ativa de novo. */
       if (ok) m.setUi((u) => ({ ...u, encerrados: (u.encerrados ?? []).filter((y) => y.restaurar?.opcao !== o.chave) }));
       return ok;

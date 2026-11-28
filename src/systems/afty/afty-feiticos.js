@@ -47,7 +47,7 @@ import { ATTR_LABEL } from "./afty-atributos";
 import { PERICIA_NOME } from "./afty-pericias-catalogo";
 import { grauMeta } from "./afty-invocacoes";
 import {
-  detalhesDoCanalEscopos, resolverEfeitosDanoFinal, valorCanalEscopos, detalhesDeCustoPe,
+  detalhesDoCanalEscopos, resolverEfeitosDanoFinal, valorCanalEscopos, detalhesDeCustoPe, CUSTO_PE_FEITICO_DE_CURA,
 } from "./afty-efeitos";
 import { bonusRitual, resolveRitual, RITUAL_MELHORIA_BY_ID } from "./afty-rituais";
 // Só a leitura de QUEM tem direito a marcar Feitiço para redução de custo por
@@ -688,7 +688,9 @@ export function aplicaReducoesCustoFeitico(feitico, calculo, ctx = {}) {
   const reversao = (ctx.reversoes?.porFeitico?.[feitico?.id] ?? ctx.reversoes?.porFeitico?.[feitico?.variacaoDe])?.disponivel
     ? nivelNumericoParaReducao(calculo.nivel ?? feitico.nivel) : 0;
   if (reversao) aumentos.push({ fonte: "Reversão de Técnica", valor: -reversao });
-  for (const fonte of detalhesDeCustoPe(ctx.efeitos, "feitico")) {
+  // O Feitiço Curativo responde também pelo recorte de cura (Feiticeiro Branco, P7).
+  const escoposDeCusto = feitico?.tipo === "curativo" ? ["feitico", CUSTO_PE_FEITICO_DE_CURA] : "feitico";
+  for (const fonte of detalhesDeCustoPe(ctx.efeitos, escoposDeCusto)) {
     const valor = Math.trunc(Number(fonte.valor) || 0);
     if (valor > 0) reducoes.push({ fonte: fonte.nome, valor });
     else if (valor < 0) aumentos.push({ fonte: fonte.nome, valor });
@@ -1968,7 +1970,15 @@ export function calcularFeiticoCurativo(feitico, ctx = {}) {
   const custoPE = custoPadrao(nivel);
   // Vigor Absoluto é PARCELA FIXA no total curado, e não dado a mais: "aumente
   // o valor total curado/concedido em 6 por Nível do Feitiço".
-  const bonusCura = vigorCura(lib, nNum);
+  const vigor = vigorCura(lib, nNum);
+  /* O canal `curaFeiticoPorDado` (P7, Feiticeiro Branco: "recuperam +1 PV para cada dado de cura rolado"): uma vez por dado da
+     rolagem já fechada, com o nome de quem deu. A Técnica Marcial não é Feitiço e fica de fora. */
+  const porDado = f.marcial ? [] : detalhesDoCanalEscopos(ctx.efeitos, "curaFeiticoPorDado", [])
+    .filter((d) => Math.trunc(Number(d.valor) || 0) !== 0)
+    .map((d) => ({ label: d.nome, valor: Math.trunc(Number(d.valor)) * dados }));
+  // As parcelas fixas do total curado, com o nome de cada uma. É o que o hover da rolagem lê.
+  const partesCura = [...(vigor ? [{ label: "Vigor Absoluto", valor: vigor }] : []), ...porDado];
+  const bonusCura = partesCura.reduce((s, p) => s + p.valor, 0);
   const notacao = bonusCura
     ? notacaoDanoComBonus(dados, tipoDado, bonusCura, false)
     : notacaoDano(dados, tipoDado);
@@ -1986,6 +1996,7 @@ export function calcularFeiticoCurativo(feitico, ctx = {}) {
     cura: notacao,
     notacao,
     bonusCura,
+    partesCura,
     media: mediaDano(dados, tipoDado) + bonusCura,
     ehTemporario,
     alcance: alcanceFinal,
@@ -4955,10 +4966,10 @@ export function rolagensDoFeitico(f, calc) {
     return [{
       rotulo: calc.ehTemporario ? "PV Temporário" : "Cura", dados, faces, tom: "cura", vezes: 1,
       curaDoUsuario: !calc.ehTemporario,
-      // Vigor Absoluto é parcela fixa somada ao total curado. O painel de
-      // rolagem já sabe somar `fixo`, é o mesmo campo do dano.
+      // As parcelas fixas somadas ao total curado (Vigor Absoluto e o bônus por
+      // dado do Motor). O painel de rolagem já sabe somar `fixo`, o campo do dano.
       fixo: calc.bonusCura || 0,
-      partes: calc.bonusCura ? [{ label: "Vigor Absoluto", valor: calc.bonusCura }] : [],
+      partes: calc.partesCura ?? [],
     }];
   }
 
@@ -5180,6 +5191,16 @@ function propriedadesResumoFeitico(f, calc, valor, valorLabel) {
     ?? (calc?.alcance === 0 ? "Toque" : calc?.alcance != null ? metrosResumo(calc.alcance) : null);
   const area = areaResumoFeitico(calc);
   const acerto = Number(calc?.acertoDelta) || 0;
+  const ehAuxiliar = f.tipo === "auxiliar";
+  const ehTransformacao = f.tipo === "especial" && f.especialSubtipo === "transformacao";
+  // O cabeçalho usa a contagem. No detalhe, cada efeito calculado ocupa uma propriedade.
+  const efeitos = ehAuxiliar && calc.multiplos || ehTransformacao
+    ? calc.efeitos.map((efeito, indice) => ({
+      id: `efeito:${indice}`,
+      nome: ehTransformacao ? efeito.label : (efeito.efeitoLabel || valorLabel),
+      valor: ehTransformacao ? efeito.texto : formatAuxValor(efeito),
+    }))
+    : [{ id: "valor", nome: (ehAuxiliar && calc.efeitoLabel) || valorLabel, valor }];
   const propriedades = [
     { id: "conjuracao", nome: "Conjuração", valor: acaoResumoFeitico(f, calc) },
     { id: "alcance", nome: "Alcance", valor: alcance },
@@ -5201,8 +5222,8 @@ function propriedadesResumoFeitico(f, calc, valor, valorLabel) {
     { id: "removeResistencia", nome: "Resistência", valor: calc?.removeResistencia ? "Removida" : null },
     { id: "ignoraTodaRD", nome: "RD", valor: calc?.ignoraTodaRD ? "Ignorada" : null },
     { id: "ignoraImunidade", nome: "Imunidade", valor: calc?.ignoraImunidade ? "Ignorada" : null },
-    { id: "valor", nome: valorLabel, valor: valor },
-    // O preço do Permutativo, lido do cálculo (o valor acima já traz o ganho).
+    ...efeitos,
+    // O preço do Permutativo, lido do cálculo (o valor do efeito já traz o ganho).
     { id: "permuta", nome: "Perde", valor: textoDasPermutas(calc) },
     // ⚠ No CURATIVO a lista de condições é o que ele REMOVE, e não o que ele
     // aplica (autor, 2026-08-09). Só o rótulo muda, mas "Condições: Atordoado"
@@ -5479,6 +5500,7 @@ function linhaDoFeitico(f, ctxBruto, creature) {
       tipo: f.tipo,
       nivel: f.nivel,
       nivelLabel: NIVEL_LABEL[f.nivel] ?? String(f.nivel),
+      acertoDelta: !marcial && calc?.resolucao === "ataque" ? (calc.acertoDelta ?? 0) : null,
       // ⚠ O custo da Liberação Máxima SUBSTITUI o do Feitiço (autor), então ele
       // toma o lugar aqui em vez de virar uma segunda linha. Ver dois números de
       // PE na mesma linha seria pior que ver o certo sozinho. O `custoPEBase`

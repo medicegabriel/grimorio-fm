@@ -100,7 +100,7 @@ import { catalogoDoTipo, encantamentosDe, tiposDeDanoDaCategoria, canalRdEscudo 
 import { evalNumber } from "./afty-dsl";
 // O teto de instâncias da mesa da Guilda (rota /EraDeOuro). FOLHA, sem risco de ciclo.
 import { maxInstanciasDaMesa } from "../eradeouro/era-de-ouro";
-import { ehFichaEclesiastes, vetaTREclesiastes } from "../eclesiastes/regras";
+import { ehFichaEclesiastes, periciasDaFicha, vetaTREclesiastes } from "../eclesiastes/regras";
 import { ID_TREINO_TR_ECLESIASTES } from "../eclesiastes/pacotes-nativos";
 
 const BENEFICIO_RERROLAGEM_PERICIA =
@@ -716,7 +716,7 @@ export function beneficiosDeTreinoNaFicha(creature, ctx = {}) {
     if (!linha || linha.exibirNaFicha === false || !treinoDisponivel(linha, origemId, qualificadas)) continue;
     const instancias = Array.isArray(valor) ? valor : [{ progresso: valor, alvo: null }];
     for (const inst of instancias) {
-      const nome = inst.alvo ? `${linha.nome} (${rotuloAlvo(linha, inst.alvo)})` : linha.nome;
+      const nome = inst.alvo ? `${linha.nome} (${rotuloAlvo(linha, inst.alvo, periciasDaFicha(creature))})` : linha.nome;
       for (const etapa of linha.etapas) {
         if (etapa.n <= inst.progresso) out.push({
           id: `${id}:${inst.alvo ?? ""}:${etapa.n}`,

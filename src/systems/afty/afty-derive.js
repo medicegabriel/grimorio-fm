@@ -86,7 +86,7 @@ import {
   expansaoDominioNoAr, amplificacaoDeTecnica, resumoAcertoGarantido, contestacaoDoDominio, faseDoDominio,
 } from "./afty-dominios";
 import { resolveEspecializacoes, AFTY_ESPECIALIZACOES, treinamentosDasEspecializacoes, getEspecializacao, especializacaoMae } from "./afty-especializacoes";
-import { derivarEclesiastes, ehFichaEclesiastes, resistenciasDaFicha, vetaEspecializacaoEclesiastes, vetaTREclesiastes } from "../eclesiastes/regras";
+import { derivarEclesiastes, ehFichaEclesiastes, habilidadeValeNaFicha, resistenciasDaFicha, vetaEspecializacaoEclesiastes, vetaTREclesiastes } from "../eclesiastes/regras";
 import {
   resolveHabilidades, efeitosInvocacaoControlador, getHabilidade, OPCAO_ESCOLHA_NOME, USOS_RECARGAS, RECARGAS_COM_PREFIXO,
   avaliarAcessoHabilidade, contaOrcamentoHabilidades, refecharVagasEscolha,
@@ -205,7 +205,7 @@ import {
   efeitosDaSessao, EFEITO_CANAIS,
   ehAtributoPermanente, ehAtributoTemporario, ehEstagio2, ehPreContexto, ehPosAptidao, efeitoUsaDadosDanoFinal,
   separarEfeitosDeBancada, CANAIS_LIDOS_NO_MONTANTE,
-  mesclarEfeitos, detalhesDoCanal, detalhesDeCustoPe, custoEmPe, normalizarAlvoEfeito,
+  mesclarEfeitos, detalhesDoCanal, detalhesDeCustoPe, custoEmPe, normalizarAlvoEfeito, CUSTO_PE_FEITICO_DE_CURA,
   varsDeEspecializacao, APTIDAO_EFEITOS, canalPermitidoEmExpansao,
 } from "./afty-efeitos";
 import { resolveGerais, contadorHabilidades, GERAL_BY_ID } from "./afty-gerais";
@@ -672,8 +672,9 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   const acessoFeitico = tetoFeiticoOrigem == null
     ? nivelMaxFeitico(nd, nivelConjurador)
     : Math.min(tetoFeiticoOrigem, nivelMaxFeitico(nd, nivelConjurador));
+  // A ficha vai junto pela edição: o Suporte do Eclesiastes troca as Bases do livro.
   const habilidadesConcedidas = habilidadesConcedidasPelasEspecializacoes(
-    especializacoes.escolhidas, sistema, pacotesDaFicha(creature),
+    especializacoes.escolhidas, sistema, pacotesDaFicha(creature), creature,
   );
   /* ⚠ ORIGEM ESTRUTURAL, e não a gravada. O Gêmeo que copiou da Maldição em
      Verdadeiras Origens perde a trilha de Energia Reversa como uma Maldição de
@@ -694,7 +695,10 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   const podeReceberEnergiaReversa = trilhasOrigem.some((t) => t.key === "er");
   const aptidoesConcedidasEspecializacao = semEnergia || !podeReceberEnergiaReversa
     ? []
-    : aptidoesConcedidasPelasHabilidades(habilidadesConcedidas);
+    // Os níveis por Especialização leem a concessão com nível mínimo (Suporte em
+    // Combate do Eclesiastes, as duas Aptidões no nível 2 de Suporte).
+    : aptidoesConcedidasPelasHabilidades(habilidadesConcedidas,
+      Object.fromEntries(especializacoes.escolhidas.map((e) => [e.id, e.nivel])));
   // ⚠ A CONCESSÃO DA SESSÃO (Addons 8.3) ENTRA AQUI, no mesmo caixa das que a
   // origem e as Habilidades já concediam: as três são "vale para tudo e não
   // gasta vaga". O `semEnergia` continua valendo por cima de todas, porque um
@@ -1247,6 +1251,8 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       // Vaga a mais numa escolha aninhada (Potencial Físico 4ª). Refecha no fim.
       vagasEscolha: efMontante.porAlvo.vagasEscolha || {},
       sistema,
+      // A marca ✦ do Suporte do Eclesiastes: a ficha sem energia não adquire.
+      semEnergia,
     },
   );
   habilidades.inovacoesEstilo = inovacoesDasOpcoesTalento(
@@ -2105,6 +2111,8 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     brutalidadePilha: bt,
     empolgacaoMaxima: valorCanal(efPreContexto, "empolgacaoMaxima") > 0,
     devastacaoPilha: bt,
+    // Suporte do Eclesiastes (P4, 2026-11-28): o teto da Inspiração Ativa, 1 mais os degraus (max(0, BT - 2)).
+    inspiracaoAtiva: 1 + Math.max(0, bt - 2),
     precisaoPE: 1 + Math.floor(nivelCmb / 4),
     pistoleiroEmperrar: habilidades.efetivas.includes("cmb_pistoleiro_avancado") ? 6 : 2,
     ataqueConcentrado: tetoAtaqueConcentrado(habilidades.efetivas),
@@ -2310,6 +2318,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     aptidaoOpcoes: semEnergia ? {} : creature?.aptidaoOpcoes,
     rdEscudoBase: equip.rdEscudoBase,
     escudoEquipado: equip.entradas.some((e) => e.tipo === "escudo" && e.equipado),
+    uniformeRevestimento: revestimentoVestido(equip.entradas),
     fontesTreinoEscudo: treinoEscudo.fontes,
     /* O manejo atual, para o "enquanto estiver desarmado ou empunhando uma arma
        marcial" virar condição de verdade. `armasParaDano` já exclui o pugilato,
@@ -4073,11 +4082,58 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       acaoAddon: acoesDoAddon(creature).some((a) => a.feiticoId === f.id),
       avisos: [...(f.avisos ?? []), ...textos] };
   };
+  const ataqueAmaldicoado = testes.ataques.find((a) => a.id === "amaldicoado");
+  const comAcertoDeFeitico = (f) => {
+    if (f.acertoDelta == null || !ataqueAmaldicoado) return f;
+    return {
+      ...f,
+      acertoFeitico: {
+        bonus: ataqueAmaldicoado.bonus + f.acertoDelta,
+        dados: ataqueAmaldicoado.dadosExtras,
+        partes: [
+          ...ataqueAmaldicoado.partes,
+          ...(f.acertoDelta ? [{ label: "Ajuste do Feitiço", valor: f.acertoDelta }] : []),
+        ],
+      },
+    };
+  };
+  /* ⚠ O FEITIÇO DE CURA DO ECLESIASTES É POR PONTOS (P7, 2026-11-28, Feiticeiro Branco) e não passa pelo
+     `aplicaReducoesCustoFeitico` nem pelo `calcularFeiticoCurativo`. O Motor entra aqui, na linha pronta, só pelos dois
+     verbos do Feitiço de Cura: a redução de PE com o alvo `feiticoCura` (as outras reduções de `custoPE` seguem sem alcançar o
+     Feitiço por pontos, como antes) e o `curaFeiticoPorDado`. O piso é o de 1 PE. Só a linha que apenas cura. */
+  const comCuraDoMotor = (f) => {
+    if (f.edicao !== "eclesiastes" || f.tipo !== "curativo") return f;
+    let saida = f;
+    const custos = detalhesDoCanal(ef, "custoPE", CUSTO_PE_FEITICO_DE_CURA)
+      .filter((d) => d.alvo === CUSTO_PE_FEITICO_DE_CURA && Math.trunc(Number(d.valor) || 0) !== 0);
+    if (custos.length && f.custoPE > 0) {
+      const reducao = custos.reduce((n, d) => n + Math.max(0, Math.trunc(d.valor)), 0);
+      const aumento = custos.reduce((n, d) => n - Math.min(0, Math.trunc(d.valor)), 0);
+      const custoPE = Math.max(1, f.custoPE - reducao) + aumento;
+      const piso = custoPE - aumento - (f.custoPE - reducao);
+      saida = { ...saida, custoPE,
+        reducoesCustoPE: custos.map((d) => ({ fonte: d.nome, valor: Math.trunc(d.valor) })),
+        partesCustoPE: [...f.partesCustoPE, ...custos.map((d) => ({ label: d.nome, valor: -Math.trunc(d.valor) })),
+          ...(piso ? [{ label: "Custo Mínimo", valor: piso }] : [])] };
+    }
+    const porDado = detalhesDoCanal(ef, "curaFeiticoPorDado").filter((d) => Math.trunc(Number(d.valor) || 0) !== 0);
+    if (porDado.length) {
+      const rolagens = saida.rolagens.map((r) => {
+        if (r.tom !== "cura") return r;
+        const partes = porDado.map((d) => ({ label: d.nome, valor: Math.trunc(d.valor) * r.dados }));
+        return { ...r, fixo: (r.fixo ?? 0) + partes.reduce((n, p) => n + p.valor, 0), partes: [...(r.partes ?? []), ...partes] };
+      });
+      const fixo = rolagens.find((r) => r.tom === "cura" && !r.continuacao)?.fixo ?? 0;
+      const valor = fixo ? `${saida.valor}${fixo > 0 ? "+" : ""}${fixo}` : saida.valor;
+      saida = { ...saida, rolagens, valor, propriedades: saida.propriedades.map((p) => (p.id === "valor" ? { ...p, valor } : p)) };
+    }
+    return saida;
+  };
   feiticos = {
     ...feiticos,
     tecnicaInata,
     tecnicasMaximas,
-    lista: (feiticos.lista ?? []).map(comTesteDeRitual).map(marcaBloqueio).map(marcaTecnicaMaxima),
+    lista: (feiticos.lista ?? []).map(comTesteDeRitual).map(marcaBloqueio).map(marcaTecnicaMaxima).map(comAcertoDeFeitico),
     /* ⚠ FUNÇÃO, e não valor. A Liberação Máxima é escolhida na HORA DA
        CONJURAÇÃO, então ela não tem como estar na lista pré-calculada: o jogador
        declara as melhorias na mesa e a Ficha pede a versão liberada daquele
@@ -4088,7 +4144,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
        sistemas convivem no mesmo uso. */
     comLiberacao: (id, melhorias) => {
       const linha = resumoDeUmFeitico(creature, id, { ...ctxFeiticos, liberacao: { melhorias } });
-      return linha ? marcaBloqueio(comTesteDeRitual(linha)) : null;
+      return linha ? comAcertoDeFeitico(marcaBloqueio(comTesteDeRitual(linha))) : null;
     },
   };
   /* Eclesiastes (2026-11-23): as linhas novas entram na MESMA lista, no formato do
@@ -4106,7 +4162,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
         cd: cdFeitico,
         trLabel: (id) => trs.find((r) => r.value === id)?.label ?? id,
         tipoDanoLabel: (id) => TIPOS_DANO[id] ?? id,
-      })],
+      }).map(comCuraDoMotor).map(comAcertoDeFeitico)],
     };
   }
 
@@ -5162,6 +5218,9 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     periciaOficios: periciaOficiosMapa,
     feiticos: feiticosDeRequisito,
     limitesAtributo: limitesAtributoBase,
+    // O requisito de Talento e a marca ✦ do Suporte do Eclesiastes (2026-11-28).
+    talentos: talentos.escolhidas ?? [],
+    semEnergia,
   };
   /* ⚠ OS QUATRO ORÇAMENTOS DE ESCOLHA FECHAM DE NOVO AQUI, com o agregado
      FINAL (autor, 2026-10-02: *"Vagas de Talento em Feitiço não está
@@ -5194,8 +5253,10 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     }),
     // O detalhe por grupo, para o contador da aba Talentos.
     gruposTalento: vagasDeGrupoFinal.porGrupo,
+    // A pega da outra edição também, como no `resolveHabilidades` (2026-11-28).
     inacessiveis: (habilidades.efetivas ?? [])
-      .filter((id) => !avaliarAcessoHabilidade(getHabilidade(id), ctxRequisitos).ok),
+      .filter((id) => !habilidadeValeNaFicha(getHabilidade(id), creature)
+        || !avaliarAcessoHabilidade(getHabilidade(id), ctxRequisitos).ok),
     // A vaga de escolha aninhada também só conta, e refecha pelo mesmo motivo.
     escolhas: refecharVagasEscolha(habilidades.escolhas, ef.porAlvo?.vagasEscolha || {}),
   };
@@ -5413,6 +5474,11 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     // origem), para o `requerAptidao` da bancada saber quais linhas mostrar.
     // Segue a trava do semEnergia, igual ao motor.
     aptidoesEscolhidas: aptidoesIds,
+    // O controle Primeiro Kokusen do criador e da Ficha Final. Só existe no jogador com Energia Amaldiçoada.
+    primeiroKokusen: {
+      disponivel: !semEnergia && regraDo(sistema, "raioNegroPeloKokusen") === "player",
+      marcado: !!creature?.primeiroKokusen,
+    },
     // Só as CONCEDIDAS, para a aba poder marcá-las como travadas: elas não são
     // escolha, e não podem ser desmarcadas nem cobrar orçamento.
     aptidoesConcedidas,
@@ -5498,7 +5564,13 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     mesa,                 // { [chave]: { usos, resultados } } de origem, talento, habilidade e opção (2026-09-28)
     golpeEspecial,        // { disponivel, autossuficiente } para o montador da Ficha
     recursoLabel,         // "Estamina" no Restringido, "Energia" no resto — mesmo PE
-    partes,               // fontes de cada stat, para o hover da UI
+    // A ficha sem energia amaldiçoada, para a aba de Habilidades travar a marca ✦ (2026-11-28).
+    semEnergia,
+    // Suporte do Eclesiastes (P4, 2026-11-28): { valor, partes } do alcance da Inspiração, ou null fora do rework.
+    alcanceInspiracao: alcanceDaInspiracaoEcl(habilidades),
+    // A edição da ficha, para os seletores esconderem os canais só do Eclesiastes (`canaisDaFicha`, autor, 2026-11-28).
+    eclesiastes: edicaoEcl,
+    partes,              // fontes de cada stat, para o hover da UI
     orcamentoHabilidades, // contador ÚNICO da aba: Feitiços + Habilidades Gerais
     origem: escolhasOrigem, // { porEscolha, mapa } — escolhas aninhadas de Origem e Clã
     /* `semRequisito` (2026-10-07): as Especializações de multiclasse cujo
@@ -5597,4 +5669,23 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       falhasAoCair: falhasAoCairPorExaustao(nivelExaustao),
     },
   };
+}
+
+/* O degrau do revestimento do uniforme vestido, para a variável `uniforme_revestimento` do DSL (P7, 2026-11-28). Vale o id da
+   modificação do livro (`afty-equipamentos.js`, UNIFORME_MODIFICACOES), a mesma régua do requisito `refUniforme`. */
+const DEGRAU_DO_REVESTIMENTO = { unif_revestimento_leve: 1, unif_revestimento_medio: 2, unif_revestimento_robusto: 3 };
+function revestimentoVestido(entradas) {
+  return (entradas ?? []).reduce((maior, e) => (e.tipo === "uniforme" && e.equipado
+    ? Math.max(maior, DEGRAU_DO_REVESTIMENTO[e.refId] ?? 0) : maior), 0);
+}
+
+/* O alcance da Inspiração do Suporte do Eclesiastes (P4, 2026-11-28): 9 m, ou 30 m com a Inspiração Poderosa ("O alcance da sua
+   Inspiração aumenta para 30 metros"). Sem a Inspiração, quem cita "o alcance da sua Inspiração" (um poder vindo da Alma Livre, por
+   exemplo) lê os mesmos 9 m como referência. Nulo na ficha sem nenhum poder do rework. Lido pela Ficha (`alcanceInspiracaoEcl`). */
+function alcanceDaInspiracaoEcl(habilidades) {
+  const fora = new Set(habilidades?.inacessiveis ?? []);
+  const vale = new Set((habilidades?.efetivas ?? []).filter((id) => !fora.has(id)).map((id) => String(id).replace(/^.*__/, "")));
+  if (![...vale].some((id) => id.startsWith("sup_ecl_"))) return null;
+  if (vale.has("sup_ecl_inspiracao_poderosa")) return { valor: 30, partes: [{ label: "Inspiração Poderosa", valor: 30 }] };
+  return { valor: 9, partes: [{ label: vale.has("sup_ecl_inspiracao") ? "Inspiração" : "Inspiração (Referência)", valor: 9 }] };
 }

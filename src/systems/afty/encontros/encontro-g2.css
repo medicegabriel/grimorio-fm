@@ -265,6 +265,7 @@
 .ec-pedido-meta, .ec-hist-meta { font-size: 12px; color: var(--ec-t3); }
 .ec-pedido-botoes { display: flex; gap: 6px; }
 .ec-hist-desfazer { justify-self: start; }
+.ec-hist-topo { display: flex; justify-content: flex-end; margin-bottom: 8px; }
 .ec-nota-chip { padding: 8px 10px 0; }
 
 .ec-grupo { position: fixed; z-index: 50; left: 50%; bottom: 12px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px);
@@ -304,6 +305,9 @@
 .e-ficha-g2[data-afty-embutida] { min-height: 0; border: 1px solid var(--afty-borda); border-radius: calc(var(--afty-raio, 12px) * 14 / 12); --e-borda-pagina: 0px; }
 .e-ficha-g2[data-afty-embutida]::before { display: none; }
 .e-ficha-g2[data-afty-embutida] .afty-ficha-corpo { min-height: 0; }
+/* A gaveta de habilidade fica dentro da camada do corpo. Eleva essa camada
+   enquanto a gaveta está aberta para a faixa de rolagens não cobrir os controles. */
+.ec-g2 .e-ficha-g2[data-afty-embutida] .afty-ficha-corpo:has(.e-consulta) { z-index: 41; }
 .e-ficha-g2[data-afty-embutida] .afty-ficha-corpo::before,
 .e-ficha-g2[data-afty-embutida] .afty-ficha-corpo::after { display: none; }
 .e-ficha-g2[data-afty-embutida] .e-layout { --e-trilho: 0px; }
@@ -323,6 +327,9 @@
 /* ---------- 2.5.2 ---------- */
 .ec-p252 { display: grid; gap: 12px; }
 .ec-p252-vitais { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+/* Com o "+N" de temporário o cartão estreito não cabe os dois passos: eles descem para a linha de baixo, à direita. */
+.ec-p252-vitais .afty-vital:has(.afty-vital-temp) > .afty-base { flex-wrap: wrap; }
+.ec-p252-vitais .afty-vital:has(.afty-vital-temp) > .afty-base > [data-afty-alinha="centro"] { margin-left: auto; }
 .ec-p252-grade { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
 .ec-guarda { display: flex; align-items: center; gap: 8px; }
 .ec-guarda .ec-barra { flex: 1; grid-template-columns: 8.5rem minmax(0, 1fr) auto; }

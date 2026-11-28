@@ -315,12 +315,14 @@ export const RECEBIDOS = {
                 ficha    quem concede é a sessão (Invencível)
    ============================================================ */
 export const FONTE_TERRA_INVENCIVEL = "Invencível sob o Sol · Postura da Terra";
+const PV_COBRIR = { beneficio: "cobrir", fonte: "Cobrir-se", regra: "uso", texto: "A cada Reação usada" };
 export const PV_TEMP = {
   cmb_espirito_de_luta: { beneficio: "espirito", fonte: "Espírito de Luta", regra: "uso", texto: "Ao utilizar a habilidade" },
   cmb_espirito_incansavel: { beneficio: "espirito", fonte: "Espírito de Luta", regra: "uso", texto: "Ao utilizar a habilidade" },
   cmb_postura_da_terra: { beneficio: "terra", fonte: "Postura da Terra", regra: "rodada", texto: "No começo do seu turno" },
   api_invencivel_sob_o_sol: { beneficio: "terra", fonte: "Postura da Terra", regra: "rodada", texto: "No começo do seu turno" },
-  cobrir_se: { beneficio: "cobrir", fonte: "Cobrir-se", regra: "uso", texto: "A cada Reação usada" },
+  cobrir_se: PV_COBRIR,
+  cobertura_avancada: PV_COBRIR,
   /* A refeição Revigorante (Ferramentas de Cozinheiro, p.143): "5 pontos de vida temporários para cada grau do cozinheiro".
      A chave é a origem do Motor, e o benefício e a fonte mantêm os nomes que o pote da sessão já usava, para quem registrou antes. */
   "buff:comidas_bancada": { beneficio: "buff:comidas_bancada", fonte: "Comidas (bancada)", regra: "uso", texto: "Ao consumir a refeição" },

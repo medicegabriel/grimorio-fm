@@ -120,8 +120,14 @@ export const FONTES_CURA = [
     id: "cura_suporte_em_combate",
     nome: "Suporte em Combate",
     grupo: "habilidade",
-    requer: (c) => c.habilidades.includes("sup_suporte_em_combate"),
+    // O Suporte em Combate do Eclesiastes (2026-11-28) traz a mesma cura de toque, com
+    // as mesmas quatro linhas de efeito, escritas no catálogo dele.
+    requer: (c) => c.habilidades.includes("sup_suporte_em_combate")
+      || c.habilidades.includes("sup_ecl_suporte_em_combate"),
     alcance: () => "Toque",
+    // "uma quantidade de vezes igual ao seu modificador": com modificador zero
+    // são zero usos, e não uso livre.
+    usosLimitados: true,
   },
   {
     // "você pode usar sua ação bônus para se curar em um valor igual a 1d10 + o
@@ -558,6 +564,21 @@ export function resolveCura(ctx = {}) {
   }
 
   return { linhas: linhas.map((l) => ({ ...l, rerrola: rerrolagemDeCura(ef, l.id) })) };
+}
+
+/**
+ * O recurso da sessão (`{ chave, max }`) que uma linha com limite gasta. O botão
+ * Curar e o contador da Ficha leem este mesmo, para o saldo ser um só. Revigorar,
+ * o Talento e a fonte declarada usam o contador da própria entrada.
+ */
+export function recursoDeCuraConteudo(id, d) {
+  const max = d.cura?.linhas?.find((l) => l.id === id)?.usos ?? 0;
+  // Quem rola ou usa Ainda de Pé grava nesta chave (ficha-especializacoes.js).
+  if (id === "cura_ainda_de_pe") return { chave: "hab:res_ainda_de_pe", max };
+  // "Uma vez por cena": o prefixo `cena:` é o que a cena nova devolve.
+  if (id === "cura_insistencia") return { chave: `cena:cura:${id}`, max };
+  const dono = { cura_revigorar: "cmb_revigorar", cura_puxar_um_ar: "lut_puxar_um_ar" }[id] ?? id;
+  return d.usosHabilidades?.[dono] ?? d.mesa?.[`talento:${id}`]?.usos ?? { chave: `cura:${id}`, max };
 }
 
 /* ============================================================ */

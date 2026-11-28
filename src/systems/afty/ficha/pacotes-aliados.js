@@ -44,6 +44,15 @@
    prazo por benefício herda o da opção (PA-I4): a instância nova leva o prazo
    efetivo de cada um (`beneficiosComPrazoEfetivo`), e o de rodadas, o contador.
 
+   PV E PE TEMPORÁRIOS (autor, 2026-11-28). Os canais `pvTemporario` e
+   `peTemporario` são GANHO AO ATIVAR, e não bônus contínuo (`ganho` na lista de
+   canais): a conta do receptor (`ficha-recebidos.js`) não os vê. Ao Ativar, o
+   valor entra na reserva por fonte da sessão (`registraReservaDoPacote`,
+   ficha-sessao.js), numa fonte com o nome do pacote e da habilidade, que a
+   instância guarda em `reserva`. A reserva acaba junto do benefício: quando a
+   instância sai (ou a parte dela com aquele prazo), `semReservaOrfa` tira o que
+   sobrou da fonte.
+
    ⚠ FOLHA, zero imports (`asserts/t-ordem-modulos.mjs`): é lido pela ficha, pelo
    G2 e pelos asserts, e não pode entrar no ciclo dos catálogos. Os nomes de
    perícia, TR e tipo de dano vêm de quem chama (`nomeDoAlvo`, `conhecidos`).
@@ -80,7 +89,8 @@ export const REGRAS_ACUMULO = Object.freeze({
   outro: "Regra de Acúmulo Desconhecida",
 });
 
-/* Os canais que um pacote pode trazer, com o tipo do alvo. `opcional`: sem alvo vale para todos (todas as perícias, todos os TRs, todo dano). */
+/* Os canais que um pacote pode trazer, com o tipo do alvo. `opcional`: sem alvo vale para todos (todas as perícias, todos os TRs, todo dano).
+   `ganho`: o valor entra na reserva ao Ativar, e nunca na conta da ficha. Sempre inteiro positivo, sem alvo e sem condição. */
 export const CANAIS_PACOTE = Object.freeze([
   { id: "defesa", rotulo: "Defesa", alvo: null },
   { id: "bonusAcerto", rotulo: "Acerto", alvo: "ataque", opcional: true },
@@ -90,6 +100,8 @@ export const CANAIS_PACOTE = Object.freeze([
   { id: "margemCritico", rotulo: "Margem de Crítico", alvo: "fonteDano", opcional: true },
   { id: "ignoraRD", rotulo: "Ignora RD", alvo: "fonteDano", opcional: true },
   { id: "alcanceArma", rotulo: "Alcance", alvo: "fonteDano", metros: true },
+  // O primeiro dano da cena (P7, Inspiração Invencível): quem consome é o `aplicaDano`.
+  { id: "ignoraPrimeiroDano", rotulo: "Ignora o Primeiro Dano da Cena", alvo: null, marca: true },
   { id: "rdGeral", rotulo: "RD Geral", alvo: null },
   { id: "rdFisico", rotulo: "RD Física", alvo: null },
   { id: "rdTipo", rotulo: "RD", alvo: "tipoDano" },
@@ -102,9 +114,13 @@ export const CANAIS_PACOTE = Object.freeze([
   { id: "atencao", rotulo: "Atenção", alvo: null },
   { id: "atributo", rotulo: "Atributo", alvo: "atributo" },
   { id: "limiteAtributo", rotulo: "Limite de Atributo", alvo: "atributo" },
+  { id: "pvTemporario", rotulo: "PV Temporário", alvo: null, ganho: "pv" },
+  { id: "peTemporario", rotulo: "PE Temporário", alvo: null, ganho: "pe" },
 ]);
 const CANAL_BY_ID = Object.fromEntries(CANAIS_PACOTE.map((c) => [c.id, c]));
 export const canalDoPacote = (id) => CANAL_BY_ID[id] ?? null;
+/** O canal é um ganho ao ativar (PV ou PE temporário), e não um bônus que a conta da ficha lê. */
+export const ehCanalDeGanho = (id) => !!CANAL_BY_ID[id]?.ganho;
 
 /* As condições que o motor sabe avaliar no receptor. Condição de mesa (alcance, alvo, posição) é TEXTO, em `condicoes`, e quem liga é o jogador. */
 export const QUANDOS_PACOTE = Object.freeze({ em_combate: "Só em Combate" });
@@ -142,6 +158,7 @@ export function textoDoValor(canal, valor, alvo = null) {
   const c = canalDoPacote(canal);
   if (canal === "dadosNomeados") return `${valor > 0 ? "+" : "−"}${Math.abs(valor)}${alvo ?? "d"}`;
   if (c?.marca) return valor > 0 ? "Sim" : "Não";
+  if (c?.ganho) return numeroBr(valor);
   if (c?.metros) return `${sinal(valor)} m`;
   if (canal === "margemCritico") return `−${Math.abs(valor)}`;
   return sinal(valor);
@@ -266,10 +283,11 @@ function lerBeneficio(b, conhecidos) {
   if (valor === 0) return { motivo: `${c.rotulo}: Valor Zero` };
   if (Math.abs(valor) > LIMITES_PACOTE.valor) return { motivo: `${c.rotulo}: Valor Fora da Faixa` };
   if (c.alvo === "dadoNomeado" && !Number.isInteger(valor)) return { motivo: "Dados de Dano: Quantidade Não Inteira" };
+  if (c.ganho && !(Number.isInteger(valor) && valor > 0)) return { motivo: `${c.rotulo}: Valor Precisa Ser Inteiro e Positivo` };
   const alvo = b.alvo == null ? null : b.alvo;
   const erroAlvo = alvoValido(c, alvo, conhecidos);
   if (erroAlvo) return { motivo: `${c.rotulo}: ${erroAlvo}` };
-  if (b.quando != null && !(typeof b.quando === "string" && QUANDOS_PACOTE[b.quando])) return { motivo: `${c.rotulo}: Condição Não Representada` };
+  if (b.quando != null && (c.ganho || !(typeof b.quando === "string" && QUANDOS_PACOTE[b.quando]))) return { motivo: `${c.rotulo}: Condição Não Representada` };
   /* O prazo próprio (PA-I3) passa pela MESMA leitura do prazo da opção. Prazo ruim recusa a opção inteira: sem ele o benefício viveria no prazo errado. */
   const du = b.duracao == null ? null : lerDuracao(b.duracao);
   if (du?.motivo) return { motivo: `${c.rotulo}: ${du.motivo}` };
@@ -522,9 +540,49 @@ export function semParteDaInstancia(inst, chave) {
   return ficam.length ? { ...inst, beneficios: ficam } : null;
 }
 
+/* ---------------- PV e PE temporários (a reserva por fonte) ---------------- */
+/* O começo do nome de toda fonte que um pacote põe na reserva. É por ele que `semReservaOrfa` reconhece a fonte depois que a instância já saiu. */
+export const PREFIXO_RESERVA_PACOTE = "Pacote · ";
+const POTE_DO_GANHO = Object.freeze({ pv: "pvTempFontes", pe: "peTempFontes" });
+/** O nome da fonte na reserva: a habilidade, o pacote e quem emitiu. O mesmo trio é a mesma fonte (não acumula, renova até o valor). */
+export function nomeDaReserva(entrada, opcao) {
+  const habilidade = opcao?.fonte?.nome || opcao?.nome || "Efeito";
+  return `${PREFIXO_RESERVA_PACOTE}${habilidade} · ${entrada?.nome || "Pacote"} · De ${entrada?.emissor?.nome || "Sem Nome"}`;
+}
+/** O que a opção ou a instância entrega ao ativar: `[{ canal, pote, valor }]`, no máximo um por canal (a mesma fonte não acumula). */
+export function ganhosDe(x) {
+  const out = new Map();
+  for (const b of lista(x?.beneficios)) {
+    const pote = CANAL_BY_ID[b?.canal]?.ganho;
+    const valor = Math.floor(Number(b?.valor) || 0);
+    if (pote && valor > (out.get(b.canal)?.valor ?? 0)) out.set(b.canal, { canal: b.canal, pote, valor });
+  }
+  return [...out.values()];
+}
+/**
+ * A sessão sem a reserva de pacote que nenhuma instância viva sustenta: encerrada, expirada, removida à mão, ou sem a parte (o prazo) que trazia aquele
+ * ganho. O que sobrou da fonte sai junto. Fonte que não é de pacote nunca é tocada. Devolve a MESMA sessão quando não há o que tirar.
+ */
+export function semReservaOrfa(sessao) {
+  let out = sessao;
+  for (const [tipo, pote] of Object.entries(POTE_DO_GANHO)) {
+    const fontes = out?.[pote];
+    const nomes = fontes ? Object.keys(fontes).filter((n) => n.startsWith(PREFIXO_RESERVA_PACOTE)) : [];
+    if (!nomes.length) continue;
+    const vivas = new Set(lista(out.buffs).filter((b) => b?.rec && b.reserva && ganhosDe(b).some((g) => g.pote === tipo)).map((b) => b.reserva));
+    const orfas = nomes.filter((n) => !vivas.has(n));
+    if (!orfas.length) continue;
+    const resto = { ...fontes };
+    for (const n of orfas) delete resto[n];
+    out = { ...out, [pote]: resto };
+  }
+  return out;
+}
+
 /**
  * A instância de uma opção: um registro de Fonte Externa com o benefício e o prazo DAQUELA opção, contados a partir de agora (a ativação no receptor). O
  * custo é do emissor: nada é cobrado aqui, e nada finge que ele pagou. `somaPresumida` só vale para a origem sem regra conhecida, e é escolha do receptor.
+ * A opção com PV ou PE temporário leva `reserva`, o nome da fonte: quem grava a instância chama `registraReservaDoPacote` (ficha-sessao.js) na mesma escrita.
  */
 export function instanciaDaOpcao(entrada, opcao, { id, somaPresumida = false } = {}) {
   const regra = opcao.acumulo?.regra ?? "outro";
@@ -533,8 +591,13 @@ export function instanciaDaOpcao(entrada, opcao, { id, somaPresumida = false } =
      benefício é o EFETIVO (PA-I4): o que herda a duração da opção também ganha o contador dela. Antes só o prazo escrito no benefício ganhava. */
   const porBeneficio = temPrazoPorBeneficio(opcao);
   const bens = beneficiosComPrazoEfetivo(opcao);
+  /* A reserva segue a regra da reserva (fontes diferentes somam), e não a de acúmulo: uma opção que SÓ dá PV ou PE temporário não tem o que esperar a
+     decisão de "Somar Mesmo Assim". */
+  const temGanho = ganhosDe(opcao).length > 0;
+  const soGanho = temGanho && bens.every((b) => ehCanalDeGanho(b.canal));
   return {
     id, rec: true,
+    ...(temGanho ? { reserva: nomeDaReserva(entrada, opcao) } : {}),
     tipoFonte: regra,
     origemId: regra === "catalogo" ? opcao.acumulo.origemId : null,
     origemNome: opcao.nome,
@@ -544,7 +607,7 @@ export function instanciaDaOpcao(entrada, opcao, { id, somaPresumida = false } =
       ...(b.duracao ? { duracao: { ...b.duracao }, ...(b.duracao.tipo === "rodadas" ? { rodadas: b.duracao.rodadas } : {}) } : {}),
     })),
     rodadas: d.tipo === "rodadas" && !porBeneficio ? d.rodadas : null,
-    somaPresumida: regra === "outro" ? !!somaPresumida : false,
+    somaPresumida: regra === "outro" ? !!somaPresumida || soGanho : false,
     ...(opcao.acumulo?.chave ? { acumulo: { chave: opcao.acumulo.chave, ...(opcao.acumulo.forca != null ? { forca: opcao.acumulo.forca } : {}) } } : {}),
     /* O descanso fecha a cena: o que não é permanente sai junto (`descansar`). Com prazo por benefício, basta um que não seja permanente. */
     terminaNoDescanso: porBeneficio ? bens.some((b) => prazoDoBeneficio(b, d).tipo !== "permanente") : d.tipo !== "permanente",

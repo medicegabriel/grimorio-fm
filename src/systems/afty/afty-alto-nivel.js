@@ -309,8 +309,11 @@ export const HABILIDADES_APICE = [
       "energia amaldiçoada.",
     requisitos: [
       { tipo: "nivelEspec", espId: "suporte", valor: 20 },
-      { tipo: "habilidade", id: "sup_intervencao" },
-      { tipo: "habilidade", id: "sup_purificacao_da_alma" },
+      /* No Eclesiastes a Intervenção saiu do Suporte, e o autor dispensou o requisito
+         lá (2026-11-28, "Sem o requisito"). A Purificação da Alma do rework atende a
+         do livro. */
+      { tipo: "habilidade", id: "sup_intervencao", dispensadoEm: "eclesiastes" },
+      { tipo: "habilidade", id: "sup_purificacao_da_alma", equivalentes: ["sup_ecl_purificacao_da_alma"] },
     ],
   },
   {
@@ -708,10 +711,17 @@ export function avaliarRequisitoAltoNivel(requisito, ctx = {}) {
     };
   }
   if (requisito?.tipo === "habilidade") {
+    // `dispensadoEm`: a edição em que o requisito não vale (`ctx.edicao`, o
+    // `edicaoDeRegras` da ficha). Some da lista, e não aparece como chip.
+    if (requisito.dispensadoEm && requisito.dispensadoEm === ctx.edicao) {
+      return { ok: true, verificavel: true, label: null };
+    }
     const alvo = getHabilidade(requisito.id);
     // Referência pendente: exibe e NÃO bloqueia (senão a Ápice ficaria presa).
     if (!alvo) return { ok: true, verificavel: false, label: requisito.id };
-    return { ok: (ctx.habilidades || []).includes(requisito.id), verificavel: true, label: alvo.nome };
+    // `equivalentes`: outro id que atende o mesmo requisito (a versão de outra edição).
+    const aceitos = [requisito.id, ...(Array.isArray(requisito.equivalentes) ? requisito.equivalentes : [])];
+    return { ok: aceitos.some((id) => (ctx.habilidades || []).includes(id)), verificavel: true, label: alvo.nome };
   }
   if (requisito?.tipo === "lendariaOr") {
     const ids = Array.isArray(requisito.ids) ? requisito.ids : [];
@@ -896,7 +906,8 @@ export function resolveAltoNivel(creature, ctx = {}) {
   const lenVagasCanal = Math.max(0, Math.trunc(Number(ctx.vagasLendaria) || 0));
   const lenTotal = totalDaTrilha(destravado.lendarias, lenVagasND, lenVagasCanal);
 
-  const ctxReq = { nd, niveisPorEspec: ctx.niveisPorEspec, habilidades: ctx.habilidades, lendarias: lendariasEscolhidas };
+  const ctxReq = { nd, niveisPorEspec: ctx.niveisPorEspec, habilidades: ctx.habilidades, lendarias: lendariasEscolhidas,
+    edicao: creature?.edicaoDeRegras ?? null };
   const inacessiveis = lendariasEscolhidas.filter(
     (id) => !avaliarAcessoAltoNivel(lenDe(id), ctxReq).ok
   );

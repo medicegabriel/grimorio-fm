@@ -373,6 +373,14 @@ export const normalizarPilhaDoMestre = (lista) => (Array.isArray(lista) ? lista 
   .filter((e) => ehObjeto(e) && typeof e.id === "string" && e.id && typeof e.alvo === "string" && Array.isArray(e.delta))
   .slice(0, PILHA_DO_MESTRE_MAX);
 
+/**
+ * O LIMPAR HISTÓRICO (2026-11-27): os ids das entradas que o Mestre tirou da lista DESTE Encontro. A entrada continua no
+ * estado do combatente (ver `limparHistorico` em operacoes.js, que é quem aplica o teto). Aqui não há corte: cortar na
+ * leitura faria entrada limpa voltar.
+ */
+export const normalizarHistoricoLimpo = (lista) => [...new Set((Array.isArray(lista) ? lista : [])
+  .filter((id) => typeof id === "string" && id))];
+
 /** A ÚLTIMA VIRADA (Voltar Turno, e o Reabrir exato): o que a passagem de turno, a Nova Rodada ou o Encerrar mudou. */
 export const TIPO_DE_VIRADA = { TURNO: "turno", RODADA: "rodada", ENCERRAR: "encerrar" };
 const TIPOS_DE_VIRADA = Object.values(TIPO_DE_VIRADA);
@@ -401,8 +409,9 @@ export function normalizarVirada(v) {
 export function normalizarEncontro(entrada) {
   if (!ehObjeto(entrada) || entrada.versao !== VERSAO_ENCONTRO) return null;
   // Os campos do rework só ficam gravados quando têm o que guardar (o Encontro de antes não ganha chave vazia).
-  const { pilhaDoMestre: pilhaBruta, ultimaVirada: viradaBruta, ...bruto } = entrada;
+  const { pilhaDoMestre: pilhaBruta, ultimaVirada: viradaBruta, historicoLimpo: limpoBruto, ...bruto } = entrada;
   const pilha = normalizarPilhaDoMestre(pilhaBruta);
+  const limpo = normalizarHistoricoLimpo(limpoBruto);
   const virada = normalizarVirada(viradaBruta);
   const vistos = new Set();
   const refs = new Set();
@@ -432,6 +441,7 @@ export function normalizarEncontro(entrada) {
     config: { ...CONFIG_PADRAO, ...(ehObjeto(bruto.config) ? { aceitarSozinho: !!bruto.config.aceitarSozinho } : {}) },
     ...(pilha.length ? { pilhaDoMestre: pilha } : {}),
     ...(virada ? { ultimaVirada: virada } : {}),
+    ...(limpo.length ? { historicoLimpo: limpo } : {}),
   };
 }
 

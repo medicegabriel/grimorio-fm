@@ -5,11 +5,12 @@ import "../../ficha/ficha.css";
 import "../encontro-g2.css";
 import useEncontro from "../usar-encontro";
 import { ENCONTRO_STATUS } from "../afty-encontro";
-import { TIPO, MOTOR } from "../modelo";
+import { TIPO, MOTOR, combatenteDe, estadoDoCombatente } from "../modelo";
+import { historicoDe } from "../operacoes";
 import { Aviso, Dialogo, Confirmar, Retrato, RotuloLado, Trilha, Vazio } from "./pecas-encontro";
 import { contagem } from "./pecas-dados";
 import LinhasDoRegistro from "./LinhasDoRegistro";
-import { linhasDoFinalizado } from "../../../../nuvem/sala-telas";
+import { linhasDoFinalizado, pedidoComEfeito } from "../../../../nuvem/sala-telas";
 import Planejamento from "./Planejamento";
 import LutaDoMestre, { ListaDoRegistro } from "./LutaDoMestre";
 
@@ -129,10 +130,24 @@ function Finalizado({ estado, onVoltar, onDuplicar, trilha = null }) {
 /* `trilha` (rework, etapa 1): os links do cabeçalho (rota e lista), no lugar da seta de voltar. A Sala não passa trilha e
    fica com a seta. */
 export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, onAtualizarBiblioteca = null, namespaceDaBiblioteca = null, sala = null, acoesSala = null, trilha = null }) {
-  const estado = useEncontro(encontroId, lista, {
+  const base = useEncontro(encontroId, lista, {
     onAtualizarBiblioteca, namespaceDaBiblioteca,
     ...(sala ? { fonte: sala.fonte, autor: sala.autor, aoExecutar: sala.aoExecutar } : {}),
   });
+  const tratarAliado = sala?.tratarAliado;
+  const estado = tratarAliado ? {
+    ...base,
+    acoes: {
+      ...base.acoes,
+      aceitar: (id) => pedidoComEfeito(base.encontro?.pedidos?.find((p) => p.id === id))
+        ? tratarAliado({ tipo: "aceitar", pedido: id }) : base.acoes.aceitar(id),
+      desfazer: (alvo, id) => {
+        const sessao = estadoDoCombatente(combatenteDe(base.encontro, alvo), base.sessoes);
+        return historicoDe(sessao).some((op) => op.id === id && op.entrada?.pedidoAliado)
+          ? tratarAliado({ tipo: "desfazer", pedido: id, combatente: alvo }) : base.acoes.desfazer(alvo, id);
+      },
+    },
+  } : base;
   const aoEstado = sala?.aoEstado;
   useEffect(() => { aoEstado?.(estado); });
   const [config, setConfig] = useState(false);

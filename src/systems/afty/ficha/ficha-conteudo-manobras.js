@@ -623,7 +623,8 @@ export function usaMovimentosAcrobaticos(sessao, derived, entrada = {}, pedido =
 /** p.105. A queda vem do recibo de dano de CL2, salvo pelo cliente de ataque. */
 export function usaMobilidadeAvancada(sessao, derived, sessaoAlvo, _derivedAlvo, entrada = {}, pedido = {}) {
   const guard = identidade(sessao, pedido); if (guard) return guard;
-  const real = derived.habilidades?.efetivas?.find((id) => id.replace(/^.*__/, "") === "sup_mobilidade_avancada"
+  // O Suporte do Eclesiastes (P4, 2026-11-28) tem o mesmo texto da reação, com o id do rework.
+  const real = derived.habilidades?.efetivas?.find((id) => ["sup_mobilidade_avancada", "sup_ecl_mobilidade_avancada"].includes(id.replace(/^.*__/, ""))
     && !derived.habilidades.inacessiveis?.includes(id));
   if (!real || entrada.aliadoEmDirecao !== true) return recusa(sessao, "Exige Habilidade e Movimento em Direção ao Aliado");
   if (sessaoAlvo.vital?.estado !== "morrendo" || sessaoAlvo.especializacaoSessao?.modoMorte === "mesmo_morto") return recusa(sessao, "Aliado Não Está nas Portas da Morte");
@@ -639,5 +640,5 @@ export function usaMobilidadeAvancada(sessao, derived, sessaoAlvo, _derivedAlvo,
   const registro = { id: `${pedido.opId}:registro`, ts: Date.now(), tipo: "info", rotulo: "Mobilidade Avançada",
     detalhe: `Movimento em Direção ao Aliado: ${distancia}m`, alvoId: entrada.alvoId, quedaId: queda.id, distancia,
     fontes: [...(derived.partes?.movimento ?? []), { label: "Mobilidade Avançada", texto: "Metade" }] };
-  return { ...uso, sessao: comOperacao(registraRolagem(uso.sessao, registro), { id: eventoId, tipo: "mobilidade-avancada" }), sessaoAlvo, distancia };
+  return { ...uso, sessao: comOperacao(registraRolagem(uso.sessao, registro), { id: eventoId, tipo: "mobilidade-avancada" }), sessaoAlvo, distancia, soDireto: true };
 }

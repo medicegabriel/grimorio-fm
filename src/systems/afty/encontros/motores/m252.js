@@ -15,9 +15,11 @@ import * as V from "./m252-vital";
  * Estado da Alma), e não a ficha derivada do Afty. Os verbos de número lançam "Ficha sem Cálculo"
  * sem ele (`sempreDerivado` faz o Encontro devolver esse erro de tela antes de chegar aqui).
  *
- * O PV temporário é o excedente de `hpCurrent` acima do máximo, e o PE temporário é o excedente de
- * `peCurrent` mais o mapa `peTempSources` (a casca por fonte, que a virada renova). Por isso o
- * `aparar` NÃO apara: aparar a Vida no máximo apagaria o PV temporário.
+ * O PV temporário é a reserva `hpTemp` (o controle de Vida Temporária, 2026-11-27) mais o excedente de
+ * `hpCurrent` acima do máximo (a automação), e o PE temporário é o excedente de `peCurrent` mais o mapa
+ * `peTempSources` (a casca por fonte, que a virada renova). Por isso o `aparar` NÃO apara: aparar a Vida
+ * no máximo apagaria o excedente. O dano gasta a reserva depois da Guarda e antes da Vida, e o Dano na Alma
+ * passa direto por ela (`src/fm-pv-temporario.js`).
  *
  * A DURAÇÃO (etapa 5, 2026-11-17): condições e modificadores descem no fim do turno de quem os aplicou
  * (`desceDuracoesDe`), e não mais no começo do turno de quem tem a condição nem na virada. Diverge da 2.5.2 de
@@ -46,7 +48,9 @@ export const motor252 = {
   registroNoFim: true,
   sempreDerivado: true,
   porChave: ["peTempSources"],
-  relativos: [["hpCurrent"], ["peCurrent"], ["almaAtual"], ["guardaInabavalCurrent"], ["peTempSources", "*"]],
+  relativos: [["hpCurrent"], ["peCurrent"], ["almaAtual"], ["guardaInabavalCurrent"], ["hpTemp"], ["peTempSources", "*"]],
+  // A reserva é casca: ausente vale 0, e o Desfazer nunca a devolve acima do que ela tinha antes da operação.
+  cascas: [["hpTemp"]],
   soltosNoDesfazer: [["lastDamage"]],
   ignorados: ["combatLog", "historico"],
 
@@ -105,7 +109,7 @@ export const motor252 = {
   repassarAplicador: (cs, deId) => V.repassarAplicador252(cs, deId),
 
   /* O que a linha da iniciativa e o colega mostram. O PV temporário e o PE temporário são o excedente das barras
-     do painel (CombatantPanel.jsx:1958-1971): a barra de Vida usa o máximo limitado pela Alma. */
+     do painel (CombatantPanel.jsx:1958-1971), e o de PV soma a reserva: a barra de Vida usa o máximo limitado pela Alma. */
   resumo: (cs, d) => {
     // Só leitura: sem o derivado ele DEGRADA (máximos 0 e só os nomes das condições da lista), como o do Afty, e não lança. O
     // `derivarEncontro` deixa `null` a criatura que não derivou para ela não derrubar as outras, e a linha dela precisa mostrar algo.
@@ -118,7 +122,7 @@ export const motor252 = {
     return {
       pv: vivo ? Math.min(hp, pvMax) : hp,
       pvMax,
-      pvTemp: vivo ? Math.max(0, hp - pvMax) : 0,
+      pvTemp: vivo ? V.pvTemporarioTotal(cs, pvMax) : V.reservaDePvTemporario(cs),
       pe: vivo ? Math.min(pe, peMax) : pe,
       peMax,
       peTemp: vivo ? Math.max(0, pe - peMax) : 0,

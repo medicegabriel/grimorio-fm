@@ -2,6 +2,55 @@
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
   {
+    versao: "0.14.5",
+    titulo: "Vida Temporária Durante o Jogo",
+    notas: [
+      { data: "2026-11-27", texto: "Na ficha de combate da Criatura do Livro 2.5.2, o cartão Pontos de Vida ganhou o campo Vida Temporária. Digite o valor e use o botão Dar. Fica o maior valor, até metade do PV máximo, e o dano gasta essa vida depois da Guarda Inabalável e antes do PV. O mesmo campo aparece no painel dessa Criatura no Encontro.", onde: { rotulo: "Criatura", href: "/Criatura" } },
+      { data: "2026-11-27", texto: "Na ficha do Jogador, toque na Vida, digite o valor e use o botão Dar de Vida Temporária. Fica o maior valor dado por esse botão, até metade da Vida máxima, e ele soma com a Vida Temporária de habilidades e itens. O dano gasta a Vida Temporária antes da Vida, e o X ao lado de Ajuste Manual tira o que foi dado pelo botão. Funciona também com essas fichas dentro do Encontro.", onde: { rotulo: "Jogador", href: "/Jogador" } },
+    ],
+  },  {
+    versao: "0.14.4",
+    titulo: "Limpar o Histórico do Encontro",
+    notas: [
+      { data: "2026-11-27", texto: "No encontro em andamento, em Registro e depois Histórico, o novo botão Limpar Histórico esvazia a lista daquele encontro. A luta continua como estava e o que acontecer depois volta a aparecer. As entradas retiradas não podem mais ser desfeitas por essa lista.", onde: { rotulo: "Encontros", href: "/Encontros" } },
+    ],
+  },
+  {
+    versao: "0.14.3",
+    titulo: "Usos das Curas na Ficha",
+    notas: [
+      { data: "2026-11-27", texto: "Na ficha, as curas com limite, como Suporte em Combate e Revigorar, agora mostram quantos usos ainda restam e têm botões de menos e mais para gastar ou devolver um, na Cura da aba Ações. O Suporte em Combate também tem o contador na aba Habilidades. O Descanso devolve os usos, e o da Insistência volta ainda em uma cena nova.", onde: { rotulo: "Jogador", href: "/Jogador" } },
+    ],
+  },
+  {
+    versao: "0.14.2",
+    titulo: "Quem Está na Sala",
+    notas: [
+      { data: "2026-11-27", texto: "Na Sala, o Mestre e os jogadores agora veem quem está com o encontro aberto. Toque nos rostos ao lado do botão Sala para ver quem está online e quem está ausente.", onde: { rotulo: "Encontros", href: "/Encontros" } },
+    ],
+  },
+  {
+    versao: "0.14.1",
+    titulo: "Efeitos dos Feitiços na Ficha",
+    notas: [
+      { data: "2026-11-27", texto: "Ao abrir um feitiço na ficha, você agora vê os efeitos dele, um por um.", onde: { rotulo: "Jogador", href: "/Jogador" } },
+    ],
+  },
+  {
+    versao: "0.14",
+    titulo: "Novidades na Página Inicial",
+    notas: [
+      { data: "2026-11-27", texto: "Agora você acompanha na página inicial o que mudou e o que foi corrigido no site, com a data de cada atualização.", onde: { rotulo: "Novidades", href: "#novidades" } },
+    ],
+  },
+  {
+    versao: "0.13.1",
+    titulo: "Carregamento Mais Rápido",
+    notas: [
+      { data: "2026-11-26", texto: "As telas abrem mais rápido, mostram o formato da página enquanto carregam e permitem tentar de novo se algo falhar." },
+    ],
+  },
+  {
     versao: "0.13",
     titulo: "Nova Página Inicial e Comunidade",
     notas: [

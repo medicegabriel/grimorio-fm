@@ -47,6 +47,14 @@ export function estavel(v) {
   return `{${Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${estavel(v[k])}`).join(",")}}`;
 }
 
+/**
+ * As contas que estão no Presence, uma vez cada, em ordem. A chave do Presence é a conta (`presence.key` no canal), então duas
+ * abas da mesma conta são duas entradas debaixo da MESMA chave: a conta segue presente enquanto sobrar uma, e some quando a
+ * última sai. Chave sem entrada nenhuma não conta.
+ */
+export const contasDoPresence = (estado) =>
+  Object.entries(estado ?? {}).filter(([, metas]) => Array.isArray(metas) && metas.length > 0).map(([conta]) => conta).sort();
+
 const porChave = (linhas, chave) => Object.fromEntries(linhas.map((l) => [l[chave], l]));
 const maiorSeq = (mapa) => Object.keys(mapa ?? {}).reduce((m, k) => Math.max(m, Number(k) || 0), 0);
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -285,39 +293,59 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
 
   /* Canal privado `sala:<id>` com as postgres_changes e o Presence juntos: com "Allow public access" desligado todo
      canal é privado, e a política de realtime.messages deixa o membro entrar nele. */
-  async function inscrever() {
+  /* Uma inscrição por vez: a volta da rede, a volta da aba e a espera da reconexão podem chegar juntas, e duas inscrições
+     deixariam um canal órfão inscrito. */
+  let inscrevendo = null;
+  function inscrever() {
+    if (!inscrevendo) inscrevendo = inscreverAgora().finally(() => { inscrevendo = null; });
+    return inscrevendo;
+  }
+  async function inscreverAgora() {
     if (fechado) return;
     clearTimeout(timerCanal);
-    if (canal) { try { await sb.removeChannel(canal); } catch { /* já caiu */ } canal = null; }
+    // O `removeChannel` dispara CLOSED no canal velho. Ele deixa de ser o `canal` ANTES, senão o CLOSED dele agenda uma
+    // reinscrição que derruba o canal novo segundos depois (e o seguinte, e assim por diante).
+    if (canal) { const velho = canal; canal = null; try { await sb.removeChannel(velho); } catch { /* já caiu */ } }
     await sb.realtime.setAuth();
     const c = sb.channel(`sala:${salaId}`, { config: { private: true, presence: { key: r.eu.conta } } });
     for (const t of TABELAS_DO_CANAL) {
       c.on("postgres_changes", { event: "*", schema: "public", table: t, filter: `sala_id=eq.${salaId}` }, (p) => aoEvento(t, p));
     }
     c.on("presence", { event: "sync" }, () => {
-      const online = Object.keys(c.presenceState()).sort();
-      mudar((x) => ({ ...x, online }));
+      // O canal velho de uma reinscrição não escreve mais na lista.
+      if (fechado || canal !== c) return;
+      const online = contasDoPresence(c.presenceState());
+      mudar((x) => (x.online.join("|") === online.join("|") ? x : { ...x, online }));
     });
     canal = c;
     c.subscribe(async (status) => {
       if (fechado || canal !== c) return;
       if (status === "SUBSCRIBED") {
+        // O canal voltou sozinho (o realtime-js religa o canal na volta do socket): a reinscrição agendada não faz falta.
+        clearTimeout(timerCanal);
         tentativasDeCanal = 0;
         try { await c.track({ conta: r.eu.conta, desde: Date.now() }); } catch { /* Presence é só conforto */ }
         mudar((x) => ({ ...x, fase: x.fase === FASE.SEM_CONEXAO || x.fase === FASE.CONECTANDO ? FASE.PRONTA : x.fase }));
         // O que mudou enquanto o canal estava fora não chega como evento.
         relerTudo().catch(falhaDeRede);
       } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-        mudar((x) => ({ ...x, fase: [FASE.FECHADA, FASE.REMOVIDO].includes(x.fase) ? x.fase : FASE.SEM_CONEXAO }));
+        // Fora do canal a lista de presentes é velha: some, e volta com o primeiro `sync` da reinscrição.
+        mudar((x) => ({ ...x, online: [], fase: [FASE.FECHADA, FASE.REMOVIDO].includes(x.fase) ? x.fase : FASE.SEM_CONEXAO }));
         if (status === "CLOSED" && fechado) return;
         // RECONEXÃO: de novo, cada vez mais devagar, até 30 s.
         tentativasDeCanal += 1;
+        clearTimeout(timerCanal);
         timerCanal = setTimeout(() => { inscrever().catch(falhaDeRede); }, Math.min(30000, 1000 * 2 ** Math.min(5, tentativasDeCanal)));
       }
     });
   }
 
   const aoVoltarARede = () => { if (r.fase === FASE.SEM_CONEXAO) inscrever().catch(falhaDeRede); };
+  /* O aparelho saiu da rede: a lista de presentes já não vale, sem esperar o canal perceber pela batida (dezenas de segundos). */
+  const aoSairDaRede = () => {
+    if (fechado || ![FASE.PRONTA, FASE.CONECTANDO].includes(r.fase)) return;
+    mudar((x) => ({ ...x, online: [], fase: FASE.SEM_CONEXAO }));
+  };
   const aoVoltarAVista = () => {
     if (typeof document !== "undefined" && document.visibilityState === "visible" && r.fase === FASE.SEM_CONEXAO) aoVoltarARede();
   };
@@ -339,6 +367,7 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
     await relerTudo();
     if (typeof window !== "undefined") {
       window.addEventListener("online", aoVoltarARede);
+      window.addEventListener("offline", aoSairDaRede);
       document.addEventListener("visibilitychange", aoVoltarAVista);
     }
     if (r.fase !== FASE.FECHADA && r.fase !== FASE.REMOVIDO) await inscrever();
@@ -415,6 +444,7 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
     clearTimeout(timerCache);
     if (typeof window !== "undefined") {
       window.removeEventListener("online", aoVoltarARede);
+      window.removeEventListener("offline", aoSairDaRede);
       document.removeEventListener("visibilitychange", aoVoltarAVista);
     }
     if (canal && sb) { try { await sb.removeChannel(canal); } catch { /* já caiu */ } }

@@ -114,6 +114,7 @@ export function linhaDoFeiticoEcl(calc, { cd = null } = {}) {
     nivel: passivo ? null : f.nd,
     nd: passivo ? null : f.nd,
     nivelLabel: passivo ? "Passivo" : `ND ${f.nd}`,
+    acertoDelta: !passivo && calc.dano?.resolucao === "ataque" ? 0 : null,
     custoPE: calc.pe?.total ?? null,
     custoPEBase: calc.pe?.total ?? null,
     custoPETexto: null,

@@ -16,12 +16,18 @@
  * quando a tela (ou o `usa`, com `registraAcao`) o chama. O estado mora em `sessao.uso.acoes`
  * (`ficha-uso-estado.js`): as gastas do turno voltam no início do turno da própria ficha.
  *
+ * AÇÕES A MAIS PELO MOTOR (P7, 2026-11-28). Os canais `acoesComuns` e `acoesMovimento` do derive somam na ação do turno.
+ * Quem as recebe de um aliado (Estrategista, Inspirar Glória) ganha um registro com `proximoTurno`, que só passa a contar no
+ * começo do turno de quem recebeu e sai no fim dele (`ficha-sessao.js`). O movimento adicional do Servo da Guerra fica de fora
+ * daqui, porque tem contador e botão próprios (`ficha-servos.js`).
+ *
  * Retorno: `{ sessao, usou, convertida, erro?, codigo? }`. Na recusa a sessão é a MESMA que entrou.
  * ============================================================
  */
 import { recursosDeEspecializacao, usarEfeitoEspecializacao } from "./ficha-especializacoes";
 import { usoDe, comUso } from "./ficha-uso-estado";
 import { exaustaoImpoe } from "../afty-exaustao";
+import { SERVOS_ID } from "../afty-servos";
 
 export const TIPOS_DE_ACAO = ["comum", "bonus", "movimento", "reacao", "livre", "completa"];
 
@@ -41,15 +47,39 @@ export function temCondicaoNaSessao(sessao, nome) {
 
 const recusa = (sessao, erro, codigo) => ({ sessao, usou: null, convertida: false, erro, codigo });
 
-/** As ações que ainda restam neste turno. `comum` conta a base e as extras que o Surto de Ação entregou. */
+/* O que um registro ainda por vir (o do próximo turno, não ligado) pôs na conta do derive. Uma origem que também tem um
+   registro ligado conta: é a mesma Habilidade, que vale uma vez. */
+function porVir(sessao, canal) {
+  const doTurno = (sessao?.buffs ?? []).filter((b) => b?.rec && b.proximoTurno && (b.beneficios ?? []).some((x) => x.canal === canal));
+  const ligadas = new Set(doTurno.filter((b) => b.noTurno).map((b) => b.origemId));
+  const espera = new Map(doTurno.filter((b) => !ligadas.has(b.origemId))
+    .map((b) => [b.origemId, Math.max(...b.beneficios.filter((x) => x.canal === canal).map((x) => Number(x.valor) || 0))]));
+  return [...espera.values()].reduce((n, v) => n + v, 0);
+}
+
+/** As ações a mais que o Motor dá no turno, com as partes: `{ valor, partes: [{ label, valor }] }`. */
+export function acoesDoMotor(derived, tipo, sessao = null) {
+  const canal = { comum: "acoesComuns", movimento: "acoesMovimento" }[tipo];
+  const partes = canal ? (derived?.efeitos?.detalhes ?? [])
+    .filter((d) => d.canal === canal && !d.suplantado && d.origem !== SERVOS_ID)
+    .map((d) => ({ label: d.nome, valor: d.valor })) : [];
+  const espera = canal ? porVir(sessao, canal) : 0;
+  if (espera) partes.push({ label: "Só no Próximo Turno", valor: -espera });
+  return { valor: Math.max(0, Math.trunc(partes.reduce((n, p) => n + p.valor, 0))), partes };
+}
+
+/** Quantas ações daquele tipo o turno dá antes de converter: a base mais as do Motor. */
+const tetoDoTurno = (sessao, derived, tipo) => 1 + acoesDoMotor(derived, tipo, sessao).valor;
+
+/** As ações que ainda restam neste turno. `comum` conta a base, as do Motor e as extras que o Surto de Ação entregou. */
 export function acoesDisponiveis(sessao, derived) {
   const u = usoDe(sessao).acoes;
   const e = recursosDeEspecializacao(sessao, derived);
   const extras = Math.max(0, Math.trunc(Number(e.acoesComuns) || 0));
   return {
-    comum: Math.max(0, 1 - u.gastas.comum) + extras,
+    comum: Math.max(0, tetoDoTurno(sessao, derived, "comum") - u.gastas.comum) + extras,
     bonus: Math.max(0, 1 - u.gastas.bonus),
-    movimento: Math.max(0, 1 - u.gastas.movimento),
+    movimento: Math.max(0, tetoDoTurno(sessao, derived, "movimento") - u.gastas.movimento),
     reacoes: e.reacoes,
     extrasComuns: extras,
   };
@@ -57,13 +87,13 @@ export function acoesDisponiveis(sessao, derived) {
 
 function gastaComum(sessao, derived) {
   const u = usoDe(sessao).acoes;
-  if (u.gastas.comum < 1) return comUso(sessao, (x) => ({ ...x, acoes: { ...x.acoes, gastas: { ...x.acoes.gastas, comum: 1 } } }));
-  // A base já foi: a comum extra do Surto de Ação sai do contador que o Surto abriu.
+  if (u.gastas.comum < tetoDoTurno(sessao, derived, "comum")) return gastaNativa(sessao, "comum");
+  // A base e as do Motor já foram: a comum extra do Surto de Ação sai do contador que o Surto abriu.
   const depois = usarEfeitoEspecializacao(sessao, derived, "acao_comum");
   return depois === sessao ? null : depois;
 }
 
-const gastaNativa = (sessao, tipo) => comUso(sessao, (x) => ({ ...x, acoes: { ...x.acoes, gastas: { ...x.acoes.gastas, [tipo]: 1 } } }));
+const gastaNativa = (sessao, tipo) => comUso(sessao, (x) => ({ ...x, acoes: { ...x.acoes, gastas: { ...x.acoes.gastas, [tipo]: x.acoes.gastas[tipo] + 1 } } }));
 
 /**
  * Por que a ação não pode agora, ou `null`. `id` é obrigatório na reação (a mesma reação serve uma vez por
@@ -116,7 +146,7 @@ export function gastaAcao(sessao, derived, tipo, { id = null } = {}) {
   }
 
   // Bônus e movimento: a própria primeiro, depois a de valor maior, nesta ordem (p.301).
-  if (u.gastas[tipo] < 1) return { sessao: gastaNativa(sessao, tipo), usou: tipo, convertida: false };
+  if (u.gastas[tipo] < tetoDoTurno(sessao, derived, tipo)) return { sessao: gastaNativa(sessao, tipo), usou: tipo, convertida: false };
   if (!podeConverter) return recusa(sessao, `Sem Ação ${tipo === "bonus" ? "Bônus" : "de Movimento"}`, "sem-acao");
   if (tipo === "movimento" && u.gastas.bonus < 1) return { sessao: gastaNativa(sessao, "bonus"), usou: "bonus", convertida: true };
   const s = gastaComum(sessao, derived);

@@ -1,7 +1,8 @@
 // Livro p.103. Escolha dos dados entre o rolador nativo e a aplicação da cura.
 import { encerraUso } from "./ficha-uso";
 import { jaAplicada, usoDe } from "./ficha-uso-estado";
-import { aplicaCura, marcaUso, registraRolagem, usosGastosDe } from "./ficha-sessao";
+import { marcaUso, usosGastosDe } from "./ficha-sessao";
+import { aplicarEfeitoEmAliado } from "./efeito-em-aliado";
 
 const ID = "sup_medicina_infalivel";
 const recusa = (sessao, erro) => ({ sessao, aplicado: false, erro });
@@ -53,13 +54,15 @@ export function encerraCurasMedicinaDoTurno(combatentes, turno) {
 export function aplicaCuraIndividual(sessao, destinatario, dados, contexto, outroAlvo) {
   const { sessao: sa, derived: da } = destinatario;
   const valor = contexto.reversa && da.origensUso?.heranca ? Math.floor(dados.total / 2) : dados.total;
-  const curado = aplicaCura(outroAlvo ? sa : sessao, valor, da.hp);
+  const cura = { tipo: "cura", valor, reversa: contexto.reversa };
+  const curado = aplicarEfeitoEmAliado(outroAlvo ? sa : sessao, da, cura);
   const rolagem = { ...dados, consequenciasAplicadas: true, contextoCura: {
     ...contexto, tipo: "curaAplicada", valor, recuperado: curado.hpAtual - sa.hpAtual,
   } };
-  const escreve = (s) => registraRolagem({ ...s, log: s.log.filter((r) => r.id !== dados.id) }, rolagem);
+  const registro = { tipo: "registro", linha: rolagem };
+  const escreve = (s) => aplicarEfeitoEmAliado(s, da, registro);
   return { rolagem, cura: valor, sessao: escreve(outroAlvo ? sessao : curado),
-    ...(outroAlvo ? { sessaoAlvo: escreve(curado) } : {}) };
+    ...(outroAlvo ? { sessaoAlvo: escreve(curado), efeitosAlvo: [cura, registro] } : {}) };
 }
 
 function maximizaDados(rolagem, indices) {

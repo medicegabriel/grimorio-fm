@@ -596,7 +596,8 @@ export function depoisDaVirada(mesa) {
 /* Quem é a linha dona de cada origem de PV Temporário, pelo id do item. */
 export const DONO_PV = {
   cmb_espirito_de_luta: "cmb_espirito_de_luta", cmb_espirito_incansavel: "cmb_espirito_de_luta",
-  cmb_postura_da_terra: "cmb_assumir_postura", api_invencivel_sob_o_sol: "api_invencivel_sob_o_sol", cobrir_se: "cobrir_se",
+  cmb_postura_da_terra: "cmb_assumir_postura", api_invencivel_sob_o_sol: "api_invencivel_sob_o_sol",
+  cobrir_se: "cobrir_se", cobertura_avancada: "cobrir_se",
   // A refeição Revigorante: o grupo das Comidas não tem item de repertório, e o dono é o estado raiz dele.
   "buff:comidas_bancada": "comidas_refeicoes",
 };

@@ -15,6 +15,8 @@ import { collectConditionModifiers } from "../../../../components/fm-conditions"
 import { buildDslContext } from "../../../../components/fm-dsl";
 import { CONDITIONS, SANGRAMENTO_LADDER } from "../../../../components/fm-tables";
 import { resolveActionFinalText } from "../../../../components/fm-action-calc";
+// A reserva manual de PV Temporário (2026-11-27), a mesma conta do painel. FOLHA, zero imports.
+import { avisoDePvTemporario, darPvTemporario, pvTemporarioTotal, reservaDePvTemporario, vidaAposDano, zerarPvTemporario } from "../../../../fm-pv-temporario";
 // Quem aplicou cada duração (etapa 5). FOLHA, zero imports.
 import { APLICADOR_PROPRIO, aplicadorDe, semMarcaDoTurno } from "../../ficha/ficha-uso-estado";
 
@@ -185,7 +187,7 @@ export function emVital(combatState, d, kind, v) {
     const currentGuarda = combatState.guardaInabavalCurrent ?? 0;
 
     if (v < currentHp) {
-      // Dano recebido. Ordem: dano → RD → Guarda → HP.
+      // Dano recebido. Ordem: dano → RD → Guarda → reserva de PV Temporário → HP.
       // A RD reduz o dano bruto primeiro; o que sobra a Guarda absorve.
       const rawDamage = currentHp - v;
       const rdReducaoOn = combatSettings.rdReducao ?? true;
@@ -209,12 +211,12 @@ export function emVital(combatState, d, kind, v) {
         const remainingDamage = damage - guardaAbsorbed;
         return patch({
           guardaInabavalCurrent: currentGuarda - guardaAbsorbed,
-          hpCurrent: currentHp - remainingDamage,
+          ...vidaAposDano(combatState, remainingDamage),
           lastDamage: damage, // p/ reações on_damaged (DSL `dano`)
         });
       }
       // Toggle desligado: dano vai direto pro HP, Guarda intacta
-      return patch({ hpCurrent: currentHp - damage, lastDamage: damage });
+      return patch({ ...vidaAposDano(combatState, damage), lastDamage: damage });
     }
     // Cura NORMAL: capa no máximo (limitado pela Alma). NÃO empurra acima
     // do máximo nem reduz o excedente de PV temp já existente, só efeitos
@@ -229,7 +231,7 @@ export function emVital(combatState, d, kind, v) {
       const overflow = Math.abs(v);
       return patch({
         guardaInabavalCurrent: 0,
-        hpCurrent: combatState.hpCurrent - overflow,
+        ...vidaAposDano(combatState, overflow),
       });
     }
     const guardaMax = stats.guardaInabavalMax ?? 0;
@@ -272,6 +274,13 @@ export function emAlma(combatState, d, v) {
   if (newAlma <= 0) updates.isActive = false;
   return comPatch(combatState, updates);
 }
+
+/* O controle de Vida Temporária (`VidaTemporaria`, no fim do CombatantPanel.jsx). O máximo é o do cartão de PV, limitado
+   pela Alma, medido no estado que recebe. */
+export const maximoDeVida = (cs, d) => estadoDaAlma(cs, cs.hpMaxBase ?? exigirDerivado(d).stats.hpMax ?? 0).hpMaxAtual;
+export const darVidaTemporaria = (cs, d, valor) => darPvTemporario(cs, maximoDeVida(cs, d), valor);
+export const zerarVidaTemporaria = (cs, d) => zerarPvTemporario(cs, maximoDeVida(cs, d));
+export { avisoDePvTemporario, pvTemporarioTotal, reservaDePvTemporario };
 
 /* Origem: CombatantPanel.jsx:1672-1675 e 1785. */
 export const emIgnorarRdAtivo = (cs, v) => comPatch(cs, { ignorarRdAtivo: v });

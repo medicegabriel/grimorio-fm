@@ -13,10 +13,15 @@
    ATIVAR cria uma instância na sessão (`gestor.acoes.ativarRecebido`), com o
    prazo contado a partir de agora. Encerrar ou expirar tira a instância, e a
    opção continua aqui. O Registrar Manualmente de sempre segue a um clique.
+
+   PV E PE TEMPORÁRIOS não são bônus da ficha: aparecem como Ganha ao Ativar (o
+   valor com o teto já aplicado) e, depois, como o que resta Na Reserva. A fonte
+   mora no hover do número.
    ============================================================ */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ChevronRight, Gift, PenLine, Power, Search, SlidersHorizontal, Upload, X } from "lucide-react";
-import { comAddons } from "./ponte";
+import { Sessao, comAddons } from "./ponte";
+import { Valor } from "./pecas";
 import { compararTudo, ordenarConsequencias } from "./efeitos-dados";
 import { fraseDoBeneficio, prepararCalculo, textoDoRecebido } from "./recebidos";
 import { semPvTemp } from "./gestor-logica";
@@ -28,8 +33,8 @@ import { ResultadoG2 } from "./PecasG2";
 import { ResumoDaOpcao } from "./PacotesPecas";
 import { semAcento } from "./util";
 import {
-  LIMITES_PACOTE, beneficiosComPrazoEfetivo, bibliotecaDaFicha, compararComBiblioteca, gravarNaBiblioteca, instanciaAtivaDe, instanciaDaOpcao,
-  lerArquivoDePacote, opcaoAtivavel, rotuloFamilia, tirarDaBiblioteca,
+  LIMITES_PACOTE, PREFIXO_RESERVA_PACOTE, beneficiosComPrazoEfetivo, bibliotecaDaFicha, canalDoPacote, compararComBiblioteca, ehCanalDeGanho,
+  gravarNaBiblioteca, instanciaAtivaDe, instanciaDaOpcao, lerArquivoDePacote, opcaoAtivavel, rotuloFamilia, tirarDaBiblioteca,
 } from "../pacotes-aliados";
 import { conhecidosDaFicha } from "../pacotes-familias";
 
@@ -40,6 +45,30 @@ const ESTADO_IMPORTACAO = {
   antiga: "Revisão Mais Antiga que a Salva",
   diferente: "Mesma Revisão com Conteúdo Diferente",
 };
+
+/* ---------------- PV e PE temporários ---------------- */
+/* `ganhos` de `ganhosDaReserva`. Sem `sessao` é a prévia (o que vai entrar); com ela, o que resta daquela fonte agora. */
+function Reserva({ ganhos, sessao = null }) {
+  if (!ganhos.length) return null;
+  return (
+    <div className="pa-bloco" data-reserva-pacote={sessao ? "ativa" : "previa"}>
+      <span className="g-rotulo">{sessao ? "Na Reserva" : "Ganha ao Ativar"}</span>
+      {ganhos.map((x) => {
+        const rotulo = canalDoPacote(x.canal).rotulo;
+        const valor = sessao ? (sessao[x.pote === "pv" ? "pvTempFontes" : "peTempFontes"]?.[x.fonte] ?? 0) : x.valor;
+        const partes = [{ label: x.fonte.slice(PREFIXO_RESERVA_PACOTE.length), texto: String(x.pedido) },
+          ...(x.limite != null && x.pedido > x.limite ? [{ label: "Limite: Metade do PV Máximo", texto: String(x.limite) }] : []),
+          ...(valor < x.valor ? [{ label: "Já Gasto", texto: `−${x.valor - valor}` }] : [])];
+        return (
+          <React.Fragment key={x.canal}>
+            <span className="x-num" data-ganho={x.canal}>{rotulo} <b><Valor valor={valor} partes={partes} total={valor} titulo={rotulo} /></b></span>
+            {!sessao && x.limite != null && x.pedido > x.limite && <span className="x-atencao"><AlertTriangle aria-hidden="true" />Limite de Vida Temporária: {x.limite}</span>}
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+}
 
 /* ---------------- uma opção recebida, em detalhe ---------------- */
 export function DetalheRecebido({ o, g, m, onFechar }) {
@@ -64,6 +93,9 @@ export function DetalheRecebido({ o, g, m, onFechar }) {
     return () => { vivo = false; clearTimeout(t); };
   }, [entradas, ativavel, ativo]);
   const previa = ativavel && !ativo && calculada?.de === entradas ? calculada : null;
+  /* O que a opção põe na reserva. Ativa, é o que a instância levou (uma revisão nova da opção não muda o que já foi dado). */
+  const ganhos = Sessao.ganhosDaReserva(ativo ?? instanciaDaOpcao(entrada, opcao, { id: "previa_reserva" }), m.derived);
+  const soReserva = opcao.beneficios.length > 0 && opcao.beneficios.every((b) => ehCanalDeGanho(b.canal));
   const r = g.resultado;
   const cartao = ativo ? g.ativos.find((a) => a.chave === `rec:${ativo.id}`) : null;
   const meta = [rotuloFamilia(opcao.familia), `De ${entrada.emissor.nome}`, opcao.calculo === "manual" ? "Definido à Mão" : null, ativo ? "Ativo" : null].filter(Boolean);
@@ -77,7 +109,8 @@ export function DetalheRecebido({ o, g, m, onFechar }) {
         {onFechar && <span className="x-cartao-acoes"><button type="button" className="e-icone" aria-label="Fechar a opção" onClick={onFechar}><X aria-hidden="true" /></button></span>}
       </div>
       <ResumoDaOpcao o={opcao} papel="aliado" />
-      {previa && (
+      <Reserva ganhos={ganhos} sessao={ativo ? m.sessao : null} />
+      {previa && !soReserva && (
         <div className="g-previa" aria-live="polite" data-previa-recebido>
           <span className="g-rotulo">Se Ativar</span>
           <ul className="g-frases">{Object.entries(previa.analise).map(([k, x]) => { const f = fraseDoBeneficio(k, x); return f && <li key={k} data-tom={f.tom}>{f.texto}</li>; })}</ul>

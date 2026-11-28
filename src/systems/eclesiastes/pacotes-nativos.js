@@ -10,12 +10,28 @@ const ajustesDaEdicao = {
 };
 export const ID_TREINO_TR_ECLESIASTES = `${guerra.id}:tr`;
 
+/* O Feitiço Rápido vira Talento só no Eclesiastes (decisão 7 do plano do Suporte,
+   2026-11-28), com o texto aprovado e custo fixo de 10 PE. É o requisito da Punição
+   Amaldiçoada (`TALENTO_FEITICO_RAPIDO_ECL` em suporte/catalogo.js, com o prefixo do
+   pacote). A opção da Mudança de Fundamento some nas fichas da edição
+   (`vetaOpcaoEclesiastes`). */
+export const TALENTO_FEITICO_RAPIDO = {
+  id: "tal_feitico_rapido",
+  nome: "Feitiço Rápido",
+  grupo: "geral",
+  descricao:
+    "Uma vez por rodada, quando for utilizar um Feitiço cuja conjuração seja uma Ação Completa ou Comum, " +
+    "você pode gastar 10 PE para reduzir seu custo em ação em um (Completa para Comum ou Comum para Bônus).",
+  requisitos: [{ tipo: "nd", valor: 5 }],
+};
+
 // Mantém os IDs do addon original para aproveitar as escolhas de fichas antigas.
 export const GUERRA_NATIVA = {
   ...guerra,
   ajustes: guerra.ajustes.map((ajuste) => ({ ...ajuste, ...ajustesDaEdicao[ajuste.id] })),
   acrescenta: {
     ...guerra.acrescenta,
+    talentos: [...guerra.acrescenta.talentos, TALENTO_FEITICO_RAPIDO],
     treinamentos: guerra.acrescenta.treinamentos.map((treino) => treino.id === "tr" ? {
       ...treino,
       etapas: treino.etapas.map((etapa) => etapa.n === 4 ? { ...etapa, beneficio: treino.completo.beneficio } : etapa),

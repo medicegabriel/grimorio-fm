@@ -1,0 +1,1124 @@
+{
+  "versao": 1,
+  "shaInventario": "ffabd966ca277b5a1477791852b234dac888cef001c0fcb09e5a3b409a041ef3",
+  "shaVivo": "98481781224b4ba1c5fe7141568a946b2107c88a0e4eebd37d145896f1d33272",
+  "shaEscopo": "0dc7c1514f998488f563e332e7e29685b995b969fdb2abba29d873335f42fc32",
+  "adicionados": [
+    {
+      "chave": "afty-combate.js::COMBATE_ESTADOS::inspiracaoAtiva",
+      "item": {
+        "chave": "afty-combate.js::COMBATE_ESTADOS::inspiracaoAtiva",
+        "id": "inspiracaoAtiva",
+        "nome": "Inspiração Ativa",
+        "arquivo": "src/systems/afty/afty-combate.js",
+        "export": "COMBATE_ESTADOS",
+        "proprietario": "M03",
+        "tipo": "entrada",
+        "idLocal": "inspiracaoAtiva",
+        "hashDado": "dbf0cbd15f22e01ab818a7b03ff70f6bea47cc14cfbad891694c543b68964728"
+      },
+      "proprietarioSugerido": "M03"
+    },
+    {
+      "chave": "afty-combate.js::COMBATE_ESTADOS::inspiracaoAtiva::max",
+      "item": {
+        "chave": "afty-combate.js::COMBATE_ESTADOS::inspiracaoAtiva::max",
+        "id": "max",
+        "nome": "max",
+        "arquivo": "src/systems/afty/afty-combate.js",
+        "export": "COMBATE_ESTADOS",
+        "pai": "afty-combate.js::COMBATE_ESTADOS::inspiracaoAtiva",
+        "caminho": "max",
+        "proprietario": "M03",
+        "tipo": "gerador",
+        "hashDado": "897b2c239807fafc81ac40a5f366de622331ef8014cea1ef505b0da4dbf52f22"
+      },
+      "proprietarioSugerido": "M03"
+    },
+    {
+      "chave": "afty-combate.js::COMBATE_VARS::inspiracao_ativa",
+      "item": {
+        "chave": "afty-combate.js::COMBATE_VARS::inspiracao_ativa",
+        "id": "inspiracao_ativa",
+        "nome": "inspiracao_ativa",
+        "arquivo": "src/systems/afty/afty-combate.js",
+        "export": "COMBATE_VARS",
+        "proprietario": "M03",
+        "tipo": "entrada",
+        "hashDado": "5723fb880db030de528bf18361d06ecea77d3ad21aa7c87f2b86ebb70ef5b75c"
+      },
+      "proprietarioSugerido": "M03"
+    },
+    {
+      "chave": "afty-efeitos.js::CUSTO_PE_FEITICO_DE_CURA::@valor",
+      "item": {
+        "chave": "afty-efeitos.js::CUSTO_PE_FEITICO_DE_CURA::@valor",
+        "id": "@valor",
+        "nome": "feiticoCura",
+        "arquivo": "src/systems/afty/afty-efeitos.js",
+        "export": "CUSTO_PE_FEITICO_DE_CURA",
+        "proprietario": "M01",
+        "tipo": "constante",
+        "hashDado": "a9f566b21c8252eeb5458da6d52597bed2c88f4c5d53acb59fa3e4d371bbe394"
+      },
+      "proprietarioSugerido": "M01"
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAIS::acoesComuns",
+      "item": {
+        "chave": "afty-efeitos.js::EFEITO_CANAIS::acoesComuns",
+        "id": "acoesComuns",
+        "nome": "Ações Comuns Adicionais",
+        "arquivo": "src/systems/afty/afty-efeitos.js",
+        "export": "EFEITO_CANAIS",
+        "proprietario": "M01",
+        "tipo": "entrada",
+        "idLocal": "acoesComuns",
+        "hashDado": "b31f5eb8d2c8ec7d79c269a9fe018c8c83787a92534968136422dc0b74fec711"
+      },
+      "proprietarioSugerido": "M01"
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAIS::bonusAliadoDano",
+      "item": {
+        "chave": "afty-efeitos.js::EFEITO_CANAIS::bonusAliadoDano",
+        "id": "bonusAliadoDano",
+        "nome": "Bônus Recebido de Aliado: Dano",
+        "arquivo": "src/systems/afty/afty-efeitos.js",
+        "export": "EFEITO_CANAIS",
+        "proprietario": "M01",
+        "tipo": "entrada",
+        "idLocal": "bonusAliadoDano",
+        "hashDado": "09a00227bf3aed2a6f5940f6306893accb4d29ab0be0ae5b762ebf553077e42d"
+      },
+      "proprietarioSugerido": "M01"
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAIS::bonusAliadoDefesa",
+      "item": {
+        "chave": "afty-efeitos.js::EFEITO_CANAIS::bonusAliadoDefesa",
+        "id": "bonusAliadoDefesa",
+        "nome": "Bônus Recebido de Aliado: Defesa",
+        "arquivo": "src/systems/afty/afty-efeitos.js",
+        "export": "EFEITO_CANAIS",
+        "proprietario": "M01",
+        "tipo": "entrada",
+        "idLocal": "bonusAliadoDefesa",
+        "hashDado": "8d28ffc0bcb351bad09032c5759f0fd4dea91eaafa21743d231e7151934cfd93"
+      },
+      "proprietarioSugerido": "M01"
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAIS::bonusAliadoPericia",
+      "item": {
+        "chave": "afty-efeitos.js::EFEITO_CANAIS::bonusAliadoPericia",
+        "id": "bonusAliadoPericia",
+        "nome": "Bônus Recebido de Aliado: Perícia",
+        "arquivo": "src/systems/afty/afty-efeitos.js",
+        "export": "EFEITO_CANAIS",
+        "proprietario": "M01",
+        "tipo": "entrada",
+        "idLocal": "bonusAliadoPericia",
+        "hashDado": "35dc093f755ba81299c71ff0925eef95eb302e1a66786cc1dce6ae9664569f59"
+      },
+      "proprietarioSugerido": "M01"
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAIS::curaFeiticoPorDado",
+      "item": {
+        "chave": "afty-efeitos.js::EFEITO_CANAIS::curaFeiticoPorDado",
+        "id": "curaFeiticoPorDado",
+        "nome": "Cura de Feitiço: Bônus por Dado",
+        "arquivo": "src/systems/afty/afty-efeitos.js",
+        "export": "EFEITO_CANAIS",
+        "proprietario": "M01",
+        "tipo": "entrada",
+        "idLocal": "curaFeiticoPorDado",
+        "hashDado": "add24d76e26b500ec2ab209a2f7a59416055c0150c692376130ed62e08796035"
+      },
+      "proprietarioSugerido": "M01"
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAIS::ignoraPrimeiroDano",
+      "item": {
+        "chave": "afty-efeitos.js::EFEITO_CANAIS::ignoraPrimeiroDano",
+        "id": "ignoraPrimeiroDano",
+        "nome": "Ignora o Primeiro Dano da Cena",
+        "arquivo": "src/systems/afty/afty-efeitos.js",
+        "export": "EFEITO_CANAIS",
+        "proprietario": "M01",
+        "tipo": "entrada",
+        "idLocal": "ignoraPrimeiroDano",
+        "hashDado": "fe2e31fa0702066c66b8d8d7f00bb418c8b88cad2f6ca217df2275cac11a79fd"
+      },
+      "proprietarioSugerido": "M01"
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@1::itens/curaFeiticoPorDado",
+      "item": {
+        "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@1::itens/curaFeiticoPorDado",
+        "id": "itens/curaFeiticoPorDado",
+        "nome": "Cura de Feitiço: Bônus por Dado",
+        "arquivo": "src/systems/afty/afty-efeitos.js",
+        "export": "EFEITO_CANAL_GRUPOS",
+        "pai": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@1",
+        "caminho": "itens/curaFeiticoPorDado",
+        "proprietario": "M01",
+        "tipo": "referência",
+        "referencia": "afty-efeitos.js::EFEITO_CANAIS::curaFeiticoPorDado",
+        "integracaoProprietario": "M01",
+        "idLocal": "curaFeiticoPorDado",
+        "hashDado": "add24d76e26b500ec2ab209a2f7a59416055c0150c692376130ed62e08796035"
+      },
+      "proprietarioSugerido": "M01"
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@12",
+      "item": {
+        "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@12",
+        "id": "@12",
+        "nome": "Recebido de Aliados",
+        "arquivo": "src/systems/afty/afty-efeitos.js",
+        "export": "EFEITO_CANAL_GRUPOS",
+        "proprietario": "M01",
+        "tipo": "entrada",
+        "hashDado": "bd6d6246b5e760eaa445db15113a13bf55690c8ac683192619a5d91e48f634c6"
+      },
+      "proprietarioSugerido": "M01"
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@12::itens",
+      "item": {
+        "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@12::itens",
+        "id": "itens",
+        "nome": "itens",
+        "arquivo": "src/systems/afty/afty-efeitos.js",
+        "export": "EFEITO_CANAL_GRUPOS",
+        "pai": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@12",
+        "caminho": "itens",
+        "proprietario": "M01",
+        "tipo": "pool",
+        "hashDado": "d63e35f711853e6ef3ead8ddb70da3a75a4890569c88d29f8f8a72ea913c39b9"
+      },
+      "proprietarioSugerido": "M01"
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@12::itens/bonusAliadoDano",
+      "item": {
+        "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@12::itens/bonusAliadoDano",
+        "id": "itens/bonusAliadoDano",
+        "nome": "Bônus Recebido de Aliado: Dano",
+        "arquivo": "src/systems/afty/afty-efeitos.js",
+        "export": "EFEITO_CANAL_GRUPOS",
+        "pai": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@12",
+        "caminho": "itens/bonusAliadoDano",
+        "proprietario": "M01",
+        "tipo": "referência",
+        "referencia": "afty-efeitos.js::EFEITO_CANAIS::bonusAliadoDano",
+        "integracaoProprietario": "M01",
+        "idLocal": "bonusAliadoDano",
+        "hashDado": "09a00227bf3aed2a6f5940f6306893accb4d29ab0be0ae5b762ebf553077e42d"
+      },
+      "proprietarioSugerido": "M01"
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@12::itens/bonusAliadoDefesa",
+      "item": {
+        "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@12::itens/bonusAliadoDefesa",
+        "id": "itens/bonusAliadoDefesa",
+        "nome": "Bônus Recebido de Aliado: Defesa",
+        "arquivo": "src/systems/afty/afty-efeitos.js",
+        "export": "EFEITO_CANAL_GRUPOS",
+        "pai": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@12",
+        "caminho": "itens/bonusAliadoDefesa",
+        "proprietario": "M01",
+        "tipo": "referência",
+        "referencia": "afty-efeitos.js::EFEITO_CANAIS::bonusAliadoDefesa",
+        "integracaoProprietario": "M01",
+        "idLocal": "bonusAliadoDefesa",
+        "hashDado": "8d28ffc0bcb351bad09032c5759f0fd4dea91eaafa21743d231e7151934cfd93"
+      },
+      "proprietarioSugerido": "M01"
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@12::itens/bonusAliadoPericia",
+      "item": {
+        "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@12::itens/bonusAliadoPericia",
+        "id": "itens/bonusAliadoPericia",
+        "nome": "Bônus Recebido de Aliado: Perícia",
+        "arquivo": "src/systems/afty/afty-efeitos.js",
+        "export": "EFEITO_CANAL_GRUPOS",
+        "pai": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@12",
+        "caminho": "itens/bonusAliadoPericia",
+        "proprietario": "M01",
+        "tipo": "referência",
+        "referencia": "afty-efeitos.js::EFEITO_CANAIS::bonusAliadoPericia",
+        "integracaoProprietario": "M01",
+        "idLocal": "bonusAliadoPericia",
+        "hashDado": "35dc093f755ba81299c71ff0925eef95eb302e1a66786cc1dce6ae9664569f59"
+      },
+      "proprietarioSugerido": "M01"
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@2::itens/ignoraPrimeiroDano",
+      "item": {
+        "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@2::itens/ignoraPrimeiroDano",
+        "id": "itens/ignoraPrimeiroDano",
+        "nome": "Ignora o Primeiro Dano da Cena",
+        "arquivo": "src/systems/afty/afty-efeitos.js",
+        "export": "EFEITO_CANAL_GRUPOS",
+        "pai": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@2",
+        "caminho": "itens/ignoraPrimeiroDano",
+        "proprietario": "M01",
+        "tipo": "referência",
+        "referencia": "afty-efeitos.js::EFEITO_CANAIS::ignoraPrimeiroDano",
+        "integracaoProprietario": "M01",
+        "idLocal": "ignoraPrimeiroDano",
+        "hashDado": "fe2e31fa0702066c66b8d8d7f00bb418c8b88cad2f6ca217df2275cac11a79fd"
+      },
+      "proprietarioSugerido": "M01"
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@7::itens/acoesComuns",
+      "item": {
+        "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@7::itens/acoesComuns",
+        "id": "itens/acoesComuns",
+        "nome": "Ações Comuns Adicionais",
+        "arquivo": "src/systems/afty/afty-efeitos.js",
+        "export": "EFEITO_CANAL_GRUPOS",
+        "pai": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@7",
+        "caminho": "itens/acoesComuns",
+        "proprietario": "M01",
+        "tipo": "referência",
+        "referencia": "afty-efeitos.js::EFEITO_CANAIS::acoesComuns",
+        "integracaoProprietario": "M01",
+        "idLocal": "acoesComuns",
+        "hashDado": "b31f5eb8d2c8ec7d79c269a9fe018c8c83787a92534968136422dc0b74fec711"
+      },
+      "proprietarioSugerido": "M01"
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_armadura_brilhante::efeitos",
+      "item": {
+        "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_armadura_brilhante::efeitos",
+        "id": "efeitos",
+        "nome": "efeitos",
+        "arquivo": "src/systems/afty/afty-habilidades.js",
+        "export": "AFTY_HABILIDADES",
+        "pai": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_armadura_brilhante",
+        "caminho": "efeitos",
+        "proprietario": "SUP-01",
+        "tipo": "pool",
+        "hashDado": "fdc2510f226fec42f7bab9927ef99008e54073138e628b140eb3a6de5da2694d"
+      },
+      "proprietarioSugerido": "SUP-01"
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_armadura_brilhante::efeitos/@0",
+      "item": {
+        "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_armadura_brilhante::efeitos/@0",
+        "id": "efeitos/@0",
+        "nome": "efeitos/@0",
+        "arquivo": "src/systems/afty/afty-habilidades.js",
+        "export": "AFTY_HABILIDADES",
+        "pai": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_armadura_brilhante",
+        "caminho": "efeitos/@0",
+        "proprietario": "SUP-01",
+        "tipo": "parcela declarada",
+        "hashDado": "d2fe63b1b781d9c67ba563d25b7e2b190c0c72298283ecc64ab814fa04010c2f"
+      },
+      "proprietarioSugerido": "SUP-01"
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada::efeitos",
+      "item": {
+        "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada::efeitos",
+        "id": "efeitos",
+        "nome": "efeitos",
+        "arquivo": "src/systems/afty/afty-habilidades.js",
+        "export": "AFTY_HABILIDADES",
+        "pai": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada",
+        "caminho": "efeitos",
+        "proprietario": "SUP-01",
+        "tipo": "pool",
+        "hashDado": "aaaf2ed0a9ace4fbd79a107cd09be32bc9a8de0307834c5878cefe63b54e4edb"
+      },
+      "proprietarioSugerido": "SUP-01"
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada::efeitos/@0",
+      "item": {
+        "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada::efeitos/@0",
+        "id": "efeitos/@0",
+        "nome": "efeitos/@0",
+        "arquivo": "src/systems/afty/afty-habilidades.js",
+        "export": "AFTY_HABILIDADES",
+        "pai": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada",
+        "caminho": "efeitos/@0",
+        "proprietario": "SUP-01",
+        "tipo": "parcela declarada",
+        "hashDado": "6bf4f123ffe076719d16e1378a5e10cc387d0daafdbd31848bae26357c96e58d"
+      },
+      "proprietarioSugerido": "SUP-01"
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada::efeitos/@1",
+      "item": {
+        "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada::efeitos/@1",
+        "id": "efeitos/@1",
+        "nome": "efeitos/@1",
+        "arquivo": "src/systems/afty/afty-habilidades.js",
+        "export": "AFTY_HABILIDADES",
+        "pai": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada",
+        "caminho": "efeitos/@1",
+        "proprietario": "SUP-01",
+        "tipo": "parcela declarada",
+        "hashDado": "69fe5d7ce7e3ec7c42ba2e7f1e94a8a407f39532564eaa8ad265b51ab573707e"
+      },
+      "proprietarioSugerido": "SUP-01"
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada::efeitos/@2",
+      "item": {
+        "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada::efeitos/@2",
+        "id": "efeitos/@2",
+        "nome": "efeitos/@2",
+        "arquivo": "src/systems/afty/afty-habilidades.js",
+        "export": "AFTY_HABILIDADES",
+        "pai": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada",
+        "caminho": "efeitos/@2",
+        "proprietario": "SUP-01",
+        "tipo": "parcela declarada",
+        "hashDado": "62e8c0eda0e7f1a3815483703e00c120d3dc2544c0bdd07ee7d1efc749188d5a"
+      },
+      "proprietarioSugerido": "SUP-01"
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada::efeitos/@3",
+      "item": {
+        "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada::efeitos/@3",
+        "id": "efeitos/@3",
+        "nome": "efeitos/@3",
+        "arquivo": "src/systems/afty/afty-habilidades.js",
+        "export": "AFTY_HABILIDADES",
+        "pai": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada",
+        "caminho": "efeitos/@3",
+        "proprietario": "SUP-01",
+        "tipo": "parcela declarada",
+        "hashDado": "098ac1878c45f6b8eb51eaff774a8053b89a9ff81b821a6d1d2bdf56c3e48524"
+      },
+      "proprietarioSugerido": "SUP-01"
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada::efeitos/@4",
+      "item": {
+        "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada::efeitos/@4",
+        "id": "efeitos/@4",
+        "nome": "efeitos/@4",
+        "arquivo": "src/systems/afty/afty-habilidades.js",
+        "export": "AFTY_HABILIDADES",
+        "pai": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada",
+        "caminho": "efeitos/@4",
+        "proprietario": "SUP-01",
+        "tipo": "parcela declarada",
+        "hashDado": "5227753edd135a1108ad73de91c39d1b28ad6fbd42adb64bbd7e88027a0b60db"
+      },
+      "proprietarioSugerido": "SUP-01"
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada::efeitos/@5",
+      "item": {
+        "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada::efeitos/@5",
+        "id": "efeitos/@5",
+        "nome": "efeitos/@5",
+        "arquivo": "src/systems/afty/afty-habilidades.js",
+        "export": "AFTY_HABILIDADES",
+        "pai": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada",
+        "caminho": "efeitos/@5",
+        "proprietario": "SUP-01",
+        "tipo": "parcela declarada",
+        "hashDado": "c117fd2e5fd26fb50009677201182f545ed1b9b3d1dce8471c910b070fb9f753"
+      },
+      "proprietarioSugerido": "SUP-01"
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_especializacao_em_armadura::efeitos",
+      "item": {
+        "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_especializacao_em_armadura::efeitos",
+        "id": "efeitos",
+        "nome": "efeitos",
+        "arquivo": "src/systems/afty/afty-habilidades.js",
+        "export": "AFTY_HABILIDADES",
+        "pai": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_especializacao_em_armadura",
+        "caminho": "efeitos",
+        "proprietario": "SUP-01",
+        "tipo": "pool",
+        "hashDado": "cb1962c3e2ab775657c5f61cef721f8af1f3b06eea495f4c730988a57286c0ee"
+      },
+      "proprietarioSugerido": "SUP-01"
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_especializacao_em_armadura::efeitos/@0",
+      "item": {
+        "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_especializacao_em_armadura::efeitos/@0",
+        "id": "efeitos/@0",
+        "nome": "efeitos/@0",
+        "arquivo": "src/systems/afty/afty-habilidades.js",
+        "export": "AFTY_HABILIDADES",
+        "pai": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_especializacao_em_armadura",
+        "caminho": "efeitos/@0",
+        "proprietario": "SUP-01",
+        "tipo": "parcela declarada",
+        "hashDado": "a5215f7f9510337a5d8b9b68be30eef76a2d8fad53581e723f1a1dfb81a42ea6"
+      },
+      "proprietarioSugerido": "SUP-01"
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_feiticeiro_branco::efeitos",
+      "item": {
+        "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_feiticeiro_branco::efeitos",
+        "id": "efeitos",
+        "nome": "efeitos",
+        "arquivo": "src/systems/afty/afty-habilidades.js",
+        "export": "AFTY_HABILIDADES",
+        "pai": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_feiticeiro_branco",
+        "caminho": "efeitos",
+        "proprietario": "SUP-01",
+        "tipo": "pool",
+        "hashDado": "1b07ee1ced5fcf413e9ec34e10140d3716b026d5cbf5b359a56847b44c16715c"
+      },
+      "proprietarioSugerido": "SUP-01"
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_feiticeiro_branco::efeitos/@0",
+      "item": {
+        "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_feiticeiro_branco::efeitos/@0",
+        "id": "efeitos/@0",
+        "nome": "efeitos/@0",
+        "arquivo": "src/systems/afty/afty-habilidades.js",
+        "export": "AFTY_HABILIDADES",
+        "pai": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_feiticeiro_branco",
+        "caminho": "efeitos/@0",
+        "proprietario": "SUP-01",
+        "tipo": "parcela declarada",
+        "hashDado": "03d4d6c3996d769acb0844ed90b98a3a465015650b191fc7834e53f8d0ee2044"
+      },
+      "proprietarioSugerido": "SUP-01"
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_feiticeiro_branco::efeitos/@1",
+      "item": {
+        "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_feiticeiro_branco::efeitos/@1",
+        "id": "efeitos/@1",
+        "nome": "efeitos/@1",
+        "arquivo": "src/systems/afty/afty-habilidades.js",
+        "export": "AFTY_HABILIDADES",
+        "pai": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_feiticeiro_branco",
+        "caminho": "efeitos/@1",
+        "proprietario": "SUP-01",
+        "tipo": "parcela declarada",
+        "hashDado": "c4c2caf79cc870e103833e96238747e6f678f3244c9f06a2fec5e899ead7c541"
+      },
+      "proprietarioSugerido": "SUP-01"
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_inspiracao_imponente::efeitos",
+      "item": {
+        "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_inspiracao_imponente::efeitos",
+        "id": "efeitos",
+        "nome": "efeitos",
+        "arquivo": "src/systems/afty/afty-habilidades.js",
+        "export": "AFTY_HABILIDADES",
+        "pai": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_inspiracao_imponente",
+        "caminho": "efeitos",
+        "proprietario": "SUP-01",
+        "tipo": "pool",
+        "hashDado": "0b260417a73fe8144ae4236fa8151b255292b34921b20f85370e7fde2e97782a"
+      },
+      "proprietarioSugerido": "SUP-01"
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_inspiracao_imponente::efeitos/@0",
+      "item": {
+        "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_inspiracao_imponente::efeitos/@0",
+        "id": "efeitos/@0",
+        "nome": "efeitos/@0",
+        "arquivo": "src/systems/afty/afty-habilidades.js",
+        "export": "AFTY_HABILIDADES",
+        "pai": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_inspiracao_imponente",
+        "caminho": "efeitos/@0",
+        "proprietario": "SUP-01",
+        "tipo": "parcela declarada",
+        "hashDado": "37c0d8f513ee33eb263f66e5c655325b8896aa6c2d38a98d6735213da3bfdb1d"
+      },
+      "proprietarioSugerido": "SUP-01"
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_mente_disciplinada::efeitos",
+      "item": {
+        "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_mente_disciplinada::efeitos",
+        "id": "efeitos",
+        "nome": "efeitos",
+        "arquivo": "src/systems/afty/afty-habilidades.js",
+        "export": "AFTY_HABILIDADES",
+        "pai": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_mente_disciplinada",
+        "caminho": "efeitos",
+        "proprietario": "SUP-01",
+        "tipo": "pool",
+        "hashDado": "030ae95a9f7e6a790dcdce97474708f8b3773dd2330a2291ba34d2ef110b6103"
+      },
+      "proprietarioSugerido": "SUP-01"
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_mente_disciplinada::efeitos/@0",
+      "item": {
+        "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_mente_disciplinada::efeitos/@0",
+        "id": "efeitos/@0",
+        "nome": "efeitos/@0",
+        "arquivo": "src/systems/afty/afty-habilidades.js",
+        "export": "AFTY_HABILIDADES",
+        "pai": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_mente_disciplinada",
+        "caminho": "efeitos/@0",
+        "proprietario": "SUP-01",
+        "tipo": "parcela declarada",
+        "hashDado": "c426aaf6a9236162e9f386c0e14b877997c3906aacc99e51f5a129f8a14284bd"
+      },
+      "proprietarioSugerido": "SUP-01"
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_mente_disciplinada::efeitos/@1",
+      "item": {
+        "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_mente_disciplinada::efeitos/@1",
+        "id": "efeitos/@1",
+        "nome": "efeitos/@1",
+        "arquivo": "src/systems/afty/afty-habilidades.js",
+        "export": "AFTY_HABILIDADES",
+        "pai": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_mente_disciplinada",
+        "caminho": "efeitos/@1",
+        "proprietario": "SUP-01",
+        "tipo": "parcela declarada",
+        "hashDado": "be490845aaad80b293eef4b23ce48c2d4f959e3a508da5edf1d2d104f1c19d0e"
+      },
+      "proprietarioSugerido": "SUP-01"
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_mente_disciplinada::efeitos/@2",
+      "item": {
+        "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_mente_disciplinada::efeitos/@2",
+        "id": "efeitos/@2",
+        "nome": "efeitos/@2",
+        "arquivo": "src/systems/afty/afty-habilidades.js",
+        "export": "AFTY_HABILIDADES",
+        "pai": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_mente_disciplinada",
+        "caminho": "efeitos/@2",
+        "proprietario": "SUP-01",
+        "tipo": "parcela declarada",
+        "hashDado": "e80747b09af2234c6c65109220de7f3e6b7eb157398065f092ec817619135854"
+      },
+      "proprietarioSugerido": "SUP-01"
+    },
+    {
+      "chave": "afty-pericias-catalogo.js::PERICIA_GUERRA::@catalogo",
+      "item": {
+        "chave": "afty-pericias-catalogo.js::PERICIA_GUERRA::@catalogo",
+        "id": "@catalogo",
+        "nome": "Guerra",
+        "arquivo": "src/systems/afty/afty-pericias-catalogo.js",
+        "export": "PERICIA_GUERRA",
+        "proprietario": "SIS-02",
+        "tipo": "catálogo ou tabela",
+        "idLocal": "guerra",
+        "hashDado": "d5ff602405a8b8182a54b7949b4964620883859b1ca7d62ccaea2562314330a4"
+      },
+      "proprietarioSugerido": "SIS-02"
+    },
+    {
+      "chave": "afty-pericias-catalogo.js::PERICIA_GUERRA::atributo",
+      "item": {
+        "chave": "afty-pericias-catalogo.js::PERICIA_GUERRA::atributo",
+        "id": "atributo",
+        "nome": "atributo",
+        "arquivo": "src/systems/afty/afty-pericias-catalogo.js",
+        "export": "PERICIA_GUERRA",
+        "proprietario": "SIS-02",
+        "tipo": "entrada de tabela",
+        "hashDado": "7be439b6a8d75c84149a4c6df5d97a16686fbe85312bb9cfa7c2a3c06821d626"
+      },
+      "proprietarioSugerido": "SIS-02"
+    },
+    {
+      "chave": "afty-pericias-catalogo.js::PERICIA_GUERRA::descricao",
+      "item": {
+        "chave": "afty-pericias-catalogo.js::PERICIA_GUERRA::descricao",
+        "id": "descricao",
+        "nome": "descricao",
+        "arquivo": "src/systems/afty/afty-pericias-catalogo.js",
+        "export": "PERICIA_GUERRA",
+        "proprietario": "SIS-02",
+        "tipo": "entrada de tabela",
+        "hashDado": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+      },
+      "proprietarioSugerido": "SIS-02"
+    },
+    {
+      "chave": "afty-pericias-catalogo.js::PERICIA_GUERRA::exemplos",
+      "item": {
+        "chave": "afty-pericias-catalogo.js::PERICIA_GUERRA::exemplos",
+        "id": "exemplos",
+        "nome": "exemplos",
+        "arquivo": "src/systems/afty/afty-pericias-catalogo.js",
+        "export": "PERICIA_GUERRA",
+        "proprietario": "SIS-02",
+        "tipo": "entrada de tabela",
+        "hashDado": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126"
+      },
+      "proprietarioSugerido": "SIS-02"
+    },
+    {
+      "chave": "afty-pericias-catalogo.js::PERICIA_GUERRA::id",
+      "item": {
+        "chave": "afty-pericias-catalogo.js::PERICIA_GUERRA::id",
+        "id": "id",
+        "nome": "id",
+        "arquivo": "src/systems/afty/afty-pericias-catalogo.js",
+        "export": "PERICIA_GUERRA",
+        "proprietario": "SIS-02",
+        "tipo": "entrada de tabela",
+        "hashDado": "9acd109ffa87cae95b777be8d4084477594e2d5b79fc1ee940b90baf09404edc"
+      },
+      "proprietarioSugerido": "SIS-02"
+    },
+    {
+      "chave": "afty-pericias-catalogo.js::PERICIA_GUERRA::nome",
+      "item": {
+        "chave": "afty-pericias-catalogo.js::PERICIA_GUERRA::nome",
+        "id": "nome",
+        "nome": "nome",
+        "arquivo": "src/systems/afty/afty-pericias-catalogo.js",
+        "export": "PERICIA_GUERRA",
+        "proprietario": "SIS-02",
+        "tipo": "entrada de tabela",
+        "hashDado": "12bac629a5d90d963f7e5e395629fed34c48ff5a70f8ecc529d91a24958a782b"
+      },
+      "proprietarioSugerido": "SIS-02"
+    },
+    {
+      "chave": "afty-pericias-catalogo.js::PERICIA_NOME::guerra",
+      "item": {
+        "chave": "afty-pericias-catalogo.js::PERICIA_NOME::guerra",
+        "id": "guerra",
+        "nome": "guerra",
+        "arquivo": "src/systems/afty/afty-pericias-catalogo.js",
+        "export": "PERICIA_NOME",
+        "proprietario": "SIS-02",
+        "tipo": "entrada de tabela",
+        "hashDado": "12bac629a5d90d963f7e5e395629fed34c48ff5a70f8ecc529d91a24958a782b"
+      },
+      "proprietarioSugerido": "SIS-02"
+    },
+    {
+      "chave": "ficha/ficha-sessao.js::CHAVE_PRIMEIRO_DANO::@valor",
+      "item": {
+        "chave": "ficha/ficha-sessao.js::CHAVE_PRIMEIRO_DANO::@valor",
+        "id": "@valor",
+        "nome": "cena:ignora_primeiro_dano",
+        "arquivo": "src/systems/afty/ficha/ficha-sessao.js",
+        "export": "CHAVE_PRIMEIRO_DANO",
+        "proprietario": "M03",
+        "tipo": "constante",
+        "hashDado": "47a42229d5e51d62274196d955ce1dd1217c9fa0741e663646ebb53781656a37"
+      },
+      "proprietarioSugerido": "M03"
+    }
+  ],
+  "removidos": [],
+  "alterados": [
+    {
+      "chave": "afty-combate.js::COMBATE_ESTADOS::@catalogo",
+      "proprietarioMantido": "M03",
+      "hashAnterior": "9f249c6f6962ad131fe81e25a195de6a4e8258a6ffe76ac80e9030f88ef51481",
+      "hashNovo": "a551fdad7f6396f5d1f8614c4532b2ddbebde105fc61002e6f3e2b2d2630ff5c",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "afty-combate.js::COMBATE_VARS::@catalogo",
+      "proprietarioMantido": "M03",
+      "hashAnterior": "33f5e3d3d3ef7bbffccce19434a242d5cd7c912379414e9dd81777ea956ba0a8",
+      "hashNovo": "854e41ef32d3fcb1150aeba0d8d2b99ba1b070404c407119f6c1031a81622552",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAIS::@catalogo",
+      "proprietarioMantido": "M01",
+      "hashAnterior": "78ad3fe90858ca4f57e57b0ae8e3e06daa2479bad9d0f969edd492c8e547445f",
+      "hashNovo": "ab2508b72778ab5760aa0d31cb3a203d10153bc41da99289526fd45368faefbf",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAIS::ataqueAtributo",
+      "proprietarioMantido": "M01",
+      "hashAnterior": "98f0af9497d5a1fca87a35fe87272f745d595ed5157616aeadf688a7b985fd9b",
+      "hashNovo": "3dbca42b6b921d658d742665f0d2e6bc44719c1830de1d19da1cb4e0de04879d",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@1",
+      "proprietarioMantido": "M01",
+      "hashAnterior": "72558902b1ccf6a367075de9de866e2f2afc533095c01080a66b90c0fbe9aaf4",
+      "hashNovo": "ddeb06a5ec6431522219d7f2c7a38e4c8c5d54276effe12304908068feb954cb",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@1::itens",
+      "proprietarioMantido": "M01",
+      "hashAnterior": "726775dbdcf34c9f1a8f08655e8ce97b4463d264acc5b8dfcd6a40463e2a6b7e",
+      "hashNovo": "f6d0b4788fd10b4ddbed66e50e13693e85cef2faaa42c5bf2480f066d2025783",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@2",
+      "proprietarioMantido": "M01",
+      "hashAnterior": "b9d9f7e60bd721aa84d04e87306f69dd5b08835cff5eaf3a103720d3da8e81ef",
+      "hashNovo": "4d0c75435a2deb24273e0786f1920ecbe9d93194389ca22da77af0352c19b94a",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@2::itens",
+      "proprietarioMantido": "M01",
+      "hashAnterior": "5b386d7b801974f306f13e95e7b420ba8521ddecf237f21dc74721ca273755ef",
+      "hashNovo": "1b863d3a399b1fcb7a6dbd9ff9884203ea7f405f0d7bee10a9d6583072ce066e",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@4",
+      "proprietarioMantido": "M01",
+      "hashAnterior": "7cb121b197bd4521a69d92e5fd55cb27ac44eb2aca872396aa9f04a2cec2324e",
+      "hashNovo": "c051b3bbbb657104780a4096bbdfae2bae43f80527d909c025c88992d05c7c6a",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@4::itens",
+      "proprietarioMantido": "M01",
+      "hashAnterior": "82e7debd9f43bb857e8f48789ef4702612f34a1927c8e43348a68cfd8d0f6ee7",
+      "hashNovo": "7bc15646660b4f6cec8ec53ebf4d09cac4944bce8505bffd16e4df873a14f64a",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@4::itens/ataqueAtributo",
+      "proprietarioMantido": "M01",
+      "hashAnterior": "98f0af9497d5a1fca87a35fe87272f745d595ed5157616aeadf688a7b985fd9b",
+      "hashNovo": "3dbca42b6b921d658d742665f0d2e6bc44719c1830de1d19da1cb4e0de04879d",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@7",
+      "proprietarioMantido": "M01",
+      "hashAnterior": "79108908af03b1344d64999101710f72c9bb2fb858d183f6d1606d77df26b15f",
+      "hashNovo": "05b8fbe585e0fa2dd130cf549527664d53a9a54fc30d6f5357fa3bc5d8308eb1",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@7::itens",
+      "proprietarioMantido": "M01",
+      "hashAnterior": "237656c1e1de8509c45c0a22a7b9298442e4489232cc4aa0b98a9e7ae5b3addd",
+      "hashNovo": "ab97be14f33c20aa4e3d7a6db3fbf6fcec1cd55e573c774411b64996e8e7df7a",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@catalogo",
+      "proprietarioMantido": "M01",
+      "hashAnterior": "a0a55df94761d9eb57aafab5c6f42e04de18dcd7a30fedb64b2127c5adc692de",
+      "hashNovo": "5fed42bab2c720fb9b4649da4bd05f0876fa7121837ad81dbfd4b9fb656e9e7c",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::@catalogo",
+      "proprietarioMantido": "P01",
+      "hashAnterior": "16bb598a292ba59c9bdd62df156cba5404a1ea4c8b52b2e65a77e215384afe15",
+      "hashNovo": "fa6b1b9e89f9972002f997a2cdfaf6021c6c0ff0347d005d74d4e10decc97648",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_apresentacao_impactante::requisitos/sup_ecl_inspiracao",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "hashNovo": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "campos": [
+        "integracaoProprietario"
+      ]
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_armadura_brilhante",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "68c7b445fb9791e4835979d1a8a697ed62175206aa278aac56e04dea03a77c26",
+      "hashNovo": "e1d14daba891d831825f707568b87fe7ab4080f8ffc4f9ff3b2864a725c6a4ba",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "4a020a9fd6126b78168cf83ffc4dc64692d2e40508ad59589d5152c20634890f",
+      "hashNovo": "9d6c436f486e1c789b82be44c289addba51a2c6da109b72bc6503350661721e1",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_especializacao_em_armadura",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "674bcd8fb96b1e9abb20b442b5ed23018b56564ab9fe0ddb0a0330accd41fed8",
+      "hashNovo": "4306e1817185a95fa3724f4df2fc0bceb971f3f32b9de744b7813e96e2436cd4",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_estrategista_inspirador::requisitos/@0",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "2b3d20ae229d023c2a1424e8d4f1edae89d71229f64099b3ffb2c29a651a3d24",
+      "hashNovo": "2b3d20ae229d023c2a1424e8d4f1edae89d71229f64099b3ffb2c29a651a3d24",
+      "campos": [
+        "integracaoProprietario"
+      ]
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_estrategista::requisitos/@1",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "2b3d20ae229d023c2a1424e8d4f1edae89d71229f64099b3ffb2c29a651a3d24",
+      "hashNovo": "2b3d20ae229d023c2a1424e8d4f1edae89d71229f64099b3ffb2c29a651a3d24",
+      "campos": [
+        "integracaoProprietario"
+      ]
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_feiticeiro_branco",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "724ab4dc2cb8cdbd54e7ddc9551087160cb6c9c1037ff6b1c4155bd3e95005be",
+      "hashNovo": "d0361ebc3078e39ced6c9d99ffe502f7b2b4c593ec22c0f8f88f008d7402c492",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_golpe_amaldicoado::requisitos/sup_ecl_inspiracao",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "hashNovo": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "campos": [
+        "integracaoProprietario"
+      ]
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_inspiracao_antifeiticaria::requisitos/sup_ecl_inspiracao",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "hashNovo": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "campos": [
+        "integracaoProprietario"
+      ]
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_inspiracao_curativa::requisitos/sup_ecl_inspiracao",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "hashNovo": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "campos": [
+        "integracaoProprietario"
+      ]
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_inspiracao_espirituosa::requisitos/sup_ecl_inspiracao",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "hashNovo": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "campos": [
+        "integracaoProprietario"
+      ]
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_inspiracao_imponente",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "568360f9213c137e04ad4e0e7d4469758fb14940f0e13ad44b399ba46a855315",
+      "hashNovo": "836d71a5e9c23d7d9d0d34e9b9bd863fe5270630f36f8f71e468f0b339c6f423",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_inspiracao_imponente::requisitos/sup_ecl_inspiracao",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "hashNovo": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "campos": [
+        "integracaoProprietario"
+      ]
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_inspiracao_invencivel::requisitos/sup_ecl_inspiracao",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "hashNovo": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "campos": [
+        "integracaoProprietario"
+      ]
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_inspiracao_marcial::requisitos/sup_ecl_inspiracao",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "hashNovo": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "campos": [
+        "integracaoProprietario"
+      ]
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_inspiracao_poderosa::requisitos/sup_ecl_inspiracao",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "hashNovo": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "campos": [
+        "integracaoProprietario"
+      ]
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_inspiracao_resoluta::requisitos/sup_ecl_inspiracao",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "hashNovo": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "campos": [
+        "integracaoProprietario"
+      ]
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_inspiracao_revigorante::requisitos/sup_ecl_inspiracao",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "hashNovo": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "campos": [
+        "integracaoProprietario"
+      ]
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_instigar_violencia::requisitos/@0",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "2b3d20ae229d023c2a1424e8d4f1edae89d71229f64099b3ffb2c29a651a3d24",
+      "hashNovo": "2b3d20ae229d023c2a1424e8d4f1edae89d71229f64099b3ffb2c29a651a3d24",
+      "campos": [
+        "integracaoProprietario"
+      ]
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_mente_disciplinada",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "dcfd6eec24dc8285e3a0f1b391c2dfb27b4d74eb89b26941134b02e9c70a1d6a",
+      "hashNovo": "10122993b22f6c722999f0c5f40ebf13b1547c6fa6f762af596957f1c4c57adc",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_ressoar::requisitos/sup_ecl_inspiracao",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "hashNovo": "f409ba05a398d90d7f98af2f40d1e6a37bcf64c304a08053887464b6fdc7886a",
+      "campos": [
+        "integracaoProprietario"
+      ]
+    },
+    {
+      "chave": "afty-pericias-catalogo.js::PERICIA_NOME::@catalogo",
+      "proprietarioMantido": "SIS-02",
+      "hashAnterior": "f54b58c18b538e58835b9ce2fe359df7617459d82178e83db3d2e9d809f8d770",
+      "hashNovo": "5fc0423b1e1f043d1429936e3cf61b45179e9fc4454fcf4fba8fae51258c04f9",
+      "campos": [
+        "hashDado"
+      ]
+    }
+  ],
+  "assinatura": "a29855c6837e0649c9a304a5db47c0fec82efa78dfdf573db1ae47486f47231a",
+  "decisoes": {
+    "adicoes": {
+      "afty-combate.js::COMBATE_ESTADOS::inspiracaoAtiva": "SUP-01",
+      "afty-combate.js::COMBATE_ESTADOS::inspiracaoAtiva::max": "SUP-01",
+      "afty-combate.js::COMBATE_VARS::inspiracao_ativa": "SUP-01",
+      "afty-efeitos.js::CUSTO_PE_FEITICO_DE_CURA::@valor": "SUP-01",
+      "afty-efeitos.js::EFEITO_CANAIS::acoesComuns": "SUP-01",
+      "afty-efeitos.js::EFEITO_CANAIS::bonusAliadoDano": "SUP-01",
+      "afty-efeitos.js::EFEITO_CANAIS::bonusAliadoDefesa": "SUP-01",
+      "afty-efeitos.js::EFEITO_CANAIS::bonusAliadoPericia": "SUP-01",
+      "afty-efeitos.js::EFEITO_CANAIS::curaFeiticoPorDado": "SUP-01",
+      "afty-efeitos.js::EFEITO_CANAIS::ignoraPrimeiroDano": "SUP-01",
+      "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@1::itens/curaFeiticoPorDado": "SUP-01",
+      "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@12": "SUP-01",
+      "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@12::itens": "SUP-01",
+      "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@12::itens/bonusAliadoDano": "SUP-01",
+      "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@12::itens/bonusAliadoDefesa": "SUP-01",
+      "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@12::itens/bonusAliadoPericia": "SUP-01",
+      "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@2::itens/ignoraPrimeiroDano": "SUP-01",
+      "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@7::itens/acoesComuns": "SUP-01",
+      "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_armadura_brilhante::efeitos": "SUP-01",
+      "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_armadura_brilhante::efeitos/@0": "SUP-01",
+      "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada::efeitos": "SUP-01",
+      "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada::efeitos/@0": "SUP-01",
+      "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada::efeitos/@1": "SUP-01",
+      "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada::efeitos/@2": "SUP-01",
+      "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada::efeitos/@3": "SUP-01",
+      "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada::efeitos/@4": "SUP-01",
+      "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_esgrima_amaldicoada::efeitos/@5": "SUP-01",
+      "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_especializacao_em_armadura::efeitos": "SUP-01",
+      "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_especializacao_em_armadura::efeitos/@0": "SUP-01",
+      "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_feiticeiro_branco::efeitos": "SUP-01",
+      "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_feiticeiro_branco::efeitos/@0": "SUP-01",
+      "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_feiticeiro_branco::efeitos/@1": "SUP-01",
+      "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_inspiracao_imponente::efeitos": "SUP-01",
+      "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_inspiracao_imponente::efeitos/@0": "SUP-01",
+      "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_mente_disciplinada::efeitos": "SUP-01",
+      "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_mente_disciplinada::efeitos/@0": "SUP-01",
+      "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_mente_disciplinada::efeitos/@1": "SUP-01",
+      "afty-habilidades.js::AFTY_HABILIDADES::sup_ecl_mente_disciplinada::efeitos/@2": "SUP-01",
+      "afty-pericias-catalogo.js::PERICIA_GUERRA::@catalogo": "SIS-02",
+      "afty-pericias-catalogo.js::PERICIA_GUERRA::atributo": "SIS-02",
+      "afty-pericias-catalogo.js::PERICIA_GUERRA::descricao": "SIS-02",
+      "afty-pericias-catalogo.js::PERICIA_GUERRA::exemplos": "SIS-02",
+      "afty-pericias-catalogo.js::PERICIA_GUERRA::id": "SIS-02",
+      "afty-pericias-catalogo.js::PERICIA_GUERRA::nome": "SIS-02",
+      "afty-pericias-catalogo.js::PERICIA_NOME::guerra": "SIS-02",
+      "ficha/ficha-sessao.js::CHAVE_PRIMEIRO_DANO::@valor": "SUP-01"
+    },
+    "remocoes": {},
+    "justificativaAtualizacao": "P9 do Suporte do Eclesiastes (2026-11-28): chaves novas do P4 (estado inspiracaoAtiva), do P6 (perícia Guerra) e do P7 (canais genéricos e efeitos dos verbetes sup_ecl). Donos pelo plano aprovado (SUP-01) e pelo autor para a Guerra (SIS-02). As 37 atualizações são catálogos e requisitos tocados pelas mesmas etapas."
+  },
+  "errosColeta": []
+}

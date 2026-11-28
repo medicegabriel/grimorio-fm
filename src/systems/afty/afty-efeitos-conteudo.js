@@ -2813,7 +2813,11 @@ export const APTIDAO_EFEITOS = {
      `nivelAptidao` com alvo `au`. O autor disse "um Nível de Aptidão adicional",
      sem nomear trilha, e é o lugar exato de onde o +1 da Quantidade de PE saiu.
      Mas o comentário de 2026-07-16 no catálogo dizia "+1 DIRECIONADO na trilha
-     au". Os dois textos são do autor e discordam. Trocar é uma palavra. */
+     au". Os dois textos são do autor e discordam. Trocar é uma palavra.
+
+     ⚠ RESOLVIDA PARA O JOGADOR em 2026-11-27 (o +1 vai em Aura, depois do
+     primeiro Kokusen: ver `APTIDAO_EFEITOS_JOGADOR`, logo abaixo deste mapa).
+     Estas duas linhas passam a valer só na criatura, que segue como estava. */
   raio_negro: [
     { canal: "pe", expr: "nd" },
     { canal: "pontosAptidao", expr: "1" },
@@ -3201,3 +3205,28 @@ export const APTIDAO_EFEITOS = {
     { canal: "regeneracaoFaces", expr: "10", quando: "regeneracao_pe", duracao: "temporaria" },
   ],
 };
+
+/* ============================================================ */
+/* RAIO NEGRO NA FICHA DE JOGADOR                                */
+/* ============================================================ */
+/* "Compreensão Avançada. Após usar o kokusen pela primeira vez [...] Seu máximo
+   de energia amaldiçoada aumenta em um valor igual ao seu nível de personagem e
+   o seu Nível de Aptidão em Aura aumenta em 1" (Livro p.192).
+
+   ⚠ O GATILHO É O PRIMEIRO KOKUSEN, e não a aquisição da Aptidão (autor,
+   2026-11-27). Quem diz que ele aconteceu é a marca `primeiroKokusen` da ficha,
+   e quem filtra por ela é o `coletarEfeitosAptidao` (afty-efeitos.js).
+
+   Sem a Aptidão vale a Regra Geral "Raio Negro Geral" (autor, 2026-11-27, não
+   está no texto do Livro): metade do PE, arredondada para baixo, sem o Nível em
+   Aura. Pegar a Aptidão depois troca a metade pelo valor cheio. */
+export const APTIDAO_EFEITOS_JOGADOR = {
+  raio_negro: [
+    { canal: "pe", expr: "nd" },
+    { canal: "nivelAptidao", alvo: "au", expr: "1" },
+  ],
+};
+
+export const RAIO_NEGRO_GERAL_EFEITOS = [
+  { canal: "pe", expr: "piso(nd / 2)", origem: "raio_negro_geral", nome: "Raio Negro Geral" },
+];

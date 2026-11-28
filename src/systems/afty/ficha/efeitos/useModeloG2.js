@@ -156,6 +156,9 @@ export function useModeloG2({ alvoId, ficha, sessao, derived, calculo, atualiza,
     dano: (n, naAlma = false) => operaNaMesa((mm) => danoOuCura(mm, { valor: n, tipo: "dano", naAlma }, derived), (prova) => flashDe(prova.mudou)),
     cura: (n, naAlma = false) => operaNaMesa((mm) => danoOuCura(mm, { valor: n, tipo: "cura", naAlma }, derived), (prova) => flashDe(prova.mudou)),
     gastar: (n, motivo) => operaNaMesa((mm) => gastoManual(mm, n, motivo, derived), () => flashDe({ pe: -n })),
+    /* A Vida Temporária à mão: fonte própria do pote, o maior valor, até metade do PV máximo (`darPvTemporarioManual`). */
+    darPvTemporario: (n) => { atualiza((s) => Sessao.darPvTemporarioManual(s, n, derived.hp)); return {}; },
+    removerPvTemporario: () => { atualiza(Sessao.removePvTemporarioManual); return {}; },
     recuperarPe: (n) => {
       const quanto = Math.max(0, Math.trunc(Number(n) || 0));
       atualiza((s) => ({ ...s, peAtual: Math.max(0, s.peAtual + quanto) }));

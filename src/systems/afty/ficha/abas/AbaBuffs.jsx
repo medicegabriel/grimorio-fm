@@ -7,11 +7,12 @@ import { fichaDaCondicao, listaComE } from "../../afty-condicoes";
 import { EXAUSTAO_MAXIMA, limitaExaustao, ehCondicaoDeExaustao } from "../../afty-exaustao";
 import { ehCondicaoDeAlma } from "../../afty-alma-estados";
 import { IconeDaCondicao, IconeDoDono } from "../../ui/icones-afty";
-import { getCanal } from "../../afty-efeitos";
+import { EFEITO_CANAL_GRUPOS, getCanal } from "../../afty-efeitos";
 import { AFTY_PERICIAS } from "../../afty-pericias-catalogo";
 import { AFTY_RESISTENCIAS } from "../../afty-schema";
 import { temPrazoPorBeneficio, textoDoBeneficio, textoDaDuracao } from "../pacotes-aliados";
 import { INV_EFEITO_CANAL_GRUPOS } from "../../afty-invocacoes";
+import { canaisDaFicha } from "../../../eclesiastes/regras";
 import CanalPicker from "../CanalPicker";
 import PainelDeConcessao from "../PainelDeConcessao";
 import PainelDeImitacao from "../PainelDeImitacao";
@@ -1005,7 +1006,7 @@ function GrupoDeEstados({ pai, filhos, children }) {
 
 /* O formulário do buff ad-hoc. Reusa o vocabulário do Motor: canal, alvo
    opcional e uma expressão do DSL (que na prática costuma ser só um número). */
-function NovoBuff({ onCriar, invocacoes = [] }) {
+function NovoBuff({ onCriar, invocacoes = [], eclesiastes = false }) {
   const [nome, setNome] = useState("");
   const [canal, setCanal] = useState("defesa");
   const [expr, setExpr] = useState("");
@@ -1084,7 +1085,7 @@ function NovoBuff({ onCriar, invocacoes = [] }) {
       <CanalPicker
         value={canal}
         onChange={setCanal}
-        catalogo={naInvocacao ? INV_EFEITO_CANAL_GRUPOS : undefined}
+        catalogo={canaisDaFicha(naInvocacao ? INV_EFEITO_CANAL_GRUPOS : EFEITO_CANAL_GRUPOS, eclesiastes, canal)}
       />
       <input
         type="text" value={expr} onChange={(e) => setExpr(e.target.value)}
@@ -1442,7 +1443,7 @@ export default function AbaBuffs({
           </div>
         ))}
         {novoBuff
-          ? <NovoBuff onCriar={(b) => { onBuffs([...buffs, b]); setNovoBuff(false); }} invocacoes={invocacoes} />
+          ? <NovoBuff onCriar={(b) => { onBuffs([...buffs, b]); setNovoBuff(false); }} invocacoes={invocacoes} eclesiastes={!!derived.eclesiastes} />
           : (
             <button type="button" className="afty-botao" onClick={() => setNovoBuff(true)}>
               <Plus className="w-3.5 h-3.5" />

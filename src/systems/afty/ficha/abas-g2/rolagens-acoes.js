@@ -18,6 +18,12 @@ export const pedidoDano = (e, modoDano) => ({
   tipo: "dano", rotulo: e.nome, grupos: e.gruposDano, modoDano, rerrola: e.rerrola, linhaArma: e,
 });
 
+export const pedidoAcertoDeFeitico = (f) => ({
+  tipo: "teste", tipoTeste: "ataque", ataqueId: "amaldicoado",
+  rotulo: `${f.nome || "Feitiço Sem Nome"} · Acerto`,
+  bonus: f.acertoFeitico.bonus, dados: f.acertoFeitico.dados,
+});
+
 /** O que a linha de cura rola com `blocos` gastos (limitado ao teto da linha, como na clássica). */
 export function estadoDaCura(l, blocos) {
   const teto = l.unidade ? Math.max(1, l.blocos) : 1;

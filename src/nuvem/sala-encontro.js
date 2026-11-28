@@ -22,16 +22,20 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 /* Os motores entram PRIMEIRO (ver o topo de encontros/modelo.js). */
 import { motorDe, MOTORES } from "../systems/afty/encontros/motores/index";
 import {
-  MOTOR, TIPO, ehLigado, fichaDoCombatente, estadoDoCombatente, combatenteDe, idNovo, campoDoEstado,
+  MOTOR, TIPO, ehLigado, fichaDoCombatente, estadoDoCombatente, combatenteDe, idNovo, campoDoEstado, comEstado,
 } from "../systems/afty/encontros/modelo";
 import { ordenarPorIniciativa, ENCONTRO_STATUS } from "../systems/afty/encontros/afty-encontro";
-import { reaplicarSobre } from "../systems/afty/encontros/usar-encontro";
+import { aceitarPedido, aplicarNoEstado, AUTOR_SISTEMA, historicoDe, HISTORICO_MAX, medirPedidoEmAliado,
+  prepararDesfazer, VERSAO_OPERACAO } from "../systems/afty/encontros/operacoes";
+import { derivarMundo, reaplicarSobre } from "../systems/afty/encontros/usar-encontro";
 import { aplicarRemoto, ler as lerDaLoja } from "../systems/afty/ficha/sessao-loja";
 import { deriveAfty } from "../systems/afty/afty-derive";
 import { estavel, FASE } from "./sala-cliente";
 import { sessaoParaODono, sessaoDoMestre } from "./sala-oculto";
-import { sinaisDoJogador, guardarSinais, rolagensNovas, rolagemParaASala, nomesDosMembros } from "./sala-telas";
+import { sinaisDoJogador, guardarSinais, rolagensNovas, rolagemParaASala, nomesDosMembros,
+  pedidoComEfeito, sinaisDeAliados } from "./sala-telas";
 import { registroParaGuardar, idDoFinalizado, marcarRecebida } from "./sala-fechamento";
+import { lerTabela } from "./sala-rede";
 
 export const CHAVE_DA_SALA = "sala";
 const ATRASO_SESSAO = 300;
@@ -82,6 +86,128 @@ export function sessaoDoJogadorQueSobe({ remota, passos, segredo = "", ids = [],
 
 /** A operação como o banco a recebe (JSON puro). O autor é reescrito lá. */
 const paraASala = (op) => JSON.parse(JSON.stringify(op));
+
+const erroAliado = (codigo) => Object.assign(new Error(codigo), { codigo });
+const reciboDe = (sessao, id) => Object.hasOwn(sessao?.salaUsos ?? {}, id);
+const paganteDoGrupo = (sessao, grupo) => Object.hasOwn(sessao?.salaCustos ?? {}, grupo) ? sessao.salaCustos[grupo] : null;
+
+export function custoNoRegistro(retrato, pedido) {
+  const ref = pedido.entrada?.custo?.ref;
+  if (!ref) return null;
+  const linha = Object.values(retrato.operacoes ?? {}).find((o) => o.especie === "rolagem" && o.operacao_id === ref
+    && o.autor === pedido.autor?.conta && o.dados?.combatente === pedido.entrada.aplicadorId
+    && o.dados.custoAliado?.grupo === pedido.grupo);
+  return linha?.dados.custoAliado ?? null;
+}
+
+/** O recibo sai na mesma versão que o efeito. Uma resposta perdida ou outro Mestre repetindo a gravação não duplica a ação. */
+export function aplicarParcelaDaSala(sessao, op, c) {
+  if (!sessao) throw erroAliado("Ficha Ausente");
+  if (reciboDe(sessao, op.id)) return sessao;
+  const recibos = { ...sessao.salaUsos, [op.id]: true };
+  const custo = op.entrada?.custoAliado;
+  if (custo && paganteDoGrupo(sessao, op.grupo)) return { ...sessao, salaUsos: recibos };
+  const r = aplicarNoEstado(sessao, op, c);
+  if (r.conflitos.length) throw erroAliado("Não Fecha");
+  const out = { ...r.estado, salaUsos: recibos };
+  if (op.entrada?.pedidoAliado && !historicoDe(out).some((x) => x.id === op.id)) {
+    const { registros: _registros, ...linha } = op;
+    out.historico = [linha, ...historicoDe(out)].slice(0, HISTORICO_MAX);
+  }
+  if (custo) out.salaCustos = { ...out.salaCustos, [op.grupo]: op.id };
+  if (op.entrada?.estornoAliado && paganteDoGrupo(sessao, op.grupo) === op.desfaz) {
+    out.salaCustos = { ...out.salaCustos };
+    delete out.salaCustos[op.grupo];
+  }
+  return out;
+}
+
+const estadoDe = (mundo, id) => estadoDoCombatente(combatenteDe(mundo.encontro, id), mundo.sessoes);
+
+/** Nenhuma das duas sessões sai daqui antes de o banco decidir qual resposta ao pedido venceu. */
+export function prepararAceiteEmAliado(mundo, pedido, quem, ctx) {
+  const origemId = pedido.entrada?.aplicadorId;
+  const origem = combatenteDe(mundo.encontro, origemId);
+  const alvo = combatenteDe(mundo.encontro, pedido.alvo);
+  if (!origem || !alvo) return { erro: "Alvo Indisponível" };
+  if (!pedidoComEfeito(pedido) || origem === alvo || origem.id !== pedido.autor?.combatente || alvo.motor !== MOTOR.AFTY
+    || origem.tipo !== TIPO.PERSONAGEM || origem.motor !== MOTOR.AFTY || origem.dono?.conta !== pedido.autor?.conta
+    || (origem.flags?.lado === "inimigo") !== (alvo.flags?.lado === "inimigo")) return { erro: "Alvo Incompatível" };
+  const r = aceitarPedido(mundo, pedido.id, quem.papel === "sistema" ? { papel: "mestre" } : quem, ctx);
+  if (!r.ok) return { erro: r.erro ?? "Não Fecha" };
+  const sessao = estadoDe(mundo, origemId);
+  const custo = ctx.custoPrivado;
+  if (!custo) return { erro: "Custo Não Chegou" };
+  if (!sessao || typeof pedido.grupo !== "string" || !pedido.grupo || !Array.isArray(custo.delta) || !Array.isArray(custo.registros)
+    || custo.delta.some((d) => !Array.isArray(d?.caminho) || !d.caminho.length
+      || d.caminho.some((p) => ["__proto__", "prototype", "constructor", "salaCustos", "salaUsos", "historico"].includes(p)))) {
+    return { erro: "Custo Indisponível" };
+  }
+  const op = { ...r.operacao, pedido: { ...r.operacao.pedido, por: quem, ...(quem.papel === "sistema" ? { automatico: true } : {}) } };
+  const lote = [op];
+  if (!paganteDoGrupo(sessao, pedido.grupo) && (custo.delta.length || custo.registros.length)) {
+    const pagamento = {
+      id: `custo:${pedido.id}`, versao: VERSAO_OPERACAO, tipo: "sessao", autor: pedido.autor, alvo: origemId,
+      quando: pedido.quando, grupo: pedido.grupo, entrada: { aplicadorId: origemId, custoAliado: true, pedidoAliado: pedido.id, rotulo: pedido.entrada.rotulo },
+      delta: custo.delta, registros: custo.registros.map((linha) => op.registros?.find((r) => r.id === linha.id) ?? linha),
+    };
+    try { aplicarParcelaDaSala(sessao, pagamento, origem); } catch { return { erro: "Custo Indisponível" }; }
+    lote.unshift(pagamento);
+  }
+  return { operacao: { ...op, loteAliado: lote } };
+}
+
+export function prepararDesfazerEmAliado(mundo, { alvo, operacaoId }, mestre, ctx) {
+  const prep = prepararDesfazer(mundo, { alvo, operacaoId }, mestre, ctx);
+  if (prep.erro) return prep;
+  const { original } = prep;
+  const origem = original.entrada?.aplicadorId;
+  const grupo = original.grupo;
+  if (!original.entrada?.pedidoAliado) return { erro: "Operação Indisponível" };
+  const noGrupo = mundo.encontro.combatentes.flatMap((c) => historicoDe(estadoDe(mundo, c.id)).filter((op) =>
+    op.grupo === grupo && op.entrada?.pedidoAliado && !op.entrada.custoAliado && !op.desfeita));
+  if (!noGrupo.length || ctx.idsAceitos?.some((id) => !noGrupo.some((p) => p.id === id))) return { erro: "Operação Ausente" };
+  const lote = [];
+  for (const op of noGrupo) {
+    const medida = op.id === original.id ? prep : prepararDesfazer(mundo, { alvo: op.alvo, operacaoId: op.id }, mestre, ctx);
+    if (medida.erro) return medida;
+    lote.push({ ...medida.operacao, id: `des:${op.id}`, grupo });
+  }
+  const sessao = estadoDe(mundo, origem);
+  const custo = paganteDoGrupo(sessao, grupo);
+  if (!sessao) return { erro: "Ficha Ausente" };
+  if (custo) {
+    const estorno = prepararDesfazer(mundo, { alvo: origem, operacaoId: custo }, mestre, ctx);
+    if (estorno.erro) return estorno;
+    lote.push({ ...estorno.operacao, id: `des:${custo}`, grupo, entrada: { ...estorno.operacao.entrada, estornoAliado: true } });
+  }
+  return { registro: { id: `des:${grupo}`, grupoDesfeito: grupo, rolagem: { tipo: "info", rotulo: "Desfazer", total: 0 }, loteAliado: lote } };
+}
+
+/** O Registro confirmado é a fonte para retomar a gravação das sessões. */
+export function lotesAliadosDoRegistro(retrato) {
+  return Object.values(retrato.operacoes ?? {}).filter((o) => o.papel === "mestre" && o.dados?.loteAliado?.length
+    && ((o.especie === "operacao" && o.responde) || (o.especie === "rolagem" && o.escondida && o.dados.grupoDesfeito)))
+    .sort((a, b) => a.seq - b.seq);
+}
+
+export async function confirmarAceiteEmAliado(cliente, operacao, gravarLote) {
+  await cliente.responderPedido(operacao.id, true, paraASala(operacao));
+  await gravarLote(operacao.loteAliado);
+}
+
+export function acaoAliadaPendente(retrato, pedidos, aceitarSozinho, lerSessao, respondidos = new Set()) {
+  const sinais = sinaisDeAliados(retrato);
+  const desfazer = sinais.find((s) => s.tipo === "desfazer" && historicoDe(lerSessao(s.combatente)).some((op) =>
+    op.id === s.pedido && op.entrada?.pedidoAliado && !op.entrada.custoAliado && !op.desfeita));
+  if (desfazer) return desfazer;
+  for (const o of pedidos) {
+    if (!pedidoComEfeito(o.dados) || respondidos.has(o.operacao_id)) continue;
+    const consentimento = sinais.find((s) => s.tipo === "aceitar" && s.pedido === o.operacao_id && s.combatente === o.dados.alvo);
+    if (consentimento || aceitarSozinho) return { tipo: "aceitar", pedido: o.operacao_id, conta: consentimento?.conta, automatico: !consentimento };
+  }
+  return null;
+}
 
 /* Os eventos do Mestre que o Registro público mostra, da diferença entre dois Encontros. Exportado para o assert. */
 export function eventosEntre(antes, depois) {
@@ -197,6 +323,148 @@ export function useSalaDoEncontro({ cliente, lista, encontroId }) {
   const aceitosSozinhos = useRef(new Set());
   const fechando = useRef(false);
   const iniciados = useRef(new Set());
+  const filaAliada = useRef(null);
+  const falhouAliado = useRef(false);
+  const cicloAliado = useRef(null);
+  const ultimoLoteAliado = useRef(0);
+  const pedidosAliadosRespondidos = useRef(new Set());
+  const acaoAliadaParaRetentar = useRef(null);
+
+  const mundoDaSala = useCallback(() => {
+    const r = cliente.ler();
+    const e = encontroRef.current;
+    const est = estadoRef.current;
+    let mundo = { encontro: e, sessoes: est?.sessoes ?? {}, fichas: est?.fichas ?? {} };
+    for (const c of e.combatentes) {
+      const dados = r.fichas?.[c.id]?.sessao?.dados;
+      if (dados) mundo = comEstado(mundo, c.id, sessaoDoMestre(dados, { segredo, ids: idsDe(e) }));
+    }
+    const d = derivarMundo(mundo);
+    const derivar = (c, estado) => {
+      const ficha = fichaDoCombatente(c, mundo.fichas);
+      return ficha && motorDe(c)?.derivar(ficha, estado, d.epoca);
+    };
+    return { mundo, ctx: { derivados: d.mapa, derivar } };
+  }, [cliente, segredo]);
+
+  const gravarLoteAliado = useCallback(async (lote) => {
+    for (const op of lote) {
+      const e = encontroRef.current;
+      const c = combatenteDe(e, op.alvo);
+      const dados = cliente.ler().fichas?.[op.alvo]?.sessao?.dados;
+      if (reciboDe(dados, op.id)) continue;
+      if (!c || !dados) throw erroAliado("Ficha Ausente");
+      clearTimeout(timers.current.get(c.id));
+      const opcoes = { segredo, ids: idsDe(e), ocultos: ocultosDe(e) };
+      const res = await cliente.gravarParte(op.alvo, "sessao", (remota) => {
+        const s = sessaoDoMestre(remota, opcoes);
+        try {
+          return sessaoParaODono(aplicarParcelaDaSala(s, op, c), opcoes);
+        } catch (err) {
+          // Outra edição do alvo pode ter chegado após o aceite. Meça o mesmo efeito, com o mesmo dado.
+          const original = Object.values(cliente.ler().operacoes ?? {}).find((o) => o.especie === "pedido" && o.operacao_id === op.id)?.dados;
+          if (err.codigo !== "Não Fecha" || !pedidoComEfeito(original)) throw err;
+          const atual = mundoDaSala();
+          const mundo = comEstado(atual.mundo, op.alvo, s);
+          const derived = atual.ctx.derivar(c, s);
+          const medida = medirPedidoEmAliado(mundo, original, { derivados: { [c.id]: derived } });
+          if (!medida.operacao) throw erroAliado(medida.erro);
+          return sessaoParaODono(aplicarParcelaDaSala(s, { ...medida.operacao, pedido: op.pedido }, c), opcoes);
+        }
+      });
+      if (ehDaSala(c)) continue;
+      const vista = sessaoDoMestre(res.dados, opcoes);
+      bases.current.set(c.id, { dados: vista, versao: res.versao, local: vista });
+      if (ehLigado(c)) aplicarRemoto(c.fichaRef.id, vista);
+      else listaRef.current.atualizar(e.id, (atual) => comEstado({ encontro: atual }, c.id, vista).encontro);
+    }
+  }, [cliente, mundoDaSala, segredo]);
+
+  const concluirDesfazerAliado = useCallback(async ({ grupoDesfeito, loteAliado }) => {
+    for (const o of Object.values(cliente.ler().operacoes ?? {})) {
+      if (o.especie !== "pedido" || o.estado_pedido !== "pendente" || o.dados?.grupo !== grupoDesfeito
+        || pedidosAliadosRespondidos.current.has(o.operacao_id)) continue;
+      try { await cliente.responderPedido(o.operacao_id, false); } catch (err) {
+        if (err.codigo !== "Pedido Respondido") throw err;
+      }
+      pedidosAliadosRespondidos.current.add(o.operacao_id);
+    }
+    for (const op of loteAliado) {
+      try { await cliente.registrar("operacao", paraASala(op)); } catch (err) {
+        if (err.codigo !== "Operação Repetida") throw err;
+      }
+    }
+  }, [cliente]);
+
+  const tratarAliado = useCallback((acao = null) => {
+    if (filaAliada.current) return { ok: false, erro: "Pedido em Andamento" };
+    const rodada = async () => {
+      if (cliente.ler().fase !== FASE.PRONTA) throw erroAliado("Sem Conexão com a Sala");
+      for (const o of lotesAliadosDoRegistro(cliente.ler())) {
+        const e = encontroRef.current;
+        if (Number(o.seq) <= Math.max(ultimoLoteAliado.current, e.sala?.ultimoLoteAliado ?? 0)) continue;
+        await gravarLoteAliado(o.dados.loteAliado);
+        if (o.dados.grupoDesfeito) await concluirDesfazerAliado(o.dados);
+        ultimoLoteAliado.current = Number(o.seq);
+        listaRef.current.atualizar(e.id, (atual) => ({
+          ...atual, sala: { ...atual.sala, ultimoLoteAliado: Math.max(atual.sala?.ultimoLoteAliado ?? 0, Number(o.seq)) },
+        }));
+      }
+      if (!acao) return;
+      const retratoAtual = cliente.ler();
+      const { mundo, ctx } = mundoDaSala();
+      if (acao.tipo === "aceitar") {
+        const linha = Object.values(retratoAtual.operacoes ?? {}).find((o) => o.especie === "pedido" && o.operacao_id === acao.pedido);
+        if (linha?.estado_pedido !== "pendente") return;
+        const pedido = { ...linha.dados, pedido: { estado: "pendente", em: linha.dados.quando } };
+        if (lotesAliadosDoRegistro(retratoAtual).some((o) => o.dados.grupoDesfeito === pedido.grupo)) {
+          await cliente.responderPedido(pedido.id, false);
+          pedidosAliadosRespondidos.current.add(pedido.id);
+          return;
+        }
+        const quem = acao.conta ? { conta: acao.conta, papel: "jogador", combatente: pedido.alvo }
+          : acao.automatico ? AUTOR_SISTEMA : autor;
+        let custoPrivado = custoNoRegistro(retratoAtual, pedido);
+        const ref = pedido.entrada.custo?.ref;
+        if (!custoPrivado && typeof ref === "string" && ref === `custo:${pedido.grupo}`) {
+          const operacoes = await lerTabela("sala_operacoes", cliente.salaId, { filtro: (q) => q.eq("operacao_id", ref).eq("especie", "rolagem") });
+          custoPrivado = custoNoRegistro({ operacoes }, pedido);
+        }
+        const p = prepararAceiteEmAliado({ ...mundo, encontro: { ...mundo.encontro, pedidos: [pedido] } }, pedido, quem, { ...ctx, custoPrivado });
+        if (p.erro) {
+          if (["Pedido sem Efeito", "Custo Indisponível", "Cura Indisponível", "Alvo Incompatível"].includes(p.erro)) {
+            await cliente.responderPedido(pedido.id, false);
+            pedidosAliadosRespondidos.current.add(pedido.id);
+            return;
+          }
+          throw erroAliado(p.erro);
+        }
+        await confirmarAceiteEmAliado(cliente, p.operacao, gravarLoteAliado);
+        pedidosAliadosRespondidos.current.add(pedido.id);
+      } else {
+        const grupo = historicoDe(estadoDe(mundo, acao.combatente)).find((op) => op.id === acao.pedido)?.grupo;
+        const idsAceitos = lotesAliadosDoRegistro(retratoAtual).filter((o) => o.responde && o.dados.grupo === grupo)
+          .map((o) => o.operacao_id);
+        const p = prepararDesfazerEmAliado(mundo, { alvo: acao.combatente, operacaoId: acao.pedido }, autor, { ...ctx, idsAceitos });
+        if (p.erro) throw erroAliado(p.erro);
+        try { await cliente.registrar("rolagem", paraASala(p.registro), { escondida: true }); } catch (err) {
+          if (err.codigo !== "Operação Repetida") throw err;
+        }
+        await cliente.relerTudo();
+      }
+    };
+    filaAliada.current = rodada().then(() => resolvida("pedido de aliado")).catch((err) => {
+      if (err.codigo === "Pedido Respondido") {
+        if (acao?.tipo === "aceitar") pedidosAliadosRespondidos.current.add(acao.pedido);
+        cliente.relerTudo().catch((e) => registrarFalha("pedido de aliado", e));
+        return;
+      }
+      falhouAliado.current = true;
+      if (err.rede || err.codigo === "Custo Não Chegou") acaoAliadaParaRetentar.current = acao;
+      registrarFalha("pedido de aliado", err);
+    }).finally(() => { filaAliada.current = null; cicloAliado.current?.(); });
+    return { ok: true };
+  }, [autor, cliente, concluirDesfazerAliado, gravarLoteAliado, mundoDaSala, registrarFalha, resolvida]);
 
   /* ---------- o que o Mestre faz vai para o registro ---------- */
 
@@ -391,10 +659,16 @@ export function useSalaDoEncontro({ cliente, lista, encontroId }) {
     }
     if (e.config?.aceitarSozinho && est?.acoes) {
       for (const p of e.pedidos ?? []) {
-        if (!idsPendentes.has(p.id) || aceitosSozinhos.current.has(p.id)) continue;
+        if (pedidoComEfeito(p) || !idsPendentes.has(p.id) || aceitosSozinhos.current.has(p.id)) continue;
         aceitosSozinhos.current.add(p.id);
         est.acoes.aceitar(p.id);
       }
+    }
+
+    if (est && !filaAliada.current && !falhouAliado.current) {
+      const acao = acaoAliadaPendente(r, pendentesDaSala, e.config?.aceitarSozinho, fonte.ler, pedidosAliadosRespondidos.current);
+      if (acao) tratarAliado(acao);
+      else if (lotesAliadosDoRegistro(r).some((o) => Number(o.seq) > Math.max(ultimoLoteAliado.current, e.sala?.ultimoLoteAliado ?? 0))) tratarAliado();
     }
 
     /* 7. Os sinais dos jogadores (iniciativa e Encerrar Meu Turno, 7c). Cada um age uma vez: o que já foi tratado mora no
@@ -411,7 +685,7 @@ export function useSalaDoEncontro({ cliente, lista, encontroId }) {
         l.atualizar(e.id, (atual) => ({ ...atual, sala: { ...(atual.sala ?? {}), sinais: guardarSinais(atual.sala?.sinais, novos) } }));
       }
     }
-  }, [cliente, conta, fonte, registrarFalha, resolvida]);
+  }, [cliente, conta, fonte, registrarFalha, resolvida, tratarAliado]);
 
   /* O EncontroTela entrega o estado do gancho a cada render, e a Sala avisa a cada evento. */
   const agendado = useRef(null);
@@ -419,6 +693,7 @@ export function useSalaDoEncontro({ cliente, lista, encontroId }) {
     if (agendado.current) return;
     agendado.current = setTimeout(() => { agendado.current = null; sincronizar(); }, 60);
   }, [sincronizar]);
+  useLayoutEffect(() => { cicloAliado.current = agendar; return () => { cicloAliado.current = null; }; }, [agendar]);
   useEffect(() => cliente.ouvir(agendar), [cliente, agendar]);
   // Zera a referência junto: o StrictMode do dev desmonta e monta de novo, e um timer cancelado que ficasse guardado
   // travaria o `agendar` para sempre.
@@ -435,6 +710,11 @@ export function useSalaDoEncontro({ cliente, lista, encontroId }) {
 
   /** Encerra a luta (se ainda está ativa), fecha a Sala e grava o Finalizado na lista do Mestre. */
   const fechar = useCallback(async () => {
+    if (filaAliada.current) await filaAliada.current;
+    if (falhouAliado.current) throw erroAliado("Pedido de Aliado Pendente");
+    tratarAliado();
+    await filaAliada.current;
+    if (falhouAliado.current) throw erroAliado("Pedido de Aliado Pendente");
     const est = estadoRef.current;
     if (est?.encontro?.status === ENCONTRO_STATUS.ATIVO) est.acoes.encerrar();
     // A luta encerrada (o estado Finalizado e o evento Encerrar) chega ao banco ANTES de a Sala fechar: depois do fechamento
@@ -460,10 +740,10 @@ export function useSalaDoEncontro({ cliente, lista, encontroId }) {
       registroSala: registroParaGuardar(r, { ehMestre: true }),
     }));
     marcarRecebida(r.sala?.id ?? cliente.salaId);
-  }, [cliente, encontroId, sincronizar]);
+  }, [cliente, encontroId, sincronizar, tratarAliado]);
 
   return {
-    sala: { fonte, autor, aoExecutar, aoEstado },
+    sala: { fonte, autor, aoExecutar, aoEstado, tratarAliado },
     fechar,
     retrato,
     encontro,
@@ -471,12 +751,16 @@ export function useSalaDoEncontro({ cliente, lista, encontroId }) {
     /** Tenta de novo o que desistiu: a sessão de jogador guardada sobe de novo, e o resto é gravado no próximo ciclo da sincronização. */
     tentarDeNovo: () => {
       setFalhas([]);
+      falhouAliado.current = false;
       const guardadas = [...desistidas.current];
       desistidas.current.clear();
+      const acao = acaoAliadaParaRetentar.current;
+      acaoAliadaParaRetentar.current = null;
       cliente.relerTudo().catch(() => {}).finally(() => {
         for (const [id, passos] of guardadas) gravarSessaoDoJogador(id, passos);
+        if (acao) tratarAliado(acao);
+        agendar();
       });
-      agendar();
     },
   };
 }

@@ -7,7 +7,7 @@ import {
 import {
   ENCONTRO_STATUS, LADO, podeTransicionar, entradaDeLog, LOG_TIPOS, LOG_MAX, ordenarPorIniciativa, definirIniciativa,
 } from "./afty-encontro";
-import { aplicarOperacao, aplicarOperacoes, recusarPedido, diferencaEstrutural, aplicarDelta } from "./operacoes";
+import { aplicarOperacao, aplicarOperacoes, recusarPedido, diferencaEstrutural, aplicarDelta, limparHistorico } from "./operacoes";
 import { encerraMobilidadeNoTurnoEmCurso, encerraCortesNoInicioDoTurno } from "../ficha/ficha-conteudo-manobras";
 import { encerraProvocacoesDaFonte } from "../ficha/ficha-conteudo-provocar";
 import { encerraCurasMedicinaDoTurno } from "../ficha/ficha-conteudo-medicina";
@@ -547,6 +547,9 @@ const HANDLERS = {
   REGISTRAR: (m, { tipoLog, mensagem, combatenteId = null }) => noEncontro(m, (e) => comLog(e, [
     entradaDeLog({ rodada: e.rodada, tipo: tipoLog, mensagem, combatenteId }),
   ])),
+
+  /* Esvazia a lista do Histórico deste Encontro (ver `limparHistorico` em operacoes.js). Não mexe em sessão nem no Registro. */
+  LIMPAR_HISTORICO: (m) => limparHistorico(m),
 };
 
 /* ---------- os passos de turno, com o lote da virada ---------- */

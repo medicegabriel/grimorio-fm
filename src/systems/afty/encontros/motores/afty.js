@@ -42,6 +42,7 @@ export const motorAfty = {
   motor: "afty",
   campoDoEstado: "sessao",
   campoDoRegistro: "log",
+  registroPorId: true,
   /* Mapas cujas entradas não dependem umas das outras: o diff desce um nível neles, e assim desfazer o uso de uma
      habilidade não depende de outra habilidade ter sido usada depois. O resto é comparado inteiro, porque um pedaço
      de `vital` ou de `uso` sozinho não faz sentido. */

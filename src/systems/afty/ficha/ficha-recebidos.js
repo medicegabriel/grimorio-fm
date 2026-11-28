@@ -79,10 +79,11 @@
    `t-pacotes-aliados` falha se entrar uma que não seja. O Feitiço e o Estilo não
    passam por aqui: o motor avalia o `quando` ANTES da disputa do pool.
    ============================================================ */
-import { aplicarEfeitos, resolverExclusivos, chaveExclusiva, grupoExclusivo } from "../afty-efeitos";
+import { aplicarEfeitos, resolverExclusivos, chaveExclusiva, grupoExclusivo, detalhesDoCanal } from "../afty-efeitos";
 import { combateDslVars } from "../afty-combate";
 import { evalNumber } from "../afty-dsl";
 import { ehPlayer } from "../afty-sistema";
+import { ehCanalDeGanho } from "./pacotes-aliados";
 
 /* ---------------- registros ---------------- */
 export const ehRegistro = (b) => !!b?.rec;
@@ -96,7 +97,9 @@ const quandoDe = (b) => {
 };
 /** A chave de um benefício na análise: o canal, e o alvo quando há ("bonusPericia@atletismo"). */
 export const chaveDoBeneficio = (b) => (alvoDe(b) ? `${b.canal}@${alvoDe(b)}` : b.canal);
-export const beneficiosValidos = (r) => (r.beneficios ?? []).filter((b) => b.canal && Number.isFinite(Number(b.valor)) && Number(b.valor) !== 0);
+/* ⚠ PV e PE temporários (`pvTemporario`, `peTemporario`) NÃO entram aqui: são ganho ao ativar, já gravado na reserva da sessão
+   (`pacotes-aliados.js`). Na conta, o motor os entregaria de novo a cada cena e a cada rodada. */
+export const beneficiosValidos = (r) => (r.beneficios ?? []).filter((b) => b.canal && !ehCanalDeGanho(b.canal) && Number.isFinite(Number(b.valor)) && Number(b.valor) !== 0);
 export const nomeNaConta = (r) => `${r.origemNome}${r.aplicadoPor ? ` · ${r.aplicadoPor}` : ""}`;
 /* As regras que viram Feitiço Passivo gerado (a disputa é a do pool do motor). */
 const PELO_POOL = new Set(["feitico", "estilo"]);
@@ -120,10 +123,20 @@ const linhaDe = (b, valor) => ({
    de Liberação do orçamento (afty-derive.js, `feiticosGastos`) e do PE Máximo
    das Passivas (`peMaximoDasPassivas`). Os efeitos continuam entrando:
    `efeitosDosPassivos` não olha esse campo. */
-function passivoDoRecebido(r) {
+function passivoDoRecebido(r, aMais) {
   return {
     id: `rec_${r.id}`, nome: nomeNaConta(r), tipo: "passivo", nivel: 0, variacaoDe: "recebido-externo",
-    efeitosPassivo: beneficiosValidos(r).map((b) => ({ ...linhaDe(b, Number(b.valor)), duracao: "temporaria" })),
+    efeitosPassivo: beneficiosValidos(r).flatMap((b) => {
+      const linha = { ...linhaDe(b, Number(b.valor)), duracao: "temporaria" };
+      const partes = aMais(r, b);
+      if (!partes.length) return [linha];
+      /* A parcela de quem recebe entra com o nome dela e a própria origem, no mesmo bloco: as duas somam e disputam o pool
+         como um candidato só (ver `resolverExclusivos`). */
+      const blocoExclusivo = `aliado:${r.id}`;
+      return [{ ...linha, blocoExclusivo }, ...partes.map((p, i) => ({
+        ...linha, expr: String(p.valor), blocoExclusivo, nome: p.label, origem: `${origemDoAMais(r)}${i}`,
+      }))];
+    }),
   };
 }
 
@@ -132,11 +145,11 @@ function passivoDoRecebido(r) {
    Também é idempotente: um Passivo que a ficha já carrega (uma ficha já traduzida que volta aqui) não entra duas vezes. */
 const FICHAS_TRADUZIDAS = new WeakMap();
 const TETO_DE_FICHAS = 8;
-function fichaComPassivos(ficha, feits) {
+function fichaComPassivos(ficha, feits, aMais) {
   const jaTem = new Set((ficha.feiticos ?? []).map((f) => f?.id));
   const novos = feits.filter((r) => !jaTem.has(`rec_${r.id}`));
   if (!novos.length) return ficha;
-  const passivos = novos.map(passivoDoRecebido);
+  const passivos = novos.map((r) => passivoDoRecebido(r, aMais));
   const chave = JSON.stringify(passivos);
   let porChave = FICHAS_TRADUZIDAS.get(ficha);
   if (!porChave) { porChave = new Map(); FICHAS_TRADUZIDAS.set(ficha, porChave); }
@@ -184,8 +197,39 @@ function dadoProprio(derivedBase, chave) {
   return d ? { alvo: d.alvo, faces: facesDoAlvo(d.alvo), nome: d.nome } : null;
 }
 
+/* ---------------- o lado de quem recebe (P7, 2026-11-28, Mente Disciplinada) ----------------
+   "Sempre que você é afetado por uma habilidade de um aliado que fornece um bônus numérico em testes de perícia, rolagens de dano
+   ou na Defesa, para você esse bônus aumenta em +1." O número é do Motor do RECEPTOR, pelos três canais `bonusAliado*`, e entra
+   em cada bônus positivo de um registro de aliado: Habilidade, Aptidão, Talento, Feitiço, Estilo e invocação, pelo Pacote ou pelo
+   Encontro (autor, 2026-11-28, "Tudo de aliado"). É de aliado o registro com `aplicadoPor`: o próprio bônus do Suporte não tem, e
+   o Pacote que a própria ficha emitiu e colou nela também não conta. Dado (`dadosNomeados`) não é bônus numérico.
+
+   O bônus aumentado é o que DISPUTA (vale o maior, contra a própria ficha e no pool dos Feitiços), e na conta ele sai em
+   parcelas separadas: a do registro e a de quem aumentou, com o nome da habilidade. */
+const CANAL_DO_ALIADO = { bonusPericia: "bonusAliadoPericia", danoBonus: "bonusAliadoDano", defesa: "bonusAliadoDefesa" };
+export const ehDeAliado = (ficha, r) => !!r?.aplicadoPor
+  && !(r.pacote?.emissorId && r.pacote.emissorId === ficha?.pacotesAliados?.emissorId);
+const podeSerAumentado = (ficha, r) => ehDeAliado(ficha, r)
+  && beneficiosValidos(r).some((b) => CANAL_DO_ALIADO[b.canal] && Number(b.valor) > 0);
+const origemDoAMais = (r) => `recebido:aliado:${r.id}:`;
+const somaDe = (partes) => partes.reduce((s, p) => s + p.valor, 0);
+const NADA_A_MAIS = () => [];
+
+/**
+ * `(registro, benefício) => [{ label, valor }]`: o que o receptor acrescenta àquele bônus, lido dos efeitos de um derive dele.
+ * Devolve null quando não há o que aumentar (nenhum bônus de aliado, ou ficha sem os canais), que é o caso de quase toda ficha:
+ * por isso quem chama só traduz e deriva de novo quando vem uma função, e as outras fichas não pagam derive a mais.
+ */
+function aMaisDoReceptor(ficha, recs, efeitos) {
+  if (!recs.some((r) => entraNaConta(r) && podeSerAumentado(ficha, r))) return null;
+  const porCanal = Object.fromEntries(Object.entries(CANAL_DO_ALIADO).map(([canal, doReceptor]) => [canal,
+    detalhesDoCanal(efeitos, doReceptor).filter((d) => d.valor > 0).map((d) => ({ label: d.nome, valor: d.valor }))]));
+  if (!Object.values(porCanal).some((partes) => partes.length)) return null;
+  return (r, b) => (Number(b.valor) > 0 && ehDeAliado(ficha, r) ? porCanal[b.canal] ?? [] : []);
+}
+
 /** A ficha e a sessão que o motor vê, com os registros já traduzidos, e a leitura da disputa dos que não são do pool. Sem derive final. */
-function traduzir(ficha, sessao, derivarFn) {
+function traduzir(ficha, sessao, derivarFn, aMais = NADA_A_MAIS, baseJaFeita = null) {
   const buffs = sessao?.buffs ?? [];
   const recs = buffs.filter(ehRegistro);
   const emGrupos = ehPlayer(ficha);
@@ -193,12 +237,24 @@ function traduzir(ficha, sessao, derivarFn) {
   const legados = buffs.filter((b) => !ehRegistro(b));
 
   const feits = recs.filter((r) => PELO_POOL.has(r.tipoFonte) && entraNaConta(r));
-  const fichaCalc = fichaComPassivos(ficha, feits);
+  const fichaCalc = fichaComPassivos(ficha, feits, aMais);
 
   const analise = {};
   const gerados = [];
+  /* As linhas que um registro põe na conta: a dele e, quando o receptor aumenta o bônus, uma por habilidade que aumentou. O
+     `total` é o que entra, já com o aumento: o excedente sobre a própria ficha sai primeiro da parcela do receptor. */
+  const geraLinhas = (r, b, total, id) => {
+    let resta = total;
+    const extras = aMais(r, b).flatMap((p, i) => {
+      const valor = Math.max(0, Math.min(p.valor, resta));
+      resta -= valor;
+      return valor ? [{ id: `${id}:aliado:${i}`, nome: p.label, gerado: true, ...linhaDe(b, valor) }] : [];
+    });
+    if (resta || !extras.length) gerados.push({ id, nome: nomeNaConta(r), gerado: true, ...linhaDe(b, resta) });
+    gerados.push(...extras);
+  };
   const maiores = recs.filter((r) => VALE_O_MAIOR.has(r.tipoFonte) && entraNaConta(r));
-  let derivedBase = null;
+  let derivedBase = baseJaFeita;
   const base = () => (derivedBase ??= derivarFn(fichaCalc, { ...sessao, buffs: legados }));
   if (maiores.some(pedeBase)) base();
 
@@ -258,7 +314,8 @@ function traduzir(ficha, sessao, derivarFn) {
         /* Só quem vale agora disputa (PA-I1). A linha de disputa vai sem `quando` porque a pergunta já foi feita, no contexto do receptor, e a
            condição segue na linha gerada do vencedor. */
         if (!valeAgora(b)) { foraPelaCondicao(r, b); continue; }
-        efeitos.push({ canal: b.canal, ...(alvoDe(b) ? { alvo: alvoDe(b) } : {}), expr: String(Number(b.valor)), nome: r.id, exclusivo: grupo, grupoExclusivo: grupo });
+        const valor = Number(b.valor) + somaDe(aMais(r, b));
+        efeitos.push({ canal: b.canal, ...(alvoDe(b) ? { alvo: alvoDe(b) } : {}), expr: String(valor), nome: r.id, exclusivo: grupo, grupoExclusivo: grupo });
       }
     }
     const bruto = aplicarEfeitos(efeitos, {});
@@ -301,7 +358,7 @@ function traduzir(ficha, sessao, derivarFn) {
               ? { ...meta, status: "empata", valor: v, vencedor: { nome: nomeNaConta(rp), valor: inteiro(perdeu) } }
               : { ...meta, status: "substitui", valor: v, perdedor: { nome: nomeNaConta(rp), valor: inteiro(perdeu) }, delta: v - inteiro(perdeu) })
               : { ...meta, status: "soma", valor: v, delta };
-          gerados.push({ id: `gen_${r.id}_${kk}`, nome: nomeNaConta(r), gerado: true, ...linhaDe(b, delta) });
+          geraLinhas(r, b, delta, `gen_${r.id}_${kk}`);
         } else if (proprio && Math.abs(proprio) >= Math.abs(inteiro(topo))) {
           a[kk] = { ...meta, status: "coberto", valor: v, proprio };
         } else if (vencedor && inteiro(vencedor) === v) {
@@ -317,11 +374,12 @@ function traduzir(ficha, sessao, derivarFn) {
   const outros = recs.filter((r) => r.tipoFonte === "outro" && entraNaConta(r));
   for (const r of outros) {
     for (const b of beneficiosValidos(r)) {
-      gerados.push({ id: `gen_${r.id}_${chaveDoBeneficio(b)}`, nome: nomeNaConta(r), gerado: true, ...linhaDe(b, Number(b.valor)) });
-      (analise[r.id] ??= {})[chaveDoBeneficio(b)] = { canal: b.canal, alvo: alvoDe(b), status: "presumido", valor: Number(b.valor), delta: Number(b.valor) };
+      const total = Number(b.valor) + somaDe(aMais(r, b));
+      geraLinhas(r, b, total, `gen_${r.id}_${chaveDoBeneficio(b)}`);
+      (analise[r.id] ??= {})[chaveDoBeneficio(b)] = { canal: b.canal, alvo: alvoDe(b), status: "presumido", valor: total, delta: total };
     }
   }
-  return { recs, emGrupos, feits, fichaCalc, sessaoCalc: { ...sessao, buffs: [...legados, ...gerados] }, analise };
+  return { recs, emGrupos, feits, fichaCalc, sessaoCalc: { ...sessao, buffs: [...legados, ...gerados] }, analise, aMais, derivedBase };
 }
 
 /**
@@ -348,10 +406,17 @@ export function aquecerTraducao(ficha, sessao, derivarFn) {
  * A análise é por registro e por benefício: `analise[id][chaveDoBeneficio]` = { canal, alvo, status, valor, ... }.
  */
 export function calcularRecebidos(ficha, sessao, derivarFn) {
-  const t = traduzir(ficha, sessao, derivarFn);
+  let t = traduzir(ficha, sessao, derivarFn);
   if (!t.recs.length) return { fichaCalc: ficha, sessaoCalc: sessao, derived: derivarFn(ficha, sessao), analise: {}, emGrupos: t.emGrupos };
-  const { recs, feits, fichaCalc, sessaoCalc, analise, emGrupos } = t;
-  const derived = derivarFn(fichaCalc, sessaoCalc);
+  let derived = derivarFn(t.fichaCalc, t.sessaoCalc);
+  /* O lado de quem recebe sai do derive que acabou de ser feito: com os canais `bonusAliado*`, a tradução se refaz com o
+     bônus aumentado (é ele que disputa) e a conta é derivada de novo. */
+  const doReceptor = aMaisDoReceptor(ficha, t.recs, derived.efeitos);
+  if (doReceptor) {
+    t = traduzir(ficha, sessao, derivarFn, doReceptor, t.derivedBase);
+    derived = derivarFn(t.fichaCalc, t.sessaoCalc);
+  }
+  const { recs, feits, fichaCalc, sessaoCalc, analise, emGrupos, aMais } = t;
 
   /* Feitiços e Estilo: a disputa já foi do motor. Aqui só se LÊ quem venceu. */
   const detalhes = derived.efeitos?.detalhes ?? [];
@@ -363,8 +428,11 @@ export function calcularRecebidos(ficha, sessao, derivarFn) {
       const meta = { canal: b.canal, alvo, familia: r.tipoFonte };
       /* O Passivo gerado volta do motor com `origem: "feitico:rec_<id>"`: dois
          registros de mesmo nome e mesmo aplicador não se confundem. */
-      const meu = detalhes.find((d) => d.origem === `feitico:rec_${r.id}` && d.canal === b.canal && (d.alvo ?? null) === alvo);
-      const rivais = detalhes.filter((d) => d !== meu && d.canal === b.canal && (d.alvo ?? null) === alvo && mesmoGrupo(d.exclusivo, FAMILIA_DO_RECEBIDO, emGrupos) && Math.sign(d.valor) === Math.sign(Number(b.valor)));
+      const doRegistro = detalhes.find((d) => d.origem === `feitico:rec_${r.id}` && d.canal === b.canal && (d.alvo ?? null) === alvo);
+      const doAMais = (d) => String(d.origem ?? "").startsWith(origemDoAMais(r)) && d.canal === b.canal && (d.alvo ?? null) === alvo;
+      // A parcela de quem recebe é parte do mesmo bônus: a leitura da disputa soma as duas.
+      const meu = doRegistro && { ...doRegistro, valor: doRegistro.valor + somaDe(detalhes.filter(doAMais)) };
+      const rivais = detalhes.filter((d) => d !== doRegistro && !doAMais(d) && d.canal === b.canal && (d.alvo ?? null) === alvo && mesmoGrupo(d.exclusivo, FAMILIA_DO_RECEBIDO, emGrupos) && Math.sign(d.valor) === Math.sign(Number(b.valor)));
       /* Sem linha do motor: a condição (`quando`) não vale agora, e o benefício está fora da conta. */
       if (!meu) { a[kk] = quandoDe(b) ? { ...meta, status: "condicao", valor: Number(b.valor), quando: quandoDe(b) } : { ...meta, status: "soma", valor: Number(b.valor) }; continue; }
       if (meu.suplantado) {
@@ -384,7 +452,10 @@ export function calcularRecebidos(ficha, sessao, derivarFn) {
   }
   /* A condição (`quando`) da linha gerada vale agora? Sem a linha no motor (`origem: "sessao"`, com o nome da conta), o benefício está fora da
      conta neste momento, e a análise diz isso em vez de prometer o valor. Só os estados que geram a própria linha. */
-  const naConta = (r, b) => detalhes.some((d) => d.origem === "sessao" && d.nome === nomeNaConta(r) && d.canal === b.canal && (d.alvo ?? null) === alvoDe(b));
+  const naConta = (r, b) => {
+    const nomes = new Set([nomeNaConta(r), ...aMais(r, b).map((p) => p.label)]);
+    return detalhes.some((d) => d.origem === "sessao" && nomes.has(d.nome) && d.canal === b.canal && (d.alvo ?? null) === alvoDe(b));
+  };
   for (const r of recs) {
     if (PELO_POOL.has(r.tipoFonte) || !entraNaConta(r)) continue;
     for (const b of beneficiosValidos(r)) {

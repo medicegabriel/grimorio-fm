@@ -5,9 +5,10 @@ import {
   PAPEL, combatenteDe, estadoDoCombatente, comEstado, ehDono, normalizarAutor, idNovo, campoDoEstado, mesmaPessoa,
   PILHA_DO_MESTRE_MAX, normalizarPilhaDoMestre,
 } from "./modelo";
-import { LOG_TIPOS, LOG_MAX, ENCONTRO_STATUS } from "./afty-encontro";
+import { LOG_TIPOS, LOG_MAX, ENCONTRO_STATUS, LADO } from "./afty-encontro";
 import { LOG_MAX as LOG_MAX_SESSAO } from "../ficha/ficha-sessao";
 import { APLICADOR_PROPRIO } from "../ficha/ficha-uso-estado";
+import { aplicarEfeitoEmAliado } from "../ficha/efeito-em-aliado";
 
 /**
  * ============================================================
@@ -171,6 +172,9 @@ export function semMarcasConsumidas(restaurado, atual) {
 
 /** O valor num caminho, ou `AUSENTE`. */
 export function valorEm(obj, caminho) {
+  if (caminho[0] === "log" && caminho.length === 2) {
+    return obj?.log?.find((linha) => linha?.id === caminho[1]) ?? AUSENTE;
+  }
   let o = obj;
   for (const k of caminho) {
     if (!ehObjeto(o) || !Object.hasOwn(o, k) || o[k] === undefined) return AUSENTE;
@@ -182,6 +186,9 @@ export function valorEm(obj, caminho) {
 /** O objeto com o valor posto no caminho (sem mexer no original). `AUSENTE` apaga a chave. */
 function comValor(obj, caminho, valor) {
   const [k, ...resto] = caminho;
+  if (k === "log" && resto.length === 1) {
+    return Array.isArray(obj?.log) ? { ...obj, log: obj.log.map((linha) => linha?.id === resto[0] ? valor : linha) } : obj;
+  }
   const base = ehObjeto(obj) ? obj : {};
   if (!resto.length) {
     if (!ehAusente(valor)) return { ...base, [k]: valor };
@@ -218,6 +225,13 @@ export function diferencaEstrutural(antes, depois, regras = {}) {
   const porChave = new Set(regras.porChave ?? []);
   const ignorados = new Set(regras.ignorados ?? []);
   const delta = [];
+  if (regras.registroPorId && antes?.log !== depois?.log) {
+    const linhas = new Map((antes?.log ?? []).filter((linha) => linha?.id).map((linha) => [linha.id, linha]));
+    for (const linha of depois?.log ?? []) {
+      const anterior = linhas.get(linha?.id);
+      if (anterior && !mesmoValor(anterior, linha)) delta.push(mudanca(["log", linha.id], anterior, linha));
+    }
+  }
   for (const k of chavesEmOrdem(antes, depois)) {
     if (ignorados.has(k)) continue;
     const a = valorEm(antes, [k]);
@@ -255,11 +269,15 @@ export function aplicarDelta(estado, delta, { conferir = true } = {}) {
 
 /* As entradas que o verbo pôs no registro próprio. A Ficha anota a rolagem no `log`, sempre no COMEÇO. A 2.5.2 anota no
    `combatLog` pelo FIM e corta com `slice(-50)`: o motor diz isso em `registroNoFim` (etapa 4). */
-function novasEntradas(antes, depois, noFim = false) {
+function novasEntradas(antes, depois, motor) {
   if (!Array.isArray(depois) || !depois.length) return [];
   const a = Array.isArray(antes) ? antes : [];
   if (!a.length) return depois.slice();
-  if (noFim) {
+  if (motor.registroPorId) {
+    const ids = new Set(a.map((linha) => linha?.id).filter(Boolean));
+    return depois.filter((linha) => linha?.id ? !ids.has(linha.id) : !a.some((anterior) => mesmoValor(anterior, linha)));
+  }
+  if (motor.registroNoFim) {
     const ultima = a[a.length - 1];
     let i = depois.lastIndexOf(ultima);
     if (i === -1) for (let j = depois.length - 1; j >= 0; j--) if (mesmoValor(depois[j], ultima)) { i = j; break; }
@@ -295,6 +313,41 @@ export const normalizarHistorico = (lista) => (Array.isArray(lista) ? lista : []
 /** Entra no histórico do alvo o que OUTRA pessoa fez. O marcador sem Vida não tem estado. */
 export const entraNoHistorico = (op, combatente) =>
   !!combatente && !!campoDoEstado(combatente) && !ehDono(op?.autor, combatente);
+
+/* ---------- a lista do Encontro e o Limpar Histórico (2026-11-27) ---------- */
+
+/*
+ * O Limpar Histórico esvazia a LISTA do Mestre neste Encontro e não apaga entrada nenhuma. O histórico mora no estado do
+ * combatente, e o do personagem ligado é a sessão da ficha, que vale em outros Encontros e no Histórico do jogador na Sala.
+ * Apagar também não ficaria: `historico` está fora do delta, e o `reaplicarSobre` só acrescenta entradas. Por isso o
+ * Encontro guarda os ids tirados (`historicoLimpo`), e o combate não muda. O Desfazer segue achando a entrada pelo dado
+ * (`prepararDesfazer`), só não há mais o botão dela na lista do Mestre. A pilha do Mestre não entra, porque não é listada.
+ * A marca é por id, e não por hora: o pedido aceito depois guarda a hora de quando foi pedido, e a Sala junta relógios de
+ * vários aparelhos.
+ */
+export const HISTORICO_LIMPO_MAX = 2000;
+
+/** O que a lista do Encontro mostra: o histórico de cada combatente (com ele junto), do mais novo para o mais antigo, sem o limpo. */
+export function historicoDoEncontro(mundo) {
+  const limpo = new Set(mundo?.encontro?.historicoLimpo ?? []);
+  const lista = [];
+  for (const c of mundo?.encontro?.combatentes ?? []) {
+    for (const e of historicoDe(estadoDoCombatente(c, mundo.sessoes))) if (!limpo.has(e.id)) lista.push({ ...e, combatente: c });
+  }
+  return lista.sort((a, b) => (b.quando ?? 0) - (a.quando ?? 0));
+}
+
+/**
+ * O mundo com a lista vazia. O que estava à vista entra sempre. O teto corta só ids antigos, que são lembrados para o caso
+ * de a sessão de alguém não estar carregada agora, ou de o personagem sair e voltar. Lista já vazia devolve o MESMO mundo.
+ */
+export function limparHistorico(mundo) {
+  const aVista = historicoDoEncontro(mundo).map((e) => e.id);
+  if (!aVista.length) return mundo;
+  const ids = [...new Set([...aVista, ...(mundo.encontro.historicoLimpo ?? [])])]
+    .slice(0, Math.max(aVista.length, HISTORICO_LIMPO_MAX));
+  return { ...mundo, encontro: { ...mundo.encontro, historicoLimpo: ids } };
+}
 
 /* ---------- a pilha do Mestre (rework, etapa 2, "Desfazer do Mestre") ---------- */
 /*
@@ -434,6 +487,7 @@ export function prepararOperacao(mundo, intencao, ctx = {}) {
     const aparado = motor.aparar(tipo === T.SESSAO ? intencao.passo(base) : aplicarVerbo(motor, tipo, base, d, entrada), d);
     const depois = comAplicador(mundo, c, estado, aparado, entrada.aplicadorId ?? normalizarAutor(intencao.autor).combatente ?? null);
     const delta = diferencaEstrutural(estado, depois, motor);
+    const registros = novasEntradas(estado[motor.campoDoRegistro], depois[motor.campoDoRegistro], motor);
     if (!delta.length) return { erro: "Nada Mudou", semMudanca: true };
     return {
       operacao: montarOperacao({
@@ -445,7 +499,7 @@ export function prepararOperacao(mundo, intencao, ctx = {}) {
         delta,
         quando: intencao.quando ?? agora(),
         grupo: intencao.grupo,
-        registros: novasEntradas(estado[motor.campoDoRegistro], depois[motor.campoDoRegistro], motor.registroNoFim),
+        registros,
       }),
     };
   });
@@ -674,7 +728,12 @@ export function aceitarPedido(mundo, pedidoId, quem, ctx = {}) {
   if (!c) return { mundo, ok: false, erro: "Combatente Ausente" };
   if (!podeResponder(quem, c)) return { mundo, ok: false, erro: "Sem Permissão" };
   let op;
-  if (p.tipo === T.SESSAO) {
+  if (p.tipo === T.SESSAO && Array.isArray(p.entrada?.efeitosAlvo)) {
+    const prep = medirPedidoEmAliado(mundo, p, ctx);
+    if (prep.erro) return { mundo, ok: false, erro: prep.erro };
+    op = prep.operacao;
+  } else if (p.tipo === T.SESSAO) {
+    if (!p.delta?.length && !p.registros?.length) return { mundo, ok: false, erro: "Pedido sem Efeito" };
     op = p;
   } else {
     const prep = prepararOperacao(mundo, { ...p, id: p.id, quando: p.quando }, ctx);
@@ -685,6 +744,40 @@ export function aceitarPedido(mundo, pedidoId, quem, ctx = {}) {
   const r = aplicarOperacao(semPedido(mundo, p.id), op);
   if (!r.ok) return { mundo, ok: false, conflitos: r.conflitos };
   return { ...r, operacao: op };
+}
+
+/** A metade do alvo usa o resultado rolado no envio e a sessão vigente no aceite. */
+export function medirPedidoEmAliado(mundo, pedido, ctx = {}) {
+  const c = combatenteDe(mundo.encontro, pedido.alvo);
+  const antes = c && estadoDoCombatente(c, mundo.sessoes);
+  const derived = ctx.derivados?.[pedido.alvo];
+  if (c?.motor !== "afty" || !antes || !derived) return { erro: "Alvo Indisponível" };
+  const { aplicadorId, efeitosAlvo, rotulo, alvoPorResumo } = pedido.entrada ?? {};
+  if (!aplicadorId || !efeitosAlvo?.length) return { erro: "Pedido sem Efeito" };
+  if (efeitosAlvo.some((e) => e?.tipo === "cura" && (antes.vital?.estado === "morto"
+    || (e.reversa && derived.origemEstruturalId === "maldicao")))) return { erro: "Cura Indisponível" };
+  const turnoEmCurso = ctx.turnoEmCurso ?? turnoEmCursoDe(mundo);
+  let depois = antes;
+  let cura = null;
+  for (const efeito of efeitosAlvo) {
+    let e = efeito;
+    if (efeito?.tipo === "cura" && alvoPorResumo && efeito.reversa && derived.origensUso?.heranca) {
+      e = { ...efeito, valor: Math.floor(efeito.valor / 2) };
+    }
+    if (cura && e?.tipo === "registro" && e.linha?.contextoCura?.tipo === "curaAplicada") {
+      e = { ...e, linha: { ...e.linha, contextoCura: { ...e.linha.contextoCura, ...cura } } };
+    } else if (cura && e?.tipo === "registro" && Number.isFinite(e.linha?.recuperado)) {
+      e = { ...e, linha: { ...e.linha, ...cura } };
+    }
+    const proximo = aplicarEfeitoEmAliado(depois, derived, e, { aplicadorId, turnoEmCurso });
+    if (e?.tipo === "cura" && Number.isFinite(e.valor)) cura = { valor: e.valor, recuperado: proximo.hpAtual - depois.hpAtual };
+    depois = proximo;
+  }
+  if (depois === antes) return { erro: "Pedido sem Efeito" };
+  const operacao = operacaoDeSessao(c, antes, motorDe(c).aparar(depois, derived), pedido.autor,
+    { gerarId: () => pedido.id, agora: () => pedido.quando }, pedido.grupo, { mundo, aplicadorId });
+  if (!operacao) return { erro: "Pedido sem Efeito" };
+  return { operacao: { ...operacao, entrada: { aplicadorId, rotulo, pedidoAliado: pedido.id } } };
 }
 
 /** Recusa um pedido. Ele sai da lista e fica no Registro. */
@@ -736,7 +829,8 @@ export function inversoDoDelta(delta, estado, motor, { derivado = null, derivar 
       itens.push({ item: mudanca(m.caminho, atual, semMarcasConsumidas(m.antes, atual)) });
       continue;
     }
-    const casca = m.caminho.length > 1;
+    // Casca: a chave por fonte, e o que o motor declara em `cascas` (a reserva de PV Temporário da 2.5.2).
+    const casca = m.caminho.length > 1 || (motor.cascas ?? []).some((p) => casaCaminho(p, m.caminho));
     const num = (v) => (ehAusente(v) ? (casca ? 0 : null) : (typeof v === "number" && Number.isFinite(v) ? v : null));
     const a = num(m.antes);
     const dp = num(m.depois);
@@ -796,12 +890,13 @@ export function prepararDesfazer(mundo, { alvo, operacaoId } = {}, autor, ctx = 
   });
   if (inv.conflitos.length) return { erro: "Não Fecha", conflitos: inv.conflitos };
   return {
+    original,
     operacao: montarOperacao({
       id: gerarId("op"),
       tipo: T.DESFAZER,
       autor,
       alvo: c.id,
-      entrada: { tipoDesfeito: original.tipo },
+      entrada: { tipoDesfeito: original.tipo, aplicadorId: original.entrada?.aplicadorId },
       delta: inv.delta,
       quando: agora(),
       desfaz: original.id,
@@ -831,11 +926,61 @@ export function ultimaDesfazivel(mundo, quem) {
   return melhor;
 }
 
+function rolagemDaDistribuicao(op) {
+  return op.delta?.find(({ caminho, antes, depois }) => caminho[0] === "log" && antes?.contextoCuraGrupo
+    && !antes.consequenciasAplicadas && depois?.consequenciasAplicadas && Array.isArray(depois.distribuicao))
+    ?.antes.contextoCuraGrupo.operacaoId;
+}
+
+function cobrouRolagem(op, id) {
+  if (!id || op.tipo !== T.SESSAO) return false;
+  return op.delta?.some(({ caminho, antes, depois }) => caminho.length === 1 && caminho[0] === "uso"
+    && depois?.ops?.some((uso) => uso.id === id) && !antes?.ops?.some((uso) => uso.id === id));
+}
+
 /** Mede e aplica o Desfazer. Devolve `{ mundo, ok, operacao?, erro?, conflitos? }`. */
 export function desfazer(mundo, alvoEOperacao, autor, ctx = {}) {
-  const prep = prepararDesfazer(mundo, alvoEOperacao, autor, ctx);
-  if (prep.erro) return { mundo, ok: false, erro: prep.erro, conflitos: prep.conflitos ?? [] };
-  return { ...aplicarOperacao(mundo, prep.operacao), operacao: prep.operacao };
+  let prep = prepararDesfazer(mundo, alvoEOperacao, autor, ctx);
+  const falha = (medida) => ({ mundo, ok: false, erro: medida.erro, conflitos: medida.conflitos ?? [] });
+  if (prep.erro && prep.erro !== "Não Fecha") return falha(prep);
+  if (prep.original && !prep.original.grupo) return { ...aplicarOperacao(mundo, prep.operacao), operacao: prep.operacao };
+  // A cobrança da Cura em Grupo é anterior à distribuição. Mesmo quando o
+  // clique vem da cobrança no Histórico, comece desfazendo a distribuição.
+  const linhas = [...pilhaDoMestreDe(mundo.encontro), ...mundo.encontro.combatentes.flatMap((c) =>
+    historicoDe(estadoDoCombatente(c, mundo.sessoes)))];
+  const escolhida = prep.original ?? linhas.find((op) => op.id === alvoEOperacao?.operacaoId && op.alvo === alvoEOperacao?.alvo);
+  const distribuicao = escolhida && linhas.find((op) => !op.desfeita && op.alvo === escolhida.alvo && cobrouRolagem(escolhida, rolagemDaDistribuicao(op)));
+  if (distribuicao) prep = prepararDesfazer(mundo, { alvo: distribuicao.alvo, operacaoId: distribuicao.id }, autor, ctx);
+  if (prep.erro) return falha(prep);
+  const { grupo, entrada } = prep.original;
+  let membros = [prep.original];
+  if (grupo && entrada?.operacoesDoUso > 1) {
+    membros = [...new Map(linhas.filter((op) => op.grupo === grupo && op.tipo === T.SESSAO).map((op) => [op.id, op])).values()];
+    if (membros.length !== entrada.operacoesDoUso) return falha({ erro: "Operação Ausente" });
+  }
+  const operacoes = [];
+  let atual = mundo;
+  for (const op of membros) {
+    const medida = op.id === prep.original.id ? prep : prepararDesfazer(atual, { alvo: op.alvo, operacaoId: op.id }, autor, ctx);
+    if (medida.erro) return falha(medida);
+    const aplicada = aplicarOperacao(atual, medida.operacao);
+    if (!aplicada.ok) return { ...aplicada, mundo };
+    operacoes.push(medida.operacao);
+    atual = aplicada.mundo;
+  }
+  const origem = membros.find((op) => rolagemDaDistribuicao(op));
+  if (origem) {
+    const idRolagem = rolagemDaDistribuicao(origem);
+    const cobranca = linhas.find((op) => op.alvo === origem.alvo && cobrouRolagem(op, idRolagem));
+    if (!cobranca) return falha({ erro: "Operação Ausente" });
+    const medida = prepararDesfazer(atual, { alvo: cobranca.alvo, operacaoId: cobranca.id }, autor, ctx);
+    if (medida.erro) return falha(medida);
+    const aplicada = aplicarOperacao(atual, medida.operacao);
+    if (!aplicada.ok) return { ...aplicada, mundo };
+    operacoes.push(medida.operacao);
+    atual = aplicada.mundo;
+  }
+  return { mundo: atual, ok: true, conflitos: [], ...(operacoes.length > 1 ? { operacoes } : { operacao: prep.operacao }) };
 }
 
 /* ============================================================ */
@@ -883,19 +1028,39 @@ function operacaoDeSessao(c, antes, depoisBruto, autor, ctx, grupo, { mundo = nu
   // Etapa 5: o que a origem pôs no alvo leva o id da origem (ver `comAplicador`).
   const depois = mundo ? comAplicador(mundo, c, antes, depoisBruto, aplicadorId) : depoisBruto;
   const delta = diferencaEstrutural(antes, depois, motor);
-  if (!delta.length) return null;
+  const registros = novasEntradas(antes[motor.campoDoRegistro], depois[motor.campoDoRegistro], motor);
+  if (!delta.length && !registros.length) return null;
   return montarOperacao({
-    id: gerarId("op"), tipo: T.SESSAO, autor, alvo: c.id, entrada: {}, delta, quando: agora(), grupo,
-    registros: novasEntradas(antes[motor.campoDoRegistro], depois[motor.campoDoRegistro], motor.registroNoFim),
+    id: gerarId("op"), tipo: T.SESSAO, autor, alvo: c.id, entrada: { aplicadorId }, delta, quando: agora(), grupo, registros,
   });
 }
 
-const turnoEmCursoDe = (mundo) => {
+export const turnoEmCursoDe = (mundo) => {
   const e = mundo.encontro;
   const c = e.status === ENCONTRO_STATUS.ATIVO ? combatenteDe(e, e.ativoId) : null;
   if (!c) return null;
   return { id: c.id, rodada: e.rodada, turno: estadoDoCombatente(c, mundo.sessoes)?.uso?.acoes?.turno ?? 0 };
 };
+
+const mesmoTime = (a, b) => (a.flags?.lado === LADO.INIMIGO) === (b.flags?.lado === LADO.INIMIGO);
+
+export function aliadosDisponiveis(mundo, origem, { derivados = {}, erros = {} } = {}) {
+  if (!origem || origem.motor !== "afty") return [];
+  return mundo.encontro.combatentes.flatMap((c) => {
+    const derived = derivados[c.id];
+    if (c.id === origem.id || c.motor !== "afty" || erros[c.id] || !derived || !mesmoTime(origem, c)) return [];
+    const sessao = estadoDoCombatente(c, mundo.sessoes);
+    return sessao ? [{ c, sessao, derived }] : [];
+  });
+}
+
+function aplicarUsoConjunto(mundo, ops, resultado) {
+  const operacoes = ops.filter(Boolean);
+  if (operacoes.length > 1) {
+    for (const op of operacoes) op.entrada.operacoesDoUso = operacoes.length;
+  }
+  return { ...aplicarOperacoes(mundo, operacoes), operacoes, resultado };
+}
 
 /**
  * Uma habilidade que muda a origem E o alvo (o `operarComAlvo` do Encontro de
@@ -906,14 +1071,15 @@ const turnoEmCursoDe = (mundo) => {
  * ⚠ Só com autoridade direta nos dois. O pedido de uma mudança em dois
  * combatentes é desenho da Sala (etapa 7b).
  */
-export function operarComAlvo(mundo, { origem, alvo, autor, fn } = {}, ctx = {}) {
+export function operarComAlvo(mundo, { origem, alvo, autor, fn, soAliados = false } = {}, ctx = {}) {
   const { derivados = {} } = ctx;
   const cO = combatenteDe(mundo?.encontro, origem);
   const cA = combatenteDe(mundo?.encontro, alvo);
   if (!cO || !cA || origem === alvo || cO.motor !== "afty" || cA.motor !== "afty") return { mundo, ok: false, erro: "Alvo Indisponível" };
+  if (soAliados && !aliadosDisponiveis(mundo, cO, ctx).some(({ c }) => c.id === alvo)) return { mundo, ok: false, erro: "Alvo Indisponível" };
   const sO = estadoDoCombatente(cO, mundo.sessoes);
   const sA = estadoDoCombatente(cA, mundo.sessoes);
-  if (!sO || !sA) return { mundo, ok: false, erro: "Alvo Indisponível" };
+  if (!sO || !sA || !derivados[origem] || !derivados[alvo]) return { mundo, ok: false, erro: "Alvo Indisponível" };
   if (autoridade(autor, cO) !== "direta" || autoridade(autor, cA) !== "direta") return { mundo, ok: false, erro: "Sem Permissão" };
   const r = fn(sO, derivados[origem], sA, derivados[alvo], { origemId: origem, turnoEmCurso: turnoEmCursoDe(mundo) });
   if (!r?.aplicado) return { mundo, ok: false, resultado: r };
@@ -922,33 +1088,38 @@ export function operarComAlvo(mundo, { origem, alvo, autor, fn } = {}, ctx = {})
   const ops = [
     operacaoDeSessao(cO, sO, mO.aparar(r.sessao, derivados[origem]), autor, ctx, grupo, { mundo, aplicadorId: origem }),
     operacaoDeSessao(cA, sA, mO.aparar(r.sessaoAlvo, derivados[alvo]), autor, ctx, grupo, { mundo, aplicadorId: origem }),
-  ].filter(Boolean);
-  return { ...aplicarOperacoes(mundo, ops), operacoes: ops, resultado: r };
+  ];
+  return aplicarUsoConjunto(mundo, ops, r);
 }
 
 /**
  * O mesmo para uma origem e vários alvos (o `operarComGrupo` de hoje). `fn(sessaoOrigem,
  * derivadoOrigem, [{ id, sessao, derived }])` devolve `{ aplicado, sessao, sessoesAlvo }`.
  */
-export function operarComGrupo(mundo, { origem, alvos = [], autor, fn } = {}, ctx = {}) {
+export function operarComGrupo(mundo, { origem, alvos = [], autor, fn, soAliados = false } = {}, ctx = {}) {
   const { derivados = {} } = ctx;
   const cO = combatenteDe(mundo?.encontro, origem);
-  const cs = alvos.map((id) => combatenteDe(mundo?.encontro, id));
+  const cs = [...new Set(alvos)].map((id) => combatenteDe(mundo?.encontro, id));
   const sO = cO && estadoDoCombatente(cO, mundo.sessoes);
   const lista = cs.map((c) => (c ? { id: c.id, c, sessao: estadoDoCombatente(c, mundo.sessoes), derived: derivados[c.id] } : null));
   if (!cO || cO.motor !== "afty" || !sO || !derivados[origem]
     || lista.some((a) => !a || a.c.motor !== "afty" || !a.sessao || !a.derived)) {
     return { mundo, ok: false, erro: "Destinatários Indisponíveis" };
   }
+  if (soAliados) {
+    const elegiveis = new Set(aliadosDisponiveis(mundo, cO, ctx).map(({ c }) => c.id));
+    if (alvos.some((id) => id !== origem && !elegiveis.has(id))) return { mundo, ok: false, erro: "Destinatários Indisponíveis" };
+  }
   if ([cO, ...cs].some((c) => autoridade(autor, c) !== "direta")) return { mundo, ok: false, erro: "Sem Permissão" };
-  const r = fn(sO, derivados[origem], lista.map(({ id, sessao, derived }) => ({ id, sessao, derived })));
+  const r = fn(sO, derivados[origem], lista.map(({ id, sessao, derived }) => ({ id, sessao, derived })),
+    { origemId: origem, turnoEmCurso: turnoEmCursoDe(mundo) });
   if (!r?.aplicado) return { mundo, ok: false, resultado: r };
   const m = motorDe(cO);
   const grupo = (ctx.gerarId ?? idNovo)("grp");
   const ops = [
-    ...lista.map((a) => (r.sessoesAlvo?.[a.id]
+    ...lista.map((a) => (a.id !== origem && r.sessoesAlvo?.[a.id]
       ? operacaoDeSessao(a.c, a.sessao, m.aparar(r.sessoesAlvo[a.id], a.derived), autor, ctx, grupo, { mundo, aplicadorId: origem }) : null)),
     operacaoDeSessao(cO, sO, m.aparar(r.sessao, derivados[origem]), autor, ctx, grupo, { mundo, aplicadorId: origem }),
-  ].filter(Boolean);
-  return { ...aplicarOperacoes(mundo, ops), operacoes: ops, resultado: r };
+  ];
+  return aplicarUsoConjunto(mundo, ops, r);
 }

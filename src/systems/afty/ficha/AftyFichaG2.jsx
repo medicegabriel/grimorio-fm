@@ -143,7 +143,7 @@ const ABAS_RETIDAS = ["acoes", "pericias", "equipamentos"];
 
 export default function AftyFicha({
   creature, onVoltar, onEditar, onSalvarTema, onSalvarInvocacoes, onSalvarEspinho,
-  onSalvarFundamentosPerdidos, onSalvarPreferencias, onSalvarPacotesAliados, onSalvarRecebidos, onSalvarRecursoProprio,
+  onSalvarFundamentosPerdidos, onSalvarPreferencias, onSalvarPacotesAliados, onSalvarRecebidos, onSalvarRecursoProprio, onSalvarPrimeiroKokusen,
   /* As três abas novas (Ações, Perícias e Equipamentos). LIGADAS por padrão desde 2026-11-09, em /Afty e /Player. O executor da prévia
      em `.audit/` ainda pode desligar passando `false`. */
   previaAbasG2 = true,
@@ -157,6 +157,7 @@ export default function AftyFicha({
      turno e o combate passam a ser do Mestre. O Encerrar Meu Turno some do "Agora" e o Em Combate fica só como indicador. O
      Encerrar Meu Turno de quem joga mora na faixa da luta (`FaixaDaLuta`). */
   naSala = false,
+  alvos: alvosAliados, onOperacaoAlvo, onOperacaoGrupo, voceId, turnoEmCurso,
 }) {
   const alvoId = creature?.id ?? null;
   const embutida = sessaoDeFora != null;
@@ -738,6 +739,10 @@ export default function AftyFicha({
     gastosDe: (chave) => usosGastosDe(sessao, chave),
     onUso: (usos, delta) => atualiza((s) => marcaUso(s, usos, delta)),
   }), [sessao, atualiza]);
+  const mesaAliada = onOperacaoAlvo ? { alvos: alvosAliados, onOperacaoAlvo, onOperacaoGrupo, voceId, turnoEmCurso,
+    emSeuTurno: turnoEmCurso?.id === voceId, alvosSaoAliados: true } : null;
+  const renderOperacao = (item) => <OperacaoConteudoDoItem key={item.chave} item={item} derived={derived}
+    sessao={sessao} onSessao={atualiza} onRolar={rolar} mesaAliada={mesaAliada} />;
   const corpo = {
     roda: () => <PainelDharma derived={derived} sessao={sessao} onSessao={atualiza} />,
     acoes: () => (
@@ -845,7 +850,7 @@ export default function AftyFicha({
       <div className="e-g2">
         <div className="e-area" data-consultando={ui.consulta.ativa ? "sim" : undefined}>
           <VisaoG2 g={g} m={modelo} onConsultar={ui.consultarRegra} focoBusca={ui.focoBusca} onVoltarDoCatalogo={ui.voltarDoCatalogo}
-            renderOperacao={(item) => <OperacaoConteudoDoItem key={item.chave} item={item} derived={derived} sessao={sessao} onSessao={atualiza} onRolar={rolar} />} />
+            renderOperacao={renderOperacao} />
         </div>
       </div>
     ) : (
@@ -913,6 +918,7 @@ export default function AftyFicha({
     acoes: () => (
       <>
       <AcoesG2
+        mesaAliada={mesaAliada}
         painelConteudo={<PainelConteudo g2 parte="resto" derived={derived} sessao={sessao} onSessao={atualiza} />}
         painelPular={<PainelConteudo g2 parte="pular" derived={derived} sessao={sessao} onSessao={atualiza} />}
         derived={derived} sessao={sessao} rolar={rolar} prova={prova} avisar={modelo.avisar} modo={modo}
@@ -920,6 +926,7 @@ export default function AftyFicha({
         onSessao={atualiza} onEstado={alteraEstado}
         onGatilhoTreino={(id, valor) => atualiza((s) => alteraTreinoAtivo(s, id, valor))}
         onAtaqueBasico={(ataqueBasicoId) => atualiza((s) => ({ ...s, ataqueBasicoId }))}
+        onPrimeiroKokusen={onSalvarPrimeiroKokusen}
         onImbuir={(estadoId, feiticoId) => alteraEstado({ id: estadoId }, feiticoId)}
         onArma={(linha, campo, valor) => atualiza((s) => (campo === "errou" ? marcaErroDaArma(s, linha, valor) : configuraArmaNaSessao(s, linha, campo, valor)))}
         onAmpla={(linha) => atualiza((s) => {
@@ -1173,7 +1180,7 @@ export default function AftyFicha({
               <ConsultaG2
                 m={{ ...g.mGeral, resolver: ui.resolverEstudo }} g={g} onAbrirPainel={ui.abrirPainel} pilha={ui.consulta.pilha} ativa={ui.consulta.ativa}
                 onAtivar={ui.ativar} onFecharUma={ui.fecharUma} onFechar={ui.fechar} soRegra={ui.consulta.modo === "regra"} semControles={ui.consulta.modo !== "completa"}
-                renderOperacao={(item) => <OperacaoConteudoDoItem key={item.chave} item={item} derived={derived} sessao={sessao} onSessao={atualiza} onRolar={rolar} />}
+                renderOperacao={renderOperacao}
               />
             </div>
           )}

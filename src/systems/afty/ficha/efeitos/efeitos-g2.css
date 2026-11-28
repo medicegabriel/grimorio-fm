@@ -1196,6 +1196,15 @@
 
 .e-g2 .m-pv-fonte { display: flex; justify-content: space-between; gap: 18px; padding: 3px 0; color: var(--e-t2); }
 .e-g2 .m-pv-fonte b { font-weight: 600; color: var(--e-t1); font-variant-numeric: var(--e-num); }
+/* A Vida Temporária dada à mão (2026-11-27): o valor com o botão que a zera, e o aviso do limite ou do maior mantido. */
+.e-g2 .m-pv-fonte:has(.m-pv-remover) { align-items: center; }
+.e-g2 .m-pv-fonte-valor { display: inline-flex; align-items: center; gap: 8px; }
+.e-g2 .m-pv-remover { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: calc(var(--afty-raio, 12px) * 6 / 12); background: var(--e-ctrl); color: var(--e-t2); }
+.e-g2 .m-pv-remover:hover { color: var(--e-t1); background: var(--e-hover); }
+.e-g2 .m-pv-remover svg { width: 14px; height: 14px; }
+.e-folha-vital .m-pv-remover { width: 44px; height: 44px; }
+.e-g2 .m-pv-aviso { display: flex; align-items: center; gap: 6px; font-size: var(--e-fs-corpo, 13.5px); font-weight: 600; color: var(--e-aviso); }
+.e-g2 .m-pv-aviso svg { flex: none; width: 14px; height: 14px; }
 .e-g2 .afty-fontes-titulo { font-weight: 700; margin-bottom: 6px; }
 .e-g2 .afty-fontes-vazio { color: var(--e-t3); }
 .e-g2 .afty-fontes-lista { min-width: 220px; font-size: var(--e-fs-corpo, 13.5px); }

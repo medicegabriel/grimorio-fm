@@ -21,7 +21,7 @@ import { comAddons, deriveAfty, ehPlayer } from "./ponte";
 import { CANAIS_PACOTE, DURACOES_PACOTE, comPacoteGravado, canalDoPacote, montarArquivo, nomeDoArquivo, novoIdPacote, novoPacoteDoEmissor, pacotesDoEmissor, rotuloFamilia, semPacote } from "../pacotes-aliados";
 import { escolhasPadrao, fontesParaAliados, paraArquivo, resolverItem } from "../pacotes-familias";
 import { AFTY_PERICIAS } from "../../afty-pericias-catalogo";
-import { resistenciasDaFicha } from "../../../eclesiastes/regras";
+import { canalValeNaFicha, resistenciasDaFicha } from "../../../eclesiastes/regras";
 import { TIPOS_DANO } from "../../afty-equipamentos";
 import { buscarOrigem } from "./recebidos";
 import { baixarJson, semAcento } from "./util";
@@ -93,8 +93,11 @@ function EditorManual({ manual, onMuda, ficha }) {
           return (
             <div key={i} className="g-beneficio pa-beneficio">
               <span className="m-select"><select className="afty-campo" value={b.canal} aria-label="Valor afetado" data-campo={`manual-canal-${i}`}
-                onChange={(e) => mudaBen(i, { canal: e.target.value, alvo: canalDoPacote(e.target.value)?.alvo && !canalDoPacote(e.target.value)?.opcional ? opcoesDeAlvo(canalDoPacote(e.target.value).alvo, ficha)[0]?.[0] ?? null : null })}>
-                {CANAIS_MANUAIS.map((x) => <option key={x.id} value={x.id}>{x.rotulo}</option>)}
+                onChange={(e) => mudaBen(i, { canal: e.target.value, alvo: canalDoPacote(e.target.value)?.alvo && !canalDoPacote(e.target.value)?.opcional ? opcoesDeAlvo(canalDoPacote(e.target.value).alvo, ficha)[0]?.[0] ?? null : null,
+                  /* PV e PE temporários são um ganho: sem condição, e o valor é inteiro e positivo. */
+                  ...(canalDoPacote(e.target.value)?.ganho ? { quando: null, valor: String(b.valor ?? "").split(/[.,]/)[0].replace(/\D/g, "") } : {}) })}>
+                {/* "Ignora o Primeiro Dano da Cena" só na ficha do Eclesiastes, salvo o que a linha já usa (autor, 2026-11-28). */}
+                {CANAIS_MANUAIS.filter((x) => x.id === b.canal || canalValeNaFicha(x.id, ficha)).map((x) => <option key={x.id} value={x.id}>{x.rotulo}</option>)}
               </select><ChevronDown aria-hidden="true" /></span>
               {alvos.length > 0 && (
                 <span className="m-select"><select className="afty-campo" value={b.alvo ?? ""} aria-label="Alvo" data-campo={`manual-alvo-${i}`} onChange={(e) => mudaBen(i, { alvo: e.target.value || null })}>
@@ -103,8 +106,8 @@ function EditorManual({ manual, onMuda, ficha }) {
                 </select><ChevronDown aria-hidden="true" /></span>
               )}
               <input className="afty-campo m-campo-num" value={b.valor ?? ""} inputMode="decimal" aria-label="Quanto" placeholder="0" data-campo={`manual-valor-${i}`}
-                onChange={(e) => mudaBen(i, { valor: e.target.value.replace(/[^\d.,-]/g, "").replace(",", ".") })} />
-              <label className="g-presumir"><input type="checkbox" checked={b.quando === "em_combate"} onChange={(e) => mudaBen(i, { quando: e.target.checked ? "em_combate" : null })} /> Só em Combate</label>
+                onChange={(e) => mudaBen(i, { valor: c?.ganho ? e.target.value.replace(/\D/g, "") : e.target.value.replace(/[^\d.,-]/g, "").replace(",", ".") })} />
+              {!c?.ganho && <label className="g-presumir"><input type="checkbox" checked={b.quando === "em_combate"} onChange={(e) => mudaBen(i, { quando: e.target.checked ? "em_combate" : null })} /> Só em Combate</label>}
               {ben.length > 1 && <button type="button" className="g-icone" onClick={() => onMuda({ beneficios: ben.filter((_, j) => j !== i) })} aria-label="Tirar este valor"><X aria-hidden="true" /></button>}
             </div>
           );

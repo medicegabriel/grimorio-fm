@@ -220,7 +220,11 @@ t("as divergencias de REGRA ligadas",
    /* O requisito de atributo da Multiclasse (2026-10-07, achado P01). A ficha
       abaixo tem uma classe só, então o clone dos derives não sente: quem mede é
       `t-revisao-p01.mjs`. */
-   "requisitoMulticlasse", "desenvolvimentoNoNivel"].sort());
+   "requisitoMulticlasse", "desenvolvimentoNoNivel",
+   /* O Raio Negro do jogador (2026-11-27). A ficha abaixo não tem a Aptidão nem
+      a marca do primeiro Kokusen, então o clone dos derives não sente: quem mede
+      é `t-raio-negro.mjs`. */
+   "raioNegroPeloKokusen"].sort());
 t("e a de TELA ligada e a das abas",
   S.DIVERGENCIAS.filter((d) => d.ativa && d.tipo === "tela").map((d) => d.id),
   ["abasIdentidade", "rotuloDoNivel", "jogadasDeAtaqueNaTela", "marcaDoSistema"]);
@@ -282,6 +286,7 @@ const DIFERENCAS_ESPERADAS = {
   hp: "pvPePorEspecializacao",
   almaMax: "pvPePorEspecializacao",
   pe:"pvPePorEspecializacao e quantidadeDePE",
+  primeiroKokusen: "raioNegroPeloKokusen",
   defesa: "valoresAdicionais",
   cd: "valoresAdicionais",
   iniciativa: "valoresAdicionais",
@@ -498,7 +503,7 @@ t("as divergencias conhecidas estao na lista",
    "pvPePorEspecializacao", "quantidadeDePE", "rdBase", "rdEscudoFisico",
    "reducaoDeGrau", "requisitoMulticlasse", "danoFixoPorGrau", "rotuloDoNivel", "marcaDoSistema", "interludioComTeste", "jogadasDeAtaqueNaTela",
    "terceiraClasse", "tetoDeNivel", "tetoDeTreinoEspecial", "trForaDoOrcamento", "trMestreDoJogador", "treinoDaClasseInicial",
-   "vagasPorNivelDeClasse", "valoresAdicionais"].sort());
+   "vagasPorNivelDeClasse", "valoresAdicionais", "raioNegroPeloKokusen"].sort());
 
 for (const d of S.DIVERGENCIAS) {
   t(`${d.id} cita de onde a regra saiu`, d.onde.length > 0 && d.fonte.length > 0, true);
@@ -531,7 +536,10 @@ const jogador = (nd, esp) => {
 const bases = H.AFTY_HABILIDADES.filter((h) => h.tipo === "base");
 const auto = H.AFTY_HABILIDADES.filter((h) => h.automatica);
 t("toda habilidade marcada automatica e uma Base", auto.every((h) => h.tipo === "base"), true);
-t("as nove automaticas continuam sendo nove no afty", auto.length, 9);
+/* Treze desde 2026-11-28: as nove do livro e as quatro do Suporte do Eclesiastes, que
+   só a ficha da edição recebe (`habilidadeValeNaFicha`). */
+t("as treze automaticas: nove do livro e quatro do Eclesiastes",
+  [auto.length, auto.filter((h) => !h.edicao).length], [13, 9]);
 
 const espDoExemplo = [{ id: "lutador", nivel: 2 }, { id: "conjurador", nivel: 2 }];
 const concedidasAfty = H.habilidadesConcedidasPelasEspecializacoes(espDoExemplo, "afty");

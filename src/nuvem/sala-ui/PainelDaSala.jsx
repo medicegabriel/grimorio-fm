@@ -196,10 +196,12 @@ function PedidoRecebido({ p, cliente, meus }) {
   };
   return (
     <li className="sl-item">
-      <p className="sl-item-texto"><b>{ROTULO_TIPO[p.tipo] ?? "Operação"}{v}</b> em {p.alvoNome}</p>
+      <p className="sl-item-texto"><b>{p.rotulo || ROTULO_TIPO[p.tipo] || "Operação"}{v}</b> em {p.alvoNome}</p>
       <p className="sl-item-meta">De {p.autorNome}</p>
       <span className="sl-item-botoes">
-        <button type="button" className="afty-botao" data-afty-tom="cura" disabled={busy || !meu} onClick={aceitar}><Check aria-hidden="true" />Aceitar</button>
+        {p.consentido ? <span className="sl-estado">Aguardando Mestre</span> : (
+          <button type="button" className="afty-botao" data-afty-tom="cura" disabled={busy || !meu} onClick={aceitar}><Check aria-hidden="true" />Aceitar</button>
+        )}
         <button type="button" className="afty-botao" disabled={busy} onClick={recusar}><X aria-hidden="true" />Recusar</button>
       </span>
       {msg && <Aviso onFechar={() => setMsg(null)}>{msg}</Aviso>}
@@ -221,7 +223,7 @@ function AbaPedidos({ retrato, cliente, meus }) {
         <ul className="sl-cartoes">
           {feitos.map((p) => (
             <li key={p.id} className="sl-item">
-              <p className="sl-item-texto"><b>{ROTULO_TIPO[p.tipo] ?? "Operação"}{p.valor != null ? ` ${p.valor}` : ""}</b> em {p.alvoNome}</p>
+              <p className="sl-item-texto"><b>{p.rotulo || ROTULO_TIPO[p.tipo] || "Operação"}{p.valor != null ? ` ${p.valor}` : ""}</b> em {p.alvoNome}</p>
               <span className="sl-estado" data-estado={p.estado}>{ROTULO_ESTADO[p.estado] ?? p.estado}</span>
             </li>
           ))}
@@ -251,7 +253,7 @@ function HistoricoDaFicha({ meu, retrato, cliente }) {
             <li key={op.id} className="sl-item" data-desfeita={op.desfeita ? "sim" : undefined}>
               <p className="sl-item-texto">{mensagemDaOperacao(op, { nome: meu.resumo.nome })}</p>
               <p className="sl-item-meta">{quem} · {horaDe(op.quando)}</p>
-              {op.desfeita ? <span className="afty-chip">Desfeita</span> : op.tipo !== "desfazer" && (
+              {op.desfeita ? <span className="afty-chip">Desfeita</span> : op.tipo !== "desfazer" && !op.entrada?.custoAliado && (
                 <button
                   type="button" className="afty-botao"
                   onClick={async () => {

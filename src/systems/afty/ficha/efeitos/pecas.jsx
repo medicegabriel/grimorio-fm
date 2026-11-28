@@ -13,7 +13,7 @@
    ============================================================ */
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, Minus, Plus, RotateCcw, Check } from "lucide-react";
+import { ChevronDown, Minus, Plus, RotateCcw, Check, X, AlertTriangle } from "lucide-react";
 import TextoRico from "../../ui/TextoRico";
 import { ListaDeFontes } from "./ui-fontes";
 import { estaLigado, Sessao } from "./ponte";
@@ -199,7 +199,16 @@ export function PainelVital({ tipo, m, onFechar, atalhos = false }) {
   const [valor, setValor] = useState("");
   const [comMotivo, setComMotivo] = useState(!!motivo);
   const [erro, setErro] = useState(null);
+  /* O aviso da Vida Temporária vale enquanto o valor dado à mão for o do momento em que nasceu: um dano depois dele o apaga. */
+  const [avisoTemp, setAvisoTemp] = useState(null);
   const n = Math.max(0, Math.trunc(Number(valor) || 0));
+  const tempManual = tipo === "pv" ? Sessao.pvTempManual(sessao) : 0;
+  const darTemporaria = () => {
+    const texto = Sessao.avisoDePvTemporarioManual(sessao, n, derived.hp);
+    const marca = Sessao.pvTempManual(Sessao.darPvTemporarioManual(sessao, n, derived.hp));
+    setAvisoTemp(texto ? { texto, marca } : null);
+    faz(() => acoes.darPvTemporario(n));
+  };
   /* Cada recurso tem o verbo dele. Energia e Preparo se GASTAM e se recuperam; Vida e Alma levam dano e cura. */
   /* O recurso próprio da ficha (as Calorias da Dehya): gasta e recupera como o Preparo, e o máximo é número digitado, sem fontes. */
   const proprio = tipo === "proprio" ? Sessao.recursoProprioDe(m.ficha) : null;
@@ -228,7 +237,7 @@ export function PainelVital({ tipo, m, onFechar, atalhos = false }) {
         </div>
       )}
       <div className="m-pv-linha">
-        <input className="afty-campo m-campo-num" inputMode="numeric" value={valor} onChange={(e) => setValor(e.target.value.replace(/[^\d]/g, ""))}
+        <input className="afty-campo m-campo-num" inputMode="numeric" value={valor} onChange={(e) => { setValor(e.target.value.replace(/[^\d]/g, "")); setAvisoTemp(null); }}
           aria-label={`Valor para ${rotulo}`} placeholder="0" onKeyDown={(e) => { if (e.key === "Enter" && n) faz(() => principal()); }} />
         {gasta ? (
           <>
@@ -250,10 +259,28 @@ export function PainelVital({ tipo, m, onFechar, atalhos = false }) {
       )}
       {erro && <div className="m-erro" role="alert">{erro}</div>}
       <button type="button" className="afty-botao m-botao m-pv-definir" onClick={() => faz(() => acoes.definir(tipo, n))} disabled={valor === ""}>Definir {rotulo} em {valor || "…"}</button>
+      {tipo === "pv" && (
+        <button type="button" className="afty-botao m-botao m-pv-definir" onClick={darTemporaria} disabled={!n}
+          title="Vale o maior valor dado à mão, até metade do PV máximo">Dar {valor || "…"} de Vida Temporária</button>
+      )}
+      {avisoTemp && avisoTemp.marca === tempManual && (
+        <div className="m-pv-aviso" role="status"><AlertTriangle aria-hidden="true" />{avisoTemp.texto}</div>
+      )}
       {fontes && Object.keys(fontes).length > 0 && (
         <div className="m-pv-bloco">
-          <div className="m-rotulo">{rotulo} Temporário</div>
-          {Object.entries(fontes).map(([nome, v]) => <div key={nome} className="m-pv-fonte"><span>{nome}</span><b>{v}</b></div>)}
+          <div className="m-rotulo">{tipo === "pv" ? "Vida Temporária" : `${rotulo} Temporário`}</div>
+          {Object.entries(fontes).map(([nome, v]) => (
+            <div key={nome} className="m-pv-fonte">
+              <span>{nome}</span>
+              <span className="m-pv-fonte-valor">
+                <b>{v}</b>
+                {tipo === "pv" && nome === Sessao.FONTE_PV_TEMP_MANUAL && (
+                  <button type="button" className="m-pv-remover" aria-label={`Zerar ${nome}`} title={`Zerar ${nome}`}
+                    onClick={() => { setAvisoTemp(null); acoes.removerPvTemporario(); }}><X aria-hidden="true" /></button>
+                )}
+              </span>
+            </div>
+          ))}
         </div>
       )}
       {tipo !== "proprio" && (

@@ -29,7 +29,7 @@ import { AbrirSalaDialogo } from "./sala-ui/AbrirSala";
 import ControlesDaSala from "./sala-ui/ControlesDaSala";
 import { FormularioDeEntrada, Login } from "./sala-ui/EntradaNaSala";
 import { RegistroDaSala } from "./sala-ui/PainelDaSala";
-import { Casca } from "./sala-ui/PecasSala";
+import { Casca, Presentes } from "./sala-ui/PecasSala";
 import TelaDoJogador from "./sala-ui/TelaDoJogador";
 
 const useRetrato = (cliente) => useSyncExternalStore(cliente.ouvir, cliente.ler);
@@ -52,13 +52,13 @@ function NovaSala({ grupo, encontroId, onVoltar }) {
 function MestreNaSala({ cliente, lista, encontroId, onVoltar }) {
   const { sala, fechar, retrato, falhas, tentarDeNovo } = useSalaDoEncontro({ cliente, lista, encontroId });
   const [controles, setControles] = useState(false);
-  const online = new Set(retrato.online ?? []);
-  const membros = Object.values(retrato.membros ?? {}).filter((m) => !m.removido_em);
 
+  /* Quem está com o Encontro aberto fica à vista, ao lado do botão da Sala (a contagem saiu do botão para os Presentes). */
   const acoesTopo = (
     <>
+      <Presentes retrato={retrato} />
       <button type="button" className="afty-botao sl-botao-sala" onClick={() => setControles(true)} aria-haspopup="dialog" title={`Sala ${retrato.sala?.codigo ?? ""}`}>
-        <Users aria-hidden="true" />Sala <b>{retrato.sala?.codigo ?? ""}</b><small>{membros.filter((m) => online.has(m.conta)).length}/{membros.length}</small>
+        <Users aria-hidden="true" />Sala <b>{retrato.sala?.codigo ?? ""}</b>
       </button>
     </>
   );

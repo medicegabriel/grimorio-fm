@@ -66,7 +66,8 @@ t("vazio não quebra", familiaEParte(undefined), { familia: null, parte: "" });
 /* 70 desde 2026-11-06 (CX6), com os dois contadores de posição do Controlador, que não entram na convenção (sem família). */
 t("a convenção cobre 40 dos 70",
   COMBATE_ESTADOS.filter((e) => familiaEParte(e.label).familia).length, 40);
-t("e o catálogo tem 70 estados", COMBATE_ESTADOS.length, 70);
+/* 71 desde 2026-11-28 (P4 do Suporte do Eclesiastes): a Inspiração Ativa, também fora da convenção. */
+t("e o catálogo tem 71 estados", COMBATE_ESTADOS.length, 71);
 
 /* ============================================================ */
 /* TODA FAIXA PRECISA DE TETO NO `resolveCombate`                */
@@ -265,7 +266,7 @@ t("as sub-abas somam as raízes todas",
    do mesmo peso a ordem de chegada é preservada, porque o `sort` é estável. */
 t("as divisões saem na ordem pedida, com Outros por último",
   tudo.subs.map((s) => s.id),
-  ["lutador", "combatente", "conjurador", "restringido", "controlador", "aptidao", "outros"]);
+  ["lutador", "combatente", "conjurador", "restringido", "controlador", "suporte", "aptidao", "outros"]);
 
 /* Nenhum estado se perde no caminho: toda raiz de toda sub-aba, somada aos
    filhos, devolve o catálogo inteiro. É o assert que pega um bloco esquecido. */

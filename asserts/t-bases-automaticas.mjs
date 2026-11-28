@@ -45,7 +45,12 @@ t("as duas sao de nivel 1", [
 
 /* ⚠ O comentário do topo do afty-habilidades.js lista as automáticas UMA a UMA.
    Se este número mudar sem a lista mudar junto, o comentário mentiu. */
-t("sao nove automaticas", AFTY_HABILIDADES.filter((h) => h.automatica).length, 9);
+t("sao treze automaticas", AFTY_HABILIDADES.filter((h) => h.automatica).length, 13);
+// As nove do livro e as quatro do Suporte do Eclesiastes (2026-11-28), que só valem na edição.
+t("nove do livro e quatro do Eclesiastes", [
+  AFTY_HABILIDADES.filter((h) => h.automatica && !h.edicao).length,
+  AFTY_HABILIDADES.filter((h) => h.automatica && h.edicao === "eclesiastes").length,
+], [9, 4]);
 
 /* ============================================================ */
 /* 2. QUEM RECEBE, E QUEM NÃO                                    */

@@ -35,6 +35,7 @@ import { numeroBr } from "../ui/formato";
 import { getTreinoEspecial, vezesPorTreinoEspecial } from "../afty-treinos-especiais";
 import { limiteVotosMecanicos, mecanicosQueOcupamVaga, votosDaFicha } from "../afty-votos";
 import { votoTipado } from "./ficha-votos-regras";
+import { recursoDeCuraConteudo } from "../afty-cura";
 import {
   getModificacaoAptidao, DIFICULDADES_PREREQ, CRITICO_MODS,
 } from "../afty-estilo-sombras-catalogo";
@@ -345,9 +346,13 @@ export function conteudoDaFicha(creature, derived) {
       opcoes: semPromovidas(h, opcoesEscolhidas(h, mapaHab)),
       aviso: inacessiveisHab.has(id) ? "Pré-requisito não atendido" : null,
       // A sessão guarda os gastos pela chave `hab:<id>`. Ver `alteraUso`.
+      // O Suporte em Combate conta os usos na linha de cura, e a habilidade
+      // mostra aquele mesmo saldo. O do Eclesiastes (P4, 2026-11-28) é a mesma cura de toque.
       usos: derived?.usosHabilidades?.[id]
         ? { ...derived.usosHabilidades[id], chave: derived.usosHabilidades[id].chave ?? `hab:${id}` }
-        : null,
+        : ["sup_suporte_em_combate", "sup_ecl_suporte_em_combate"].includes(id) && derived?.cura?.linhas?.some((l) => l.id === "cura_suporte_em_combate")
+          ? recursoDeCuraConteudo("cura_suporte_em_combate", derived)
+          : null,
     }));
     itens.push(...linhasDeOpcao(h, mapaHab, { grupo: "especializacao", sub }));
   }

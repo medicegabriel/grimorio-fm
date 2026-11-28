@@ -152,6 +152,45 @@ function BotoesDeRegra({ entidade, grupo, regras, estado, contexto, onAtivar }) 
   );
 }
 
+/* O controle de Vida Temporária, o mesmo do cartão de PV da ficha do `/` (2026-11-27): vale o maior, até metade do PV
+   máximo. O aviso vale enquanto o total for o do momento em que nasceu, e um dano depois dele o apaga. */
+function VidaTemporaria({ estado, derivado, onPasso }) {
+  const [valor, setValor] = useState("");
+  const [aviso, setAviso] = useState(null);
+  const max = V.maximoDeVida(estado, derivado);
+  const total = V.pvTemporarioTotal(estado, max);
+  const n = Math.trunc(Number(valor) || 0);
+  const dar = () => {
+    if (n <= 0) return;
+    const texto = V.avisoDePvTemporario(estado, max, n);
+    const depois = V.darVidaTemporaria(estado, derivado, n);
+    setAviso(texto ? { texto, total: V.pvTemporarioTotal(depois, max) } : null);
+    if (depois !== estado) onPasso((x) => V.darVidaTemporaria(x, derivado, n));
+    setValor("");
+  };
+  return (
+    <>
+      <div className="ec-linha-controles">
+        <label className="ec-rotulado ec-rotulado-linha">
+          <span>Vida Temporária</span>
+          <input
+            className="ec-campo ec-campo-num" inputMode="numeric" placeholder="0" value={valor}
+            onChange={(e) => { setValor(e.target.value.replace(/[^\d]/g, "")); setAviso(null); }}
+            onKeyDown={(e) => { if (e.key === "Enter") dar(); }}
+          />
+        </label>
+        <button type="button" className="afty-botao" disabled={n <= 0} onClick={dar} aria-label="Dar Vida Temporária" title="Vale o maior valor, até metade do PV máximo">Dar</button>
+        {total > 0 && (
+          <button type="button" className="afty-botao" onClick={() => { setAviso(null); onPasso((x) => V.zerarVidaTemporaria(x, derivado)); }} aria-label="Zerar Vida Temporária" title="Zerar Vida Temporária">
+            <X aria-hidden="true" />Zerar
+          </button>
+        )}
+      </div>
+      {aviso && aviso.total === total && <Aviso>{aviso.texto}</Aviso>}
+    </>
+  );
+}
+
 /* O retorno de um uso (o toast do painel de antes): some sozinho depois de 2,6 s. */
 function Retorno({ retorno, onLimpar }) {
   useEffect(() => {
@@ -288,6 +327,7 @@ export default function PainelCriatura252({ combatente: c, derivado: d, estado: 
             onDelta={(n) => acoes.operar({ tipo: "alma", alvo: c.id, entrada: { modo: n < 0 ? "dano" : "cura", valor: Math.abs(n) } })}
           />
         </div>
+        <VidaTemporaria key={c.id} estado={cs} derivado={d} onPasso={passo} />
         {guardaMax > 0 && (
           <div className="ec-guarda">
             <BarraCurta tipo="guarda" rotulo="Guarda Inabalável" atual={cs.guardaInabavalCurrent ?? 0} max={guardaMax} />

@@ -1,0 +1,44 @@
+{
+  "versao": 1,
+  "shaInventario": "7ed7d90f2c306d291e8a8e869d9ba8c020baa84d733db6f0fbf011d19e5455c7",
+  "shaVivo": "4b483417dca49324f9f0cb596d6a5de5e8be5ada607f8684afd2751dc4cbb581",
+  "shaEscopo": "aab8e6fbc4dbcfcd05e6b36b9ffdc7ef8fb2b1d11594f22d8bd312384f5091ca",
+  "adicionados": [],
+  "removidos": [],
+  "alterados": [
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@12::itens/bonusAliadoDano",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "09a00227bf3aed2a6f5940f6306893accb4d29ab0be0ae5b762ebf553077e42d",
+      "hashNovo": "09a00227bf3aed2a6f5940f6306893accb4d29ab0be0ae5b762ebf553077e42d",
+      "campos": [
+        "integracaoProprietario"
+      ]
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@12::itens/bonusAliadoDefesa",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "8d28ffc0bcb351bad09032c5759f0fd4dea91eaafa21743d231e7151934cfd93",
+      "hashNovo": "8d28ffc0bcb351bad09032c5759f0fd4dea91eaafa21743d231e7151934cfd93",
+      "campos": [
+        "integracaoProprietario"
+      ]
+    },
+    {
+      "chave": "afty-efeitos.js::EFEITO_CANAL_GRUPOS::@12::itens/bonusAliadoPericia",
+      "proprietarioMantido": "SUP-01",
+      "hashAnterior": "35dc093f755ba81299c71ff0925eef95eb302e1a66786cc1dce6ae9664569f59",
+      "hashNovo": "35dc093f755ba81299c71ff0925eef95eb302e1a66786cc1dce6ae9664569f59",
+      "campos": [
+        "integracaoProprietario"
+      ]
+    }
+  ],
+  "assinatura": "21395b01c1a31428b1acd2cb2dffb767a8aa843879ed7c972191a550d8215e21",
+  "decisoes": {
+    "adicoes": {},
+    "remocoes": {},
+    "justificativaAtualizacao": "P9 (2026-11-28): restrição dos canais do P7 às fichas do Eclesiastes (autor, Restringir ao Eclesiastes). Três itens do grupo de canais de aliado com hash novo, sem mudança de dono."
+  },
+  "errosColeta": []
+}

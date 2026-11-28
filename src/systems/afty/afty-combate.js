@@ -739,6 +739,17 @@ export const COMBATE_ESTADOS = [
     max: (d) => d?.invocacoes?.controle?.limiteCampo ?? 1,
     requerHabilidade: "ctr_combate_em_alcateia",
   },
+  /* A Inspiração do Suporte do Eclesiastes (P4, 2026-11-28). O valor é o bônus N (1 mais os degraus), gravado pelo uso da Inspiração
+     (`usaInspiracaoEcl`, ficha/ficha-conteudo-suporte-ecl.js), e o DSL lê `inspiracao_ativa`. O teto é o do uso: max(0, BT - 2)
+     degraus. O bônus no próprio Suporte NÃO sai daqui (vale fora de combate também): é o registro de Fonte Externa que o uso grava. */
+  {
+    id: "inspiracaoAtiva",
+    label: "Inspiração Ativa",
+    tipo: "faixa",
+    min: 1,
+    max: (d) => 1 + Math.max(0, (d?.maestria ?? 0) - 2),
+    requerHabilidade: "sup_ecl_inspiracao",
+  },
 ];
 
 /**
@@ -903,6 +914,8 @@ export function resolveCombate(creature, params = {}) {
     // Controlador (CX6): o teto da posição declarada é o limite de invocações em campo.
     invocacoes_a_3m: params.invocacoes_a_3m ?? 0,
     invocacoes_no_alcance: params.invocacoes_no_alcance ?? 0,
+    // Suporte do Eclesiastes (P4): o bônus N da Inspiração Ativa, até 1 + max(0, BT - 2).
+    inspiracaoAtiva: params.inspiracaoAtiva ?? 0,
   };
   /* ⚠ O AVISO ACIMA NÃO ERA TEÓRICO. Ao ligar o Conhecimento Aplicado em
      2026-09-07 eu declarei o `max` no catálogo, esqueci a linha aqui, e o

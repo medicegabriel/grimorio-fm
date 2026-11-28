@@ -40,6 +40,9 @@ import { AFTY_PERICIAS } from "../afty-pericias-catalogo";
 import { AFTY_RESISTENCIAS } from "../afty-schema";
 import { TIPOS_DANO } from "../afty-equipamentos";
 import { LIMITES_PACOTE, canalDoPacote } from "./pacotes-aliados";
+import {
+  temEcl, beneficiosInspiracaoEcl, custoInspiracaoEcl, degrausMaxInspiracaoEcl, bonusInspiracaoEcl, alcanceInspiracaoEcl, custoComVozEcl,
+} from "./ficha-conteudo-suporte-ecl";
 
 const lista = (x) => (Array.isArray(x) ? x : []);
 const inteiro = (v) => Math.trunc(Number(v) || 0);
@@ -540,6 +543,149 @@ function fontesDeSuporte(c) {
 }
 
 /* ============================================================ */
+/* SUPORTE DO ECLESIASTES (P4, 2026-11-28)                       */
+/* ============================================================ */
+/* Fora do Encontro, os poderes do rework que dão algo ao aliado chegam por aqui, com o mesmo número do uso na Ficha
+   (`ficha-conteudo-suporte-ecl.js`). O PV e o PE temporários são os canais de ganho do P3. A origem do acúmulo da Inspiração é
+   a mesma do registro do Encontro e do próprio bônus do Suporte (`habilidade:sup_ecl_inspiracao`): não dobra. */
+function fontesDeSuporteEcl(c) {
+  const out = [];
+  const d = c.derived;
+  const tem = (id) => temEcl(d, id);
+  const habilidade = (id, nome) => ({ tipo: "habilidade", id, nome });
+  const catalogo = (id) => ({ regra: "catalogo", origemId: `habilidade:${id}` });
+  const grupo = "Habilidades de Suporte";
+  const faixa = (de, ate, rotulo) => Array.from({ length: Math.max(0, ate - de + 1) }, (_, i) => ({ id: String(de + i), rotulo: rotulo(de + i) }));
+  const alcance = alcanceInspiracaoEcl(d).valor;
+  const noAlcance = `No Alcance da Inspiração (${alcance} m)`;
+
+  if (tem("sup_ecl_inspiracao")) {
+    const max = degrausMaxInspiracaoEcl(d);
+    out.push({
+      chave: "habilidade|sup_ecl_inspiracao", familia: "especializacao", nome: "Inspiração", grupo,
+      escolhas: max ? [{ id: "degraus", rotulo: "Degraus", opcoes: faixa(0, max, (n) => (n ? `+${n} (${2 * n} PE)` : "Nenhum")), padrao: String(max) }] : [],
+      resolver: (e = {}) => {
+        const degraus = Math.min(max, Math.max(0, inteiro(e.degraus ?? max)));
+        const n = bonusInspiracaoEcl(degraus);
+        const b = beneficiosInspiracaoEcl(d, n);
+        return resultado({
+          nome: "Inspiração", familia: "especializacao", fonte: habilidade("sup_ecl_inspiracao", "Inspiração"),
+          escolhas: max ? [{ rotulo: "Degraus", valor: String(degraus) }] : [],
+          acumulo: catalogo("sup_ecl_inspiracao"),
+          beneficios: [...b.beneficios, ...(b.pv ? [{ canal: "pvTemporario", valor: b.pv }] : []), ...(b.pe ? [{ canal: "peTemporario", valor: b.pe }] : [])],
+          duracao: { tipo: "cena", texto: "Até o Fim da Cena" },
+          condicoes: [noAlcance, ...(b.pe ? ["PE Temporário Só na Primeira Ativação do Combate"] : [])],
+          consulta: b.textos.map((x) => ({ rotulo: x.label, texto: x.texto })),
+          custoEmissor: `${custoInspiracaoEcl(d, degraus).valor} PE`,
+          origemDoNumero: [{ rotulo: "Base", valor: 1 }, { rotulo: "Degraus", valor: degraus }],
+        });
+      },
+    });
+  }
+  if (tem("sup_ecl_gritar_ordens")) {
+    const int = c.mod("inteligencia");
+    const agressivas = tem("sup_ecl_ordens_agressivas"), encorajadoras = tem("sup_ecl_ordens_encorajadoras");
+    out.push({
+      chave: "habilidade|sup_ecl_gritar_ordens", familia: "especializacao", nome: "Gritar Ordens", grupo,
+      escolhas: int >= 2 ? [{ id: "pe", rotulo: "PE Gastos", opcoes: faixa(2, int, (n) => `${n} PE (+${Math.floor(n / 2)})`), padrao: String(int) }] : [],
+      /* "Cada aliado recebe um bônus de +1 para cada 2 PE gastos no primeiro teste de perícia que fizer até o início do seu próximo
+         turno." Ordens Agressivas: o mesmo bônus em todas as rolagens de dano, no mesmo prazo. Ordens Encorajadoras: 10 PV temporários
+         por ponto do bônus, até o fim da cena. */
+      resolver: (e = {}) => {
+        const gasto = Math.min(int, Math.max(2, inteiro(e.pe ?? int)));
+        const bonus = int >= 2 ? Math.floor(gasto / 2) : 0;
+        const turno = { tipo: "rodadas", rodadas: 1, texto: "Até o Início do Próximo Turno do Emissor" };
+        return resultado({
+          nome: "Gritar Ordens", familia: "especializacao", fonte: habilidade("sup_ecl_gritar_ordens", "Gritar Ordens"),
+          escolhas: int >= 2 ? [{ rotulo: "PE Gastos", valor: String(gasto) }] : [],
+          acumulo: catalogo("sup_ecl_gritar_ordens"),
+          beneficios: [
+            { canal: "bonusPericia", valor: bonus, duracao: turno },
+            ...(agressivas ? [{ canal: "danoBonus", valor: bonus, duracao: turno }] : []),
+            ...(encorajadoras ? [{ canal: "pvTemporario", valor: 10 * bonus }] : []),
+          ],
+          duracao: { tipo: "cena", texto: "Até o Fim da Cena" },
+          condicoes: [noAlcance, "Só no Primeiro Teste de Perícia"],
+          custoEmissor: `${custoComVozEcl(d, [{ valor: gasto }], true).valor} PE`,
+          bloqueio: bonus > 0 ? null : "Modificador de Inteligência Abaixo de 2",
+          origemDoNumero: [{ rotulo: "PE Gastos ÷ 2", valor: bonus }],
+        });
+      },
+    });
+  }
+  if (tem("sup_ecl_armadura_da_honra") && tem("sup_ecl_honra_compartilhada")) {
+    const v = Math.max(1, inteiro(d?.nd) + c.mod("presenca"));
+    out.push({
+      chave: "habilidade|sup_ecl_honra_compartilhada", familia: "especializacao", nome: "Honra Compartilhada", grupo, escolhas: [],
+      resolver: () => resultado({
+        nome: "Honra Compartilhada", familia: "especializacao", fonte: habilidade("sup_ecl_honra_compartilhada", "Honra Compartilhada"),
+        acumulo: catalogo("sup_ecl_honra_compartilhada"),
+        beneficios: [{ canal: "pvTemporario", valor: v }],
+        duracao: { tipo: "cena", texto: "Até o Fim da Cena" },
+        condicoes: [noAlcance, "No Início da Cena"],
+        origemDoNumero: [{ rotulo: "Nível", valor: inteiro(d?.nd) }, { rotulo: "Modificador de Presença", valor: c.mod("presenca") }],
+      }),
+    });
+  }
+  if (tem("sup_ecl_estandarte")) {
+    const v = Math.max(1, c.mod("presenca"));
+    out.push({
+      chave: "habilidade|sup_ecl_estandarte", familia: "especializacao", nome: "Estandarte", grupo, escolhas: [],
+      resolver: () => resultado({
+        nome: "Estandarte", familia: "especializacao", fonte: habilidade("sup_ecl_estandarte", "Estandarte"),
+        acumulo: catalogo("sup_ecl_estandarte"),
+        beneficios: [{ canal: "peTemporario", valor: v }],
+        duracao: { tipo: "cena", texto: "Até o Fim da Cena" },
+        condicoes: ["Vendo o Estandarte no Início da Cena"],
+        origemDoNumero: [{ rotulo: "Modificador de Presença (Mínimo 1)", valor: v }],
+      }),
+    });
+  }
+  if (tem("sup_ecl_estrategista_inspirador")) {
+    /* O resultado do teste de Guerra é da mesa: a escolha vai até o teto do d20 com o bônus de Guerra do emissor. */
+    const guerra = (d?.testes?.pericias ?? []).find((p) => p.id === "guerra") ?? null;
+    const max = Math.max(1, Math.floor((20 + inteiro(guerra?.bonus)) / 10));
+    out.push({
+      chave: "habilidade|sup_ecl_estrategista_inspirador", familia: "especializacao", nome: "Estrategista Inspirador", grupo,
+      escolhas: [{ id: "pe", rotulo: "Resultado de Guerra", opcoes: faixa(1, max, (n) => `${10 * n} ou Mais (${n} PE)`), padrao: "1" }],
+      resolver: (e = {}) => {
+        const v = Math.min(max, Math.max(1, inteiro(e.pe ?? 1)));
+        return resultado({
+          nome: "Estrategista Inspirador", familia: "especializacao", fonte: habilidade("sup_ecl_estrategista_inspirador", "Estrategista Inspirador"),
+          escolhas: [{ rotulo: "Resultado de Guerra", valor: `${10 * v} ou Mais` }],
+          acumulo: catalogo("sup_ecl_estrategista_inspirador"),
+          beneficios: [{ canal: "peTemporario", valor: v }],
+          duracao: { tipo: "cena", texto: "Até o Fim da Cena" },
+          condicoes: [noAlcance, "No Primeiro Turno do Combate"],
+          naoRepresentado: guerra ? [] : ["Perícia Guerra Ausente na Ficha do Emissor"],
+          origemDoNumero: [{ rotulo: "Resultado ÷ 10", valor: v }],
+        });
+      },
+    });
+  }
+  if (tem("sup_ecl_estrategista") && tem("sup_ecl_general")) {
+    out.push({
+      chave: "habilidade|sup_ecl_general", familia: "especializacao", nome: "General", grupo,
+      escolhas: [{ id: "pe", rotulo: "Resultado do 1d4", opcoes: faixa(1, 4, (n) => String(n)), padrao: "1" }],
+      /* "aliados direcionados recebem 1d4 PE temporários. Esses PE duram até o fim do turno do aliado": o prazo 1 Rodada (P3). */
+      resolver: (e = {}) => {
+        const v = Math.min(4, Math.max(1, inteiro(e.pe ?? 1)));
+        return resultado({
+          nome: "General", familia: "especializacao", fonte: habilidade("sup_ecl_general", "General"),
+          escolhas: [{ rotulo: "Resultado do 1d4", valor: String(v) }],
+          acumulo: catalogo("sup_ecl_general"),
+          beneficios: [{ canal: "peTemporario", valor: v }],
+          duracao: { tipo: "rodadas", rodadas: 1, texto: "Até o Fim do Turno do Aliado" },
+          condicoes: ["Direcionado pelo Estrategista", "Não Serve para Efeitos que Concedam PE"],
+          custoEmissor: `${custoComVozEcl(d, [{ valor: 2 }], true).valor} PE por Aliado`,
+        });
+      },
+    });
+  }
+  return out;
+}
+
+/* ============================================================ */
 /* O CATÁLOGO DO EMISSOR                                         */
 /* ============================================================ */
 /**
@@ -548,7 +694,7 @@ function fontesDeSuporte(c) {
  */
 export function fontesParaAliados(ficha, derived, { emissorId = null } = {}) {
   const c = contextoDoEmissor(ficha, derived, emissorId);
-  const fontes = [...fontesDeAura(c), ...fontesDeFeitico(c), ...fontesDeInvocacao(c), ...fontesDeEstilo(c), ...fontesDeSuporte(c)];
+  const fontes = [...fontesDeAura(c), ...fontesDeFeitico(c), ...fontesDeInvocacao(c), ...fontesDeEstilo(c), ...fontesDeSuporte(c), ...fontesDeSuporteEcl(c)];
   return { fontes, porChave: new Map(fontes.map((f) => [f.chave, f])) };
 }
 

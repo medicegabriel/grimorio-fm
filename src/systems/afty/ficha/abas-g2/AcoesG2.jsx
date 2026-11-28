@@ -14,7 +14,7 @@
    motivo da recusa na linha; o Feitiço de rolagem única rola da linha fechada (3B); o Golpe abre a Preparação dos Efeitos (2A).
    ============================================================ */
 import React, { useContext, useId, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ChevronDown, ZapOff } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, ZapOff } from "lucide-react";
 
 import { DicaDeTexto, NumeroComFontes } from "../../ui/fontes";
 import { VisibilidadeDaAba } from "../../ui/visibilidade-da-aba";
@@ -27,6 +27,9 @@ import TextoRico from "../../ui/TextoRico";
 import { ControleDeEnergica } from "../ControlesDeArma";
 import { danoDaAmpla } from "../../afty-propriedades-armas";
 import { situacaoDaTecnicaMaxima, usosGastosDe, marcaUso } from "../ficha-sessao";
+import { recursoDeCuraConteudo } from "../../afty-cura";
+import { curaAceitaAliado } from "../ficha-conteudo-uso";
+import { CuraDoItem } from "../PainelConteudo";
 import { ControlesRitual } from "../abas/AbaAcoes";
 import MesaG2 from "./MesaG2";
 import { celulasDaMesa } from "./mesa-celulas";
@@ -34,7 +37,7 @@ import { Motivo, Rolar, Secao } from "./pecas-mesa";
 import { useDestaqueG2 } from "./usar-destaque-g2";
 import { motivoDaRecusa, travaDoFeitico, etapaDoRitual } from "./rolagem-g2";
 import {
-  pedidoAcerto, pedidoDano, estadoDaCura, pedidoCura, pedidoFeitico, notacaoDoFeitico, pedidoConflito,
+  pedidoAcerto, pedidoDano, estadoDaCura, pedidoCura, pedidoFeitico, pedidoAcertoDeFeitico, notacaoDoFeitico, pedidoConflito,
 } from "./rolagens-acoes";
 
 /* ---------------------------------------------------------------- */
@@ -275,9 +278,26 @@ function LinhaDano({ e, rolar, prova, avisar, critico, onCritico, modoDano, aber
 }
 
 /* ---------------------------------------------------------------- */
+/* Contador de usos da linha                                         */
+/* ---------------------------------------------------------------- */
+function PassosDeUsos({ nome, usos, sessao, onSessao }) {
+  const gastos = usosGastosDe(sessao, usos.chave);
+  const restantes = Math.max(0, usos.max - gastos);
+  return (
+    <span className="m-passos" role="group" aria-label={`Usos de ${nome}`} data-afty-usos={usos.chave}>
+      <button type="button" className="m-passo" aria-label={`Gastar um uso de ${nome}`} disabled={restantes === 0}
+        onClick={() => onSessao((s) => marcaUso(s, usos, 1))}>−</button>
+      <span className="m-passos-valor">Usos {restantes}/{usos.max}</span>
+      <button type="button" className="m-passo" aria-label={`Devolver um uso de ${nome}`} disabled={gastos === 0}
+        onClick={() => onSessao((s) => marcaUso(s, usos, -1))}>+</button>
+    </span>
+  );
+}
+
+/* ---------------------------------------------------------------- */
 /* Cura                                                              */
 /* ---------------------------------------------------------------- */
-function LinhaCura({ l, rolar, prova, avisar, destaque }) {
+function LinhaCura({ l, usos = null, derived, sessao, onSessao, rolar, prova, avisar, destaque, mesaAliada }) {
   const chave = `cura:${l.id}`;
   const raiz = useDestaqueG2(destaque?.chave === chave, destaque?.seq);
   const [blocos, setBlocos] = useState(1);
@@ -293,7 +313,7 @@ function LinhaCura({ l, rolar, prova, avisar, destaque }) {
         <span className="m-linha-nome m-linha-nome-fixo"><span className="m-nome">{l.nome}{l.qtd ? <span className="m-qtd"> ×{l.qtd}</span> : null}</span></span>
         <span className="m-metas">
           {l.alcance && <span className="m-meta">{l.alcance}</span>}
-          {l.usos != null && <span className="m-meta" title="Usos por descanso">Usos {l.usos}</span>}
+          {usos && <PassosDeUsos nome={l.nome} usos={usos} sessao={sessao} onSessao={onSessao} />}
           {l.espelhaNome && <span className="m-meta" title={`Rola a mesma coisa que ${l.espelhaNome}`}>{l.espelhaNome}</span>}
           {l.rerrola && (
             <span className="m-chip" title={l.rerrola.continua ? `${l.rerrola.fonte} + ${l.rerrola.fonteContinua}: repete até sair acima de ${l.rerrola.ate}` : `${l.rerrola.fonte}: uma rerrolagem por dado, mantendo o melhor resultado`}>
@@ -314,6 +334,8 @@ function LinhaCura({ l, rolar, prova, avisar, destaque }) {
         </span>
       </div>
       {motivos}
+      {mesaAliada?.onOperacaoAlvo && curaAceitaAliado(l) && <CuraDoItem linha={l} derived={derived} sessao={sessao}
+        onSessao={onSessao} {...mesaAliada} somenteAliados blocosEscolhidos={usados} />}
     </div>
   );
 }
@@ -372,8 +394,6 @@ function LinhaTecnicaAtaque({ f, info, usos, sessao, onSessao, rolar, prova, avi
   const cond = ataque.condicao;
   const degrau = cond && total > 0 ? cond.escada[Math.min(total, cond.escada.length) - 1] : null;
   const tr = cond?.tr ? AFTY_RESISTENCIAS.find((r) => r.value === cond.tr) : null;
-  const gastos = usos ? usosGastosDe(sessao, usos.chave) : 0;
-  const restantes = usos ? Math.max(0, usos.max - gastos) : null;
   return (
     <div ref={raiz} id={`afty-item-${chave}`} className="afty-linha m-linha m-feitico" data-afty-alvo={destaque?.chave === chave ? "sim" : undefined} data-m-linha={chave}>
       <div className="m-linha-topo">
@@ -389,15 +409,7 @@ function LinhaTecnicaAtaque({ f, info, usos, sessao, onSessao, rolar, prova, avi
           {f.avisos?.length > 0 && (
             <span className="m-chip" data-tom="aviso" title={f.avisos.join("\n")}><AlertTriangle aria-hidden="true" />{f.avisos.length === 1 ? "1 Aviso" : `${f.avisos.length} Avisos`}</span>
           )}
-          {usos && (
-            <span className="m-passos" role="group" aria-label={`Usos de ${f.nome || "Técnica"}`}>
-              <button type="button" className="m-passo" aria-label={`Gastar um uso de ${f.nome || "Técnica"}`} disabled={restantes === 0}
-                onClick={() => onSessao((s) => marcaUso(s, usos, 1))}>−</button>
-              <span className="m-passos-valor">Usos {restantes}/{usos.max}</span>
-              <button type="button" className="m-passo" aria-label={`Devolver um uso de ${f.nome || "Técnica"}`} disabled={gastos === 0}
-                onClick={() => onSessao((s) => marcaUso(s, usos, -1))}>+</button>
-            </span>
-          )}
+          {usos && <PassosDeUsos nome={f.nome || "Técnica"} usos={usos} sessao={sessao} onSessao={onSessao} />}
         </span>
       </div>
       {linhas.length === 0 ? (
@@ -467,13 +479,16 @@ function LinhaFeitico({ modoServo = "normal",
   const unica = rolagens.length === 1;
   const propriedades = f.propriedades ?? [];
   const propriedadeValor = propriedades.find((p) => p.id === "valor");
-  const propriedadesFixas = propriedades.filter((p) => p.id !== "valor");
+  const acerto = f.acertoFeitico;
+  const propriedadesFixas = propriedades.filter((p) => p.id !== "valor" && !(acerto && p.id === "acerto"));
   const tm = f.tecnicaMaxima ? situacaoDaTecnicaMaxima(sessao, f) : null;
   const etapa = etapaDoRitual(f.ritual);
   const travas = rolagens.map((r, i) => travaDoFeitico(f, base, i));
   const pedidos = rolagens.map((r, i) => pedidoFeitico(f, r, i, rolagens.length, modoServo));
   const motivos = pedidos.map((p, i) => travas[i] ?? motivoDaRecusa(prova(p), p));
-  const { idDe, nos: textoMotivo } = useMotivos(unica ? [{ texto: motivos[0] }] : []);
+  const pedidoAtaque = acerto ? pedidoAcertoDeFeitico(f) : null;
+  const motivoAtaque = pedidoAtaque ? travaDoFeitico(f, base, 0) ?? motivoDaRecusa(prova(pedidoAtaque), pedidoAtaque) : null;
+  const { idDe, nos: textoMotivo } = useMotivos([{ texto: motivoAtaque }, ...(unica ? [{ texto: motivos[0] }] : [])]);
   const idDetalhe = `m-detalhe-${chave}`;
   const alterna = (id) => setSelecao((atual) => {
     const vigentes = atual.filter((x) => idsDoMenu.has(x));
@@ -505,6 +520,11 @@ function LinhaFeitico({ modoServo = "normal",
           )}
         </span>
         <span className="m-acoes">
+          {acerto && (
+            <Rolar rotulo="Acerto" valor={sinalDe(acerto.bonus)} partes={acerto.partes} titulo="Ataque Amaldiçoado"
+              motivo={motivoAtaque} idMotivo={idDe(motivoAtaque)} avisar={avisar} className="m-rolar-acerto-feitico"
+              onRolar={() => rolar(pedidoAtaque)} />
+          )}
           {unica ? (
             <>
               <Rolar rotulo="Rolar" valor={notacaoDoFeitico(rolagens[0], modoServo)} partes={rolagens[0].partes} titulo={rolagens[0].rotulo}
@@ -533,7 +553,7 @@ function LinhaFeitico({ modoServo = "normal",
                 <div className="m-saidas">
                   {rolagens.map((r, i) => (
                     <span key={`${r.rotulo}:${i}`} className="m-saida">
-                      <span className="m-rotulo">{rolagens.length > 1 ? r.rotulo : (propriedadeValor?.nome || f.valorLabel)}</span>
+                      <span className="m-rotulo">{rolagens.length > 1 ? r.rotulo : (propriedadeValor?.nome || r.rotulo)}</span>
                       <Rolar valor={notacaoDoFeitico(r, modoServo)} partes={r.partes} titulo={r.rotulo} motivo={motivos[i]} idMotivo={`${idDetalhe}-motivo-${i}`} avisar={avisar}
                         className="m-rolar-feitico" onRolar={() => rolar(pedidos[i])} />
                       {r.vezes > 1 && <span className="m-chip" title={`${r.vezes} ${r.rotulo}s`}>×{r.vezes}</span>}
@@ -713,6 +733,9 @@ export default function AcoesG2({
   onSessao, onEstado, onGatilhoTreino, onAtaqueBasico, onImbuir, onArma, onAmpla,
   ritual, controleTecnicaMaxima, conjuracaoBloodfeast, controleExpansao, exaustaoTecnica = null,
   nosDaMesa, golpe = null, rapido = [], abertos, onAberto, destaque = null, painelConteudo = null, painelPular = null,
+  mesaAliada = null,
+  /* Grava a marca do primeiro Kokusen na ficha. Sem o gravador (o Encontro embutido) o controle não aparece. */
+  onPrimeiroKokusen = null,
 }) {
   const visivel = useContext(VisibilidadeDaAba);
   const dano = derived.dano?.entradas ?? [];
@@ -791,6 +814,15 @@ export default function AcoesG2({
             {dano.length > 0 && (
               <Secao id="dano" titulo="Dano" className="m-secao-dano" controles={(
                 <>
+                  {onPrimeiroKokusen && derived.primeiroKokusen?.disponivel && (
+                    <span className="m-seg">
+                      <button type="button" role="switch" className="m-seg-op" aria-checked={derived.primeiroKokusen.marcado}
+                        onClick={() => onPrimeiroKokusen(!derived.primeiroKokusen.marcado)}>
+                        {derived.primeiroKokusen.marcado && <Check aria-hidden="true" className="inline w-3.5 h-3.5 mr-1 align-[-2px]" />}
+                        Primeiro Kokusen
+                      </button>
+                    </span>
+                  )}
                   <span className="m-seg" role="radiogroup" aria-label="Modo do Dano">
                     <span className="m-seg-rotulo" aria-hidden="true">Dano</span>
                     {MODOS_DANO.filter((m) => m.id !== "raio_negro" || temRaioNegro).map((m) => (
@@ -813,7 +845,8 @@ export default function AcoesG2({
             )}
             {cura.length > 0 && (
               <Secao id="cura" titulo="Cura" className="m-secao-colunas">
-                {cura.map((l) => <LinhaCura key={l.id} l={l} rolar={rolar} prova={prova} avisar={avisar} destaque={destaque} />)}
+                {cura.map((l) => <LinhaCura key={l.id} l={l} usos={l.usos != null ? recursoDeCuraConteudo(l.id, derived) : null}
+                  derived={derived} sessao={sessao} onSessao={onSessao} rolar={rolar} prova={prova} avisar={avisar} destaque={destaque} mesaAliada={mesaAliada} />)}
               </Secao>
             )}
           </div>

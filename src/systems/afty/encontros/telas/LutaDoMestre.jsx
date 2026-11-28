@@ -6,8 +6,9 @@ import {
 } from "lucide-react";
 
 import { TIPO, MOTOR, ehLigado, estadoDoCombatente, fichaDoCombatente } from "../modelo";
-import { mensagemDaOperacao, ROTULO_OPERACAO } from "../operacoes";
+import { aliadosDisponiveis, mensagemDaOperacao, ROTULO_OPERACAO, turnoEmCursoDe } from "../operacoes";
 import { LOG_TIPOS } from "../afty-encontro";
+import { dadosVidaDoConteudo } from "../../ficha/ficha-conteudo-uso";
 import {
   Retrato, RotuloLado, BarraCurta, Aviso, CampoNumero, SeletorDeVisao, MarcaDeVisao, Dialogo, Confirmar, Trilha, Vazio,
 } from "./pecas-encontro";
@@ -329,6 +330,12 @@ function PainelDoEscolhido({ c, encontro, derivado, mundo, acoes, onRemover }) {
   } else if (erro || !estado) {
     corpo = <section className="afty-card ec-secao"><Aviso>Ficha sem Cálculo: {erro ?? "sessão ausente"}</Aviso></section>;
   } else {
+    const alvos = aliadosDisponiveis(mundo, c, derivado).map(({ c: aliado, sessao, derived }) => ({
+      id: aliado.id, nome: aliado.nome, rolagens: sessao.log ?? [], condicoes: derived.condicoes.lista,
+      dadosVida: dadosVidaDoConteudo(sessao, derived), conflitoImpacto: derived.defesasDano.porTipo.im.conflito,
+      conflitosDano: Object.values(derived.defesasDano.porTipo).filter((d) => d.conflito).map((d) => ({ tipo: d.tipo, label: d.label })),
+      podeReceberEnergiaReversa: sessao.vital?.estado !== "morto" && derived.origemEstruturalId !== "maldicao",
+    }));
     corpo = (
       <FichaEmbutida>
         <Suspense fallback={null}>
@@ -337,6 +344,11 @@ function PainelDoEscolhido({ c, encontro, derivado, mundo, acoes, onRemover }) {
           creature={ficha}
           sessao={estado}
           onSessao={(passo) => acoes.sessao(c.id, passo)}
+          alvos={alvos}
+          onOperacaoAlvo={(id, fn) => acoes.comAlvo(c.id, id, fn)}
+          onOperacaoGrupo={(ids, fn) => acoes.comGrupo(c.id, ids, fn)}
+          voceId={c.id}
+          turnoEmCurso={turnoEmCursoDe(mundo)}
           onVoltar={() => {}}
           onEditar={() => {}}
         />
@@ -413,8 +425,22 @@ function ListaDePedidos({ pedidos, encontro, acoes }) {
 
 function ListaDoHistorico({ historico, acoes }) {
   const [falhas, setFalhas] = useState({});
+  const [limpar, setLimpar] = useState(false);
   if (!historico.length) return <Vazio icone={History} titulo="Nenhuma Mudança de Outra Pessoa" />;
   return (
+    <>
+    <div className="ec-hist-topo">
+      <button type="button" className="afty-botao" onClick={() => setLimpar(true)}><Trash2 aria-hidden="true" />Limpar Histórico</button>
+    </div>
+    {limpar && (
+      <Confirmar
+        titulo="Limpar o Histórico?" rotulo="Limpar Histórico"
+        onCancelar={() => setLimpar(false)}
+        onConfirmar={() => { setLimpar(false); acoes.limparHistorico(); }}
+      >
+        <p className="ec-texto">As entradas saem da lista e não dá mais para desfazê-las por aqui.</p>
+      </Confirmar>
+    )}
     <ul className="ec-hist">
       {historico.map((op) => {
         const falha = falhas[op.id];
@@ -445,6 +471,7 @@ function ListaDoHistorico({ historico, acoes }) {
         );
       })}
     </ul>
+    </>
   );
 }
 

@@ -11,6 +11,7 @@
 import React, { useRef, useState } from "react";
 import { AlertTriangle, Check, X } from "lucide-react";
 import CanalPicker from "../CanalPicker";
+import { canaisDaFicha } from "../../../eclesiastes/regras";
 import { catalogoDeCanais, comEscopo, ESCOPOS_DE_BUFF, montarBuff, rascunhoDeBuff } from "./buff-mesa-logica";
 
 export function BuffDeMesaG2({ g, m, onFechar }) {
@@ -67,7 +68,7 @@ export function BuffDeMesaG2({ g, m, onFechar }) {
         </label>
       )}
       <div className="g-campo"><span>Canal</span>
-        <span data-campo="buff-canal"><CanalPicker value={rascunho.canal} onChange={(canal) => edita({ canal })} catalogo={catalogoDeCanais(rascunho.escopo)} /></span>
+        <span data-campo="buff-canal"><CanalPicker value={rascunho.canal} onChange={(canal) => edita({ canal })} catalogo={canaisDaFicha(catalogoDeCanais(rascunho.escopo), !!m.derived?.eclesiastes, rascunho.canal)} /></span>
       </div>
       <label className="g-campo"><span>Valor ou Expressão</span>
         <input className="afty-campo" value={rascunho.expr} onChange={(e) => edita({ expr: e.target.value })} placeholder="+2" data-campo="buff-expr" autoComplete="off" spellCheck={false} aria-invalid={erro?.campo === "expr" ? "true" : undefined} />

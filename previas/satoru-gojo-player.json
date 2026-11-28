@@ -7,6 +7,7 @@
     {
       "system": "afty",
       "rulesVersion": "player",
+      "primeiroKokusen": true,
       "name": "Satoru Gojo (Prévia Player)",
       "portraitUrl": "https://i.pinimg.com/736x/5c/f4/77/5cf477efc0dc153c2d2045a40b4a132d.jpg",
       "portraitFocus": {

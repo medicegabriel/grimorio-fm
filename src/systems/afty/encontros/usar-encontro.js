@@ -10,7 +10,8 @@ import {
 } from "./modelo";
 import { redutorDoEncontro, mundoDe } from "./redutor";
 import {
-  operar, acaoEmGrupo, desfazer, aceitarPedido, diferencaEstrutural, aplicarDelta, historicoDe, valorEm,
+  operar, operarComAlvo, operarComGrupo, acaoEmGrupo, desfazer, aceitarPedido,
+  diferencaEstrutural, aplicarDelta, historicoDoEncontro, valorEm, mesmoValor,
 } from "./operacoes";
 import { inventarioDoGrupo, fichasDoInventario, fichaNovaDe, CHAVES_INVENTARIO } from "./listas";
 import { ordenarPorIniciativa, LADO } from "./afty-encontro";
@@ -96,8 +97,7 @@ const porId = (lista) => new Map((Array.isArray(lista) ? lista : []).map((x) => 
 
 /**
  * A ação levou a sessão de `s0` a `s1`. Se a loja ainda tem `s0`, entra `s1`. Se tem outra versão (gravada por fora
- * no meio), a DIFERENÇA da ação é aplicada sobre ela, com as entradas novas do histórico e do registro, que o delta
- * não carrega.
+ * no meio), a diferença da ação é aplicada sobre ela, junto com as linhas novas e as marcas do histórico.
  */
 export function reaplicarSobre(atual, s0, s1, motor = motorAfty) {
   if (atual === s0 || !atual) return s1;
@@ -113,13 +113,27 @@ export function reaplicarSobre(atual, s0, s1, motor = motorAfty) {
   let out = aplicarDelta(atual, delta, { conferir: false }).estado;
   for (const campo of ["historico", "log"]) {
     const antes = porId(s0?.[campo]);
-    const novas = (s1?.[campo] ?? []).filter((x) => !antes.has(x?.id ?? x));
+    const depois = porId(s1?.[campo]);
+    const novas = [...depois].filter(([id]) => !antes.has(id));
+    const atuais = out?.[campo] ?? [];
+    const linhas = campo === "historico" ? atuais.map((linha) => {
+      const antiga = antes.get(linha.id), nova = depois.get(linha.id);
+      return antiga && nova && !mesmoValor(antiga, nova) && mesmoValor(linha, antiga) ? nova : linha;
+    }) : atuais;
     if (novas.length) {
-      const ja = porId(out?.[campo]);
-      out = { ...out, [campo]: [...novas.filter((x) => !ja.has(x?.id ?? x)), ...(out?.[campo] ?? [])] };
+      const ja = porId(linhas);
+      out = { ...out, [campo]: [...novas.filter(([id]) => !ja.has(id)).map(([, linha]) => linha), ...linhas] };
+    } else if (linhas.some((linha, i) => linha !== atuais[i])) {
+      out = { ...out, [campo]: linhas };
     }
   }
   return out;
+}
+
+export function resultadoDoUsoEmAliado(saida) {
+  const r = saida?.resultado;
+  if (saida?.ok) return { ...r, aplicado: !!r?.aplicado, erro: r?.erro ?? null, janelaReacao: r?.janelaReacao ?? null };
+  return { aplicado: false, erro: saida?.erro ?? r?.erro ?? (r?.aplicado ? "Não Fecha" : null), janelaReacao: r?.aplicado ? null : r?.janelaReacao ?? null };
 }
 
 /* A sessão que é da FONTE (o personagem de um jogador na Sala, etapa 7b) volta para ela, e nunca para a loja: a loja
@@ -220,6 +234,7 @@ export default function useEncontro(encontroId, lista, {
     const d = derivarMundo(m);
     return {
       derivados: d.mapa,
+      erros: d.erros,
       derivar: (c, estado) => {
         const ficha = fichaDoCombatente(c, m.fichas);
         const mo = motorDe(c);
@@ -338,7 +353,10 @@ export default function useEncontro(encontroId, lista, {
       /* A mudança que a Ficha G2 embutida (ou o painel da 2.5.2) manda: `passo(estado) -> estado`. */
       sessao: (alvo, passo, entrada = {}) => operarIntencao({ tipo: "sessao", alvo, passo, entrada }),
       emGrupo: (acao, valor, alvos) => executar((m) => acaoEmGrupo(m, { acao, valor, alvos, autor }, ctxDe(m))),
+      comAlvo: (origem, alvo, fn) => resultadoDoUsoEmAliado(executar((m) => operarComAlvo(m, { origem, alvo, fn, autor, soAliados: true }, ctxDe(m)))),
+      comGrupo: (origem, alvos, fn) => resultadoDoUsoEmAliado(executar((m) => operarComGrupo(m, { origem, alvos, fn, autor, soAliados: true }, ctxDe(m)))),
       desfazer: (alvo, operacaoId) => executar((m) => desfazer(m, { alvo, operacaoId }, autor, ctxDe(m))),
+      limparHistorico: () => despachar({ tipo: "LIMPAR_HISTORICO" }),
       aceitar: (pedidoId) => executar((m) => aceitarPedido(m, pedidoId, autor, ctxDe(m))),
       recusar: (pedidoId) => despachar({ tipo: "RECUSAR_PEDIDO", pedidoId, por: autor, em: Date.now() }),
     };
@@ -376,11 +394,7 @@ export default function useEncontro(encontroId, lista, {
     for (const c of encontro.combatentes) {
       try { resumos[c.id] = resumoDoCombatente(c, { sessoes, derivados }); } catch { resumos[c.id] = null; }
     }
-    const historico = [];
-    for (const c of encontro.combatentes) {
-      for (const op of historicoDe(estadoDoCombatente(c, sessoes))) historico.push({ ...op, combatente: c });
-    }
-    historico.sort((a, b) => (b.quando ?? 0) - (a.quando ?? 0));
+    const historico = historicoDoEncontro(mundo);
     const desatualizados = {};
     for (const c of encontro.combatentes) if (fichaNovaDe(c, inventario)) desatualizados[c.id] = true;
     return {

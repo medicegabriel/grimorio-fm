@@ -188,6 +188,7 @@
 .e-g2 .m-secao-colunas .m-acoes > * { grid-row: 1; grid-column: extra; }
 .e-g2 .m-secao-colunas .m-acoes > .m-passos { grid-column: passos; justify-self: end; }
 .e-g2 .m-secao-colunas .m-acoes > .m-rolar { grid-column: acoes; justify-content: center; }
+.e-g2 .m-secao-colunas .m-feitico .m-acoes > .m-rolar-acerto-feitico { grid-column: passos; }
 .e-g2 .m-secao-colunas .m-acoes > .m-rolar:has(.m-rolar-rotulo) { justify-content: space-between; }
 .e-g2 .m-secao-colunas .m-linha > :is(.m-motivos, .m-detalhe, .m-expansao-controle, .m-sem-detalhe) { grid-column: 1 / -1; }
 @container colunas (max-width: 719px) {

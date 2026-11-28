@@ -5,7 +5,7 @@ import { rolarTeste, rolarDano, rolarDados } from "./ficha-rolagem";
 import { aplicaCura, registraRolagem, defineCondicoes, marcaUso, ajustaExaustaoTecnica, usosGastosDe } from "./ficha-sessao";
 import { aplicaDanoRecebido } from "./ficha-dano-recebido";
 import { recuperaFerimento } from "./ficha-morte";
-import { curaNoGasto, preparaRolagemCura } from "../afty-cura";
+import { curaNoGasto, preparaRolagemCura, recursoDeCuraConteudo } from "../afty-cura";
 import { faixaDeSangramento } from "../afty-condicoes";
 import { usarEfeitoEspecializacao, recursosDeEspecializacao } from "./ficha-especializacoes";
 import { armaProximoAtaque } from "./ficha-combate-eventos";
@@ -14,6 +14,7 @@ import { gastaDadosDeVida, resumoDadosDeVida } from "./ficha-dados-vida";
 import { aptidaoDeConteudoDisponivel as temAptidao, testeComConsequencias, impedimentoParaAgirConteudo } from "./ficha-conteudo-acesso";
 import { posturasDepoisDeEmpurrar } from "./ficha-conteudo-posturas";
 import { aplicaCuraIndividual, concluiCuraComMedicina, usosMedicinaInfalivel } from "./ficha-conteudo-medicina";
+import { aplicarEfeitoEmAliado, aplicarEfeitosEmAliado } from "./efeito-em-aliado";
 
 const inteiro = (n) => Math.max(0, Math.floor(Number(n) || 0));
 const recusa = (sessao, erro, codigo = "conteudo-indisponivel") => ({ sessao, aplicado: false, erro, codigo });
@@ -22,10 +23,7 @@ const proibidoCom = ["Atordoado", "Inconsciente", "Paralisado", "Indefeso"];
 const identifica = (s, p) => typeof p.opId !== "string" || !p.opId ? recusa(s, "Sem Identidade da Operação", "sem-opid")
   : jaAplicada(s, p.opId) ? { sessao: s, aplicado: false, repetida: true } : null;
 const atualizaRolagem = (s, id, r) => ({ ...s, log: s.log.map((l) => l.id === id ? r : l) });
-export const recursoDeCuraConteudo = (id, d) => d.usosHabilidades?.[{
-  cura_revigorar: "cmb_revigorar", cura_puxar_um_ar: "lut_puxar_um_ar",
-}[id]] ?? d.mesa?.[`talento:${id}`]?.usos
-  ?? { chave: `cura:${id}`, max: d.cura?.linhas?.find((l) => l.id === id)?.usos ?? 0 };
+export { recursoDeCuraConteudo };
 
 const rolaCura = (linha, cura, derived, rng, detalharDados = false) => rolarDano(preparaRolagemCura({ tipo: "dano", rotulo: linha.nome,
   fonteCuraId: linha.id, tom: "cura", grupos: cura.grupos, dados: cura.dados, faces: Number(linha.dado.slice(1)), fixo: cura.fixo,
@@ -33,6 +31,9 @@ const rolaCura = (linha, cura, derived, rng, detalharDados = false) => rolarDano
 
 const FLUXO_INICIO = "fluxo:inicioTurno";
 const FLUXO_REACAO = "fluxo:reacao";
+const CURAS_CONDICIONAIS = ["cura_insistencia", "cura_descarga_reanimadora", "cura_criar_medicina", "cura_invocacao_as"];
+
+export const curaAceitaAliado = (linha) => linha.alcance !== "Você" && linha.id !== "cura_ainda_de_pe" && !CURAS_CONDICIONAIS.includes(linha.id);
 
 function erroFluxo(sessao, derived, entrada) {
   const inicio = entrada.inicioTurno === true, dano = entrada.reduziuVida === true;
@@ -49,7 +50,7 @@ export function usaCuraConteudo(sessao, derived, entrada = {}, pedido = {}, alvo
   if (!linha || sessao.vital?.estado === "morto") return recusa(sessao, "Cura Indisponível");
   if (linha.grupo === "talento" && !temTalento(derived, linha.id)) return recusa(sessao, "Talento Indisponível");
   if (entrada.id === "cura_ainda_de_pe") return recusa(sessao, "Use Ainda de Pé");
-  if (["cura_insistencia", "cura_descarga_reanimadora", "cura_criar_medicina", "cura_invocacao_as"].includes(entrada.id)) return recusa(sessao, "Uso Condicional da Habilidade");
+  if (CURAS_CONDICIONAIS.includes(entrada.id)) return recusa(sessao, "Uso Condicional da Habilidade");
   const sa = alvo?.sessao ?? sessao, da = alvo?.derived ?? derived;
   if (sa.vital?.estado === "morto") return recusa(sessao, "Corpo Morto");
   if (alvo && linha.alcance === "Você") return recusa(sessao, "Cura Apenas em Você");
@@ -85,7 +86,7 @@ export function usaCuraConteudo(sessao, derived, entrada = {}, pedido = {}, alvo
     rodada: sessao.rodada, turno: usoDe(sessao).acoes.turno, emCurso: entrada.turnoEmCurso ?? null };
   if (!aguardar) return { ...r, ...aplicaCuraIndividual(r.sessao, { sessao: sa, derived: da }, dados, contexto, !!alvo) };
   const rolagem = { ...dados, contextoCura: { ...contexto, tipo: "medicinaPendente", ativoId: idUso } };
-  return { ...r, rolagem, sessao: registraRolagem(r.sessao, rolagem), ...(alvo ? { sessaoAlvo: sa } : {}) };
+  return { ...r, rolagem, sessao: registraRolagem(r.sessao, rolagem), ...(alvo ? { sessaoAlvo: sa, efeitosAlvo: [] } : {}) };
 }
 
 export function alcanceCuraEmGrupo(derived) {
@@ -140,21 +141,26 @@ export function aplicaCuraEmGrupo(sessao, alvos, entrada = {}, pedido = {}) {
   const parcelas = alvoIds.map((id) => entrada.parcelas?.[id]);
   if (parcelas.some((n) => !Number.isInteger(n) || n < 0) || parcelas.reduce((a, b) => a + b, 0) !== Math.max(0, cura.total)) return recusa(sessao, "As Parcelas Devem Somar o Total da Cura");
   let origem = sessao;
-  const sessoesAlvo = Object.create(null), distribuicao = [];
+  const sessoesAlvo = Object.create(null), efeitosAlvo = Object.create(null), distribuicao = [];
   for (const a of alvos) {
     const antes = a.id === voceId ? origem : a.sessao;
     const parcela = entrada.parcelas[a.id];
     const valor = a.derived.origensUso?.heranca ? Math.floor(parcela / 2) : parcela;
-    const curado = valor > 0 ? aplicaCura(antes, valor, a.derived.hp) : antes;
+    const curaAlvo = { tipo: "cura", valor, reversa: true };
+    const curado = aplicarEfeitoEmAliado(antes, a.derived, curaAlvo);
     const efeito = { id: a.id, parcela, valor, recuperado: curado.hpAtual - antes.hpAtual };
     distribuicao.push(efeito);
     if (a.id === voceId) origem = curado;
-    else sessoesAlvo[a.id] = registraRolagem(curado, { id: `${pedido.opId}:${a.id}`, ts: Date.now(), tipo: "info", rotulo: "Cura em Grupo",
-      detalhe: `Cura: ${valor}`, curaId: cura.id, alvoId: a.id, parcela, valor, recuperado: efeito.recuperado, fontes: [{ label: "Cura em Grupo", valor: parcela },
-        ...(a.derived.origensUso?.heranca ? [{ label: "Herança Maldita", texto: "Metade" }] : [])] });
+    else {
+      const registro = { tipo: "registro", linha: { id: `${pedido.opId}:${a.id}`, ts: Date.now(), tipo: "info", rotulo: "Cura em Grupo",
+        detalhe: `Cura: ${valor}`, curaId: cura.id, alvoId: a.id, parcela, valor, recuperado: efeito.recuperado,
+        fontes: [{ label: "Cura em Grupo", valor: parcela }, ...(a.derived.origensUso?.heranca ? [{ label: "Herança Maldita", texto: "Metade" }] : [])] } };
+      efeitosAlvo[a.id] = [curaAlvo, registro];
+      sessoesAlvo[a.id] = aplicarEfeitoEmAliado(curado, a.derived, registro);
+    }
   }
   origem = comOperacao(atualizaRolagem(origem, cura.id, { ...cura, consequenciasAplicadas: true, distribuicao }), { id: pedido.opId, tipo: "cura-em-grupo" });
-  return { aplicado: true, sessao: origem, sessoesAlvo, distribuicao };
+  return { aplicado: true, sessao: origem, sessoesAlvo, efeitosAlvo, distribuicao };
 }
 
 /** p.107, decisões de 06/11: metade anterior ao teto de PV e sem outra ação. */
@@ -185,14 +191,16 @@ export function usaSintonizacaoVital(sessao, derived, entrada = {}, pedido = {},
     custo: { pe: 3 }, cobranca: entrada.descontarPE ? "confirmada" : "manual" }, pedido);
   if (!uso.aplicado) return uso;
   const valor = Math.floor(original.contextoCura.valor / 2), sa = alvo?.sessao ?? uso.sessao, da = alvo?.derived ?? derived;
-  const curado = aplicaCura(sa, valor, da.hp);
+  const cura = { tipo: "cura", valor };
+  const curado = aplicarEfeitoEmAliado(sa, da, cura);
   const registro = { id: `${pedido.opId}:registro`, ts: Date.now(), tipo: "info", rotulo: "Sintonização Vital",
     detalhe: `Cura: ${valor}`, curaId: original.id, cura: valor, recuperado: curado.hpAtual - sa.hpAtual, alvoId,
     fontes: [{ label: original.rotulo, valor: original.contextoCura.valor }, { label: "Sintonização Vital", texto: "Metade da Cura" }] };
   const marcada = { ...uso.sessao, log: uso.sessao.log.map((r) => r.id === original.id ? { ...r, sintonizacaoVital: { operacaoId: pedido.opId, alvoId, valor } } : r) };
-  const destino = registraRolagem(alvo ? curado : { ...curado, log: marcada.log }, registro);
+  const linha = { tipo: "registro", linha: registro };
+  const destino = aplicarEfeitoEmAliado(alvo ? curado : { ...curado, log: marcada.log }, da, linha);
   return { ...uso, cura: valor, registro, sessao: alvo ? registraRolagem(marcada, registro) : destino,
-    ...(alvo ? { sessaoAlvo: destino } : {}) };
+    ...(alvo ? { sessaoAlvo: destino, efeitosAlvo: [cura, linha] } : {}) };
 }
 
 /** Livro p.308: aplica somente o efeito adicional do crítico, não cobra/aplica novamente o ataque principal. */
@@ -465,8 +473,9 @@ export function usaIntervencaoConteudo(sessao, derived, sessaoAlvo, derivedAlvo,
   const registro = { id: `${pedido.opId}:registro`, ts: Date.now(), tipo: "info", rotulo: "Intervenção",
     detalhe: `Encerrou ${condicao.nome}`, condicaoId: condicao.id, alvoId: entrada.alvoId ?? null,
     fontes: [{ label: "Intervenção", texto: `${condicao.forcaLabel}, ${custo} PE` }], custo: uso.custo };
-  return { ...uso, sessao: registraRolagem(uso.sessao, registro),
-    sessaoAlvo: registraRolagem(defineCondicoes(sessaoAlvo, sessaoAlvo.condicoes.filter((c) => c.id !== condicao.id)), registro) };
+  const efeitosAlvo = [{ tipo: "condicao", removerId: condicao.id }, { tipo: "registro", linha: registro }];
+  return { ...uso, sessao: registraRolagem(uso.sessao, registro), efeitosAlvo,
+    sessaoAlvo: aplicarEfeitosEmAliado(sessaoAlvo, derivedAlvo, efeitosAlvo) };
 }
 
 /** p.108. Custo do Suporte e gasto de dados do destinatário formam uma operação única. */
@@ -493,7 +502,7 @@ export function usaIncitarVigor(sessao, derived, entrada = {}, pedido = {}, alvo
     fontes: [{ label: "Incitar Vigor", texto: "3 PE, Ação Bônus" }, ...gasto.dados.map((d) => ({ label: pilha.find((c) => c.id === d.id)?.nome ?? "Dados de Vida", texto: `${d.quantidade}d${d.faces}` })),
       { label: "Constituição do Destinatário", valor: gasto.modCon }] };
   const destino = registraRolagem(gasto.sessao, registro);
-  return alvo ? { ...uso, sessao: registraRolagem(uso.sessao, registro), sessaoAlvo: destino, cura: gasto.cura }
+  return alvo ? { ...uso, sessao: registraRolagem(uso.sessao, registro), sessaoAlvo: destino, cura: gasto.cura, soDireto: true }
     : { ...uso, sessao: destino, cura: gasto.cura };
 }
 

@@ -13,8 +13,8 @@
  * 2. **Base e por Nível gastam O MESMO orçamento.** No livro as Bases são de
  *    graça; no Afty elas são escolhidas, igual às por Nível. A exceção é a
  *    Base marcada `automatica: true`, recebida ao alcançar o nível na
- *    especialização e sem gastar orçamento. Hoje são nove, liberadas caso a
- *    caso pelo autor:
+ *    especialização e sem gastar orçamento. Hoje são treze, liberadas caso a
+ *    caso pelo autor (as nove do livro mais as quatro do Eclesiastes):
  *      • Conjurador: Conjuração Aprimorada (1°), Adiantar a Evolução (4°).
  *      • Suporte: Suporte em Combate (1°), Energia Reversa (6°), Liberação
  *        de Energia Reversa (8°) (autor, 2026-08-10).
@@ -22,6 +22,9 @@
  *        (autor, 2026-08-16).
  *      • Combatente: Artes do Combate (1°) (autor, 2026-08-20).
  *      • Lutador: Empolgação (1°) (autor, 2026-08-20).
+ *      • Suporte do Eclesiastes, só nas fichas da edição: Suporte em Combate (1°),
+ *        Inspiração (5°), Inspiração de Batalha (13°), Inspiração Poderosa (20°)
+ *        (autor, 2026-11-28). Ver eclesiastes/suporte/catalogo.js.
  * 3. **Orçamento único**, gasto onde o jogador quiser, e dividido com os
  *    Talentos. O que muda por especialização é o ACESSO: cada habilidade
  *    exige nível NAQUELA especialização (o lado da multiclasse), não o ND.
@@ -61,7 +64,10 @@ import {
 } from "./afty-invocacoes-caracteristicas";
 import { ARMA_GRUPOS, ENCANTAMENTOS_ARMA, CATEGORIAS_DANO, TIPOS_DANO } from "./afty-equipamentos";
 import { AFTY_RESISTENCIAS } from "./afty-schema";
-import { vetaTREclesiastes } from "../eclesiastes/regras";
+import { habilidadeValeNaFicha, vetaOpcaoEclesiastes, vetaTREclesiastes } from "../eclesiastes/regras";
+/* O Suporte do Eclesiastes (P1, 2026-11-28). Módulo FOLHA, zero imports, e entra no
+   array do catálogo antes de o `HABILIDADES_BASE` ser congelado. */
+import { SUPORTE_ECLESIASTES } from "../eclesiastes/suporte/catalogo";
 // Quem lê a divergência das Bases automáticas. Módulo folha, sem ciclo.
 import { regraDo } from "./afty-sistema";
 // Do módulo FOLHA: afty-pericias.js importa afty-efeitos.js, que volta até aqui.
@@ -4464,6 +4470,12 @@ export const AFTY_HABILIDADES = [
     requisitos: [{ tipo: "habilidade", id: "sup_sustentacao_avancada" }],
   },
 
+  /* ================= SUPORTE · ECLESIASTES =================
+     Os 64 verbetes do rework (eclesiastes/suporte/catalogo.js), com `edicao`. O filtro
+     `habilidadeValeNaFicha` mostra estes só na ficha do Eclesiastes e esconde dela o
+     Suporte do livro acima. */
+  ...SUPORTE_ECLESIASTES,
+
   /* ================= CONTROLADOR · BASE =================
      No livro a especialização controla Invocações (shikigamis e corpos
      amaldiçoados). Base nos níveis 1, 4, 6, 10 e 20 (o TR Mestre do 9° é
@@ -6292,7 +6304,7 @@ export const getHabilidade = (id) => BY_ID[id] || null;
  * O `sistema` chega de fora, e não de uma global, pela mesma razão de sempre: a
  * tela de encontro resolve criatura e personagem lado a lado.
  */
-export function habilidadesConcedidasPelasEspecializacoes(escolhidasEspec = [], sistema = undefined, pacotes = null) {
+export function habilidadesConcedidasPelasEspecializacoes(escolhidasEspec = [], sistema = undefined, pacotes = null, ficha = null) {
   const niveis = Object.fromEntries(
     (Array.isArray(escolhidasEspec) ? escolhidasEspec : [])
       .map((e) => [e?.id, Math.max(0, Math.trunc(Number(e?.nivel) || 0))]),
@@ -6307,19 +6319,36 @@ export function habilidadesConcedidasPelasEspecializacoes(escolhidasEspec = [], 
      O clone da herança passa: ele só existe para quem tem a Especialização
      herdeira, que já é do pacote. */
   const daFicha = (h) => !pacotes || !h.addonId || h.herdadaPor || pacotes.has(h.addonId);
+  /* ⚠ E A EDIÇÃO DA FICHA (2026-11-28). Sem ela, o Personagem do Eclesiastes ganhava
+     as Bases do Suporte do livro (no jogador são TODAS as Bases), e as fichas de fora
+     ganhavam as quatro do rework. Sem ficha, vale a resposta das fichas de fora. */
   return AFTY_HABILIDADES
     .filter((h) => (h.automatica || (todaBase && h.tipo === "base"))
       && (niveis[h.especializacaoId] ?? 0) >= h.nivel
-      && daFicha(h))
+      && daFicha(h)
+      && habilidadeValeNaFicha(h, ficha))
     .map((h) => h.id);
 }
 
-/** Aptidões nomeadas que as Habilidades automáticas concedem de graça. */
-export function aptidoesConcedidasPelasHabilidades(habilidadesIds = []) {
+/**
+ * Aptidões nomeadas que as Habilidades automáticas concedem de graça.
+ *
+ * `concedeAptidao` é um id (a Base inteira já é a concessão, como as duas do Suporte
+ * do livro) ou, desde 2026-11-28, uma lista `{ id, nivel }` com o nível mínimo na
+ * Especialização DONA da habilidade: o Suporte em Combate do Eclesiastes dá Energia
+ * Reversa e a Liberação no nível 2 de Suporte. O nível é o REAL na Especialização, a
+ * mesma régua da concessão das Bases. Sem `niveisPorEspec`, a entrada de lista com
+ * nível não é concedida.
+ */
+export function aptidoesConcedidasPelasHabilidades(habilidadesIds = [], niveisPorEspec = null) {
   const out = [];
+  const poe = (aptidaoId) => { if (aptidaoId && !out.includes(aptidaoId)) out.push(aptidaoId); };
   for (const id of Array.isArray(habilidadesIds) ? habilidadesIds : []) {
-    const aptidaoId = BY_ID[id]?.concedeAptidao;
-    if (aptidaoId && !out.includes(aptidaoId)) out.push(aptidaoId);
+    const def = BY_ID[id];
+    const concede = def?.concedeAptidao;
+    if (!Array.isArray(concede)) { poe(concede); continue; }
+    const nivel = Number(niveisPorEspec?.[def.especializacaoId]) || 0;
+    for (const c of concede) if (nivel >= (Number(c?.nivel) || 0)) poe(c?.id);
   }
   return out;
 }
@@ -6456,7 +6485,7 @@ export function resolveEscolhasHabilidade({
     const hab = original && { ...original, escolha: escolhasPorHabilidade[habId] ?? original.escolha };
     if (!hab?.escolha) continue;
     const opcoesValidas = new Set(hab.escolha.opcoes
-      .filter((o) => !vetaTREclesiastes(ficha, o.resistenciaId)).map((o) => o.id));
+      .filter((o) => !vetaTREclesiastes(ficha, o.resistenciaId) && !vetaOpcaoEclesiastes(ficha, o.id)).map((o) => o.id));
     const brutas = Array.isArray(escolhasHabilidade?.[habId]) ? escolhasHabilidade[habId] : [];
     const vistos = new Set();
     const opcoes = [];
@@ -6548,13 +6577,18 @@ export function refecharVagasEscolha(escolhas, vagasMotor = {}) {
  * edição.
  */
 export function gruposDeHabilidade(espId, creature = null) {
+  /* A EDIÇÃO filtra antes de tudo (2026-11-28), e sem a porta da habilidade já
+     escolhida: o Suporte do livro some da ficha do Eclesiastes mesmo gravado, e o
+     `resolveHabilidades` o reporta como inacessível. Sem ficha, a lista é a de fora
+     da edição. */
+  const daEdicao = habilidadesDaEspecializacao(espId).filter((h) => habilidadeValeNaFicha(h, creature));
   const lista = creature
     ? filtraForaDoJogador(
-      habilidadesDaEspecializacao(espId),
+      daEdicao,
       creature,
       Array.isArray(creature?.habilidades) ? creature.habilidades : null,
     )
-    : habilidadesDaEspecializacao(espId);
+    : daEdicao;
   const grupos = [];
   const bases = lista.filter((h) => h.tipo === "base");
   if (bases.length) grupos.push({ id: "base", titulo: "Habilidades Base", habilidades: bases });
@@ -6628,7 +6662,9 @@ export function avaliarRequisitoHabilidade(requisito, ctx = {}) {
      conversão em 2026-07-30, e a lógica mora em afty-pericias-catalogo.js para
      não existirem três cópias dela. */
   const treino = avaliarRequisitoDeTreino(requisito, ctx);
-  if (treino) return treino;
+  /* `rotulo` troca só o texto do chip. A Guerra do Eclesiastes ainda não existe no
+     catálogo de perícias (nasce no P6), e o avaliador escreveria o id cru. */
+  if (treino) return requisito?.rotulo ? { ...treino, label: requisito.rotulo } : treino;
   // Atributo mínimo (ex.: Sobrevivente pede Constituição 16). Usa o valor
   // EFETIVO, igual ao requisito homônimo das Aptidões.
   if (requisito?.tipo === "atributo") {
@@ -6639,12 +6675,33 @@ export function avaliarRequisitoHabilidade(requisito, ctx = {}) {
       label: `${ATTR_LABEL[requisito.attr] || requisito.attr} ${requisito.valor}`,
     };
   }
+  /* MODIFICADOR mínimo (2026-11-28, Suporte do Eclesiastes: "Int 1", "modificador de
+     Presença +1"). O `atributo` compara o VALOR, e Inteligência 1 é outra coisa. Lê o
+     mesmo valor EFETIVO, pela conta de modificador do derive. Sem os atributos na mão
+     (o `resolveHabilidades` não os recebe), exibe e não bloqueia: o modificador de um
+     atributo ausente é −5 e trancaria a habilidade calado. */
+  if (requisito?.tipo === "modificador") {
+    const label = `Mod. ${ATTR_LABEL[requisito.attr] || requisito.attr} +${requisito.valor}`;
+    const valor = ctx.attrEff?.[requisito.attr];
+    if (valor == null) return { ok: true, verificavel: false, label };
+    return { ok: Math.floor((valor - 10) / 2) >= requisito.valor, verificavel: true, label };
+  }
+  /* TALENTO exigido (2026-11-28, a Punição Amaldiçoada pede o Feitiço Rápido). O nome
+     vem no próprio requisito: o catálogo de Talentos importa este módulo, e a seta de
+     volta fecharia ciclo. Sem a lista de Talentos na mão, exibe e não bloqueia. */
+  if (requisito?.tipo === "talento") {
+    const label = requisito.nome || requisito.id;
+    if (!Array.isArray(ctx.talentos)) return { ok: true, verificavel: false, label };
+    return { ok: ctx.talentos.includes(requisito.id), verificavel: true, label };
+  }
   if (requisito?.tipo === "habilidade") {
     const alvo = BY_ID[requisito.id];
     // Referência pendente (habilidade ainda não transcrita): exibe e NÃO
     // bloqueia, senão a habilidade ficaria inalcançável.
     if (!alvo) return { ok: true, verificavel: false, label: requisito.id };
-    return { ok: (ctx.escolhidas || []).includes(requisito.id), verificavel: true, label: alvo.nome };
+    // `equivalentes`: outro id que atende o mesmo requisito (a versão de outra edição).
+    const aceitos = [requisito.id, ...(Array.isArray(requisito.equivalentes) ? requisito.equivalentes : [])];
+    return { ok: aceitos.some((id) => (ctx.escolhidas || []).includes(id)), verificavel: true, label: alvo.nome };
   }
   // Aptidão Amaldiçoada exigida (ex.: Explosão Defensiva pede Cobrir-se). O
   // catálogo das 85 existe, então isto é VERIFICÁVEL e bloqueia de verdade.
@@ -6691,6 +6748,13 @@ export function avaliarAcessoHabilidade(habilidade, ctx = {}) {
   // Roubo mantém os requisitos, usando Restringido para o nível exigido.
   const extras = (imitada ? [] : habilidade.requisitos || [])
     .map((r) => avaliarRequisitoHabilidade(r, ctx));
+  /* A marca ✦ (`amaldicoada`, Suporte do Eclesiastes, 2026-11-28): "Restringidos não
+     podem adquirir habilidades com esta marca". Quem responde é o `semEnergia` do
+     derive, que chega no ctx. Entra como requisito em falta, então trava a escolha na
+     tela e reporta a pega gravada em `inacessiveis`. */
+  if (habilidade.amaldicoada && ctx.semEnergia) {
+    extras.push({ ok: false, verificavel: true, label: "Exclusivamente Amaldiçoada" });
+  }
   return {
     ok: nivelOk && extras.every((e) => e.ok),
     nivelOk,
@@ -7493,7 +7557,7 @@ export function resolveHabilidades(
     nd = 1, almaLivreEspecializacao = null, almaLivreNivelAjuste = 0, concedidasSessao = [],
     escolhasConcedidasSessao = {}, sistema = undefined, niveisHabilidadesConcedidas = {}, imitadas = [], escolhasPorHabilidade = {},
     concedidasTreino = [], concedidasTalento = [], concedidasCatarse = [], vetadas = [], vagasEscolha = {},
-    talentosSemVaga = 0,
+    talentosSemVaga = 0, semEnergia = false,
   } = {},
 ) {
   const niveisPorEspec = niveisPorEspecializacao(escolhidasEspec);
@@ -7507,7 +7571,7 @@ export function resolveHabilidades(
   // gasta vaga", que é exatamente o que `concedidas` sempre significou. A da
   // sessão vem do mestre no meio do combate (Addons 8.3) e some com a sessão.
   const concedidas = [...new Set([
-    ...habilidadesConcedidasPelasEspecializacoes(escolhidasEspec, sistema, pacotesDaFicha(creature)),
+    ...habilidadesConcedidasPelasEspecializacoes(escolhidasEspec, sistema, pacotesDaFicha(creature), creature),
     ...(Array.isArray(concedidasSessao) ? concedidasSessao.filter((id) => BY_ID[id]) : []),
     ...(Array.isArray(concedidasTreino) ? concedidasTreino.filter((id) => BY_ID[id]) : []),
     ...(Array.isArray(concedidasTalento) ? concedidasTalento.filter((id) => BY_ID[id]) : []),
@@ -7541,8 +7605,11 @@ export function resolveHabilidades(
   }
   const pegasExtras = Object.values(vezes).reduce((soma, n) => soma + (n - 1), 0);
   const escolhidas = [...selecionadas, ...concedidas];
+  /* A pega da outra edição não ocupa a vaga da Alma Livre: ela é inacessível nesta
+     ficha (ver `inacessiveis`), e a vaga fica para a habilidade que vale. */
   const habilidadesAlmaLivre = almaLivreEspecializacao
-    ? selecionadas.filter((id) => BY_ID[id]?.especializacaoId === almaLivreEspecializacao)
+    ? selecionadas.filter((id) => BY_ID[id]?.especializacaoId === almaLivreEspecializacao
+      && habilidadeValeNaFicha(BY_ID[id], creature))
     : [];
   const habilidadeAlmaLivreId = habilidadesAlmaLivre[0] ?? null;
   const almaLivre = almaLivreEspecializacao ? {
@@ -7610,10 +7677,13 @@ export function resolveHabilidades(
     }
   }
   const efetivas = [...new Set([...escolhidas, ...roubadas])];
-  const ctx = { niveisPorEspec, escolhidas: efetivas, escolhasHabilidade: escolhas.mapa, almaLivre, imitadas, nivelPorHabilidade, habilidadesOutraClasse };
+  const ctx = { niveisPorEspec, escolhidas: efetivas, escolhasHabilidade: escolhas.mapa, almaLivre, imitadas, nivelPorHabilidade, habilidadesOutraClasse, semEnergia };
   // Habilidades escolhidas que a criatura deixou de alcançar (ex.: a
   // multiclasse foi redividida depois da escolha). Reportado, não removido.
-  const inacessiveis = escolhidas.filter((id) => !avaliarAcessoHabilidade(BY_ID[id], ctx).ok);
+  // A pega da OUTRA EDIÇÃO também (o Suporte do livro numa ficha do Eclesiastes, e o
+  // contrário), e a marcada ✦ quando a ficha é sem energia.
+  const inacessiveis = escolhidas.filter((id) => !habilidadeValeNaFicha(BY_ID[id], creature)
+    || !avaliarAcessoHabilidade(BY_ID[id], ctx).ok);
 
   // Cada Melhoria de Controlador (repetível) além da 1ª consome uma vaga
   // extra. Talentos entram no MESMO orçamento ("obtidos no lugar de
@@ -7693,7 +7763,10 @@ export function validarCatalogoHabilidades() {
       problemas.push(`${h.nome}: nivel inválido (${h.nivel})`);
     }
 
-    const chave = `${h.especializacaoId}::${h.nome.toLowerCase()}`;
+    /* O nome é único dentro da Especialização E DA EDIÇÃO (2026-11-28): o Suporte do
+       Eclesiastes repete de propósito nomes do livro (Suporte em Combate, Expandir
+       Repertório), e as duas listas nunca aparecem na mesma ficha. */
+    const chave = `${h.especializacaoId}::${h.edicao ?? ""}::${h.nome.toLowerCase()}`;
     if (nomePorEspec.has(chave)) {
       problemas.push(`nome duplicado dentro de ${h.especializacaoId}: ${h.nome}`);
     }
@@ -7701,11 +7774,15 @@ export function validarCatalogoHabilidades() {
 
     // Requisitos `escolha` devem apontar para uma habilidade e uma opção reais.
     for (const r of h.requisitos || []) {
-      // Perícia, Ofício e Teste de Resistência: o id existe no catálogo?
+      // Perícia, Ofício e Teste de Resistência: o id existe no catálogo? (A Guerra do
+      // Eclesiastes está no `PERICIA_NOME` desde o P6, 2026-11-28.)
       const erroTreino = conferirRequisitoDeTreino(r);
       if (erroTreino) problemas.push(`${h.nome}: ${erroTreino}`);
-      if (r?.tipo === "atributo" && !ATTR_LABEL[r.attr]) {
+      if ((r?.tipo === "atributo" || r?.tipo === "modificador") && !ATTR_LABEL[r.attr]) {
         problemas.push(`${h.nome}: requisito aponta para atributo inexistente "${r.attr}"`);
+      }
+      if (r?.tipo === "talento" && (typeof r.id !== "string" || !r.id)) {
+        problemas.push(`${h.nome}: requisito de Talento sem id`);
       }
       if (r?.tipo !== "escolha") continue;
       const dona = AFTY_HABILIDADES.find((x) => x.id === r.habId);

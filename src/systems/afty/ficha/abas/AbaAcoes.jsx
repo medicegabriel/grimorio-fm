@@ -3,7 +3,9 @@ import { AlertTriangle, ChevronDown, ChevronRight } from "lucide-react";
 
 import { DicaDeTexto, NumeroComFontes } from "../../ui/fontes";
 import { sinalDe } from "../../ui/formato";
-import { curaNoGasto, rotuloBloco } from "../../afty-cura";
+import { pedidoAcertoDeFeitico } from "../abas-g2/rolagens-acoes";
+import { travaDoFeitico } from "../abas-g2/rolagem-g2";
+import { curaNoGasto, rotuloBloco, recursoDeCuraConteudo } from "../../afty-cura";
 import { tituloCustoFeitico, TIPO_FEITICO_LABEL } from "../../afty-feiticos";
 import { textoDaEscada, TM_ACAO_LABEL } from "../../afty-tecnicas-marciais";
 import { AFTY_RESISTENCIAS } from "../../afty-schema";
@@ -238,7 +240,7 @@ function LinhaDano({ e, rolar, critico, onCritico, destacado, onImbuir, modoDano
  * quantos pontos foram gastos. A conta segue a regra: os dados multiplicam pelo
  * gasto e o valor fixo entra UMA vez, porque o texto diz "ao TOTAL de cura".
  */
-function LinhaCura({ l, rolar, destacado }) {
+function LinhaCura({ l, usos = null, contadorUsos = null, rolar, destacado }) {
   const [blocos, setBlocos] = useState(1);
   const teto = l.unidade ? Math.max(1, l.blocos) : 1;
   const blocosUsados = Math.min(blocos, teto);
@@ -267,7 +269,10 @@ function LinhaCura({ l, rolar, destacado }) {
           {l.espelhaNome}
         </span>
       )}
-      {l.usos != null && (
+      {usos && contadorUsos ? (
+        <ContadorDeUsos nome={l.nome} usos={usos} gastos={contadorUsos.gastosDe(usos.chave)}
+          onUso={(delta) => contadorUsos.onUso(usos, delta)} />
+      ) : l.usos != null && (
         <span className="afty-rotulo text-[11px] whitespace-nowrap" title="Usos por descanso">
           Usos <span className="afty-valor text-[11px]">{l.usos}</span>
         </span>
@@ -754,8 +759,9 @@ function LinhaFeitico({ modoServo = "normal",
 
   const raiz = useDestaque(destacado);
   const rolagens = f.rolagens ?? [];
+  const acerto = f.acertoFeitico;
   const propriedades = f.propriedades ?? [];
-  const propriedadesFixas = propriedades.filter((propriedade) => propriedade.id !== "valor");
+  const propriedadesFixas = propriedades.filter((p) => p.id !== "valor" && !(acerto && p.id === "acerto"));
   const propriedadeValor = propriedades.find((propriedade) => propriedade.id === "valor");
   const descricaoTemRotulo = /^\s*efeito\s*:/i.test(f.descricao || "");
   const titulo = [f.conjuracaoTexto, f.descricao].filter(Boolean).join("\n\n")
@@ -851,8 +857,22 @@ function LinhaFeitico({ modoServo = "normal",
             Invisibilidade), o VALOR ocupa o mesmo lugar com o mesmo peso: a
             pergunta "o que este Feitiço entrega" tem de ter uma resposta no
             mesmo lugar em todo tipo. */}
-        {(rolagens.length > 0 || propriedadeValor) && (
+        {(acerto || rolagens.length > 0 || propriedadeValor) && (
           <div className="afty-feitico-saida">
+            {acerto && (
+              <div className="afty-feitico-saida-item">
+                <span className="afty-feitico-saida-rotulo">Acerto</span>
+                <NumeroComFontes
+                  valor={acerto.bonus}
+                  partes={acerto.partes}
+                  total={acerto.bonus}
+                  className="afty-valor afty-feitico-saida-num"
+                  titulo="Ataque Amaldiçoado"
+                  rotuloAria={`Acerto ${sinalDe(acerto.bonus)}`}
+                  onRolar={travaDoFeitico(f, { bloqueado }, 0) ? undefined : () => rolar(pedidoAcertoDeFeitico(f))}
+                />
+              </div>
+            )}
             {rolagens.length === 0 && propriedadeValor && (
               <div className="afty-feitico-saida-item">
                 <span className="afty-feitico-saida-rotulo">{propriedadeValor.nome}</span>
@@ -862,7 +882,7 @@ function LinhaFeitico({ modoServo = "normal",
             {rolagens.map((r, indice) => (
               <div key={`${r.rotulo}:${indice}`} className="afty-feitico-saida-item">
                 <span className="afty-feitico-saida-rotulo">
-                  {rolagens.length > 1 ? r.rotulo : (propriedadeValor?.nome || f.valorLabel)}
+                  {rolagens.length > 1 ? r.rotulo : (propriedadeValor?.nome || r.rotulo)}
                 </span>
                 <span className="flex items-center gap-1.5">
                   <NumeroComFontes
@@ -1299,6 +1319,8 @@ export default function AbaAcoes({
      Sem o gravador (o painel de Encontros) a escolha fica na linha, local. */
   armasDaTecnica = {}, onArmaDaTecnica = null,
   adaptacao = null,
+  /* Grava a marca do primeiro Kokusen na ficha. Sem o gravador (o painel de Encontros) o controle não aparece. */
+  onPrimeiroKokusen = null,
   /* ⚠ NÓ PRONTO, e não os dados da arma. Mesma forma do `adaptacao` logo acima,
      e pelo mesmo motivo: o painel mexe na SESSÃO, e a sessão é de quem monta a
      aba (a Ficha e o painel de Encontros têm `onSessao` diferentes). Assim a
@@ -1408,6 +1430,17 @@ export default function AbaAcoes({
           titulo="Dano"
           controles={(
             <>
+              {onPrimeiroKokusen && derived.primeiroKokusen?.disponivel && (
+                <button
+                  type="button"
+                  className="afty-botao text-[11px]"
+                  data-afty-tom={derived.primeiroKokusen.marcado ? "destaque" : undefined}
+                  aria-pressed={derived.primeiroKokusen.marcado}
+                  onClick={() => onPrimeiroKokusen(!derived.primeiroKokusen.marcado)}
+                >
+                  Primeiro Kokusen
+                </button>
+              )}
               <button
                 type="button"
                 className="afty-botao text-[11px]"
@@ -1451,7 +1484,8 @@ export default function AbaAcoes({
       {cura.length > 0 && (
         <Secao titulo="Cura">
           {cura.map((l) => (
-            <LinhaCura key={l.id} l={l} rolar={rolar} destacado={destaque === `cura:${l.id}`} />
+            <LinhaCura key={l.id} l={l} rolar={rolar} destacado={destaque === `cura:${l.id}`}
+              usos={l.usos != null ? recursoDeCuraConteudo(l.id, derived) : null} contadorUsos={contadorUsos} />
           ))}
         </Secao>
       )}

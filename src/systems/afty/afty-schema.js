@@ -744,6 +744,10 @@ export function createBlankAfty() {
     // sessão. Ver `recursoProprioDe` em ./ficha/ficha-sessao.js.
     recursoProprio: null,
 
+    // O personagem já usou o Kokusen pela primeira vez (Livro p.192). Marcada à mão no criador ou na Ficha Final, e lida só no jogador
+    // (divergência `raioNegroPeloKokusen`). Mora na ficha porque o benefício é permanente e viaja no export.
+    primeiroKokusen: false,
+
     // ADDONS: as regras próprias da mesa que esta criatura usa, como CÓPIA
     // congelada do pacote (e não referência a uma biblioteca).
     // ⚠ Mesma decisão da `aparencia` logo acima, e pelo mesmo motivo: exportar a

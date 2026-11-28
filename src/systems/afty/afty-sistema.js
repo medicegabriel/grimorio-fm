@@ -395,6 +395,15 @@ export const DIVERGENCIAS = [
     ativa: true,
   },
   {
+    id: "raioNegroPeloKokusen",
+    tipo: "regra",
+    onde: "afty-efeitos.js, coletarEfeitosAptidao",
+    fonte: "Após usar o kokusen pela primeira vez [...] (Livro p.192). Sem a Aptidão, metade do PE pela Regra Geral. (autor, 2026-11-27)",
+    afty: "a Aptidão dá +ND de PE e 1 ponto de Nível de Aptidão assim que é pega",
+    player: "só depois da marca Primeiro Kokusen: com a Aptidão +Nível de PE e +1 em Aura, sem ela metade do Nível de PE",
+    ativa: true,
+  },
+  {
     /* LIGADA em 2026-08-30, com a tabela do livro em mão. Ela é a MAIOR das
        divergências, e carrega quatro coisas de uma vez:
 

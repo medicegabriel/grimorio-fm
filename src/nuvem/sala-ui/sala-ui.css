@@ -129,6 +129,31 @@
 .sl-botao-sala b { font-family: var(--afty-fonte-num); }
 .sl-botao-sala small { font-family: var(--afty-fonte-num); color: var(--ec-t3); }
 
+/* ---------- quem está com o Encontro aberto (o Presence da Sala) ---------- */
+.sl-presentes-botao { display: inline-flex; align-items: center; gap: 6px; }
+.sl-presentes-botao small { font-family: var(--afty-fonte-num); color: var(--ec-t2); }
+.sl-presentes:not([data-conectado]) .sl-presentes-botao small { font-family: inherit; color: var(--afty-aviso); }
+.sl-rostos { display: inline-flex; align-items: center; }
+.sl-rostos .sl-avatar { width: 24px; height: 24px; font-size: 10px; box-shadow: 0 0 0 2px var(--afty-card); }
+.sl-rostos .sl-avatar + .sl-avatar { margin-left: -4px; }
+.sl-rosto-mais { font-family: var(--afty-fonte-num); color: var(--ec-t2); }
+.sl-presentes-lista { width: min(18rem, calc(100vw - 32px)); padding: 4px 10px; }
+.sl-presentes-lista .sl-membro:last-child { border-bottom: 0; }
+.sl-presentes-aviso { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; font-size: 12.5px; color: var(--afty-aviso); }
+.sl-presentes-aviso svg { width: 14px; height: 14px; flex: none; }
+/* Na faixa do jogador no telefone, o botão dos rostos daria uma linha a mais à faixa grudada. Ele sobe para a ponta direita
+   da linha da Rodada (que sobra), só com o ponto e a contagem, e a lista segue no toque. A margem negativa mantém o toque de
+   44 px sem engordar a linha. */
+@media (max-width: 720px) {
+  .ec-faixa > :not(.ec-faixa-rodada, .ec-faixa-vez, .sl-presentes) { order: 1; }
+  .ec-faixa > .sl-presentes { margin-left: auto; margin-block: -8px -12px; }
+  /* O topo do Mestre no telefone também: o ponto e a contagem, e o código sai do botão Sala (ele segue nos Controles). */
+  :is(.ec-faixa, .ec-topo) .sl-rostos { display: none; }
+  :is(.ec-faixa, .ec-topo) .sl-presentes[data-conectado] .sl-presentes-botao::before { content: ""; width: 8px; height: 8px; border-radius: 9999px; background: var(--afty-cura); }
+  :is(.ec-faixa, .ec-topo) .sl-presentes-botao { min-height: 44px; min-width: 44px; padding-inline: 8px; gap: 5px; justify-content: center; }
+  .ec-topo .sl-botao-sala b { display: none; }
+}
+
 /* ---------- Sala fechada e Registro Final ---------- */
 .sl-final { display: grid; gap: 12px; padding: 16px; max-width: 48rem; margin-inline: auto; }
 @media (max-width: 720px) {

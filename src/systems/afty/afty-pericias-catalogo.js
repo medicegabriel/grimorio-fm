@@ -217,6 +217,24 @@ export const AFTY_PERICIAS = [
   },
 ];
 
+/**
+ * A perícia Guerra, só do Eclesiastes (autor, 2026-11-28).
+ *
+ * ⚠ FICA FORA DO `AFTY_PERICIAS` DE PROPÓSITO. Aquele array é o livro e gera as
+ * listas de escolha (origens, Talentos, Expandir Repertório), que não mudam. Quem
+ * decide em que ficha ela entra é `periciasDaFicha` (eclesiastes/regras.js).
+ *
+ * `descricao` e `exemplos` vazios porque o autor ainda não mandou o texto (fila em
+ * docs/a-fazer.md). Sem `requerTreinamento`: dá para usar sem treino.
+ */
+export const PERICIA_GUERRA = Object.freeze({
+  id: "guerra", nome: "Guerra", atributo: "inteligencia", descricao: "", exemplos: "",
+});
+
+/* Toda perícia que um requisito pode citar: as do livro e as de edição. O requisito
+   lê a proficiência da FICHA, então a de edição não vaza para quem não a tem. */
+const PERICIAS_CITAVEIS = [...AFTY_PERICIAS, PERICIA_GUERRA];
+
 /** Jogadas de Ataque (autor, 2026-07-27). Amaldiçoado é SEMPRE treinado. */
 export const AFTY_ATAQUES = [
   {
@@ -295,7 +313,7 @@ export const ALVO_QUATRO_MANOBRAS = "manobra:todas";
 const rankDe = (prof) => RANK_PROF[prof] ?? 0;
 const rotuloFaixa = (nivel) => (nivel === "mestre" ? "Mestre" : "Treinado");
 
-export const PERICIA_NOME = Object.fromEntries(AFTY_PERICIAS.map((p) => [p.id, p.nome]));
+export const PERICIA_NOME = Object.fromEntries(PERICIAS_CITAVEIS.map((p) => [p.id, p.nome]));
 
 /** Os TRs, repetidos aqui como texto porque este arquivo é folha e não importa nada.
     O catálogo mora em `AFTY_RESISTENCIAS`, no afty-schema.js, e há assert conferindo
@@ -339,7 +357,7 @@ export function avaliarRequisitoDeTreino(requisito, ctx = {}) {
     const nomeAttr = ATRIBUTO_NOME[requisito.attr] || requisito.attr;
     const label = `${rotuloFaixa(nivel)} em alguma perícia de ${nomeAttr}`;
     if (!prof) return semMapa(label);
-    const pool = AFTY_PERICIAS.filter((p) => p.atributo === requisito.attr).map((p) => p.id);
+    const pool = PERICIAS_CITAVEIS.filter((p) => p.atributo === requisito.attr).map((p) => p.id);
     return { ok: pool.some((p) => rankDe(prof[p]) >= alvo), verificavel: true, label };
   }
 

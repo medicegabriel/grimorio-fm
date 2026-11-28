@@ -185,7 +185,7 @@ export function origemComAlvo(sessao, derived, sessaoAlvo, derivedAlvo, entrada,
     const acao = gastaAcao(sessaoAlvo, derivedAlvo, "reacao", { id: "comando_inumaki" });
     if (acao.erro) return recusa(sessao, acao.erro, acao.codigo);
     const r = comandoInumaki(sessao, derived, entrada, pedido);
-    return r.aplicado ? { ...r, sessaoAlvo: acao.sessao } : r;
+    return r.aplicado ? { ...r, sessaoAlvo: acao.sessao, soDireto: true } : r;
   }
   if (entrada.operacao === "presenca") return aplicaPresencaNefasta(sessao, derived, sessaoAlvo, entrada, pedido);
   const r = recebeDanoOrigem(sessao, derived, entrada, pedido);

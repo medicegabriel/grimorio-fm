@@ -179,7 +179,7 @@ export function rerrolaTesteDeClasse(sessao, derived, entrada = {}, pedido = {},
     ...Object.fromEntries(["periciaId", "resistenciaId", "armaId", "chaveArma", "contextoConteudo", "contextoTurno", "fontes"].filter((k) => original[k] != null).map((k) => [k, original[k]])),
     rerrolagensClasse: [...(original.rerrolagensClasse ?? []), { fonte: fonte.nome, anterior: original.total, novo: nova.total, manteveAnterior: escolhida === original }] };
   const alterada = { ...(alvo ? destino : uso.sessao), log: destino.log.map((r) => r.id === original.id ? rolagem : r) };
-  return { ...uso, sessao: alvo ? uso.sessao : alterada, ...(alvo ? { sessaoAlvo: alterada } : {}), rolagem };
+  return { ...uso, sessao: alvo ? uso.sessao : alterada, ...(alvo ? { sessaoAlvo: alterada, soDireto: true } : {}), rolagem };
 }
 
 export function testesParaRerrolarTreino(sessao, derived, alvo, tr = false) {

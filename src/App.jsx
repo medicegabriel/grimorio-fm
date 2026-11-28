@@ -666,6 +666,8 @@ function GrimorioApp() {
           onSalvarPreferencias={(preferenciasFicha) => storage.update(activeCreature.id, { preferenciasFicha })}
           /* O recurso próprio da ficha (2026-11-16): nome e máximo de uma barra a mais, `null` para tirar. Mora na criatura e viaja no export. */
           onSalvarRecursoProprio={(recursoProprio) => storage.update(activeCreature.id, { recursoProprio })}
+          /* A marca do primeiro Kokusen (Raio Negro do jogador). Permanente, então mora na criatura. */
+          onSalvarPrimeiroKokusen={(primeiroKokusen) => storage.update(activeCreature.id, { primeiroKokusen })}
           /* Pacotes para Aliados (2026-10-19): os pacotes que o suporte prepara e a biblioteca de pacotes recebidos moram na criatura, para
              sobreviver à recarga e viajar no export. Mesmo merge de chave de primeiro nível das preferências. */
           onSalvarPacotesAliados={(pacotesAliados) => storage.update(activeCreature.id, { pacotesAliados })}

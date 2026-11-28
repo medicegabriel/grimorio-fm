@@ -1,5 +1,455 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-11-28 · SUPORTE DO ECLESIASTES
+
+### P1
+
+O catálogo do Suporte do Eclesiastes entrou: 64 verbetes `sup_ecl_*` do `Rework Suporte.md` (SHA-256
+`7e2330786df45e605bdc241ba9a524030b02b9ac0345157be974d14dd104e118`), em `src/systems/eclesiastes/suporte/catalogo.js` (FOLHA).
+São 4 bases automáticas (níveis 1, 5, 13 e 20) e 60 escolhas (11, 14, 14, 13 e 8 nas faixas 1, 5, 9, 13 e 17), sem a Intervenção.
+
+- **Edição.** `habilidadeValeNaFicha(h, ficha)` (`eclesiastes/regras.js`) filtra nos dois sentidos: a ficha do Eclesiastes não vê o
+  Suporte do livro (entrada de Addon fica de fora da troca), e as outras não veem o rework. Passa na concessão das Bases, no
+  `gruposDeHabilidade`, no `resolveHabilidades` (inacessível e Alma Livre), na lista final de `inacessiveis` do derive, na Catarse e
+  no editor do Motor do criador (contexto `FichaDoEditor`). Sem ficha, a resposta é a das fichas de fora.
+- **Bases.** Criatura e Personagem recebem as quatro. O Suporte em Combate concede Energia Reversa e Liberação no nível 2 de
+  Suporte (`concedeAptidao` em lista com nível) e traz de volta a cura de toque, com as mesmas linhas do livro (`afty-cura.js`
+  aceita os dois ids). Automáticas: 13 (9 do livro e 4 do Eclesiastes).
+- **Marca ✦** (`amaldicoada`, 11 verbetes). Trava a escolha com `semEnergia` (que o derive agora expõe). O criador mostra ✦ ao
+  lado do nome, com a frase do rework no hover. A Inspiração Poderosa ficou sem a marca (autor: "Pode remover o simbolo").
+- **Requisitos novos:** `modificador`, `talento`, `equivalentes`, `dispensadoEm` e `rotulo` (ver `automacao-dsl.md`). A Ápice Maré
+  da Vida aceita a Purificação do rework e dispensa a Intervenção no Eclesiastes (autor: "Sem o requisito").
+- **Feitiço Rápido.** Talento de nível 5, 10 PE, no pacote nativo (`guerra-de-feiticeiros:tal_feitico_rapido`), requisito da
+  Punição Amaldiçoada. A opção da Mudança de Fundamento some nas fichas da edição (`vetaOpcaoEclesiastes`).
+- **Passivos com canal:** Expandir Repertório, Mobilidade Avançada, Otimização de Espaço, Físico Controlado, Cura Aperfeiçoada,
+  Conhecimento de Feitiçaria, Líder Enérgico e Purificação da Alma. O resto fica sem efeito até P4 e P7.
+- **Guerra.** Até o P6 o requisito não quebra, mas trava no criador e na lista final do derive (fila em `a-fazer.md`).
+- **G00.** Reconciliação em duas etapas (`G00/rechecagem/proposta-suporte-eclesiastes-20261128.json`): 412 adições, 236 remoções,
+  157 atualizações, nenhum lote invalidado. As 269 chaves do Suporte foram para SUP-01, DA CASA, com `decisaoAutor` no rework. As
+  2 filhas novas da Maré da Vida ficaram com o dono do pai (API-04), como a ferramenta exige. As outras 141 adições e as remoções
+  da Fórmula Entrópica eram de trabalho anterior da árvore, com os donos sugeridos e a justificativa confirmados pelo autor.
+- **Asserts:** `t-eclesiastes-suporte` (novo, 136). Contagens fixas atualizadas em `t-bases-automaticas`, `t-sistema` e
+  `t-requisitos-ficha` (este com o autor consultado). O `t-eclesiastes-guerra-nativa` desconta o Talento novo (autor consultado).
+  O `t-reconciliacao-g00` segue vermelho como na linha de base (65 heranças contra 118, da Fórmula Entrópica). As checagens que
+  ficam depois dessa linha, rodadas à parte numa cópia sem ela, passam (fontes por chave viva e remoções documentadas).
+  ⚠ A proposta fotografou também trabalho em andamento do P2 e do P3 (as chaves de `ficha-sessao` foram para M03): outra edição
+  deles reabre a reconciliação.
+- **Navegador** (`npm run dev`): Personagem Suporte no `/Eclesiastes` nos níveis 1, 2, 5, 13 e 20 (catálogo novo, bases e as
+  duas Aptidões a partir do 2), ✦ travada e sem Aptidões na origem Restringido, e o `/Jogador` com os 57 do livro. Nenhuma ficha
+  foi criada.
+
+### P2
+
+A Luta do Mestre passou a oferecer os aliados do mesmo time nos usos da Ficha G2. A Cura com Alvo também está na aba Ações.
+Um Desfazer reverte a aplicação conjunta e o custo da origem. As edições de rolagem mantêm o id e sobrevivem à gravação
+do Encontro. A origem entrou em `entrada.aplicadorId` para o Registro da Sala aplicar a visão dela também.
+
+O contrato de `efeitosAlvo` está em [Usos em aliados](afty-encontros.md#usos-em-aliados-p2-2026-11-28). Pedidos entre contas
+ficam na P4. A automação dos usos contra inimigos continua na fila da Fase 2.
+
+No Chrome, um Encontro do `/Jogador` com dois personagens Afty e uma criatura 2.5.2 ofereceu só o aliado na Cura com Alvo.
+O Desfazer restaurou o PV do aliado e o uso da origem. Os 45 asserts de `t-encontro-aliados.mjs` passaram.
+
+### P3
+
+O Pacote para Aliados passou a entregar PV e PE temporários, como ganho ao ativar. Vale para todos os Pacotes, em todas as rotas.
+
+- **Formato do benefício** (para a P4): `{ canal: "pvTemporario" | "peTemporario", valor: inteiro de 1 a 1000, duracao? }`. Sem
+  `alvo` e sem `quando`. `duracao` própria é opcional, com o mesmo formato dos outros benefícios.
+- **Fonte da reserva:** `Pacote · <habilidade> · <pacote> · De <emissor>`, gravada na instância em `reserva`. O mesmo trio é a
+  mesma fonte (renova até o valor, não acumula). Fontes diferentes somam.
+- **Teto:** o PV para na metade do PV máximo de quem recebe, por fonte, como o `Ajuste Manual` de 2026-11-27. PE sem teto.
+- **Ativar:** `registraReservaDoPacote(sessao, instancia, derived)` (`ficha-sessao.js`) na mesma escrita que grava a instância.
+  Quem criar instância por outro caminho precisa chamar a mesma função.
+- **Fim:** `semReservaOrfa` (`pacotes-aliados.js`), chamada em `aparaSessao` e em `desceDuracoesDe`, tira o que sobrou da fonte
+  quando a instância sai ou quando sai a parte dela que trazia o ganho. Autor consultado sobre os dois pontos em `ficha-sessao.js`.
+- **Prazo:** "até o fim do turno" usa o prazo 1 Rodada, decisão do autor. Ativado dentro do próprio turno no Encontro, sai no fim
+  do turno seguinte, como toda rodada.
+- **Acúmulo:** a reserva segue a regra da reserva, e não a do Pacote. Opção que só dá PV ou PE não espera o Somar Mesmo Assim.
+- **Tela:** Recebidos mostra Ganha ao Ativar e depois Na Reserva, com a fonte no hover. Em Para Aliados o editor manual aceita
+  só inteiro nesses dois canais e esconde o Só em Combate.
+- **Provas:** `t-pacotes-reserva` (55). No navegador (build de produção, 1280 px), no `/Jogador`: pacote criado em um
+  Personagem, exportado, colado em outro, ativado (Vida +20 e Energia +4), 5 de dano e Encerrar, que tirou as duas reservas. O
+  export foi lido da própria página, sem baixar arquivo. Expiração por rodada e Encontro ficaram nos asserts.
+- **Suíte no fim da P3:** 366 de 368 arquivos. `t-pacotes-aliados` (189), `t-vida-temporaria-afty` (48) e os arquivos
+  `t-cx3-*` e `t-encontro-*` passaram, `npx eslint src/systems/afty` sem erro e build com `--outDir` isolado. Vermelhos, com as
+  outras etapas editando a árvore ao mesmo tempo: `t-reconciliacao-g00` (já vermelho na linha de base) e `t-requisitos-ficha`
+  (verde na linha de base, conta requisitos do catálogo de Habilidades, 32 contra 26, área da P1). `t-revisao-g00`, vermelho na
+  linha de base, passou.
+- **Como fica o Descanso:** a instância Sem Prazo continua ativa e a reserva zera. Para receber de novo é Encerrar e Ativar.
+
+### P4
+
+A Inspiração e os usos do Suporte do Eclesiastes entraram na Ficha e no Encontro (parte E do plano). A regra mora num módulo novo,
+`ficha/ficha-conteudo-suporte-ecl.js`, sobre o contrato de uso (`usa`) e o efeito em aliado do P2. A cobrança é manual por padrão.
+
+- **Inspiração** (`usaInspiracaoEcl`). Ação comum, 2 PE mais 2 PE por degrau, de 0 a `max(0, BT - 2)` degraus, bônus N = 1 + degraus,
+  até o fim da cena (`duracao: { ate: "cena" }`, o fim do combate encerra). Ação de movimento só na primeira rodada e com a Inspiração de
+  Batalha. Grava o estado novo `inspiracaoAtiva` (afty-combate.js, faixa com teto `1 + max(0, BT - 2)` passado pelo derive), que o DSL lê
+  como `inspiracao_ativa`. Apresentação Impactante registra o efeito nos inimigos no histórico, uma vez por cena.
+- **Quem está sob ela** (`beneficiosInspiracaoEcl`): +N em perícias, acerto e TR, dano (Marcial), Defesa (Resoluta), CD (Poderosa), PV
+  temporário 5 × N (Revigorante) e PE temporário N na primeira ativação do combate (Espirituosa, chave `cena:` que zera no
+  `iniciaCombate`). Antifeitiçaria e Invencível vão como texto no registro.
+- **O próprio Suporte** só recebe com a Inspiração de Batalha, por um registro de Fonte Externa com id fixo e a origem
+  `habilidade:sup_ecl_inspiracao`, a mesma do Encontro e do Pacote. Assim o Pacote dele mesmo não dobra ("a mesma Habilidade vale uma
+  vez") e o bônus vale fora de combate, onde a bancada zera os estados. O encerramento do uso tira o registro.
+- **Voz Límpida** (autor, "Esses e as curas em aliado"): tira 1 PE, uma vez por uso e sem ficar abaixo de 0, dos usos que miram aliado e
+  das curas em aliado (Comunhão Vital e Cuidado de Reserva). O bônus que depende do PE (Gritar Ordens, Orgulho) segue o PE declarado.
+- **Encontro.** O Suporte escolhe os aliados e confirma "No Alcance". A Inspiração, Gritar Ordens, Estrategista (com General),
+  Estrategista Inspirador, Estandarte, Honra Compartilhada e Inspiração Curativa vão pelo `comGrupo`, com efeitos serializáveis. Ordens de
+  Engajamento, Resposta Coordenada, Instigar Violência e Inspirar Glória pelo `comAlvo`. Inspirar Confiança e Purificação da Alma são
+  `soDireto`. No aliado, o registro sai no Descanso ou no Encerrar (autor, "Descanso ou Encerrar"). O General usa a reserva com prazo de
+  1 Rodada do P3.
+- **Pacote** (`fontesDeSuporteEcl`, pacotes-familias.js): Inspiração (degraus como escolha), Gritar Ordens (com Ordens Agressivas e Ordens
+  Encorajadoras), Honra Compartilhada, Estandarte, Estrategista Inspirador (resultado de Guerra como escolha, até `(20 + Guerra) / 10`) e
+  General (1d4 como escolha, 1 Rodada), com o PV e o PE do P3.
+- **Alcance** (`derived.alcanceInspiracao`, no fim do afty-derive.js): 9 m, ou 30 m com a Inspiração Poderosa, com partes. Sem a Inspiração,
+  9 m de referência em toda ficha com um poder do rework (inclusive pela Alma Livre). O seletor de alvo mostra o alcance.
+- **Demais usos** (`USOS_SUPORTE_ECL`, uma tabela com ação, custo, limite, usos e destino): os da coluna U e N cobram, registram e mostram o
+  texto. À parte: Inspirar Confiança (qualquer teste, fica o melhor, autor), Resoluto (TR com metade do BT, encerra a condição da própria
+  sessão, uma vez por condição), Sacrifício (5 × BT de PV, +BT d10), Convicção Heroica (uma vez por cena, 6 PE, cura 50 com 0 PV ou menos),
+  Golpe Amaldiçoado (+2 PE temporários cumulativos, teto igual ao nível por cena, exige a Inspiração ativa), Sobrecura (excedente da cura de
+  toque, ou um uso dela com o alvo cheio), Comunhão Vital e Cuidado de Reserva (botão Aplicar Reserva no Suporte, autor).
+- **Ids novos onde o antigo era fixo:** o contador da cura de toque (`ficha-conteudo.js`), a Mobilidade Avançada (`ficha-conteudo-manobras.js`)
+  e o despacho do `PainelConteudo.jsx`. A ação bônus da cura (`ficha-conteudo-uso.js`) é pelo id da linha de cura, que os dois Suportes
+  compartilham, e não precisou de mudança (assert).
+- **Fora dos arquivos da etapa, por consequência:** `t-estados-organiza` (71 estados e a sub-aba Suporte) e a classificação do módulo novo em
+  `docs/revisao-automacao/escopo.json`. O teto da faixa no `resolveCombate` faltava: sem ele `inspiracao_ativa` ficava em 0 (assert novo).
+- **Provas:** `t-eclesiastes-suporte` com o bloco do P4 (197 asserts no total). Passaram `t-estados-organiza`, `t-revisao-g00`,
+  `t-suporte-em-combate-usos`, `t-cx3-mobilidade`, `t-encontro-aliados`, `t-pacotes-aliados`, `t-pacotes-reserva`, `t-ordem-modulos` e
+  `t-app-entradas`. `t-reconciliacao-g00` segue vermelho da linha de base. No navegador (`npm run dev`, fichas de teste `p4-*` no
+  `/Eclesiastes`): Suporte 5 (1 degrau, 3 PE com Voz Límpida, 9 m) e Suporte 20 (4 degraus, +5, 10 PE, 30 m, Defesa e CD +5, PV e PE
+  temporários). Num Encontro com o Suporte 20, uma Personagem e uma Criatura aliadas: fora do turno recusou "Sem Ação Comum", no turno os
+  dois aliados receberam +25 PV e +5 PE temporários, Defesa e CD +5 e a linha no histórico. Recarga a frio sem erro. O nível 13 ficou nos
+  asserts (o próprio bônus com Batalha).
+- **Fila:** o que ficou N e o que espera o P7 está em `a-fazer.md`, seção "Suporte do Eclesiastes: P4".
+
+### P5
+
+A Ficha G2 na Sala recebe aliados pelos resumos visíveis do mesmo time. Os usos serializáveis enviam um pedido `sessao` com o efeito já
+rolado. A recusa não gasta. Os usos `soDireto` ficam na Luta do Mestre, com acesso à sessão do aliado.
+
+- **Aceite e custo.** O dono pode consentir no painel, e o aparelho do Mestre confirma e grava as duas partes. O Mestre também pode aceitar
+  diretamente ou reutilizar **Aceitar Sozinho**. O Registro guarda o aceite e os recibos impedem uma segunda cobrança na retomada. A Inspiração
+  conserva a opção de PE manual. Na Cura em Grupo, cada destinatário aceita a própria parcela e o primeiro aceite cobra o uso. Desfazer
+  reverte as parcelas aplicadas, devolve o custo e recusa as parcelas pendentes.
+- **Banco e privacidade.** A mudança usa apenas as RPCs existentes. O detalhe do custo da origem fica numa linha com a mesma leitura da ficha
+  dela. O [guia da Sala](nuvem-supabase.md#usos-em-aliados-na-sala-p5-2026-11-28) descreve a retomada e o limite da gravação separada:
+  atomicidade simultânea entre as sessões exigiria uma RPC nova. A página de Privacidade registra o novo conteúdo dos pedidos.
+- **Validação.** `t-sala-aliados` cobriu 81 casos. Os 20 arquivos de Sala, Encontro, rota, ordem de módulos e Suporte passaram com 1.482 asserts.
+  Lint dos arquivos alterados e build isolado passaram. O lint global encontrou um arquivo temporário de P4 removido durante a leitura.
+  A suíte inicial falhou só em `t-reconciliacao-g00` (65 contra 118). Em Chrome com cliente simulado, Aceitar registrou o consentimento e mostrou
+  Aguardando Mestre, com o PV ainda intacto. O percurso ao vivo com Suporte, destinatário e Mestre em contas separadas ficou sem prova.
+
+### P6
+
+A perícia Guerra entrou só no Eclesiastes: Inteligência, usável sem treino, com descrição e exemplos vazios (fila em
+`a-fazer.md`).
+
+- **Onde mora.** `PERICIA_GUERRA` (`afty-pericias-catalogo.js`, FOLHA), fora do `AFTY_PERICIAS`. `periciasDaFicha(ficha)`
+  (`eclesiastes/regras.js`) a põe antes de História, e as outras fichas recebem o próprio `AFTY_PERICIAS`.
+- **Pontos que montam as perícias de uma ficha.**
+  - `idsPericiasAtivas` e `catalogoPericiasDaFicha` (`afty-pericias.js`) leem `periciasDaFicha`. Delas saem os testes e o
+    orçamento do derive, o `prof_guerra` do DSL, as Condições, a aba Perícias do criador e da Ficha (G2, clássica e
+    Encontro, todas por `derived.testes`), os alvos do Treino de Perícia e a escolha `periciasDaFicha` do Alto Nível.
+  - `beneficiosDeTreinoNaFicha` (`afty-treinamentos.js`) passa `periciasDaFicha` ao rótulo do alvo.
+  - Avaliador de requisito de treino: `PERICIA_NOME` e o `periciaAtributo` conhecem a Guerra. Ele lê a proficiência da
+    ficha, então não conta em quem não a tem.
+  - Editor de Feitiço do Eclesiastes: as perícias-alvo saem de `periciasDaFicha` (autor consultado, "Incluir").
+- **Sem mudança:** origens, Talentos e os dois Expandir Repertório (o +2 do rework segue com 17), e as Invocações.
+- **Lista par.** São 21 no catálogo, então a regra de 2026-08-30 acrescenta o Ofício de desempate. Um Suporte sem outras
+  linhas fica com 22.
+- **Requisito.** Xadrez de Batalha, Estrategista, Estrategista Inspirador e Instigar Violência ficam inacessíveis sem o
+  treino. Quem depende deles trava na aquisição. Numa ficha que perde o treino, o derive acusa só quem pede a Guerra.
+- **Asserts:** `t-eclesiastes-guerra` (novo, 67). O `t-eclesiastes-escalas` passou a comparar só as perícias em comum com o
+  livro (autor consultado, "Ajustar a linha"). Passaram `t-eclesiastes-*`, `t-pericia*`, `t-requisitos-treino`,
+  `t-cx3-testes`, `t-sistema`, `t-ordem-modulos` e `t-app-entradas`.
+- **Navegador** (`npm run dev`, sem conta, fichas de teste apagadas e armazenamento local restaurado): no `/Eclesiastes`, um
+  Personagem Suporte 5 mostra a Guerra na Ficha (+3 sem treino, rolou), o Xadrez de Batalha começa travado, treinar no
+  criador libera a escolha e a Ficha volta com a Guerra Treinada (+6). No `/Jogador`, a Ficha e o criador não a mostram. O
+  editor de Feitiço do Eclesiastes a oferece como perícia-alvo.
+- **Suíte no fim do P6:** 368 de 371 arquivos, com o P4 e o P5 editando a árvore ao mesmo tempo. Vermelhos:
+  `t-reconciliacao-g00`, `t-revisao-g00` (módulo `ficha-conteudo-suporte-ecl.js` sem classificação, do P4) e
+  `t-estados-organiza` (estado `inspiracaoAtiva`, do P4). `npx eslint src/systems/afty src/systems/eclesiastes` sem erro e
+  build com `--outDir` isolado.
+- **G00.** O `t-reconciliacao-g00` segue parando na linha de base (65 heranças contra 118). Numa cópia que não para na
+  primeira falha, caem depois dela "coleta real não tem falha" (o módulo do P4) e "fontes individuais cobrem cada chave
+  viva" (as 7 chaves do P6 e 3 do P4 em `afty-combate.js`). A reconciliação não foi rodada (fila em `a-fazer.md`). O
+  autor confirmou o SIS-02 como dono das 7 chaves do P6.
+- **Guias:** `asserts/LEIA.md` ficou fora dos arquivos desta etapa e ainda não tem a linha do assert novo.
+
+### P7
+
+As extensões do motor que o Suporte do Eclesiastes pedia entraram, como verbos genéricos, e os usos que o P4 deixou como texto
+passaram a fazer o que dizem. O contrato de cada uma está em [automacao-dsl.md](automacao-dsl.md) e as contas em
+[afty-formulas-base.md](afty-formulas-base.md). Esta subseção substitui o que o P4 registrou sobre o Invencível ir como texto e
+sobre as ações do Estrategista e da Inspirar Glória esperarem o P7.
+
+- **Respostas do autor (2026-11-28).** Editar também `ficha-sessao.js`, `afty-pericias.js`, `ficha-conteudo-suporte-ecl.js`,
+  `pacotes-aliados.js` e as linhas que envelhecessem no `t-eclesiastes-suporte`: "Liberar todos". Mente Disciplinada: "Tudo de
+  aliado". Esgrima: "Acerto e dano". Inspiração Invencível: "Só dano na Vida".
+- **Uniforme** (`uniforme_revestimento`): Armadura Brilhante e Especialização em Armadura. **Esgrima:** escopo
+  `empunho:uma_mao` e `escopoLinha` no `ataqueAtributo`. **Imponente:** canal `cd`.
+- **Feiticeiro Branco:** alvo `feiticoCura` no `custoPE` e canal `curaFeiticoPorDado`. ⚠ No Eclesiastes o Feitiço é por pontos
+  e não passa pelo cálculo do livro: o poder alcança também essas linhas, no fim do `afty-derive.js`.
+- **Correção da Imponente (autor, 2026-11-28).** "CD das habilidades de Suporte" era erro de escrita: é a CD geral. O texto do
+  catálogo perdeu o "de Suporte", o efeito passou ao canal `cd`, e o canal `cdSuporte`, criado só para ela, saiu. O
+  `Rework Suporte.md` e a fila ainda trazem a redação antiga.
+- **Mente Disciplinada:** três canais lidos pelo `ficha-recebidos.js`. **Invencível:** canal `ignoraPrimeiroDano`, consumido no
+  `aplicaDano`, também no Pacote.
+- **Estrategista e Inspirar Glória:** registro com `proximoTurno`, ligado e tirado pelo turno de quem recebe. A primeira ideia,
+  um registro de 1 rodada de quem deu, perdia ou dobrava a ação conforme a ordem de iniciativa.
+- **Leituras adotadas, para o autor confirmar.**
+  - O dano lançado à mão (o -N da Vida e o Dano em grupo) gasta a marca do Invencível, como qualquer dano.
+  - Um ataque de vários tipos de dano é um dano só para o Invencível.
+  - A Armadura Brilhante troca a Destreza só quando a Presença é maior ("Você pode usar"). Uma parcela de outra fonte que some a
+    Destreza por fora do `defesaAtributo` não é retirada: não há canal que diga isso.
+  - "Mente Disciplinada" alcança perícia, dano e Defesa, e não acerto, TR, CD nem manobras.
+- **Limites.** A Inspiração Imponente só vale Em Combate. O Revestimento criado conta 0 na variável. A prévia da reação
+  (`preparaDanoRecebido`) não vê a marca do Invencível, que só entra ao aplicar. Nenhuma tela mostra ainda os contadores de
+  ações (`acoesDisponiveis`): a ação a mais vale no `gastaAcao` dos usos. O Pacote não leva as ações do Estrategista nem da
+  Glória. O seletor do criador não lista o alvo `feiticoCura`.
+- **Provas:** `t-eclesiastes-suporte-motor` (novo, 102). No `t-eclesiastes-suporte`, três linhas atualizadas (197 asserts).
+  Suíte inteira: 371 de 372 arquivos, vermelho só o `t-reconciliacao-g00` da linha de base (65 contra 118). Lint de
+  `src/systems/afty` e `src/systems/eclesiastes` sem erro e build com `--outDir` isolado.
+- **Ficou fora dos arquivos da etapa:** a entrada do P7 em `a-fazer.md`, a linha do assert novo em `asserts/LEIA.md`, a nota
+  das variáveis em `afty-dsl-vocabulario.js` e o `revisao:reconciliar` das chaves novas (dono proposto: SUP-01).
+
+### P8
+
+- **Encontro no Chrome (`npm run dev`, 1600 × 1050).** 24 cenários em `/`, `/Jogador`, `/Afty` e `/EraDeOuro`, com fichas de teste em perfis descartáveis. A Cura com Alvo ofereceu somente os dois personagens aliados. No site, a criatura 2.5.2 ficou de fora mesmo marcada como Aliado. O personagem Inimigo também ficou de fora nas quatro rotas. A Análise Profunda mostrou o seletor sem destinatários e o botão Analisar desabilitado em todas elas.
+- **Aplicar e desfazer.** Cura com Alvo, Sintonização Vital, Cura em Grupo, Incitar Vigor e Conceder Outra Chance foram aplicadas pelo Encontro. O Desfazer restaurou as mudanças da origem e dos destinatários. As sessões lidas depois da recarga conservaram os ids e as marcas das rolagens, incluindo a marca de Sintonização na cura original, a distribuição de Cura em Grupo e o mesmo id no teste rerrolado. A Cura em Grupo foi distribuída entre dois aliados. Em um clique, ambos voltaram ao PV anterior e a origem recuperou os 2 PE e a ação, com a rolagem ainda no Histórico.
+- **Correções.** A gaveta de habilidade da ficha embutida ficava abaixo da faixa de rolagens, que interceptava cliques. A correção em `encontros/encontro-g2.css` foi conferida com o mouse. Em `encontros/operacoes.js`, Desfazer a Cura em Grupo passou a reverter a distribuição e a cobrança juntas, como confirmado pelo autor. A associação usa os dados que já estavam nos históricos gravados. Se o estorno conflitar, nenhuma parcela é revertida. `t-encontro-aliados` passou de 45 para 51 asserts e cobre os dois consertos, inclusive o Desfazer pela linha da cobrança ou do aliado.
+- **Sala.** Os 81 asserts de `t-sala-aliados` passaram. O cliente simulado cobre pedido sem custo no envio, recusa sem gasto, aceite pelo Mestre ou automático com custo, e consentimento por um segundo jogador. Também verifica retomada sem cobrança repetida. O percurso ao vivo de Mestre e jogador ficou pendente. Foram abertas sessões separadas no Chrome, e a automação encerrou a verificação ao tentar confirmar o endereço da janela após o login. Consentimento entre dois jogadores, distribuição entre donos diferentes e compartilhamento de ficha entre colegas ficaram nos asserts da Sala. A entrega não inclui captura de uma Sala ao vivo.
+- **Fora do escopo de edição.** Na ficha embutida, o nome Energia Reversa pode quebrar letra por letra na aba Ações. O cartão com a cura e o seletor é montado em `ficha/abas-g2/AcoesG2.jsx`. A aplicação com alvo e o Desfazer passaram nessa tela.
+- **Limite da checagem de inimigos.** A Análise Profunda foi o uso contra inimigos exercitado em cada rota. Os demais usos contra inimigos ficaram fora do roteiro de navegador.
+- **Verificações.** `npm run asserts` inicial e final com 370 de 371 arquivos aprovados. A única falha foi `t-reconciliacao-g00` (65 heranças contra 118), a mesma linha de base registrada em P1 e P3. `t-revisao-g00`, vermelho na linha de base, passou. `t-requisitos-ficha`, verde na linha de base e vermelho durante P3, também passou. O recorte Encontro e Sala passou com 18 arquivos e 1.219 asserts. `npm run build` com saída isolada e ESLint de `encontros/operacoes.js` passaram.
+- **Capturas e resultados.** [Raiz](../.audit/p8-20261128/raiz-grupo-desfeito.png), [Jogador](../.audit/p8-20261128/jogador-grupo-desfeito.png), [Afty](../.audit/p8-20261128/afty-grupo-desfeito.png) e [Era de Ouro](../.audit/p8-20261128/era-grupo-desfeito.png). A pasta `.audit/p8-20261128/` contém também os seletores, o antes do Desfazer, a Análise Profunda sem alvo e o [resultado dos 24 cenários](../.audit/p8-20261128/conferencia.json).
+
+### P9
+
+Validação final e fechamento da leva. Nada foi commitado, nenhum SQL rodou, e a base local não foi sincronizada.
+
+- **Remoto.** O `git fetch` trouxe dois commits no `origin/main` (`8d99453` unifica Lutador e Combatente no Eclesiastes, `cb5763f` o tema
+  que segue a Transformação). A simulação do merge sobre a árvore (índice temporário, `git merge-tree`, nada aplicado) dá conflito em sete
+  arquivos: `afty-habilidades.js` (6 trechos, o filtro de edição do Suporte contra as listas nativas de Lutador e Combatente),
+  `AftyCreatureBuilder.jsx` (2), `afty-derive.js` (a lista final de `inacessiveis`), `afty-pericias.js` (o acerto da troca presa à linha do
+  P7 contra o acerto das Especializações), `afty-status.md`, `notas-recentes.js` e `notas-anteriores.js`. O remoto também publicou a versão
+  0.15 das Novidades, por isso a leva entrou como 0.16.
+- **Asserts.** Suíte inteira, depois das correções: 371 de 372 arquivos (26.037 asserts nos que passam). O `t-reconciliacao-g00` segue vermelho só na linha das 118 heranças (65 na árvore), por decisão
+  do autor. Numa cópia sem essa linha, as 48 checagens passam. Lint dos 69 arquivos `.js` e `.jsx` alterados em `src/` (fora de
+  `src/components/`) sem erro, e build com `--outDir` isolado (o `npm run build` regravaria o `dist` da abertura diária).
+- **Navegador** (`npm run dev` na porta 5174, origem nova, sem conta e sem nuvem, botão Entrar à vista). No `/Eclesiastes`, um
+  Personagem e uma Criatura com Suporte, trocando o Nível no criador por 1, 2, 5, 9, 13, 17 e 20: catálogo 64 de 64, faixas com 11, 14, 14,
+  13 e 8 verbetes, 11 com a ✦, as Bases nos níveis 1, 5, 13 e 20, a cura da Energia Reversa a partir do 2, a cura de toque (2d6 no 1, 6d10
+  no 17), a Purificação somando 6 usos (a Maestria), Guerra e Mod. Inteligência +1 nos requisitos, a Punição Amaldiçoada pedindo o Feitiço
+  Rápido, o Conhecimento de Feitiçaria pego duas vezes (2 vagas), e a ✦ travada com "Exclusivamente Amaldiçoada" no Restringido, sem a aba
+  Aptidões e sem a cura da Energia Reversa. ⚠ No criador, a Criatura não desceu do ND 3 (pedido 1 e 2, ficou em 3), então os níveis 1 e 2
+  dela ficaram na conferência pelo `deriveAfty`, que cobriu os 7 níveis nas duas fichas.
+- **Encontro do Eclesiastes** (Suporte 20, uma Personagem e uma Criatura aliadas, dois inimigos). O seletor mostra só os dois aliados. A
+  Inspiração com 4 degraus custa 10 PE, dá +5, alcance de 30 m e a Ação de Movimento na rodada 1 com a Inspiração de Batalha. Chegou nos dois
+  aliados, e o próprio Suporte ganhou a CD +5 (ele tem a Inspiração de Batalha). Com a Revigorante e a Espirituosa, os três ganharam +25 de
+  Vida e +5 de Energia temporárias. O Desfazer devolveu os 10 PE e tirou os efeitos dos dois aliados. A cura de toque na Aliada gastou um
+  uso e o Desfazer o devolveu. O Gritar Ordens recusou com "Limitado ao Modificador de Inteligência" (modificador 0 na ficha de teste): na tela,
+  só a recusa. O bônus aplicado do Gritar Ordens e o próprio bônus sem a Inspiração de Batalha ficaram no `t-eclesiastes-suporte`.
+- **Achado e decisão.** Ao Encerrar a Inspiração recebida, os bônus saem e a Vida e a Energia temporárias ficam (a reserva do
+  `efeito-em-aliado.js` não tem o prefixo `Pacote ·` que o `semReservaOrfa` limpa). Autor, 2026-11-28: "Fica até gastar". É o comportamento
+  certo para a Inspiração dada pelo Encontro, diferente do Pacote, em que a sobra sai com a instância. Depois disso, o Desfazer do uso recusou com
+  "Não Fecha: buffs (Mudou Depois)", que é a trava esperada. O nome "Energia Reversa" do cartão da Cura quebra letra por letra na Ficha
+  embutida da Criatura (fila).
+- **Isolamento.** `/Jogador` e `/Afty` na tela: 57 de 57, faixas do 2° ao 16°, sem a Guerra nas Perícias. Pelo `deriveAfty`, contra uma
+  cópia do HEAD extraída com `git archive`: catálogo, textos, requisitos, PV, PE, Defesa, CD, testes (22 linhas nos dois), cura,
+  `inacessiveis` e Aptidões iguais em 12 casos (Jogador e Afty, níveis 2, 9 e 20, Suporte e Conjurador). A opção Feitiço Rápido da Mudança
+  de Fundamento segue no Conjurador fora do Eclesiastes. O Encontro do `/Jogador` ficou com os 24 cenários do P8, sem nova passada.
+  ⚠ Não ficou tudo igual fora do Eclesiastes. Mudanças que valem para todos: o alvo nos usos em aliado (esperado), PV e PE no Pacote
+  (esperado, com nota), o Desfazer da Cura em Grupo (correção do P8), e os canais novos do P7 no editor do Motor com o "Ignora o Primeiro
+  Dano da Cena" em Para Aliados. Autor, 2026-11-28: "Restringir ao Eclesiastes", feito (tópico seguinte).
+- **Restrição dos canais do P7.** `CANAIS_SO_ECLESIASTES`, `VARIAVEIS_SO_ECLESIASTES`, `canaisDaFicha`, `canalValeNaFicha` e
+  `variaveisEscondidas` (`eclesiastes/regras.js`), mais `derived.eclesiastes` no derive para quem só tem o `derived`. Aplicados no
+  editor do Motor do criador (as duas listas, com o contexto `FichaDoEditor`), no seletor de variáveis (`opcoes.esconder` do
+  `vocabularioDsl`), na aba Buffs, no Buff de Mesa e no editor manual de Para Aliados. Fora da edição os seis canais e a variável somem
+  dos seletores, salvo o canal que a linha já usa. Só a tela muda: a linha gravada continua calculando. Assert no
+  `t-eclesiastes-suporte-motor` (113). No navegador: o Buff de Mesa da ficha do Eclesiastes lista "Ignora o Primeiro Dano da Cena",
+  "Ações Comuns Adicionais" e a cura de Feitiço, e o de uma ficha do Jogador não. O editor manual de Para Aliados do Jogador lista 21
+  canais, sem o Ignora o Primeiro Dano. Suíte de novo em 371 de 372, e uma segunda reconciliação do G00
+  (`proposta-suporte-eclesiastes-p9b-20261128.json`, 3 atualizações no SUP-01, nenhum lote invalidado).
+- **Varredura.** Nenhum U+2014 nas linhas acrescentadas do diff nem nos 53 arquivos não rastreados (conferido pelo Node, porque o `grep`
+  do Git Bash deu um falso positivo). Nenhum ponto e vírgula em texto de tela.
+- **Correções pequenas.** A exceção `PERICIAS_FUTURAS_ECL` saiu do catálogo e do `validarCatalogoHabilidades` (o assert do catálogo válido
+  cobre). Os rótulos "até o P6" do `t-eclesiastes-suporte` foram atualizados. A variável `uniforme_revestimento` ganhou nota no grupo
+  Manejo do seletor, com assert novo no `t-eclesiastes-suporte-motor` (103).
+- **G00.** Reconciliação em duas etapas (`G00/rechecagem/proposta-suporte-eclesiastes-p9-20261128.json`): 46 adições, 0 remoções e 37
+  atualizações, nenhum lote invalidado (atingidos M01, M03, P01, SIS-02 e SUP-01). Donos: SUP-01 pelo plano (estado `inspiracaoAtiva`,
+  canais genéricos do P7 e efeitos dos verbetes `sup_ecl`, `CHAVE_PRIMEIRO_DANO`) e SIS-02 nas 7 chaves da Guerra (autor). Fontes DA CASA
+  com `decisaoAutor`. ⚠ As chaves genéricas de `afty-efeitos.js` foram para o SUP-01 pelo plano, onde o script sugeria o M01 (dono
+  do módulo): o autor pode querer trocar. Antes de aplicar, um ensaio do `aplicarProposta` sem gravar e uma cópia dos controles no rascunho. A cobertura não
+  cita nenhuma chave nova.
+- **Docs.** `a-fazer.md`: saíram as pendências resolvidas (a exceção, o G00, as linhas do LEIA, o "Para o P7") e entrou o bloco do P9
+  (temporários depois de Encerrar, canais do P7 fora do Eclesiastes, leituras e limites do P7, transação da Sala, Criatura 2.5.2 fora do
+  seletor, o nome que quebra, os dados de teste do P8). Ficaram a Intervenção, a Aura Anuladora, as condições, o texto da Guerra, a Fase 2
+  e o Pacote como duração do emissor. `asserts/LEIA.md` com os cinco asserts novos. Novidades 0.16 com as três notas para todos (a da Sala com o autor consultado, "Publicar agora", embora a Sala ao vivo não tenha
+  sido provada).
+- **Não provado.** A Sala com três contas reais. No navegador: a Intervenção e a Mobilidade Avançada com alvo (os dois usos do P2 fora do
+  roteiro do P8), a Inspiração Invencível, as ações a mais do Estrategista e da Inspirar Glória, e a Cura em Grupo com um aceite e uma recusa
+  na Sala (ficaram nos asserts). A gravação atômica das duas sessões da Sala. Os dados de teste que o P8 pode ter deixado
+  no Supabase de produção. As fichas de teste do P9 ficaram no armazenamento da origem `localhost:5174` (a limpeza pelo console foi negada
+  pela permissão), sem conta e sem nuvem.
+- **Capturas** em `.audit/p9-20261128/`.
+
+## SESSÃO DE 2026-11-27 · RAIO NEGRO ESPERA O PRIMEIRO KOKUSEN NO JOGADOR
+
+Pedido (triagem, item 09): os benefícios disparavam ao pegar a Aptidão, e faltava ativá-los sem ela. O Livro (p.192) diz
+"Após usar o kokusen pela primeira vez". Decisões do autor, só para o `/Jogador` e derivados (a criatura segue como estava):
+
+- **Com a Aptidão:** +Nível de PE e **+1 em Aura** (antes era 1 ponto livre) só depois do primeiro Kokusen. Resolve a
+  assunção anotada em 2026-08-30 no lado do jogador. Aura no teto vira a Aptidão excedente da p.366.
+- **Sem a Aptidão (Regra Geral "Raio Negro Geral"):** com o primeiro Kokusen, metade do Nível de PE, para baixo, sem Aura.
+  Pegar a Aptidão depois troca a metade pelo cheio. O texto dessa regra não está no Livro: é a palavra do autor.
+- **Marca:** `creature.primeiroKokusen`, na ficha (permanente, viaja no export). Botão Primeiro Kokusen no Dano da aba Ações
+  (G2 e clássica) e no card Aptidões Amaldiçoadas do criador. Sem Energia Amaldiçoada o botão não aparece. No Encontro
+  embutido também não, porque ali não há gravador da ficha.
+- **Em jogo:** marcar sobe o PE máximo e não enche o atual. Desmarcar apara o atual.
+- **Fichas que já tinham a Aptidão** perdem o PE até marcar. O ponto livre de Aptidão que ela dava deixa de existir, e o
+  orçamento não apara nível nenhum: quem gastou o ponto continua com os níveis e fica um acima (contador de Níveis em
+  vermelho no criador), com ou sem a marca. Marcar dá o +1 em Aura. Nada foi migrado. Só a prévia
+  `previas/satoru-gojo-player.json` foi marcada no repositório: ela segue dentro do orçamento (22 de 25) e passa a ter uma
+  Aptidão Excedente de Aura a escolher, porque a Aura dela já estava em 5.
+- **Motor:** `coletarEfeitosAptidao`, `APTIDAO_EFEITOS_JOGADOR`, `RAIO_NEGRO_GERAL_EFEITOS` e a divergência
+  `raioNegroPeloKokusen`.
+- **Provas:** `t-raio-negro` (21) e `t-sistema`. No navegador (dev), 1280 e 375 px: sem e com marca, com e sem a Aptidão,
+  adquirir no criador com a marca (65 para 70, Aura +1) e desmarcar (60). Sala não foi aberta na tela. Suíte inteira antes
+  desta nota: só `t-reconciliacao-g00` vermelho entre os que não são desta mudança (a prévia do Gojo foi corrigida depois
+  dela e passou sozinha).
+
+## SESSÃO DE 2026-11-27 · VIDA TEMPORÁRIA NO GRIMÓRIO 2.5.2
+
+Pedido (triagem, item 05): um controle para dar Vida Temporária durante o jogo. Até aqui o PV temporário da 2.5.2 era só o
+excedente de `hpCurrent` acima do máximo, vindo de automação, e numa criatura ferida ele curava. Decisões do autor: só no
+Grimório (`/`), reserva separada, exceção no cartão de PV, e a regra do Livro p.366 (vale o maior, até metade do máximo).
+
+- **Dado:** `combatState.hpTemp`. Conta em `src/fm-pv-temporario.js`, lida pela ficha do `/` e pelo Encontro.
+- **Dano:** RD, Guarda, reserva, excedente e Vida. O resto passa para a Vida, que pode ficar negativa.
+- **Telas:** cartão Pontos de Vida (`CombatantPanel.jsx`, exceção registrada no AGENTS.md) e painel da criatura no Encontro,
+  com Dar, Zerar e o aviso do limite ou do maior mantido. No painel do Encontro, os passos do cartão de PV descem de linha
+  quando há temporário, porque saíam do cartão.
+- **Desfazer:** `hpTemp` é casca no adaptador (`cascas`, lido pelo `inversoDoDelta`).
+- **Provas:** `t-vida-temporaria` e `t-encontro-252-porte`, e no navegador (dev) a ficha e o Encontro.
+- O que ficou de fora está em `docs/a-fazer.md`.
+
+**Continuação, Jogador e Afty (mesmo dia).** Pedido do autor depois do Grimório, valendo para o jogador e a criatura.
+Decisão de regra: "Soma, maior e teto". Fonte `Ajuste Manual` no `pvTempFontes` (o maior dado à mão, até metade do PV máximo,
+somando com Guarda, itens e habilidades), no painel de Vida da Ficha G2 (Ficha, Encontro, Sala e Era de Ouro, que usam a
+mesma tela, assim como as fichas de Eclesiastes) e na Ficha Clássica. A Sala, a Era de Ouro e Eclesiastes não foram conferidas no navegador. O rótulo do bloco passou de "Vida Temporário" para "Vida Temporária". O
+`PainelDeCombatente.jsx` não recebeu o controle: só o `AftyEncontro.jsx` o importa, e nenhuma tela importa esse.
+Provas: `t-vida-temporaria-afty`, e no navegador (dev) o painel no desktop e no celular, a criatura no Encontro e a Clássica.
+
+## SESSÃO DE 2026-11-27 · ACERTO DE FEITIÇO NA FICHA
+
+Em Ações, os Feitiços resolvidos por Jogada de Ataque têm um botão Acerto que
+registra a jogada no histórico da ficha. O bônus reaproveita o Ataque Amaldiçoado
+calculado pela ficha (Livro de Regras 2.5.2, p. 279), incluindo dados extras e o
+ajuste de Acerto do Feitiço quando houver. Dano e Acerto têm rolagens próprias.
+Feitiços de resistência mostram a CD, e os que dispensam teste mostram o efeito.
+
+## SESSÃO DE 2026-11-27 · LIMPAR O HISTÓRICO DO ENCONTRO
+
+Pedido (triagem, item 02): um botão Limpar Histórico em Registro, aba Histórico, porque a lista acumula muitas entradas no jogo.
+Restrito ao Encontro atual e sem mexer no combate. O Encontro é uma tela só, então vale em todas as rotas.
+
+- **Esconde, não apaga.** O Encontro guarda os ids tirados (`historicoLimpo`). Apagar mexeria na sessão da ficha (outros
+  Encontros e o Histórico do jogador na Sala) e se perderia na sincronização, que só acrescenta entradas.
+- **Desfazer:** continua achando a entrada pelo dado. O Mestre perde o botão dela na lista, e por isso há confirmação.
+- Detalhes em `docs/afty-encontros.md`, "Limpar Histórico". Nota 0.14.4 nas Novidades.
+- **Provas:** `t-encontro-limpar-historico` (23 asserts) e, no navegador sobre um build à parte com a nuvem desligada,
+  personagem ligado em dois Encontros: cancelar, limpar, contador na aba e na coluna recolhida, lista vazia, combate e sessão
+  idênticos, o registro seguinte, sair e voltar, o outro Encontro intocado e o botão em 375 px. Sala não foi aberta na tela.
+  Suíte inteira antes dos documentos: só `t-reconciliacao-g00` vermelho (65 de 118), que já estava assim.
+
+## SESSÃO DE 2026-11-27 · COBERTURA AVANÇADA EM COBRIR-SE
+
+Item 06 da triagem. O Livro 2.5.2 (p.178) concede 4 PV temporários por PE
+gasto na reação ao receber dano, ou 8 com Cobertura Avançada. A aptidão exige
+Cobrir-se, Controle e Leitura 2 e nível 10. A reserva é avulsa até o fim do
+turno da criatura contra a qual se usou a reação.
+
+O motor já calculava a parcela adicional, mas a preparação da ficha a separava
+do benefício de Cobrir-se. A prévia e o registro agora incluem as duas parcelas
+em uma única reserva. O teste compara fichas equivalentes de Personagem e
+Criatura gastando 3 PE, com resultados de 12 PV e 24 PV, respectivamente sem e
+com a aptidão. A reação automática do Encontro já aplicava o multiplicador.
+
+## SESSÃO DE 2026-11-27 · USOS DAS CURAS NA FICHA
+
+Pedido (triagem, item 07): mostrar quantos usos de Suporte em Combate restam e deixar gastar pela ficha. A linha de Cura da aba
+Ações mostrava só o máximo ("Usos N") e a linha da habilidade não tinha contador. O gasto só existia no botão Curar da consulta.
+Vale para Personagem e Criatura (autor, 2026-11-27).
+
+- **Regra:** Livro 2.5.2, página 102 (fonte `1d0713d5...a733a`): usos iguais ao modificador de Presença ou Sabedoria, por
+  descanso curto ou longo. O Descansar da ficha é um botão só e devolve tudo, o que já cobria os dois.
+- **Um saldo só:** `recursoDeCuraConteudo` mudou para `afty-cura.js` (segue reexportado por `ficha-conteudo-uso.js`). A aba Ações
+  (G2 e clássica), a linha da habilidade e o botão Curar leem a mesma chave `cura:cura_suporte_em_combate` de `sessao.usos`.
+- **Todas as curas com limite** (autor pediu em seguida, 2026-11-27) têm o contador na linha de Cura. Ele é manual: rolar pela
+  linha não gasta, salvo Ainda de Pé, que já gastava. Recurso e recuperação de cada uma:
+  - Revigorar: o da habilidade (`hab:cmb_revigorar`). O Livro devolve metade no descanso curto, e o botão único devolve tudo.
+  - Puxar um Ar, Invocação Às e Criar Medicina: `cura:<id>`, voltam no Descansar. Adepto de Medicina: o do Talento.
+  - Criar Medicina volta cheio no Descansar e sem cobrar PE (decisão do autor, 2026-11-27). A ficha não pergunta se o
+    personagem quer criar os remédios nem desconta os PE da troca do descanso (p.109).
+  - Ainda de Pé: `hab:res_ainda_de_pe`, o mesmo que a habilidade e a rolagem já gravavam (p.124).
+  - Insistência: `cena:cura:cura_insistencia`, "Uma vez por cena", volta na cena nova e no Descansar. O marcador Insistência
+    Usada (o nível máximo de Empolgação que abaixa) segue separado e à mão.
+  - Fonte declarada por Habilidade de pacote com `usos`: o contador da própria habilidade. Antes o botão Curar gastaria
+    `cura:<id>`, então um gasto guardado nessa chave antiga deixa de contar.
+- **Conserto do limite:** com modificador zero a linha virava sem limite e o Curar não recusava. Agora são zero usos
+  (`usosLimitados` na fonte).
+- **Provas:** `t-suporte-em-combate-usos` (gasto, limite, mesma chave no Curar, gravação e releitura, descanso, Suporte
+  Absoluto, Purificação da Alma e modificador zero). No navegador, com perfil descartável: G2 do Personagem em 1280 e 390,
+  G2 da Criatura e clássica, com gasto, limite, recarga da página, Curar e Descanso, sem erro no console. As outras curas:
+  G2 em 1280 e 390 e clássica no Personagem, com gasto, recarga da página, Descanso e, na Insistência no G2, a cena nova.
+  Suíte inteira: só `t-reconciliacao-g00` vermelho (65 de 118), que já estava assim antes desta mudança. Encontro e Sala não
+  foram abertos na tela.
+
+## SESSÃO DE 2026-11-27 · QUEM ESTÁ COM O ENCONTRO DA SALA ABERTO
+
+Pedido (triagem, item 08): mostrar quais usuários estão com o encontro aberto, reaproveitando a presença da Sala. A Sala já
+tinha o Presence no canal `sala:<id>` com a conta como chave, então a conta aparece uma vez por mais abas que tenha e segue
+presente enquanto sobrar uma. Faltava pôr isso à vista: o Mestre só via a contagem no botão Sala e o jogador só via a lista
+no saguão, sem a ficha aberta.
+
+- **Tela:** `Presentes` (`sala-ui/PecasSala.jsx`) no topo do Encontro do Mestre e na faixa do jogador, ao lado do botão Sala.
+  Rostos de quem está e a contagem, e no toque a lista de todos os membros, Online ou Ausente. A contagem saiu do botão Sala.
+  A lista abre presa à janela (no celular o botão fica à esquerda e ela vazava). No telefone (até 720 px) o botão fica só
+  com o ponto e a contagem: na faixa do jogador ele sobe para a ponta da linha da Rodada, e no topo do Mestre o código sai
+  do botão Sala. Medido em 375 e 360 px: a faixa e o topo ficam da altura de antes (1 px a mais na faixa).
+- **Lógica:** `presencaNaSala` (`sala-telas.js`) e `contasDoPresence` (`sala-cliente.js`).
+- **Conserto no cliente:** na queda do canal a lista de presentes ficava a última que chegou, e a aba sem conexão seguia
+  dando todo mundo como presente. Agora ela some na queda e no evento `offline` (sem esperar a batida do canal), volta com o
+  primeiro `sync` da reinscrição, e o `sync` de um canal velho não escreve mais. Sem conexão a lista diz Sem Conexão em vez de
+  dar todos como ausentes.
+- **Conserto na reconexão (era da 7b):** o `removeChannel` do realtime-js dispara CLOSED no canal velho, e como ele ainda era o
+  `canal` do cliente, cada reinscrição agendava outra que derrubava o canal novo uns 2 s depois, em laço (o jogador piscaria
+  Ausente). O canal velho deixa de ser o `canal` antes de sair, o SUBSCRIBED cancela a espera agendada, a espera nova cancela
+  a anterior, e só corre uma inscrição por vez.
+- **Provas:** `t-sala-presenca` (lógica pura) e `t-sala-presenca-canal`, que roda o `abrirCliente` de verdade contra um
+  Realtime falso (entrada, duas abas, uma aba fecha, queda e volta do canal, `offline` e `online`, canal velho, reinscrição
+  que não se repete, saída). Cada conserto foi desfeito por um instante e o teste correspondente falhou. Suíte inteira: só
+  `t-reconciliacao-g00` vermelho (herança 65 de 118), que lê os catálogos do motor e não a Sala, com outra sessão mexendo em
+  `afty-feiticos.js` no mesmo dia. Visual conferido numa página de prova no
+  computador e em 375 px.
+- **Não conferido:** a prova com duas contas no Supabase de verdade. Os perfis de login do Playwright da etapa 7b estão sem
+  sessão, e o Google recusa o login automatizado.
+- **Escopo:** presença é de quem está em `/Sala/<código>`. O Mestre que abre o mesmo Encontro pela lista (`/Encontros/<id>`)
+  não está no canal e aparece Ausente.
+
+## SESSÃO DE 2026-11-27 · EFEITOS INDIVIDUAIS NA FICHA
+
+O card expandido de Feitiços lista os nomes e valores de cada efeito dos Auxiliares e das
+Transformações. O resumo da ficha usa os efeitos calculados a partir da configuração já
+gravada pelo criador. A contagem segue como resumo do feitiço, conforme o cabeçalho.
+
+No navegador, uma ficha de teste gravada antes da correção mostrou o efeito único de
+Defesa, os quatro efeitos de um Auxiliar com dados e os quatro efeitos de uma Transformação.
+Um novo Auxiliar de três efeitos, criado e salvo pelo editor, foi reaberto na ficha G2 e na clássica.
+
 ## SESSÃO DE 2026-11-27 · NOVIDADES NA PÁGINA INICIAL
 
 Pedido do autor: "criar uma seção na página inicial para que jogadores e mestres acompanhem as novidades e correções do site",

@@ -63,6 +63,11 @@ passo nomeado de redução na parcela escolhida. Cobrir-se usa uma fonte
 avulsa de PV temporário do descritor `usa`, retirada pelo encerramento
 nativo no fim do turno da fonte do dano.
 
+Na preparação e no registro pela ficha, o canal `pvTemporario` conserva as
+origens `cobrir_se` e `cobertura_avancada`. As duas parcelas de 4 PV por PE
+entram no benefício `cobrir`, com uma única reserva avulsa na fonte
+`Cobrir-se` e uma concessão por uso da reação (Livro 2.5.2, p.178).
+
 Continuação de 06/11: `ficha-conteudo-manobras.js` consome o acerto confirmado
 com alvo, rodada, turno e cálculo de dano por tipo. Chicote e Concussão usam o
 limite nativo por turno, deslocamento é resultado registrado para a mesa.
@@ -607,6 +612,7 @@ no dado fornecido pelo catálogo. Não filtra outros canais do encantamento.
 ### Recursos atuais (combate)
 - `hp_atual, pe_atual` — PV e PE atuais.
 - `guarda_atual, alma_atual, hp_temp` — Guarda atual, Alma atual e PV temporário.
+  Na 2.5.2, `hp_temp` conta só o excedente acima do máximo: a reserva do controle Vida Temporária (`hpTemp`) não entra.
 - `hp_pct, pe_pct` — Percentual de PV/PE atual (0–100).
 
 ### Estados de combate do Afty
@@ -624,6 +630,9 @@ no dado fornecido pelo catálogo. Não filtra outros canais do encantamento.
   `estilo_ativo && estilo_tecnica_<id>`, e a Técnica inválida não liga nada.
 - `estilo_<id>`: a quantidade imbuída de uma Técnica LEGACY (faixa). O remendo de custo do Estilo
   Liberado lê `estilo_acerto`. Guia em `docs/afty-estilo-sombras.md`.
+- `inspiracao_ativa` (2026-11-28, P4 do Suporte do Eclesiastes): o bônus N da Inspiração Ativa (faixa, 0 desligada), gravado pelo
+  uso da Inspiração. O teto é `1 + max(0, BT - 2)`, passado pelo derive ao `resolveCombate`. Como todo estado de bancada, vale 0 fora de
+  Em Combate. É o que a Inspiração Imponente (P7) deve ler.
 - Os demais ids de `COMBATE_ESTADOS` viram identificadores normalizados pelo mesmo caminho. Estados
   de opção também geram uma variável para cada opção.
 - Um estado `multi` gera a CONTAGEM de selecionados no nome dele mais uma booleana por opção
@@ -1377,6 +1386,20 @@ Nenhum canal, variável ou função nova. Três mudanças aditivas, com prova em
   rodadas, e não só dos que escrevem o prazo. A virada não mudou: continua
   descendo só o contador que existe.
 
+## Pacotes para Aliados: PV e PE temporários são ganho, e não canal (2026-11-28)
+
+Dentro de um Pacote, `pvTemporario` e `peTemporario` não são os canais do motor com o mesmo nome. São **ganho ao ativar**
+(`ganho` em `CANAIS_PACOTE`), com prova em `asserts/t-pacotes-reserva.mjs`:
+
+- `ficha-recebidos.js` (`beneficiosValidos`) os deixa fora da conta, em toda regra de acúmulo. Eles não geram linha em
+  `efeitos.detalhes`, não entram em `derived.pvTemporario` nem em `derived.peTemporario`, e o começo do combate e a virada não
+  os entregam de novo.
+- O valor vai para a reserva por fonte da sessão (`pvTempFontes`, `peTempFontes`) quando a instância é gravada, e sai junto
+  dela. O PV para na metade do PV máximo de quem recebe, por fonte.
+- Não aceitam `alvo` nem `quando`. O valor é inteiro e positivo.
+
+Os canais do motor `pvTemporario` e `peTemporario` não mudaram.
+
 ## Aliados, Comidas e Ferreiro: escopo de linha e teto por graduação (2026-10-26)
 
 - **`escopoLinha`, campo do EFEITO** (hoje só no canal `dadosNomeados`). O total do canal soma todos os
@@ -1424,3 +1447,89 @@ separa os grupos Durante Ataque e Após Ataque e calcula o custo das quantidades
 O gasto ocorre na rolagem de dano. O Domínio Inato usa o editor e os efeitos normais de Expansão,
 com presença dentro ou fora, local fixo, dias inteiros de concentração e sem PV.
 A restrição é descrita pela mesa, que indica o efeito ou o aumento de tamanho concedido.
+
+## Suporte do Eclesiastes: edição, marca ✦ e requisitos novos (2026-11-28)
+
+O catálogo do rework mora em `src/systems/eclesiastes/suporte/catalogo.js` (FOLHA, zero imports) e entra no
+`AFTY_HABILIDADES` antes do `HABILIDADES_BASE`. Campos e requisitos novos, todos de Habilidade de Especialização:
+
+| Campo ou requisito | O que faz | Onde é lido |
+|---|---|---|
+| `edicao: "eclesiastes"` | A entrada só vale na ficha daquela edição (`edicaoDeRegras`). A ficha do Eclesiastes também deixa de ver o Suporte do livro (sem `edicao` e sem `addonId`). O predicado é um só, `habilidadeValeNaFicha(h, ficha)` em `eclesiastes/regras.js`. Sem ficha, vale a resposta das fichas de fora da edição | concessão das Bases, `gruposDeHabilidade`, `resolveHabilidades` (inacessível e Alma Livre), a lista final de `inacessiveis` do derive, Catarse e o editor do Motor do criador |
+| `amaldicoada: true` | A marca ✦. Com `semEnergia` no ctx, o acesso ganha o requisito em falta "Exclusivamente Amaldiçoada": trava a escolha no criador e reporta a pega em `inacessiveis`. O criador desenha ✦ ao lado do nome, com a regra no hover | `avaliarAcessoHabilidade`. O derive expõe `semEnergia` |
+| `concedeAptidao: [{ id, nivel }]` | Além do id solto de sempre, uma lista com o nível mínimo na Especialização DONA (nível real). O Suporte em Combate do Eclesiastes dá Energia Reversa e a Liberação no nível 2 de Suporte. A ficha sem energia e a origem sem a trilha de Energia Reversa seguem sem nenhuma | `aptidoesConcedidasPelasHabilidades(ids, niveisPorEspec)` |
+| `{ tipo: "modificador", attr, valor }` | Modificador mínimo do atributo EFETIVO ("Int 1", "modificador de Presença +1"). O `atributo` compara o valor e não serve. Rótulo "Mod. Inteligência +1". Sem `attrEff` no ctx, exibe e não trava | `avaliarRequisitoHabilidade` |
+| `{ tipo: "talento", id, nome }` | Exige um Talento pelo id final (o do pacote nativo leva o prefixo, `guerra-de-feiticeiros:tal_feitico_rapido`). O `nome` é o rótulo, porque o catálogo de Talentos importa o de Habilidades. Sem `ctx.talentos`, exibe e não trava | `avaliarRequisitoHabilidade` |
+| `equivalentes: [id]` no requisito `habilidade` | Outro id que atende o mesmo requisito, a versão de outra edição. A Ápice Maré da Vida aceita a Purificação da Alma do rework | `avaliarRequisitoHabilidade` e `avaliarRequisitoAltoNivel` |
+| `dispensadoEm: "<edição>"` no requisito `habilidade` do Alto Nível | O requisito não vale na ficha daquela edição (`ctx.edicao`) e some da lista. A Maré da Vida dispensa a Intervenção no Eclesiastes (autor, 2026-11-28) | `avaliarRequisitoAltoNivel` |
+| `rotulo` num requisito de treino | Troca só o texto do chip. A perícia Guerra nasce no P6 e o avaliador escreveria o id cru | `avaliarRequisitoHabilidade` |
+
+A Guerra ainda não existe: o validador aceita o requisito dela só nas entradas da edição (`PERICIAS_FUTURAS_ECL`).
+Com o mapa de proficiência na mão (o criador e a lista final do derive), o requisito trava, porque ninguém é
+treinado nela. Sem o mapa, exibe e não trava. A opção Feitiço Rápido da Mudança de Fundamento some no Eclesiastes
+por `vetaOpcaoEclesiastes`, no `resolveEscolhasHabilidade` e na lista do card.
+
+## Extensões do motor pedidas pelo Suporte do Eclesiastes (P7, 2026-11-28)
+
+São verbos genéricos: valem para qualquer Habilidade, Talento, Funcionamento ou Addon que os escreva, nos dois sistemas.
+Prova em `asserts/t-eclesiastes-suporte-motor.mjs`, cada um isolado e no poder do rework.
+
+### Variável `uniforme_revestimento`
+
+O revestimento do uniforme vestido, em degraus: 0 (nenhum, uniforme comum ou outro), 1 leve, 2 médio e 3 robusto. "Uniforme
+médio ou robusto" é `uniforme_revestimento >= 2`. Vale o id da modificação do livro (`unif_revestimento_*`), a mesma régua do
+requisito `refUniforme`: o Revestimento criado pelo Addon Criação de Equipamentos conta 0. O seletor de variáveis a lista no
+grupo Manejo, com nota (P9, 2026-11-28).
+
+### Canais novos
+
+⚠ Os seis canais novos desta seção (e a variável `uniforme_revestimento`) só aparecem nos seletores das fichas do Eclesiastes
+(autor, 2026-11-28, "Restringir ao Eclesiastes"): `canaisDaFicha` e `variaveisEscondidas` em `eclesiastes/regras.js`. A linha já gravada
+numa ficha de fora continua calculando.
+
+| Canal | O que faz | Quem lê |
+|---|---|---|
+| `curaFeiticoPorDado` | Soma uma vez por dado nos Feitiços de Cura, os do livro (`calcularFeiticoCurativo`, parcelas em `partesCura`) e os por pontos do Eclesiastes (a linha que apenas cura, com Cura por Rodada). Não vale nas linhas de cura, e o `curaPorDado` delas não alcança Feitiço | `afty-feiticos.js` e `afty-derive.js` |
+| `ignoraPrimeiroDano` | Sinalizador. Zera o primeiro dano na Vida da cena e se gasta | `aplicaDano` (`ficha-sessao.js`), que é o dano da Ficha, do pipeline `aplicaDanoRecebido` e do Encontro pelo motor Afty |
+| `bonusAliadoPericia`, `bonusAliadoDano`, `bonusAliadoDefesa` | Somam em cada bônus positivo de `bonusPericia`, `danoBonus` e `defesa` recebido de um aliado | `ficha-recebidos.js`, com o canal lido no derive de QUEM RECEBE |
+| `acoesComuns` | Ações comuns a mais no turno | `ficha-acoes.js` |
+| `acoesMovimento` (já existia) | Passa a valer também no contador de ações de qualquer ficha. O do Servo da Guerra segue no contador próprio dele | `ficha-acoes.js` |
+
+### Alvos, escopos e campos
+
+- **`custoPE` com o alvo `feiticoCura`.** Recorte do gasto de Feitiço: o Feitiço Curativo lê `feitico` e `feiticoCura`, a redução
+  sem alvo entra uma vez só, e o piso é 1 PE. Fica fora de `CUSTOS_PE` (que segue com os cinco gastos), então o seletor do
+  criador não o lista: hoje o escrevem o catálogo e o JSON de Addon. No Feitiço por pontos do Eclesiastes só este alvo alcança, e
+  as outras reduções de `custoPE` continuam sem alcançá-lo, como antes.
+- **Escopo `empunho:uma_mao`** na linha de arma: a arma que não está nas duas mãos (a de Duas Mãos nunca, a Versátil sem o
+  interruptor). O Ataque Básico não responde.
+- **`ataqueAtributo` com `escopoLinha`.** Preso a um escopo de arma (`empunho:uma_mao|prop:leve`), o canal troca o atributo só
+  no acerto e no dano das armas que casam, quando o modificador é maior, e a troca manual da ficha vence. A linha de ataque da
+  aba de Testes e o Ataque Básico não mudam. Sem `escopoLinha` o canal segue como era. "Atributo da Técnica" se escreve com seis
+  linhas, `{ canal: "ataqueAtributo", alvo: k, expr: "tecnica_" + k }`, a receita dos Gêmeos Feiticeiros.
+
+### O bônus recebido de aliado
+
+É de aliado o registro com `aplicadoPor`, de qualquer `tipoFonte` (Habilidade, Aptidão, Talento, Feitiço, Estilo e invocação,
+pelo Pacote ou pelo Encontro, autor, 2026-11-28). Ficam de fora o próprio bônus (sem `aplicadoPor`), o Pacote que a própria
+ficha emitiu (`pacote.emissorId` igual ao de `pacotesAliados`), os valores negativos, os dados (`dadosNomeados`) e o Buff de Mesa
+sem registro. O bônus aumentado é o que disputa (contra o mesmo efeito de outra fonte, contra a própria ficha e no pool dos
+Feitiços), e na conta ele sai em duas parcelas: a do registro e a de quem aumentou, com o nome da habilidade. A conta é
+refeita e derivada de novo só na ficha que tem um dos canais e um bônus de aliado, e as outras não pagam derive a mais.
+
+### O primeiro dano da cena
+
+O gasto mora em `sessao.usos["cena:ignora_primeiro_dano"]`: o começo do combate e o Descanso o devolvem, e a mesma criatura
+não o ganha de novo na cena se a fonte sair e voltar. O dano é zerado antes da Guarda e do PV Temporário. Vale só para o dano na
+Vida: Dano na Alma e perda de vida passam e não gastam (autor, 2026-11-28), e o dano que a RD já zerou também não gasta. As
+instâncias de um mesmo `ataqueId` zeram juntas. O histórico anota "Primeiro Dano Ignorado" com a fonte, e no
+`aplicaDanoRecebido` o passo `primeiro-dano` leva o nome dela, sem teste de concentração. Como canal de Pacote
+(`ignoraPrimeiroDano`, marca) ele viaja na Inspiração do Suporte.
+
+### O registro de próximo turno
+
+Um registro de Fonte Externa com `proximoTurno: true` vale um turno de QUEM RECEBE: `iniciaTurnoFicha` (e o Encerrar Meu Turno
+da Ficha sozinha) o marca com `noTurno`, o fim desse turno o tira, e o começo de um combate novo descarta o que sobrou. Ele não
+conta rodadas de quem deu. Antes de marcado, as ações dele não entram em `acoesDisponiveis` (parcela "Só no Próximo Turno"). Os
+outros canais de um registro desses entrariam na conta desde o recebimento: hoje só as ações o usam (Estrategista e Inspirar
+Glória).

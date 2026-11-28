@@ -32,7 +32,7 @@
  * registram sozinhos (`ficha-vital.js`). Este módulo continua EXPONDO o `excessoSobreZero`, o quanto passou do que havia de PV.
  * ============================================================
  */
-import { aplicaDano, aplicaPerdaDeVida, aplicaDanoNaAlma, pvTempTotal } from "./ficha-sessao";
+import { aplicaDano, aplicaPerdaDeVida, aplicaDanoNaAlma, pvTempTotal, marcaDoPrimeiroDano } from "./ficha-sessao";
 import { abreTesteDeConcentracao } from "./ficha-concentracao";
 import { jaAplicada, comOperacao } from "./ficha-uso-estado";
 
@@ -162,8 +162,17 @@ export function aplicaDanoRecebido(sessao, derived, entrada = {}, pedido = {}) {
   const antes = sessao;
   const hpAntes = Math.max(0, inteiro(antes.hpAtual));
   const cascaAntes = pvTempTotal(antes);
-  const final = calculo.final;
   let s = antes;
+  /* A marca do primeiro dano da cena (P7, Inspiração Invencível) é o último passo da conta: zera o que sobrou depois das defesas
+     e se gasta, e por isso não há casca, queda nem teste de concentração. O corpo morto não gasta. */
+  const ataqueId = entrada.ataqueId ?? null;
+  const marca = modo === "dano" && calculo.final > 0 && antes.vital?.estado !== "morto"
+    ? marcaDoPrimeiroDano(antes, derived, ataqueId) : null;
+  if (marca) {
+    s = aplicaDano(antes, calculo.final, derived, { ataqueId });
+    calculo.final = passo(calculo.passos, "primeiro-dano", marca.nome, calculo.final, 0);
+  }
+  const final = calculo.final;
   if (final > 0) {
     /* `entrada.ataqueId` agrupa as instâncias tipadas de UM ataque: o estado vital conta uma falha por dano e um Ferimento
        Complexo por ataque, e não por tipo de dano (CL2, p.313). */

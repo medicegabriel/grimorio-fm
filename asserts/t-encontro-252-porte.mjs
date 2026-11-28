@@ -85,8 +85,8 @@ const semCarimbos = (x) => JSON.parse(JSON.stringify(x, (k, v) => (k === "applie
 t("o adaptador da 2.5.2 tem a interface inteira", Mo.faltasDoAdaptador(m252), []);
 t("e nenhum verbo ficou sem corpo", Object.keys(m252).filter((k) => Mo.VERBOS_DO_MOTOR.includes(k) && typeof m252[k] !== "function"), []);
 t("o registro dele cresce pelo fim, e todo verbo de número exige o derivado", [m252.registroNoFim, m252.sempreDerivado], [true, true]);
-t("os dados do diff seguem o createInitialCombatState", [m252.campoDoEstado, m252.campoDoRegistro, m252.porChave, m252.relativos, m252.soltosNoDesfazer, m252.ignorados],
-  ["combatState", "combatLog", ["peTempSources"], [["hpCurrent"], ["peCurrent"], ["almaAtual"], ["guardaInabavalCurrent"], ["peTempSources", "*"]], [["lastDamage"]], ["combatLog", "historico"]]);
+t("os dados do diff seguem o createInitialCombatState", [m252.campoDoEstado, m252.campoDoRegistro, m252.porChave, m252.relativos, m252.cascas, m252.soltosNoDesfazer, m252.ignorados],
+  ["combatState", "combatLog", ["peTempSources"], [["hpCurrent"], ["peCurrent"], ["almaAtual"], ["guardaInabavalCurrent"], ["hpTemp"], ["peTempSources", "*"]], [["hpTemp"]], [["lastDamage"]], ["combatLog", "historico"]]);
 t("o derivado ausente lança Ficha sem Cálculo, e não pula calado", (() => { try { m252.aplicarDano(estado(ficha()), null, 5); return "sem erro"; } catch (e) { return e.message; } })(), "Ficha sem Cálculo");
 t("aparar e normalizar são identidade (a Vida acima do máximo é PV temporário)", (() => {
   const cs = estado(ficha(), { hpCurrent: 130, peCurrent: 27 });
@@ -687,10 +687,11 @@ t("Dano na Alma e Condição pela operação", (() => {
   /* Regra de 2026-11-17 (etapa 5): entrou o `ficha-uso-estado`, FOLHA do Afty com quem aplicou cada duração (`aplicadorDe`).
      Da 2.5.2 continuam só os puros e exportados. Em 2026-11-23 entrou o `fm-action-calc` (puro), pelo `textoDaAcao`: o texto
      gerado da Ação, que o painel do Encontro não mostrava (feedback do lançamento, a Expansão do Jogo). */
+  /* Em 2026-11-27 entrou o `fm-pv-temporario` (FOLHA da 2.5.2), a reserva manual de PV Temporário que o painel também lê. */
   t("os imports da 2.5.2 são só os puros e exportados (nenhum componente de tela)", imports("m252-vital.js").sort(), [
     "../../../../components/fm-action-calc", "../../../../components/fm-automation", "../../../../components/fm-automation-entities", "../../../../components/fm-conditions",
     "../../../../components/fm-dsl", "../../../../components/fm-modifiers", "../../../../components/fm-tables", "../../../../fm-encounter",
-    "../../ficha/ficha-uso-estado",
+    "../../../../fm-pv-temporario", "../../ficha/ficha-uso-estado",
   ]);
   t("m252.js só importa a interface e o m252-vital", imports("m252.js").sort(), ["./interface", "./m252-vital"]);
   const frases = [at.feedback.text, ...at.estado.combatLog.map((l) => l.message), off.feedback.text, bloq.feedback.text];

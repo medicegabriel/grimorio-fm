@@ -27,6 +27,11 @@ import {
   usaIncitarVigor, dadosVidaDoConteudo, danoDeAtaqueParaRerrolar, usaSintonizacaoVital, curasParaSintonizar,
   alcanceCuraEmGrupo, rolaCuraEmGrupo, curasEmGrupoPendentes, aplicaCuraEmGrupo,
 } from "./ficha-conteudo-uso";
+import {
+  USOS_SUPORTE_ECL, USOS_TRATADOS_ECL, usaInspiracaoEcl, usaPoderEcl, usaInspirarConfiancaEcl, usaResolutoEcl, usaCuraEcl, aplicaReservaEcl,
+  custoInspiracaoEcl, custoDoUsoEcl, custoComVozEcl, degrausMaxInspiracaoEcl, bonusInspiracaoEcl, alcanceInspiracaoEcl, inspiracaoAtivaEcl,
+  temEcl, destinoDoUsoEcl, parametrosDoUsoEcl, testesParaOrgulho, testesParaConfianca, condicoesParaResoluto, curasRecentesEcl, reservasDoCuidadoEcl,
+} from "./ficha-conteudo-suporte-ecl";
 
 const botao = "afty-botao px-2 py-1 text-xs disabled:opacity-40";
 const campo = "afty-input min-w-0 max-w-full rounded border px-2 py-1 text-xs";
@@ -38,7 +43,8 @@ function Alvo({ alvos, valor, onValor, rotulo = "Alvo do Efeito", vazio = "Selec
 }
 const pedido = () => ({ opId: novaOperacao(), registraAcao: true });
 
-function CuraDoItem({ linha, derived, sessao, onSessao, alvos = [], onOperacaoAlvo, fluxo = false, turnoEmCurso, emSeuTurno = true }) {
+export function CuraDoItem({ linha, derived, sessao, onSessao, alvos = [], onOperacaoAlvo, fluxo = false, turnoEmCurso,
+  emSeuTurno = true, alvosSaoAliados = false, somenteAliados = false, blocosEscolhidos = null }) {
   const [blocos, setBlocos] = useState(1), [alvo, setAlvo] = useState(""), [erro, setErro] = useState(null), [gatilho, setGatilho] = useState(""), [aliado, setAliado] = useState(false);
   const [aguardar, setAguardar] = useState(false), [indices, setIndices] = useState([]);
   const quota = usosMedicinaInfalivel(sessao, derived);
@@ -49,10 +55,11 @@ function CuraDoItem({ linha, derived, sessao, onSessao, alvos = [], onOperacaoAl
   const restantes = linha.usos == null ? null : Math.max(0, linha.usos - usosGastosDe(sessao,
     recursoDeCuraConteudo(linha.id, derived).chave));
   const executar = () => {
-    const entrada = { operacao: "cura", id: linha.id, blocos, fluxo, inicioTurno: gatilho === "inicio", reduziuVida: gatilho === "dano",
-      alvoId: alvo || null, aliado, turnoEmCurso, emSeuTurno, aguardarMedicina: aguardar && podeMaximizar }, p = pedido();
+    const entrada = { operacao: "cura", id: linha.id, blocos: blocosEscolhidos ?? blocos, fluxo, inicioTurno: gatilho === "inicio", reduziuVida: gatilho === "dano",
+      alvoId: alvo || null, aliado: alvosSaoAliados || aliado, turnoEmCurso, emSeuTurno, aguardarMedicina: aguardar && podeMaximizar }, p = pedido();
     const r = alvo && onOperacaoAlvo
-      ? onOperacaoAlvo(alvo, (s, d, sa, da) => conteudoComAlvo(s, d, sa, da, entrada, p))
+      ? onOperacaoAlvo(alvo, (s, d, sa, da, mesa) => conteudoComAlvo(s, d, sa, da, mesa ? { ...entrada,
+        turnoEmCurso: mesa.turnoEmCurso, emSeuTurno: mesa.turnoEmCurso?.id === mesa.origemId } : entrada, p))
       : usaCuraConteudo(sessao, derived, entrada, p);
     setErro(r?.erro ?? null);
     if (r?.aplicado) {
@@ -67,7 +74,8 @@ function CuraDoItem({ linha, derived, sessao, onSessao, alvos = [], onOperacaoAl
     const ganho = dados.filter((d) => indices.includes(d.indice)).reduce((s, d) => s + d.faces - d.valor, 0);
     const concluir = () => {
       const p = pedido(), entrada = { operacao: "concluiCuraMedicina", curaId: pendente.id, alvoId, turnoEmCurso, indices };
-      const r = alvoId ? onOperacaoAlvo?.(alvoId, (s, d, sa, da) => conteudoComAlvo(s, d, sa, da, entrada, p))
+      const r = alvoId ? onOperacaoAlvo?.(alvoId, (s, d, sa, da, mesa) => conteudoComAlvo(s, d, sa, da,
+        mesa ? { ...entrada, turnoEmCurso: mesa.turnoEmCurso } : entrada, p))
         : concluiCuraComMedicina(sessao, derived, entrada, p);
       setErro(r?.erro ?? null);
       if (r?.aplicado) {
@@ -92,17 +100,17 @@ function CuraDoItem({ linha, derived, sessao, onSessao, alvos = [], onOperacaoAl
     </div>;
   }
   return <div className="mt-2 flex flex-wrap items-center gap-2">
-    <NumeroComFontes valor={linha.texto} formatar={false} partes={linha.partes} total={linha.texto} />
-    {restantes != null && <span className="text-xs tabular-nums">{restantes}/{linha.usos}</span>}
-    {linha.unidade && <label className="text-xs">{linha.unidade.rotulo} <input aria-label="Pontos da Cura" className={`${campo} w-16`} type="number" min="1" max={linha.blocos} value={blocos} onChange={(e) => setBlocos(Number(e.target.value))} /></label>}
+    {!somenteAliados && <NumeroComFontes valor={linha.texto} formatar={false} partes={linha.partes} total={linha.texto} />}
+    {!somenteAliados && restantes != null && <span className="text-xs tabular-nums">{restantes}/{linha.usos}</span>}
+    {linha.unidade && blocosEscolhidos == null && <label className="text-xs">{linha.unidade.rotulo} <input aria-label="Pontos da Cura" className={`${campo} w-16`} type="number" min="1" max={linha.blocos} value={blocos} onChange={(e) => setBlocos(Number(e.target.value))} /></label>}
     {fluxo && <select aria-label="Gatilho de Fluxo Constante" className={campo} value={gatilho} onChange={(e) => setGatilho(e.target.value)}><option value="">Selecione o Gatilho</option><option value="inicio">Início do Seu Turno</option><option value="dano">Após Perder PV</option></select>}
     {onOperacaoAlvo && !fluxo && linha.alcance !== "Você" && <select aria-label="Alvo da Cura" className={campo} value={alvo} onChange={(e) => { setAlvo(e.target.value); setAliado(false); }}>
-      <option value="">Você</option>{alvos.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}
+      <option value="">{somenteAliados ? "Selecione o Aliado" : "Você"}</option>{alvos.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}
     </select>}
-    {alvo && sintoniza && <label className="text-xs"><input type="checkbox" checked={aliado} onChange={(e) => setAliado(e.target.checked)} />Alvo é Aliado</label>}
+    {alvo && sintoniza && !alvosSaoAliados && <label className="text-xs"><input type="checkbox" checked={aliado} onChange={(e) => setAliado(e.target.checked)} />Alvo é Aliado</label>}
     {podeMaximizar && <label className="inline-flex items-center gap-1 text-xs"><input type="checkbox" checked={aguardar}
       onChange={(e) => setAguardar(e.target.checked)} />Medicina Infalível ({quota.restantes}/{quota.max})</label>}
-    <button type="button" className={botao} disabled={restantes === 0} onClick={executar}>{aguardar && podeMaximizar ? "Rolar Cura" : "Curar"}</button>
+    <button type="button" className={botao} disabled={restantes === 0 || (somenteAliados && !alvo)} onClick={executar}>{aguardar && podeMaximizar ? "Rolar Cura" : "Curar"}</button>
     <Erro erro={erro} />
   </div>;
 }
@@ -120,13 +128,14 @@ function CuraEmGrupoDoItem({ sessao, derived, alvos = [], onOperacaoGrupo, voceI
   const distribuidas = destinatarios.reduce((s, id) => s + (parcelas[id] ?? 0), 0);
   const rolar = () => {
     const entrada = { alvoIds: ids, voceId, turnoEmCurso, blocos, todosEmAlcance: alcanceConfirmado };
-    const p = pedido(), r = onOperacaoGrupo(ids, (s, d, grupo) => rolaCuraEmGrupo(s, d, grupo, entrada, p));
+    const p = pedido(), r = onOperacaoGrupo(ids, (s, d, grupo, mesa) => rolaCuraEmGrupo(s, d, grupo,
+      mesa ? { ...entrada, turnoEmCurso: mesa.turnoEmCurso } : entrada, p));
     setErro(r?.erro ?? null);
     if (r?.aplicado) setParcelas({});
   };
   const distribuir = () => {
-    const p = pedido(), r = onOperacaoGrupo(destinatarios, (s, _d, grupo) => aplicaCuraEmGrupo(s, grupo,
-      { curaId: pendente.id, voceId, turnoEmCurso, parcelas }, p));
+    const p = pedido(), r = onOperacaoGrupo(destinatarios, (s, _d, grupo, mesa) => aplicaCuraEmGrupo(s, grupo,
+      { curaId: pendente.id, voceId, turnoEmCurso: mesa ? mesa.turnoEmCurso : turnoEmCurso, parcelas }, p));
     setErro(r?.erro ?? null);
     if (r?.aplicado) { setParcelas({}); setIds([]); setAlcanceConfirmado(false); }
   };
@@ -174,7 +183,8 @@ function SintonizacaoVitalDoItem({ sessao, derived, onSessao, alvos = [], onOper
     {original && <NumeroComFontes valor={`${valor} PV`} formatar={false} partes={[{ label: original.rotulo, valor: original.contextoCura.valor }, { label: "Sintonização Vital", texto: "Metade da Cura" }]} total={`${valor} PV`} />}
     <button type="button" className={botao} disabled={!original || !alcance || (!!alvo && !onOperacaoAlvo)} onClick={() => {
       const entrada = { curaId, alvoId: alvo || null, emAlcance: alcance, descontarPE, turnoEmCurso }, p = pedido();
-      const r = alvo ? onOperacaoAlvo(alvo, (s, d, sa, da) => usaSintonizacaoVital(s, d, entrada, p, { sessao: sa, derived: da }))
+      const r = alvo ? onOperacaoAlvo(alvo, (s, d, sa, da, mesa) => usaSintonizacaoVital(s, d,
+        mesa ? { ...entrada, turnoEmCurso: mesa.turnoEmCurso } : entrada, p, { sessao: sa, derived: da }))
         : usaSintonizacaoVital(sessao, derived, entrada, p);
       setErro(r?.erro ?? null); if (r?.aplicado) { setManual(r.custo.pe.naoDescontado); setCuraId(""); if (!alvo) onSessao(() => r.sessao); }
     }}>Aplicar Sintonização</button>
@@ -1024,7 +1034,7 @@ function TesteDoItem({ fonte, testeId = null, derived, sessao, onSessao }) {
 
 /** A operação fica dentro da Habilidade já existente. Não recria um painel de Restringido. */
 export function OperacaoConteudoDoItem(props) {
-  const { item, derived, sessao, onSessao } = props;
+  const { item, derived, sessao, onSessao, mesaAliada } = props;
   const [erro, setErro] = useState(null), [descontarPE, setDescontarPE] = useState(false), [manual, setManual] = useState(0);
   const id = item.id.replace(/^.*__/, "");
   if (item.grupo === "treinamento") {
@@ -1069,16 +1079,19 @@ export function OperacaoConteudoDoItem(props) {
   if ((["cmb_assumir_postura", "cmb_postura_da_fortuna"].includes(id)
     || (["cmb_mestre_da_postura", "cmb_aprender_postura"].includes(id) && derived.imitacao.copia?.id === item.id))
     && derived.conteudoPosturaFortuna) return <FortunaDoItem {...props} />;
-  if (["cmb_indomavel", "sup_conceder_outra_chance"].includes(id)) return <RerrolagemDeClasseDoItem {...props} id={id} />;
-  if (id === "sup_intervencao") return <IntervencaoDoItem {...props} />;
-  if (id === "sup_incitar_vigor") return <IncitarVigorDoItem {...props} />;
-  if (id === "sup_sintonizacao_vital") return <SintonizacaoVitalDoItem {...props} />;
+  if (id === "cmb_indomavel") return <RerrolagemDeClasseDoItem {...props} id={id} />;
+  if (id === "sup_conceder_outra_chance") return <RerrolagemDeClasseDoItem {...props} {...mesaAliada} id={id} />;
+  // Suporte do Eclesiastes (P4, 2026-11-28): a Inspiração e os usos do rework.
+  if (USOS_TRATADOS_ECL.has(id)) return <SuporteEclDoItem {...props} {...mesaAliada} id={id} />;
+  if (id === "sup_intervencao") return <IntervencaoDoItem {...props} {...mesaAliada} />;
+  if (id === "sup_incitar_vigor") return <IncitarVigorDoItem {...props} {...mesaAliada} />;
+  if (id === "sup_sintonizacao_vital") return <SintonizacaoVitalDoItem {...props} {...mesaAliada} />;
   if (id === "aura_redirecionadora") return <AuraRedirecionadoraDoItem {...props} />;
   if (id === "concentrar_aura") return <ConcentrarAuraDoItem {...props} />;
   if (["lut_acao_agil", "res_acao_agil"].includes(id)) return <AcaoAgilDoItem {...props} id={id} />;
   if (id === "tal_especialista_em_cortes") return <CortesDoItem {...props} />;
   if (id === "sup_analise_profunda") return <AnaliseDoItem {...props} />;
-  if (id === "sup_mobilidade_avancada") return <MobilidadeDoItem {...props} />;
+  if (["sup_mobilidade_avancada", "sup_ecl_mobilidade_avancada"].includes(id)) return <MobilidadeDoItem {...props} {...mesaAliada} />;
   if (id === "tal_favorecido_pela_sorte") return <SorteDoItem {...props} />;
   if (["tal_ataque_infalivel", "tal_especialista_em_perfuracao", "tal_tecnicas_de_reacao_rapida"].includes(id)) return <RerrolagemDoItem {...props} id={id} />;
   if (["tal_mestre_dos_chicotes", "tal_especialista_em_concussao"].includes(id)) return <DeslocamentoDoItem {...props} id={id} />;
@@ -1092,12 +1105,12 @@ export function OperacaoConteudoDoItem(props) {
   if (id === "lut_voadora") return <InvestidaDoItem {...props} voadora />;
   if (["aura_impenetravel", "aura_excessiva", "aura_embacada", "expandir_aura", "estimulo_muscular", "estimulo_muscular_avancado"].includes(id)) return <AptidaoPessoalDoItem {...props} id={id === "estimulo_muscular_avancado" ? "estimulo_muscular" : id} />;
   const curaId = id === "tal_adepto_de_medicina" ? id : {
-    sup_suporte_em_combate: "cura_suporte_em_combate", cmb_revigorar: "cura_revigorar", lut_puxar_um_ar: "cura_puxar_um_ar",
+    sup_suporte_em_combate: "cura_suporte_em_combate", sup_ecl_suporte_em_combate: "cura_suporte_em_combate", cmb_revigorar: "cura_revigorar", lut_puxar_um_ar: "cura_puxar_um_ar",
     energia_reversa: "cura_energia_reversa", fluxo_constante: "cura_energia_reversa",
   }[id];
   const linha = derived.cura?.linhas?.find((l) => l.id === curaId);
-  if (id === "cura_em_grupo") return <CuraEmGrupoDoItem {...props} />;
-  if (linha) return <CuraDoItem {...props} linha={linha} fluxo={id === "fluxo_constante"} />;
+  if (id === "cura_em_grupo") return <CuraEmGrupoDoItem {...props} {...mesaAliada} />;
+  if (linha) return <CuraDoItem {...props} {...mesaAliada} linha={linha} fluxo={id === "fluxo_constante"} />;
   if (id === "cmb_surto_de_acao") return <SurtoDeAcaoDoItem {...props} />;
   if (id === "regeneracao_aprimorada") return <RegeneracaoDoItem {...props} />;
   if (["canalizar_em_golpe", "canalizacao_avancada", "canalizacao_maxima", "canalizar_energia_reversa"].includes(id)) return <CanalizacaoDoItem {...props} id={id} />;
@@ -1294,4 +1307,208 @@ export default function PainelConteudo({ derived, sessao, onSessao, alvos = [], 
     <Erro erro={erro} />
   </section>
   </>;
+}
+
+/* ============================================================ */
+/* SUPORTE DO ECLESIASTES (P4, 2026-11-28)                       */
+/* ============================================================ */
+/* Os usos do rework na Ficha. A regra mora em `ficha-conteudo-suporte-ecl.js`. No Encontro, o Suporte escolhe quem está no alcance
+   (sem posição) e confirma. Fora dele, o uso é só do Suporte, e os aliados recebem pelo Pacote para Aliados. */
+function Manual({ valor }) { return valor > 0 ? <span>PE Não Descontado: {valor}</span> : null; }
+function Descontar({ valor, onValor }) {
+  return <label><input type="checkbox" checked={valor} onChange={(e) => onValor(e.target.checked)} />Descontar PE</label>;
+}
+function Custo({ custo, rotulo = "PE" }) {
+  return <NumeroComFontes valor={`${custo.valor} ${rotulo}`} formatar={false} partes={custo.partes} total={`${custo.valor} ${rotulo}`} />;
+}
+function Alcance({ derived }) {
+  const a = alcanceInspiracaoEcl(derived);
+  return <NumeroComFontes valor={`${a.valor} m`} formatar={false} partes={a.partes} total={`${a.valor} m`} />;
+}
+/** Os aliados do Encontro, com a confirmação de que estão no alcance da Inspiração. */
+function AliadosNoAlcance({ derived, alvos, ids, onIds, confirmado, onConfirmado, rotulo = "Aliados" }) {
+  if (!alvos.length) return null;
+  const a = alcanceInspiracaoEcl(derived);
+  return <div className="flex flex-wrap items-center gap-2" role="group" aria-label={rotulo}>
+    {alvos.map((x) => <label key={x.id} className="inline-flex items-center gap-1"><input type="checkbox" checked={ids.includes(x.id)}
+      onChange={(e) => onIds(e.target.checked ? [...ids, x.id] : ids.filter((i) => i !== x.id))} />{x.nome}</label>)}
+    {ids.length > 0 && <label><input type="checkbox" checked={confirmado} onChange={(e) => onConfirmado(e.target.checked)} />No Alcance ({a.valor} m)</label>}
+  </div>;
+}
+
+function InspiracaoEclDoItem({ derived, sessao, onSessao, alvos = [], onOperacaoGrupo, voceId, turnoEmCurso }) {
+  const max = degrausMaxInspiracaoEcl(derived);
+  const [degraus, setDegraus] = useState(max), [descontarPE, setDescontarPE] = useState(false), [movimento, setMovimento] = useState(false),
+    [ids, setIds] = useState([]), [confirmado, setConfirmado] = useState(false), [erro, setErro] = useState(null), [manual, setManual] = useState(0);
+  const d = Math.min(max, Math.max(0, Math.trunc(Number(degraus) || 0)));
+  const custo = custoInspiracaoEcl(derived, d);
+  const ativa = inspiracaoAtivaEcl(sessao);
+  const batalha = temEcl(derived, "sup_ecl_inspiracao_de_batalha");
+  const primeira = !!sessao.combate?.ativo && (sessao.rodada ?? 0) <= 1;
+  const grupo = onOperacaoGrupo ? alvos : [];
+  const executar = () => {
+    const p = pedido();
+    const entrada = { degraus: d, descontarPE, comoMovimento: movimento && batalha && primeira, todosEmAlcance: confirmado, voceId, turnoEmCurso };
+    const r = ids.length && onOperacaoGrupo
+      ? onOperacaoGrupo(ids, (s, dd, g, mesa) => usaInspiracaoEcl(s, dd, mesa ? { ...entrada, turnoEmCurso: mesa.turnoEmCurso } : entrada, p, g))
+      : usaInspiracaoEcl(sessao, derived, entrada, p);
+    setErro(r?.erro ?? null);
+    if (r?.aplicado) {
+      setManual(r.custo?.pe?.naoDescontado ?? 0); setIds([]); setConfirmado(false);
+      if (!ids.length || !onOperacaoGrupo) onSessao(() => r.sessao);
+    }
+  };
+  return <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+    {ativa > 0 && <span className="afty-rotulo">Ativa +{ativa}</span>}
+    {max > 0 && <label>Degraus <input aria-label="Degraus da Inspiração" className={`${campo} w-14`} type="number" min="0" max={max} value={degraus}
+      onChange={(e) => setDegraus(Number(e.target.value))} /></label>}
+    <NumeroComFontes valor={`+${bonusInspiracaoEcl(d)}`} formatar={false} partes={[{ label: "Inspiração", valor: 1 }, { label: "Degraus", valor: d }]} total={`+${bonusInspiracaoEcl(d)}`} />
+    <Custo custo={custo} />
+    <Alcance derived={derived} />
+    {batalha && primeira && <label><input type="checkbox" checked={movimento} onChange={(e) => setMovimento(e.target.checked)} />Ação de Movimento</label>}
+    <Descontar valor={descontarPE} onValor={setDescontarPE} />
+    <AliadosNoAlcance derived={derived} alvos={grupo} ids={ids} onIds={setIds} confirmado={confirmado} onConfirmado={setConfirmado} rotulo="Aliados da Inspiração" />
+    <button type="button" className={botao} disabled={ids.length > 0 && !confirmado} onClick={executar}>{ativa ? "Renovar Inspiração" : "Ativar Inspiração"}</button>
+    <Manual valor={manual} />
+    <Erro erro={erro} />
+  </div>;
+}
+
+function PoderEclDoItem({ id, item, derived, sessao, onSessao, alvos = [], onOperacaoAlvo, onOperacaoGrupo, voceId, turnoEmCurso }) {
+  const params = parametrosDoUsoEcl(id, derived);
+  const [valores, setValores] = useState(() => Object.fromEntries(params.map((p) => [p.id, p.max]))),
+    [descontarPE, setDescontarPE] = useState(false), [alvo, setAlvo] = useState(""), [ids, setIds] = useState([]), [confirmado, setConfirmado] = useState(false),
+    [testeId, setTesteId] = useState(""), [incluirVoce, setIncluirVoce] = useState(false), [erro, setErro] = useState(null), [manual, setManual] = useState(0);
+  const destino = destinoDoUsoEcl(id, derived);
+  const u = USOS_SUPORTE_ECL[id];
+  const escolhidos = destino === "aliado" && onOperacaoAlvo ? (alvo ? [alvo] : []) : destino === "grupo" && onOperacaoGrupo ? ids : [];
+  const custo = custoDoUsoEcl(id, derived, valores, escolhidos.map((x) => ({ id: x })));
+  const vida = u.vida ? u.vida(derived) : 0;
+  const testes = u.logTeste ? testesParaOrgulho(sessao) : [];
+  const executar = () => {
+    const p = pedido();
+    const entrada = { id, valores, descontarPE, testeId: testeId || null, incluirVoce, voceId, turnoEmCurso };
+    const comMesa = (mesa) => (mesa ? { ...entrada, turnoEmCurso: mesa.turnoEmCurso } : entrada);
+    let r;
+    if (escolhidos.length && destino === "aliado") {
+      r = onOperacaoAlvo(alvo, (s, d, sa, da, mesa) => usaPoderEcl(s, d, comMesa(mesa), p, [{ id: alvo, sessao: sa, derived: da }]));
+    } else if (escolhidos.length && destino === "grupo") {
+      if (!confirmado) { setErro("Confirme os Aliados no Alcance"); return; }
+      r = onOperacaoGrupo(ids, (s, d, g, mesa) => usaPoderEcl(s, d, comMesa(mesa), p, g));
+    } else r = usaPoderEcl(sessao, derived, entrada, p);
+    setErro(r?.erro ?? null);
+    if (r?.aplicado) {
+      setManual(r.custo?.pe?.naoDescontado ?? 0); setIds([]); setAlvo(""); setConfirmado(false); setTesteId("");
+      if (!escolhidos.length) onSessao(() => r.sessao);
+    }
+  };
+  return <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+    {params.map((p) => <label key={p.id}>{p.rotulo} <input aria-label={`${p.rotulo} de ${item?.nome ?? ""}`.trim()} className={`${campo} w-14`} type="number" min={p.min} max={p.max}
+      value={valores[p.id] ?? p.min} onChange={(e) => setValores({ ...valores, [p.id]: Number(e.target.value) })} /></label>)}
+    {u.logTeste && <select aria-label="Teste do Orgulho" className={campo} value={testeId} onChange={(e) => setTesteId(e.target.value)}>
+      <option value="">Selecione o Teste</option>{testes.map((r) => <option key={r.id} value={r.id}>{r.rotulo}: {r.total}</option>)}</select>}
+    {(custo.valor > 0 || custo.partes.length > 1) && <Custo custo={custo} />}
+    {vida > 0 && <NumeroComFontes valor={`${vida} PV`} formatar={false} partes={[{ label: "5 × Bônus de Treinamento", valor: vida }]} total={`${vida} PV`} />}
+    {destino === "aliado" && onOperacaoAlvo && alvos.length > 0 && <Alvo alvos={alvos} valor={alvo} onValor={setAlvo} rotulo={`Aliado de ${item?.nome ?? ""}`.trim()} vazio="Sem Aliado" />}
+    {destino === "grupo" && onOperacaoGrupo && <AliadosNoAlcance derived={derived} alvos={alvos} ids={ids} onIds={setIds} confirmado={confirmado} onConfirmado={setConfirmado} />}
+    {u.proprioOpcional && temEcl(derived, "sup_ecl_inspiracao_de_batalha") && <label><input type="checkbox" checked={incluirVoce} onChange={(e) => setIncluirVoce(e.target.checked)} />Incluir Você</label>}
+    {(custo.valor > 0 || vida > 0) && <Descontar valor={descontarPE} onValor={setDescontarPE} />}
+    <button type="button" className={botao} disabled={u.logTeste && !testeId} onClick={executar}>Usar {item?.nome ?? ""}</button>
+    <Manual valor={manual} />
+    <Erro erro={erro} />
+  </div>;
+}
+
+function InspirarConfiancaEclDoItem({ derived, alvos = [], onOperacaoAlvo }) {
+  const [alvo, setAlvo] = useState(""), [id, setId] = useState(""), [emAlcance, setEmAlcance] = useState(false),
+    [descontarPE, setDescontarPE] = useState(false), [erro, setErro] = useState(null), [manual, setManual] = useState(0);
+  if (!onOperacaoAlvo || !alvos.length) return null;
+  const testes = testesParaConfianca({ log: alvos.find((a) => a.id === alvo)?.rolagens ?? [] });
+  const custo = custoComVozEcl(derived, [{ label: "Inspirar Confiança", valor: 3 }], true);
+  return <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+    <Alvo alvos={alvos} valor={alvo} onValor={(v) => { setAlvo(v); setId(""); }} rotulo="Aliado de Inspirar Confiança" />
+    <select aria-label="Teste do Aliado" className={campo} value={id} onChange={(e) => setId(e.target.value)}><option value="">Selecione o Teste</option>
+      {testes.map((r) => <option key={r.id} value={r.id}>{r.rotulo}: {r.total}</option>)}</select>
+    <label><input type="checkbox" checked={emAlcance} onChange={(e) => setEmAlcance(e.target.checked)} />No Alcance ({alcanceInspiracaoEcl(derived).valor} m)</label>
+    <Custo custo={custo} />
+    <Descontar valor={descontarPE} onValor={setDescontarPE} />
+    <button type="button" className={botao} disabled={!alvo || !id || !emAlcance} onClick={() => {
+      const p = pedido(), entrada = { id, alvoId: alvo, emAlcance, descontarPE };
+      const r = onOperacaoAlvo(alvo, (s, d, sa, da) => usaInspirarConfiancaEcl(s, d, entrada, p, { sessao: sa, derived: da }));
+      setErro(r?.erro ?? null); if (r?.aplicado) { setManual(r.custo?.pe?.naoDescontado ?? 0); setId(""); }
+    }}>Repetir Teste</button>
+    <Manual valor={manual} />
+    <Erro erro={erro} />
+  </div>;
+}
+
+function ResolutoEclDoItem({ derived, sessao, onSessao }) {
+  const [condicaoId, setCondicaoId] = useState(""), [resistencia, setResistencia] = useState(""), [cd, setCd] = useState(""),
+    [descontarPE, setDescontarPE] = useState(false), [erro, setErro] = useState(null), [manual, setManual] = useState(0);
+  const condicoes = condicoesParaResoluto(sessao);
+  return <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+    <select aria-label="Condição do Resoluto" className={campo} value={condicaoId} onChange={(e) => setCondicaoId(e.target.value)}><option value="">Selecione a Condição</option>
+      {condicoes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>
+    <select aria-label="Teste de Resistência do Resoluto" className={campo} value={resistencia} onChange={(e) => setResistencia(e.target.value)}><option value="">Selecione o TR</option>
+      {(derived.testes?.resistencias ?? []).map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</select>
+    <label>CD <input aria-label="CD do Resoluto" className={`${campo} w-14`} type="number" min="1" value={cd} onChange={(e) => setCd(e.target.value)} /></label>
+    <Custo custo={{ valor: 2, partes: [{ label: "Resoluto", valor: 2 }] }} />
+    <Descontar valor={descontarPE} onValor={setDescontarPE} />
+    <button type="button" className={botao} disabled={!condicaoId || !resistencia || !cd} onClick={() => {
+      const r = usaResolutoEcl(sessao, derived, { condicaoId, resistencia, cd: Number(cd), descontarPE }, pedido());
+      setErro(r.erro ?? null); if (r.aplicado) { setManual(r.custo?.pe?.naoDescontado ?? 0); setCondicaoId(""); onSessao(() => r.sessao); }
+    }}>Refazer Teste</button>
+    <Manual valor={manual} />
+    <Erro erro={erro} />
+  </div>;
+}
+
+function CuraEclDoItem({ id, derived, sessao, onSessao, alvos = [], onOperacaoAlvo }) {
+  const [curaId, setCuraId] = useState(""), [alvo, setAlvo] = useState(""), [modo, setModo] = useState("excedente"), [emAlcance, setEmAlcance] = useState(false),
+    [descontarPE, setDescontarPE] = useState(false), [erro, setErro] = useState(null), [manual, setManual] = useState(0);
+  const sobrecura = id === "sup_ecl_sobrecura", cuidado = id === "sup_ecl_cuidado_de_reserva";
+  const curas = curasRecentesEcl(sessao).filter((r) => !sobrecura || r.contextoCura?.fonteId === "cura_suporte_em_combate");
+  const cheio = sobrecura && modo === "cheio";
+  const reservas = cuidado ? reservasDoCuidadoEcl(sessao) : [];
+  const custo = custoComVozEcl(derived, [{ label: "Custo", valor: sobrecura ? 0 : 3 }], !!alvo);
+  const nomeDe = (alvoId) => alvos.find((a) => a.id === alvoId)?.nome ?? "Você";
+  const executar = () => {
+    const p = pedido(), entrada = { id, curaId, alvoId: alvo || null, alvoNome: alvo ? nomeDe(alvo) : null, modo, emAlcance, descontarPE };
+    const r = alvo && onOperacaoAlvo ? onOperacaoAlvo(alvo, (s, d, sa, da) => usaCuraEcl(s, d, entrada, p, { sessao: sa, derived: da }))
+      : usaCuraEcl(sessao, derived, entrada, p);
+    setErro(r?.erro ?? null);
+    if (r?.aplicado) { setManual(r.custo?.pe?.naoDescontado ?? 0); setCuraId(""); if (!alvo) onSessao(() => r.sessao); }
+  };
+  const aplicarReserva = (res) => {
+    const alvoId = res.parametros?.alvoId ?? null, p = pedido(), entrada = { reservaId: res.id, alvoId };
+    const r = alvoId && onOperacaoAlvo ? onOperacaoAlvo(alvoId, (s, d, sa, da) => aplicaReservaEcl(s, d, entrada, p, { sessao: sa, derived: da }))
+      : aplicaReservaEcl(sessao, derived, entrada, p);
+    setErro(r?.erro ?? null); if (r?.aplicado && !alvoId) onSessao(() => r.sessao);
+  };
+  return <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+    {sobrecura && <select aria-label="Modo da Sobrecura" className={campo} value={modo} onChange={(e) => setModo(e.target.value)}>
+      <option value="excedente">Excedente da Cura</option><option value="cheio">Alvo com PV Completos</option></select>}
+    {!cheio && <select aria-label={`Cura de ${id === "sup_ecl_comunhao_vital" ? "Comunhão Vital" : cuidado ? "Cuidado de Reserva" : "Sobrecura"}`} className={campo} value={curaId} onChange={(e) => setCuraId(e.target.value)}>
+      <option value="">Selecione a Cura</option>{curas.map((r) => <option key={r.id} value={r.id}>{r.rotulo}: {r.total}</option>)}</select>}
+    {onOperacaoAlvo && alvos.length > 0 && <Alvo alvos={alvos} valor={alvo} onValor={setAlvo} rotulo="Destinatário" vazio="Você" />}
+    {id === "sup_ecl_comunhao_vital" && <label><input type="checkbox" checked={emAlcance} onChange={(e) => setEmAlcance(e.target.checked)} />No Alcance ({alcanceInspiracaoEcl(derived).valor} m)</label>}
+    {custo.valor > 0 && <Custo custo={custo} />}
+    {custo.valor > 0 && <Descontar valor={descontarPE} onValor={setDescontarPE} />}
+    <button type="button" className={botao} disabled={!cheio && !curaId} onClick={executar}>{cuidado ? "Guardar Reserva" : "Usar"}</button>
+    {reservas.map((res) => <button key={res.id} type="button" className={botao} disabled={!!res.parametros?.alvoId && !onOperacaoAlvo}
+      onClick={() => aplicarReserva(res)}>Aplicar Reserva: {res.parametros?.alvoNome ?? "Você"} ({res.parametros?.valor ?? 0} PV)</button>)}
+    <Manual valor={manual} />
+    <Erro erro={erro} />
+  </div>;
+}
+
+/** O despacho dos itens do rework, ou null quando o id não é um uso tratado. */
+function SuporteEclDoItem(props) {
+  const { id } = props;
+  if (id === "sup_ecl_inspiracao") return <InspiracaoEclDoItem {...props} />;
+  if (id === "sup_ecl_inspirar_confianca") return <InspirarConfiancaEclDoItem {...props} />;
+  if (id === "sup_ecl_resoluto") return <ResolutoEclDoItem {...props} />;
+  if (["sup_ecl_comunhao_vital", "sup_ecl_cuidado_de_reserva", "sup_ecl_sobrecura"].includes(id)) return <CuraEclDoItem {...props} />;
+  if (USOS_SUPORTE_ECL[id]) return <PoderEclDoItem {...props} />;
+  return null;
 }

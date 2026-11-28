@@ -64,9 +64,11 @@ import {
 } from "./ficha-uso-estado";
 // As barreiras erguidas (CL3): paredes e cortinas. FOLHA, como o estado de uso acima.
 import { barreirasEmBranco, normalizaBarreiras } from "./ficha-barreiras-estado";
-// O nome da parte que expira de uma instância de pacote (PA-I3). Os três são FOLHA, sem ciclo.
-import { rotuloDoBeneficio } from "./pacotes-aliados";
+// O nome da parte que expira de uma instância de pacote (PA-I3) e a reserva de PV e PE que o pacote entrega. Os três são FOLHA, sem ciclo.
+import { ganhosDe, rotuloDoBeneficio, semReservaOrfa } from "./pacotes-aliados";
 import { AFTY_PERICIAS } from "../afty-pericias-catalogo";
+// A metade do PV máximo como teto do PV Temporário dado à mão: a mesma conta do Grimório 2.5.2. FOLHA, zero imports.
+import { limiteDePvTemporario } from "../../../fm-pv-temporario";
 
 const CHAVE_BASE = "fm_ficha_sessao_afty_v1";
 const LOG_MAX = 50;
@@ -1579,6 +1581,38 @@ function normalizaPvTemp(bruto, legado) {
 export const pvTempTotal = (sessao) =>
   Object.values(sessao?.pvTempFontes ?? {}).reduce((soma, n) => soma + n, 0);
 
+/* O PV TEMPORÁRIO DADO À MÃO (2026-11-27), pelo controle de Vida Temporária do jogador e da criatura. É uma fonte própria
+   do pote, e por isso SOMA com a Guarda, os itens e as habilidades, como todas. Contra ela mesma fica o MAIOR (decisão do
+   autor, "Soma, maior e teto"), e o valor dado para na metade do PV máximo (Livro p.366, o mesmo limite do Grimório
+   2.5.2). O teto vale para o que é dado: uma reserva antiga não encolhe quando o máximo cai. */
+export const FONTE_PV_TEMP_MANUAL = "Ajuste Manual";
+
+export const pvTempManual = (sessao) => Math.max(0, inteiro(sessao?.pvTempFontes?.[FONTE_PV_TEMP_MANUAL], 0));
+
+/** Dá `valor` de PV Temporário à mão. Devolve a MESMA sessão quando nada muda. */
+export function darPvTemporarioManual(sessao, valor, hpMax) {
+  const novo = Math.min(Math.max(0, inteiro(valor, 0)), limiteDePvTemporario(hpMax));
+  if (novo <= pvTempManual(sessao)) return sessao;
+  return { ...sessao, pvTempFontes: { ...(sessao.pvTempFontes ?? {}), [FONTE_PV_TEMP_MANUAL]: novo } };
+}
+
+/** O aviso de um `darPvTemporarioManual` que não entregou o valor pedido, ou `null`. */
+export function avisoDePvTemporarioManual(sessao, valor, hpMax) {
+  const pedido = Math.max(0, inteiro(valor, 0));
+  if (!pedido) return null;
+  const limite = limiteDePvTemporario(hpMax);
+  const atual = pvTempManual(sessao);
+  if (atual > 0 && Math.min(pedido, limite) <= atual) return `Mantido o Maior: ${atual}`;
+  return pedido > limite ? `Limite de Vida Temporária: ${limite}` : null;
+}
+
+/** Tira só o que foi dado à mão: as outras fontes ficam. Devolve a MESMA sessão quando não há. */
+export function removePvTemporarioManual(sessao) {
+  if (sessao?.pvTempFontes?.[FONTE_PV_TEMP_MANUAL] == null) return sessao;
+  const { [FONTE_PV_TEMP_MANUAL]: _fora, ...fontes } = sessao.pvTempFontes;
+  return { ...sessao, pvTempFontes: fontes };
+}
+
 /**
  * Gasta `quanto` da casca de PV. Devolve `{ fontes, sobrou }`.
  *
@@ -1710,6 +1744,33 @@ export function aplicaPeTemporario(sessao, entradas = []) {
   return mudou ? { ...sessao, peTempFontes: fontes } : sessao;
 }
 
+/* ---------------- a reserva de um Pacote para Aliados ---------------- */
+/**
+ * O que uma instância de pacote põe na reserva: `[{ canal, pote, fonte, pedido, valor, limite }]`. O PV temporário para na metade do PV máximo, o mesmo
+ * teto do PV temporário dado à mão (`darPvTemporarioManual`), e cada fonte tem o seu. O PE temporário não tem teto (`limite` null).
+ */
+export function ganhosDaReserva(instancia, derived) {
+  if (!instancia?.reserva) return [];
+  return ganhosDe(instancia).map((g) => {
+    const limite = g.pote === "pv" ? limiteDePvTemporario(derived?.hp) : null;
+    return { ...g, fonte: instancia.reserva, pedido: g.valor, valor: limite == null ? g.valor : Math.min(g.valor, limite), limite };
+  });
+}
+
+/**
+ * Registra na reserva, por fonte, o PV e o PE temporários de uma instância de pacote (autor, 2026-11-28). A MESMA fonte não acumula: renova até o valor, e
+ * uma reserva maior que já esteja lá não encolhe. Chame na mesma escrita que grava a instância em `buffs`: quem sai de `buffs` leva a reserva junto
+ * (`semReservaOrfa`). Devolve a MESMA sessão quando nada muda.
+ */
+export function registraReservaDoPacote(sessao, instancia, derived) {
+  let out = sessao;
+  for (const g of ganhosDaReserva(instancia, derived)) {
+    if (g.pote === "pe") out = aplicaPeTemporario(out, [{ chave: g.fonte, valor: g.valor }]);
+    else if (g.valor > (out.pvTempFontes?.[g.fonte] ?? 0)) out = { ...out, pvTempFontes: { ...(out.pvTempFontes ?? {}), [g.fonte]: g.valor } };
+  }
+  return out;
+}
+
 /**
  * Gasto de PE: a casca vai primeiro, e só o que sobra desce no `peAtual`.
  * `quanto` é positivo. Ganho de PE não passa por aqui, ele é `peAtual` puro.
@@ -1735,7 +1796,8 @@ export function gastaPe(sessao, quanto) {
  * O PV temporário NÃO é aparado: ele é casca por fora do máximo, por definição.
  */
 export function aparaSessao(sessao, derived) {
-  sessao = encerraUsoDePosturaDesligada(sessao);
+  /* A reserva de um pacote cuja instância saiu sai junto, qualquer que tenha sido o caminho (Encerrar, prazo, remover à mão). */
+  sessao = semReservaOrfa(encerraUsoDePosturaDesligada(sessao));
   const energiaEmVida = derived?.bloodfeast?.tem ? 3 : 0;
   const bloodfeastRegras = derived?.bloodfeast?.tem ? derived.bloodfeast.ids : [];
   const maximos = maximosRecursosNaSessao(derived, sessao.combate);
@@ -1950,6 +2012,34 @@ export function removeConcessao(sessao, uid) {
   return { ...sessao, concedido };
 }
 
+/* ---------------- o primeiro dano da cena (P7, 2026-11-28, Inspiração Invencível) ----------------
+   "Enquanto estiver sob efeito da sua Inspiração, cada criatura ignora o primeiro dano que sofrer na cena." O canal
+   `ignoraPrimeiroDano` chega pelo derive de quem apanha (o registro recebido, ou uma linha da própria ficha), e o gasto mora em
+   `usos` com o prefixo `cena:`: o começo do combate e o Descanso o devolvem, que é o "na cena". Vale uma vez por cena, mesmo que
+   a marca saia e volte. Só o dano na Vida: Dano na Alma e perda de vida passam e não gastam (autor, 2026-11-28, "Só dano na
+   Vida"), e o dano que a RD já zerou não chega aqui. Um ataque de vários tipos de dano é UM dano: as outras instâncias do mesmo
+   `ataqueId` zeram junto, como já contam uma falha de morte e um Ferimento só. */
+export const CHAVE_PRIMEIRO_DANO = "cena:ignora_primeiro_dano";
+const chaveDoAtaqueIgnorado = (ataqueId) => `${CHAVE_PRIMEIRO_DANO}:${ataqueId}`;
+
+/** A fonte que ainda zera este dano (`{ nome }`), ou null: sem a marca, ou já gasta nesta cena em outro ataque. */
+export function marcaDoPrimeiroDano(sessao, derived, ataqueId = null) {
+  const fonte = (derived?.efeitos?.detalhes ?? []).find((d) => d.canal === "ignoraPrimeiroDano" && d.valor > 0 && !d.suplantado);
+  if (!fonte) return null;
+  const livre = !usosGastosDe(sessao, CHAVE_PRIMEIRO_DANO)
+    || (!!ataqueId && !!usosGastosDe(sessao, chaveDoAtaqueIgnorado(ataqueId)));
+  return livre ? { nome: fonte.nome } : null;
+}
+
+/** Gasta a marca e anota no histórico quanto dano ela zerou. */
+function gastaPrimeiroDano(sessao, marca, dano, ataqueId = null) {
+  const gastos = { [CHAVE_PRIMEIRO_DANO]: 1, ...(ataqueId ? { [chaveDoAtaqueIgnorado(ataqueId)]: 1 } : {}) };
+  return registraRolagem({ ...sessao, usos: { ...(sessao.usos ?? {}), ...gastos } }, {
+    id: `primeiro-dano:${Date.now().toString(36)}:${Math.random().toString(36).slice(2, 8)}`, ts: Date.now(), tipo: "info",
+    rotulo: "Primeiro Dano Ignorado", detalhe: `${dano} de Dano`, fontes: [{ label: marca.nome, valor: -dano }],
+  });
+}
+
 /**
  * Aplica dano.
  *
@@ -1967,6 +2057,9 @@ export function aplicaDano(sessao, bruto, derived = null, { ataqueId = null } = 
   if (!dano) return sessao;
   /* Corpo morto não leva mais dano: a casca e o PV ficam como estavam (CL2). */
   if (sessao.vital?.estado === "morto") return sessao;
+  // A marca zera o dano inteiro antes de qualquer casca: nem a Guarda nem o PV Temporário gastam.
+  const marca = marcaDoPrimeiroDano(sessao, derived, ataqueId);
+  if (marca) return gastaPrimeiroDano(sessao, marca, dano, ataqueId);
   /* A casca vai primeiro, e a Guarda é a primeira dela (ver `drenaPvTemp`). É
      aqui que a Guarda se quebra sozinha: zerando a fonte dela, o `resolveGuarda`
      passa a devolver `noAr: false` e o bônus some, sem flag nenhuma para manter
@@ -2509,7 +2602,8 @@ export function desceDuracoesDe(sessao, quem = APLICADOR_PROPRIO, { derived = nu
     s = marcadaNoTurno(s, ESTADO_APICE) ? semMarcaDeSessao(s, ESTADO_APICE) : avancaTalismaApice(s);
   }
   s = desceUsoDe(s, registro, vale);
-  return { sessao: s, expirou, registro };
+  // O Encontro não apara depois desta descida: a reserva da instância que expirou aqui sai na hora.
+  return { sessao: semReservaOrfa(s), expirou, registro };
 }
 
 /**
@@ -2580,7 +2674,7 @@ export function repassaAplicador(sessao, deId) {
 export function proximaRodada(sessao, derived = null, { preservarTurnoArmas = false, descerDuracoes = true } = {}) {
   // Na ficha individual, avançar a rodada encerra o turno e inicia o próximo.
   // No encontro, cada turno é encaminhado pelo controlador de iniciativa.
-  if (!preservarTurnoArmas) sessao = encerrarTurnoEspecializacao(sessao, derived);
+  if (!preservarTurnoArmas) sessao = encerrarTurnoEspecializacao(saiDoTurnoRecebido(sessao), derived);
   const expirou = [];
   /* ⚠ O REGISTRO DA VIRADA (2026-10-17). A renovação da casca de PE e o pagamento da manutenção são FATOS SEPARADOS, e quem
      os infere comparando o saldo de antes com o de depois erra justamente no caso comum: renovar 4 PE temporários e pagar 4 de
@@ -2662,14 +2756,29 @@ export function proximaRodada(sessao, derived = null, { preservarTurnoArmas = fa
   /* O motor de uso (CL1): a duração dos usos desce e a manutenção passa a ser DEVIDA, sem débito (`registro.encerrou` e
      `registro.manutencaoDevida` dizem o que mudou). Na ficha individual o turno também vira aqui, como o das Especializações. */
   proxima = avancaUsoNaRodada(proxima, registro, { descerDuracoes });
-  if (!preservarTurnoArmas) proxima = iniciaTurnoNoUso(iniciarTurnoEspecializacao(proxima, derived), registro);
+  if (!preservarTurnoArmas) proxima = iniciaTurnoNoUso(iniciarTurnoEspecializacao(entraNoTurnoRecebido(proxima), derived), registro);
   // A descida de todos consome a marca do turno das três chaves da própria ficha (ver `desceDuracoesDe`).
   if (descerDuracoes) proxima = semMarcaDeSessao(proxima);
   return { sessao: proxima, expirou, registro };
 }
 
 export function iniciaTurnoFicha(sessao, derived, rng = Math.random) {
-  return comTurnoVital(iniciaTurnoNoUso(iniciarTurnoEspecializacao(iniciaTurnoArmas(sessao), derived, rng)));
+  return comTurnoVital(iniciaTurnoNoUso(iniciarTurnoEspecializacao(iniciaTurnoArmas(entraNoTurnoRecebido(sessao)), derived, rng)));
+}
+
+/* ---------------- o que vale no próximo turno (P7, 2026-11-28) ----------------
+   "No próximo turno do aliado, ele ganha uma ação de movimento" (Estrategista) e "uma ação comum adicional no próximo turno dele"
+   (Inspirar Glória). O registro recebido com `proximoTurno` não conta rodadas de ninguém: o começo do turno de QUEM RECEBEU o
+   marca (`noTurno`), e o fim desse turno o tira. Assim vale um turno só, em qualquer ordem de iniciativa, e quem o ganhou no
+   meio do próprio turno o recebe no seguinte. */
+function entraNoTurnoRecebido(sessao) {
+  const buffs = listaDescida(sessao.buffs, (b) => (b?.rec && b.proximoTurno && !b.noTurno ? { ...b, noTurno: true } : b));
+  return buffs === sessao.buffs ? sessao : { ...sessao, buffs };
+}
+
+function saiDoTurnoRecebido(sessao) {
+  const buffs = listaDescida(sessao.buffs, (b) => (b?.rec && b.proximoTurno && b.noTurno ? null : b));
+  return buffs === sessao.buffs ? sessao : { ...sessao, buffs };
 }
 
 /**
@@ -2685,7 +2794,7 @@ function comTurnoVital(sessao) {
 }
 
 export function encerraTurnoFicha(sessao, derived, rng = Math.random) {
-  return encerraTurnoNoUso(encerrarTurnoEspecializacao(sessao, derived, rng));
+  return encerraTurnoNoUso(encerrarTurnoEspecializacao(saiDoTurnoRecebido(sessao), derived, rng));
 }
 
 /* O Talismã do Ápice desligado, com o contador zerado. */
@@ -2750,6 +2859,9 @@ function avancaInvencivelSobOSol(sessao, derived, registro = null) {
  * do Treino de Controle de Energia só valeria a partir da segunda.
  */
 export function iniciaCombate(sessao, derived = null) {
+  // O "próximo turno" de uma luta que acabou não atravessa para a seguinte.
+  const sobrou = listaDescida(sessao.buffs, (b) => (b?.rec && b.proximoTurno ? null : b));
+  if (sobrou !== sessao.buffs) sessao = { ...sessao, buffs: sobrou };
   sessao = cenaNovaDoGolpe(
     iniciaTurnoArmas(avancaArmasTransformaveis(aplicaPatchCombate(sessao, { ativo: true }), true), { novaRodada: true }),
   );

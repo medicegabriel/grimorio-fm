@@ -73,8 +73,8 @@ export const createInitialCombatState = (stats = {}) => ({
   // snapshot. Resolvidos por resolveLiveStats (fm-modifiers.js). Zeram no
   // Reset de Combate; os de duração "rodadas" expiram em applyNewRoundEffects.
   activeModifiers: [],
-  // PE temporário por FONTE (round_start; "mesma fonte só o maior"). PV temp =
-  // excedente do hpCurrent acima do máximo (sem campo próprio).
+  // PE temporário por FONTE (round_start; "mesma fonte só o maior"). PV temp = excedente do hpCurrent
+  // acima do máximo (automação) mais `hpTemp`, a reserva manual, ausente até ser dada (fm-pv-temporario.js).
   peTempSources: {},
   lastDamage: 0,
   isInDesafiandoMorte: false,

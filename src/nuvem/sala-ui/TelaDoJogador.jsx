@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, Crown, FileText, Swords, Users, X } from "lucide-react";
 
 import { aplicarAddons, unirAddons } from "../../systems/afty/afty-addons";
@@ -6,14 +6,15 @@ import { Aviso, BarraCurta, Vazio } from "../../systems/afty/encontros/telas/pec
 import FaixaDaLuta from "../../systems/afty/encontros/telas/FaixaDaLuta";
 import { useFaixaDeLargura } from "../../systems/afty/encontros/telas/pecas-dados";
 import AftyFicha from "../../systems/afty/ficha/AftyFicha";
+import { atualizar, ler as lerDaLoja, ouvir as ouvirDaLoja } from "../../systems/afty/ficha/sessao-loja";
 import useCreatureStorage from "../../components/useCreatureStorage";
 import { FASE, meusCombatentes } from "../sala-cliente";
 import { ligarEspelho } from "../sala-espelho";
-import { enviarFimDeTurno } from "../sala-jogador";
-import { faixaDoJogador, nomesDosMembros, pedidosDoJogador } from "../sala-telas";
+import { enviarFimDeTurno, prepararUsoEmAliados, turnoDoAliado } from "../sala-jogador";
+import { alvosAliadosDaSala, faixaDoJogador, nomesDosMembros, pedidosDoJogador } from "../sala-telas";
 import EscolhaDeFichas from "./EscolhaDeFichas";
 import PainelDaSala from "./PainelDaSala";
-import { Avatar, PontoOnline } from "./PecasSala";
+import { Avatar, PontoOnline, Presentes } from "./PecasSala";
 import { ARMAZEM_DO_GRUPO, ROTULO_PAPEL, rotaDoGrupo } from "./sala-ui-dados";
 import { inventarioDoGrupo } from "../../systems/afty/encontros/listas";
 import { useCamadaDeVoltar } from "../../celular/camadas";
@@ -83,6 +84,9 @@ export default function TelaDoJogador({ cliente, retrato, grupo, personagens, on
   const [colega, setColega] = useState(null);
   const [painelAberto, setPainelAberto] = useState(larga);
   const [enviando, setEnviando] = useState(false);
+  const [emPreparacao, setEmPreparacao] = useState(null);
+  const [reenvio, setReenvio] = useState(null);
+  const enviandoAliado = useRef(false);
   /* EDITAR PELA SALA (etapa E7 do app, 2026-11-20). No computador o Editar abre a rota do grupo numa aba nova, e a Sala segue ao
      lado. No celular e no app instalado, aba nova é outro navegador: lá ele troca de página com um pedido (`editar-pela-sala.js`),
      e Salvar ou Cancelar no criador voltam para esta Sala. */
@@ -121,6 +125,50 @@ export default function TelaDoJogador({ cliente, retrato, grupo, personagens, on
   const fichaAberta = aberta ? personagens.find((f) => String(f.id) === String(aberta)) : null;
   const meuAberto = fichaAberta ? meus.find((m) => String(m.ficha.id) === String(fichaAberta.id)) : null;
   const meuCombatente = meuAberto?.resumo.combatente ?? meus[0]?.resumo.combatente ?? null;
+  const fichaId = fichaAberta ? String(fichaAberta.id) : null;
+  const sessao = useSyncExternalStore((fn) => fichaId ? ouvirDaLoja(fichaId, fn) : naoGrava,
+    () => fichaId ? lerDaLoja(fichaId) : null);
+  const alvos = alvosAliadosDaSala(retrato, meuAberto?.resumo.combatente);
+  const turnoEmCurso = turnoDoAliado(retrato, meuCombatente, sessao);
+  const rascunho = sessao && emPreparacao?.id === fichaId && emPreparacao.turno === turnoEmCurso?.id
+    && emPreparacao.rodada === faixa.rodada && emPreparacao.turnoMeu === sessao.uso?.acoes?.turno ? emPreparacao.rascunho : null;
+  const sessaoComRascunho = rascunho ? {
+    ...sessao, log: [rascunho.rolagem, ...sessao.log], uso: {
+      ...sessao.uso, ops: rascunho.sessao.uso.ops, ativos: { ...sessao.uso.ativos, ...rascunho.sessao.uso.ativos },
+    },
+  } : null;
+
+  const enviarPedidosAliados = async ({ origemDoPedido, pedidos: novos }) => {
+    if (enviandoAliado.current) return;
+    enviandoAliado.current = true;
+    setErro(null);
+    try {
+      if (origemDoPedido) await cliente.registrar("rolagem", origemDoPedido);
+      const envios = await Promise.allSettled(novos.map((p) => cliente.registrar("pedido", p)));
+      const pendentes = novos.filter((_, i) => envios[i].status === "rejected");
+      setReenvio(pendentes.length ? { pedidos: pendentes } : null);
+      if (pendentes.length) setErro(envios.find((r) => r.status === "rejected").reason?.codigo ?? "Falha na Sala");
+    } catch (err) {
+      setReenvio({ origemDoPedido, pedidos: novos });
+      setErro(err?.codigo ?? "Falha na Sala");
+    } finally {
+      enviandoAliado.current = false;
+    }
+  };
+
+  const usarEmAliado = (ids, fn, emGrupo = false) => {
+    if (enviandoAliado.current || reenvio) return { aplicado: false, erro: "Pedido em Andamento" };
+    if (!meuAberto || cliente.ler().fase !== FASE.PRONTA) return { aplicado: false, erro: "Sem Conexão com a Sala" };
+    let r;
+    try {
+      r = prepararUsoEmAliados(cliente.ler(), { meu: { ...meuAberto, sessao: lerDaLoja(fichaId) }, alvos: ids, fn, emGrupo, rascunho });
+    } catch {
+      return { aplicado: false, erro: "Uso Disponível no Mestre" };
+    }
+    if (r.rascunho) setEmPreparacao({ id: fichaId, turno: turnoEmCurso?.id, rodada: faixa.rodada, turnoMeu: sessao.uso?.acoes?.turno, rascunho: r.rascunho });
+    if (r.pedidos) { setEmPreparacao(null); enviarPedidosAliados(r); }
+    return r;
+  };
 
   const encerrar = async () => {
     setEnviando(true);
@@ -132,6 +180,7 @@ export default function TelaDoJogador({ cliente, retrato, grupo, personagens, on
       {!fichaAberta && !colega && (
         <button type="button" className="afty-botao ec-icone" onClick={onVoltar} aria-label="Voltar ao Grimório" title="Voltar ao Grimório"><ArrowLeft aria-hidden="true" /></button>
       )}
+      <Presentes retrato={retrato} />
       <button type="button" className="afty-botao sl-botao-sala" aria-pressed={painelAberto} onClick={() => setPainelAberto((v) => !v)} aria-controls="painel-da-sala">
         <Users aria-hidden="true" />Sala{pedidos > 0 && <small title="Pedidos Pendentes">{pedidos}</small>}
       </button>
@@ -156,6 +205,12 @@ export default function TelaDoJogador({ cliente, retrato, grupo, personagens, on
             key={fichaAberta.id}
             creature={fichaAberta}
             naSala
+            {...(meuAberto && {
+              alvos, voceId: meuCombatente, turnoEmCurso,
+              onOperacaoAlvo: (id, fn) => usarEmAliado([id], fn),
+              onOperacaoGrupo: (ids, fn) => usarEmAliado(ids, fn, true),
+            })}
+            {...(rascunho && { sessao: sessaoComRascunho, onSessao: (fn) => atualizar(fichaId, fn) })}
             onVoltar={() => setAberta(null)}
             // A rota do grupo: a ficha de um jogador da Guilda mora em /EraDeOuro, e não em /Player.
             onEditar={() => editar(fichaAberta.id)}
@@ -165,9 +220,11 @@ export default function TelaDoJogador({ cliente, retrato, grupo, personagens, on
             onSalvarFundamentosPerdidos={(fundamentosPerdidos) => storage.update(fichaAberta.id, { fundamentosPerdidos })}
             onSalvarPreferencias={(preferenciasFicha) => storage.update(fichaAberta.id, { preferenciasFicha })}
             onSalvarRecursoProprio={(recursoProprio) => storage.update(fichaAberta.id, { recursoProprio })}
+            onSalvarPrimeiroKokusen={(primeiroKokusen) => storage.update(fichaAberta.id, { primeiroKokusen })}
             onSalvarPacotesAliados={(pacotesAliados) => storage.update(fichaAberta.id, { pacotesAliados })}
             onSalvarRecebidos={(pacotesRecebidos) => storage.update(fichaAberta.id, { pacotesRecebidos })}
           />
+          {rascunho && <button type="button" className="afty-botao" onClick={() => setEmPreparacao(null)}>Cancelar Rolagem</button>}
         </>
       );
     }
@@ -189,10 +246,14 @@ export default function TelaDoJogador({ cliente, retrato, grupo, personagens, on
   return (
     <div className="ec-com-faixa sl-jogador">
       <FaixaDaLuta dados={faixa} onEncerrar={encerrar} enviando={enviando} acoes={botaoPainel} />
-      {(erro || retrato.fase === FASE.SEM_CONEXAO) && (
+      {(erro || reenvio || retrato.fase === FASE.SEM_CONEXAO) && (
         <div className="afty-ficha ec-raiz sl-avisos">
           {retrato.fase === FASE.SEM_CONEXAO && <Aviso>Sem Conexão com a Sala</Aviso>}
-          {erro && <Aviso onFechar={() => setErro(null)}>{erro}</Aviso>}
+          {reenvio ? (
+            <Aviso acao={<button type="button" className="afty-botao" onClick={() => enviarPedidosAliados(reenvio)}>Tentar de Novo</button>}>
+              {erro ?? "Pedido Pendente"}
+            </Aviso>
+          ) : erro && <Aviso onFechar={() => setErro(null)}>{erro}</Aviso>}
         </div>
       )}
       <div className="sl-corpo" data-painel={painelAberto ? "aberto" : "fechado"}>

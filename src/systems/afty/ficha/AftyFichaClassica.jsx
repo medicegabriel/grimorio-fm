@@ -20,6 +20,7 @@ import { numeroBr } from "../ui/formato";
 import { Vital } from "../ui/vital";
 import { Guarda } from "../ui/guarda";
 import { PainelTita } from "../ui/tita";
+import ControleVidaTemporaria from "../ui/vida-temporaria";
 import {
   aparaSessao,
   aplicaDano, aplicaCura, aplicaPerdaDeVida, pagaCustoVida, proximaRodada, descansar, registraRolagem,
@@ -147,7 +148,7 @@ function Chip({ children, tom, title }) {
 
 export default function AftyFicha({
   creature, onVoltar, onEditar, onSalvarTema, onSalvarInvocacoes, onSalvarEspinho,
-  onSalvarFundamentosPerdidos,
+  onSalvarFundamentosPerdidos, onSalvarPrimeiroKokusen,
 }) {
   const alvoId = creature?.id ?? null;
 
@@ -728,6 +729,7 @@ export default function AftyFicha({
         exaustaoTecnica={<PainelExaustaoTecnica sessao={sessao} onSessao={atualiza} />}
         derived={derived}
         onAtaqueBasico={(ataqueBasicoId) => atualiza((s) => ({ ...s, ataqueBasicoId }))}
+        onPrimeiroKokusen={onSalvarPrimeiroKokusen}
         armasDaTecnica={sessao.armasDaTecnica}
         onArmaDaTecnica={(feiticoId, linhaId) => atualiza((s) => ({
           ...s, armasDaTecnica: { ...(s.armasDaTecnica ?? {}), [feiticoId]: linhaId },
@@ -1098,6 +1100,7 @@ export default function AftyFicha({
               />
             )}
           </div>
+          <ControleVidaTemporaria sessao={sessao} hpMax={derived.hp} onSessao={atualiza} />
 
           {/* ---------- Guarda Inabalável ----------
               Some inteira fora do Calamidade e do Beyond, que é a maioria das

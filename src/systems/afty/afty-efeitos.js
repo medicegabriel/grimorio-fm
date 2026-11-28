@@ -96,8 +96,8 @@ import {
 /* O Nível efetivo, que pode vir do XP da Carteira. O afty-addons só importa
    folhas (afty-dsl, afty-sistema e afty-carteira), entao a seta e segura. */
 import { nivelDaFicha, registrarCanaisDoMotor } from "./afty-addons";
-// Folha: a divergência das Melhorias Superiores do jogador.
-import { regraDo } from "./afty-sistema";
+// Folha: as divergências das Melhorias Superiores e do Raio Negro no jogador.
+import { regraDo, sistemaDaFicha } from "./afty-sistema";
 import { getAnatomia } from "./afty-anatomias";
 import { AFTY_PERICIAS } from "./afty-pericias-catalogo";
 import { CUSTO_PE_MINIMO } from "./afty-dominio-simples";
@@ -116,7 +116,7 @@ import {
   // só reexporta, não declara), porque o coletarEfeitosOrigem daqui os usa.
   ORIGEM_EFEITOS, CLA_EFEITOS, ANATOMIA_EFEITOS,
   // Aptidão entra no escopo local pelo mesmo motivo: o coletor mora aqui.
-  APTIDAO_EFEITOS,
+  APTIDAO_EFEITOS, APTIDAO_EFEITOS_JOGADOR, RAIO_NEGRO_GERAL_EFEITOS,
 } from "./afty-efeitos-conteudo";
 
 /* ============================================================ */
@@ -173,6 +173,14 @@ export const EFEITO_CANAIS = [
   { id: "resistenciaDano", label: "Resistência a Dano",  alvo: "tipoDano", nota: "sinalizador" },
   { id: "vulnerabilidadeDano", label: "Vulnerabilidade a Dano", alvo: "tipoDano", nota: "sinalizador" },
   { id: "imunidadeMovimentoForcado", label: "Imunidade a Movimento Forçado", nota: "sinalizador positivo impede deslocamento involuntário" },
+  /* A marca que zera o PRIMEIRO dano da cena (P7, 2026-11-28, Inspiração Invencível). Sinalizador: quem consome é o `aplicaDano`
+     (ficha/ficha-sessao.js), que grava o gasto em `sessao.usos` com o prefixo `cena:`. */
+  { id: "ignoraPrimeiroDano", label: "Ignora o Primeiro Dano da Cena", nota: "sinalizador. O primeiro dano na Vida da cena é zerado e a marca é gasta. Dano na Alma e perda de vida não gastam" },
+  /* Os três do LADO DE QUEM RECEBE (P7, 2026-11-28, Mente Disciplinada). Somam este valor a cada bônus numérico recebido de
+     habilidade de um aliado, e quem aplica é o `ficha/ficha-recebidos.js`. O próprio bônus não conta. */
+  { id: "bonusAliadoPericia", label: "Bônus Recebido de Aliado: Perícia", nota: "soma este valor em cada bônus de perícia recebido de habilidade de um aliado. Não vale nos bônus da própria ficha" },
+  { id: "bonusAliadoDano",    label: "Bônus Recebido de Aliado: Dano",    nota: "soma este valor em cada bônus de dano recebido de habilidade de um aliado. Não vale nos bônus da própria ficha" },
+  { id: "bonusAliadoDefesa",  label: "Bônus Recebido de Aliado: Defesa",  nota: "soma este valor em cada bônus de Defesa recebido de habilidade de um aliado. Não vale nos bônus da própria ficha" },
   { id: "movimento",     label: "Movimento",             nota: "em metros, aceita 1,5" },
   { id: "voo",           label: "Deslocamento de Voo",   nota: "em metros, aceita 1,5. Zero é não voar. As condições e o multiplicador de movimento valem nele, e Caído o zera" },
   { id: "movimentoMult", label: "Multiplicador de Movimento", nota: "multiplica o movimento final. A Expansão de Domínio usa 2" },
@@ -209,7 +217,7 @@ export const EFEITO_CANAIS = [
   // em vez de Força ou Destreza para realizar ações de ataque"). Acerto E dano,
   // por decisão do autor, e só no corpo a corpo e na distância. Canal de Addon,
   // escondido no seletor atrás da primitiva `ataqueAtributo`.
-  { id: "ataqueAtributo", label: "Atributo do Ataque",   alvo: "atributo", nota: "TROCA a Força ou a Destreza no acerto e no dano dos ataques corpo a corpo e à distância, e não soma nada. Vale o de maior modificador" },
+  { id: "ataqueAtributo", label: "Atributo do Ataque",   alvo: "atributo", nota: "TROCA a Força ou a Destreza no acerto e no dano dos ataques corpo a corpo e à distância, e não soma nada. Vale o de maior modificador. Com `escopoLinha` vale só nas armas que respondem ao escopo (`empunho:uma_mao|prop:leve`)" },
   { id: "bonusPericia",  label: "Perícia",               alvo: "pericia", nota: "aceita `atr:destreza` para atingir toda perícia daquele atributo (Dádivas do Céu) e `oficio:todos` para atingir toda linha de Ofício" },
   /* Irmão do `defesaAtributo` do lado da Perícia: ele SUBSTITUI o bônus inteiro
      da linha por um número, em vez de somar nele. Nasceu com o Treino Cônjuge
@@ -333,6 +341,7 @@ export const EFEITO_CANAIS = [
   { id: "danoFinalMult", label: "Multiplicador de Dano Final", nota: "multiplica dados e fixo, incluindo Após Ataque" },
   { id: "criticoMultBonus", label: "Aumento do Multiplicador de Crítico", nota: "soma ao multiplicador dos dados critáveis" },
   { id: "acoesMovimento", label: "Ações de Movimento Adicionais", nota: "ações adicionais por rodada" },
+  { id: "acoesComuns",    label: "Ações Comuns Adicionais",       nota: "ações comuns adicionais no turno. Recebida de um aliado num registro de próximo turno (Inspirar Glória), vale só no próximo turno de quem recebe" },
   { id: "alcanceHabilidadeMult", label: "Multiplicador de Alcance de Habilidades", nota: "multiplica o alcance das habilidades" },
   { id: "margemCritico", label: "Margem de Crítico",     alvo: "fonteDano", nota: "quanto a margem DIMINUI, com piso de 2" },
   { id: "ignoraRD",      label: "Ignora RD",             alvo: "fonteDano" },
@@ -545,6 +554,9 @@ export const EFEITO_CANAIS = [
   { id: "curaFixa",        label: "Cura: Valor Fixo",     alvo: "fonteCura", nota: "soma no TOTAL da cura, uma vez, mesmo quando os dados escalam por ponto gasto. Sem alvo vale para toda cura que a ficha realizar" },
   { id: "curaPorDado",     label: "Cura: Bônus por Dado", alvo: "fonteCura", nota: "soma este valor uma vez POR DADO rolado. O teto do que ele acrescenta é o canal Cura: Teto do Bônus por Dado" },
   { id: "curaPorDadoTeto", label: "Cura: Teto do Bônus por Dado", alvo: "fonteCura", nota: "quanto o Bônus por Dado pode acrescentar no máximo. Sem ele o bônus não tem teto" },
+  /* O irmão do `curaPorDado` para o FEITIÇO de Cura (P7, 2026-11-28, Feiticeiro Branco). Canal próprio, e não o `curaPorDado` sem
+     alvo, porque aquele já é lido pelas linhas de cura (Apanhador de Saúde) e passaria a somar nos Feitiços calado. */
+  { id: "curaFeiticoPorDado", label: "Cura de Feitiço: Bônus por Dado", nota: "soma este valor uma vez por dado rolado nos Feitiços Curativos. Não vale nas linhas de cura" },
   { id: "rerrolaCura", label: "Cura: Rolar de Novo", alvo: "fonteCura", nota: "rola novamente cada dado até este resultado, uma vez, mantendo o melhor. Sem alvo vale para todas as curas do usuário. Entre fontes vale o maior limite, sem somar" },
   { id: "rerrolaCuraContinua", label: "Cura: Rerrolagem Contínua", alvo: "fonteCura", nota: "valor positivo repete a rerrolagem de cura até superar o limite de Rolar de Novo. Não concede um limite sozinho. O limite precisa ser menor que as faces do dado" },
   { id: "curaUsos",        label: "Cura: Usos por Descanso", alvo: "fonteCura", nota: "quantas vezes aquela cura pode ser usada por descanso. A linha sem usos é a que só depende de pagar o custo" },
@@ -766,12 +778,12 @@ const GRUPOS_DE_CANAL = [
   ["Cura e Regeneração", [
     "regeneracaoDados", "regeneracaoFaces", "regeneracaoFixa",
     "curaDados", "curaFaces", "curaFixa",
-    "curaPorDado", "curaPorDadoTeto", "rerrolaCura", "rerrolaCuraContinua", "curaUsos", "curaPontos",
+    "curaPorDado", "curaPorDadoTeto", "curaFeiticoPorDado", "rerrolaCura", "rerrolaCuraContinua", "curaUsos", "curaPontos",
   ]],
   ["Defesa", [
     "defesa", "rdGeral", "rdEspecifico", "rdFisico", "rdEscudo", "rdAlma",
     "rdTipo", "imunidadeDano", "resistenciaDano", "vulnerabilidadeDano",
-    "guardaBonus", "guardaVida", "imunidadeMovimentoForcado",
+    "guardaBonus", "guardaVida", "imunidadeMovimentoForcado", "ignoraPrimeiroDano",
   ]],
   ["Ataque e Dano", [
     "cd", "cdFeitico", "bonusAcerto", "acertoArma", "treinoArmaCasoJa", "ataquesExtras", "danoBonus", "nivelDano", "dadosDano", "dadosNomeados",
@@ -788,7 +800,7 @@ const GRUPOS_DE_CANAL = [
     "proficienciaTRCasoJa", "margemCriticoTR",
   ]],
   ["Manobras", ["bonusManobra", "resistirManobra", "distanciaEmpurrao"]],
-  ["Movimento e Percepção", ["acoesMovimento", "movimento", "voo", "movimentoMult", "iniciativa", "atencao", "tamanho"]],
+  ["Movimento e Percepção", ["acoesMovimento", "acoesComuns", "movimento","voo", "movimentoMult", "iniciativa", "atencao", "tamanho"]],
   // Tudo que é "quantos X você pode ter". ⚠ `espacosCarga` estava em Movimento
   // (2026-07-29) porque sobrecarga derruba o deslocamento. Era consequência, não
   // categoria, e o autor pegou: o canal sobe o LIMITE de espaços de item, então
@@ -811,6 +823,7 @@ const GRUPOS_DE_CANAL = [
   ]],
   // No fim, para não mudar o índice dos grupos de antes (2026-10-15).
   ["Feitiços", ["nivelFeitico", "rodadasFeitico"]],
+  ["Recebido de Aliados", ["bonusAliadoPericia", "bonusAliadoDano", "bonusAliadoDefesa"]],
 ];
 
 export const EFEITO_CANAL_GRUPOS = (() => {
@@ -980,6 +993,9 @@ export function buildCriaturaDslContext(base = {}) {
     // Um escudo equipado, de qualquer RD (2026-10-11, Treino de Escudo do pacote
     // Stark: "enquanto estiver empunhando um escudo"). 1 ou 0.
     escudo_equipado: base.escudoEquipado ? 1 : 0,
+    /* O revestimento do uniforme vestido, em degraus (P7, 2026-11-28): 0 nenhum (ou uniforme comum, ou outro), 1 leve, 2 médio
+       e 3 robusto. "Médio ou robusto" é `uniforme_revestimento >= 2`. Quem lê o equipamento é o derive. */
+    uniforme_revestimento: base.uniformeRevestimento ?? 0,
     // Uma fonte vem de qualquer Especialização treinada em escudo, e cada
     // Talento de escudo escolhido soma outra. O Mestre Defensivo lê a segunda.
     fontes_treino_escudo: base.fontesTreinoEscudo ?? 0,
@@ -1341,6 +1357,14 @@ export function efeitosDosPassivos(creature) {
       if (e.alvo) ef.alvo = e.alvo;
       if (e.quando) ef.quando = String(e.quando).trim();
       if (e.duracao === "temporaria") ef.duracao = "temporaria";
+      /* ⚠ SÓ NO PASSIVO GERADO de um Feitiço recebido (`ficha-recebidos.js`, P7): a parcela do lado de quem recebe leva o
+         próprio nome e a própria origem, e o `blocoExclusivo` a faz somar com a linha dele e disputar como um candidato só.
+         Feitiço escrito na ficha nunca escolhe nome, origem nem bloco. */
+      if (feitico.variacaoDe === "recebido-externo" && e.blocoExclusivo) {
+        ef.blocoExclusivo = String(e.blocoExclusivo);
+        if (e.nome) ef.nome = String(e.nome);
+        if (e.origem) ef.origem = String(e.origem);
+      }
       out.push(ef);
     }
   }
@@ -1738,10 +1762,17 @@ export function efeitosInvocacaoDeEntradas(entradas) {
 export function coletarEfeitosAptidao(creature, semEnergia = false) {
   if (semEnergia) return [];
   const ids = Array.isArray(creature?.aptidoesAmaldicoadas) ? creature.aptidoesAmaldicoadas : [];
+  const jogador = regraDo(sistemaDaFicha(creature), "raioNegroPeloKokusen") === "player";
   // A lista pode repetir uma Aptidão para representar aquisições adicionais.
   // O efeito-base continua entrando uma só vez (Crescimento Corporal não
   // repete os PV); efeitos próprios de cada aquisição são resolvidos no derive.
-  return coletarEfeitos([...new Set(ids)], APTIDAO_EFEITOS, (id) => getAptidao(id));
+  const efeitos = coletarEfeitos([...new Set(ids)],
+    jogador ? { ...APTIDAO_EFEITOS, ...APTIDAO_EFEITOS_JOGADOR } : APTIDAO_EFEITOS,
+    (id) => getAptidao(id));
+  if (!jogador) return efeitos;
+  // No jogador, os benefícios do Raio Negro esperam o primeiro Kokusen.
+  if (!creature?.primeiroKokusen) return efeitos.filter((e) => e.origem !== "raio_negro");
+  return ids.includes("raio_negro") ? efeitos : [...efeitos, ...RAIO_NEGRO_GERAL_EFEITOS];
 }
 
 /* ============================================================ */
@@ -2343,6 +2374,9 @@ export const alvosDoCanal = (res, canal) => Object.keys(res?.porAlvo?.[canal] ||
  *                  Nasceu em 2026-09-23 para o "arma que esteja usando em duas
  *                  mãos" do Estilo Massivo, que `prop:duas_maos` não cobria na
  *                  Versátil.
+ *   `empunho:uma_mao`: o contrário, a arma que não está nas duas mãos (P7,
+ *                  2026-11-28, o "armas leves ou de uma mão" da Esgrima
+ *                  Amaldiçoada). Só linha de arma: o Ataque Básico não é arma.
  *
  * ⚠ O ALVO ACEITA "OU" (2026-09-23): `empunho:duas_maos|prop:pesada` vale para a
  * linha que responde a QUALQUER uma das partes, e entra UMA vez só. Nasceu no
@@ -2375,7 +2409,7 @@ export function escoposDaArma(arma) {
     ...(arma.grupo ? [`grupo:${arma.grupo}`] : []),
     ...(arma.tipoDano ? [`tipo:${arma.tipoDano}`] : []),
     ...(arma.propriedades ?? []).map((p) => `prop:${p.id}`),
-    ...(emDuasMaos(arma) ? ["empunho:duas_maos"] : []),
+    emDuasMaos(arma) ? "empunho:duas_maos" : "empunho:uma_mao",
     /* A ficha é TREINADA nesta arma (2026-09-23). No jogador é o treino da Classe
        inicial ou o Mestre das Armas; na criatura, o catálogo das classes dela. É
        o "arma com a qual você seja treinado" do Golpes Potentes. */
@@ -2416,6 +2450,32 @@ export function casaEscopoDaLinha(escopoLinha, escopos = []) {
   return String(escopoLinha).split("|").some((parte) => escopos.includes(parte.trim()));
 }
 
+/* ------------------------------------------------------------ */
+/* A TROCA DO ATRIBUTO DO ATAQUE (canal `ataqueAtributo`)       */
+/* ------------------------------------------------------------ */
+/**
+ * Os atributos que o canal libera SEM recorte de arma: valem no Corpo a Corpo, na Distância e em toda linha de dano. O efeito
+ * com `escopoLinha` fica de fora daqui.
+ */
+export function atributosDeAtaqueDoMotor(res, chaves = []) {
+  return chaves.filter((k) => {
+    const presos = detalhesDoCanal(res, "ataqueAtributo", k).filter((d) => d.alvo === k && d.escopoLinha)
+      .reduce((s, d) => s + d.valor, 0);
+    return (res ? valorCanal(res, "ataqueAtributo", k) : 0) - presos > 0;
+  });
+}
+
+/**
+ * Os atributos que o canal libera SÓ numa linha de arma que responde ao `escopoLinha` do efeito (P7, Esgrima Amaldiçoada):
+ * `[{ attr, fonte }]`. Quem chama escolhe o de maior modificador, porque a regra é "você pode".
+ */
+export function atributosDeAtaqueDaLinha(res, chaves = [], escopos = []) {
+  return chaves.flatMap((k) => detalhesDoCanal(res, "ataqueAtributo", k)
+    .filter((d) => d.alvo === k && d.escopoLinha && d.valor > 0 && casaEscopoDaLinha(d.escopoLinha, escopos))
+    .slice(0, 1)
+    .map((d) => ({ attr: k, fonte: d.nome })));
+}
+
 /** O alvo `a|b` casa com a linha que responde a qualquer uma das partes. */
 function casaAlvoComOu(alvo, escopos) {
   return typeof alvo === "string" && alvo.includes("|")
@@ -2451,14 +2511,20 @@ export const CUSTOS_PE = [
   { value: "aptidao",   label: "Aptidão" },
 ];
 
-const CUSTO_PE_OK = new Set(CUSTOS_PE.map((c) => c.value));
+/* Um RECORTE do gasto de Feitiço, e não um sexto gasto (P7, 2026-11-28, Feiticeiro Branco: "Seus Feitiços de cura custam 1 PE a
+   menos"). O Feitiço Curativo lê este alvo E o `feitico`, e a redução sem alvo entra uma vez só. Fora dos cinco, o seletor do
+   criador não o lista: hoje quem o escreve é o catálogo ou o JSON de um Addon. */
+export const CUSTO_PE_FEITICO_DE_CURA = "feiticoCura";
+
+const CUSTO_PE_OK = new Set([...CUSTOS_PE.map((c) => c.value), CUSTO_PE_FEITICO_DE_CURA]);
 
 /** O alvo de custo é conhecido? O validador de conteúdo usa. */
 export const custoPeValido = (alvo) => alvo == null || CUSTO_PE_OK.has(alvo);
 
 /** Reduções gerais que não acumulam disputam com as demais reduções gerais. */
 export function detalhesDeCustoPe(efeitos, escopo = null) {
-  const fontes = detalhesDoCanalEscopos(efeitos, "custoPE", escopo ? [escopo] : []);
+  // `escopo` é um alvo, ou uma lista deles (o Feitiço de Cura responde por dois).
+  const fontes = detalhesDoCanalEscopos(efeitos, "custoPE", [escopo].flat().filter(Boolean));
   const especiais = fontes.filter((f) => f.naoAcumulaReducaoGeral && f.valor > 0);
   if (!especiais.length) return fontes;
   const melhor = especiais.reduce((a, b) => a.valor >= b.valor ? a : b);

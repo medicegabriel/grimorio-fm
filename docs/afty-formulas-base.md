@@ -38,6 +38,18 @@ Use o ND já acrescido dos Níveis de Dano, o modificador do atributo do ataque 
 
 ## Correções estruturais ao que estava assumido
 
+### Curas com limite de usos (2026-11-27)
+
+Suporte em Combate:
+
+- Usos iguais ao modificador de PRE ou SAB do Suporte, por descanso curto ou longo (Livro p.102). Modificador zero ou
+  negativo são zero usos, e não uso livre (`usosLimitados` em `FONTES_CURA`).
+- O saldo é um só, `sessao.usos["cura:cura_suporte_em_combate"]`, lido por `recursoDeCuraConteudo` (`afty-cura.js`).
+- A mesma função dá o recurso de toda cura com limite. Insistência usa o prefixo `cena:` ("Uma vez por cena"), Ainda de Pé
+  usa `hab:res_ainda_de_pe`, e Revigorar, o Talento e a fonte declarada usam o contador da própria entrada. As outras usam
+  `cura:<id>` e voltam no Descansar.
+- Criar Medicina (p.109): o Descansar repõe os remédios e não cobra PE (decisão do autor, 2026-11-27).
+
 ### CX3: conteúdo direcionado e custos de ER (2026-11-03)
 
 - Adepto de Medicina declara a própria fonte de cura. Dados por personagem:
@@ -966,3 +978,45 @@ Só no personagem com `mesa: "eradeouro"` (rota /EraDeOuro). A Criatura da Guild
 - **Focos** = soma dos Focos de Interlúdio anotados, no lugar do campo do jogador, mais o canal `focos`.
 - **Maestria** e **Grau** seguem as fórmulas de sempre. Do 17 ao 20 o grau se chama Grau Especial, com
   o mesmo rank do Semi-Grau Especial.
+
+## Suporte do Eclesiastes: Inspiração e usos (P4, 2026-11-28)
+
+Só nas fichas do Eclesiastes (`edicaoDeRegras`). Fonte: `C:/Projetos/Grimorio/Rework Suporte.md`, plano aprovado parte E. Conta em
+`ficha/ficha-conteudo-suporte-ecl.js`.
+
+- **Degraus da Inspiração** = `max(0, BT - 2)`. **Bônus N** = 1 + degraus escolhidos.
+- **Custo da Inspiração** = 2 + 2 × degraus, menos 1 com a Voz Límpida (nunca abaixo de 0).
+- **Voz Límpida** = -1 PE uma vez por uso, nos usos que miram aliado e nas curas em aliado (autor, 2026-11-28). O que se baseia no PE
+  pago (Gritar Ordens, Orgulho) usa o PE declarado.
+- **Alcance da Inspiração** = 9 m, ou 30 m com a Inspiração Poderosa (valor fixo, não soma). `derived.alcanceInspiracao`.
+- **Inspiração Revigorante** = PV temporário 5 × N. **Espirituosa** = PE temporário N, só na primeira ativação do combate.
+- **Marcial, Resoluta, Poderosa** = +N no dano, na Defesa e na CD de quem está sob a Inspiração.
+- **Gritar Ordens** = +piso(PE / 2) no primeiro teste de perícia, PE de 2 até o modificador de Inteligência. **Ordens Agressivas** = o
+  mesmo no dano. **Ordens Encorajadoras** = PV temporário 10 × o bônus.
+- **Orgulho** = +piso(PE / 2) no teste escolhido, PE de 2 até o modificador de Presença.
+- **Estrategista** = 2 PE por aliado, até o modificador de Inteligência. **General** = 1d4 PE temporário por aliado, 1 Rodada.
+- **Estrategista Inspirador** = PE temporário piso(resultado de Guerra / 10), para você e os aliados.
+- **Estandarte** = PE temporário max(1, modificador de Presença). **Armadura da Honra** = PV temporário nível + modificador de Presença.
+- **Negação Crítica** = 6 PE, usos 1 + piso(BT / 2) por cena. **Sacrifício** = 5 × BT de PV, +BT d10 no dano.
+- **Convicção Heroica** = 6 PE, cura 50, uma vez por cena. **Golpe Amaldiçoado** = +2 PE temporários por acerto, teto igual ao nível por cena.
+- **Resoluto** = TR com bônus + piso(BT / 2). **Inspiração Curativa** = cura 5 + modificador de Presença.
+- **Sobrecura** = PV temporário min(2 × excedente, 2 × nível de Suporte), ou 5 × modificador de Presença ou Sabedoria com um uso da cura
+  de toque e o alvo cheio. **Comunhão Vital** = metade da cura original. **Cuidado de Reserva** = metade dos PV recuperados.
+- **Purificação da Alma** = metade da Integridade da Alma máxima, usos iguais ao modificador de Presença.
+
+## Suporte do Eclesiastes: extensões do motor (P7, 2026-11-28)
+
+Fonte: `C:/Projetos/Grimorio/Rework Suporte.md`. Os canais estão em `automacao-dsl.md`.
+
+- **Armadura Brilhante** = com uniforme médio ou robusto, o modificador de Presença ocupa o lugar do de Destreza na Defesa
+  (`defesaAtributo`), quando é maior.
+- **Especialização em Armadura** = RD Geral + BT com uniforme médio ou robusto.
+- **Esgrima Amaldiçoada** = acerto e dano das armas leves ou fora das duas mãos com o modificador do atributo da Técnica, quando é
+  maior (autor, 2026-11-28, "Acerto e dano").
+- **Inspiração Imponente** = CD + piso(BT / 2) com a Inspiração ativa, que é estado de bancada (só Em Combate). É a CD geral, e a de
+  Feitiço sobe junto (autor, 2026-11-28: "habilidades de Suporte" era erro de escrita).
+- **Feiticeiro Branco** = custo do Feitiço de Cura = max(1, custo - 1), e cura = rolagem + 1 × dados.
+- **Mente Disciplinada** = bônus recebido de aliado em perícia, dano e Defesa + 1.
+- **Inspiração Invencível** = o primeiro dano na Vida da cena vale 0.
+- **Teto de ações do turno** = 1 + `acoesComuns` (comum) e 1 + `acoesMovimento` (movimento). A ação bônus segue 1. **Estrategista**
+  dá +1 de movimento e **Inspirar Glória** +1 comum no próximo turno do aliado.

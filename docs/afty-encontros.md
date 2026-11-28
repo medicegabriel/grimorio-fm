@@ -172,7 +172,8 @@ A operação é JSON puro, do jeito que a Sala grava no banco (etapa 7a) e que a
   comuns vão inteiros. Os mapas de `porChave` descem um nível (uma casca por fonte, um uso por
   habilidade). A ordem é a das chaves do estado novo, para o texto gravado não mudar à toa.
 - **`registros`** são as entradas novas do `log` da Ficha que o verbo escreveu. Acompanham a
-  operação e não se desfazem.
+  operação e permanecem no log após o Desfazer. Edições de linhas existentes do Afty entram no delta pelo
+  caminho `["log", id]`. Valem nas operações individuais e conjuntas e conservam as linhas de outra aba.
 - **A operação genérica** (`tipo: "sessao"`) carrega o delta do que a Ficha G2 embutida muda pelo
   `onSessao`: a intenção traz `passo(sessao) => sessao`, e o delta é medido igual.
 
@@ -225,6 +226,26 @@ mexendo na criatura não entra. Virada de turno e de rodada nunca entram.
 O que o Mestre faz no que é dele (a criatura, o marcador com Vida) não entra em histórico nenhum e vai para a **pilha do Mestre**
 (`encontro.pilhaDoMestre`, rework etapa 2, ver "Rework visual e de usabilidade"), com o mesmo Desfazer. Cada operação mora num lugar só.
 
+### Limpar Histórico (2026-11-27)
+
+O botão fica em Registro, aba Histórico, na Luta do Mestre, pede confirmação e só aparece com a lista cheia. Ele **não apaga
+entrada nenhuma**: a ação `LIMPAR_HISTORICO` (`limparHistorico` em `operacoes.js`) grava em `encontro.historicoLimpo` os ids que
+estavam à vista, e `historicoDoEncontro`, que monta a lista e o contador da aba e da coluna recolhida, deixa esses ids de fora.
+
+Por que não apagar: o histórico do personagem ligado é a sessão da ficha, que vale em outros Encontros e no Histórico do jogador
+na Sala. `historico` fica fora do delta. Ao gravar sobre uma versão mais nova, `reaplicarSobre` combina as linhas e as marcas
+de Desfazer pelo id, preservando as entradas que chegaram por outra aba.
+
+- Rodada, Vez, combatentes, sessões, Registro, pedidos, pilha do Mestre e última virada não mudam.
+- O que entra depois aparece normalmente, inclusive o pedido antigo aceito depois da limpeza (a marca é por id, não por hora).
+- Desfazer: a entrada segue no dado, então o `prepararDesfazer`, o `ultimaDesfazivel` (ainda sem tela) e o Desfazer do dono na
+  Sala continuam achando. O Mestre perde o botão dela, que morava na linha da lista.
+- A marca mora no Encontro: vale depois de reabrir a tela, de Encerrar e Reabrir e na cópia por Duplicar (que leva as sessões). A
+  Sala não publica o Encontro, então nada muda para os jogadores.
+- Teto de 2000 ids (`HISTORICO_LIMPO_MAX`). Ele corta só ids antigos, nunca os que acabaram de sair da lista, e o
+  `normalizarEncontro` não corta.
+- A mesma ficha em outro Encontro continua mostrando as entradas dela lá.
+
 ## Desfazer
 
 O Desfazer é uma operação nova (`{ tipo: "desfazer", desfaz: id }`), nunca uma remoção: o registro
@@ -253,8 +274,38 @@ PE, Recuperar PE e Descansar (`ACOES_DE_GRUPO`) como UMA operação por alvo, co
 Os verbos de `aplicarNaMesa` (Mesa do Mestre) foram trazidos para cá por cópia, sem import. A Mesa saiu na etapa 6b (2026-11-17), e o
 assert passou a guardar os resultados dos seis como valores literais.
 
-`operarComAlvo` e `operarComGrupo` são o equivalente dos de hoje: duas operações `sessao` aplicadas
-juntas, tudo ou nada, só com autoridade direta.
+## Usos em aliados (P2, 2026-11-28)
+
+Na Luta do Mestre, em todas as rotas, a Ficha G2 oferece os outros combatentes Afty do mesmo time com sessão e cálculo válidos.
+Jogador e Aliado formam um time. Inimigo forma outro. A aba Ações oferece a escolha nas curas com alvo, e os itens da Ficha
+recebem a mesma lista para Intervenção, Incitar Vigor, Sintonização Vital, Cura com Alvo, Cura em Grupo, Conceder Outra Chance
+e Mobilidade Avançada. Cura em Grupo também oferece a própria origem. Os usos contra inimigos continuam sem seleção no Encontro novo.
+`PainelOrigens`, `Provocar` e `PainelSobProvocacao` continuam montados só no caminho clássico.
+
+`comAlvo` e `comGrupo` leem o mundo atual, conferem os destinatários e chamam `operarComAlvo` e `operarComGrupo` com autoridade direta.
+Entregam à Ficha `aplicado`, `erro` e `janelaReacao`, além dos dados do uso bem-sucedido, como o custo. Um conflito cancela o lote.
+Cada sessão tocada tem sua operação `sessao` e pode receber só registro. Um clique em Desfazer reverte as mudanças de todas as sessões
+do uso ou informa o conflito e mantém o lote inteiro. A operação do destinatário grava `entrada.aplicadorId` com a origem. A Sala usa
+esse id junto do alvo para aplicar as permissões do Registro, inclusive quando o Mestre aplica de uma criatura Oculta.
+
+### Contrato do efeito para P4 e P5
+
+Um uso serializável devolve `efeitosAlvo` como lista de efeitos em ordem. Cura em Grupo devolve um mapa de id de destinatário para
+lista. O caminho direto aplica a mesma lista e entrega `sessaoAlvo` ou `sessoesAlvo` para gravar. A etapa que apenas seleciona e rola
+uma cura de Medicina entrega uma lista vazia até a conclusão.
+
+| `tipo` | Campos e aplicação |
+|---|---|
+| `buff` | `instancia` com `id`, `origemNome`, `beneficios: [{ canal, valor, alvo?, quando?, rodadas? }]`, `aplicadoPor?`, `rodadas?` e `terminaNoDescanso?`. O motor recebe um efeito com as linhas da instância. |
+| `pvTemporario`, `peTemporario` | `fonte` e `valor`. O maior saldo da mesma fonte fica em `pvTempFontes` ou `peTempFontes`. O saldo fica até ser gasto, mesmo depois que o `buff` do mesmo uso é encerrado ou vence (autor, 2026-11-28, "Fica até gastar", visto com a Inspiração do Suporte do Eclesiastes). Só a reserva do Pacote para Aliados, com a fonte `Pacote · …`, sai junto com a instância. |
+| `cura` | `valor` já calculado, `externa?` e `reversa?`. O motor aplica o teto e as regras vitais atuais do receptor. |
+| `condicao` | `removerId` seleciona a instância da condição. |
+| `registro` | `linha` com `id` e `ts` definidos pelo uso. A linha entra no log. |
+
+`aplicarEfeitoEmAliado(sessaoAlvo, derivedAlvo, efeito, ctx)` devolve a sessão resultante. `aplicarEfeitosEmAliado` percorre a lista em ordem.
+`ctx` pode trazer `aplicadorId` e `turnoEmCurso` para marcar a duração do buff. Permissão, alcance, pré-condições, custo e aplicação única
+do uso inteiro pertencem ao chamador. `soDireto: true` sinaliza dependência da sessão viva do destinatário. Vale para Conceder Outra Chance,
+Incitar Vigor, Mobilidade Avançada e o Comando Inumaki no caminho de Origens. Os pedidos entre contas e a cobrança no aceite ficam para a P4.
 
 ## O redutor
 
@@ -267,6 +318,7 @@ juntas, tudo ou nada, só com autoridade direta.
   `CONFIG_PADRAO`).
 - Operações: `OPERACAO`, `OPERACOES`, `RESOLVER_PEDIDO`, `RECUSAR_PEDIDO`.
 - Fundamentos: `REGISTRAR_FUNDAMENTO_PERDIDO`, `RESULTADO_FUNDAMENTOS_BIBLIOTECA`.
+- Lista do Histórico: `LIMPAR_HISTORICO` (ver "Limpar Histórico").
 - Luta: `COMECAR { rolagens? }`, `PROXIMO_TURNO`, `NOVA_RODADA`, `VOLTAR_TURNO`, `ENCERRAR`, `REABRIR`, `LEVANTAR_TODOS`,
   `REGISTRAR`.
 
@@ -519,7 +571,7 @@ de número sem ele lança "Ficha sem Cálculo" (`sempreDerivado` faz as operaç�
 
 | Verbo | O que faz | Origem |
 |---|---|---|
-| `aplicarDano`, `aplicarCura`, `gastarPe`, `recuperarPe` | `emVital`: dano passa por RD, Guarda e Vida, cura capa no máximo limitado pela Alma, PE temporário drenado primeiro | `CombatantPanel.jsx` 1571-1649 |
+| `aplicarDano`, `aplicarCura`, `gastarPe`, `recuperarPe` | `emVital`: dano passa por RD, Guarda, reserva de PV Temporário e Vida, cura capa no máximo limitado pela Alma, PE temporário drenado primeiro | `CombatantPanel.jsx` 1571-1649 |
 | `alma` | `emAlma`: dano na Alma desce a Vida sem passar pela Guarda e o teto da Alma só vale quando ela reduz o máximo | 1650-1671 |
 | `condicao` | adicionar (por nome ou objeto, sem duplicar, contando as da Alma), remover, definir | 332-398 e 1676-1683 |
 | `descansar` | o Reset de Combate (autor, 2026-11-17, "Igual ao Reset") | 1821-1827 |
@@ -528,16 +580,32 @@ de número sem ele lança "Ficha sem Cálculo" (`sempreDerivado` faz as operaç�
 | `encerraTurno` | `turn_end` | 178-181 |
 | `viraRodada` | `round_end`, depois o começo da rodada. Forçada (Nova Rodada): só a Guarda | 183-210 e 241-251 |
 | `desceDuracoesDe` | condições e modificadores do aplicador que `op.vale` aceita, com a frase da 2.5.2 no Registro (etapa 5) | regra nova |
-| `resumo`, `limite` | o excedente da barra é o PV e o PE temporário | 1958-1971 |
+| `resumo`, `limite` | o excedente da barra é o PV e o PE temporário, e o PV soma a reserva `hpTemp` | 1958-1971 |
 
 Extras que não são verbos da interface, exportados por `m252-vital.js` e usados como operação `sessao` (`passo`):
 `ativarRegra` (liga, desliga e usa; devolve `{ estado, feedback }`), `emIgnorarRdAtivo`, `emIgnorarRdValor`,
 `emResistenciaParcial`, `emResistenciaTotal` (com os botões do `Counter`: `contadorGastar`, `contadorRecuperar`),
-`emSuscetivel`, `emVital(..., "guarda", v)`, `novaCondicao`, `novoModificadorManual`, `desafiandoAMorte` e
+`emSuscetivel`, `darVidaTemporaria`, `zerarVidaTemporaria`, `emVital(..., "guarda", v)`, `novaCondicao`, `novoModificadorManual`, `desafiandoAMorte` e
 `abatidoAutomatico`.
 
-⚠ **O PV temporário é o excedente da Vida acima do máximo**, e o PE temporário é o excedente do PE mais o mapa
-`peTempSources`. Por isso `aparar` e `normalizarEstado` são identidade: aparar a Vida no máximo apagaria o PV temporário.
+⚠ **O PV temporário é a reserva `hpTemp` mais o excedente da Vida acima do máximo**, e o PE temporário é o excedente do PE
+mais o mapa `peTempSources`. Por isso `aparar` e `normalizarEstado` são identidade: aparar a Vida no máximo apagaria o excedente.
+
+**Vida Temporária (2026-11-27).** O painel da criatura e o cartão de PV da ficha do `/` dão a reserva `combatState.hpTemp`, e a
+conta dos dois é a mesma folha, `src/fm-pv-temporario.js`. Vale o maior entre o que há (reserva mais excedente) e o novo, com o
+novo limitado à metade do PV máximo já reduzido pela Alma (Livro p.366). Quando o novo vence, ele substitui também o excedente.
+O dano gasta, nesta ordem, Guarda Inabalável, reserva, excedente e Vida, e o que sobra desce a Vida (pode ficar negativa). O Dano
+na Alma não toca a reserva, o Reset a apaga, e a cura não a mexe. No Encontro, dar e zerar são operações `sessao`, e o Desfazer
+trata `hpTemp` como casca (`cascas` do adaptador): ausente vale 0 e ela nunca volta acima do que tinha antes da operação. Ficha
+que nunca recebeu a reserva não tem o campo, e a Sala recebe o total pelo `pvTemp` do resumo, sem mudança no banco. O que ficou
+de fora está em `docs/a-fazer.md`.
+
+**Jogador e Afty (2026-11-27).** O combatente do Afty e o personagem usam a Ficha G2 embutida, e o controle mora no painel de
+Vida dela (`ficha/efeitos/pecas.jsx`), que a Ficha, a Sala e o Encontro compartilham. A Ficha Clássica tem o mesmo em
+`ui/vida-temporaria.jsx`. A regra é outra, do autor ("Soma, maior e teto"): o valor vira a fonte `Ajuste Manual` do
+`pvTempFontes`, fica o maior dado à mão, até metade do PV máximo, e soma com as outras fontes. A Guarda é gasta primeiro, o
+Descanso apaga tudo, e zerar tira só a fonte manual. Os verbos são `darPvTemporarioManual` e `removePvTemporarioManual`
+(`ficha-sessao.js`). No Encontro o Desfazer já tratava `pvTempFontes` como casca.
 
 ⚠ **O terceiro argumento dos verbos de turno** (`opcoesDe` no redutor): `{ abatido, nome, avisar, forcada, comecoDoCombate }`. O
 Afty o ignora. O abatido não recebe nada (Guarda, modificadores, gatilhos e PE temporário ficam como estão). `avisar(tipo,
@@ -663,9 +731,15 @@ já foi tratado fica em `encontro.sala.sinais` (os últimos 200), e o sinal de u
 criatura) vira linha (autor, "Só as Rolagens"): o espelho publica o que o `log` ganhou desde a última base, e a primeira subida da sessão não republica as antigas. A
 rolagem escondida é só do Mestre e não toca sessão nenhuma.
 
-**Pedir, aceitar, Desfazer.** O pedido do jogador leva a intenção sem delta. Quem aceita é o dono do alvo, no aparelho dele: o motor mede contra a sessão de agora, o
+**Pedir, aceitar, Desfazer (Dano e Cura do Painel).** O pedido do jogador leva a intenção sem delta. Quem aceita é o dono do alvo, no aparelho dele: o motor mede contra a sessão de agora, o
 banco responde primeiro (`responder_pedido`) e só com o aceite a operação entra na sessão (o Mestre pode ter aceitado na mesma hora). O Desfazer da Ficha segue a regra
 relativa nos números da etapa 3 e grava a operação `desfazer` no Registro. A Ficha de colega abre só leitura, pela G2 embutida com uma função que não grava.
+
+**Usos em aliados da Ficha G2 (P5).** A ficha na Sala oferece os aliados visíveis do mesmo time. Um uso serializável vira pedido `sessao` com o resultado da rolagem.
+O dono pode aceitar ou recusar no painel. Com o aceite do dono, o Mestre confirma e grava o efeito e o custo. O Mestre também pode aceitar diretamente ou ligar
+**Aceitar Sozinho** nas Configurações do Encontro. A Cura em Grupo mantém o mesmo dado, com uma parcela por pedido e uma cobrança no primeiro aceite.
+O Desfazer reverte o uso inteiro, e as parcelas pendentes são recusadas. Usos `soDireto`, como repetir a rolagem de outro combatente, continuam disponíveis na
+Luta do Mestre, que tem a sessão do alvo. O [guia da Sala](nuvem-supabase.md#usos-em-aliados-na-sala-p5-2026-11-28) descreve a recuperação após falha.
 
 ## Desvios do plano, e por quê
 
@@ -699,6 +773,10 @@ Todos em `asserts/` e rodados por `npm run asserts`. Os da Sala estão descritos
 - `asserts/t-encontro-252-porte.mjs`: o porte da conta da 2.5.2: casos de ouro escritos a mão (RD, Guarda Inabalável, PV e PE
   temporário por fonte, Alma, Ignorar RD, Resistência, Suscetível, Desafiando a Morte, contador de erros, ativar regra, gatilhos),
   equivalência contra as funções puras da 2.5.2, Desfazer com PV temporário, e uma luta mista inteira pelo redutor.
+- `asserts/t-vida-temporaria-afty.mjs`: o PV Temporário dado à mão no jogador e na criatura do Afty (fonte `Ajuste Manual`),
+  teto, soma com as outras fontes, absorção, vital negativo e Desfazer pelo Encontro.
+- `asserts/t-vida-temporaria.mjs`: a reserva de PV Temporário da 2.5.2: maior e teto, ordem de absorção, excedente passando
+  de zero, Alma, Reset, resumo, e dar, bater e Desfazer pelo Encontro.
 - `asserts/t-encontro-migracao.mjs`: conversão da 2.5.2 e do Afty de antes, duas rodadas sem
   duplicar, edição que sobrevive, apagado que não volta, cota, lista ilegível, leitura na memória
   sem gravar, dois aparelhos e a nuvem.

@@ -201,7 +201,9 @@ t("nem as Apices",
    catálogo e vale reler esta lista. */
 const quantos = (lista) =>
   (lista ?? []).filter((h) => (h.requisitos ?? []).some((r) => CEGOS.includes(r.tipo))).length;
-t("26 Habilidades dependem de um requisito antes cego", quantos(H.AFTY_HABILIDADES), 26);
+/* 26 do livro e 6 do Suporte do Eclesiastes (2026-11-28: Guerra, Fortitude e Performance). */
+t("26 Habilidades do livro e 6 do Eclesiastes dependem de um requisito antes cego",
+  [quantos(H.AFTY_HABILIDADES.filter((h) => !h.edicao)), quantos(H.AFTY_HABILIDADES.filter((h) => h.edicao === "eclesiastes"))], [26, 6]);
 t("e 12 Talentos", quantos(T.AFTY_TALENTOS), 12);
 
 /* ============================================================ */
