@@ -190,7 +190,7 @@
 .e-g2 .m-secao-colunas .m-acoes > .m-rolar { grid-column: acoes; justify-content: center; }
 .e-g2 .m-secao-colunas .m-feitico .m-acoes > .m-rolar-acerto-feitico { grid-column: passos; }
 .e-g2 .m-secao-colunas .m-acoes > .m-rolar:has(.m-rolar-rotulo) { justify-content: space-between; }
-.e-g2 .m-secao-colunas .m-linha > :is(.m-motivos, .m-detalhe, .m-expansao-controle, .m-sem-detalhe) { grid-column: 1 / -1; }
+.e-g2 .m-secao-colunas .m-linha > :is(.m-motivos, .m-detalhe, .m-expansao-controle, .m-sem-detalhe, .m-cura-aliado) { grid-column: 1 / -1; }
 @container colunas (max-width: 719px) {
   .e-g2 .m-secao-colunas > .m-secao-corpo { grid-template-columns: [nome metas] minmax(0, 1fr) [passos] auto [acoes] auto [extra] auto [fim]; }
   .e-g2 .m-secao-colunas .m-linha { grid-template-rows: auto auto; row-gap: 2px; }

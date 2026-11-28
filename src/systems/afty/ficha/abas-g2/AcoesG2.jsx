@@ -334,8 +334,12 @@ function LinhaCura({ l, usos = null, derived, sessao, onSessao, rolar, prova, av
         </span>
       </div>
       {motivos}
-      {mesaAliada?.onOperacaoAlvo && curaAceitaAliado(l) && <CuraDoItem linha={l} derived={derived} sessao={sessao}
-        onSessao={onSessao} {...mesaAliada} somenteAliados blocosEscolhidos={usados} />}
+      {mesaAliada?.onOperacaoAlvo && curaAceitaAliado(l) && (
+        <div className="m-cura-aliado">
+          <CuraDoItem linha={l} derived={derived} sessao={sessao} onSessao={onSessao}
+            {...mesaAliada} somenteAliados blocosEscolhidos={usados} />
+        </div>
+      )}
     </div>
   );
 }

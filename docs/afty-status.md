@@ -10,6 +10,9 @@ e Inspiração Poderosa soma metade do bônus à CD, ambos arredondados para bai
 habilidade, que registra os bônus no próprio Suporte quando ele tem Inspiração de Batalha. O controle genérico de Efeitos
 apenas trocava o estado e saiu da ficha.
 
+**Painel de Cura no Encontro.** O seletor de aliado passou a ocupar uma linha inteira da grade, abaixo dos controles de cura.
+Antes, o posicionamento automático disputava espaço com o nome da habilidade e podia quebrá-lo letra por letra.
+
 ### P1
 
 O catálogo do Suporte do Eclesiastes entrou: 64 verbetes `sup_ecl_*` do `Rework Suporte.md` (SHA-256

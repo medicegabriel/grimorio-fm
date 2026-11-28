@@ -71,9 +71,7 @@ Usos em `ficha/ficha-conteudo-suporte-ecl.js`. Registro da etapa em `afty-status
    ficar uma gravada e a outra não, até o Registro retomar (sem cobrar duas vezes). Fechar isso pede uma RPC nova no
    `supabase/salas.sql`, que o autor cola. Também falta a prova ao vivo com Suporte, destinatário e Mestre em três contas.
 4. **Criatura do Livro 2.5.2 fora do seletor de aliados (P2 e P8).** O seletor lista só combatentes do Afty. Confirmar com o autor.
-5. **Nome que quebra letra por letra.** Na Ficha embutida no Encontro, o cartão da Cura (`ficha/abas-g2/AcoesG2.jsx`) quebra "Energia
-   Reversa" em uma letra por linha quando a coluna aperta (visto na Criatura no P9, e no P8 na aba Ações).
-6. **Dados de teste do P8 no banco.** O P8 entrou com conta no Chrome para testar a Sala, e com o `.env.local` o `npm run dev` fala com o
+5. **Dados de teste do P8 no banco.** O P8 entrou com conta no Chrome para testar a Sala, e com o `.env.local` o `npm run dev` fala com o
    Supabase de produção. Conferir na conta se sobraram fichas, Encontros ou Salas de teste. O `CLAUDE.md` ainda diz que o arquivo
    não existe.
 
