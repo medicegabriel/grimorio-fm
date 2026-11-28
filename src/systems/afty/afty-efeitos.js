@@ -108,6 +108,7 @@ import { getAptidao } from "./afty-aptidoes";
 import { efeitosDasCaracteristicasAmaldicoadas } from "./afty-caracteristicas-amaldicoadas";
 import { funcionamentosDaFicha } from "./afty-schema";
 import { RECURSOS_BUFF_NATIVOS } from "./afty-extras-nativos";
+import { ehHabilidadeCombatenteEcl, idCombatenteEcl } from "../eclesiastes/combatente/catalogo";
 import {
   HABILIDADE_EFEITOS, ESCOLHA_EFEITOS, TALENTO_EFEITOS,
   MELHORIA_EFEITOS, MELHORIA_EFEITOS_JOGADOR, MELHORIA_EFEITOS_ALVO, LENDARIA_EFEITOS, LENDARIA_EFEITOS_ALVO,
@@ -1472,15 +1473,28 @@ export function coletarEfeitosCriatura({
   const roubadas = habilidades?.roubadas
     ?? ESCOLHAS_DE_HABILIDADE.flatMap((id) => habilidades?.escolhas?.mapa?.[id] || []);
   const inovar = (e) => inovarEfeitoDeHabilidade(e, habilidades?.inovacoesEstilo?.[e.origemPai ?? e.origem]);
+  const ativa = (id) => !(id.startsWith("ecl_lut_") || ehHabilidadeCombatenteEcl(id)) || habilidades?.efetivas?.includes(id);
+  const escolhas = Object.fromEntries(Object.entries(habilidades?.escolhas?.mapa ?? {}).filter(([id]) => ativa(id)));
+  const efeitosDaHabilidade = (e) => {
+    if (e.origem === habilidades?.almaLivre?.habilidadeId && e.origem?.startsWith("ecl_lut_")) {
+      return inovar({ ...e, contextoDsl: { ...e.contextoDsl, ecl_lut_alma: 1, nivel_lutador: 0 } });
+    }
+    return inovar(e);
+  };
   return [
     /* `habilidades.vezes` multiplica a Habilidade de Especialização pega mais de
        uma vez (o Elevar Aptidão do Conjurador é a primeira). Sem isso a 2ª pega
        aparecia na conta de vagas e não rendia efeito nenhum, que é o mesmo
        buraco que o Talento repetível teve até agosto. */
-    ...coletarEfeitos(habilidades?.escolhidas, HABILIDADE_EFEITOS, catalogos?.habilidades, habilidades?.vezes).map(inovar),
-    ...coletarEfeitos(roubadas.filter((id) => !habilidades?.escolhidas?.includes(id)), HABILIDADE_EFEITOS, catalogos?.habilidades)
+    ...coletarEfeitos(habilidades?.escolhidas?.filter(ativa), HABILIDADE_EFEITOS, catalogos?.habilidades, habilidades?.vezes).map(efeitosDaHabilidade),
+    ...(habilidades?.efetivas?.includes(idCombatenteEcl("c008"))
+      ? HABILIDADE_EFEITOS.cmb_golpe_especial.map((e) => ({
+        ...e, origem: idCombatenteEcl("c008"), nome: e.nome ?? "Golpe Especial",
+        ...(e.canal === "ignoraRD" ? { expr: "piso(nivel_combatente / 2)" } : {}),
+      })) : []),
+    ...coletarEfeitos(roubadas.filter((id) => ativa(id) && !habilidades?.escolhidas?.includes(id)), HABILIDADE_EFEITOS, catalogos?.habilidades)
       .map((e) => inovar({ ...e, contextoDsl: { ...e.contextoDsl, ...habilidades?.contextosPorHabilidade?.[e.origem] } })),
-    ...coletarEfeitosDeEscolha(habilidades?.escolhas?.mapa, catalogos?.opcoes, catalogos?.habilidades)
+    ...coletarEfeitosDeEscolha(escolhas, catalogos?.opcoes, catalogos?.habilidades)
       .map((e) => inovar({ ...e, contextoDsl: { ...e.contextoDsl, ...habilidades?.contextosPorHabilidade?.[e.origem] } })),
     // `talentos.vezes` multiplica o Talento pego mais de uma vez (o Estudo
     // Amaldiçoado remendado por Addon é o primeiro). Sem isso a 2ª pega
@@ -1871,6 +1885,7 @@ export function aplicarEfeitos(efeitos, ctx = {}) {
       canal: e.canal, alvo, valor,
       ...(e.naoAcumulaReducaoGeral ? { naoAcumulaReducaoGeral: true } : {}),
       ...(e.escopoLinha ? { escopoLinha: e.escopoLinha } : {}),
+      ...(e.faixaCombatente ? { faixaCombatente: e.faixaCombatente } : {}),
       origem: e.origem || null, nome: e.nome || e.origem || "Efeito",
       furaTeto, semCredito,
       // A duração viaja junto porque a aba Buffs LISTA os temporários: sem ela

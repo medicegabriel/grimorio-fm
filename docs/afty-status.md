@@ -1,5 +1,61 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-11-28: BASE DE TRABALHO DE ECLESIASTES
+
+O autor confirmou o uso da rota existente `/Eclesiastes`. Worktree
+`eclesiastes` criada em `59b35e2`, versão da `origin/main` com deploy bem-sucedido
+reportado pela Vercel. A atualização direta do checkout original foi bloqueada
+por alterações locais em arquivos também modificados no remoto. O trabalho
+anterior permaneceu no checkout original.
+
+A rota respondeu HTTP 200 nos dois domínios públicos. A validação local de
+Eclesiastes passou em 217 asserts de escalas, especializações e guerra nativa.
+
+## SESSÃO DE 2026-11-28: LUTADOR UNIFICADO EM ECLESIASTES
+
+Integrado o catálogo de Lutador do documento do autor à edição Eclesiastes
+com 104 poderes escolhíveis, duas marcas e nove bases ou regras. O autor
+confirmou distinção a partir do nível 2, uma habilidade por Alma Livre,
+substituição dos poderes antigos e Atributo da Técnica como atributo principal.
+O criador migra os equivalentes e sinaliza escolhas sem correspondência.
+Progressão, cálculo de ficha e controles de combate estão descritos em
+`docs/eclesiastes-lutador.md`.
+
+Validação local: build e ESLint passaram. A seleção de regressão somou
+434 asserts. No Edge, o criador abriu as bases, a distinção e os poderes
+migrados. Na ficha de teste, Fúria e uma Combinação gastaram 3 PE no total,
+e o acerto confirmado atualizou a contagem para 1 de 5.
+
+Na preparação do commit, a `main` do GitHub ainda apontava para `59b35e2`,
+a base da worktree. O checkout original tem alterações próprias em dez
+arquivos da entrega. A preparação foi feita na worktree de Eclesiastes.
+
+## SESSÃO DE 2026-11-28: COMBATENTE UNIFICADO EM ECLESIASTES
+
+A edição ganhou o catálogo de Combatente do documento do autor. Armadilhas
+virou uma escolha de nível 2. As bases são Artes do Combate no 1, Duelo no 2,
+Durão no 3, Golpe Especial no 4 e Ataque Extra no 5. Os aprimoramentos
+aparecem no grupo 17, usam vagas comuns e conservam nível, fonte e
+antecedentes. Alma Livre saiu do Combatente desta edição. Guerra permanece
+manual. O guia da entrega fica em `docs/eclesiastes-combatente.md`.
+
+Build, ESLint e 662 asserts passaram. No Edge, Postura do Sol gastou 1 PP
+e Duelo gastou 2 PE. Uma ficha de nível 21 com os antecedentes liberou
+Maestria Marcial e manteve Domínio Absoluto bloqueado no mesmo grupo.
+
+No teste local, o autor corrigiu a classificação dos poderes com acesso
+nos níveis 21 e 26. No Lutador e no Combatente, eles pertencem ao grupo
+de nível 17, com nível mínimo indicado separadamente. O Edge local
+confirmou o grupo 17 e o bloqueio de O Peso do Mundo no Lutador 21.
+
+Na preparação da publicação conjunta, a `main` do GitHub estava em
+`59b35e2`, a mesma base da worktree. O deploy da base estava verde na
+Vercel e a rota de produção respondeu HTTP 200. A entrega reúne Lutador,
+Combatente e o ajuste do grupo 17.
+O build e o ESLint passaram, assim como 356 de 357 arquivos de teste.
+`t-reconciliacao-g00.mjs` encontrou 65 integrações herdadas em vez de 118,
+a mesma falha registrada na base.
+
 ## SESSÃO DE 2026-11-27 · NOVIDADES NA PÁGINA INICIAL
 
 Pedido do autor: "criar uma seção na página inicial para que jogadores e mestres acompanhem as novidades e correções do site",

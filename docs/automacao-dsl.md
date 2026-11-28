@@ -17,6 +17,27 @@ Onde se usa:
 
 ## Variáveis
 
+### Lutador de Eclesiastes
+
+As entradas do catálogo `ecl_lut_*` usam `nivel_lutador` para o nível real
+da classe, mesmo em multiclasse. Os efeitos internos da edição leem o valor
+do Atributo da Técnica em `ecl_lut_atributo_principal`, o gasto efetivo da
+Fúria em `ecl_lut_furia` e o estado de Dança Marcial e Aquecimento da
+sessão. Quando o efeito vem da habilidade de Alma Livre, seu contexto
+recebe `ecl_lut_alma = 1` e nível de Lutador zero para aplicar somente a
+adaptação daquele poder. Nenhum desses valores é um recurso consumível
+novo.
+
+### Combatente de Eclesiastes
+
+As entradas `ecl_cmb_*` leem o nível real de Combatente em
+`nivel_combatente`. As fontes numéricas marcam a respectiva faixa
+de Acerto ou Defesa e leem os tetos internos `ecl_cmb_faixa_t` a
+`ecl_cmb_faixa_a`. O cálculo compara fontes por faixa antes de somar.
+As marcas de Artes e Posturas vêm da sessão nesta edição. Golpe
+Especial reutiliza a lista de propriedades e a sessão de custo do
+sistema compartilhado.
+
 ### Ofícios concedidos por Talento (2026-11-14)
 
 As linhas reservadas `oficio__9001` (Artesão Amaldiçoado) e `oficio__9002`

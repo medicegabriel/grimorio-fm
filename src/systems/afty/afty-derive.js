@@ -132,6 +132,12 @@ import {
 } from "./afty-tecnicas-marciais";
 // Dado do desarmado do Player e comparação de Arma Natural nos dois sistemas.
 import { dadoDesarmado } from "./afty-niveis-dano";
+import { escolhasLutadorEcl } from "../eclesiastes/lutador/catalogo";
+import { btCorporal, dadoBrigaEcl, limitesDoLutadorEcl } from "../eclesiastes/lutador/progressao";
+import { variaveisCombateLutador } from "../eclesiastes/lutador/combate";
+import { COMBATENTE_ECL_POR_ID, idCombatenteEcl } from "../eclesiastes/combatente/catalogo";
+import { ajustarAcertoDefesaEcl, faixasCombatente, fonteDeAprimoramentoValida } from "../eclesiastes/combatente/progressao";
+import { variaveisCombatenteEcl } from "../eclesiastes/combatente/combate";
 import { tipoDaArmaNatural } from "./afty-anatomias";
 import { resolveEstilos, efeitosDoEstilo, variaveisDasTecnicas } from "./afty-estilo-sombras";
 import { resolveDominioSimples, DOMINIO_SIMPLES_APTIDAO } from "./afty-dominio-simples";
@@ -663,6 +669,11 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   // Bases automáticas dependem do nível da classe, duas Bases do Suporte
   // concedem Aptidões e Adiantar a Evolução antecipa o acesso de Conjurador.
   const especializacoes = resolveEspecializacoes(creature);
+  const nivelLutadorEcl = ehFichaEclesiastes(creature)
+    ? Math.min(26, especializacoes.escolhidas.find((e) => e.id === "lutador")?.nivel ?? 0) : 0;
+  const escolhasLutador = nivelLutadorEcl ? escolhasLutadorEcl(creature, nivelLutadorEcl) : null;
+  const nivelCombatenteEcl = ehFichaEclesiastes(creature)
+    ? Math.min(26, especializacoes.escolhidas.find((e) => e.id === "combatente")?.nivel ?? 0) : 0;
   const nivelConjurador = especializacoes.escolhidas
     .find((e) => e.id === "conjurador")?.nivel ?? 0;
   /* O TETO DE NÍVEL DE FEITIÇO da origem (2026-10-09, `tetoNivelFeitico`): o
@@ -673,7 +684,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     ? nivelMaxFeitico(nd, nivelConjurador)
     : Math.min(tetoFeiticoOrigem, nivelMaxFeitico(nd, nivelConjurador));
   const habilidadesConcedidas = habilidadesConcedidasPelasEspecializacoes(
-    especializacoes.escolhidas, sistema, pacotesDaFicha(creature),
+    especializacoes.escolhidas, sistema, pacotesDaFicha(creature), creature,
   );
   /* ⚠ ORIGEM ESTRUTURAL, e não a gravada. O Gêmeo que copiou da Maldição em
      Verdadeiras Origens perde a trilha de Energia Reversa como uma Maldição de
@@ -1328,7 +1339,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     const mae = getEspecializacao(e.id)?.herdaDe;
     if (mae && !nivelEspec[mae]) nivelEspec[mae] = valor;
   }
-  if (habilidades.almaLivre?.habilidadeId) {
+  if (habilidades.almaLivre?.habilidadeId && !(ehFichaEclesiastes(creature) && habilidades.almaLivre.especializacaoId === "lutador")) {
     nivelEspec[habilidades.almaLivre.especializacaoId] = {
       real: habilidades.almaLivre.nivel,
       escalonamento: habilidades.almaLivre.nivel,
@@ -2293,7 +2304,15 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
 
   const resistenciasProf = Object.fromEntries(Object.entries(creature?.resistenciasProf ?? {})
     .filter(([id]) => !vetaTREclesiastes(creature, id)));
-  const montarCtx = (attrs, mods) => buildCriaturaDslContext({
+  const condicoesDoCombatente = nivelCombatenteEcl ? {
+    imovel: condicoes.movimento(9).valor === 0,
+    incapacitado: condicoes.ativas.some((c) => ["Atordoado", "Inconsciente", "Incapacitado", "Indefeso"].includes(c.nome)),
+    armaduraPesada: equip.entradas.some((e) => e.equipado && e.tipo === "uniforme"
+      && (e.def?.id === "unif_revestimento_robusto" || e.fa?.refUniforme === "unif_revestimento_robusto"
+        || (e.fa?.beneficio?.penalidade ?? e.def?.penalidade ?? 0) <= -4)),
+  } : null;
+  const montarCtx = (attrs, mods) => ({
+    ...buildCriaturaDslContext({
     nd, bt, escalaAtaque, grauRank: grau.rank, patamar, tipo, almaAtual: almaAtualDsl, invocacoesEmCampo,
     nivelFeiticoMax: acessoFeitico,
     atributoSuporte: atributoSuporteDaOrigem(creature?.core?.origem?.id ?? null),
@@ -2342,7 +2361,18 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
         .filter((id) => getCaracteristicaAmaldicoada(id)),
     ],
     vocabulario: vocabularioDsl,
-    marcas: marcasFicha,
+      marcas: marcasFicha,
+    }),
+    ...(ehFichaEclesiastes(creature) ? {
+      nivel_lutador: nivelLutadorEcl,
+      ecl_lut_atributo_principal: attrs[tecnicaAttr] ?? 0,
+      armadura_equipada: Number(equip.entradas.some((e) => e.equipado && ["armadura", "uniforme"].includes(e.tipo))),
+      ...variaveisCombateLutador(opcoes.lutadorEcl, habilidades, nivelLutadorEcl),
+    } : {}),
+    ...(nivelCombatenteEcl ? variaveisCombatenteEcl({
+      estado: opcoes.combatenteEcl, habilidades, nivel: nivelCombatenteEcl, bt,
+      modTecnica: mods[tecnicaAttr] ?? 0, ...condicoesDoCombatente,
+    }) : {}),
   });
   // Soma um canal de atributo sobre uma base, aparando nos TRÊS tetos do sistema
   // (ver o topo de afty-atributos.js).
@@ -2512,6 +2542,23 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   const modPre = mod(attrEff.presenca);
   const modByAttr = { forca: modFor, destreza: modDes, constituicao: modCon, inteligencia: modInt, sabedoria: modSab, presenca: modPre };
   const modTecnica = modByAttr[tecnicaAttr] ?? 0;
+  const combatenteEcl = nivelCombatenteEcl ? {
+    nivel: nivelCombatenteEcl,
+    faixas: faixasCombatente(nivelCombatenteEcl, bt, modTecnica),
+    ...condicoesDoCombatente,
+  } : null;
+  const lutadorEcl = escolhasLutador ? {
+    ...escolhasLutador,
+    nivel: nivelLutadorEcl,
+    bc: btCorporal(nivelLutadorEcl, bt),
+    tetos: limitesDoLutadorEcl(nivelLutadorEcl, bt, modTecnica, escolhasLutador.perfil),
+    rdContraFeitico: habilidades.efetivas.includes("ecl_lut_supersticao")
+      ? Math.max(0, Math.min(nivelLutadorEcl, Math.floor((attrEff[tecnicaAttr] ?? 0) / 2))) : 0,
+    trMedo: habilidades.efetivas.includes("ecl_lut_convencido")
+      ? Math.max(0, Math.min(btCorporal(nivelLutadorEcl, bt), Math.floor(modTecnica / 2))) : 0,
+    gingado: habilidades.efetivas.includes("ecl_lut_gingado_elusivo")
+      ? Math.max(0, Math.min(btCorporal(nivelLutadorEcl, bt), Math.floor((attrEff[tecnicaAttr] ?? 0) / 2))) : 0,
+  } : null;
   const maxForDex = Math.max(modFor, modDes);                       // Z8:Z9
   const maxAllMods = Math.max(modFor, modDes, modCon, modInt, modSab, modPre); // Z8:Z13
   // A carga desceu para DEPOIS do agregado de efeitos (`ef`), logo abaixo: o
@@ -2765,10 +2812,11 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
      pagamento são da sessão (afty-golpe-especial.js e ficha-sessao.js). */
   const comHerdadas = expandeHerdadas(habilidades.efetivas ?? []);
   const golpeEspecial = {
-    disponivel: comHerdadas.includes("cmb_golpe_especial"),
+    disponivel: comHerdadas.includes("cmb_golpe_especial") || comHerdadas.includes(idCombatenteEcl("c008")),
     // "recebe 3 PE temporários para serem usados no ataque. Uma vez por cena,
     // você pode escolher transformar esse valor em 6."
-    autossuficiente: comHerdadas.includes("cmb_autossuficiente"),
+    autossuficiente: comHerdadas.includes("cmb_autossuficiente") || comHerdadas.includes(idCombatenteEcl("c190")),
+    ...(comHerdadas.includes(idCombatenteEcl("c008")) ? { minimoProprio: 1 } : {}),
   };
   // Resultados de mesa são números consultáveis, sem inventar canais de stat.
   for (const t of estilo.conhecidas) {
@@ -3178,6 +3226,15 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   /* Multiplicadores finais de Addon não mudam a Integridade nem viram base para
      efeitos que consultam o PV máximo. Eles alteram somente o PV resultante. */
   let hp = Math.round(hpAntesMultiplicador * regrasAddon.multiplicadorPvFinal);
+  if (lutadorEcl && ctxTecnica.ecl_lut_furia && attrEff.constituicao >= 20
+    && opcoes.vidaAtual > 0 && opcoes.vidaAtual < hp / 2
+    && habilidades.efetivas.includes("ecl_lut_regeneracao_sobrenatural")) {
+    const valor = lutadorEcl.nivel >= 26 ? 10 : lutadorEcl.nivel >= 21 ? 8 : lutadorEcl.nivel >= 17 ? 6 : 5;
+    ef = mesclarEfeitos(ef, aplicarEfeitos([{
+      canal: "regeneracaoFixa", expr: String(valor), duracao: "temporaria",
+      origem: "ecl_lut_regeneracao_sobrenatural", nome: "Regeneração Sobrenatural",
+    }], ctxTecnica));
+  }
   const danoNaAlma = hpCheio - hpAntesMultiplicador;
   // O total da Alma só é conhecido depois do PV. O Estado usa a fração corrente desse total, e quem o IMPÕE é a
   // segunda passada do derive (ver `deriveAftyNoEscopo`).
@@ -3312,7 +3369,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
      multiplicador: "toda forma de movimento é reduzida pela metade". */
   const movimentoCondicao = condicoes.movimento(movimentoSemCondicao);
   const vooAnatomia = anatomiasEscolhidas(creature).includes("capacidade_voo") && !!opcoes.usosOrigemAtivos?.anatomia_voo;
-  const movimento = vooAnatomia ? 0 : movimentoCondicao.valor;
+  const movimento = vooAnatomia || ctxTecnica.ecl_cmb_postura_c085 ? 0 : movimentoCondicao.valor;
 
   // ---------- Deslocamento de Voo (2026-10-09) ----------
   /* Só existe com fonte (canal `voo`, aberto com a origem Herdeiro Celeste):
@@ -3854,7 +3911,24 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       propriedades: propriedadesBasico, treinada: ataqueIdBasico === "amaldicoado"
         || ehJogador("proficienciaPorArma") || !!creature?.ataquesProf?.corpo }] : []),
   ], opcoes.propriedadesArmas);
-  const defesa = (aparar?.valor ?? 0) + 10 + defEscala + modDefesa + defBt + equip.uniformeDefesa + carga.defesa + canal("defesa");
+  const especializacaoDoEfeito = (e) => getHabilidade(e.origem)?.especializacaoId;
+  const poderesCombatenteEcl = combatenteEcl
+    ? habilidades.efetivas.map((id) => COMBATENTE_ECL_POR_ID[id]).filter(Boolean) : [];
+  const aprimoramentosCombatente = poderesCombatenteEcl.flatMap((poder) => {
+    if (!poder.aprimoramento) return [];
+    const fonte = COMBATENTE_ECL_POR_ID[habilidades.escolhas?.mapa?.[poder.id]?.[0]];
+    return fonteDeAprimoramentoValida(poder.aprimoramento, fonte, poderesCombatenteEcl, combatenteEcl.nivel)
+      ? [{ ...poder.aprimoramento, fonte: fonte.id }] : [];
+  });
+  const ajustarEspecializacoes = (estatistica, parcelas) => ajustarAcertoDefesaEcl(parcelas, {
+    especializacaoDe: especializacaoDoEfeito,
+    tetoLutador: lutadorEcl?.tetos[estatistica],
+    faixas: combatenteEcl?.faixas,
+    aprimoramentos: aprimoramentosCombatente.filter((a) => a.estatistica === estatistica),
+  });
+  const ajusteDefesaEcl = lutadorEcl || combatenteEcl
+    ? ajustarEspecializacoes("defesa", detalhesDoCanal(ef, "defesa")) : 0;
+  const defesa = (aparar?.valor ?? 0) + 10 + defEscala + modDefesa + defBt + equip.uniformeDefesa + carga.defesa + canal("defesa") + ajusteDefesaEcl;
 
   // ---------- Perícias, Jogadas de Ataque e Testes de Resistência ----------
   // Depende de cdTipo e defTipo: a planilha do autor (2026-07-27) mostra que a
@@ -3916,6 +3990,12 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     divisorCD, divisorDefesa,
     bonusVagas: canal("vagasPericia"),
     efeitos: ef,   // bonusPericia / bonusTR / bonusAcerto / proficienciaPericia
+    ajustarPericiaEspecializacoes: combatenteEcl ? (parcelas) => {
+      const total = parcelas.reduce((soma, linha) => soma + (linha.valor > 0 && especializacaoDoEfeito(linha) ? linha.valor : 0), 0);
+      return Math.min(0, 13 - total);
+    } : null,
+    ajustarAcertoEspecializacoes: lutadorEcl || combatenteEcl
+      ? (parcelas) => ajustarEspecializacoes("acerto", parcelas) : null,
     /* ⚠ QUATRO CAMINHOS TROCAM O ATRIBUTO DE UMA PERÍCIA, E A ORDEM AQUI É A
        PRECEDÊNCIA. Espalhar objeto sobrescreve, então quem vem por último
        vence, e isso é decisão e não acaso:
@@ -4160,7 +4240,12 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
        Lutador. Só a ficha de jogador lê este campo (divergência
        `proficienciaPorArma`): a criatura treina pelo tipo de ataque. */
     treinadaBasico: true,
+    usarDadoBriga: !!lutadorEcl,
     efeitos: ef, armas: armasDoDano.armas, grauBasico, acertoGrauBasico,
+    ajustarAcertoEspecializacoes: lutadorEcl || combatenteEcl
+      ? (parcelas) => ajustarEspecializacoes("acerto", parcelas) : null,
+    acertoDueloEcl: combatenteEcl?.faixas.T && habilidades.efetivas.includes(idCombatenteEcl("c004"))
+      ? { origem: idCombatenteEcl("c004"), faixaCombatente: "T", valor: combatenteEcl.faixas.T } : null,
     fontesAcertoBasico, escoposBasicoExtra, finezaBasico, ataqueIdBasico,
     propriedadesBasico, criticoExtraDadosBasico,
     chaveArmaBasico: pugilato?.uid ?? "basico",
@@ -4187,8 +4272,9 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     ...(() => {
       // A criatura conserva sua fórmula de dano. O dado base é lido pelo
       // Player, e a melhoria da Anatomia usa nivelDano nos dois sistemas.
-      const d = anatomiaArmaNatural && desarmadoBase.max < 8
-        ? { dado: "1d8", fonte: "Arma Natural" } : desarmadoBase;
+      const briga = lutadorEcl ? dadoBrigaEcl(lutadorEcl.nivel, tamanho.value) : null;
+      const d = briga ?? (anatomiaArmaNatural && desarmadoBase.max < 8
+        ? { dado: "1d8", fonte: "Arma Natural" } : desarmadoBase);
       return { dadoBasico: d.dado, fonteDadoBasico: d.fonte ?? "Golpe Desarmado" };
     })(),
     tipoDanoBasico: anatomiaArmaNatural ? tipoDaArmaNatural(creature) : null,
@@ -4898,6 +4984,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       ...(equip.uniformeDefesa ? [{ label: "Uniforme", valor: equip.uniformeDefesa }] : []),
       ...(carga.defesa ? [{ label: "Sobrecarga", valor: carga.defesa }] : []),
       ...doMotor("defesa"),
+      ...(ajusteDefesaEcl ? [{ label: "Orçamento de Defesa de Especialização", valor: ajusteDefesaEcl }] : []),
       ...(aparar ? [aparar] : []),
     ],
     cd: [
@@ -5144,6 +5231,8 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   /* O MESMO ctx que o criador monta. Se os dois divergirem, a Ficha volta a
      discordar da tela onde a escolha foi feita, que é o bug de origem. */
   const ctxRequisitos = {
+    ficha: creature,
+    bt,
     nd,
     origemId,
     origensQualificadas: origensQuali,
@@ -5160,6 +5249,19 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     periciaProf: periciaProfMapa,
     resistenciaProf: resistenciaProfMapa,
     periciaOficios: periciaOficiosMapa,
+    ...(combatenteEcl ? {
+      equipamentoCombatente: {
+        escudo: equip.entradas.some((e) => e.tipo === "escudo" && e.equipado),
+        armaduraPesada: combatenteEcl.armaduraPesada,
+        duasMaos: armasParaDano.some((a) => a.duasMaos && !a.distancia),
+        armasDeGruposDiferentes: new Set(armasParaDano.map((a) => a.grupo).filter(Boolean)).size >= 2,
+      },
+      treinosCombatente: {
+        corpo: !!creature?.ataquesProf?.corpo || armasParaDano.some((a) => !a.distancia && a.treinada),
+        distancia: !!creature?.ataquesProf?.distancia || armasParaDano.some((a) => a.distancia && a.treinada),
+        iniciativa: detalhesDoCanal(ef, "iniciativa").some((e) => e.origem === "instinto_sanguinario"),
+      },
+    } : {}),
     feiticos: feiticosDeRequisito,
     limitesAtributo: limitesAtributoBase,
   };
@@ -5183,6 +5285,11 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   const vagasDeGrupoFinal = contaVagasPorGrupo(talentos, ef.porAlvo?.vagasTalentoGrupo || {});
   const habilidadesFinal = {
     ...habilidades,
+    ...(lutadorEcl ? { lutadorEcl } : {}),
+    ...(combatenteEcl ? { combatenteEcl: {
+      ...combatenteEcl, aprimoramentos: aprimoramentosCombatente,
+      equipamento: ctxRequisitos.equipamentoCombatente, treinos: ctxRequisitos.treinosCombatente,
+    } } : {}),
     ...contaOrcamentoHabilidades({
       gastosHabilidade: habilidades.gastosHabilidade,
       talentos: habilidades.talentosGastos
@@ -5194,7 +5301,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     }),
     // O detalhe por grupo, para o contador da aba Talentos.
     gruposTalento: vagasDeGrupoFinal.porGrupo,
-    inacessiveis: (habilidades.efetivas ?? [])
+    inacessiveis: [...new Set([...(habilidades.efetivas ?? []), ...habilidades.inacessiveis])]
       .filter((id) => !avaliarAcessoHabilidade(getHabilidade(id), ctxRequisitos).ok),
     // A vaga de escolha aninhada também só conta, e refecha pelo mesmo motivo.
     escolhas: refecharVagasEscolha(habilidades.escolhas, ef.porAlvo?.vagasEscolha || {}),

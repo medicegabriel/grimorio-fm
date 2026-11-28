@@ -160,6 +160,9 @@ import { ECLESIASTES, ehFichaEclesiastes, prepararFichaEclesiastes, resistencias
 import { EditorFeiticoEcl, LinhaListaEcl } from "../eclesiastes/feiticos/AbaFeiticosEcl";
 import { criarFeiticoEcl } from "../eclesiastes/feiticos/modelo";
 import { GUERRA_NATIVA, guerraNativaNaFicha } from "../eclesiastes/pacotes-nativos";
+import { DISTINCOES_LUTADOR, PERFIS_LUTADOR, ehHabilidadeLutadorEcl } from "../eclesiastes/lutador/catalogo";
+import { COMBATENTE_ECL_POR_ID, ehHabilidadeCombatenteEcl } from "../eclesiastes/combatente/catalogo";
+import { fonteDeAprimoramentoValida } from "../eclesiastes/combatente/progressao";
 import { trocarCopiaImitacao } from "./afty-imitacao";
 import { carregarSessao, salvarSessao } from "./ficha/ficha-sessao";
 import { configuraArmaNaSessao } from "./afty-propriedades-armas";
@@ -11936,7 +11939,8 @@ function motivoBloqueio(habilidade, acesso) {
   if (acesso.vetada) return "Vetada pela Origem";
   if (acesso.almaLivreOcupada) return "Alma Livre permite uma habilidade";
   if (!acesso.nivelOk && acesso.label) {
-    return `Requer nível ${habilidade.nivel} em ${acesso.label.split(" ")[0]}`;
+    return habilidade.nivelMin > habilidade.nivel ? acesso.titulo
+      : `Requer nível ${habilidade.nivel} em ${acesso.label.split(" ")[0]}`;
   }
   const faltando = (acesso.extras || []).filter((e) => !e.ok && e.label);
   if (faltando.length) return `Requer ${faltando.map((e) => e.label).join(", ")}`;
@@ -12237,12 +12241,10 @@ function HabilidadeCard({ habilidade, escolhida, concedida = false, fonteConcess
                 {fonteConcessao}
               </span>
             )}
-            {/* Requisito de NÍVEL: só aparece quando falta, e diz quanto.
-                Atendido, some — o nível já está no cabeçalho do grupo. */}
-            {!acesso.nivelOk && !acesso.almaLivreOcupada && (
-              <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-purple-300 whitespace-nowrap" title={acesso.titulo}>
-                <Lock className="w-2.5 h-2.5 flex-shrink-0" />
-                {acesso.label} · Faltam {acesso.faltam}
+            {(!acesso.nivelOk || habilidade.nivelMin > habilidade.nivel) && !acesso.almaLivreOcupada && (
+              <span className={`inline-flex items-center gap-0.5 text-[10px] font-medium whitespace-nowrap ${acesso.nivelOk ? "text-slate-600" : "text-purple-300"}`} title={acesso.titulo}>
+                {!acesso.nivelOk && <Lock className="w-2.5 h-2.5 flex-shrink-0" />}
+                {acesso.label}{!acesso.nivelOk && ` · Faltam ${acesso.faltam}`}
               </span>
             )}
             {reqExtras.map((r, i) => (
@@ -12368,6 +12370,8 @@ function HabilidadesEspecializacao({ draft, derived, toggleHabilidade, setHabili
   // attrEff alimenta os requisitos de atributo (ex.: Sobrevivente, Constituição
   // 16) e aptidoes os de aptidão (ex.: Revestimento Constante pede Cobrir-se).
   const ctx = {
+    ficha: draft,
+    bt: derived.bt,
     niveisPorEspec,
     escolhidas: derived.habilidades.canonicas ?? efetivas,
     escolhasHabilidade: escolhas?.mapa,
@@ -12384,6 +12388,8 @@ function HabilidadesEspecializacao({ draft, derived, toggleHabilidade, setHabili
     periciaOficios: derived.periciaOficios,
     imitadas: derived.habilidades.imitadas,
     nivelPorHabilidade: derived.habilidades.nivelPorHabilidade,
+    equipamentoCombatente: derived.habilidades.combatenteEcl?.equipamento,
+    treinosCombatente: derived.habilidades.combatenteEcl?.treinos,
   };
   // Talento lê o ND e a origem, nunca o nível de classe.
   const ctxTalento = {
@@ -12421,7 +12427,8 @@ function HabilidadesEspecializacao({ draft, derived, toggleHabilidade, setHabili
     if (!talento.escolha) return talento;
     const addonsAtivos = new Set((draft.addons ?? []).map((p) => p.id));
     talento = { ...talento, escolha: { ...talento.escolha,
-      opcoes: talento.escolha.opcoes.filter((o) => !o.addonId || addonsAtivos.has(o.addonId)),
+      opcoes: talento.escolha.opcoes.filter((o) => (!o.addonId || addonsAtivos.has(o.addonId))
+        && !(talento.id === ALMA_LIVRE_TALENTO_ID && ehFichaEclesiastes(draft) && o.especializacaoId === "combatente")),
     } };
     const disponiveis = derived.talentos?.escolhas?.porTal?.[talento.id]?.disponiveis;
     if (Array.isArray(disponiveis)) {
@@ -12438,6 +12445,22 @@ function HabilidadesEspecializacao({ draft, derived, toggleHabilidade, setHabili
     };
   };
 
+  const lutadorEcl = !emTalentos && ativa.id === "lutador" ? derived.habilidades.lutadorEcl : null;
+  const combatenteEcl = !emTalentos && ativa.id === "combatente" ? derived.habilidades.combatenteEcl : null;
+  const poderesCombatente = combatenteEcl ? efetivas.map((id) => COMBATENTE_ECL_POR_ID[id]).filter(Boolean) : [];
+  const escolhaDaHabilidade = (h) => {
+    const atual = escolhas?.porHab?.[h.id];
+    if (!h.aprimoramento || !combatenteEcl) return atual;
+    const novas = h.escolha.opcoes.filter((o) => !fonteDeAprimoramentoValida(h.aprimoramento,
+      COMBATENTE_ECL_POR_ID[o.id], poderesCombatente, combatenteEcl.nivel));
+    return {
+      ...atual, bloqueadas: [...(atual?.bloqueadas ?? []), ...novas.map((o) => o.id)],
+      motivosBloqueio: { ...atual?.motivosBloqueio,
+        ...Object.fromEntries(novas.map((o) => [o.id, "Requer a fonte e os antecedentes da linhagem"])) },
+    };
+  };
+  const distintivos = lutadorEcl && Object.hasOwn(DISTINCOES_LUTADOR, lutadorEcl.perfil)
+    ? [[lutadorEcl.perfil, DISTINCOES_LUTADOR[lutadorEcl.perfil]]] : Object.entries(DISTINCOES_LUTADOR);
   return (
     <Card
       title="Habilidades de Especialização"
@@ -12507,6 +12530,66 @@ function HabilidadesEspecializacao({ draft, derived, toggleHabilidade, setHabili
           )}
         </button>
       </div>
+
+      {lutadorEcl && (
+        <div className="mb-3 flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1 text-xs text-slate-300">
+            Perfil de Lutador
+            <select
+              className="afty-input"
+              value={lutadorEcl.perfil ?? ""}
+              onChange={(e) => patchEspecializacaoConfig({ lutadorPerfil: e.target.value || null })}
+            >
+              <option value="">Escolher perfil</option>
+              {Object.entries(PERFIS_LUTADOR).map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
+            </select>
+          </label>
+          {lutadorEcl.nivel >= 2 && (
+            <label className="flex flex-col gap-1 text-xs text-slate-300">
+              Distinção
+              <select
+                className="afty-input"
+                value={lutadorEcl.distincao ?? ""}
+                disabled={draft.especializacaoConfig?.distincaoCombatenteEcl === true}
+                onChange={(e) => patchEspecializacaoConfig({ lutadorDistincao: e.target.value || null })}
+              >
+                <option value="">Sem distinção</option>
+                {distintivos.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
+              </select>
+            </label>
+          )}
+          <span className="text-xs text-slate-400" title="BT corporal">BC {lutadorEcl.bc}</span>
+          <span className="text-xs text-slate-400" title="Limites de bônus do perfil">
+            Teto de Acerto +{lutadorEcl.tetos.acerto} · Defesa +{lutadorEcl.tetos.defesa}
+          </span>
+          {!!draft.especializacaoConfig?.lutadorPoderesAnteriores?.length && (
+            <span className="text-xs text-amber-400" title={draft.especializacaoConfig.lutadorPoderesAnteriores
+              .map((id) => getHabilidade(id)?.nome ?? id).join(", ")}>
+              Revise os poderes substituídos
+            </span>
+          )}
+        </div>
+      )}
+
+      {combatenteEcl && (
+        <div className="mb-3 flex flex-wrap items-end gap-3">
+          <label className="flex items-center gap-2 text-xs text-slate-300">
+            <input type="checkbox" checked={draft.especializacaoConfig?.distincaoCombatenteEcl === true}
+              disabled={!!derived.habilidades.lutadorEcl?.distincao || combatenteEcl.nivel < 2}
+              onChange={(e) => patchEspecializacaoConfig({ distincaoCombatenteEcl: e.target.checked })} />
+            Guerreiro Amaldiçoado
+          </label>
+          <span className="text-xs text-slate-400" title="Limites de Acerto e Defesa por faixa">
+            {Object.entries(combatenteEcl.faixas).map(([faixa, teto]) => `${faixa} +${teto}`).join(" · ")}
+          </span>
+          {!!draft.especializacaoConfig?.combatentePoderesAnteriores?.length && (
+            <span className="text-xs text-amber-400" title={draft.especializacaoConfig.combatentePoderesAnteriores
+              .map((id) => getHabilidade(id)?.nome ?? id).join(", ")}>
+              Revise os poderes substituídos
+            </span>
+          )}
+        </div>
+      )}
 
       <FiltroDeHabilidades variante="criador" rotulo="Filtrar habilidades de especialização e talentos"
         efeito={efeitoFiltro} onEfeito={(v) => { setEfeitoFiltro(v); setGrupoTab(null); }}
@@ -12595,7 +12678,8 @@ function HabilidadesEspecializacao({ draft, derived, toggleHabilidade, setHabili
                 <HabilidadeCard
                   key={h.id}
                   habilidade={{ ...h, onToggle: () => { if (!roubadas?.includes(h.id)) toggleHabilidade(h.id); } }}
-                  escolhida={efetivas.includes(h.id) || imitadasConfiguraveis.includes(h.id)}
+                  escolhida={efetivas.includes(h.id) || ((ehHabilidadeLutadorEcl(h.id) || ehHabilidadeCombatenteEcl(h.id))
+                    && selecionadas.includes(h.id)) || imitadasConfiguraveis.includes(h.id)}
                   concedida={concedidas.includes(h.id) || roubadas?.includes(h.id) || imitadasConfiguraveis.includes(h.id)}
                   fonteConcessao={imitadasConfiguraveis.includes(h.id) && !roubadas?.includes(h.id) ? "Imitação" : "Especialização"}
                   /* A Origem pode vetar (`vetaHabilidades`, o Gêmeo Restringido
@@ -12604,7 +12688,7 @@ function HabilidadesEspecializacao({ draft, derived, toggleHabilidade, setHabili
                     ? { ...avaliarAcessoHabilidade(h, ctx), ok: false, vetada: true }
                     : avaliarAcessoHabilidade(h, ctx)}
                   nivelEspec={ativa.nivel}
-                  escolhaEstado={imitadasConfiguraveis.includes(h.id) ? derived.imitacao.escolhas?.porHab?.[h.id] : escolhas?.porHab?.[h.id]}
+                  escolhaEstado={imitadasConfiguraveis.includes(h.id) ? derived.imitacao.escolhas?.porHab?.[h.id] : escolhaDaHabilidade(h)}
                   onToggleOpcao={(opcaoId) => toggleEscolhaHabilidade(h.id, opcaoId)}
                   medidor={<HabilidadeMedidor
                     habilidade={h}

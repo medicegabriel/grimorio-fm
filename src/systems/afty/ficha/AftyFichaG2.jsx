@@ -37,6 +37,8 @@ import { registraRolagemArma, configuraArmaNaSessao, marcaErroDaArma, danoDaAmpl
 import { prepararRolagem } from "./abas-g2/rolagem-g2";
 import AcoesG2 from "./abas-g2/AcoesG2";
 import PericiasG2 from "./abas-g2/PericiasG2";
+import PainelLutador from "../../eclesiastes/lutador/PainelLutador";
+import PainelCombatente from "../../eclesiastes/combatente/PainelCombatente";
 import EquipamentosG2, { LinhaDeItem } from "./abas-g2/EquipamentosG2";
 import AbaCongelada from "./abas-g2/aba-congelada";
 import { BotaoGolpe } from "./abas-g2/MesaG2";
@@ -912,6 +914,8 @@ export default function AftyFicha({
   const corpoG2 = {
     acoes: () => (
       <>
+      <PainelLutador derived={derived} sessao={sessao} onSessao={atualiza} rolar={rolar} />
+      <PainelCombatente derived={derived} sessao={sessao} onSessao={atualiza} rolar={rolar} />
       <AcoesG2
         painelConteudo={<PainelConteudo g2 parte="resto" derived={derived} sessao={sessao} onSessao={atualiza} />}
         painelPular={<PainelConteudo g2 parte="pular" derived={derived} sessao={sessao} onSessao={atualiza} />}

@@ -12,6 +12,28 @@ FLOOR, `INT`=parte inteira, `MAIOR(intervalo;k)`=k-ésimo maior, `VERDADEIRO`=TR
 
 ## Escala de Nível e ND em Eclesiastes
 
+### Lutador unificado
+
+As fontes de Lutador leem o nível real da classe, limitado a 26, e o BT do
+personagem. O BC vale `min(BT, piso(N / 2))`. Desenvolvimento Corporal soma
+1 PV por nível até 5, 2 por nível do 6 ao 13 e 3 por nível do 14 ao 26 no
+canal de PV. Reflexo Evasivo soma `piso(N / 2) + max(0, N - 13)` à RD geral
+a partir do nível 2. Briga tem escada própria e modifica seus dados pelo
+tamanho. Os tetos acumulados de Acerto e Defesa dependem da faixa de N, do
+modificador de Técnica, do BT e do perfil. A tabela completa vem da fonte
+identificada em `docs/eclesiastes-lutador.md`.
+
+### Combatente unificado
+
+Preparo máximo é `max(0, N + mod_sabedoria)`, com N igual ao nível real
+de Combatente. Em Acerto e Defesa, T abre em N9 e vale metade do
+modificador de Técnica até +3. B abre em N13 e vale metade de BT até +4.
+E, M e A valem +2 e abrem em N17, N21 e N26. Cada faixa usa seu maior
+valor ativo. A soma disputa com a contribuição de outra classe, e os
+bônus de perícia de especialização têm limite +13. Os aprimoramentos
+dependem da faixa ativa da fonte selecionada. Ver
+`docs/eclesiastes-combatente.md` para aquisição e operações da ficha.
+
 Em fichas com `edicaoDeRegras: "eclesiastes"`, Defesa, CD, Acerto, TRs e Perícias omitem a parcela de nível. Atenção, Manobras, Concentração, testes de Conjuração em Ritual e CD de Feitiços recebem as bases já calculadas pela edição.
 
 - Conflito de Domínio soma o Nível de Aptidão em Domínio e os bônus ao d10.
