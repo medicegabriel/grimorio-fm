@@ -167,6 +167,7 @@ const CreatureCard = ({
      `systems/afty/afty-sistema.js` faria o grimório 2.5.2 depender do Afty, e a
      dependência só existe no sentido contrário. */
   const ehFichaDeJogador = creature.rulesVersion === "player";
+  const exibeEstatisticas = !ehFichaDeJogador && creature.rulesVersion !== "afty";
   const isBuiltIn = !!creature.isBuiltIn;
   const isDraggable = !isBuiltIn && !!sortableListeners;
 
@@ -303,11 +304,7 @@ const CreatureCard = ({
             </div>
           </div>
 
-          {/* ── SEÇÃO INTERMEDIÁRIA: Patamar + ND + Stats (altura mínima fixa para simetria) ── */}
-          {/* A altura mínima cai na ficha de jogador: com uma linha só, ela
-              deixaria um vão embaixo. Os cards seguem alinhados entre si porque
-              a listagem do /Player só tem fichas de jogador. */}
-          <div className={`flex flex-col justify-between ${ehFichaDeJogador ? "" : "min-h-[44px]"}`}>
+          <div className={`flex flex-col justify-between ${exibeEstatisticas ? "min-h-[44px]" : ""}`}>
             {/* Patamar + ND */}
             <div className="flex items-center gap-1.5 flex-nowrap">
               {!ehFichaDeJogador && (
@@ -321,7 +318,7 @@ const CreatureCard = ({
             </div>
 
             {/* Stats resumidas */}
-            {!ehFichaDeJogador && (
+            {exibeEstatisticas && (
               <div className="flex items-center gap-3 text-[10px] text-slate-500 tabular-nums pt-2 border-t border-slate-800">
                 <span>HP {creature.stats?.hpMax ?? 0}</span>
                 <span>PE {creature.stats?.peMax ?? 0}</span>
@@ -389,12 +386,13 @@ const CardDragOverlay = ({ creature, count }) => {
 
   if (!creature) return null;
   const patamarStyle = PATAMAR_STYLES[creature.core?.patamar] ?? PATAMAR_STYLES.comum;
-  // O fantasma do arrasto segue o card: ficha de jogador mostra só nome e Nível.
+  // O cartão de arrasto usa o mesmo resumo da biblioteca.
   const ehFichaDeJogador = creature.rulesVersion === "player";
+  const exibeEstatisticas = !ehFichaDeJogador && creature.rulesVersion !== "afty";
   return (
     <div className={`w-64 bg-slate-900/98 border-l-4 ${patamarStyle.accent} border-r border-y border-purple-500/40 rounded-lg p-3 shadow-2xl ring-2 ring-purple-500/50 cursor-grabbing opacity-90`}>
       <h3 className="text-sm font-bold text-white truncate mb-1.5">{creature.name}</h3>
-      <div className="flex items-center gap-1.5 mb-2">
+      <div className={`flex items-center gap-1.5 ${exibeEstatisticas ? "mb-2" : ""}`}>
         {!ehFichaDeJogador && (
           <span className={`text-[9px] uppercase tracking-wider font-bold px-1.5 py-0.5 rounded border ${patamarStyle.badge}`}>
             {patamarStyle.label}
@@ -404,7 +402,7 @@ const CardDragOverlay = ({ creature, count }) => {
           {ehFichaDeJogador ? "Nível" : "ND"} {creature.core?.nd}
         </span>
       </div>
-      {!ehFichaDeJogador && (
+      {exibeEstatisticas && (
         <div className="flex items-center gap-3 text-[10px] text-slate-500 tabular-nums pt-2 border-t border-slate-800">
           <span>HP {creature.stats?.hpMax ?? 0}</span>
           <span>PE {creature.stats?.peMax ?? 0}</span>

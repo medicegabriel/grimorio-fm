@@ -28,6 +28,9 @@ na main limpa.
 - O nome obrigatório recebe a pendência junto ao campo. As pendências nos itens se distinguem do aviso informativo do Livro. Adicionar leva o foco ao item e remover oferece Desfazer. O JSON só fica disponível para pacote válido e a confirmação aguarda a área de transferência.
 - O novo Homebrew conserva a chave de rascunho existente. Cada edição pendente usa uma chave por pacote, e salvar ou descartar limpa apenas o rascunho aberto.
 
+**Cards da biblioteca.** Criaturas de `/Afty`, `/EraDeOuro` e `/Eclesiastes` mostram Patamar e ND junto do nome e do retrato.
+O card de arrasto segue o mesmo resumo, e a lista móvel de `/EraDeOuro` também mostra Patamar e ND.
+
 ## SESSÃO DE 2026-11-28 · SUPORTE DO ECLESIASTES
 
 **Ajustes do autor após o P9.** Purificação da Alma passou a ser exclusivamente amaldiçoada. Convicção Heroica, Inspiração

@@ -17,9 +17,11 @@ import { AlertTriangle, Check, Copy, Download, Folder, FolderInput, MoreVertical
 import FolhaInferior from "../../../celular/FolhaInferior";
 import { useCamadaDeVoltar } from "../../../celular/camadas";
 import { exportCreaturesToFile } from "../../../components/io-utils";
+import { AFTY_PATAMARES } from "../../afty/afty-schema";
 import { fichasDaVista, mesmaVista, pastasComContagem, resumoDaFicha } from "./lista-fichas";
 
 const SEGURAR_MS = 500;
+const PATAMARES = new Map(AFTY_PATAMARES.map((p) => [p.value, p.label]));
 const nomeDoArquivo = (base) => `${String(base || "fichas").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "fichas"}.json`;
 
 function Retrato({ url, nome }) {
@@ -136,6 +138,7 @@ export default function ListaDeFichas({ fichas, pastas, vista, onVista, storage,
         <ul className="fm-cartoes">
           {visiveis.map((f) => {
             const r = resumoDaFicha(f);
+            const patamar = f.rulesVersion === "player" ? null : PATAMARES.get(f.core?.patamar) ?? "Comum";
             const marcada = selecao.has(f.id);
             return (
               <li key={f.id} className="fm-cartao" data-marcada={marcada ? "sim" : undefined}>
@@ -154,7 +157,11 @@ export default function ListaDeFichas({ fichas, pastas, vista, onVista, storage,
                   {selecionando ? <span className="fm-cartao-marca" aria-hidden="true">{marcada && <Check />}</span> : <Retrato url={r.retrato} nome={r.nome} />}
                   <span className="fm-cartao-texto">
                     <span className="fm-cartao-nome">{r.nome}</span>
-                    <span className="fm-cartao-linha">{r.linha}{r.linha !== r.tipo && <> · {r.tipo}</>}</span>
+                    <span className="fm-cartao-linha">
+                      {patamar && <>{patamar}{r.linha !== r.tipo && " · "}</>}
+                      {(!patamar || r.linha !== r.tipo) && r.linha}
+                      {!patamar && r.linha !== r.tipo && <> · {r.tipo}</>}
+                    </span>
                   </span>
                 </button>
                 {!selecionando && (
