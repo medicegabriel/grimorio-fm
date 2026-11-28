@@ -91,7 +91,7 @@ export const SUPORTE_ECLESIASTES = [
     ],
     descricao:
       "Você pode usar Apoiar como ação bônus. Ao alcançar o nível 2 de Suporte, você recebe as " +
-      "aptidões Energia Reversa e Liberação de Energia Reversa.\n\n" +
+      "aptidões Energia Reversa e Liberação de Energia Reversa, exceto se for Restringido.\n\n" +
       "Você pode, como uma ação bônus, curar uma criatura em alcance de toque em um valor igual " +
       "a 2d6 + seu modificador de Presença ou Sabedoria, uma quantidade de vezes igual ao seu " +
       "modificador de Presença ou Sabedoria, por descanso curto ou longo. No nível 4, essa cura se " +
@@ -145,8 +145,8 @@ export const SUPORTE_ECLESIASTES = [
     nivel: 20,
     automatica: true,
     descricao:
-      "O alcance da sua Inspiração aumenta para 30 metros. O bônus concedido por Inspiração também " +
-      "se aplica à CD de quem estiver sob seu efeito.",
+      "O alcance da sua Inspiração aumenta para 30 metros. Quem estiver sob seu efeito soma " +
+      "metade do valor da Inspiração à CD.",
     requisitos: [inspiracao],
   }),
   sup({
@@ -197,7 +197,6 @@ export const SUPORTE_ECLESIASTES = [
     id: "sup_ecl_inspiracao_antifeiticaria",
     nome: "Inspiração Antifeitiçaria",
     nivel: 13,
-    amaldicoada: true,
     descricao:
       "Quem estiver sob efeito da sua Inspiração pode repetir qualquer teste de resistência " +
       "recém-realizado contra efeitos amaldiçoados.",
@@ -227,7 +226,6 @@ export const SUPORTE_ECLESIASTES = [
     id: "sup_ecl_inspiracao_invencivel",
     nome: "Inspiração Invencível",
     nivel: 17,
-    amaldicoada: true,
     descricao:
       "Enquanto estiver sob efeito da sua Inspiração, cada criatura ignora o primeiro dano que sofrer " +
       "na cena.",
@@ -260,7 +258,7 @@ export const SUPORTE_ECLESIASTES = [
     nome: "Negação Crítica",
     nivel: 13,
     descricao:
-      "Como uma reação, por 6 PE, nega uma falha crítica que consiga ver a até 12 metros. Tem 1 + " +
+      "Como uma reação, por 6 PE, nega uma falha crítica que consiga ver no alcance da sua Inspiração. Tem 1 + " +
       "metade do BT em usos por cena.",
   }),
   sup({
@@ -268,8 +266,8 @@ export const SUPORTE_ECLESIASTES = [
     nome: "Interferência",
     nivel: 13,
     descricao:
-      "Por reação e 2 PE, obriga um inimigo a até 9 metros a refazer um teste e usar o menor " +
-      "resultado. Depois, pode dar vantagem a um aliado a até 4,5 metros na próxima rolagem dele.",
+      "Por reação e 3 PE, obriga um inimigo no alcance da sua Inspiração a refazer um teste e usar o menor " +
+      "resultado. Depois, pode dar vantagem a um aliado no alcance da sua Inspiração na próxima rolagem dele.",
   }),
   sup({
     id: "sup_ecl_inspirar_gloria",
@@ -277,7 +275,7 @@ export const SUPORTE_ECLESIASTES = [
     nivel: 17,
     descricao:
       "A presença de um Suporte motiva as pessoas a realizarem grandes façanhas. Uma vez por rodada, " +
-      "você pode gastar 3 PE para fazer um aliado no alcance da sua Inspiração ganhar uma ação comum " +
+      "você pode gastar 6 PE para fazer um aliado no alcance da sua Inspiração ganhar uma ação comum " +
       "adicional no próximo turno dele. Você só pode usar esta habilidade uma vez por cena em cada " +
       "aliado.",
     requisitos: [hab("sup_ecl_inspirar_confianca")],
@@ -463,7 +461,7 @@ export const SUPORTE_ECLESIASTES = [
     nome: "Líder Enérgico",
     nivel: 13,
     descricao:
-      "Você soma à sua Iniciativa o modificador de Inteligência ou de Presença, à sua escolha. Além " +
+      "Você soma à sua Iniciativa metade do modificador de Inteligência ou de Presença, à sua escolha. Além " +
       "disso, se for o primeiro na iniciativa, em seu primeiro turno você pode usar uma habilidade de " +
       "Suporte com execução de ação de movimento ou comum como ação livre.",
     escolha: {
@@ -472,11 +470,11 @@ export const SUPORTE_ECLESIASTES = [
       niveis: [13],
       opcoes: [
         { id: "sup_ecl_lider_energico_inteligencia", nome: "Inteligência",
-          descricao: "Você soma o modificador de Inteligência à Iniciativa.",
-          efeitos: [{ canal: "iniciativa", expr: "mod_inteligencia" }] },
+          descricao: "Você soma metade do modificador de Inteligência à Iniciativa.",
+          efeitos: [{ canal: "iniciativa", expr: "piso(mod_inteligencia / 2)" }] },
         { id: "sup_ecl_lider_energico_presenca", nome: "Presença",
-          descricao: "Você soma o modificador de Presença à Iniciativa.",
-          efeitos: [{ canal: "iniciativa", expr: "mod_presenca" }] },
+          descricao: "Você soma metade do modificador de Presença à Iniciativa.",
+          efeitos: [{ canal: "iniciativa", expr: "piso(mod_presenca / 2)" }] },
       ],
     },
   }),
@@ -653,6 +651,7 @@ export const SUPORTE_ECLESIASTES = [
     id: "sup_ecl_purificacao_da_alma",
     nome: "Purificação da Alma",
     nivel: 17,
+    amaldicoada: true,
     descricao:
       "Restaura 50% da Integridade da Alma de uma criatura, com usos iguais ao modificador de " +
       "Presença. Também acrescenta o BT ao número de usos de cura.",
@@ -663,7 +662,6 @@ export const SUPORTE_ECLESIASTES = [
     id: "sup_ecl_conviccao_heroica",
     nome: "Convicção Heroica",
     nivel: 17,
-    amaldicoada: true,
     descricao:
       "Uma vez por cena, quando seus PV forem reduzidos a 0 ou menos, você pode gastar 6 PE para " +
       "recuperar 50 PV imediatamente.",
@@ -673,7 +671,7 @@ export const SUPORTE_ECLESIASTES = [
     nome: "Reação Necessária",
     nivel: 13,
     descricao:
-      "Uma vez por rodada, se você já estiver sem reação, pode pagar 3 PE para realizar uma adicional.",
+      "Uma vez por rodada, se você já estiver sem reação, pode pagar 6 PE para realizar uma adicional.",
   }),
 
   /* ================= CONJURADOR DE COMBATE ================= */

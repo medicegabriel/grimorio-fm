@@ -164,6 +164,7 @@ export function linhasDeEstado(derived) {
   };
   return [
     ...COMBATE_ESTADOS.filter((e) => {
+      if (e.ocultarEmBuffs) return false;
       const temDono = e.requerEscolha
         ? opcoesEscolhidas.includes(e.requerEscolha)
           || (!!e.ouRequerApice && derived.altoNivel?.apiceId === e.ouRequerApice)

@@ -1012,14 +1012,18 @@ Só nas fichas do Eclesiastes (`edicaoDeRegras`). Fonte: `C:/Projetos/Grimorio/R
   pago (Gritar Ordens, Orgulho) usa o PE declarado.
 - **Alcance da Inspiração** = 9 m, ou 30 m com a Inspiração Poderosa (valor fixo, não soma). `derived.alcanceInspiracao`.
 - **Inspiração Revigorante** = PV temporário 5 × N. **Espirituosa** = PE temporário N, só na primeira ativação do combate.
-- **Marcial, Resoluta, Poderosa** = +N no dano, na Defesa e na CD de quem está sob a Inspiração.
+- **Marcial e Resoluta** = +N no dano e na Defesa, respectivamente. **Poderosa** = +piso(N / 2) na CD de quem está sob a Inspiração.
+- **Inspiração de Batalha** aplica os bônus ao próprio Suporte ao usar o botão da Inspiração na ficha, inclusive fora de combate.
 - **Gritar Ordens** = +piso(PE / 2) no primeiro teste de perícia, PE de 2 até o modificador de Inteligência. **Ordens Agressivas** = o
   mesmo no dano. **Ordens Encorajadoras** = PV temporário 10 × o bônus.
 - **Orgulho** = +piso(PE / 2) no teste escolhido, PE de 2 até o modificador de Presença.
 - **Estrategista** = 2 PE por aliado, até o modificador de Inteligência. **General** = 1d4 PE temporário por aliado, 1 Rodada.
 - **Estrategista Inspirador** = PE temporário piso(resultado de Guerra / 10), para você e os aliados.
 - **Estandarte** = PE temporário max(1, modificador de Presença). **Armadura da Honra** = PV temporário nível + modificador de Presença.
-- **Negação Crítica** = 6 PE, usos 1 + piso(BT / 2) por cena. **Sacrifício** = 5 × BT de PV, +BT d10 no dano.
+- **Negação Crítica** = 6 PE, usos 1 + piso(BT / 2) por cena. **Interferência** = 3 PE. Ambas usam o alcance da Inspiração,
+  inclusive para o aliado da Interferência.
+- **Inspirar Glória e Reação Necessária** = custo base de 6 PE cada. **Líder Enérgico** = +piso(modificador escolhido / 2) na Iniciativa.
+- **Sacrifício** = 5 × BT de PV, +BT d10 no dano.
 - **Convicção Heroica** = 6 PE, cura 50, uma vez por cena. **Golpe Amaldiçoado** = +2 PE temporários por acerto, teto igual ao nível por cena.
 - **Resoluto** = TR com bônus + piso(BT / 2). **Inspiração Curativa** = cura 5 + modificador de Presença.
 - **Sobrecura** = PV temporário min(2 × excedente, 2 × nível de Suporte), ou 5 × modificador de Presença ou Sabedoria com um uso da cura

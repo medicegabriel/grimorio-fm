@@ -59,8 +59,8 @@ t("as quatro Bases nos níveis 1, 5, 13 e 20, automáticas",
 t("11, 14, 14, 13 e 8 escolhas nas faixas 1, 5, 9, 13 e 17",
   [1, 5, 9, 13, 17].map((n) => ECL.filter((h) => h.tipo === "nivel" && h.nivel === n).length), [11, 14, 14, 13, 8]);
 t("a Intervenção ficou fora", ECL.some((h) => /intervencao/.test(h.id)), false);
-t("onze com a marca ✦, a Inspiração Poderosa sem ela (autor, 2026-11-28)",
-  [ECL.filter((h) => h.amaldicoada).length, !!H.getHabilidade("sup_ecl_inspiracao_poderosa").amaldicoada], [11, false]);
+t("nove com a marca ✦, a Inspiração Poderosa sem ela",
+  [ECL.filter((h) => h.amaldicoada).length, !!H.getHabilidade("sup_ecl_inspiracao_poderosa").amaldicoada], [9, false]);
 t("o nome vai sem a marca", ECL.some((h) => h.nome.includes(MARCA_AMALDICOADA.simbolo)), false);
 t("Conhecimento de Feitiçaria repete sem teto", H.getHabilidade("sup_ecl_conhecimento_de_feiticaria").maxVezes, "livre");
 t("o catálogo continua válido", H.validarCatalogoHabilidades(), []);
@@ -173,6 +173,13 @@ const dRestr = deriveAfty(ficha("player", 5, { origem: "restringido", tipo: "res
 const dInato = deriveAfty(ficha("player", 5, { habilidades: ["sup_ecl_comunhao_vital", "sup_ecl_resoluto"] }));
 t("no derive a pega ✦ do Restringido é inacessível", dRestr.habilidades.inacessiveis, ["sup_ecl_comunhao_vital"]);
 t("e a do Inato não", dInato.habilidades.inacessiveis, []);
+const poderesRestr = ["sup_ecl_purificacao_da_alma", "sup_ecl_conviccao_heroica",
+  "sup_ecl_inspiracao_invencivel", "sup_ecl_inspiracao_antifeiticaria"];
+const restr20 = deriveAfty(ficha("player", 20, { origem: "restringido", tipo: "restringido", habilidades: poderesRestr }));
+t("Restringido pode aprender os três poderes e a Purificação fica inacessível",
+  restr20.habilidades.inacessiveis, ["sup_ecl_purificacao_da_alma"]);
+t("Suporte em Combate ainda não concede Aptidões ao Restringido no nível 20",
+  APTIDOES_ER.filter((id) => restr20.aptidoesEscolhidas.includes(id)), []);
 
 /* ============================================================ */
 /* 5. CONHECIMENTO DE FEITIÇARIA PEGO DUAS VEZES                 */
@@ -307,11 +314,11 @@ t("Otimização de Espaço: espaços igual ao BT", aplicado(passivos, "sup_ecl_o
 // Presença 16 (+3) no lugar da Constituição 10 (+0), teto de +4: 13 × 3.
 t("Físico Controlado: troca a Constituição pela Presença", aplicado(passivos, "sup_ecl_fisico_controlado", "hp"), 13 * 3);
 t("Cura Aperfeiçoada: rerrola 1 e 2", aplicado(passivos, "sup_ecl_cura_aperfeicoada", "rerrolaCura"), 2);
-t("Líder Enérgico: + mod de Presença na Iniciativa", aplicado(passivos, "sup_ecl_lider_energico_presenca", "iniciativa"), 3);
+t("Líder Enérgico: metade do mod de Presença na Iniciativa", aplicado(passivos, "sup_ecl_lider_energico_presenca", "iniciativa"), 1);
 const liderInt = deriveAfty(ficha("player", 13, {
   habilidades: ["sup_ecl_lider_energico"], escolhasHabilidade: { sup_ecl_lider_energico: ["sup_ecl_lider_energico_inteligencia"] },
 }));
-t("ou + mod de Inteligência", aplicado(liderInt, "sup_ecl_lider_energico_inteligencia", "iniciativa"), 2);
+t("ou metade do mod de Inteligência", aplicado(liderInt, "sup_ecl_lider_energico_inteligencia", "iniciativa"), 1);
 t("os passivos não trancam nada", passivos.habilidades.inacessiveis, []);
 // A lista final do derive reavalia com a ficha inteira (o mesmo ctx do criador).
 const reqNoDerive = deriveAfty(ficha("player", 9, {
@@ -381,7 +388,9 @@ const dVoz = deriveAfty(fVoz);
 t("Voz Límpida tira 1 PE da Inspiração", [X4.custoInspiracaoEcl(dVoz, 1).valor, X4.custoInspiracaoEcl(dVoz, 1).partes.at(-1)],
   [3, { label: "Voz Límpida", valor: -1 }]);
 t("e não fica abaixo de 0", X4.custoComVozEcl(dVoz, [{ label: "Uso", valor: 0 }], true).valor, 0);
-t("o uso que não afeta aliado paga inteiro", X4.custoDoUsoEcl("sup_ecl_interferencia", dVoz).valor, 2);
+t("Interferência custa 3 PE", X4.custoDoUsoEcl("sup_ecl_interferencia", dVoz).valor, 3);
+t("Inspirar Glória e Reação Necessária custam 6 PE",
+  ["sup_ecl_inspirar_gloria", "sup_ecl_reacao_necessaria"].map((id) => X4.custoDoUsoEcl(id, d13).valor), [6, 6]);
 const ordens = X4.usaPoderEcl(sessaoDe(dVoz), dVoz, { id: "sup_ecl_gritar_ordens", valores: { pe: 2 }, descontarPE: true, voceId: "eu", emissorNome: "Suporte" },
   p4(), [{ id: "aliado", sessao: sessaoDe(d9), derived: d9 }]);
 t("Gritar Ordens com 2 PE custa 1, e o bônus segue o PE pago (+1)",
@@ -390,8 +399,17 @@ t("Gritar Ordens com 2 PE custa 1, e o bônus segue o PE pago (+1)",
 /* ---------- o próprio bônus só com Batalha, sem dobrar ---------- */
 const f9 = ficha("player", 9), f13 = ficha("player", 13);
 const s9 = inspira(sessaoDe(d9), d9).sessao, s13 = inspira(sessaoDe(d13), d13).sessao;
+const { linhasDeEstado } = await import(R + "ficha/ficha-buffs.js");
+t("Inspiração só é ativada pelo botão da habilidade na ficha",
+  linhasDeEstado(d13).some((e) => e.id === "inspiracaoAtiva"), false);
 t("sem a Inspiração de Batalha, o Suporte não recebe", [s9.buffs.length, per(comSessao(f9, s9)) - per(d9)], [0, 0]);
 t("com ela, recebe +N", per(comSessao(f13, s13)) - per(d13), 4);
+const foraDeCombate = inspira(S4.sessaoEmBranco(d13), d13).sessao;
+const reaberta = S4.normalizaSessao(JSON.parse(JSON.stringify(foraDeCombate)), d13);
+const bonusProprios = comSessao(f13, reaberta).efeitos.detalhes
+  .filter((e) => e.nome === "Inspiração").map((e) => [e.canal, e.valor]);
+t("os três bônus próprios são aplicados fora de combate e persistem ao reabrir a ficha",
+  bonusProprios, [["bonusPericia", 4], ["bonusAcerto", 4], ["bonusTR", 4]]);
 const fonte13 = fontesParaAliados(f13, d13).porChave.get("habilidade|sup_ecl_inspiracao");
 const opcao13 = { id: "o1", ...fonte13.resolver({ degraus: "3" }) };
 const entradaPacote = { chave: "k", id: "pac", nome: "Pacote", revisao: 1, emissor: { id: "e", nome: "Eu" } };
@@ -408,12 +426,14 @@ const d20 = deriveAfty(f20);
 const b20 = X4.beneficiosInspiracaoEcl(d20, 5);
 t("Marcial, Resoluta e Poderosa somam dano, Defesa e CD",
   b20.beneficios.map((b) => [b.canal, b.valor]),
-  [["bonusPericia", 5], ["bonusAcerto", 5], ["bonusTR", 5], ["danoBonus", 5], ["defesa", 5], ["cd", 5], ["ignoraPrimeiroDano", 1]]);
+  [["bonusPericia", 5], ["bonusAcerto", 5], ["bonusTR", 5], ["danoBonus", 5], ["defesa", 5], ["cd", 2], ["ignoraPrimeiroDano", 1]]);
+t("Inspiração Poderosa com bônus +1 não aumenta CD",
+  X4.beneficiosInspiracaoEcl(d20, 1).beneficios.some((b) => b.canal === "cd"), false);
 t("Revigorante dá 5 × N de PV temporário e Espirituosa N de PE", [b20.pv, b20.pe], [25, 5]);
 t("só a Antifeitiçaria vai como texto, o Invencível é benefício", b20.textos.map((x) => x.label), ["Inspiração Antifeitiçaria"]);
 const s20 = inspira(sessaoDe(d20), d20).sessao;
 const c20 = comSessao(f20, s20);
-t("no próprio Suporte: Defesa +5 e CD +5", [c20.defesa - d20.defesa, c20.cd - d20.cd], [5, 5]);
+t("no próprio Suporte: Defesa +5 e CD +2", [c20.defesa - d20.defesa, c20.cd - d20.cd], [5, 2]);
 t("e os PV e PE temporários", [s20.pvTempFontes["Inspiração Revigorante"], s20.peTempFontes["Inspiração Espirituosa"]], [25, 5]);
 const gasto20 = { ...s20, peTempFontes: {} };
 const segunda = inspira(gasto20, d20).sessao;
@@ -427,6 +447,14 @@ t("e 30 m com a Inspiração Poderosa", d20.alcanceInspiracao, { valor: 30, part
 t("sem a Inspiração, 9 m de referência", deriveAfty(ficha("player", 1)).alcanceInspiracao.partes, [{ label: "Inspiração (Referência)", valor: 9 }]);
 t("inclusive pela Alma Livre", alEclBoa.alcanceInspiracao?.valor, 9);
 t("fora do rework, sem alcance", deriveAfty(ficha("player", 20, { ecl: false })).alcanceInspiracao, null);
+for (const [nivel, alcance] of [[13, "9 m"], [20, "30 m"]]) {
+  const poderes = ["sup_ecl_negacao_critica", "sup_ecl_interferencia"];
+  const d = deriveAfty(ficha("player", nivel, { habilidades: poderes }));
+  for (const id of poderes) {
+    const r = X4.usaPoderEcl(sessaoDe(d), d, { id, descontarPE: true }, p4());
+    t(`${id} no nível ${nivel} usa o alcance da Inspiração`, r.registro?.fontes.find((f) => f.label === "Alcance")?.texto, alcance);
+  }
+}
 
 /* ---------- os usos com contador ---------- */
 const nega = (s) => X4.usaPoderEcl(s, dNeg, { id: "sup_ecl_negacao_critica", descontarPE: true }, p4());

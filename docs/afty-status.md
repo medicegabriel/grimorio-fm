@@ -2,6 +2,14 @@
 
 ## SESSÃO DE 2026-11-28 · SUPORTE DO ECLESIASTES
 
+**Ajustes do autor após o P9.** Purificação da Alma passou a ser exclusivamente amaldiçoada. Convicção Heroica, Inspiração
+Invencível e Inspiração Antifeitiçaria ficaram disponíveis a Restringidos. A descrição de Suporte em Combate explicita a exceção
+das Aptidões para Restringidos, já bloqueadas pelo motor. Inspirar Glória e Reação Necessária passaram a 6 PE, e Interferência a
+3 PE. Negação Crítica e os dois alvos de Interferência usam o alcance da Inspiração. Líder Enérgico soma metade do modificador,
+e Inspiração Poderosa soma metade do bônus à CD, ambos arredondados para baixo. A ficha ativa a Inspiração pelo botão da
+habilidade, que registra os bônus no próprio Suporte quando ele tem Inspiração de Batalha. O controle genérico de Efeitos
+apenas trocava o estado e saiu da ficha.
+
 ### P1
 
 O catálogo do Suporte do Eclesiastes entrou: 64 verbetes `sup_ecl_*` do `Rework Suporte.md` (SHA-256

@@ -109,7 +109,7 @@ export function beneficiosInspiracaoEcl(derived, n) {
     { canal: "bonusPericia", valor: n }, { canal: "bonusAcerto", valor: n }, { canal: "bonusTR", valor: n },
     ...(tem("sup_ecl_inspiracao_marcial") ? [{ canal: "danoBonus", valor: n }] : []),
     ...(tem("sup_ecl_inspiracao_resoluta") ? [{ canal: "defesa", valor: n }] : []),
-    ...(tem("sup_ecl_inspiracao_poderosa") ? [{ canal: "cd", valor: n }] : []),
+    ...(tem("sup_ecl_inspiracao_poderosa") && n >= 2 ? [{ canal: "cd", valor: Math.floor(n / 2) }] : []),
     ...(tem("sup_ecl_inspiracao_invencivel") ? [{ canal: "ignoraPrimeiroDano", valor: 1 }] : []),
   ];
   const textos = [
@@ -260,9 +260,10 @@ export const USOS_SUPORTE_ECL = {
     aplica: ({ s, derived }) => ({ sessao: { ...s, peAtual: Math.min(inteiro(derived?.pe), inteiro(s.peAtual) + 1) }, detalhe: "Recuperou 1 PE" }) },
   sup_ecl_liderar_pelo_exemplo: { acao: null, pe: pe(3), afeta: true, duracao: { ate: "inicioDoProximoTurno" },
     detalhe: "Aliados no Alcance Podem Usar o Seu Resultado" },
-  sup_ecl_negacao_critica: { acao: "reacao", pe: pe(6), usos: (d) => ({ chave: "cena:sup_ecl_negacao_critica", max: 1 + Math.floor(btDe(d) / 2) }),
+  sup_ecl_negacao_critica: { acao: "reacao", pe: pe(6), alcanceInspiracao: true,
+    usos: (d) => ({ chave: "cena:sup_ecl_negacao_critica", max: 1 + Math.floor(btDe(d) / 2) }),
     detalhe: "Falha Crítica Negada" },
-  sup_ecl_interferencia: { acao: "reacao", pe: pe(2), detalhe: "Inimigo Refaz o Teste e Usa o Menor" },
+  sup_ecl_interferencia: { acao: "reacao", pe: pe(3), alcanceInspiracao: true, detalhe: "Inimigo Refaz o Teste e Usa o Menor" },
   sup_ecl_ordens_de_engajamento: { acao: null, pe: pe(3), afeta: true, limite: { por: "rodada" }, destino: "aliado",
     detalhe: "Aliado Pode Atacar a Criatura Analisada" },
   sup_ecl_operacoes_combinadas: { acao: null, pe: pe(3), detalhe: "Ataque Junto do Aliado" },
@@ -273,7 +274,7 @@ export const USOS_SUPORTE_ECL = {
   sup_ecl_punicao_amaldicoada: { acao: null, pe: pe(3), limite: { por: "rodada" }, detalhe: "Ataque como Ação Livre" },
   sup_ecl_instigar_violencia: { acao: null, pe: pe(3), afeta: true, destino: "aliado", limitePorAlvo: "rodada",
     detalhe: "Aliado Faz Mais um Ataque" },
-  sup_ecl_inspirar_gloria: { acao: null, pe: pe(3), afeta: true, limite: { por: "rodada" }, destino: "aliado", limitePorAlvo: "cena",
+  sup_ecl_inspirar_gloria: { acao: null, pe: pe(6), afeta: true, limite: { por: "rodada" }, destino: "aliado", limitePorAlvo: "cena",
     aplica: ({ alvos, pedido, entrada }) => ({
       detalhe: "Ação Comum Adicional no Próximo Turno do Aliado",
       efeitosPorAlvo: Object.fromEntries(alvos.map((a) => [a.id, [
@@ -286,8 +287,8 @@ export const USOS_SUPORTE_ECL = {
   sup_ecl_ressoar: { acao: null, pe: pe(3), ...performance(15) },
   sup_ecl_prestidigitacao: { acao: null, pe: pe(3), ...performance(15) },
 
-  /* Reação Necessária: "se você já estiver sem reação, pode pagar 3 PE para realizar uma adicional", como a Reação Rápida. */
-  sup_ecl_reacao_necessaria: { acao: null, pe: pe(3), limite: { por: "rodada" },
+  /* Reação Necessária: se já estiver sem reação, pode pagar 6 PE para realizar uma adicional. */
+  sup_ecl_reacao_necessaria: { acao: null, pe: pe(6), limite: { por: "rodada" },
     exige: (s, d) => (recursosDeEspecializacao(s, d).reacoes > 0 ? "Ainda Tem Reação" : null),
     aplica: ({ s }) => {
       const e = s.especializacaoSessao ?? {};
@@ -518,9 +519,11 @@ export function usaPoderEcl(sessao, derived, entrada = {}, pedido = {}, alvos = 
   if (feito.sessao) s = feito.sessao;
   if (feito.rolagem) s = registraRolagem(s, { ...feito.rolagem, id: feito.rolagem.id ?? `${pedido.opId}:rolagem` });
   const vida = uso.custo?.vida?.pedido ?? 0;
+  const alcance = u.alcanceInspiracao ? [{ label: "Alcance", texto: `${alcanceInspiracaoEcl(derived).valor} m` }] : [];
   const registro = { id: `${pedido.opId}:registro`, ts: Date.now(), tipo: "info", rotulo: nome,
     detalhe: feito.detalhe ?? u.detalhe ?? (feito.rolagem ? `Total ${feito.rolagem.total}` : "Usado"),
-    fontes: [...custo.partes.map((p) => ({ ...p, label: `PE: ${p.label}` })), ...(vida ? [{ label: "PV Sacrificados", valor: vida }] : []), ...(feito.fontes ?? [])],
+    fontes: [...custo.partes.map((p) => ({ ...p, label: `PE: ${p.label}` })), ...alcance,
+      ...(vida ? [{ label: "PV Sacrificados", valor: vida }] : []), ...(feito.fontes ?? [])],
     custo: uso.custo, ...(lista_.length ? { alvoIds: lista_.map((a) => a.id) } : {}) };
   s = registraRolagem(s, registro);
   if (!alvos) return { ...uso, sessao: s, registro, rolagem: feito.rolagem ?? null };

@@ -741,7 +741,7 @@ export const COMBATE_ESTADOS = [
   },
   /* A Inspiração do Suporte do Eclesiastes (P4, 2026-11-28). O valor é o bônus N (1 mais os degraus), gravado pelo uso da Inspiração
      (`usaInspiracaoEcl`, ficha/ficha-conteudo-suporte-ecl.js), e o DSL lê `inspiracao_ativa`. O teto é o do uso: max(0, BT - 2)
-     degraus. O bônus no próprio Suporte NÃO sai daqui (vale fora de combate também): é o registro de Fonte Externa que o uso grava. */
+     degraus. O botão da habilidade também grava o bônus próprio como Fonte Externa, inclusive fora de combate. */
   {
     id: "inspiracaoAtiva",
     label: "Inspiração Ativa",
@@ -749,6 +749,7 @@ export const COMBATE_ESTADOS = [
     min: 1,
     max: (d) => 1 + Math.max(0, (d?.maestria ?? 0) - 2),
     requerHabilidade: "sup_ecl_inspiracao",
+    ocultarEmBuffs: true,
   },
 ];
 

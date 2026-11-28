@@ -1408,6 +1408,7 @@ function PoderEclDoItem({ id, item, derived, sessao, onSessao, alvos = [], onOpe
     {u.logTeste && <select aria-label="Teste do Orgulho" className={campo} value={testeId} onChange={(e) => setTesteId(e.target.value)}>
       <option value="">Selecione o Teste</option>{testes.map((r) => <option key={r.id} value={r.id}>{r.rotulo}: {r.total}</option>)}</select>}
     {(custo.valor > 0 || custo.partes.length > 1) && <Custo custo={custo} />}
+    {u.alcanceInspiracao && <Alcance derived={derived} />}
     {vida > 0 && <NumeroComFontes valor={`${vida} PV`} formatar={false} partes={[{ label: "5 × Bônus de Treinamento", valor: vida }]} total={`${vida} PV`} />}
     {destino === "aliado" && onOperacaoAlvo && alvos.length > 0 && <Alvo alvos={alvos} valor={alvo} onValor={setAlvo} rotulo={`Aliado de ${item?.nome ?? ""}`.trim()} vazio="Sem Aliado" />}
     {destino === "grupo" && onOperacaoGrupo && <AliadosNoAlcance derived={derived} alvos={alvos} ids={ids} onIds={setIds} confirmado={confirmado} onConfirmado={setConfirmado} />}
