@@ -1,5 +1,11 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-11-28 · AJUSTES NO CRIAR HOMEBREW
+
+- O editor da aba Addons passou a agrupar dados, itens e ações do pacote. Os seletores nativos receberam o chevron da Carteira, as mensagens seguem a primeira linha do texto e a grade empilha os campos pela largura disponível.
+- O nome obrigatório recebe a pendência junto ao campo. As pendências nos itens se distinguem do aviso informativo do Livro. Adicionar leva o foco ao item e remover oferece Desfazer. O JSON só fica disponível para pacote válido e a confirmação aguarda a área de transferência.
+- O novo Homebrew conserva a chave de rascunho existente. Cada edição pendente usa uma chave por pacote, e salvar ou descartar limpa apenas o rascunho aberto.
+
 ## SESSÃO DE 2026-11-28 · SUPORTE DO ECLESIASTES
 
 **Ajustes do autor após o P9.** Purificação da Alma passou a ser exclusivamente amaldiçoada. Convicção Heroica, Inspiração

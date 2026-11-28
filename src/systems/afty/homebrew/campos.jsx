@@ -2,24 +2,40 @@
  * Os campos pequenos do Criar Homebrew. Rótulo em cima, controle embaixo, e o
  * botão `afty-botao` do resto do criador.
  */
+import { AlertTriangle, ChevronDown } from "lucide-react";
+
 /* O mesmo campo do criador (`components/builder-controls.jsx`), escrito aqui porque a pasta
    `components/` é só leitura e o `afty-campo` só ganha borda dentro da Ficha. */
-export const CAMPO = "h-9 bg-slate-950 border border-slate-700 rounded px-2 text-sm text-white focus:outline-none focus:border-purple-500 transition-colors";
+export const CAMPO = "hb-campo h-9 bg-slate-950 border border-slate-700 rounded-lg px-2 text-sm text-white focus:border-purple-500 transition-colors";
 
 export function Rotulo({ children }) {
-  return <span className="text-[11px] text-slate-400">{children}</span>;
+  return <span className="hb-rotulo">{children}</span>;
 }
 
-export function Texto({ rotulo, valor, onChange, maximo, largo = false }) {
+export function MensagemHomebrew({ children, erro = false, id }) {
+  return (
+    <span id={id} className="hb-mensagem" data-erro={erro || undefined}>
+      <AlertTriangle aria-hidden="true" />
+      <span>{children}</span>
+    </span>
+  );
+}
+
+export function Texto({ rotulo, valor, onChange, maximo, largo = false, id, obrigatorio, erroId, onBlur }) {
   return (
     <label className={`flex flex-col gap-0.5 ${largo ? "flex-1 min-w-[12rem]" : "min-w-[9rem]"}`}>
-      <Rotulo>{rotulo}</Rotulo>
+      <Rotulo>{rotulo}{obrigatorio && <span aria-hidden="true"> *</span>}</Rotulo>
       <input
+        id={id}
         type="text"
         className={CAMPO}
+        required={obrigatorio}
+        aria-invalid={erroId ? true : undefined}
+        aria-describedby={erroId}
         value={valor ?? ""}
         maxLength={maximo}
         onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
       />
     </label>
   );
@@ -31,7 +47,7 @@ export function AreaTexto({ rotulo, valor, onChange, linhas = 3 }) {
       <Rotulo>{rotulo}</Rotulo>
       <textarea
         rows={linhas}
-        className="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-[13px] leading-relaxed text-white focus:outline-none focus:border-purple-500 resize-y"
+        className="hb-campo w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-[13px] leading-relaxed text-white focus:border-purple-500 resize-y"
         value={valor ?? ""}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -57,9 +73,12 @@ export function Escolha({ rotulo, valor, onChange, opcoes }) {
   return (
     <label className="flex flex-col gap-0.5 min-w-[8rem]">
       <Rotulo>{rotulo}</Rotulo>
-      <select className={CAMPO} value={valor ?? ""} onChange={(e) => onChange(e.target.value)}>
-        {opcoes.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
+      <span className="hb-seletor">
+        <select className={CAMPO} value={valor ?? ""} onChange={(e) => onChange(e.target.value)}>
+          {opcoes.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+        <ChevronDown aria-hidden="true" />
+      </span>
     </label>
   );
 }

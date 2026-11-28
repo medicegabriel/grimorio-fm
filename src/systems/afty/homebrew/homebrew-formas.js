@@ -694,9 +694,9 @@ export function doPacote(p) {
 export function problemasDoRascunho(r) {
   const out = [];
   const add = (chave, t) => out.push({ chave, texto: t });
-  if (!texto(r?.nome).trim()) add(null, "Falta o Nome do Homebrew");
+  if (!texto(r?.nome).trim()) out.push({ chave: null, campo: "nome", texto: "Falta o Nome do Homebrew" });
   const itens = Array.isArray(r?.itens) ? r.itens : [];
-  if (!itens.length) add(null, "O Homebrew Ainda Não Tem Nenhum Item");
+  if (!itens.length) out.push({ chave: null, campo: "itens", texto: "O Homebrew Ainda Não Tem Nenhum Item" });
   const chaves = new Set(itens.map((i) => i.chave));
   const doTipo = (chave, tipo) => itens.some((i) => i.chave === chave && i.tipo === tipo);
   for (const i of itens) {

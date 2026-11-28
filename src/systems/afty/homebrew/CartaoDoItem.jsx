@@ -4,25 +4,16 @@
  * Aqui só se desenha e se devolve o item mudado.
  */
 import { useState } from "react";
-import { AlertTriangle, ChevronDown, ChevronRight, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { AFTY_ATTRS } from "../afty-schema";
 import { AFTY_PERICIAS } from "../afty-pericias-catalogo";
 import BonusSimples from "./BonusSimples";
-import { AreaTexto, Escolha, Linha, Marcar, Numero, Rotulo, Texto } from "./campos";
+import { AreaTexto, Escolha, Linha, Marcar, MensagemHomebrew, Numero, Rotulo, Texto } from "./campos";
 import {
   REQUISITOS_DO_TIPO, ROTULO_REQUISITO, novaCaracteristica, rotuloDoTipo,
 } from "./homebrew-formas";
 
 const ATRIBUTOS = AFTY_ATTRS.map((a) => ({ value: a.key, label: a.label }));
-
-function Aviso({ children }) {
-  return (
-    <p className="text-[11px] text-amber-400 flex items-start gap-1 m-0!">
-      <AlertTriangle className="w-3 h-3 flex-shrink-0 mt-px" aria-hidden="true" />
-      <span>{children}</span>
-    </p>
-  );
-}
 
 function novoRequisito(tipo) {
   switch (tipo) {
@@ -257,7 +248,7 @@ function Propriedades({ props, onChange, catalogos, tiposDano }) {
 }
 
 export default function CartaoDoItem({
-  item, onChange, onRemover, itens, catalogos, ctx, chaveDoEstado, renderMotor, problemas = [], avisos = [], abertoDeInicio = false,
+  item, onChange, onRemover, itens, catalogos, ctx, chaveDoEstado, renderMotor, problemas = [], avisos = [], abertoDeInicio = false, idNome,
 }) {
   const [aberto, setAberto] = useState(abertoDeInicio);
   const muda = (parcial) => onChange({ ...item, ...parcial });
@@ -421,18 +412,19 @@ export default function CartaoDoItem({
     <div className="rounded-md border border-slate-800 bg-slate-950/40">
       <div className="flex items-center gap-2 px-2 py-1.5">
         <button
-          type="button" className="flex-1 min-w-0 flex items-center gap-2 text-left min-h-[32px]"
+          type="button" className="hb-item-toggle flex-1 min-w-0 flex items-center gap-2 text-left min-h-[32px]"
           aria-expanded={aberto} onClick={() => setAberto((v) => !v)}
         >
           <Seta className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" aria-hidden="true" />
-          <span className="text-[10px] uppercase tracking-wider text-slate-500 flex-shrink-0">{rotuloDoTipo(item.tipo)}</span>
-          <span className="text-[13px] text-slate-100 truncate">{item.nome || "Sem Nome"}</span>
-          {(problemas.length > 0 || avisos.length > 0) && (
-            <AlertTriangle className="w-3 h-3 text-amber-400 flex-shrink-0" aria-label="Com Aviso" />
-          )}
+          <span className="min-w-0 leading-snug">
+            <span className="text-[12px] font-semibold text-slate-400">{rotuloDoTipo(item.tipo)}</span>{" "}
+            <span className="text-[13px] text-slate-100 break-words">{item.nome || "Sem Nome"}</span>
+            {!aberto && problemas.length > 0 && <MensagemHomebrew erro>Com Pendências</MensagemHomebrew>}
+            {!aberto && avisos.length > 0 && <MensagemHomebrew>Acima do Padrão do Livro</MensagemHomebrew>}
+          </span>
         </button>
         <button
-          type="button" className="afty-botao p-1.5 hover:text-rose-300" aria-label="Remover Item" title="Remover Item"
+          type="button" className="hb-botao" data-tom="texto" aria-label="Remover Item" title="Remover Item"
           onClick={onRemover}
         >
           <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -440,9 +432,12 @@ export default function CartaoDoItem({
       </div>
       {aberto && (
         <div className="space-y-2.5 px-3 pb-3 pt-1 border-t border-slate-800/80">
-          <Texto rotulo="Nome" valor={item.nome} largo onChange={(nome) => muda({ nome })} />
+          <Texto id={idNome} rotulo="Nome" valor={item.nome} largo obrigatorio onChange={(nome) => muda({ nome })} />
           {campos}
-          {[...problemas, ...avisos].map((t) => <Aviso key={t}>{t}</Aviso>)}
+          <div className="hb-mensagens">
+            {problemas.map((t) => <MensagemHomebrew key={t} erro>{t}</MensagemHomebrew>)}
+            {avisos.map((t) => <MensagemHomebrew key={t}>{t}</MensagemHomebrew>)}
+          </div>
         </div>
       )}
     </div>

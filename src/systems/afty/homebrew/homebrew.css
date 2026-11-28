@@ -1,0 +1,207 @@
+[data-homebrew] {
+  container-type: inline-size;
+  display: grid;
+  gap: 16px;
+  --hb-texto: #f1f5f9;
+  --hb-suave: #94a3b8;
+  --hb-divisor: #334155;
+  --hb-foco: #a855f7;
+  --hb-borda-controle: color-mix(in srgb, var(--hb-texto) 38%, #0f172a);
+  --hb-aviso: #fbbf24;
+  --hb-erro: #fda4af;
+}
+
+.hb-cabecalho,
+.hb-itens-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hb-titulo,
+.hb-subtitulo {
+  margin: 0;
+  color: var(--hb-texto);
+  line-height: 1.3;
+  font-weight: 650;
+}
+
+.hb-titulo { font-size: 0.9375rem; }
+.hb-subtitulo { font-size: 0.875rem; }
+
+.hb-cabecalho-acoes,
+.hb-rodape,
+.hb-adicionar,
+.hb-desfazer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hb-cabecalho-acoes { margin-inline-start: auto; }
+
+.hb-dados {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.hb-dados label { min-width: 0; }
+.hb-dados input { width: 100%; }
+.hb-resumo { grid-column: 1 / -1; }
+
+.hb-rotulo {
+  color: var(--hb-suave);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+[data-homebrew] .hb-campo {
+  border-color: var(--hb-borda-controle);
+  min-height: 38px;
+  line-height: 1.4;
+}
+
+[data-homebrew] .hb-campo[aria-invalid="true"] { border-color: var(--hb-erro); }
+
+[data-homebrew] :is(input, textarea, select, button):focus-visible {
+  outline: 2px solid var(--hb-foco);
+  outline-offset: 2px;
+}
+
+.hb-seletor {
+  display: block;
+  position: relative;
+  min-width: 0;
+}
+
+.hb-seletor select {
+  appearance: none;
+  color-scheme: dark;
+  width: 100%;
+  padding-inline: 10px 30px;
+  text-overflow: ellipsis;
+}
+
+.hb-seletor svg {
+  position: absolute;
+  inset-inline-end: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  color: var(--hb-suave);
+  pointer-events: none;
+}
+
+.hb-itens {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--hb-divisor);
+}
+
+.hb-contagem {
+  color: var(--hb-suave);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.hb-adicionar { align-items: end; }
+.hb-adicionar label { flex: 0 1 14rem; }
+
+[data-homebrew] .hb-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  border: 1px solid var(--hb-borda-controle);
+  border-radius: 8px;
+  background: #0f172a;
+  color: var(--hb-texto);
+  padding: 7px 12px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+[data-homebrew] .hb-botao[data-tom="texto"] {
+  background: transparent;
+  border-color: transparent;
+  color: var(--hb-suave);
+}
+
+[data-homebrew] .hb-botao[data-tom="destaque"] {
+  color: #d8b4fe;
+  border-color: var(--hb-foco);
+  background: #581c8766;
+}
+
+[data-homebrew] .hb-botao[data-tom="aviso"] { color: var(--hb-aviso); }
+[data-homebrew] .hb-botao:hover:not(:disabled) { border-color: var(--hb-foco); }
+[data-homebrew] .hb-botao:disabled { opacity: 0.56; cursor: not-allowed; }
+.hb-botao svg { flex: none; width: 15px; height: 15px; }
+
+.hb-mensagens,
+.hb-retorno {
+  display: grid;
+  gap: 6px;
+}
+
+.hb-mensagem {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  align-items: start;
+  gap: 6px;
+  margin: 0;
+  color: var(--hb-aviso);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.hb-mensagem[data-erro] { color: var(--hb-erro); }
+.hb-mensagem svg { width: 14px; height: 1lh; }
+.hb-dados .hb-mensagem { margin-top: 4px; }
+
+.hb-desfazer,
+.hb-retorno {
+  color: var(--hb-suave);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.hb-mensagens:empty { display: none; }
+.hb-desfazer:not(:has(button)),
+.hb-retorno:empty { position: absolute; }
+
+.hb-sucesso { color: #34d399; }
+
+.hb-rodape {
+  padding-top: 12px;
+  border-top: 1px solid var(--hb-divisor);
+}
+
+.hb-copiar { margin-inline-start: auto; }
+
+@container (min-width: 620px) {
+  .hb-dados { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(238px, 1.4fr); }
+}
+
+@container (max-width: 430px) {
+  .hb-adicionar label { flex: 1 1 160px; }
+  .hb-rodape { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .hb-rodape .hb-botao:not(.hb-copiar) { width: 100%; }
+}
+
+@media (pointer: coarse) {
+  [data-criador] section[data-homebrew] :is(button.hb-botao, .hb-campo, .hb-item-toggle) { min-height: 44px; }
+  [data-criador] [data-homebrew] .hb-botao:has(svg:only-child) { min-width: 44px; }
+}

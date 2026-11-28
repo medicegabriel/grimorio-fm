@@ -11,52 +11,44 @@
  * catálogos globais, e rodar ele a cada tecla mexeria na ficha aberta. A conferência
  * ao vivo é só `validarPacote` e `problemasDoEfeito`, que são puros.
  *
- * O rascunho fica em `fm_homebrew_rascunho_aparelho_v1`, só no aparelho (S-37),
- * e só enquanto há alteração sem salvar. Trocar de aba, recarregar ou Fechar não
- * perde o trabalho: o próximo "Criar Homebrew" retoma de onde parou. Salvar
- * apaga o rascunho, porque o pacote já está na biblioteca.
+ * O rascunho novo conserva a chave do aparelho (S-37). A edição de um pacote
+ * tem sua própria chave. Salvar ou descartar limpa apenas o rascunho aberto.
  * ============================================================
  */
-import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Check, Copy, Plus, Save, X } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Check, Copy, Plus, Save, X } from "lucide-react";
 import { validarPacote, problemasDoEfeito, catalogoBasicoDaFamilia } from "../afty-addons";
 import {
   TALENTO_EFEITOS, APTIDAO_EFEITOS, APICE_EFEITOS, MELHORIA_EFEITOS, ORIGEM_EFEITOS, CLA_EFEITOS,
 } from "../afty-efeitos-conteudo";
 import { CATEGORIAS_DE_ADDON } from "../afty-addons-lista";
 import CartaoDoItem from "./CartaoDoItem";
-import { Escolha, Texto } from "./campos";
+import { Escolha, MensagemHomebrew, Texto } from "./campos";
 import {
   CHAVE_RASCUNHO, TIPOS_DE_ITEM, BONUS_SIMPLES, novoItem, novoRascunho, paraPacote, problemasDoRascunho,
   categoriaSugerida, variavelDoEstado, proximaVersao,
 } from "./homebrew-formas";
 import { medirPadrao, avisosDePadrao } from "./homebrew-padrao";
+import "./homebrew.css";
 
 const ROTULO_CANAL = Object.fromEntries(BONUS_SIMPLES.map((b) => [b.canal, b.rotulo]));
 const RESUMO_TETO = 110;   // o teto da linha da lista (`t-addons-lista.mjs`)
 
-function lerRascunho() {
+const chaveDeEdicao = (id) => `${CHAVE_RASCUNHO}:${id}`;
+
+function lerRascunho(chave) {
   try {
-    const cru = JSON.parse(localStorage.getItem(CHAVE_RASCUNHO) ?? "null");
+    const cru = JSON.parse(localStorage.getItem(chave) ?? "null");
     return cru && typeof cru === "object" && Array.isArray(cru.itens) ? cru : null;
   } catch {
     return null;
   }
 }
-function gravarRascunho(r) {
-  try { localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(r)); } catch { /* sem espaço: segue só na memória */ }
+function gravarRascunho(chave, r) {
+  try { localStorage.setItem(chave, JSON.stringify(r)); } catch { /* sem espaço: segue só na memória */ }
 }
-function apagarRascunho() {
-  try { localStorage.removeItem(CHAVE_RASCUNHO); } catch { /* nada a fazer */ }
-}
-
-function Aviso({ children }) {
-  return (
-    <p className="text-[11px] text-amber-400 flex items-start gap-1 m-0!">
-      <AlertTriangle className="w-3 h-3 flex-shrink-0 mt-px" aria-hidden="true" />
-      <span>{children}</span>
-    </p>
-  );
+function apagarRascunho(chave) {
+  try { localStorage.removeItem(chave); } catch { /* nada a fazer */ }
 }
 
 /* O teto do livro não muda enquanto a tela está aberta: é o catálogo SEM addon. */
@@ -80,18 +72,25 @@ function padraoDoLivro() {
   return padraoGuardado;
 }
 
-export default function CriarHomebrew({ biblioteca = [], catalogos = {}, renderMotor, inicial = null, onSalvar, onFechar }) {
-  const [r, setR] = useState(() => inicial ?? lerRascunho() ?? novoRascunho());
-  /* Há alteração que ainda não foi para a biblioteca? O rascunho guardado é
-     sempre alteração pendente, e o pacote aberto por "Editar Homebrew" não. */
-  const [sujo, setSujo] = useState(() => !inicial && !!lerRascunho());
+export default function CriarHomebrew({ biblioteca = [], catalogos = {}, renderMotor, inicial = null, onSalvar, onFechar, onNovo }) {
+  const [chave, setChave] = useState(() => inicial?.id ? chaveDeEdicao(inicial.id) : CHAVE_RASCUNHO);
+  const [rascunhoSalvo] = useState(() => lerRascunho(chave));
+  const [r, setR] = useState(() => rascunhoSalvo ?? inicial ?? novoRascunho());
+  const [sujo, setSujo] = useState(!!rascunhoSalvo);
   const [confirmaNovo, setConfirmaNovo] = useState(false);
   const [tipoNovo, setTipoNovo] = useState("talento");
   const [abertoNovo, setAbertoNovo] = useState(null);
+  const [nomeTocado, setNomeTocado] = useState(false);
   const [retorno, setRetorno] = useState(null);
-  const [copiado, setCopiado] = useState(false);
+  const [copiando, setCopiando] = useState(false);
+  const [removido, setRemovido] = useState(null);
+  const idEditor = useId();
+  const botaoAdicionar = useRef(null);
 
-  useEffect(() => { if (sujo) gravarRascunho(r); else apagarRascunho(); }, [r, sujo]);
+  useEffect(() => { if (sujo) gravarRascunho(chave, r); }, [chave, r, sujo]);
+  useEffect(() => {
+    if (abertoNovo) document.getElementById(`${idEditor}-${abertoNovo}`)?.focus();
+  }, [abertoNovo, idEditor]);
 
   const { pacote, ids } = useMemo(() => paraPacote(r), [r]);
   const ctx = { ids, varPacote: pacote.id.replace(/-/g, "_") };
@@ -101,7 +100,7 @@ export default function CriarHomebrew({ biblioteca = [], catalogos = {}, renderM
   const problemas = useMemo(() => {
     const out = problemasDoRascunho(r);
     const outro = biblioteca.find((p) => p.id === pacote.id);
-    if (pacote.id && outro && !r.id) out.push({ chave: null, texto: "Já Existe um Addon com Esse Nome" });
+    if (pacote.id && outro && !r.id) out.push({ chave: null, campo: "nome", texto: "Já Existe um Addon com Esse Nome" });
     if (r.nome.trim() && r.itens.length) {
       for (const t of validarPacote(pacote)) out.push({ chave: null, texto: t });
       for (const item of r.itens) {
@@ -119,7 +118,10 @@ export default function CriarHomebrew({ biblioteca = [], catalogos = {}, renderM
   }, [r, pacote, biblioteca]);
   const avisos = useMemo(() => avisosDePadrao(r, padraoDoLivro(), (c) => ROTULO_CANAL[c] ?? c), [r]);
   const doItem = (lista, chave) => lista.filter((p) => p.chave === chave).map((p) => p.texto);
-  const doPacoteTodo = problemas.filter((p) => !p.chave || !r.itens.some((i) => i.chave === p.chave));
+  const problemasGerais = problemas.filter((p) => !p.campo && (!p.chave || !r.itens.some((i) => i.chave === p.chave)));
+  const problemaNome = problemas.find((p) => p.campo === "nome");
+  const erroNome = (nomeTocado || r.nome.trim()) && problemaNome?.texto;
+  const idErroNome = `${idEditor}-erro-nome`;
 
   const muda = (parcial) => { setR((x) => ({ ...x, ...parcial })); setSujo(true); setRetorno(null); setConfirmaNovo(false); };
   const mudaItem = (chave, item) => muda({ itens: r.itens.map((i) => (i.chave === chave ? item : i)) });
@@ -129,13 +131,28 @@ export default function CriarHomebrew({ biblioteca = [], catalogos = {}, renderM
     muda({ itens: [...r.itens, item] });
   };
 
+  const remover = (item, indice) => {
+    setRemovido({ item, indice });
+    muda({ itens: r.itens.filter((i) => i.chave !== item.chave) });
+    setAbertoNovo(null);
+    botaoAdicionar.current?.focus();
+  };
+
+  const desfazerRemocao = () => {
+    const { item, indice } = removido;
+    muda({ itens: [...r.itens.slice(0, indice), item, ...r.itens.slice(indice)] });
+    setRemovido(null);
+    setAbertoNovo(item.chave);
+    setRetorno({ ok: true, textos: ["Item Restaurado"] });
+  };
+
   /* Salvar grava os ids novos de volta no rascunho, e daí eles não mudam mais:
      a ficha que usar o item guarda o id. A versão sobe a cada salvar de um
      pacote que já existia, para a ficha que o usa ver "Atualizar Pela Biblioteca". */
   const salvar = (ligar) => {
     if (problemas.length) return;
-    const jaExistia = !!r.id && biblioteca.some((p) => p.id === r.id);
-    const versao = jaExistia ? proximaVersao(r.versao) : r.versao || "1.0.0";
+    const anterior = r.id && biblioteca.find((p) => p.id === r.id);
+    const versao = anterior ? proximaVersao(anterior.versao) : r.versao || "1.0.0";
     const comIds = {
       ...r, id: pacote.id, versao,
       itens: r.itens.map((i) => ({
@@ -146,18 +163,24 @@ export default function CriarHomebrew({ biblioteca = [], catalogos = {}, renderM
     const { pacote: final } = paraPacote(comIds);
     const res = onSalvar?.(final, { ligar }) ?? { ok: true, problemas: [] };
     if (!res.ok) { setRetorno({ ok: false, textos: res.problemas }); return; }
+    apagarRascunho(chave);
+    setChave(chaveDeEdicao(final.id));
     setR({ ...comIds, versao });
     setSujo(false);
-    setRetorno({ ok: true, textos: [ligar ? "Salvo e Ligado" : "Salvo na Biblioteca"] });
+    setRemovido(null);
+    setRetorno({ ok: !res.aviso, textos: [res.aviso ?? (ligar ? "Salvo e Ligado na Ficha" : "Salvo na Biblioteca")] });
   };
 
-  const copiar = () => {
+  const copiar = async () => {
+    setCopiando(true);
+    setRetorno(null);
     try {
-      navigator.clipboard.writeText(JSON.stringify(pacote, null, 2));
-      setCopiado(true);
-      setTimeout(() => setCopiado(false), 1500);
+      await navigator.clipboard.writeText(JSON.stringify(pacote, null, 2));
+      setRetorno({ ok: true, textos: ["JSON Copiado"] });
     } catch {
       setRetorno({ ok: false, textos: ["Não foi possível copiar. O navegador bloqueou o acesso à área de transferência."] });
+    } finally {
+      setCopiando(false);
     }
   };
 
@@ -166,42 +189,67 @@ export default function CriarHomebrew({ biblioteca = [], catalogos = {}, renderM
      pendente o botão pede um segundo toque. */
   const novo = () => {
     if (sujo && !confirmaNovo) { setConfirmaNovo(true); return; }
-    setR(novoRascunho()); setSujo(false); setRetorno(null); setConfirmaNovo(false);
+    apagarRascunho(chave);
+    if (inicial) { onNovo(); return; }
+    const pendente = chave === CHAVE_RASCUNHO ? null : lerRascunho(CHAVE_RASCUNHO);
+    setChave(CHAVE_RASCUNHO);
+    setR(pendente ?? novoRascunho());
+    setSujo(!!pendente);
+    setRetorno(null);
+    setConfirmaNovo(false);
+    setNomeTocado(false);
+    setTipoNovo("talento");
+    setAbertoNovo(null);
+    setRemovido(null);
+    document.getElementById(`${idEditor}-nome`)?.focus();
   };
-  const temConteudo = !!(r.id || r.nome.trim() || r.itens.length);
+  const temConteudo = !!(r.id || sujo);
   const sugerida = categoriaSugerida(r);
+  const categoriaAutomatica = CATEGORIAS_DE_ADDON.find((c) => c.value === sugerida)?.label;
   const pode = problemas.length === 0;
 
   return (
-    <div className="space-y-3" data-homebrew>
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-sm font-semibold text-slate-100 m-0!">{r.id ? "Editar Homebrew" : "Criar Homebrew"}</h3>
-        <span className="ml-auto flex items-center gap-1.5">
+    <section data-homebrew aria-labelledby={`${idEditor}-titulo`}>
+      <div className="hb-cabecalho">
+        <h3 id={`${idEditor}-titulo`} className="hb-titulo">{r.id ? "Editar Homebrew" : "Criar Homebrew"}</h3>
+        <div className="hb-cabecalho-acoes">
           {temConteudo && (
-            <button type="button" className={`afty-botao px-2 py-1 text-[11px] ${confirmaNovo ? "text-amber-300" : ""}`} onClick={novo}>
-              {confirmaNovo ? "Descartar Alterações" : "Novo Homebrew"}
-            </button>
+            <>
+              <button type="button" className="hb-botao" data-tom={confirmaNovo ? "aviso" : "texto"} onClick={novo}>
+                {confirmaNovo ? "Descartar Alterações" : "Novo Homebrew"}
+              </button>
+              {confirmaNovo && <button type="button" className="hb-botao" data-tom="texto" onClick={() => setConfirmaNovo(false)}>Cancelar</button>}
+            </>
           )}
-          <button type="button" className="afty-botao px-2 py-1 inline-flex items-center gap-1 text-[11px]" onClick={fechar}>
-            <X className="w-3 h-3" aria-hidden="true" />
+          <button type="button" className="hb-botao" data-tom="texto" onClick={fechar}>
+            <X aria-hidden="true" />
             Fechar
           </button>
-        </span>
+        </div>
       </div>
 
-      <div className="flex flex-wrap items-end gap-2">
-        <Texto rotulo="Nome do Homebrew" valor={r.nome} largo onChange={(nome) => muda({ nome })} />
+      <div className="hb-dados">
+        <div>
+          <Texto id={`${idEditor}-nome`} rotulo="Nome do Homebrew" valor={r.nome} obrigatorio
+            erroId={erroNome ? idErroNome : undefined} onBlur={() => setNomeTocado(true)} onChange={(nome) => muda({ nome })} />
+          <div aria-live="polite">
+            {erroNome && <MensagemHomebrew id={idErroNome} erro>{erroNome}</MensagemHomebrew>}
+          </div>
+        </div>
         <Texto rotulo="Autor" valor={r.autor} onChange={(autor) => muda({ autor })} />
-        <Escolha
-          rotulo="Categoria" valor={r.categoria || sugerida}
-          onChange={(categoria) => muda({ categoria: categoria === sugerida ? "" : categoria })}
-          opcoes={CATEGORIAS_DE_ADDON.map((c) => ({ value: c.value, label: c.label }))}
-        />
+        <Escolha rotulo="Categoria" valor={r.categoria} onChange={(categoria) => muda({ categoria })}
+          opcoes={[{ value: "", label: `Automática (${categoriaAutomatica})` }, ...CATEGORIAS_DE_ADDON.map((c) => ({ value: c.value, label: c.label }))]} />
+        <div className="hb-resumo">
+          <Texto rotulo="Resumo" valor={r.resumo} maximo={RESUMO_TETO} onChange={(resumo) => muda({ resumo })} />
+        </div>
       </div>
-      <Texto rotulo="Resumo" valor={r.resumo} largo maximo={RESUMO_TETO} onChange={(resumo) => muda({ resumo })} />
 
-      <div className="space-y-1.5">
-        {r.itens.map((item) => (
+      <section className="hb-itens" aria-labelledby={`${idEditor}-itens`}>
+        <div className="hb-itens-topo">
+          <h4 id={`${idEditor}-itens`} className="hb-subtitulo">Itens do Homebrew</h4>
+          <span className="hb-contagem">{r.itens.length} {r.itens.length === 1 ? "Item" : "Itens"}</span>
+        </div>
+        {r.itens.map((item, indice) => (
           <CartaoDoItem
             key={item.chave}
             item={item}
@@ -211,51 +259,51 @@ export default function CriarHomebrew({ biblioteca = [], catalogos = {}, renderM
             chaveDoEstado={chaveDoEstado}
             renderMotor={renderMotor}
             abertoDeInicio={abertoNovo === item.chave}
+            idNome={`${idEditor}-${item.chave}`}
             problemas={doItem(problemas, item.chave)}
             avisos={doItem(avisos, item.chave)}
             onChange={(novoItemMudado) => mudaItem(item.chave, novoItemMudado)}
-            onRemover={() => muda({ itens: r.itens.filter((i) => i.chave !== item.chave) })}
+            onRemover={() => remover(item, indice)}
           />
         ))}
-      </div>
+        <div className="hb-adicionar">
+          <Escolha rotulo="Tipo de Item" valor={tipoNovo} onChange={setTipoNovo}
+            opcoes={TIPOS_DE_ITEM.map((t) => ({ value: t.id, label: t.rotulo }))} />
+          <button type="button" ref={botaoAdicionar} className="hb-botao" data-tom={r.itens.length ? undefined : "destaque"} onClick={adicionar}>
+            <Plus aria-hidden="true" />
+            Adicionar Item
+          </button>
+        </div>
+        <div className="hb-desfazer">
+          <span role="status">{removido && "Item Removido"}</span>
+          {removido && <button type="button" className="hb-botao" data-tom="texto" onClick={desfazerRemocao}>Desfazer</button>}
+        </div>
+      </section>
 
-      <div className="flex flex-wrap items-end gap-2">
-        <Escolha rotulo="Tipo de Item" valor={tipoNovo} onChange={setTipoNovo}
-          opcoes={TIPOS_DE_ITEM.map((t) => ({ value: t.id, label: t.rotulo }))} />
-        <button type="button" className="afty-botao px-2.5 py-1.5 inline-flex items-center gap-1.5 text-[12px]" onClick={adicionar}>
-          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-          Adicionar
-        </button>
-      </div>
-
-      {doPacoteTodo.length > 0 && (
-        <div className="space-y-1">
-          {doPacoteTodo.map((p) => <Aviso key={p.texto}>{p.texto}</Aviso>)}
+      {problemasGerais.length > 0 && (
+        <div className="hb-mensagens" aria-live="polite">
+          {problemasGerais.map((p) => <MensagemHomebrew key={p.texto} erro>{p.texto}</MensagemHomebrew>)}
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-slate-800/80">
-        <button
-          type="button" disabled={!pode} onClick={() => salvar(true)}
-          className="px-2.5 py-1.5 rounded border border-purple-700 bg-purple-950/50 text-purple-200 hover:border-purple-500 text-[12px] inline-flex items-center gap-1.5 disabled:opacity-50"
-        >
-          <Check className="w-3.5 h-3.5" aria-hidden="true" />
-          Salvar e Ligar
+      <div className="hb-rodape">
+        <button type="button" className="hb-botao" data-tom={pode ? "destaque" : undefined} disabled={!pode} onClick={() => salvar(true)}>
+          <Check aria-hidden="true" />
+          Salvar e Ligar na Ficha
         </button>
-        <button type="button" disabled={!pode} onClick={() => salvar(false)}
-          className="afty-botao px-2.5 py-1.5 inline-flex items-center gap-1.5 text-[12px] disabled:opacity-50">
-          <Save className="w-3.5 h-3.5" aria-hidden="true" />
+        <button type="button" className="hb-botao" disabled={!pode} onClick={() => salvar(false)}>
+          <Save aria-hidden="true" />
           Salvar na Biblioteca
         </button>
-        <button type="button" onClick={copiar} className="afty-botao px-2.5 py-1.5 inline-flex items-center gap-1.5 text-[12px]">
-          {copiado ? <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
-          Copiar JSON
+        <button type="button" className="hb-botao hb-copiar" data-tom="texto" disabled={!pode || copiando} onClick={copiar}>
+          <Copy aria-hidden="true" />
+          {copiando ? "Copiando JSON" : "Copiar JSON"}
         </button>
-        {retorno?.ok && <span className="text-[11px] text-emerald-400">{retorno.textos[0]}</span>}
       </div>
-      {retorno && !retorno.ok && (
-        <div className="space-y-1">{retorno.textos.map((t) => <Aviso key={t}>{t}</Aviso>)}</div>
-      )}
-    </div>
+      <div className="hb-retorno" role="status">
+        {retorno?.ok && <span className="hb-sucesso">{retorno.textos[0]}</span>}
+        {retorno && !retorno.ok && retorno.textos.map((t) => <MensagemHomebrew key={t}>{t}</MensagemHomebrew>)}
+      </div>
+    </section>
   );
 }

@@ -325,8 +325,9 @@ export default function TabAddons({ draft, derived, setAddons, trocarFicha, rend
     const outros = naFicha.filter((x) => x.id !== p.id);
     // Só barra quem ENTRA. Atualizar um pacote que já está na ficha passa, e o
     // conflito que a versão nova trouxer vira aviso em Problemas.
-    if (!idsNaFicha.has(p.id) && incompativeisCom(p, outros).length > 0) return;
+    if (!idsNaFicha.has(p.id) && incompativeisCom(p, outros).length > 0) return false;
     setAddons([...outros, p]);
+    return true;
   };
   const desligar = (id) => setAddons(naFicha.filter((x) => x.id !== id));
 
@@ -400,7 +401,9 @@ export default function TabAddons({ draft, derived, setAddons, trocarFicha, rend
     setBiblioteca(r.biblioteca);
     setEscolhido(pacote.id);
     const gravado = r.biblioteca.find((p) => p.id === pacote.id);
-    if (ligarNaFicha && gravado) ligar(gravado);
+    if (ligarNaFicha && (!gravado || !ligar(gravado))) {
+      return { ok: true, aviso: "Salvo na Biblioteca. O Addon Não Foi Ligado por Incompatibilidade com a Ficha" };
+    }
     return { ok: true, problemas: [] };
   };
   const editarHomebrew = (i) => {
@@ -594,6 +597,7 @@ export default function TabAddons({ draft, derived, setAddons, trocarFicha, rend
             inicial={criando.inicial}
             onSalvar={salvarHomebrew}
             onFechar={() => setCriando(null)}
+            onNovo={() => setCriando({ inicial: null })}
           />
         )}
         {!criando && colando && (
