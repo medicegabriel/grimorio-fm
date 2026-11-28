@@ -65,21 +65,20 @@ const requisitos = {
   controlar_a_respiracao: [hab("golpe_concentrado")],
   luta_ridicula: [pericia("enganacao"), hab("logica_alcoolica")],
   esplendor_vitorioso_inigualavel: [{ tipo: "lutadorBt", minimo: 4 }, hab("punho_dos_feiticos")],
-  regeneracao_sobrenatural: [atributo("constituicao", 20), hab("vigor_primal")],
+  regeneracao_sobrenatural: [atributo("constituicao", 20), hab("vigor_primal"), hab("furia")],
   revide: [hab("furia"), hab("espirito_inquebravel")],
   rigidez_selvagem: [hab("furia")],
   duro_na_queda: [tr("vontade")],
   invencivel: [hab("confianca_dos_ringues")],
   sentidos_do_tigre: [hab("golpe_concentrado")],
   furia_titanica: [hab("furia")],
-  maestria_do_punho: [hab("caminho_da_mao_vazia"), hab("trincado"), hab("lutador_superior")],
-  ritmo_ininterrupto: [hab("mestre_das_combinacoes"), combinacoes(3)],
-  corpo_inabalavel: [hab("corpo_supremo"),
-    qualquer("Corpo Calejado ou Braços Calejados", hab("corpo_calejado"), hab("bracos_calejados"))],
-  harmonia_do_dojo: [hab("controlar_a_respiracao"), hab("golpe_concentrado")],
-  embriaguez_perfeita: [hab("luta_ridicula"), hab("bebida_revigorante")],
-  confluencia_marcial: [hab("esplendor_vitorioso_inigualavel"), hab("determinacao_da_dor")],
-  furia_implacavel: [hab("furia_titanica"), hab("alma_de_bronze"), hab("rigidez_selvagem")],
+  maestria_do_punho: [hab("caminho_da_mao_vazia")],
+  ritmo_ininterrupto: [hab("mestre_das_combinacoes")],
+  corpo_inabalavel: [qualquer("Corpo Calejado ou Braços Calejados", hab("corpo_calejado"), hab("bracos_calejados"))],
+  harmonia_do_dojo: [hab("controlar_a_respiracao")],
+  embriaguez_perfeita: [hab("logica_alcoolica")],
+  confluencia_marcial: [hab("punho_dos_feiticos")],
+  furia_implacavel: [hab("alma_de_bronze")],
   dominio_do_clinche_controle_duplo: [hab("dominio_do_clinche")],
   punhos_da_ruina: [hab("punhos_de_demolicao")],
   o_corpo_e_a_arma: [hab("maestria_do_punho")],
@@ -88,7 +87,7 @@ const requisitos = {
   o_ultimo_ensinamento: [hab("harmonia_do_dojo")],
   brinde_ao_impossivel: [hab("embriaguez_perfeita")],
   unidade_entre_punho_e_feitico: [hab("confluencia_marcial")],
-  furia_indomavel: [hab("furia_implacavel"), hab("regeneracao_sobrenatural")],
+  furia_indomavel: [hab("furia_implacavel")],
 };
 
 const efeitos = {
@@ -108,38 +107,58 @@ const efeitos = {
   ],
   golpe_cruel: [{ canal: "margemCritico", alvo: "basico", expr: "1" }],
   sarado: [
-    { canal: "hp", quando: "forca >= 18", expr: "max(0, min(mod_forca, se(ecl_lut_alma, 2, piso(nivel_lutador / 2))))" },
-    { canal: "bonusTR", alvo: "fortitude", quando: "forca >= 18", expr: "max(0, min(mod_forca, se(ecl_lut_alma, 2, piso(nivel_lutador / 2))))" },
+    { canal: "hp", quando: "forca >= 18", expr: "max(0, min(mod_forca, 5 - 3 * ecl_lut_alma))" },
+    { canal: "bonusTR", alvo: "fortitude", quando: "forca >= 18", expr: "max(0, min(mod_forca, 5 - 3 * ecl_lut_alma))" },
   ],
   caminho_da_mao_vazia: [
-    { canal: "danoBonus", alvo: "basico", expr: "se(ecl_lut_alma, 2, min(bt, piso(nivel_lutador / 2)))" },
-    { canal: "acertoArma", alvo: "basico", quando: "nivel_lutador >= 6", expr: "piso(min(bt, piso(nivel_lutador / 2)) / 2)" },
+    { canal: "danoBonus", alvo: "basico", quando: "desarmado ou ecl_lut_alma", expr: "4 - 2 * ecl_lut_alma" },
+    { canal: "acertoArma", alvo: "basico", quando: "nivel_lutador >= 6 e desarmado", expr: "2" },
   ],
-  bracos_calejados: [{ canal: "defesa", quando: "nivel_lutador >= 6 e nao armadura_equipada", expr: "max(0, mod_forca)" }],
+  bracos_calejados: [{ canal: "defesa", quando: "nivel_lutador >= 6 e nao armadura_equipada", expr: "max(0, min(5, mod_forca))" }],
   corpo_calejado: [
-    { canal: "hp", expr: "nivel_lutador" },
+    { canal: "hp", expr: "20" },
     { canal: "defesa", expr: "max(0, piso(mod_constituicao / 2))" },
   ],
   trincado: [{ canal: "danoBonus", alvo: "basico", quando: "constituicao >= 18 e forca >= 18",
-    expr: "max(0, min(mod_constituicao, bt, piso(nivel_lutador / 2)))" }],
+    expr: "max(0, min(mod_constituicao, 6))" }],
   seja_agua: [{ canal: "movimento", expr: "3" }],
-  convencido: [{ canal: "rdTipo", alvo: "psiquico",
-    expr: "max(0, min(nivel_lutador, piso(ecl_lut_atributo_principal / 2)))" }],
+  convencido: [{ canal: "rdTipo", alvo: "psiquico", expr: "5" }],
+  caminhar_do_dragao: [{ canal: "bonusPericia", alvo: "atletismo", expr: "5" }],
+  sentidos_do_tigre: [
+    { canal: "defesa", quando: "ecl_lut_movimento_livre", expr: "max(0, min(5, mod_sabedoria))" },
+    { canal: "bonusTR", alvo: "reflexos", quando: "ecl_lut_movimento_livre", expr: "max(0, min(5, mod_sabedoria))" },
+  ],
   corpo_supremo: [
     { canal: "movimento", expr: "3" },
-    { canal: "rdFisico", expr: "piso(nivel_lutador / 2)" },
-    { canal: "defesa", expr: "piso(bt / 2)" },
+    { canal: "rdFisico", expr: "10" },
+    { canal: "defesa", expr: "3" },
   ],
   furia: [
     { canal: "danoBonus", alvo: "basico|atq:corpo", expr: "ecl_lut_furia * (1 + ecl_lut_furia_titanica)", duracao: "temporaria" },
-    { canal: "acertoArma", alvo: "basico|atq:corpo", expr: "min(2 * ecl_lut_furia, 2 * ((nivel_lutador >= 6) + (nivel_lutador >= 10) + (nivel_lutador >= 14) + (nivel_lutador >= 18) + (nivel_lutador >= 26)))", duracao: "temporaria" },
+    { canal: "acertoArma", alvo: "basico|atq:corpo", expr: "ecl_lut_furia_acerto", duracao: "temporaria" },
+    { canal: "danoBonus", alvo: "cat:arremesso", quando: "ecl_lut_furia_arremesso", expr: "ecl_lut_furia * (1 + ecl_lut_furia_titanica)", duracao: "temporaria" },
+    { canal: "acertoArma", alvo: "cat:arremesso", quando: "ecl_lut_furia_arremesso", expr: "ecl_lut_furia_acerto", duracao: "temporaria" },
   ],
+  furia_da_savana: [{ canal: "movimento", expr: "3" }],
+  furia_indomavel: [
+    { canal: "danoBonus", alvo: "basico|atq:corpo", quando: "ecl_lut_furia e ecl_lut_furia_indomavel", expr: "10", duracao: "temporaria" },
+    { canal: "danoBonus", alvo: "cat:arremesso", quando: "ecl_lut_furia e ecl_lut_furia_indomavel e ecl_lut_furia_arremesso", expr: "10", duracao: "temporaria" },
+  ],
+  arremesso_violento: [{ canal: "dadosNomeados", alvo: "d8", escopoLinha: "cat:arremesso", quando: "ecl_lut_furia", expr: "1", duracao: "temporaria" }],
   rigidez_selvagem: [
     { canal: "defesa", expr: "ecl_lut_furia", duracao: "temporaria" },
     { canal: "bonusTR", alvo: "fortitude", expr: "ecl_lut_furia", duracao: "temporaria" },
     { canal: "rdGeral", expr: "ecl_lut_furia", duracao: "temporaria" },
   ],
-  aquecimento: [{ canal: "acertoArma", alvo: "basico", expr: "ecl_lut_aquecimento * max(0, min(mod_constituicao, bt, piso(nivel_lutador / 2)))", duracao: "temporaria" }],
+  aquecimento: [{ canal: "acertoArma", alvo: "basico", expr: "3 * ecl_lut_aquecimento", duracao: "temporaria" }],
+  logica_alcoolica: [
+    { canal: "bonusAcerto", expr: "ecl_lut_logica_acerto", duracao: "temporaria" },
+    { canal: "danoBonus", expr: "ecl_lut_logica_dano", duracao: "temporaria" },
+    { canal: "movimento", expr: "ecl_lut_logica_movimento", duracao: "temporaria" },
+    { canal: "defesa", expr: "ecl_lut_logica_defesa", duracao: "temporaria" },
+    { canal: "margemCritico", alvo: "basico", expr: "ecl_lut_logica_critico", duracao: "temporaria" },
+    { canal: "bonusTR", expr: "ecl_lut_logica_tr", duracao: "temporaria" },
+  ],
   danca_marcial: [
     { canal: "bonusPericia", alvo: "acrobacia", expr: "ecl_lut_danca", duracao: "temporaria" },
     { canal: "defesa", expr: "ecl_lut_danca * (nivel_lutador >= 6)", duracao: "temporaria" },
@@ -179,6 +198,9 @@ export const HABILIDADES_LUTADOR_ECL = dados.map((entrada) => {
 });
 
 export const LUTADOR_ECL_POR_ID = Object.fromEntries(HABILIDADES_LUTADOR_ECL.map((entrada) => [entrada.id, entrada]));
+const NIVEIS_DE_BASE = [...new Set(dados.filter((entrada) => entrada.tipo === "base").map((entrada) => entrada.nivel))];
+export const vagasDasBasesDeLutador = (nivel) => NIVEIS_DE_BASE.filter((marco) => nivel >= marco).length;
+
 export const habilidadeLutadorEcl = (chave) => LUTADOR_ECL_POR_ID[chave] ?? null;
 export const ehHabilidadeLutadorEcl = (chave) => typeof chave === "string" && chave.startsWith(ID_LUTADOR_ECL);
 export const ehHabilidadeLutadorAntiga = (chave) => typeof chave === "string" && chave.startsWith("lut_");

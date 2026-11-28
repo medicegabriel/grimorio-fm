@@ -1,3 +1,5 @@
+import { limiteCombinacoesDoLutador } from "./progressao";
+
 const prefixo = "ecl_lut_";
 const tem = (derived, chave) => derived?.habilidades?.efetivas?.includes(prefixo + chave)
   && !derived.habilidades.inacessiveis?.includes(prefixo + chave);
@@ -12,18 +14,42 @@ export const COMBINACOES_LUTADOR = {
 };
 
 export const combinacoesDaFicha = (derived) => Object.keys(COMBINACOES_LUTADOR).filter((chave) => tem(derived, chave));
+
+export const FONTES_CD_MAHOU = ["palma_mistica", "punho_dos_feiticos", "esplendor_vitorioso_inigualavel"];
+
+export const bonusCdMahou = (derived, fontes) =>
+  Math.min(5, 2 * FONTES_CD_MAHOU.filter((chave) => fontes.includes(chave) && tem(derived, chave)).length);
+const FAIXAS_FURIA = [
+  [26, 8, 5], [21, 7, 5], [18, 6, 5], [17, 6, 4], [14, 5, 4],
+  [13, 5, 3], [10, 4, 3], [9, 4, 2], [6, 3, 2], [5, 3, 0], [2, 2, 0],
+];
+
+function limitesFuria(nivel, almaLivre) {
+  if (almaLivre) return { custo: 2, acerto: 0 };
+  const faixa = FAIXAS_FURIA.find(([minimo]) => nivel >= minimo);
+  return { custo: faixa?.[1] ?? 0, acerto: faixa?.[2] ?? 0 };
+}
+
 export const custoMaximoFuria = (derived) => tem(derived, "furia")
-  ? 2 + Math.floor((derived.habilidades.lutadorEcl?.nivel ?? 0) / 5) : 0;
+  ? limitesFuria(derived.habilidades.lutadorEcl?.nivel ?? 0, derived.habilidades.almaLivre?.habilidadeId === prefixo + "furia").custo : 0;
+
+export function pvAlmaDeBronze(nivel, modConstituicao) {
+  const pv = nivel >= 17 ? 30 : nivel >= 13 ? 25 : nivel >= 9 ? 20 : nivel >= 5 ? 15 : 10;
+  return pv + Math.max(0, Math.min(5, modConstituicao));
+}
 
 export function lerCombateLutador(sessao) {
   return sessao?.lutadorEcl ?? {};
 }
 
-export function limiteCombinacoes(derived) {
-  const alma = derived?.habilidades?.almaLivre?.habilidadeId;
-  const limiteAlma = alma?.startsWith(prefixo + "combinacao_") && tem(derived, alma.slice(prefixo.length)) ? 2 : 0;
-  return Math.max(derived?.habilidades?.lutadorEcl?.bc ?? 0, limiteAlma);
+export function limiteCombinacoesDaFicha(nivel, habilidades) {
+  const alma = habilidades?.almaLivre?.habilidadeId;
+  const limiteAlma = alma?.startsWith(prefixo + "combinacao_") && habilidades.efetivas.includes(alma) ? 2 : 0;
+  return Math.max(limiteCombinacoesDoLutador(nivel), limiteAlma);
 }
+
+export const limiteCombinacoes = (derived) =>
+  limiteCombinacoesDaFicha(derived?.habilidades?.lutadorEcl?.nivel ?? 0, derived?.habilidades);
 
 export function contagemContra(estado, alvo, limite) {
   if (!alvo || !Object.hasOwn(estado.alvos ?? {}, alvo)) return 0;
@@ -40,8 +66,22 @@ export function virarRodadaLutador(sessao, derived) {
       .map(([id, alvo]) => [id, { ...alvo, acertou: false, preservou: false }])),
     usadas: [],
     pendente: null,
+    ultimaCombinacao: null,
+    ritmoIninterrupto: false,
+    sequenciaPerfeita: false,
     passos: [],
+    logicaAlcoolica: 0,
   };
+}
+
+export function encerrarCenaLutador(sessao) {
+  const pvTempFontes = { ...sessao.pvTempFontes };
+  const peTempFontes = { ...sessao.peTempFontes };
+  delete pvTempFontes["Aquecimento"];
+  delete pvTempFontes["Alma de Bronze"];
+  delete peTempFontes["Felicidade Engarrafada"];
+  delete peTempFontes["Confiança dos Ringues"];
+  return { ...sessao, pvTempFontes, peTempFontes, lutadorEcl: { golesGastos: sessao.lutadorEcl?.golesGastos ?? 0 } };
 }
 
 export function pvTemporarioLutador(fontes, fonte, valor) {
@@ -54,7 +94,7 @@ export function pvTemporarioLutador(fontes, fonte, valor) {
 
 export function encerrarFuriaLutador(sessao) {
   const fontes = { ...sessao.pvTempFontes };
-  delete fontes["Alma de Bronze"];
+  if (!sessao.lutadorEcl?.bronzeNaCena) delete fontes["Alma de Bronze"];
   return { ...sessao, pvTempFontes: fontes, lutadorEcl: { ...lerCombateLutador(sessao), furia: 0 } };
 }
 
@@ -69,28 +109,57 @@ export function iniciarCombinacao(estado, derived, chave, alvo) {
   };
 }
 
-export function resultadoDaCombinacao(estado, derived, acertou) {
+export const podeUsarRitmoIninterrupto = (estado, derived) =>
+  estado.pendente?.antes > 0 && !estado.ritmoIninterrupto && tem(derived, "ritmo_ininterrupto");
+
+export const podeUsarSequenciaPerfeita = (estado, derived) =>
+  !!estado.pendente && estado.pendente.antes === limiteCombinacoes(derived)
+  && !estado.sequenciaPerfeita && tem(derived, "sequencia_perfeita");
+
+export function resultadoDaCombinacao(estado, derived, acertou, aprimoramento = null) {
   if (!estado.pendente) return estado;
   const { alvo, chave, antes } = estado.pendente;
-  if (!acertou || !tem(derived, chave)) return { ...estado, pendente: null };
   const anterior = Object.hasOwn(estado.alvos ?? {}, alvo) ? estado.alvos[alvo] : null;
+  const encerrado = { ...estado, pendente: null, ultimaCombinacao: null };
+  if (!tem(derived, chave)) return encerrado;
+  if (!acertou) {
+    return aprimoramento === "ritmo" && podeUsarRitmoIninterrupto(estado, derived)
+      ? { ...encerrado, ritmoIninterrupto: true, alvos: { ...estado.alvos, [alvo]: { ...anterior, preservou: true } } }
+      : encerrado;
+  }
   const aumento = tem(derived, "mestre_das_combinacoes") && anterior?.ultima && anterior.ultima !== chave ? 2 : 1;
   const limite = limiteCombinacoes(derived);
-  return { ...estado, pendente: null, alvos: {
+  const finalizar = aprimoramento === "sequencia" && podeUsarSequenciaPerfeita(estado, derived);
+  const ultimaCombinacao = chave === "combinacao_boca_do_estomago" ? { dano: 2 * antes }
+    : chave === "combinacao_chute_no_joelho" ? { penalidade: Math.min(antes, 3) } : null;
+  return { ...encerrado, sequenciaPerfeita: estado.sequenciaPerfeita || finalizar,
+    ultimaCombinacao: finalizar ? { ...ultimaCombinacao, dadosImpacto: Math.min(10, 2 * antes) } : ultimaCombinacao, alvos: {
     ...estado.alvos,
-    [alvo]: { contagem: Math.min(limite, antes + aumento), ultima: chave, acertou: true },
+    [alvo]: { contagem: finalizar ? 0 : Math.min(limite, antes + aumento), ultima: chave, acertou: true },
   } };
 }
 
 export function variaveisCombateLutador(estado, habilidades, nivel) {
   const lista = habilidades.efetivas;
   const furia = lista.includes(prefixo + "furia") ? Math.trunc(Number(estado?.furia) || 0) : 0;
-  const max = 2 + Math.floor(nivel / 5);
+  const max = limitesFuria(nivel, habilidades.almaLivre?.habilidadeId === prefixo + "furia");
+  const gastoFuria = furia >= 2 ? Math.min(furia, max.custo) : 0;
+  const logica = lista.includes(prefixo + "logica_alcoolica") ? estado?.logicaAlcoolica : 0;
+  const faixaLogica = nivel >= 17 ? 3 : nivel >= 9 ? 2 : nivel >= 6 ? 1 : 0;
   return {
-    ecl_lut_furia: furia >= 2 ? Math.min(furia, max) : 0,
+    ecl_lut_furia: gastoFuria,
+    ecl_lut_furia_acerto: Math.min(gastoFuria, max.acerto),
     ecl_lut_furia_titanica: Number(lista.includes(prefixo + "furia_titanica")),
+    ecl_lut_furia_arremesso: Number(lista.includes(prefixo + "furia_da_savana")),
+    ecl_lut_furia_indomavel: Number(!!estado?.furiaIndomavel),
     ecl_lut_aquecimento: Number(!!estado?.aquecimento),
     ecl_lut_danca: Math.max(0, Math.min(Math.trunc(Number(estado?.danca) || 0),
       2 + [6, 11, 16].filter((marco) => nivel >= marco).length)),
+    ecl_lut_logica_acerto: logica === 1 ? [0, 2, 3, 5][faixaLogica] : 0,
+    ecl_lut_logica_dano: logica === 2 || (logica === 1 && faixaLogica === 0) ? [3, 3, 6, 10][faixaLogica] : 0,
+    ecl_lut_logica_movimento: logica === 3 ? [3, 3, 4.5, 6][faixaLogica] : 0,
+    ecl_lut_logica_defesa: logica === 4 ? [0, 2, 3, 5][faixaLogica] : 0,
+    ecl_lut_logica_critico: logica === 5 ? [1, 1, 2, 2][faixaLogica] : 0,
+    ecl_lut_logica_tr: logica === 6 || (logica === 4 && faixaLogica === 0) ? [2, 2, 3, 5][faixaLogica] : 0,
   };
 }

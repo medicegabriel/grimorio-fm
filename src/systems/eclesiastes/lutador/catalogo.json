@@ -25,14 +25,14 @@
     "nome": "Reflexo Evasivo",
     "tipo": "base",
     "nivel": 2,
-    "descricao": "Você recebe RD contra todos os tipos de dano, exceto dano de alma, igual à metade de N. A partir do nível 14, acrescente 1 ponto de RD para cada nível de Lutador acima do 13º. Essa RD é cumulativa com Corpo Supremo e Rigidez Selvagem, respeitando a natureza dos danos cobertos por cada fonte."
+    "descricao": "Você recebe RD contra todos os tipos de dano, exceto dano de alma, igual à metade de seu nível de Lutador, arredondada para baixo. A partir do nível 14, acrescente 1 ponto de RD para cada nível de Lutador acima do 13º. Essa RD é cumulativa com Corpo Supremo e Rigidez Selvagem, respeitando a natureza dos danos cobertos por cada fonte."
   },
   {
     "id": "ecl_lut_gosto_pela_luta",
     "nome": "Gosto pela Luta",
     "tipo": "base",
     "nivel": 2,
-    "descricao": "Você recebe +1 nas rolagens de dano de ataques desarmados ou com armas marciais e em testes de Fortitude. Esses bônus aumentam em +1 nos níveis 9, 13, 17, 21 e 26. A partir do nível 6, você também recebe +1 nos testes de ataque desarmado ou com armas marciais se possuir Mod. de Técnica de pelo menos +2. Esse bônus de acerto aumenta em +1 nos níveis 10, 14, 18 e 26, respeitando o orçamento de acerto e o perfil escolhido."
+    "descricao": "Você recebe +1 nas rolagens de dano de ataques desarmados ou com armas marciais e em testes de Fortitude. Esses bônus aumentam em +1 nos níveis 9, 13, 17, 21 e 26. A partir do nível 6, você também recebe +1 nos testes de ataque desarmado ou com armas marciais se possuir modificador de Técnica de pelo menos +2. Esse bônus de acerto aumenta em +1 nos níveis 10, 14, 18 e 26, respeitando o orçamento de acerto e o perfil escolhido."
   },
   {
     "id": "ecl_lut_golpe_cruel",
@@ -53,14 +53,14 @@
     "nome": "Combinações Desarmadas",
     "tipo": "base",
     "nivel": 1,
-    "descricao": "Poderes de Combinação são utilizados exclusivamente em ataques desarmados (incluindo armas que contem como desarmadas, salvo exceção expressa). Apenas uma Combinação pode ser utilizada por ataque, e cada poder de Combinação pode ser utilizado uma vez por rodada. Após acertar um ataque usando uma Combinação, aumente em 1 sua contagem contra aquele inimigo; use a contagem anterior ao ataque para calcular seu benefício. A contagem é individual por adversário e limitada ao BC. Ela zera ao fim de uma rodada em que você não acertar uma Combinação contra aquele alvo. A contagem não é gasta ao realizar uma Combinação."
+    "descricao": "Poderes de Combinação são utilizados exclusivamente em ataques desarmados (incluindo armas que contem como desarmadas, salvo exceção expressa). Apenas uma Combinação pode ser utilizada por ataque, e cada poder de Combinação pode ser utilizado uma vez por rodada. Após acertar um ataque usando uma Combinação, aumente em 1 sua contagem contra aquele inimigo; use a contagem anterior ao ataque para calcular seu benefício. O Contador de Combinações começa em zero e é individual por adversário. Seu máximo é 1 nos níveis 1–4 de Lutador, 2 nos níveis 5–8, 3 nos níveis 9–12, 4 nos níveis 13–16 e 5 a partir do nível 17. Por Alma Livre, o máximo é 2; se possuir Lutador também, utilize o maior limite, sem somar contadores. Ela zera ao fim de uma rodada em que você não acertar uma Combinação contra aquele alvo. A contagem não é gasta ao realizar uma Combinação."
   },
   {
     "id": "ecl_lut_lutador_superior",
     "nome": "Lutador Superior",
     "tipo": "base",
     "nivel": 20,
-    "descricao": "Seus ataques desarmados passam a causar um dado adicional de dano do mesmo tipo de Briga. Uma vez por rodada, você pode gastar 2 PE para realizar um ataque desarmado como ação livre. Caso sua mesa utilize a regra externa de Empolgação, você também inicia o combate com um Nível de Empolgação adicional; isso não aumenta a contagem de Combinações. Nenhuma outra mecânica de Empolgação é presumida neste texto."
+    "descricao": "Seus ataques desarmados recebem +1d12 de dano-base (3d12 para criaturas Pequenas e Médias, antes dos ajustes de tamanho). Uma vez por rodada, você pode gastar 2 PE para realizar um ataque desarmado como ação livre."
   },
   {
     "id": "ecl_lut_acrobata",
@@ -86,7 +86,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Lutador - fundamentos",
-    "descricao": "Enquanto não estiver utilizando armadura, você recebe, a partir do nível 6, um bônus na Defesa igual ao seu Mod. de Força, limitado ao orçamento defensivo do seu perfil. Nos níveis 2–5, o treinamento permite que você utilize Força no lugar de Destreza nos testes de Acrobacia destinados a manter o equilíbrio, mas não concede bônus numérico na Defesa. Pré-requisito: não possuir Corpo Calejado ou Sentidos do Tigre.\n\nAlma Livre: Não permitido."
+    "descricao": "Enquanto não estiver utilizando armadura, você recebe, a partir do nível 6, um bônus na Defesa igual ao seu modificador de Força (máximo +5), limitado ao orçamento defensivo do seu perfil. Nos níveis 2–5, o treinamento permite que você utilize Força no lugar de Destreza nos testes de Acrobacia destinados a manter o equilíbrio, mas não concede bônus numérico na Defesa. Pré-requisito: não possuir Corpo Calejado ou Sentidos do Tigre.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_finta_melhorada",
@@ -94,7 +94,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Lutador - fundamentos",
-    "descricao": "Você pode utilizar Destreza no lugar de Presença em testes de Enganação para fintar. Ao acertar uma criatura que ficou desprevenida em razão de sua finta, você causa um dado adicional de dano do mesmo tipo do ataque.\n\nAlma Livre: Permitido.",
+    "descricao": "Você pode utilizar Destreza no lugar de Presença em testes de Enganação para fintar. Ao acertar uma criatura que ficou desprevenida em razão de sua finta, você causa +1d6 de dano do mesmo tipo do ataque.\n\nAlma Livre: Permitido.",
     "almaLivre": "permitida"
   },
   {
@@ -103,7 +103,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Lutador - fundamentos",
-    "descricao": "Quando utilizar Golpe Relâmpago, você pode optar por realizar seus ataques desarmados da ação de forma imprudente. Seus ataques desarmados daquela ação causam um dado adicional de dano do mesmo tipo, mas você sofre −5 na Defesa até o início do seu próximo turno.\n\nAlma Livre: Não permitido."
+    "descricao": "Quando utilizar Golpe Relâmpago, você pode optar por realizar seus ataques desarmados da ação de forma imprudente. Seus ataques desarmados daquela ação causam +1d8 de dano do mesmo tipo, mas você sofre −5 na Defesa até o início do seu próximo turno.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_jogo_de_pernas",
@@ -147,7 +147,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Lutador - fundamentos",
-    "descricao": "Como parte de um ataque, você pode apanhar um objeto Pequeno ou menor adjacente a você. Objetos usados como armas improvisadas são considerados armas marciais e causam um dado adicional de dano do mesmo tipo.\n\nAlma Livre: Permitido.",
+    "descricao": "Como parte de um ataque, você pode apanhar um objeto Pequeno ou menor adjacente a você. Objetos usados como armas improvisadas são considerados armas marciais e causam +1d6 de dano do mesmo tipo.\n\nAlma Livre: Permitido.",
     "almaLivre": "permitida"
   },
   {
@@ -156,7 +156,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Lutador - fundamentos",
-    "descricao": "Você soma seu Mod. de Força aos seus PV máximos e em Fortitude, limitado à metade de N. Você também pode utilizar Força no lugar de Presença em testes de Diplomacia contra criaturas que se impressionem com seu físico, a critério do mestre. Pré-requisito: Força 18.\n\nAlma Livre: Permitido com restrições. O bônus de PV máximos e Fortitude é igual ao Mod. de Força, limitado a +2. O pré-requisito de Força 18 permanece.",
+    "descricao": "Você soma seu modificador de Força aos seus PV máximos e em Fortitude, limitado a +5 em cada benefício. Você também pode utilizar Força no lugar de Presença em testes de Diplomacia contra criaturas que se impressionem com seu físico, a critério do mestre. Pré-requisito: Força 18.\n\nAlma Livre: Permitido com restrições. O bônus de PV máximos e Fortitude é igual ao modificador de Força, limitado a +2. O pré-requisito de Força 18 permanece.",
     "almaLivre": "adaptada"
   },
   {
@@ -165,7 +165,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Lutador - fundamentos",
-    "descricao": "Quando faz uma investida desarmada, você pode gastar 2 PE para causar +1d6 de dano para cada 3 m efetivamente percorridos até atingir o oponente, limitado a N dados adicionais. Movimentação que não componha a investida não conta para esse efeito.\n\nAlma Livre: Permitido com restrições. O dano adicional é limitado a 2d6; exige a distância efetivamente percorrida e o custo normal de 2 PE.",
+    "descricao": "Quando faz uma investida desarmada, você pode gastar 2 PE para causar +1d6 de dano para cada 3 m efetivamente percorridos até atingir o oponente, limitado a 2d6 nos níveis 2–4 de Lutador, 3d6 nos níveis 5–8, 4d6 nos níveis 9–12, 5d6 nos níveis 13–16 e 6d6 a partir do nível 17. Movimentação que não componha a investida não conta para esse efeito.\n\nAlma Livre: Permitido com restrições. O dano adicional é limitado a 2d6; exige a distância efetivamente percorrida e o custo normal de 2 PE.",
     "almaLivre": "adaptada"
   },
   {
@@ -174,7 +174,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Combinações",
-    "descricao": "Ao realizar um ataque desarmado, você pode gastar 1 PE. Se acertar, acrescente ao dano um valor igual à contagem de Combinações contra o alvo. Ele fica Enjoado até o fim de seu próximo turno.\n\nAlma Livre: Permitido. Utiliza a contagem reduzida de Alma Livre.",
+    "descricao": "Ao realizar um ataque desarmado, você pode gastar 1 PE. Se acertar, acrescente ao dano +2 de dano fixo por ponto do Contador de Combinações contra o alvo. Ele fica Enjoado até o fim de seu próximo turno.\n\nAlma Livre: Permitido. Utiliza a contagem de Alma Livre, limitada a 2 pontos.",
     "almaLivre": "permitida"
   },
   {
@@ -183,7 +183,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Combinações",
-    "descricao": "Ao realizar um ataque desarmado, você pode gastar 2 PE. Se acertar, cause +1d6 de dano por ponto de contagem contra o alvo e realize uma manobra empurrar contra ele como ação livre, utilizando o resultado do ataque como teste da manobra. Pré-requisito: outro poder de Combinação.\n\nAlma Livre: Permitido com restrições. Exige outro poder de Combinação e utiliza a contagem reduzida de Alma Livre.",
+    "descricao": "Ao realizar um ataque desarmado, você pode gastar 2 PE. Se acertar, cause +1d6 de dano por ponto de contagem contra o alvo e realize uma manobra empurrar contra ele como ação livre, utilizando o resultado do ataque como teste da manobra. Pré-requisito: outro poder de Combinação.\n\nAlma Livre: Permitido com restrições. Exige outro poder de Combinação e utiliza a contagem de Alma Livre, limitada a 2 pontos.",
     "almaLivre": "adaptada"
   },
   {
@@ -192,7 +192,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Combinações",
-    "descricao": "Ao realizar um ataque desarmado, você pode gastar 1 PE. Se acertar, o alvo fica Lento até o fim de seu próximo turno e sofre penalidade nos testes de ataque e rolagens de dano igual à contagem contra ele, limitada à metade do BT.\n\nAlma Livre: Permitido. Utiliza a contagem reduzida de Alma Livre.",
+    "descricao": "Ao realizar um ataque desarmado, você pode gastar 1 PE. Se acertar, o alvo fica Lento até o fim de seu próximo turno e sofre penalidade nos testes de ataque e rolagens de dano igual à contagem contra ele, limitada a −3.\n\nAlma Livre: Permitido. Utiliza a contagem de Alma Livre, limitada a 2 pontos.",
     "almaLivre": "permitida"
   },
   {
@@ -210,7 +210,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Combinações",
-    "descricao": "Ao realizar um ataque desarmado, você pode gastar 1 PE para substituí-lo por uma manobra agarrar. A partir do nível 6, recebe um bônus na manobra igual à contagem contra o alvo, respeitando o orçamento de acerto. Se vencer, você agarra a criatura, ambos ficam Caídos e ela sofre dano como se você tivesse acertado um ataque desarmado. O sucesso da manobra conta como acerto de Combinação.\n\nAlma Livre: Permitido. Utiliza a contagem reduzida de Alma Livre. Não concede bônus estruturais de acerto ou Defesa.",
+    "descricao": "Ao realizar um ataque desarmado, você pode gastar 1 PE para substituí-lo por uma manobra agarrar. A partir do nível 6, recebe um bônus na manobra igual à contagem contra o alvo, respeitando o orçamento de acerto. Se vencer, você agarra a criatura, ambos ficam Caídos e ela sofre dano como se você tivesse acertado um ataque desarmado. O sucesso da manobra conta como acerto de Combinação.\n\nAlma Livre: Permitido. Utiliza a contagem de Alma Livre, limitada a 2 pontos. Não concede bônus estruturais de acerto ou Defesa.",
     "almaLivre": "permitida"
   },
   {
@@ -219,7 +219,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Combinações",
-    "descricao": "Ao realizar um ataque desarmado, você pode gastar 1 PE para flanquear o alvo sozinho nesse ataque. Se acertar, a partir do nível 6, recebe um bônus na Defesa igual à contagem contra o alvo até o fim de seu próximo turno, respeitando o orçamento defensivo. Pré-requisito: Jogo de Pernas.\n\nAlma Livre: Permitido. Utiliza a contagem reduzida de Alma Livre. Não concede bônus estruturais de acerto ou Defesa.",
+    "descricao": "Ao realizar um ataque desarmado, você pode gastar 1 PE para flanquear o alvo sozinho nesse ataque. Se acertar, a partir do nível 6, recebe um bônus na Defesa igual à contagem contra o alvo até o fim de seu próximo turno, respeitando o orçamento defensivo. Pré-requisito: Jogo de Pernas.\n\nAlma Livre: Permitido. Utiliza a contagem de Alma Livre, limitada a 2 pontos. Não concede bônus estruturais de acerto ou Defesa.",
     "almaLivre": "permitida"
   },
   {
@@ -228,7 +228,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Lutador - técnicas complementares",
-    "descricao": "Quando realiza um teste de resistência de Fortitude, Reflexos ou Vontade contra efeito hostil que cause uma condição negativa, você pode gastar 1 PE para receber um bônus igual à metade do seu Mod. de Constituição, limitado ao BC. Não se acumula com Resistir no mesmo teste.\n\nAlma Livre: Não permitido."
+    "descricao": "Quando realiza um teste de resistência de Fortitude, Reflexos ou Vontade contra efeito hostil que cause uma condição negativa, você pode gastar 1 PE para receber +3 no teste. Não se acumula com Resistir no mesmo teste.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_danca_marcial",
@@ -236,7 +236,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Lutador - técnicas complementares",
-    "descricao": "Você pode gastar uma ação de movimento e 2 PE para receber +2 em Acrobacia e em testes de Enganação para fintar. A partir do nível 6, recebe também esse valor na Defesa, dentro do orçamento defensivo. Nos níveis 6, 11 e 16, pode gastar +1 PE para aumentar todos esses bônus em +1 por marco atingido, até +5. Dura até o fim da cena ou até ficar Atordoado ou sob condição que impeça sua movimentação. Pré-requisito: treinamento em Acrobacia e Atuação.\n\nAlma Livre: Não permitido."
+    "descricao": "Você pode gastar uma ação de movimento e 2 PE para receber +2 em Acrobacia e em testes de Enganação para fintar. A partir do nível 6, recebe também esse valor na Defesa, dentro do orçamento defensivo. Ao ativar, pode pagar 1 PE adicional por ponto de aumento de todos os bônus: máximo +2 nos níveis 2–5, +3 nos níveis 6–10, +4 nos níveis 11–15 e +5 a partir do nível 16 de Lutador. Dura até o fim da cena ou até ficar Atordoado ou sob condição que impeça sua movimentação. Pré-requisito: treinamento em Acrobacia e Performance.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_resistir",
@@ -244,7 +244,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Lutador - técnicas complementares",
-    "descricao": "Quando realiza um teste de Fortitude ou Reflexos contra um efeito hostil, você pode gastar até 2 PE para receber +2 no teste por PE gasto, limitado ao BC. Não se acumula com Corpo Fechado no mesmo teste.\n\nAlma Livre: Permitido com restrições. Pode gastar 1 PE para receber +2 em um teste de Fortitude ou Reflexos. Não pode adquirir o aprimoramento de +4 por este talento.",
+    "descricao": "Quando realiza um teste de Fortitude ou Reflexos contra um efeito hostil, você pode gastar até 2 PE para receber +2 no teste por PE gasto, até +4. Não se acumula com Corpo Fechado no mesmo teste.\n\nAlma Livre: Permitido com restrições. Pode gastar 1 PE para receber +2 em um teste de Fortitude ou Reflexos. Não pode adquirir o aprimoramento de +4 por este talento.",
     "almaLivre": "adaptada"
   },
   {
@@ -262,7 +262,7 @@
     "nivel": 2,
     "grupo": "Mestre Bêbado - distinção",
     "marca": true,
-    "descricao": "Você possui um recipiente de 0,5 espaço que comporta 5 goles de bebida, mais 2 para cada poder adquirido de Mestre Bêbado. Enquanto o empunha, pode gastar uma ação de movimento para tomar um gole e receber 1 PE temporário. O total acumulado por esta marca é limitado ao BC; os PE expiram ao fim da cena. O recipiente recupera todos os goles ao amanhecer. A bebida não causa penalidades, não substitui água e não concede benefícios mecânicos a outras criaturas nem pode ser alterada.\n\nAlma Livre: Não permitido. Marca automática da distinção."
+    "descricao": "Você possui um recipiente de 0,5 espaço que comporta 5 goles de bebida, mais 2 para cada poder adquirido de Mestre Bêbado. Enquanto o empunha, pode gastar uma ação de movimento para tomar um gole e receber 1 PE temporário. O total acumulado por esta marca é limitado a 5 PE temporários simultâneos; os PE expiram ao fim da cena. O recipiente recupera todos os goles ao amanhecer. A bebida não causa penalidades, não substitui água e não concede benefícios mecânicos a outras criaturas nem pode ser alterada.\n\nAlma Livre: Não permitido. Marca automática da distinção."
   },
   {
     "id": "ecl_lut_logica_alcoolica",
@@ -270,7 +270,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Mestre Bêbado - distinção",
-    "descricao": "No início de cada rodada, role 1d6. Até o fim daquela rodada, recebe um único benefício: 1) bônus em acerto; 2) bônus em dano; 3) deslocamento; 4) Defesa; 5) margem de ameaça desarmada; 6) testes de resistência. O bônus inicial é +2 (ou +3 m de deslocamento). Aumente-o em +1 (ou +1,5 m) a cada dois outros poderes adquiridos da distinção. Acerto e Defesa só passam a ser concedidos a partir do nível 6 e respeitam os respectivos orçamentos; nos níveis 2–5, caso role 1 ou 4, receba +2 em dano ou resistências, respectivamente, em vez disso. Pré-requisitos: Mestre Bêbado, treinamento em Fortitude e Luta, Briga ou Estilo Desarmado.\n\nAlma Livre: Não permitido."
+    "descricao": "No início de cada rodada, role 1d6. Receba o benefício correspondente até o fim da rodada, segundo seu nível de Lutador. Bônus de Acerto e Defesa respeitam o orçamento da especialização.\n\n| d6 | Benefício | 2–5 | 6–8 | 9–16 | 17–26 |\n|---|---|---:|---:|---:|---:|\n| 1 | Acerto (dano nos níveis 2–5) | +3 dano | +2 | +3 | +5 |\n| 2 | Dano | +3 | +3 | +6 | +10 |\n| 3 | Deslocamento | +3 m | +3 m | +4,5 m | +6 m |\n| 4 | Defesa (resistências nos níveis 2–5) | +2 resistências | +2 | +3 | +5 |\n| 5 | Margem de ameaça desarmada | +1 | +1 | +2 | +2 |\n| 6 | Testes de resistência | +2 | +2 | +3 | +5 |\n\nPré-requisitos: Mestre Bêbado, treinamento em Fortitude e Luta, Briga ou Estilo Desarmado.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_palma_mistica",
@@ -287,7 +287,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Bárbaro - poderes livres",
-    "descricao": "Você pode gastar 2 PE para entrar em Fúria, recebendo +2 em rolagens de dano corpo a corpo. A cada cinco níveis de Lutador, pode gastar +1 PE para aumentar esse bônus de dano em +1. O bônus máximo de Fúria antes de Fúria Titânica é 2 + ⌊N/5⌋; para atingir esse máximo, gaste 2 + ⌊N/5⌋ PE. A partir do nível 6, recebe também bônus de acerto corpo a corpo conforme o investimento: até +2 no 6º, +4 no 10º, +6 no 14º, +8 no 18º e +10 no 26º, limitado ao dobro do bônus de dano de Fúria efetivamente adquirido pelo gasto de PE antes de Fúria Titânica e ao orçamento de acerto. Você não pode realizar ações que exijam calma ou concentração, como Furtividade ou conjurar Feitiços, salvo se possuir Fúria Fria. A Fúria termina ao fim da rodada em que você não atacar nem for alvo de um efeito hostil. Não é possível iniciar outra Fúria para acumular os benefícios.\n\nAlma Livre: Permitido com restrições. Por 2 PE, concede +2 de dano corpo a corpo e nenhum bônus de acerto. Mantém as restrições e duração normais da Fúria, sem escalonamento, e não habilita seus aprimoramentos exclusivos de Lutador.",
+    "descricao": "Como ação livre durante seu turno, gaste 2 PE para entrar em Fúria. Pode investir PE adicionais conforme a tabela; o bônus fixo de dano corpo a corpo é igual à quantidade de PE investida. O bônus de acerto corpo a corpo é igual ao valor investido, limitado pelo máximo de acerto da tabela e pelo orçamento de acerto. Não é possível pagar mais do que o limite geral de gasto de PE do sistema.\n\n| Nível de Lutador | PE máximos | Dano máximo | Acerto máximo |\n|---|---:|---:|---:|\n| 2–4 | 2 | +2 | 0 |\n| 5 | 3 | +3 | 0 |\n| 6–8 | 3 | +3 | +2 |\n| 9 | 4 | +4 | +2 |\n| 10–12 | 4 | +4 | +3 |\n| 13 | 5 | +5 | +3 |\n| 14–16 | 5 | +5 | +4 |\n| 17 | 6 | +6 | +4 |\n| 18–20 | 6 | +6 | +5 |\n| 21–25 | 7 | +7 | +5 |\n| 26 | 8 | +8 | +5 |\n\nVocê não pode realizar ações que exijam calma ou concentração, como Furtividade ou conjurar Feitiços, salvo se possuir Fúria Fria. A Fúria termina ao fim da rodada em que você não atacar nem for alvo de um efeito hostil. Não é possível iniciar outra Fúria para acumular os benefícios.\n\nAlma Livre: Permitido com restrições. Por 2 PE, concede +2 de dano corpo a corpo e nenhum bônus de acerto. Mantém as restrições e duração normais da Fúria, sem escalonamento, e não habilita seus aprimoramentos exclusivos de Lutador.",
     "almaLivre": "adaptada"
   },
   {
@@ -296,7 +296,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Bárbaro - poderes livres",
-    "descricao": "Quando entra em Fúria, você recebe PV temporários iguais a N + seu Mod. de Força, limitado à metade de N apenas para a parcela de Força. Esses PV temporários desaparecem ao fim da Fúria; reativá-la substitui os PV remanescentes dessa mesma fonte. Pré-requisito: Fúria.\n\nAlma Livre: Não permitido."
+    "descricao": "Quando entra em Fúria, recebe PV temporários conforme seu nível de Lutador: 10 nos níveis 2–4, 15 nos níveis 5–8, 20 nos níveis 9–12, 25 nos níveis 13–16 e 30 a partir do nível 17. Some seu modificador de Constituição (mínimo 0, máximo +5). Esses PV temporários desaparecem ao fim da Fúria; reativá-la substitui os PV remanescentes dessa mesma fonte. Pré-requisito: Fúria.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_furia_da_savana",
@@ -338,7 +338,7 @@
     "tipo": "nivel",
     "nivel": 5,
     "grupo": "Lutador - fundamentos",
-    "descricao": "Quando ataca realmente desarmado, sem empunhar arma, você recebe dano adicional igual ao BC. A partir do nível 6, recebe também bônus nos testes de ataque desarmado igual à metade do BC, dentro do orçamento de acerto. Armas que contam como desarmadas por Caminho da Mão Armada não recebem esses benefícios.\n\nAlma Livre: Permitido com restrições. Concede +2 de dano fixo apenas em ataques verdadeiramente desarmados. Não concede Briga ou bônus de acerto.",
+    "descricao": "Quando ataca realmente desarmado, sem empunhar arma, você recebe +4 de dano fixo adicional. A partir do nível 6, recebe também +2 nos testes de ataque desarmado, dentro do orçamento de acerto. Armas que contam como desarmadas por Caminho da Mão Armada não recebem esses benefícios.\n\nAlma Livre: Permitido com restrições. Concede +2 de dano fixo apenas em ataques verdadeiramente desarmados. Não concede Briga ou bônus de acerto.",
     "almaLivre": "adaptada"
   },
   {
@@ -347,7 +347,7 @@
     "tipo": "nivel",
     "nivel": 5,
     "grupo": "Lutador - fundamentos",
-    "descricao": "Quando realiza uma manobra contra uma criatura que está agarrando para causar dano, aumente seu dano desarmado em um passo. Pré-requisitos: Inteligência 12 e Lutador de Chão.\n\nAlma Livre: Não permitido."
+    "descricao": "Quando realiza uma manobra contra uma criatura que está agarrando para causar dano, cause +1d8 de dano adicional na manobra. Pré-requisitos: Inteligência 12 e Lutador de Chão.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_convencido",
@@ -355,7 +355,7 @@
     "tipo": "nivel",
     "nivel": 5,
     "grupo": "Lutador - fundamentos",
-    "descricao": "Você recebe RD contra dano mental igual à metade do valor de seu atributo principal, limitada a N, e bônus em testes de resistência contra medo igual à metade do Mod. do atributo principal, limitado ao BC. A RD mental não é cumulativa com outra resistência específica ao mesmo tipo de dano; soma-se ao Reflexo Evasivo.\n\nAlma Livre: Não permitido."
+    "descricao": "Você recebe RD 5 contra dano mental e +3 em testes de resistência contra medo. A RD mental não é cumulativa com outra resistência específica ao mesmo tipo de dano; soma-se ao Reflexo Evasivo.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_mestre_das_combinacoes",
@@ -363,7 +363,7 @@
     "tipo": "nivel",
     "nivel": 5,
     "grupo": "Combinações",
-    "descricao": "Quando acerta uma Combinação diferente da última Combinação que acertou naquele alvo, sua contagem aumenta em 2 em vez de 1. O limite permanece igual ao BC. Pré-requisito: dois poderes de Combinação.\n\nAlma Livre: Não permitido."
+    "descricao": "Quando acerta uma Combinação diferente da última Combinação que acertou naquele alvo, sua contagem aumenta em 2 em vez de 1. O limite permanece o definido em Combinações Desarmadas. Pré-requisito: dois poderes de Combinação.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_sequencia_defensiva",
@@ -371,7 +371,7 @@
     "tipo": "nivel",
     "nivel": 5,
     "grupo": "Lutador - técnicas complementares",
-    "descricao": "A partir do nível 6, sempre que acerta um ataque desarmado em uma criatura, você recebe +2 cumulativos na Defesa contra ela até o início de seu próximo turno. O bônus desta habilidade contra cada alvo não pode ultrapassar metade do BC nem o orçamento defensivo. Nos níveis anteriores ao 6º, o poder não concede bônus numérico na Defesa. Em qualquer nível, após acertar dois ataques desarmados contra o mesmo inimigo em seu turno, você pode escolher esse inimigo: o primeiro 1,5 m de seu próximo movimento nesse turno não provoca reações dele. Isso não concede movimento adicional nem se soma ao movimento de Jogo de Pernas.\n\nAlma Livre: Não permitido."
+    "descricao": "A partir do nível 6, sempre que acerta um ataque desarmado em uma criatura, você recebe +2 cumulativos na Defesa contra ela até o início de seu próximo turno. O bônus desta habilidade contra cada alvo não pode ultrapassar +4 nem o orçamento defensivo. Nos níveis anteriores ao 6º, o poder não concede bônus numérico na Defesa. Em qualquer nível, após acertar dois ataques desarmados contra o mesmo inimigo em seu turno, você pode escolher esse inimigo: o primeiro 1,5 m de seu próximo movimento nesse turno não provoca reações dele. Isso não concede movimento adicional nem se soma ao movimento de Jogo de Pernas.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_caminho_da_mao_armada",
@@ -387,7 +387,7 @@
     "tipo": "nivel",
     "nivel": 5,
     "grupo": "Mestre Bêbado",
-    "descricao": "Você pode gastar uma ação comum e um gole para expelir um hálito contra uma criatura adjacente. Ela fica Enjoada por 1d4+1 rodadas. Um teste de Fortitude contra a CD normal de suas habilidades baseada em Constituição, acrescida do número de poderes adquiridos da distinção (limitado ao BC), reduz a duração para 1 rodada. Criaturas com Faro sofrem −5 nesse teste. Pré-requisito: Lógica Alcoólica.\n\nAlma Livre: Não permitido."
+    "descricao": "Você pode gastar uma ação comum e um gole para expelir um hálito contra uma criatura adjacente. Ela fica Enjoada por 1d4+1 rodadas. Um teste de Fortitude contra a CD igual a 12 + seu Bônus de Treinamento + seu modificador de Constituição, reduz a duração para 1 rodada. Criaturas com Faro sofrem −5 nesse teste. Pré-requisito: Lógica Alcoólica.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_mahou_jutsu",
@@ -395,7 +395,7 @@
     "tipo": "nivel",
     "nivel": 5,
     "grupo": "Mestre do Mahou Jutsu",
-    "descricao": "Uma vez por rodada, quando utiliza uma ação Atacar para fazer dois ou mais ataques desarmados, você pode gastar 2 PE, além do custo normal do Feitiço, para conjurar um Feitiço com execução de ação de movimento ou comum como ação livre. O nível máximo do Feitiço é igual ao número de poderes adquiridos da distinção, limitado ao BC. Essa conjuração não ativa Punho dos Feitiços na mesma rodada. Pré-requisitos: Mestre do Mahou Jutsu, treinamento em Feitiçaria, Briga ou Estilo Desarmado.\n\nAlma Livre: Não permitido."
+    "descricao": "Uma vez por rodada, quando utiliza uma ação Atacar para fazer dois ou mais ataques desarmados, você pode gastar 2 PE, além do custo normal do Feitiço, para conjurar um Feitiço com execução de ação de movimento ou comum como ação livre. O nível máximo do Feitiço é 1 nos níveis 5–8 de Lutador, 2 nos níveis 9–12, 3 nos níveis 13–16, 4 nos níveis 17–20 e 5 nos níveis 21–26. Você deve conhecer o Feitiço e cumprir seus requisitos normais de conjuração; este poder não concede Feitiços. Essa conjuração não ativa Punho dos Feitiços na mesma rodada. Pré-requisitos: Mestre do Mahou Jutsu, treinamento em Feitiçaria, Briga ou Estilo Desarmado.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_arremesso_violento",
@@ -403,7 +403,7 @@
     "tipo": "nivel",
     "nivel": 5,
     "grupo": "Bárbaro",
-    "descricao": "Durante a Fúria, o dano e o alcance de suas armas de arremesso aumentam em um passo (curto para médio e médio para longo). A penalidade por arremessar armas sem alcance passa a −2. Pré-requisito: Fúria da Savana.\n\nAlma Livre: Não permitido."
+    "descricao": "Durante a Fúria, suas armas de arremesso causam +1d8 de dano e seu alcance aumenta de curto para médio ou de médio para longo. A penalidade por arremessar armas sem alcance passa a −2. Pré-requisito: Fúria da Savana.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_esquiva_sobrenatural",
@@ -420,7 +420,7 @@
     "tipo": "nivel",
     "nivel": 5,
     "grupo": "Bárbaro",
-    "descricao": "Você recebe RD contra dano causado diretamente por Feitiços igual à metade do valor de seu atributo principal, limitada a N. Essa RD específica soma-se ao Reflexo Evasivo, mas não a outra RD específica aplicável ao mesmo dano: utilize a maior. Não protege contra dano de alma.\n\nAlma Livre: Não permitido."
+    "descricao": "Você recebe RD 5 contra dano causado diretamente por Feitiços. Essa RD específica soma-se ao Reflexo Evasivo, mas não a outra RD específica aplicável ao mesmo dano: utilize a maior. Não protege contra dano de alma.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_vigor_primal",
@@ -428,7 +428,7 @@
     "tipo": "nivel",
     "nivel": 5,
     "grupo": "Bárbaro",
-    "descricao": "Você pode gastar uma ação de movimento e uma quantidade de PE limitada ao menor valor entre seu Mod. de Constituição e BC. Recupera 1d12 PV por PE gasto.\n\nAlma Livre: Permitido com restrições. Pode gastar até 2 PE, sem ultrapassar seu Mod. de Constituição, recuperando 1d12 PV por PE gasto.",
+    "descricao": "Você pode gastar uma ação de movimento e de 1 a 4 PE. Recupera 1d12 PV por PE gasto.\n\nAlma Livre: Permitido com restrições. Pode gastar até 2 PE, sem ultrapassar seu modificador de Constituição, recuperando 1d12 PV por PE gasto.",
     "almaLivre": "adaptada"
   },
   {
@@ -455,7 +455,7 @@
     "tipo": "nivel",
     "nivel": 9,
     "grupo": "Lutador - fundamentos",
-    "descricao": "Durante seu primeiro turno em combate, você pode gastar uma ação completa para aquecer seus músculos. Até o fim da cena, recebe um bônus nos testes de ataque desarmado igual ao menor valor entre seu Mod. de Constituição e BC, respeitando o orçamento de acerto, e PV temporários iguais a N + seu Mod. de Constituição, sendo a parcela de Constituição limitada ao BC. Os PV temporários não são somados aos de Alma de Bronze; conserve o maior total disponível entre essas fontes.\n\nAlma Livre: Não permitido."
+    "descricao": "Durante seu primeiro turno em combate, você pode gastar uma ação completa para aquecer seus músculos. Até o fim da cena, recebe +3 nos testes de ataque desarmado, respeitando o orçamento de acerto, e 20 PV temporários. Os PV temporários não são somados aos de Alma de Bronze; conserve o maior total disponível entre essas fontes.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_confianca_dos_ringues",
@@ -463,7 +463,7 @@
     "tipo": "nivel",
     "nivel": 9,
     "grupo": "Lutador - fundamentos",
-    "descricao": "Quando um inimigo erra um ataque corpo a corpo contra você, recebe 2 PE temporários. O total recebido desta habilidade por cena é limitado a N, e os pontos remanescentes desaparecem ao fim da cena. Ataques de aliados, criaturas sob seu controle ou ataques deliberadamente combinados não ativam esse poder.\n\nAlma Livre: Não permitido."
+    "descricao": "Quando um inimigo erra um ataque corpo a corpo contra você, recebe 2 PE temporários. O total recebido desta habilidade por cena é limitado a 8 PE temporários recebidos por cena, e os pontos remanescentes desaparecem ao fim da cena. Ataques de aliados, criaturas sob seu controle ou ataques deliberadamente combinados não ativam esse poder.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_golpear_brecha",
@@ -504,7 +504,7 @@
     "tipo": "nivel",
     "nivel": 9,
     "grupo": "Lutador - técnicas complementares",
-    "descricao": "Enquanto estiver sob o efeito de Dança Marcial, uma vez por rodada, ao sofrer um efeito hostil, você pode gastar 2 PE para receber um bônus na Defesa e nos testes de Reflexos contra esse efeito igual à metade do valor do seu atributo principal, limitado ao BC. A Defesa respeita o orçamento defensivo. Após resolver o efeito, você pode saltar para um espaço adjacente desocupado, se puder se movimentar. Pré-requisito: Dança Marcial.\n\nAlma Livre: Não permitido."
+    "descricao": "Enquanto estiver sob o efeito de Dança Marcial, uma vez por rodada, ao sofrer um efeito hostil, você pode gastar 2 PE para receber +4 na Defesa e nos testes de Reflexos contra esse efeito. A Defesa respeita o orçamento defensivo. Após resolver o efeito, você pode saltar para um espaço adjacente desocupado, se puder se movimentar. Pré-requisito: Dança Marcial.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_caminhar_do_dragao",
@@ -512,7 +512,7 @@
     "tipo": "nivel",
     "nivel": 9,
     "grupo": "Campeão do Dojo",
-    "descricao": "Você recebe em Atletismo um bônus igual à metade do valor do seu atributo principal, limitado a N. Você pode gastar 1 PE para se deslocar pelo ar por uma rodada, como se possuísse deslocamento de voo igual ao seu deslocamento base. Deve terminar seu movimento sobre uma superfície firme ou cai. Pré-requisitos: Golpe Concentrado e treinamento em Atletismo.\n\nAlma Livre: Não permitido."
+    "descricao": "Você recebe em Atletismo +5. Você pode gastar 1 PE para se deslocar pelo ar por uma rodada, como se possuísse deslocamento de voo igual ao seu deslocamento base. Deve terminar seu movimento sobre uma superfície firme ou cai. Pré-requisitos: Golpe Concentrado e treinamento em Atletismo.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_bafo_de_dragao",
@@ -520,7 +520,7 @@
     "tipo": "nivel",
     "nivel": 9,
     "grupo": "Mestre Bêbado",
-    "descricao": "Uma vez por rodada, você pode gastar uma ação de movimento e beber até um número de goles igual ao menor valor entre a quantidade de poderes adquiridos da distinção e BC. Expele um cone de fogo de 9 m, causando 2d6 de dano de fogo por gole e deixando as criaturas na área Em Chamas. Um teste de Reflexos contra sua CD normal baseada em Constituição, acrescida do número de poderes adquiridos da distinção (limitado ao BC), reduz o dano à metade e evita a condição. Pré-requisitos: Constituição 16 e Bafo de Troll.\n\nAlma Livre: Não permitido."
+    "descricao": "Uma vez por rodada, você pode gastar uma ação de movimento e beber de 1 a 5 goles. Expele um cone de fogo de 9 m, causando 2d6 de dano de fogo por gole e deixando as criaturas na área Em Chamas. Um teste de Reflexos contra CD igual a 12 + seu Bônus de Treinamento + seu modificador de Constituição, reduz o dano à metade e evita a condição. Pré-requisitos: Constituição 16 e Bafo de Troll.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_bebida_revigorante",
@@ -528,7 +528,7 @@
     "tipo": "nivel",
     "nivel": 9,
     "grupo": "Mestre Bêbado",
-    "descricao": "Você pode gastar uma ação de movimento e um gole para recuperar 4d6 PV ou remover uma das seguintes condições de si: Abalado, Condenado, Amedrontado, Atordoado, Cego, Confuso, Enfeitiçado, Esmorecido, Exausto, Fatigado, Frustrado, Pasmo ou Surdo. Pode beber goles adicionais, em quantidade limitada ao menor valor entre os poderes adquiridos da distinção e BC. Cada gole adicional recupera +2d6 PV ou remove uma condição adicional da lista. A utilização deste poder não elimina a Fadiga ou Exaustão que a regra geral do sistema declare irremovível por cura comum. Pré-requisito: Lógica Alcoólica.\n\nAlma Livre: Não permitido."
+    "descricao": "Você pode gastar uma ação de movimento e um gole para recuperar 4d6 PV ou remover uma das seguintes condições de si: Abalado, Condenado, Amedrontado, Atordoado, Cego, Confuso, Enfeitiçado, Esmorecido, Exausto, Fatigado, Frustrado, Pasmo ou Surdo. Pode beber até 4 goles no total. Cada gole adicional recupera +2d6 PV ou remove uma condição adicional da lista (máximo 10d6 se todos os goles forem usados para cura). A utilização deste poder não elimina a Fadiga ou Exaustão que a regra geral do sistema declare irremovível por cura comum. Pré-requisito: Lógica Alcoólica.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_determinacao_da_dor",
@@ -536,7 +536,7 @@
     "tipo": "nivel",
     "nivel": 9,
     "grupo": "Mestre do Mahou Jutsu",
-    "descricao": "Você recebe um bônus igual à metade do Mod. de Constituição, limitado ao BC, em testes de Vontade para manter a concentração em Feitiços. Quando sofre dano de uma fonte hostil, até o fim do seu próximo turno, seu limite de gasto de PE para Feitiços aumenta em um valor igual ao Mod. de Constituição, limitado ao BC. Isso não recupera PE nem acumula por múltiplos danos. Pré-requisitos: Constituição 12 e Mahou-jutsu.\n\nAlma Livre: Não permitido."
+    "descricao": "Você recebe +3, em testes de Vontade para manter a concentração em Feitiços. Quando sofre dano de uma fonte hostil, até o fim do seu próximo turno, seu limite de gasto de PE para Feitiços aumenta em 2 PE. Isso não recupera PE nem acumula por múltiplos danos. Pré-requisitos: Constituição 12 e Mahou-jutsu.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_punho_dos_feiticos",
@@ -544,7 +544,7 @@
     "tipo": "nivel",
     "nivel": 9,
     "grupo": "Mestre do Mahou Jutsu",
-    "descricao": "Uma vez por rodada, ao conjurar um Feitiço com alcance de toque e execução de ação de movimento ou comum, pode gastar 2 PE para realizar um ataque desarmado contra o alvo como ação livre, antes da resolução do Feitiço. Se acertar, aumente a CD desse Feitiço em +1, mais +1 a cada dois outros poderes adquiridos da distinção. Este poder não pode ser utilizado na mesma rodada que Mahou-jutsu, e o ataque que concede não ativa Mahou-jutsu. Pré-requisito: Mahou-jutsu.\n\nAlma Livre: Não permitido."
+    "descricao": "Uma vez por rodada, ao conjurar um Feitiço com alcance de toque e execução de ação de movimento ou comum, pode gastar 2 PE para realizar um ataque desarmado contra o alvo como ação livre, antes da resolução do Feitiço. Se acertar, aumente a CD desse Feitiço em +2. Este poder não pode ser utilizado na mesma rodada que Mahou-jutsu, e o ataque que concede não ativa Mahou-jutsu. Pré-requisito: Mahou-jutsu.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_espirito_inquebravel",
@@ -560,7 +560,7 @@
     "tipo": "nivel",
     "nivel": 9,
     "grupo": "Bárbaro",
-    "descricao": "Durante a Fúria, o dano de suas armas naturais aumenta em dois passos. Seus acertos críticos com essas armas causam um dado adicional de dano. Pré-requisito: Fúria.\n\nAlma Livre: Não permitido."
+    "descricao": "Durante a Fúria, suas armas naturais causam +2d8 de dano. Seus acertos críticos com essas armas causam +1d8 de dano adicional além desse bônus. Pré-requisito: Fúria.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_furia_elemental",
@@ -592,7 +592,7 @@
     "tipo": "nivel",
     "nivel": 13,
     "grupo": "Lutador - fundamentos",
-    "descricao": "Você recebe um bônus na Defesa igual à metade do seu Mod. de Constituição, respeitando o orçamento defensivo. Além disso, aumenta seus PV máximos em N. Esse aumento é atualizado a cada novo nível de Lutador. Pré-requisito: não possuir Braços Calejados ou Sentidos do Tigre.\n\nAlma Livre: Não permitido."
+    "descricao": "Você recebe um bônus na Defesa igual à metade do seu modificador de Constituição, respeitando o orçamento defensivo. Além disso, aumenta seus PV máximos em 20. Pré-requisito: não possuir Braços Calejados ou Sentidos do Tigre.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_impacto_demolidor",
@@ -608,7 +608,7 @@
     "tipo": "nivel",
     "nivel": 13,
     "grupo": "Lutador - fundamentos",
-    "descricao": "Quando derruba uma criatura com sucesso por uma manobra, ela sofre também 2d6 + seu Mod. de Força de dano de impacto. Ao empurrar uma criatura, a distância padrão passa a ser 4,5 m em vez de 1,5 m. Pré-requisito: Lutador de Chão.\n\nAlma Livre: Não permitido."
+    "descricao": "Quando derruba uma criatura com sucesso por uma manobra, ela sofre também 2d6 + seu modificador de Força de dano de impacto. Ao empurrar uma criatura, a distância padrão passa a ser 4,5 m em vez de 1,5 m. Pré-requisito: Lutador de Chão.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_seja_agua",
@@ -625,7 +625,7 @@
     "tipo": "nivel",
     "nivel": 13,
     "grupo": "Lutador - fundamentos",
-    "descricao": "Você soma seu Mod. de Constituição às rolagens de dano desarmado, limitado ao BC. Pré-requisitos: Constituição 18 e Sarado.\n\nAlma Livre: Não permitido."
+    "descricao": "Você soma seu modificador de Constituição às rolagens de dano desarmado, limitado a +6. Pré-requisitos: Constituição 18 e Sarado.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_controlar_a_respiracao",
@@ -633,7 +633,7 @@
     "tipo": "nivel",
     "nivel": 13,
     "grupo": "Campeão do Dojo",
-    "descricao": "Você pode gastar uma ação de movimento e uma quantidade de PE limitada ao menor valor entre seu Mod. de Sabedoria e BC. Recupera 2d6 PV por PE gasto; para cada dois outros poderes adquiridos da distinção, cada dado de cura aumenta em um passo (d6, d8, d10, d12). Pré-requisito: Golpe Concentrado.\n\nAlma Livre: Não permitido."
+    "descricao": "Você pode gastar uma ação de movimento e de 1 a 4 PE. Recupera 2d8 PV por PE gasto (máximo 8d8). Pré-requisito: Golpe Concentrado.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_luta_ridicula",
@@ -641,7 +641,7 @@
     "tipo": "nivel",
     "nivel": 13,
     "grupo": "Mestre Bêbado",
-    "descricao": "Ao vencer um teste para fintar uma criatura inteligente (Inteligência equivalente a Mod. −3 ou superior), você também faz com que ela o subestime por uma rodada. Enquanto durar o efeito, ela não pode realizar ações hostis contra você, exceto a ação Atacar sem ataques adicionais. O efeito termina imediatamente se você ou um aliado praticar uma ação hostil contra a criatura. Depois de encerrado o efeito, ela fica imune a Luta Ridícula até o início de seu próximo turno. Ao fintar, pode beber um gole para somar ao teste a quantidade de poderes adquiridos da distinção, limitada ao BC. Pré-requisitos: treinamento em Enganação e Lógica Alcoólica.\n\nAlma Livre: Não permitido."
+    "descricao": "Ao vencer um teste para fintar uma criatura inteligente (modificador de Inteligência igual ou superior a −3), você também faz com que ela o subestime por uma rodada. Enquanto durar o efeito, ela não pode realizar ações hostis contra você, exceto a ação Atacar sem ataques adicionais. O efeito termina imediatamente se você ou um aliado praticar uma ação hostil contra a criatura. Depois de encerrado o efeito, ela fica imune a Luta Ridícula até o início de seu próximo turno. Ao fintar, pode beber um gole para receber +4 no teste. Pré-requisitos: treinamento em Enganação e Lógica Alcoólica.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_esplendor_vitorioso_inigualavel",
@@ -649,7 +649,7 @@
     "tipo": "nivel",
     "nivel": 13,
     "grupo": "Mestre do Mahou Jutsu",
-    "descricao": "Ao conjurar um Feitiço de dano, pode sacrificar 10 PV para aumentar sua CD em um valor igual ao seu Mod. de Constituição, limitado à metade do BT, e adicionar o dano básico de Briga (incluindo o dado adicional de Lutador Superior, quando adquirido) uma única vez ao dano inicial desse Feitiço. O sacrifício não é reduzido por RD nem pago com PV temporários. A CD pode acumular com Palma Mística e Punho dos Feitiços quando suas condições forem satisfeitas. Pré-requisitos: BT 4 e Punho dos Feitiços.\n\nAlma Livre: Não permitido."
+    "descricao": "Ao conjurar um Feitiço de dano, pode sacrificar 10 PV para aumentar sua CD em +2 e adicionar 2d8 de dano uma única vez ao dano inicial desse Feitiço. O sacrifício não é reduzido por RD nem pago com PV temporários. A CD pode acumular com Palma Mística e Punho dos Feitiços quando suas condições forem satisfeitas. Pré-requisitos: Bônus de Treinamento 4 e Punho dos Feitiços.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_regeneracao_sobrenatural",
@@ -657,7 +657,7 @@
     "tipo": "nivel",
     "nivel": 13,
     "grupo": "Bárbaro",
-    "descricao": "Durante a Fúria, enquanto seus PV atuais estiverem abaixo da metade dos PV máximos, você possui Cura Acelerada 5. Esse valor aumenta para 6 no nível 17, 8 no nível 21 e 10 no nível 26 de Lutador. Pré-requisitos: Constituição 20 e Vigor Primal.\n\nAlma Livre: Não permitido."
+    "descricao": "Durante a Fúria, enquanto seus PV atuais estiverem abaixo da metade dos PV máximos, você possui Cura Acelerada 5. Esse valor aumenta para 6 no nível 17, 8 no nível 21 e 10 no nível 26 de Lutador. Pré-requisitos: Constituição 20, Vigor Primal e Fúria.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_revide",
@@ -681,13 +681,13 @@
     "tipo": "nivel",
     "nivel": 17,
     "grupo": "Lutador - fundamentos",
-    "descricao": "Seu deslocamento aumenta em 3 m e você recebe um bônus na Defesa igual à metade do BT, respeitando o orçamento defensivo. Você também recebe RD contra dano cortante, perfurante e de impacto igual à metade de N, cumulativa com Reflexo Evasivo e Rigidez Selvagem. Não se aplica a dano de alma.\n\nAlma Livre: Não permitido."
+    "descricao": "Seu deslocamento aumenta em 3 m e você recebe +3 na Defesa, respeitando o orçamento defensivo. Você também recebe RD contra dano cortante, perfurante e de impacto igual a 10, cumulativa com Reflexo Evasivo e Rigidez Selvagem. Não se aplica a dano de alma.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_duro_na_queda",
     "nome": "Duro na Queda",
     "tipo": "nivel",
-    "nivel": 17,
+    "nivel": 13,
     "grupo": "Lutador - fundamentos",
     "descricao": "Quando estiver nas Portas da Morte, você pode aceitar uma falha garantida para realizar um teste de Vontade contra CD 15 +1 para cada 3 PV negativos. Se passar, recupera-se até 1 PV, levanta-se e recebe um ponto de Exaustão. Não permite retornar após a morte definitiva. Pré-requisito: treinamento em Vontade.\n\nAlma Livre: Não permitido."
   },
@@ -697,7 +697,7 @@
     "tipo": "nivel",
     "nivel": 17,
     "grupo": "Lutador - fundamentos",
-    "descricao": "Após toda uma sequência empolgante, você sabe exatamente como finalizar o seu combo com uma manobra ainda mais impactante. Você libera acesso às manobras finalizadoras da sua mesa. Ao realizar um ataque, pode realizar uma Manobra Finalizadora.\n\nAo chegar à 3ª rodada de combate, você pode fazer um ataque e considerar o resultado natural do dado como 20 para todos os efeitos, uma vez naquele combate. A utilização segue os custos, ações e demais regras do ataque escolhido. A lista de referência abaixo pode ser utilizada quando a mesa não possui uma lista própria de finalizadoras. Caso exista uma lista aprovada pela mesa, utilize-a no lugar destas opções.\n\n**Finalizadoras de referência:** uma vez por rodada, ao realizar um ataque desarmado, você pode escolher uma destas opções e pagar seu custo, antes de resolver a jogada. Elas não constituem Combinações e não concedem outro ataque. Podem ser utilizadas com o 20 automático na terceira rodada.\n\n- **Punho de Ruptura (2 PE):** se acertar, causa um dado adicional de dano do mesmo tipo de Briga e ignora até BC pontos da RD redutível aplicável ao ataque. Não acumula essa negação com outras fontes; use a maior.\n- **Queda do Colosso (2 PE):** se acertar, realiza uma manobra derrubar contra o alvo como parte do ataque, utilizando o resultado da jogada de ataque. Aplica os efeitos de Potência Superior se possuir esse poder.\n- **Impacto de Encerramento (2 PE):** se acertar, realiza uma manobra empurrar contra o alvo como parte do ataque, utilizando o resultado da jogada de ataque. Aplica os efeitos de Potência Superior se possuir esse poder.\n\nUma finalizadora não pode ser combinada com uma Combinação no mesmo ataque.\n\nAlma Livre: Não permitido."
+    "descricao": "Após toda uma sequência empolgante, você sabe exatamente como finalizar o seu combo com uma manobra ainda mais impactante. Você libera acesso às manobras finalizadoras da sua mesa. Ao realizar um ataque, pode realizar uma Manobra Finalizadora.\n\nAo chegar à 3ª rodada de combate, você pode fazer um ataque e considerar o resultado natural do dado como 20 para todos os efeitos, uma vez naquele combate. A utilização segue os custos, ações e demais regras do ataque escolhido. A lista de referência abaixo pode ser utilizada quando a mesa não possui uma lista própria de finalizadoras. Caso exista uma lista aprovada pela mesa, utilize-a no lugar destas opções.\n\n**Finalizadoras de referência:** uma vez por rodada, ao realizar um ataque desarmado, você pode escolher uma destas opções e pagar seu custo, antes de resolver a jogada. Elas não constituem Combinações e não concedem outro ataque. Podem ser utilizadas com o 20 automático na terceira rodada.\n\n- **Punho de Ruptura (2 PE):** se acertar, causa +2d8 de dano do mesmo tipo do ataque e ignora até 5 pontos da RD redutível aplicável ao ataque. Não acumula essa negação com outras fontes; use a maior.\n- **Queda do Colosso (2 PE):** se acertar, realiza uma manobra derrubar contra o alvo como parte do ataque, utilizando o resultado da jogada de ataque. Aplica os efeitos de Potência Superior se possuir esse poder.\n- **Impacto de Encerramento (2 PE):** se acertar, realiza uma manobra empurrar contra o alvo como parte do ataque, utilizando o resultado da jogada de ataque. Aplica os efeitos de Potência Superior se possuir esse poder.\n\nUma finalizadora não pode ser combinada com uma Combinação no mesmo ataque.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_invencivel",
@@ -705,15 +705,15 @@
     "tipo": "nivel",
     "nivel": 17,
     "grupo": "Lutador - técnicas complementares",
-    "descricao": "Quando realiza um teste de perícia baseada em Presença, pode gastar 2 PE para somar seu Mod. de Força, limitado à metade de N. Além disso, ao ser reduzido a 0 PV ou menos, pode gastar 5 PE para recuperar uma quantidade de PV igual à metade de seus PV máximos, uma vez por cena. Não pode ativar essa recuperação após a morte definitiva. Pré-requisito: Confiança dos Ringues.\n\nAlma Livre: Não permitido."
+    "descricao": "Quando realiza um teste de perícia baseada em Presença, pode gastar 2 PE para somar seu modificador de Força, limitado a +5. Além disso, ao ser reduzido a 0 PV ou menos, pode gastar 5 PE para recuperar uma quantidade de PV igual à metade de seus PV máximos, uma vez por cena. Não pode ativar essa recuperação após a morte definitiva. Pré-requisito: Confiança dos Ringues.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_sentidos_do_tigre",
     "nome": "Sentidos do Tigre",
     "tipo": "nivel",
-    "nivel": 17,
+    "nivel": 13,
     "grupo": "Campeão do Dojo",
-    "descricao": "Enquanto tiver liberdade de movimentos e não estiver usando armadura pesada ou Imóvel, soma seu Mod. de Sabedoria na Defesa e em testes de Reflexos, limitado à metade de N. A Defesa respeita o orçamento defensivo. Pré-requisitos: Golpe Concentrado e não possuir Braços Calejados ou Corpo Calejado.\n\nAlma Livre: Não permitido."
+    "descricao": "Enquanto tiver liberdade de movimentos e não estiver usando armadura pesada ou Imóvel, soma seu modificador de Sabedoria na Defesa e em testes de Reflexos, limitado a +5. A Defesa respeita o orçamento defensivo. Pré-requisitos: Golpe Concentrado e não possuir Braços Calejados ou Corpo Calejado.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_enigma_do_aco",
@@ -721,7 +721,7 @@
     "tipo": "nivel",
     "nivel": 17,
     "grupo": "Bárbaro",
-    "descricao": "Enquanto empunha uma arma mundana, recebe nos ataques realizados com ela um bônus de acerto igual à metade do Mod. do seu atributo principal, limitado ao orçamento de acerto, e causa dois dados adicionais de dano do mesmo tipo. Caso a arma conte como ataque desarmado por Caminho da Mão Armada, os benefícios de Enigma do Aço aplicam-se somente aos ataques feitos com a própria arma, não a golpes realmente desarmados.\n\nAlma Livre: Não permitido."
+    "descricao": "Enquanto empunha uma arma mundana, recebe nos ataques realizados com ela +3 de acerto, limitado ao orçamento de acerto, e causa +2d8 de dano do mesmo tipo da arma. Caso a arma conte como ataque desarmado por Caminho da Mão Armada, os benefícios de Enigma do Aço aplicam-se somente aos ataques feitos com a própria arma, não a golpes realmente desarmados.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_furia_titanica",
@@ -735,7 +735,7 @@
     "id": "ecl_lut_pressao_implacavel",
     "nome": "Pressão Implacável",
     "tipo": "nivel",
-    "nivel": 17,
+    "nivel": 5,
     "grupo": "Técnicas marciais avançadas - poderes gerais",
     "descricao": "Pugilista - Controle de distância.\n\nVocê aprendeu a acompanhar os movimentos de seus adversários, mantendo-se constantemente próximo deles e dificultando tentativas de estabelecer distância.\n\nUma vez por rodada, quando uma criatura dentro de seu alcance corpo a corpo se afastar voluntariamente de você, você pode gastar 1 PE e sua Reação para acompanhá-la, utilizando o deslocamento que ainda não tiver utilizado desde o início de seu último turno.\n\nEsse deslocamento é descontado do movimento restante do personagem, não concede ataques adicionais e não impede a movimentação do adversário.\n\nAlma Livre: Permitido.",
     "almaLivre": "permitida"
@@ -744,7 +744,7 @@
     "id": "ecl_lut_dominio_do_clinche",
     "nome": "Domínio do Clinche",
     "tipo": "nivel",
-    "nivel": 17,
+    "nivel": 9,
     "grupo": "Técnicas marciais avançadas - poderes gerais",
     "descricao": "Grappler - Controle corporal.\n\nSua experiência no combate corporal permite manipular o peso e o equilíbrio de seus adversários, movimentando-os sem comprometer sua própria mobilidade.\n\nEnquanto estiver agarrando uma criatura de categoria de tamanho igual ou inferior à sua, você pode se deslocar normalmente, levando-a consigo sem encerrar a condição Agarrado ou sofrer penalidades de deslocamento decorrentes do agarrão.\n\nEsse movimento não causa dano por si só e não permite atravessar espaços nos quais alguma das criaturas não possa entrar.\n\nAlma Livre: Permitido.",
     "almaLivre": "permitida"
@@ -753,7 +753,7 @@
     "id": "ecl_lut_foot_first",
     "nome": "Foot First",
     "tipo": "nivel",
-    "nivel": 17,
+    "nivel": 5,
     "grupo": "Técnicas marciais avançadas - poderes gerais",
     "descricao": "Acrobático - Recuperação de postura.\n\nIndependentemente da direção ou da força com que seu corpo é projetado, você desenvolveu a capacidade de reorganizar sua postura antes de atingir o chão.\n\nQuando for derrubado involuntariamente, perder o equilíbrio ou sofrer uma queda, você pode gastar 2 PE e sua Reação para recuperar sua postura, evitando ficar Caído.\n\nCaso esteja prestes a cair de uma superfície elevada, você também pode utilizar este poder para recuperar seu equilíbrio, desde que exista uma superfície de apoio ao seu alcance.\n\nCaso não seja possível impedir a queda, você aterrissa sobre os próprios pés, ainda sofrendo normalmente o dano decorrente dela.\n\nEste poder não pode ser utilizado enquanto estiver Inconsciente ou sob um efeito que impeça completamente os movimentos de seu corpo.\n\nAlma Livre: Permitido.",
     "almaLivre": "permitida"
@@ -762,7 +762,7 @@
     "id": "ecl_lut_punhos_de_demolicao",
     "nome": "Punhos de Demolição",
     "tipo": "nivel",
-    "nivel": 17,
+    "nivel": 5,
     "grupo": "Técnicas marciais avançadas - poderes gerais",
     "descricao": "Demolidor - Destruição ambiental.\n\nSeus golpes são capazes de comprometer a integridade de estruturas que normalmente exigiriam ferramentas ou armamentos especializados para serem destruídas.\n\nSeus ataques desarmados causam o dobro de dano contra objetos mundanos desocupados e estruturas inanimadas não amaldiçoadas.\n\nEssa multiplicação não se aplica ao dano transferido a criaturas por colisões, objetos arremessados, equipamentos empunhados ou destruição do ambiente.\n\nAlma Livre: Permitido.",
     "almaLivre": "permitida"
@@ -771,79 +771,79 @@
     "id": "ecl_lut_maestria_do_punho",
     "nome": "Maestria do Punho - Desarmado",
     "tipo": "nivel",
-    "nivel": 21,
+    "nivel": 17,
     "grupo": "Maestrias dos perfis",
-    "descricao": "Uma vez por turno, quando acerta um ataque realmente desarmado beneficiado por Caminho da Mão Vazia, pode adicionar ao dano uma quantidade igual à metade de N. Pré-requisitos: Caminho da Mão Vazia, Trincado e Lutador Superior.\n\nAlma Livre: Não permitido."
+    "descricao": "Uma vez por turno, quando acerta um ataque realmente desarmado beneficiado por Caminho da Mão Vazia, pode causar +10 de dano fixo adicional. Pré-requisito: Caminho da Mão Vazia.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_ritmo_ininterrupto",
     "nome": "Ritmo Ininterrupto - Combinações",
     "tipo": "nivel",
-    "nivel": 21,
+    "nivel": 17,
     "grupo": "Maestrias dos perfis",
-    "descricao": "Uma vez por rodada, ao errar um ataque de Combinação contra um inimigo com contagem maior que zero, você pode gastar 2 PE para impedir que a contagem daquele alvo seja zerada ao fim da rodada exclusivamente pela falta de acertos. Não aumenta a contagem nem permite ultrapassar o BC. Pré-requisitos: Mestre das Combinações e três poderes de Combinação.\n\nAlma Livre: Não permitido."
+    "descricao": "Uma vez por rodada, ao errar um ataque de Combinação contra um inimigo com contagem maior que zero, você pode gastar 2 PE para impedir que a contagem daquele alvo seja zerada ao fim da rodada exclusivamente pela falta de acertos. Não aumenta a contagem nem permite ultrapassar o limite do Contador de Combinações definido em Combinações Desarmadas. Pré-requisito: Mestre das Combinações.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_corpo_inabalavel",
     "nome": "Corpo Inabalável - Defesa Corporal",
     "tipo": "nivel",
-    "nivel": 21,
+    "nivel": 17,
     "grupo": "Maestrias dos perfis",
-    "descricao": "Uma vez por rodada, quando sofrer um efeito hostil que cause dano físico, você pode gastar 2 PE e sua reação para aplicar sua RD física uma segunda vez ao dano remanescente desse efeito, mas apenas até um valor adicional igual à metade de N. Não se aplica ao dano de alma nem a dano autoinfligido. Pré-requisitos: Corpo Supremo e Corpo Calejado ou Braços Calejados.\n\nAlma Livre: Não permitido."
+    "descricao": "Uma vez por rodada, quando sofrer um efeito hostil que cause dano físico, você pode gastar 2 PE e sua reação para aplicar sua RD física uma segunda vez ao dano remanescente desse efeito, mas apenas até 10 pontos adicionais de dano reduzido. Não se aplica ao dano de alma nem a dano autoinfligido. Pré-requisito: Corpo Calejado ou Braços Calejados.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_harmonia_do_dojo",
     "nome": "Harmonia do Dojo - Campeão do Dojo",
     "tipo": "nivel",
-    "nivel": 21,
+    "nivel": 17,
     "grupo": "Maestrias dos perfis",
-    "descricao": "Quando usa Controlar a Respiração, pode encerrar uma condição física que permita remoção por cura, à escolha do mestre conforme a regra da condição, em vez de recuperar os PV de dois dos PE gastos. Enquanto Golpe Concentrado estiver ativo, seu dado adicional de dano aumenta de d8 para d10. Pré-requisitos: Controlar a Respiração e Golpe Concentrado.\n\nAlma Livre: Não permitido."
+    "descricao": "Quando usa Controlar a Respiração, pode encerrar uma condição física que permita remoção por cura, à escolha do mestre conforme a regra da condição, em vez de recuperar os PV de dois dos PE gastos. Enquanto Golpe Concentrado estiver ativo, seu dado adicional de dano aumenta de d8 para d10. Pré-requisito: Controlar a Respiração.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_embriaguez_perfeita",
     "nome": "Embriaguez Perfeita - Mestre Bêbado",
     "tipo": "nivel",
-    "nivel": 21,
+    "nivel": 17,
     "grupo": "Maestrias dos perfis",
-    "descricao": "Uma vez por rodada, depois de rolar Lógica Alcoólica, pode gastar um gole para rolar novamente e escolher um dos dois resultados. A bebida continua sujeita ao limite diário, e apenas um benefício da Lógica permanece ativo. Pré-requisitos: Luta Ridícula e Bebida Revigorante.\n\nAlma Livre: Não permitido."
+    "descricao": "Uma vez por rodada, depois de rolar Lógica Alcoólica, pode gastar um gole para rolar novamente e escolher um dos dois resultados. A bebida continua sujeita ao limite diário, e apenas um benefício da Lógica permanece ativo. Pré-requisito: Lógica Alcoólica.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_confluencia_marcial",
     "nome": "Confluência Marcial - Mestre do Mahou Jutsu",
     "tipo": "nivel",
-    "nivel": 21,
+    "nivel": 17,
     "grupo": "Maestrias dos perfis",
-    "descricao": "Uma vez por rodada, ao utilizar Mahou-jutsu ou Punho dos Feitiços, reduza o custo adicional desse poder em 1 PE (mínimo 1). Isso não reduz o custo do Feitiço e não permite utilizar ambos na mesma rodada. Pré-requisitos: Esplendor Vitorioso Inigualável e Determinação da Dor.\n\nAlma Livre: Não permitido."
+    "descricao": "Uma vez por rodada, ao utilizar Mahou-jutsu ou Punho dos Feitiços, reduza o custo adicional desse poder em 1 PE (mínimo 1). Isso não reduz o custo do Feitiço e não permite utilizar ambos na mesma rodada. Pré-requisito: Punho dos Feitiços.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_furia_implacavel",
     "nome": "Fúria Implacável - Bárbaro",
     "tipo": "nivel",
-    "nivel": 21,
+    "nivel": 17,
     "grupo": "Maestrias dos perfis",
-    "descricao": "Quando entra em Fúria, pode gastar 2 PE adicionais para que os PV temporários concedidos por Alma de Bronze persistam até o fim da cena, mesmo que a Fúria termine. Esses PV não se acumulam com uma nova ativação de Alma de Bronze nem com Aquecimento. Pré-requisitos: Fúria Titânica, Alma de Bronze e Rigidez Selvagem.\n\nAlma Livre: Não permitido."
+    "descricao": "Quando entra em Fúria, pode gastar 2 PE adicionais para que os PV temporários concedidos por Alma de Bronze persistam até o fim da cena, mesmo que a Fúria termine. Esses PV não se acumulam com uma nova ativação de Alma de Bronze nem com Aquecimento. Pré-requisito: Alma de Bronze.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_dominio_do_clinche_controle_duplo",
     "nome": "Domínio do Clinche: Controle Duplo",
     "tipo": "nivel",
-    "nivel": 21,
+    "nivel": 13,
     "grupo": "Técnicas marciais avançadas - poderes gerais",
-    "descricao": "Grappler - Controle de múltiplos adversários.\n\nSeu domínio sobre o equilíbrio e a distribuição de força permite controlar simultaneamente mais de um adversário, utilizando diferentes partes de seu corpo para restringir seus movimentos.\n\nVocê pode manter até duas criaturas agarradas simultaneamente, desde que ambas possuam uma categoria de tamanho igual ou inferior à sua.\n\nCada criatura deve ser agarrada através de uma manobra independente, utilizando os custos e ações normalmente exigidos.\n\nEnquanto estiver agarrando duas criaturas, você pode se deslocar utilizando até metade de seu deslocamento, levando ambas consigo.\n\nCaso solte ou perca o controle de uma delas, poderá voltar a se deslocar normalmente através de Domínio do Clinche.\n\nPré-requisitos: Domínio do Clinche, 21º nível de Lutador.\n\nAlma Livre: Não permitido."
+    "descricao": "Grappler - Controle de múltiplos adversários.\n\nSeu domínio sobre o equilíbrio e a distribuição de força permite controlar simultaneamente mais de um adversário, utilizando diferentes partes de seu corpo para restringir seus movimentos.\n\nVocê pode manter até duas criaturas agarradas simultaneamente, desde que ambas possuam uma categoria de tamanho igual ou inferior à sua.\n\nCada criatura deve ser agarrada através de uma manobra independente, utilizando os custos e ações normalmente exigidos.\n\nEnquanto estiver agarrando duas criaturas, você pode se deslocar utilizando até metade de seu deslocamento, levando ambas consigo.\n\nCaso solte ou perca o controle de uma delas, poderá voltar a se deslocar normalmente através de Domínio do Clinche.\n\nPré-requisitos: Domínio do Clinche, 13º nível de Lutador.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_punhos_da_ruina",
     "nome": "Punhos da Ruína",
     "tipo": "nivel",
-    "nivel": 21,
+    "nivel": 9,
     "grupo": "Técnicas marciais avançadas - poderes gerais",
-    "descricao": "Demolidor - Destruição de estruturas amaldiçoadas.\n\nSeu domínio sobre a aplicação de força permite que seus golpes comprometam não apenas estruturas físicas, mas também construções sustentadas por Energia Amaldiçoada.\n\nSeus ataques desarmados causam uma quantidade de dano adicional igual ao seu nível de Lutador contra objetos, estruturas e barreiras constituídas ou reforçadas por Energia Amaldiçoada.\n\nEsse dano adicional não se aplica a criaturas, armaduras vestidas, armas empunhadas ou estruturas que não possam ser danificadas através de ataques convencionais.\n\nEste poder não ignora automaticamente as propriedades, resistências ou regras particulares de destruição da estrutura atingida.\n\nPré-requisitos: Punhos de Demolição, 21º nível de Lutador.\n\nAlma Livre: Não permitido."
+    "descricao": "Demolidor - Destruição de estruturas amaldiçoadas.\n\nSeu domínio sobre a aplicação de força permite que seus golpes comprometam não apenas estruturas físicas, mas também construções sustentadas por Energia Amaldiçoada.\n\nSeus ataques desarmados causam uma quantidade de dano adicional igual ao seu nível de Lutador contra objetos, estruturas e barreiras constituídas ou reforçadas por Energia Amaldiçoada.\n\nEsse dano adicional não se aplica a criaturas, armaduras vestidas, armas empunhadas ou estruturas que não possam ser danificadas através de ataques convencionais.\n\nEste poder não ignora automaticamente as propriedades, resistências ou regras particulares de destruição da estrutura atingida.\n\nPré-requisitos: Punhos de Demolição, 9º nível de Lutador.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_redirecionamento_de_forca",
     "nome": "Redirecionamento de Força",
     "tipo": "nivel",
-    "nivel": 21,
+    "nivel": 9,
     "grupo": "Técnicas marciais avançadas - poderes gerais",
     "descricao": "Contra-atacante - Manipulação de impulso.\n\nVocê aprendeu a aproveitar a força e o impulso de seus adversários, utilizando os movimentos deles contra eles próprios.\n\nUma vez por rodada, quando uma criatura de até uma categoria de tamanho superior à sua errar um ataque corpo a corpo contra você, pode gastar 2 PE e sua Reação para realizar uma manobra de Empurrar contra ela.\n\nEm caso de sucesso, você pode direcionar seu deslocamento para qualquer direção horizontal válida, em vez de necessariamente afastá-la de você.\n\nCaso supere o resultado do adversário em 10 ou mais, você pode deslocá-lo por 4,5 metros na direção escolhida, em substituição ao deslocamento normal da manobra.\n\nEssa movimentação não concede ataques adicionais, não permite dar continuidade ao ataque original e não ativa efeitos de dano adicional provenientes de outros poderes de manobra.\n\nAlma Livre: Permitido, respeitando as limitações da Reação e da manobra.",
     "almaLivre": "permitida"
@@ -852,7 +852,7 @@
     "id": "ecl_lut_guarda_de_terceiros",
     "nome": "Guarda de Terceiros",
     "tipo": "nivel",
-    "nivel": 21,
+    "nivel": 5,
     "grupo": "Técnicas marciais avançadas - poderes gerais",
     "descricao": "Protetor - Interceptação.\n\nSua experiência em combate permite reconhecer ameaças direcionadas aos seus companheiros, utilizando seu próprio corpo para protegê-los.\n\nQuando um aliado adjacente for escolhido como alvo de um ataque corpo a corpo, você pode gastar 3 PE e sua Reação, antes da jogada de ataque, para se colocar entre ele e o agressor, tornando-se o novo alvo do ataque, desde que esteja ao alcance do atacante.\n\nVocê não pode utilizar outra habilidade de interceptação ou Reação Defensiva contra esse mesmo ataque.\n\nEste poder não se aplica a efeitos em área.\n\nAlma Livre: Permitido, respeitando as limitações da Reação e da interceptação.",
     "almaLivre": "permitida"
@@ -861,7 +861,7 @@
     "id": "ecl_lut_respiracao_de_combate",
     "nome": "Respiração de Combate",
     "tipo": "nivel",
-    "nivel": 21,
+    "nivel": 9,
     "grupo": "Técnicas marciais avançadas - poderes gerais",
     "descricao": "Resistente - Controle do organismo.\n\nAtravés do controle de sua respiração, circulação sanguínea e musculatura, você é capaz de recuperar o funcionamento natural de seu organismo mesmo durante situações extremas.\n\nUma vez por Cena, você pode gastar uma Ação de Movimento e 3 PE para encerrar uma condição ou efeito negativo de natureza física ou corporal que esteja reduzindo seu deslocamento ou impondo restrições aos movimentos de seu corpo.\n\nEste poder também pode encerrar penalidades e restrições corporais impostas por Feitiços, mesmo quando elas não forem representadas por uma condição específica. Nesse caso, apenas o efeito auxiliar negativo escolhido é encerrado, sem dissipar o restante do Feitiço.\n\nEste poder não encerra efeitos mantidos continuamente por uma fonte externa, impedimentos físicos externos ou efeitos que possuam uma regra obrigatória de remoção.\n\nAlma Livre: Não permitido."
   },
@@ -869,7 +869,7 @@
     "id": "ecl_lut_mente_limpa",
     "nome": "Mente Limpa",
     "tipo": "nivel",
-    "nivel": 21,
+    "nivel": 9,
     "grupo": "Técnicas marciais avançadas - poderes gerais",
     "descricao": "Resistente - Autocontrole mental.\n\nSeu treinamento permite manter o domínio sobre seus pensamentos e emoções, reorganizando sua consciência diante de influências externas.\n\nUma vez por Cena, você pode gastar uma Ação de Movimento e 3 PE para encerrar uma condição ou efeito negativo de natureza mental, emocional ou sensorial que esteja afetando você.\n\nEste poder também pode encerrar um efeito auxiliar negativo de natureza mental imposto por um Feitiço, mesmo quando ele não for representado por uma condição específica.\n\nEste poder não encerra efeitos mantidos continuamente por uma fonte externa, alterações permanentes da consciência ou efeitos que possuam uma regra obrigatória de remoção.\n\nVocê precisa ser capaz de utilizar voluntariamente sua ação para ativar este poder.\n\nAlma Livre: Não permitido."
   },
@@ -877,7 +877,7 @@
     "id": "ecl_lut_a_arte_da_alavanca",
     "nome": "A Arte da Alavanca",
     "tipo": "nivel",
-    "nivel": 21,
+    "nivel": 9,
     "grupo": "Técnicas marciais avançadas - poderes gerais",
     "descricao": "Grappler - Combate contra criaturas maiores.\n\nSua compreensão sobre pontos de apoio, centros de gravidade e distribuição de força permite manipular criaturas consideravelmente maiores que você.\n\nVocê é considerado uma categoria de tamanho maior exclusivamente para determinar quais criaturas pode agarrar, derrubar ou empurrar.\n\nEsse benefício não modifica seu tamanho real, alcance, dano desarmado, deslocamento ou bônus numéricos em manobras, nem se acumula com efeitos equivalentes.\n\nAlma Livre: Não permitido."
   },
@@ -885,39 +885,39 @@
     "id": "ecl_lut_o_corpo_e_a_arma",
     "nome": "O Corpo é a Arma - Desarmado",
     "tipo": "nivel",
-    "nivel": 26,
+    "nivel": 17,
     "grupo": "Ápices dos perfis",
-    "descricao": "Uma vez por rodada, quando acerta um ataque realmente desarmado, você pode gastar 3 PE para causar dois dados adicionais de dano do mesmo tipo de Briga. Se estiver usando Maestria do Punho nesse ataque, ambos os efeitos se acumulam. Pré-requisito: Maestria do Punho.\n\nAlma Livre: Não permitido."
+    "descricao": "Uma vez por rodada, quando acerta um ataque realmente desarmado, você pode gastar 3 PE para causar +3d12 de dano do mesmo tipo do ataque. Se estiver usando Maestria do Punho nesse ataque, ambos os efeitos se acumulam. Pré-requisito: Maestria do Punho.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_sequencia_perfeita",
     "nome": "Sequência Perfeita - Combinações",
     "tipo": "nivel",
-    "nivel": 26,
+    "nivel": 17,
     "grupo": "Ápices dos perfis",
-    "descricao": "Uma vez por rodada, quando acerta uma Combinação contra uma criatura cuja contagem estava no máximo antes do ataque, pode gastar 2 PE para causar +BC d6 de dano de impacto. Após resolver o ataque, reduza a contagem daquele alvo a zero. Esse dano não constitui uma segunda Combinação e não repete condições nem bônus de acerto ou Defesa. Pré-requisito: Ritmo Ininterrupto.\n\nAlma Livre: Não permitido."
+    "descricao": "Uma vez por rodada, quando acerta uma Combinação contra uma criatura cuja contagem estava no máximo antes do ataque, pode gastar 2 PE para causar +2d6 de dano de impacto por ponto do Contador de Combinações antes do ataque, até 10d6. Após resolver o ataque, reduza a contagem daquele alvo a zero. Esse dano não constitui uma segunda Combinação e não repete condições nem bônus de acerto ou Defesa. Pré-requisito: Ritmo Ininterrupto.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_fortaleza_viva",
     "nome": "Fortaleza Viva - Defesa Corporal",
     "tipo": "nivel",
-    "nivel": 26,
+    "nivel": 17,
     "grupo": "Ápices dos perfis",
-    "descricao": "Uma vez por cena, quando sofrer dano hostil que o reduziria a 0 PV ou menos sem causar morte definitiva, você pode gastar 4 PE para permanecer com 1 PV e receber PV temporários iguais a N. Não pode combinar esta habilidade com Invencível ou Duro na Queda na mesma ocorrência de dano. Os PV temporários expiram no fim da cena. Pré-requisito: Corpo Inabalável.\n\nAlma Livre: Não permitido."
+    "descricao": "Uma vez por cena, quando sofrer dano hostil que o reduziria a 0 PV ou menos sem causar morte definitiva, você pode gastar 4 PE para permanecer com 1 PV e receber 25 PV temporários. Não pode combinar esta habilidade com Invencível ou Duro na Queda na mesma ocorrência de dano. Os PV temporários expiram no fim da cena. Pré-requisito: Corpo Inabalável.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_o_ultimo_ensinamento",
     "nome": "O Último Ensinamento - Campeão do Dojo",
     "tipo": "nivel",
-    "nivel": 26,
+    "nivel": 17,
     "grupo": "Ápices dos perfis",
-    "descricao": "Enquanto Golpe Concentrado estiver ativo, seu dado adicional passa a d12. Uma vez por cena, ao usar Controlar a Respiração, você pode restaurar a si mesmo um número adicional de PV igual a N, sem custo adicional, desde que tenha gasto pelo menos 1 PE na habilidade. Pré-requisito: Harmonia do Dojo.\n\nAlma Livre: Não permitido."
+    "descricao": "Enquanto Golpe Concentrado estiver ativo, seu dado adicional passa a d12. Uma vez por cena, ao usar Controlar a Respiração, você recupera 25 PV adicionais, sem custo adicional, desde que tenha gasto pelo menos 1 PE na habilidade. Pré-requisito: Harmonia do Dojo.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_brinde_ao_impossivel",
     "nome": "Brinde ao Impossível - Mestre Bêbado",
     "tipo": "nivel",
-    "nivel": 26,
+    "nivel": 17,
     "grupo": "Ápices dos perfis",
     "descricao": "Uma vez por cena, após rolar Lógica Alcoólica, pode gastar dois goles para escolher dois resultados distintos da tabela e mantê-los até o fim da rodada. Os bônus de acerto e Defesa continuam limitados ao perfil, e o mesmo benefício não pode ser escolhido duas vezes. Pré-requisito: Embriaguez Perfeita.\n\nAlma Livre: Não permitido."
   },
@@ -925,24 +925,24 @@
     "id": "ecl_lut_unidade_entre_punho_e_feitico",
     "nome": "Unidade entre Punho e Feitiço - Mestre do Mahou Jutsu",
     "tipo": "nivel",
-    "nivel": 26,
+    "nivel": 17,
     "grupo": "Ápices dos perfis",
-    "descricao": "Uma vez por cena, ao acertar o ataque adicional concedido por Punho dos Feitiços, você pode gastar 3 PE para adicionar ao dano inicial do Feitiço um dado adicional de Briga para cada dois poderes adquiridos da distinção, limitado a metade do BT. Não concede outra conjuração ou ação, e a CD permanece sujeita às regras dos poderes já adquiridos. Pré-requisito: Confluência Marcial.\n\nAlma Livre: Não permitido."
+    "descricao": "Uma vez por cena, ao acertar o ataque adicional concedido por Punho dos Feitiços, você pode gastar 3 PE para adicionar +2d12 ao dano inicial do Feitiço. Não concede outra conjuração ou ação, e a CD permanece sujeita às regras dos poderes já adquiridos. Pré-requisito: Confluência Marcial.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_furia_indomavel",
     "nome": "Fúria Indomável - Bárbaro",
     "tipo": "nivel",
-    "nivel": 26,
+    "nivel": 17,
     "grupo": "Ápices dos perfis",
-    "descricao": "Uma vez por cena, quando a Fúria estiver ativa e seus PV atuais forem reduzidos a metade ou menos dos máximos por dano hostil, você pode gastar 3 PE para recuperar PV iguais a N. Até o fim da cena, seus ataques beneficiados pela Fúria causam dano fixo adicional igual à metade de N. Essa recuperação não ativa se você já estiver morto e não se repete por reativação da Fúria. Pré-requisito: Fúria Implacável e Regeneração Sobrenatural.\n\nAlma Livre: Não permitido."
+    "descricao": "Uma vez por cena, quando a Fúria estiver ativa e seus PV atuais forem reduzidos a metade ou menos dos máximos por dano hostil, você pode gastar 3 PE para recuperar 25 PV. Até o fim da cena, seus ataques beneficiados pela Fúria causam +10 de dano fixo adicional. Essa recuperação não ativa se você já estiver morto e não se repete por reativação da Fúria. Pré-requisito: Fúria Implacável.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_o_peso_do_mundo",
     "nome": "O Peso do Mundo",
     "tipo": "nivel",
-    "nivel": 26,
+    "nivel": 13,
     "grupo": "Técnicas marciais avançadas - poderes gerais",
-    "descricao": "Grappler - Reversão de domínio corporal.\n\nSeu domínio sobre o combate corporal tornou-se tão refinado que uma tentativa malsucedida de restringir seus movimentos representa uma abertura perfeita para assumir o controle de seu adversário.\n\nUma vez por rodada, quando uma criatura falhar em uma manobra realizada para agarrar você, você pode gastar 3 PE e sua Reação para inverter a manobra, agarrando automaticamente a criatura, sem precisar realizar um novo teste.\n\nPara utilizar este poder, você deve cumprir os requisitos normais para agarrar a criatura, incluindo as limitações de tamanho e a disponibilidade de membros necessários para manter o agarrão.\n\nEssa reversão não causa dano, não concede ataques adicionais e não permite realizar outra manobra como parte da mesma Reação.\n\nPré-requisitos: 26º nível de Lutador.\n\nAlma Livre: Não permitido."
+    "descricao": "Grappler - Reversão de domínio corporal.\n\nSeu domínio sobre o combate corporal tornou-se tão refinado que uma tentativa malsucedida de restringir seus movimentos representa uma abertura perfeita para assumir o controle de seu adversário.\n\nUma vez por rodada, quando uma criatura falhar em uma manobra realizada para agarrar você, você pode gastar 3 PE e sua Reação para inverter a manobra, agarrando automaticamente a criatura, sem precisar realizar um novo teste.\n\nPara utilizar este poder, você deve cumprir os requisitos normais para agarrar a criatura, incluindo as limitações de tamanho e a disponibilidade de membros necessários para manter o agarrão.\n\nEssa reversão não causa dano, não concede ataques adicionais e não permite realizar outra manobra como parte da mesma Reação.\n\nPré-requisitos: 13º nível de Lutador.\n\nAlma Livre: Não permitido."
   }
 ]

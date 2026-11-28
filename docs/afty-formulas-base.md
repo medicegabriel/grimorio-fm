@@ -15,13 +15,27 @@ FLOOR, `INT`=parte inteira, `MAIOR(intervalo;k)`=k-ésimo maior, `VERDADEIRO`=TR
 ### Lutador unificado
 
 As fontes de Lutador leem o nível real da classe, limitado a 26, e o BT do
-personagem. O BC vale `min(BT, piso(N / 2))`. Desenvolvimento Corporal soma
+personagem. O limite de Combinações é `min(5, teto(N / 4))` para Lutador.
+Com uma Combinação de Alma Livre, o limite é pelo menos 2. Desenvolvimento Corporal soma
 1 PV por nível até 5, 2 por nível do 6 ao 13 e 3 por nível do 14 ao 26 no
 canal de PV. Reflexo Evasivo soma `piso(N / 2) + max(0, N - 13)` à RD geral
 a partir do nível 2. Briga tem escada própria e modifica seus dados pelo
 tamanho. Os tetos acumulados de Acerto e Defesa dependem da faixa de N, do
 modificador de Técnica, do BT e do perfil. A tabela completa vem da fonte
 identificada em `docs/eclesiastes-lutador.md`.
+
+A Fúria concede dano fixo igual ao PE investido. Seu acerto é o menor
+valor entre o investimento, o teto da faixa e o orçamento de acerto.
+Alma de Bronze soma ao modificador de Constituição, aparado entre 0 e 5,
+a base de 10, 15, 20, 25 ou 30 nas faixas 2, 5, 9, 13 e 17. Aquecimento
+concede 20 PV temporários e +3 em acerto, respeitando o teto de acerto.
+Os PV temporários de Aquecimento e Alma de Bronze não se acumulam. O teto combinado das três fontes
+de CD de Mahou Jutsu é +5.
+
+O orçamento exclusivo de Lutador recebe uma vaga por nível distinto de
+habilidade-base alcançado (1, 2, 5, 6 e 20). As escolhas de Lutador usam
+essas vagas primeiro, inclusive as compras adicionais de um poder
+repetível. O saldo de escolhas de Lutador usa as vagas comuns.
 
 ### Combatente unificado
 

@@ -32,7 +32,7 @@ import { registrarFamilia, remendarLista, filtraForaDoJogador } from "./afty-add
 import { evalNumber, validateExpression } from "./afty-dsl";
 import { getOrigem, getCla, origensQualificadas } from "./afty-origens";
 import { AFTY_ATTRS, AFTY_RESISTENCIAS } from "./afty-schema";
-import { vetaTREclesiastes } from "../eclesiastes/regras";
+import { ehFichaEclesiastes, vetaTREclesiastes } from "../eclesiastes/regras";
 // Requisito de treino em perícia ou TR. Módulo FOLHA, então não há ciclo.
 import {
   AFTY_PERICIAS, avaliarRequisitoDeTreino, conferirRequisitoDeTreino, ehPericiaOficio,
@@ -1325,7 +1325,11 @@ export function gruposDeTalento(creature = null) {
           creature,
           Array.isArray(creature?.talentos) ? creature.talentos : null,
         )
-        : talentosDoGrupo(g.id)).filter(escolhivel),
+        : talentosDoGrupo(g.id)).filter(escolhivel).map((t) =>
+        t.id === ALMA_LIVRE_TALENTO_ID && ehFichaEclesiastes(creature)
+          ? { ...t, descricao: t.descricao.replace("uma Especialização diferente da sua (com exceção de Restringido)",
+            "Lutador ou uma Especialização diferente da sua (com exceção de Restringido)") }
+          : t),
     }))
     .filter((g) => g.talentos.length > 0);
 }
@@ -1626,7 +1630,8 @@ export function resolveEscolhasTalento(
         const concedida = getHabilidade(o.habilidadeId);
         if (!concedida || (concedida.addonId && addonsAtivos && !addonsAtivos.has(concedida.addonId))) return false;
       }
-      if (talId === ALMA_LIVRE_TALENTO_ID && especializacoesAtuais.has(o.especializacaoId)) return false;
+      if (talId === ALMA_LIVRE_TALENTO_ID && especializacoesAtuais.has(o.especializacaoId)
+        && !(o.especializacaoId === "lutador" && ehFichaEclesiastes(ctx.ficha))) return false;
       if (talId !== "tal_quebra_de_limites" || !Number.isFinite(maiorLimite)) return true;
       const atributo = o.id.replace(/^tal_quebra_/, "");
       return Number(limites[atributo]) !== maiorLimite;

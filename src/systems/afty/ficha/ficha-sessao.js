@@ -25,7 +25,7 @@
  */
 
 import { normalizaConcedido, comConcessao, semConcessao } from "../afty-concessao";
-import { encerrarFuriaLutador, virarRodadaLutador } from "../../eclesiastes/lutador/combate";
+import { encerrarCenaLutador, encerrarFuriaLutador, virarRodadaLutador } from "../../eclesiastes/lutador/combate";
 import { passarTurnoCombatente } from "../../eclesiastes/combatente/combate";
 import { definirAcaoAddon, consumirAcoesAddon, encerrarAcoesAddon } from "../afty-acoes-addon";
 import { maximosRecursosNaSessao } from "../afty-addons";
@@ -2939,7 +2939,7 @@ export function descansar(sessao, derived, { marioneteId = null } = {}) {
     exaustaoTecnica: null,
     rodada: 0,
     propriedadesArmas: iniciaTurnoArmas(sessao, { novaRodada: true }).propriedadesArmas,
-    ...(sessao.lutadorEcl ? { lutadorEcl: {} } : {}),
+    ...(sessao.lutadorEcl ? { lutadorEcl: { golesGastos: sessao.lutadorEcl.golesGastos ?? 0 } } : {}),
     ...(sessao.combatenteEcl ? { combatenteEcl: {} } : {}),
     // A Guarda volta a zero com a rodada: fora de combate não há guarda erguida,
     // e o próximo `iniciaCombate` (ou a saída da rodada 0) a reergue cheia.
@@ -3596,6 +3596,7 @@ function semAmpliacoesRecursos(combate, derived = null) {
 export function aplicaPatchCombate(sessao, parcial) {
   if (parcial?.ativo === false) sessao = { ...sessao, servosMovimentosUsados: 0, gungnir: normalizaGungnir() };
   if (parcial?.ativo === false) sessao = encerrarAcoesAddon(fechaCombateNoUso(sessao));
+  if (parcial?.ativo === false && sessao.lutadorEcl) sessao = encerrarCenaLutador(sessao);
   /* O fim do combate desmancha a Expansão no ar, com a Exaustão de Técnica de
      sempre (Etapa 9): fora de combate a bancada zera o estado, e deixá-la
      "aberta" esconderia a Exaustão que ela deve. */

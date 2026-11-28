@@ -40,11 +40,11 @@
   .afty-aparencia .afty-aparencia-seletor { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Os TOKENS valem também na aba de Feitiços de Eclesiastes (2026-11-23), que mora
-   no criador e não tem o `.afty-ficha` em volta. Só as variáveis: o leiaute da
-   ficha (altura, fundo, posição) fica na regra logo abaixo, só para ela. */
+/* Os TOKENS também valem nos painéis de Eclesiastes no criador.
+   O leiaute da ficha (altura, fundo, posição) continua na regra só dela. */
 .afty-ficha,
-.ecl-feiticos {
+.ecl-feiticos,
+.ecl-especializacao {
   /* ---------- superfícies ---------- */
   --afty-fundo: #060910;
   --afty-fundo-brilho: radial-gradient(120% 60% at 50% -10%, #7e22ce33, transparent 70%);
@@ -101,6 +101,91 @@
   --afty-imagem-opacidade-banner: 0.15;
   --afty-imagem-encaixe: cover;
   --afty-imagem-posicao: center top;
+}
+
+.ecl-especializacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid var(--afty-borda-forte);
+  border-radius: var(--afty-raio);
+  background: var(--afty-card);
+  color: var(--afty-texto);
+  font-family: var(--afty-fonte);
+}
+
+.ecl-especializacao-controles {
+  display: flex;
+  flex: 2 1 20rem;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ecl-especializacao-campo {
+  display: grid;
+  flex: 1 1 8.5rem;
+  gap: 4px;
+  min-width: 0;
+  color: var(--afty-texto-suave);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.ecl-especializacao-campo select {
+  min-height: 2.25rem;
+  padding: 4px 12px;
+  border: 1px solid var(--afty-borda-controle);
+  border-radius: var(--afty-raio-peq);
+  background: var(--afty-poco);
+}
+
+.ecl-especializacao-campo select {
+  width: 100%;
+  min-width: 0;
+  color-scheme: dark;
+}
+
+.ecl-especializacao select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ecl-especializacao select:focus-visible {
+  outline: 2px solid var(--afty-destaque);
+  outline-offset: 2px;
+}
+
+.ecl-especializacao-valores {
+  display: flex;
+  flex: 1 1 15rem;
+  min-width: 0;
+}
+
+.ecl-especializacao-valores > div {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  padding-inline: 4px;
+  text-align: center;
+}
+
+.ecl-especializacao-valores > div + div { border-inline-start: 1px solid var(--afty-borda-forte); }
+.ecl-especializacao-valores dt { color: var(--afty-texto-suave); font-size: 0.75rem; line-height: 1.25; }
+.ecl-especializacao-valores dd { font: 600 0.9375rem/1.3 var(--afty-fonte-num); }
+
+.ecl-especializacao-aviso {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 4px;
+  color: var(--afty-aviso);
+  font-size: 0.75rem;
 }
 
 .afty-ficha {

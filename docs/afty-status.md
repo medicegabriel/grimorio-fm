@@ -1,5 +1,27 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-11-28: REVISÃO DO LUTADOR EM ECLESIASTES
+
+Atualizados os níveis e pré-requisitos de Lutador. O grupo 17 ficou com
+19 poderes, incluindo sete Maestrias e sete ápices. O Contador de
+Combinações segue os marcos 1, 5, 9, 13 e 17 e usa o maior limite
+quando a ficha também tem uma Combinação por Alma Livre.
+
+O arquivo Lutador_Eclesiastes_Atualizado.md revisou 62 textos.
+A ficha usa a tabela de Fúria, a progressão de Alma de Bronze e os
+valores de Aquecimento e Lógica Alcoólica. O painel calcula até +5
+de CD de Mahou Jutsu conforme as fontes declaradas para a conjuração.
+
+As bases concedem uma vaga extra exclusiva de Lutador nos níveis 1,
+2, 5, 6 e 20. BT numérico em pré-requisito significa o valor mínimo.
+O criador mostra as vagas separadamente e agrupa o perfil, a distinção
+e os limites de Lutador. As regras ficam em docs/eclesiastes-lutador.md.
+
+Entrega preparada sobre a main em a212c92. Build, ESLint e Edge
+passaram. A suíte passou em 372 de 373 arquivos. A falha de
+t-reconciliacao-g00 (65 integrações em vez de 118) também ocorreu
+na main limpa.
+
 ## SESSÃO DE 2026-11-28 · AJUSTES NO CRIAR HOMEBREW
 
 - O editor da aba Addons passou a agrupar dados, itens e ações do pacote. Os seletores nativos receberam o chevron da Carteira, as mensagens seguem a primeira linha do texto e a grade empilha os campos pela largura disponível.

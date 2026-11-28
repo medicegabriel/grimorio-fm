@@ -133,8 +133,8 @@ import {
 // Dado do desarmado do Player e comparação de Arma Natural nos dois sistemas.
 import { dadoDesarmado } from "./afty-niveis-dano";
 import { escolhasLutadorEcl } from "../eclesiastes/lutador/catalogo";
-import { btCorporal, dadoBrigaEcl, limitesDoLutadorEcl } from "../eclesiastes/lutador/progressao";
-import { variaveisCombateLutador } from "../eclesiastes/lutador/combate";
+import { dadoBrigaEcl, limitesDoLutadorEcl } from "../eclesiastes/lutador/progressao";
+import { limiteCombinacoesDaFicha, variaveisCombateLutador } from "../eclesiastes/lutador/combate";
 import { COMBATENTE_ECL_POR_ID, idCombatenteEcl } from "../eclesiastes/combatente/catalogo";
 import { ajustarAcertoDefesaEcl, faixasCombatente, fonteDeAprimoramentoValida } from "../eclesiastes/combatente/progressao";
 import { variaveisCombatenteEcl } from "../eclesiastes/combatente/combate";
@@ -2312,7 +2312,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
 
   const resistenciasProf = Object.fromEntries(Object.entries(creature?.resistenciasProf ?? {})
     .filter(([id]) => !vetaTREclesiastes(creature, id)));
-  const condicoesDoCombatente = nivelCombatenteEcl ? {
+  const condicoesEcl = nivelLutadorEcl || nivelCombatenteEcl ? {
     imovel: condicoes.movimento(9).valor === 0,
     incapacitado: condicoes.ativas.some((c) => ["Atordoado", "Inconsciente", "Incapacitado", "Indefeso"].includes(c.nome)),
     armaduraPesada: equip.entradas.some((e) => e.equipado && e.tipo === "uniforme"
@@ -2374,13 +2374,14 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     }),
     ...(ehFichaEclesiastes(creature) ? {
       nivel_lutador: nivelLutadorEcl,
-      ecl_lut_atributo_principal: attrs[tecnicaAttr] ?? 0,
+      ecl_lut_alma: 0,
+      ecl_lut_movimento_livre: Number(!condicoesEcl?.imovel && !condicoesEcl?.incapacitado && !condicoesEcl?.armaduraPesada),
       armadura_equipada: Number(equip.entradas.some((e) => e.equipado && ["armadura", "uniforme"].includes(e.tipo))),
       ...variaveisCombateLutador(opcoes.lutadorEcl, habilidades, nivelLutadorEcl),
     } : {}),
     ...(nivelCombatenteEcl ? variaveisCombatenteEcl({
       estado: opcoes.combatenteEcl, habilidades, nivel: nivelCombatenteEcl, bt,
-      modTecnica: mods[tecnicaAttr] ?? 0, ...condicoesDoCombatente,
+      modTecnica: mods[tecnicaAttr] ?? 0, ...condicoesEcl,
     }) : {}),
   });
   // Soma um canal de atributo sobre uma base, aparando nos TRÊS tetos do sistema
@@ -2554,19 +2555,16 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   const combatenteEcl = nivelCombatenteEcl ? {
     nivel: nivelCombatenteEcl,
     faixas: faixasCombatente(nivelCombatenteEcl, bt, modTecnica),
-    ...condicoesDoCombatente,
+    ...condicoesEcl,
   } : null;
   const lutadorEcl = escolhasLutador ? {
     ...escolhasLutador,
     nivel: nivelLutadorEcl,
-    bc: btCorporal(nivelLutadorEcl, bt),
+    limiteCombinacoes: limiteCombinacoesDaFicha(nivelLutadorEcl, habilidades),
     tetos: limitesDoLutadorEcl(nivelLutadorEcl, bt, modTecnica, escolhasLutador.perfil),
-    rdContraFeitico: habilidades.efetivas.includes("ecl_lut_supersticao")
-      ? Math.max(0, Math.min(nivelLutadorEcl, Math.floor((attrEff[tecnicaAttr] ?? 0) / 2))) : 0,
-    trMedo: habilidades.efetivas.includes("ecl_lut_convencido")
-      ? Math.max(0, Math.min(btCorporal(nivelLutadorEcl, bt), Math.floor(modTecnica / 2))) : 0,
-    gingado: habilidades.efetivas.includes("ecl_lut_gingado_elusivo")
-      ? Math.max(0, Math.min(btCorporal(nivelLutadorEcl, bt), Math.floor((attrEff[tecnicaAttr] ?? 0) / 2))) : 0,
+    rdContraFeitico: habilidades.efetivas.includes("ecl_lut_supersticao") ? 5 : 0,
+    trMedo: habilidades.efetivas.includes("ecl_lut_convencido") ? 3 : 0,
+    gingado: habilidades.efetivas.includes("ecl_lut_gingado_elusivo") ? 4 : 0,
   } : null;
   const maxForDex = Math.max(modFor, modDes);                       // Z8:Z9
   const maxAllMods = Math.max(modFor, modDes, modCon, modInt, modSab, modPre); // Z8:Z13
@@ -5356,6 +5354,8 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
         - vagasDeGrupoFinal.pagosNoGrupo - vagasDeGrupoFinal.semVaga,
       comum: canal("vagasHabilidade") + vagasHabilidadePorClasse,
       exclusivasTalento: canal("vagasTalento"),
+      exclusivasLutador: habilidades.exclusivasLutador,
+      gastosLutador: habilidades.gastosLutador,
       semVagaDeGrupo: vagasDeGrupoFinal.semVaga,
     }),
     // O detalhe por grupo, para o contador da aba Talentos.

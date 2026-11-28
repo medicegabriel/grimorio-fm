@@ -70,7 +70,7 @@ import { ehFichaEclesiastes, habilidadeValeNaFicha, vetaOpcaoEclesiastes, vetaTR
 import { SUPORTE_ECLESIASTES } from "../eclesiastes/suporte/catalogo";
 import {
   DISTINCOES_LUTADOR, HABILIDADES_LUTADOR_ECL, PERFIS_LUTADOR, ehHabilidadeLutadorAntiga,
-  ehHabilidadeLutadorEcl, escolhasLutadorEcl, habilidadeLutadorEcl,
+  ehHabilidadeLutadorEcl, escolhasLutadorEcl, habilidadeLutadorEcl, vagasDasBasesDeLutador,
 } from "../eclesiastes/lutador/catalogo";
 import {
   COMBATENTE_ECL_POR_ID, HABILIDADES_COMBATENTE_ECL, ehHabilidadeCombatenteAntiga, ehHabilidadeCombatenteEcl,
@@ -6806,7 +6806,8 @@ export function avaliarAcessoHabilidade(habilidade, ctx = {}) {
   const imitada = (ctx.imitadas ?? []).includes(habilidade.id);
   const nivelReal = ctx.nivelPorHabilidade?.[habilidade.id] ?? ctx.niveisPorEspec?.[habilidade.especializacaoId] ?? 0;
   const pertenceAlmaLivre = !(ctx.habilidadesOutraClasse ?? []).includes(habilidade.id)
-    && (!doLutadorEcl || (!ctx.niveisPorEspec?.lutador && !!habilidade.almaLivre))
+    && (!doLutadorEcl || (!!habilidade.almaLivre
+      && (!ctx.niveisPorEspec?.lutador || ctx.almaLivre?.habilidadeId === habilidade.id)))
     && ctx.almaLivre?.especializacaoId === habilidade.especializacaoId;
   const almaLivreOcupada = pertenceAlmaLivre
     && !!ctx.almaLivre?.habilidadeId
@@ -6816,7 +6817,9 @@ export function avaliarAcessoHabilidade(habilidade, ctx = {}) {
   // Decisão vigente do autor (2026-10-13): só Imitação dispensa requisitos.
   // Roubo mantém os requisitos, usando Restringido para o nível exigido.
   const extras = (imitada && !doLutadorEcl ? [] : habilidade.requisitos || [])
-    .map((r) => avaliarRequisitoHabilidade(r, { ...ctx, habilidadeId: habilidade.id }));
+    .map((r) => doLutadorEcl && r.id === "ecl_lut_furia" && r.id === ctx.almaLivre?.habilidadeId
+      ? { ok: false, verificavel: true, label: "Fúria de Lutador" }
+      : avaliarRequisitoHabilidade(r, { ...ctx, habilidadeId: habilidade.id }));
   /* A marca ✦ (`amaldicoada`, Suporte do Eclesiastes, 2026-11-28): "Restringidos não
      podem adquirir habilidades com esta marca". Quem responde é o `semEnergia` do
      derive, que chega no ctx. Entra como requisito em falta, então trava a escolha na
@@ -7555,6 +7558,8 @@ export function encantamentosDeManejoEspecial(creature) {
  *   • `vagasTalento` é a pilha EXCLUSIVA de Talento, que NÃO serve para
  *     Habilidade de Especialização. Quem concede é o Talento Natural do Inato e
  *     o degrau 19 do Empenho Implacável do Sem Técnica.
+ *   • As vagas das bases de Lutador em Eclesiastes pagam apenas poderes
+ *     desse catálogo, antes de usar as vagas comuns.
  *
  * Os Talentos gastam PRIMEIRO as exclusivas, e só o que sobrar cai no comum.
  * O excesso é medido no COMUM: uma vaga exclusiva de Talento sobrando não
@@ -7597,8 +7602,8 @@ export function maxVezesHabilidade(id, ctx = {}) {
 }
 
 /**
- * A conta do orçamento que Habilidade de Especialização e Talento dividem, com
- * as duas pilhas (ver o cabeçalho de `resolveHabilidades`).
+ * A conta do orçamento comum e das vagas exclusivas (ver o cabeçalho de
+ * `resolveHabilidades`).
  *
  * ⚠ SAIU DE DENTRO DO `resolveHabilidades` EM 2026-10-02 porque o derive passou
  * a fechá-la DUAS vezes. A primeira, aqui, enxerga só as vagas do montante e do
@@ -7608,25 +7613,28 @@ export function maxVezesHabilidade(id, ctx = {}) {
  */
 export function contaOrcamentoHabilidades({
   gastosHabilidade = 0, talentos = 0, comum = 0, exclusivasTalento = 0, semVagaDeGrupo = 0,
+  exclusivasLutador = 0, gastosLutador = 0,
 } = {}) {
   const pilhaComum = Math.max(0, Math.trunc(Number(comum) || 0));
   const pilhaTalento = Math.max(0, Math.trunc(Number(exclusivasTalento) || 0));
   const gastosTalento = Math.max(0, Math.trunc(Number(talentos) || 0));
   // Talento gasta a exclusiva primeiro, e o resto cai no comum.
   const talentosNoExclusivo = Math.min(gastosTalento, pilhaTalento);
-  const gastosNoComum = gastosHabilidade + (gastosTalento - talentosNoExclusivo);
-  const total = pilhaComum + pilhaTalento;
+  const lutadorNoExclusivo = Math.min(gastosLutador, exclusivasLutador);
+  const gastosNoComum = gastosHabilidade - lutadorNoExclusivo + gastosTalento - talentosNoExclusivo;
+  const total = pilhaComum + pilhaTalento + exclusivasLutador;
   const gastos = gastosHabilidade + gastosTalento;
   return {
     total,
     comum: pilhaComum,
     exclusivasTalento: pilhaTalento,
     exclusivasUsadas: talentosNoExclusivo,
+    exclusivasLutador,
+    exclusivasLutadorUsadas: lutadorNoExclusivo,
     gastos,
     gastosNoComum,
     restante: total - gastos,
-    // O excesso é medido no COMUM: vaga exclusiva de Talento sobrando não
-    // libera Habilidade de Especialização nenhuma. E também é excesso o Talento
+    // O excesso é medido no COMUM depois de usar as vagas exclusivas. E também é excesso o Talento
     // de um grupo que não aceita a vaga comum (`vagaComum: false`) e já
     // gastou toda a vaga do próprio grupo: ele não sai do comum, mas fica sem pagamento.
     excedeu: gastosNoComum > pilhaComum || Math.max(0, Math.trunc(Number(semVagaDeGrupo) || 0)) > 0,
@@ -7683,7 +7691,13 @@ export function resolveHabilidades(
      de apagá-la da ficha. */
   const vezes = {};
   const ctxVezes = { nd, maestria: bt };
-  for (const id of Array.isArray(creature?.habilidades) ? creature.habilidades : []) {
+  const gravadas = Array.isArray(creature?.habilidades) ? creature.habilidades : [];
+  const lutadorAlmaLivreId = creature?.especializacaoConfig?.lutadorAlmaLivrePoder;
+  const lutadorAlmaLivre = eclesiastes && almaLivreEspecializacao === "lutador"
+    && ehHabilidadeLutadorEcl(lutadorAlmaLivreId) && BY_ID[lutadorAlmaLivreId]?.almaLivre
+    && !gravadas.includes(lutadorAlmaLivreId) && !vetadasSet.has(lutadorAlmaLivreId)
+    ? lutadorAlmaLivreId : null;
+  for (const id of lutadorAlmaLivre ? [...gravadas, lutadorAlmaLivre] : gravadas) {
     // Uma ficha antiga pode ter gravado manualmente uma Base que agora é
     // automática. Ela continua efetiva, mas deixa de gastar vaga.
     if (!BY_ID[id] || concedidasSet.has(id) || vetadasSet.has(id) || !permitidaNaEdicao(id)) continue;
@@ -7706,7 +7720,7 @@ export function resolveHabilidades(
       && habilidadeValeNaFicha(BY_ID[id], creature)
       && (!ehHabilidadeLutadorEcl(id) || (BY_ID[id].almaLivre && !niveisPorEspec.lutador)))
     : [];
-  const habilidadeAlmaLivreId = habilidadesAlmaLivre[0] ?? null;
+  const habilidadeAlmaLivreId = lutadorAlmaLivre ?? habilidadesAlmaLivre[0] ?? null;
   const almaLivre = almaLivreEspecializacao && !(eclesiastes && almaLivreEspecializacao === "combatente") ? {
     especializacaoId: almaLivreEspecializacao,
     habilidadeId: habilidadeAlmaLivreId,
@@ -7798,6 +7812,12 @@ export function resolveHabilidades(
   // pegar esta habilidade uma quantidade de vezes igual ao seu bônus de
   // treinamento" são N escolhas de habilidade, e não uma escolha que rende N.
   const gastosHabilidade = selecionadas.length + escolhas.vagasExtras + pegasExtras;
+  const exclusivasLutador = eclesiastes ? vagasDasBasesDeLutador(niveisPorEspec.lutador ?? 0) : 0;
+  const gastosLutador = exclusivasLutador ? selecionadas.filter(ehHabilidadeLutadorEcl).reduce((soma, id) => {
+    const escolha = escolhas.porHab[id];
+    const extras = escolha?.repetivel ? Math.max(0, escolha.opcoes.length - 1) : 0;
+    return soma + vezes[id] + extras;
+  }, 0) : 0;
   const niveisPorEfeito = { ...niveisPorEspec };
   /* ⚠ A HERDEIRA RESPONDE TAMBÉM PELO NOME DA MÃE, como no `nivelEspec` do
      derive (2026-09-28). Os tetos do Restringido (Caçador de Feiticeiros, Corpo
@@ -7809,7 +7829,9 @@ export function resolveHabilidades(
     const mae = AFTY_ESPECIALIZACOES.find((e) => e.id === id)?.herdaDe;
     if (mae) niveisPorEfeito[mae] ??= nivel;
   }
-  if (habilidadeAlmaLivreId) niveisPorEfeito[almaLivreEspecializacao] = almaLivre.nivel;
+  if (habilidadeAlmaLivreId && !(lutadorAlmaLivre && niveisPorEspec.lutador)) {
+    niveisPorEfeito[almaLivreEspecializacao] = almaLivre.nivel;
+  }
   for (const id of habilidadesOutraClasse) niveisPorEfeito[BY_ID[id].especializacaoId] = nd;
   return {
     escolhidas,
@@ -7835,7 +7857,9 @@ export function resolveHabilidades(
     // O que as Habilidades gastam sem os Talentos, para o derive refechar a
     // conta com as vagas finais. Ver `contaOrcamentoHabilidades`.
     gastosHabilidade,
-    ...contaOrcamentoHabilidades({ gastosHabilidade, talentos, comum, exclusivasTalento, semVagaDeGrupo: talentosSemVaga }),
+    gastosLutador,
+    ...contaOrcamentoHabilidades({ gastosHabilidade, talentos, comum, exclusivasTalento, exclusivasLutador,
+      gastosLutador, semVagaDeGrupo: talentosSemVaga }),
     inacessiveis,
     niveisPorEspec,
     niveisPorEfeito,

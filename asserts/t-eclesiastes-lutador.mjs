@@ -10,10 +10,12 @@ const { deriveAfty } = await import("../src/systems/afty/afty-derive.js");
 const { createBlankAfty } = await import("../src/systems/afty/afty-schema.js");
 const { avaliarAcessoHabilidade, getHabilidade, gruposDeHabilidade, resolveHabilidades } = await import("../src/systems/afty/afty-habilidades.js");
 const { HABILIDADES_LUTADOR_ECL, migrarLutadorEcl } = await import("../src/systems/eclesiastes/lutador/catalogo.js");
-const { limitesDoLutadorEcl } = await import("../src/systems/eclesiastes/lutador/progressao.js");
+const { limiteCombinacoesDoLutador, limitesDoLutadorEcl } = await import("../src/systems/eclesiastes/lutador/progressao.js");
+const { ALMA_LIVRE_TALENTO_ID, resolveEscolhasTalento } = await import("../src/systems/afty/afty-talentos.js");
 const { prepararFichaEclesiastes } = await import("../src/systems/eclesiastes/regras.js");
-const { encerrarFuriaLutador, iniciarCombinacao, pvTemporarioLutador,
-  resultadoDaCombinacao, virarRodadaLutador } = await import("../src/systems/eclesiastes/lutador/combate.js");
+const { bonusCdMahou, custoMaximoFuria, encerrarCenaLutador, encerrarFuriaLutador, iniciarCombinacao,
+  limiteCombinacoesDaFicha, pvAlmaDeBronze, pvTemporarioLutador, resultadoDaCombinacao,
+  variaveisCombateLutador, virarRodadaLutador } = await import("../src/systems/eclesiastes/lutador/combate.js");
 const id = (chave) => "ecl_lut_" + chave;
 let total = 0;
 
@@ -41,12 +43,48 @@ confere(selecionavel.length, 104);
 confere(HABILIDADES_LUTADOR_ECL.filter((h) => h.marca).length, 2);
 confere([...new Set(selecionavel.map((h) => h.nivel))], [2, 5, 9, 13, 17]);
 confere(gruposDeHabilidade("lutador", ecl(1)).flatMap((g) => g.habilidades).length, 115);
-const grupo17 = gruposDeHabilidade("lutador", ecl(26)).find((g) => g.id === "nivel_17");
-confere(grupo17.habilidades.filter((h) => h.nivelMin === 21).length, 14);
-confere(grupo17.habilidades.filter((h) => h.nivelMin === 26).length, 8);
+for (const [nivel, vagas] of [[1, 1], [2, 2], [4, 2], [5, 3], [6, 4], [19, 4], [20, 5], [26, 5]]) {
+  const personagem = ecl(nivel);
+  const orcamento = resolveHabilidades(personagem, personagem.especializacoes);
+  confere(orcamento.exclusivasLutador, vagas, `Vagas das bases no nível ${nivel}`);
+  confere(orcamento.exclusivasLutadorUsadas, 0);
+}
+const comPoderes = ecl(2, ["briga", "sarado", "lutador_de_chao", "corpo_fechado"].map(id));
+const vagasOcupadas = resolveHabilidades(comPoderes, comPoderes.especializacoes, 0, 0, 1);
+confere([vagasOcupadas.exclusivasLutadorUsadas, vagasOcupadas.gastosNoComum, vagasOcupadas.excedeu], [2, 1, false]);
+const outraClasse = resolveHabilidades(ecl(4, ["ecl_cmb_c006"]), [{ id: "lutador", nivel: 2 }, { id: "combatente", nivel: 2 }]);
+confere([outraClasse.exclusivasLutadorUsadas, outraClasse.gastosNoComum, outraClasse.excedeu], [0, 1, true]);
+const umTalento = resolveHabilidades(ecl(2), [{ id: "lutador", nivel: 2 }], 1);
+confere([umTalento.exclusivasLutadorUsadas, umTalento.gastosNoComum, umTalento.excedeu], [0, 1, true]);
+const aptidoesPagas = ecl(9, [id("aptidoes_de_luta")]);
+aptidoesPagas.escolhasHabilidade = { [id("aptidoes_de_luta")]: [id("aptidao_au"), id("aptidao_cl")] };
+const orcamentoFinal = deriveAfty(aptidoesPagas).habilidades;
+confere([orcamentoFinal.exclusivasLutador, orcamentoFinal.exclusivasLutadorUsadas, orcamentoFinal.gastosNoComum], [4, 2, 0]);
+confere(deriveAfty(ficha(20)).habilidades.exclusivasLutador, 0, "Vagas exclusivas só em Eclesiastes");
+const gruposLutador = gruposDeHabilidade("lutador", ecl(26));
+const grupo17 = gruposLutador.find((g) => g.id === "nivel_17");
+confere(grupo17.habilidades.length, 19);
+confere(grupo17.habilidades.every((h) => (h.nivelMin ?? h.nivel) === 17), true);
+for (const [nivel, chaves] of [
+  [5, ["pressao_implacavel", "foot_first", "punhos_de_demolicao", "guarda_de_terceiros"]],
+  [9, ["dominio_do_clinche", "punhos_da_ruina", "redirecionamento_de_forca", "respiracao_de_combate",
+    "mente_limpa", "a_arte_da_alavanca"]],
+  [13, ["duro_na_queda", "sentidos_do_tigre", "dominio_do_clinche_controle_duplo", "o_peso_do_mundo"]],
+  [17, ["o_corpo_e_a_arma", "sequencia_perfeita", "fortaleza_viva", "o_ultimo_ensinamento", "brinde_ao_impossivel",
+    "unidade_entre_punho_e_feitico", "furia_indomavel"]],
+]) {
+  const grupo = gruposLutador.find((g) => g.id === `nivel_${nivel}`);
+  for (const chave of chaves) {
+    const poder = grupo.habilidades.find((h) => h.id === id(chave));
+    confere(poder?.nivelMin ?? poder?.nivel, nivel, chave);
+  }
+}
 for (const [chave, minimo, antecedentes] of [
-  ["dominio_do_clinche_controle_duplo", 21, [id("dominio_do_clinche")]],
-  ["o_peso_do_mundo", 26, []],
+  ["dominio_do_clinche", 9, []],
+  ["dominio_do_clinche_controle_duplo", 13, [id("dominio_do_clinche")]],
+  ["guarda_de_terceiros", 5, []],
+  ["punhos_da_ruina", 9, [id("punhos_de_demolicao")]],
+  ["o_peso_do_mundo", 13, []],
 ]) {
   const poder = getHabilidade(id(chave));
   const acesso = (nivel) => avaliarAcessoHabilidade(poder, {
@@ -55,6 +93,46 @@ for (const [chave, minimo, antecedentes] of [
   confere(acesso(minimo - 1).ok, false);
   confere(acesso(minimo - 1).titulo, `Requer nível ${minimo} em Lutador`);
   confere(acesso(minimo).ok, true);
+}
+const controleDuplo = getHabilidade(id("dominio_do_clinche_controle_duplo"));
+confere(controleDuplo.descricao.includes("13º nível de Lutador"), true);
+confere(getHabilidade(id("punhos_da_ruina")).descricao.includes("9º nível de Lutador"), true);
+confere(getHabilidade(id("o_peso_do_mundo")).descricao.includes("13º nível de Lutador"), true);
+confere(avaliarAcessoHabilidade(controleDuplo, {
+  ficha: ecl(13), niveisPorEspec: { lutador: 13 }, escolhidas: [],
+}).ok, false, "Controle Duplo ainda exige Domínio do Clinche");
+const esplendor = getHabilidade(id("esplendor_vitorioso_inigualavel"));
+const alunoMahou = { ...ecl(13), especializacaoConfig: { lutadorPerfil: "mahou", lutadorDistincao: "mahou" } };
+for (const [bt, esperado] of [[3, false], [4, true], [5, true], [8, true]]) {
+  confere(avaliarAcessoHabilidade(esplendor, {
+    ficha: alunoMahou, bt, niveisPorEspec: { lutador: 13 }, escolhidas: [id("punho_dos_feiticos")],
+  }).ok, esperado, `Esplendor com BT ${bt}`);
+}
+for (const [perfil, distincao, maestria, apice, requisitos] of [
+  ["desarmado", null, "maestria_do_punho", "o_corpo_e_a_arma", ["caminho_da_mao_vazia"]],
+  ["combinacoes", null, "ritmo_ininterrupto", "sequencia_perfeita", ["mestre_das_combinacoes"]],
+  ["defesa", null, "corpo_inabalavel", "fortaleza_viva", ["corpo_calejado", "bracos_calejados"]],
+  ["dojo", "dojo", "harmonia_do_dojo", "o_ultimo_ensinamento", ["controlar_a_respiracao"]],
+  ["bebado", "bebado", "embriaguez_perfeita", "brinde_ao_impossivel", ["logica_alcoolica"]],
+  ["mahou", "mahou", "confluencia_marcial", "unidade_entre_punho_e_feitico", ["punho_dos_feiticos"]],
+  ["barbaro", null, "furia_implacavel", "furia_indomavel", ["alma_de_bronze"]],
+]) {
+  const acesso = (chave, nivel, escolhidas) => avaliarAcessoHabilidade(getHabilidade(id(chave)), {
+    ficha: { ...ecl(nivel), especializacaoConfig: { lutadorPerfil: perfil, lutadorDistincao: distincao } },
+    niveisPorEspec: { lutador: nivel },
+    escolhidas: escolhidas.map(id),
+  }).ok;
+  for (const requisito of requisitos) confere(acesso(maestria, 17, [requisito]), true, maestria);
+  confere(acesso(maestria, 16, requisitos), false, maestria);
+  confere(acesso(maestria, 17, []), false, maestria);
+  confere(acesso(apice, 17, [maestria]), true, apice);
+  confere(acesso(apice, 17, requisitos), false, apice);
+}
+const poderesDesarmado = ["caminho_da_mao_vazia", "maestria_do_punho", "o_corpo_e_a_arma"].map(id);
+for (const nivel of [9, 16, 17]) {
+  const desarmado = { ...ecl(nivel, poderesDesarmado), especializacaoConfig: { lutadorPerfil: "desarmado" } };
+  confere(deriveAfty(desarmado).habilidades.efetivas.includes(id("o_corpo_e_a_arma")), nivel >= 17,
+    "O Corpo é a Arma ainda exige Maestria do Punho");
 }
 confere(gruposDeHabilidade("lutador", ficha(1)).some((g) => g.habilidades.some((h) => h.id.startsWith("ecl_lut_"))), false);
 confere(limitesDoLutadorEcl(5, 8, 10, "defesa"), { acerto: 0, defesa: 0 });
@@ -83,11 +161,42 @@ const furiaAtiva = ecl(26, [id("furia"), id("furia_titanica"), id("rigidez_selva
 const semFuria = deriveAfty(furiaAtiva);
 const emFuria = deriveAfty(furiaAtiva, { lutadorEcl: { furia: 7 } });
 confere(emFuria.rdGeral - semFuria.rdGeral, 7, "Rigidez Selvagem usa o dano antes da dobra");
-confere(emFuria.rdFisico, 13, "Corpo Supremo");
+confere(emFuria.rdFisico, 10, "Corpo Supremo");
 confere(emFuria.dano.entradas.find((linha) => linha.id === "basico")?.partes.find((fonte) => fonte.label === "Fúria")?.valor, 14);
-confere(emFuria.habilidades.lutadorEcl.trMedo, 1);
+confere(emFuria.habilidades.lutadorEcl.trMedo, 3);
+confere(deriveAfty(ecl(5, [id("supersticao")])).habilidades.lutadorEcl.rdContraFeitico, 5);
+const fortalecido = deriveAfty(ecl(13, [id("sarado"), id("corpo_calejado")]));
+confere(fortalecido.partes.hp.find((fonte) => fonte.label === "Sarado")?.valor, 4);
+confere(fortalecido.partes.hp.find((fonte) => fonte.label === "Corpo Calejado")?.valor, 20);
+const habilidadesFuria = { efetivas: [id("furia")] };
+for (const [nivel, gasto, acerto] of [
+  [2, 2, 0], [5, 3, 0], [6, 3, 2], [9, 4, 2], [10, 4, 3], [13, 5, 3],
+  [14, 5, 4], [17, 6, 4], [18, 6, 5], [20, 6, 5], [21, 7, 5], [25, 7, 5], [26, 8, 5],
+]) {
+  confere(custoMaximoFuria({ habilidades: { ...habilidadesFuria, lutadorEcl: { nivel } } }), gasto);
+  const estado = variaveisCombateLutador({ furia: 12 }, habilidadesFuria, nivel);
+  confere([estado.ecl_lut_furia, estado.ecl_lut_furia_acerto], [gasto, acerto]);
+}
+confere([1, 4, 5, 8, 9, 13, 17, 26].map(limiteCombinacoesDoLutador), [1, 1, 2, 2, 3, 4, 5, 5]);
+confere([2, 5, 9, 13, 17].map((n) => pvAlmaDeBronze(n, 3)), [13, 18, 23, 28, 33]);
+confere(pvAlmaDeBronze(17, 8), 35);
+confere(pvAlmaDeBronze(5, -1), 15);
+const logica = { efetivas: [id("logica_alcoolica")] };
+confere(variaveisCombateLutador({ logicaAlcoolica: 1 }, logica, 5).ecl_lut_logica_dano, 3);
+confere(variaveisCombateLutador({ logicaAlcoolica: 3 }, logica, 9).ecl_lut_logica_movimento, 4.5);
+confere(variaveisCombateLutador({ logicaAlcoolica: 4 }, logica, 17).ecl_lut_logica_defesa, 5);
+const cdMahou = ["palma_mistica", "punho_dos_feiticos", "esplendor_vitorioso_inigualavel"];
+confere(bonusCdMahou({ habilidades: { efetivas: cdMahou.map(id) } }, cdMahou), 5);
+confere(bonusCdMahou({ habilidades: { efetivas: [id("palma_mistica")] } }, cdMahou), 2);
 const bruto = { lutadorEcl: { furia: 3 }, pvTempFontes: { "Alma de Bronze": 5, outra: 2 } };
 confere(encerrarFuriaLutador(bruto).pvTempFontes, { outra: 2 });
+const persistente = { ...bruto, lutadorEcl: { ...bruto.lutadorEcl, bronzeNaCena: true, golesGastos: 2 },
+  peTempFontes: { "Confiança dos Ringues": 4, outra: 2 } };
+confere(encerrarFuriaLutador(persistente).pvTempFontes, bruto.pvTempFontes);
+const novaCena = encerrarCenaLutador(persistente);
+confere(novaCena.lutadorEcl, { golesGastos: 2 });
+confere(novaCena.pvTempFontes, { outra: 2 });
+confere(novaCena.peTempFontes, { outra: 2 });
 confere(pvTemporarioLutador(bruto.pvTempFontes, "Aquecimento", 7), { Aquecimento: 7, outra: 2 });
 const fora = deriveAfty(ficha(10, [id("furia"), "lut_aparar_ataque"]));
 confere(fora.habilidades.efetivas.includes(id("furia")), false, "Poder de Eclesiastes fora da edição");
@@ -107,6 +216,29 @@ const almaFicha = ecl(9, [id("furia"), id("sarado"), id("golpe_concentrado")]);
 const alma = resolveHabilidades(almaFicha, [{ id: "combatente", nivel: 9 }], 0, 4, 0, 0,
   { nd: 9, almaLivreEspecializacao: "lutador", sistema: "player" });
 confere(alma.efetivas.filter((chave) => chave.startsWith("ecl_lut_")), [id("furia")], "Alma Livre concede um poder compatível");
+const comboAlma = id("combinacao_boca_do_estomago");
+const classeAtual = [{ id: "combatente", nivel: 9 }, { id: "lutador", nivel: 3 }];
+const escolhasAlma = { [ALMA_LIVRE_TALENTO_ID]: ["tal_alma_livre_esp_lutador"] };
+const lote = { ...ecl(12), especializacaoConfig: { lutadorAlmaLivrePoder: comboAlma } };
+const opcoesAlma = { nd: 12, almaLivreEspecializacao: "lutador", sistema: "player" };
+confere(resolveEscolhasTalento([ALMA_LIVRE_TALENTO_ID], escolhasAlma, 12, classeAtual, { ficha: lote }).mapa,
+  escolhasAlma);
+confere(resolveEscolhasTalento([ALMA_LIVRE_TALENTO_ID], escolhasAlma, 12, classeAtual, { ficha: ficha(12) }).mapa,
+  { [ALMA_LIVRE_TALENTO_ID]: [] });
+const comAlmaEClasse = resolveHabilidades(lote, classeAtual, 0, 4, 3, 0, opcoesAlma);
+confere(comAlmaEClasse.almaLivre.habilidadeId, comboAlma);
+confere(comAlmaEClasse.efetivas.includes(comboAlma), true);
+confere(limiteCombinacoesDaFicha(3, comAlmaEClasse), 2);
+confere(limiteCombinacoesDaFicha(13, comAlmaEClasse), 4);
+confere(comAlmaEClasse.gastosHabilidade, 1);
+const duplicada = resolveHabilidades({ ...lote, habilidades: [comboAlma] }, classeAtual, 0, 4, 3, 0, opcoesAlma);
+confere(duplicada.gastosHabilidade, 1);
+confere(duplicada.almaLivre.habilidadeId, null);
+const furiaDeAlma = resolveHabilidades({ ...lote, habilidades: [id("alma_de_bronze")],
+  especializacaoConfig: { lutadorAlmaLivrePoder: id("furia") } }, classeAtual, 0, 4, 3, 0, opcoesAlma);
+confere(furiaDeAlma.efetivas.includes(id("alma_de_bronze")), false);
+confere(variaveisCombateLutador({ furia: 4 }, furiaDeAlma, 13).ecl_lut_furia, 2);
+confere(variaveisCombateLutador({ furia: 4 }, furiaDeAlma, 13).ecl_lut_furia_acerto, 0);
 confere(avaliarAcessoHabilidade(getHabilidade(id("sarado")), { ficha: almaFicha, bt: 4,
   niveisPorEspec: { lutador: 2 }, attrEff: { forca: 17 } }).ok, false);
 
@@ -117,6 +249,16 @@ confere(armada.pendente.antes, 0);
 confere(iniciarCombinacao(armada, lutador, chave, "dois"), null);
 const resultado = resultadoDaCombinacao(armada, lutador, true);
 confere(resultado.alvos.um.contagem, 1);
+const repetida = iniciarCombinacao({ alvos: { um: { contagem: 4 } } }, lutador, chave, "um");
+confere(resultadoDaCombinacao(repetida, lutador, true).ultimaCombinacao, { dano: 8 });
+const perfilCombo = { habilidades: { lutadorEcl: { nivel: 17 },
+  efetivas: [chave, "ritmo_ininterrupto", "sequencia_perfeita"].map(id) } };
+const noTeto = iniciarCombinacao({ alvos: { um: { contagem: 5 } } }, perfilCombo, chave, "um");
+const finalizada = resultadoDaCombinacao(noTeto, perfilCombo, true, "sequencia");
+confere(finalizada.ultimaCombinacao, { dano: 10, dadosImpacto: 10 });
+confere(finalizada.alvos.um.contagem, 0);
+const preservada = resultadoDaCombinacao(noTeto, perfilCombo, false, "ritmo");
+confere(virarRodadaLutador({ lutadorEcl: preservada }, perfilCombo).alvos.um.contagem, 5);
 confere(virarRodadaLutador({ lutadorEcl: virarRodadaLutador({ lutadorEcl: resultado }) }).alvos, {});
 
 console.log(`TODOS OS ${total} ASSERTS PASSARAM`);

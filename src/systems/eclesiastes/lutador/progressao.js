@@ -13,7 +13,7 @@ const LIMITES_PERFIL = {
 const ETAPAS = [6, 10, 14, 18, 22, 26];
 const metadePositiva = (valor) => Math.max(0, Math.floor(valor / 2));
 
-export const btCorporal = (nivel, bt) => Math.min(Math.max(0, bt), metadePositiva(nivel));
+export const limiteCombinacoesDoLutador = (nivel) => nivel > 0 ? Math.min(5, Math.ceil(nivel / 4)) : 0;
 
 export function limitesDoLutadorEcl(nivel, bt, modTecnica, perfil) {
   const etapa = ETAPAS.findLastIndex((marco) => nivel >= marco);
