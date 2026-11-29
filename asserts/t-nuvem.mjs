@@ -139,6 +139,46 @@ t("lixo volta como veio", C.destinoDoLogin("nao e url"), "nao e url");
   t("incremental tira do retrato", Object.keys(r2.retrato.fichas[K]), []);
 }
 
+// A trava de apagamento (2026-11-28): build sem armazém vendo o inventário vazio nunca apaga a nuvem.
+{
+  const { _planejarEnvio: planejar } = await import(N + "nuvem-sync.js");
+  const tres = { a: "h", b: "h", c: "h" };
+  const retrato = {
+    fichas: { [K]: tres },
+    chaves: { afty_encontros_v1: "h", "fm_builder_draft_player_v1:a": "h", "fm_builder_draft_player_v1:b": "h",
+      "fm_builder_draft_player_v1:c": "h", "fm_ficha_sessao_afty_v1:a": "h" },
+  };
+  const apagadas = (p) => p.subirFichas.filter((l) => l.apagado).map((l) => l.id);
+  const lista = (...xs) => JSON.stringify(xs.map((id) => f(id, "2026-11-10")));
+  const soSessao = { "fm_ficha_sessao_afty_v1:a": "x" };
+
+  let p = planejar({ ...soSessao }, retrato, "u", "agora");
+  t("trava: lista ausente nao apaga fichas", apagadas(p), []);
+  t("trava: lista ausente fica no retrato", Object.keys(p.novo.fichas[K]).sort(), ["a", "b", "c"]);
+  t("trava: encontro ausente nao apaga", p.apagarChaves.includes("afty_encontros_v1"), false);
+  t("trava: encontro segue no retrato", "afty_encontros_v1" in p.novo.chaves, true);
+  t("trava: familia de rascunhos inteira nao apaga", p.apagarChaves, []);
+
+  p = planejar({ [K]: "[]", ...soSessao }, retrato, "u", "agora");
+  t("trava: lista [] nao apaga fichas", apagadas(p), []);
+
+  p = planejar({ [K]: lista("a", "b"), ...soSessao, "fm_builder_draft_player_v1:a": "x", "fm_builder_draft_player_v1:b": "x" },
+    retrato, "u", "agora");
+  t("apagar uma ficha ainda sobe", apagadas(p), ["c"]);
+  t("rascunho de uma ficha ainda sai", p.apagarChaves, ["fm_builder_draft_player_v1:c"]);
+  t("o retrato esquece a apagada", Object.keys(p.novo.fichas[K]).sort(), ["a", "b"]);
+
+  p = planejar({ [K]: lista("novo"), ...soSessao }, retrato, "u", "agora");
+  t("trava: ausente e uma nova nao apaga", apagadas(p), []);
+  t("trava: a nova sobe", p.subirFichas.filter((l) => !l.apagado).map((l) => l.id), ["novo"]);
+  t("trava: retrato guarda antigas e a nova", Object.keys(p.novo.fichas[K]).sort(), ["a", "b", "c", "novo"]);
+  const p2 = planejar({ [K]: lista("novo"), ...soSessao }, { ...retrato, fichas: p.novo.fichas }, "u", "agora");
+  t("trava: a nova nao sobe de novo", p2.subirFichas.length, 0);
+
+  p = planejar({ [K]: "[]" }, { fichas: { [K]: { a: "h", b: "h" } }, chaves: {} }, "u", "agora");
+  t("lista pequena esvaziada ainda apaga", apagadas(p).sort(), ["a", "b"]);
+}
+
 if (bad.length) {
   console.error(bad.join("\n"));
   console.error(`${bad.length} FALHARAM, ${ok} passaram`);

@@ -196,6 +196,74 @@ function agendar() {
   timer = setTimeout(enviar, ESPERA_ENVIO_MS);
 }
 
+/* A TRAVA DE APAGAMENTO (2026-11-28, antes do armazém em IndexedDB). As chaves pesadas vão sair do localStorage para o
+   IndexedDB, e um build sem armazém (um rollback da Vercel, por exemplo) veria o inventário VAZIO. Sem esta trava, o envio
+   desse build marcaria toda ficha como apagada e apagaria as chaves na nuvem, e o apagamento desceria para todo aparelho.
+   1. Lista de fichas que perdeu `MIN_LISTA_TRAVADA` fichas ou mais E mais da metade (ausente, "[]", ou ausente e depois
+      com uma ficha nova): nenhum apagamento daquela chave sobe. O retrato segue conhecendo as fichas, então a trava vale
+      de novo no próximo envio.
+   2. Chave inteira ausente aqui: só uma chave POR ITEM (com ":" no nome, como rascunho e sessão de ficha) pode ser apagada
+      na nuvem. As chaves de lista (Encontros, Addons, Pastas, modelos) nunca são apagadas lá por estarem ausentes aqui.
+   3. Família de chaves por item (o prefixo antes do ":") que sumiu INTEIRA daqui, com `MIN_LISTA_TRAVADA` ou mais no
+      retrato: nenhuma sobe como apagada. É o rascunho e a sessão de todas as fichas sumindo de uma vez.
+   O preço: apagar TODAS as fichas de uma lista grande não chega aos outros aparelhos. Fica o aviso no console. */
+const MIN_LISTA_TRAVADA = 3;
+const familiaDaChave = (chave) => chave.slice(0, chave.indexOf(":"));
+
+/* O que o envio faria, sem rede. Pura, para os asserts. */
+function planejarEnvio(local, retratoAtual, usuario, agora) {
+  const novo = { usuario, fichas: structuredClone(retratoAtual.fichas ?? {}), chaves: { ...(retratoAtual.chaves ?? {}) } };
+  const subirFichas = [];
+  const subirChaves = [];
+  const apagarChaves = [];
+  const travadas = [];
+
+  const chaves = new Set([...Object.keys(local), ...Object.keys(novo.fichas), ...Object.keys(novo.chaves)]);
+  // Famílias de chave por item que ainda têm alguém aqui (trava 3).
+  const familiasVivas = new Set(Object.keys(local).filter((k) => k.includes(":")).map(familiaDaChave));
+  const porFamilia = {};
+  for (const k of Object.keys(novo.chaves)) if (k.includes(":")) porFamilia[familiaDaChave(k)] = (porFamilia[familiaDaChave(k)] ?? 0) + 1;
+
+  for (const chave of chaves) {
+    if (ehChaveDeFichas(chave)) {
+      const lista = parse(local[chave] ?? "[]");
+      const atual = Array.isArray(lista) ? lista : [];
+      const antes = novo.fichas[chave] ?? {};
+      const depois = {};
+      for (const f of atual) {
+        if (!f || typeof f !== "object" || !f.id) continue;
+        const h = hash(JSON.stringify(f));
+        depois[f.id] = h;
+        if (antes[f.id] !== h) subirFichas.push({ user_id: usuario, chave, id: String(f.id), dados: f, apagado: false, atualizado_em: agora });
+      }
+      const sairam = Object.keys(antes).filter((id) => !(id in depois));
+      /* Trava 1: sumiram MIN_LISTA_TRAVADA ou mais E mais da metade da lista (a lista ausente seguida de uma ficha nova
+         criada também cai aqui). O retrato guarda as antigas e as novas, para a nova não subir de novo a cada envio. */
+      if (sairam.length >= MIN_LISTA_TRAVADA && sairam.length > Object.keys(antes).length / 2) {
+        travadas.push(chave);
+        novo.fichas[chave] = { ...antes, ...depois };
+        continue;
+      }
+      for (const id of sairam) subirFichas.push({ user_id: usuario, chave, id, dados: null, apagado: true, atualizado_em: agora });
+      novo.fichas[chave] = depois;
+    } else {
+      const v = local[chave];
+      if (v == null) {
+        if (!novo.chaves[chave]) continue;
+        const porItem = chave.includes(":");
+        const familiaSumiu = porItem && !familiasVivas.has(familiaDaChave(chave)) && porFamilia[familiaDaChave(chave)] >= MIN_LISTA_TRAVADA;
+        if (!porItem || familiaSumiu) { travadas.push(chave); continue; } // travas 2 e 3
+        apagarChaves.push(chave);
+        delete novo.chaves[chave];
+      } else {
+        const h = hash(v);
+        if (novo.chaves[chave] !== h) { subirChaves.push({ user_id: usuario, chave, valor: v, atualizado_em: agora }); novo.chaves[chave] = h; }
+      }
+    }
+  }
+  return { novo, subirFichas, subirChaves, apagarChaves, travadas };
+}
+
 export async function enviar() {
   clearTimeout(timer);
   if (!pronta || !usuarioId) return;
@@ -204,40 +272,9 @@ export async function enviar() {
   definir({ fase: "enviando" });
   try {
     const sb = await cliente();
-    const local = lerLocal();
-    const agora = new Date().toISOString();
-    const novo = { usuario: usuarioId, fichas: structuredClone(retrato.fichas), chaves: { ...retrato.chaves } };
-    const subirFichas = [];
-    const subirChaves = [];
-    const apagarChaves = [];
-
-    const chaves = new Set([...Object.keys(local), ...Object.keys(retrato.fichas), ...Object.keys(retrato.chaves)]);
-    for (const chave of chaves) {
-      if (ehChaveDeFichas(chave)) {
-        const lista = parse(local[chave] ?? "[]");
-        const atual = Array.isArray(lista) ? lista : [];
-        const antes = retrato.fichas[chave] ?? {};
-        const depois = {};
-        for (const f of atual) {
-          if (!f || typeof f !== "object" || !f.id) continue;
-          const h = hash(JSON.stringify(f));
-          depois[f.id] = h;
-          if (antes[f.id] !== h) subirFichas.push({ user_id: usuarioId, chave, id: String(f.id), dados: f, apagado: false, atualizado_em: agora });
-        }
-        for (const id of Object.keys(antes)) {
-          if (!(id in depois)) subirFichas.push({ user_id: usuarioId, chave, id, dados: null, apagado: true, atualizado_em: agora });
-        }
-        novo.fichas[chave] = depois;
-      } else {
-        const v = local[chave];
-        if (v == null) {
-          if (retrato.chaves[chave]) { apagarChaves.push(chave); delete novo.chaves[chave]; }
-        } else {
-          const h = hash(v);
-          if (retrato.chaves[chave] !== h) { subirChaves.push({ user_id: usuarioId, chave, valor: v, atualizado_em: agora }); novo.chaves[chave] = h; }
-        }
-      }
-    }
+    const { novo, subirFichas, subirChaves, apagarChaves, travadas } =
+      planejarEnvio(lerLocal(), retrato, usuarioId, new Date().toISOString());
+    if (travadas.length) console.warn("[nuvem] apagamento retido pela trava", travadas);
 
     /* Uma linha recusada (grande demais, ou outra recusa do banco) não pode
        travar a fila inteira. O lote cai para linha a linha, a recusada fica
@@ -371,6 +408,8 @@ function desligarLocal() {
    hora, sem baixar a biblioteca. */
 export async function prepararNuvem({ esperaMs = 2500 } = {}) {
   if (!nuvemAtiva || typeof localStorage === "undefined") return;
+  /* ⚠ O main.jsx espera o `armazemPronto()` (src/armazem/armazem.js) ANTES de chamar isto: com o armazém ainda
+     carregando, o inventário sairia vazio daqui. Quem chamar de outro lugar precisa esperar o mesmo. */
   instalarGancho();
   if (!temSessaoOuRetorno()) return;
   let montou = false;
@@ -402,4 +441,5 @@ export async function sair() {
 
 // Exportado só para os asserts.
 export const _mesclar = mesclar;
+export const _planejarEnvio = planejarEnvio;
 export { unirPorId, listaDeIds, lerLocal, gravarCru };
