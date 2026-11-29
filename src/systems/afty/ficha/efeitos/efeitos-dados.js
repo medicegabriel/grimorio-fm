@@ -26,6 +26,7 @@ import { aquecerCalculo, prepararCalculo, ehRegistro, disputasPorFonte, TIPOS_FO
 import { regraConhecida } from "../ficha-recebidos";
 import { partesDaInstancia, rotuloFamilia, textoDaDuracao, textoDaParte } from "../pacotes-aliados";
 import { operacaoLutador } from "../../../eclesiastes/lutador/operacoes";
+import { saldoParaUso } from "../ficha-modo-mesa";
 
 const GRUPO_IDS = new Set(GRUPOS.map((g) => g.id));
 const ORIGEM_CURTA = {
@@ -281,7 +282,7 @@ export function verificacoes(o, m) {
   const ok = [];
   const nao = [];
   const combate = m.sessao.combate ?? {};
-  const disponivel = m.sessao.peAtual + Sessao.peTempTotal(m.sessao);
+  const disponivel = saldoParaUso(m.sessao, m.sessao.peAtual + Sessao.peTempTotal(m.sessao));
   if (o.como === "usar" && o.custoUsar != null && disponivel < o.custoUsar) nao.push(`Faltam ${o.custoUsar - disponivel} PE`);
   if (o.grupo) {
     if (!m.combate) nao.push("Pede Em Combate");

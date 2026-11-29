@@ -10,6 +10,8 @@ import { ehGolpe, ehPiloto, ehRecebidoDePacote, ehSustentacao, simples, temPrepa
 import { opcaoAtivavel } from "../pacotes-aliados";
 import { rascunhoDoCatalogo } from "./g2-preparo";
 import { rascunhoDoGolpe } from "./g2-golpe";
+import { usandoEmMesa } from "../ficha-modo-mesa";
+import { bloqueioOperacaoLutador } from "../../../eclesiastes/lutador/operacoes";
 
 export const porNome = (a, b) => a.nome.localeCompare(b.nome, "pt-BR");
 /* A Sustentação é um grupo de vagas: com uma vaga ocupada e outra livre, ainda se ativa (outro Feitiço numa vaga livre). */
@@ -34,10 +36,19 @@ export function ordenaPorAcao(itens, g, m) {
   return [...com, ...sem];
 }
 
+export function opcoesProntas(g, m, excluir = new Set()) {
+  const favoritos = new Set(m.sessao.favoritos ?? []);
+  return g.opcoes.filter((o) => {
+    const acao = acaoDaLinha(o, g, m);
+    return !excluir.has(o.chave) && !o.item?.aviso && (acao === "ativar" || acao === "usar")
+      && verificacoes(o, m).nao.length === 0 && !bloqueioOperacaoLutador(o.item?.id, m.sessao, m.derived);
+  }).sort((a, b) => Number(favoritos.has(b.chave)) - Number(favoritos.has(a.chave)) || porNome(a, b)).slice(0, 6);
+}
+
 /* LIGA SEM PASSAR PELO PAINEL (autor, 2026-11-09): um efeito de um estado só, sem Preparação, sem custo registrado e sem nada que o
    bloqueie agora. Com escolha, custo ou bloqueio, o painel abre e mostra isso antes da ação. */
 export const ligaDireto = (o, m) => simples(o) && !ehPiloto(o) && !temPreparo(o) && !ehGolpe(o) && !ehRecebidoDePacote(o)
-  && !!m.combate && !custoAntes(o) && verificacoes(o, m).nao.length === 0;
+  && (!!m.combate || usandoEmMesa(m.sessao)) && !custoAntes(o) && verificacoes(o, m).nao.length === 0;
 
 /** O rascunho de partida da Preparação de uma opção, ou null para quem não tem Preparação. */
 export const preparoInicial = (o, m) => (ehPiloto(o) ? { chave: o.chave, valor: 1 } : temPreparo(o) ? { chave: o.chave, valores: rascunhoDoCatalogo(o, m) }

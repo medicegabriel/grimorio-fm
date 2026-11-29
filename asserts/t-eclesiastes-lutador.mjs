@@ -13,11 +13,13 @@ const { HABILIDADES_LUTADOR_ECL, migrarLutadorEcl } = await import("../src/syste
 const { limiteCombinacoesDoLutador } = await import("../src/systems/eclesiastes/lutador/progressao.js");
 const { ALMA_LIVRE_TALENTO_ID, resolveEscolhasTalento } = await import("../src/systems/afty/afty-talentos.js");
 const { prepararFichaEclesiastes } = await import("../src/systems/eclesiastes/regras.js");
-const { alcancePular } = await import("../src/systems/afty/ficha/ficha-conteudo-salto.js");
+const { alcancePular, iniciaPulo, concluiPulo } = await import("../src/systems/afty/ficha/ficha-conteudo-salto.js");
 const { iniciarTurnoEspecializacao, prepararRolagemEspecializacao, registrarAtaqueEspecializacao } = await import("../src/systems/afty/ficha/ficha-especializacoes.js");
 const { aplicaDanoRecebido, preparaDanoRecebido } = await import("../src/systems/afty/ficha/ficha-dano-recebido.js");
 const { registraAtaqueRealizado, registraAtaqueRecebido } = await import("../src/systems/afty/ficha/ficha-combate-eventos.js");
-const { aplicaDano, normalizaSessao, proximaRodada } = await import("../src/systems/afty/ficha/ficha-sessao.js");
+const { aplicaCura, aplicaDano, defineCondicoes, gastaPe, normalizaSessao, proximaRodada, renovaGuarda } = await import("../src/systems/afty/ficha/ficha-sessao.js");
+const { comModoMesa, semModoMesa, usandoEmMesa } = await import("../src/systems/afty/ficha/ficha-modo-mesa.js");
+const { usa, encerraUso } = await import("../src/systems/afty/ficha/ficha-uso.js");
 const { montarOpcoes } = await import("../src/systems/afty/ficha/efeitos/efeitos-dados.js");
 const { acaoDaLinha, ativarOpcao } = await import("../src/systems/afty/ficha/efeitos/catalogo-logica.js");
 const { gastaAcao } = await import("../src/systems/afty/ficha/ficha-acoes.js");
@@ -171,8 +173,23 @@ for (const [n, rd, deltaPV, dado] of [
     dado, `Dano de Briga no nível ${n}`);
 }
 
-const defesas = deriveAfty(ecl(13, [id("corpo_calejado"), id("bracos_calejados")]));
-confere(defesas.habilidades.efetivas.includes(id("corpo_calejado")), false, "Incompatibilidade na ficha importada");
+const corpoCalejado = id("corpo_calejado");
+const bracosCalejados = id("bracos_calejados");
+const corpoInabalavel = id("corpo_inabalavel");
+const fichaComConflito = ecl(17, [corpoCalejado, bracosCalejados, corpoInabalavel]);
+const defesas = deriveAfty(fichaComConflito).habilidades;
+confere(defesas.efetivas.includes(corpoCalejado), false, "Incompatibilidade na ficha importada");
+confere(defesas.inacessiveis.filter((poder) => fichaComConflito.habilidades.includes(poder)),
+  fichaComConflito.habilidades, "O conflito continua visível depois da filtragem das passivas");
+const semConflito = ecl(17, [corpoCalejado, corpoInabalavel]);
+confere(deriveAfty(semConflito).habilidades.efetivas.includes(corpoInabalavel), true,
+  "Corpo Calejado sozinho libera Corpo Inabalável no nível 17");
+const acessoCorpoCalejado = avaliarAcessoHabilidade(getHabilidade(corpoCalejado), {
+  ficha: semConflito, niveisPorEspec: { lutador: 17 }, escolhidas: [corpoCalejado],
+});
+confere(acessoCorpoCalejado.extras, [
+  { ok: true, verificavel: true, label: "Não possuir Braços Calejados ou Sentidos do Tigre" },
+]);
 const somenteBracos = (n) => deriveAfty(ecl(n, [id("bracos_calejados")])).defesa - deriveAfty(ecl(n)).defesa;
 confere(somenteBracos(5), 0);
 confere(somenteBracos(9), 4, "Braços Calejados concede o modificador integral dentro do próprio poder");
@@ -302,6 +319,47 @@ const rodando = normalizaSessao({
   rodada: 1, hpAtual: 15, peAtual: 3, pvTempFontes: { "Alma de Bronze": 5 }, lutadorEcl: { furia: 2 },
 }, lutaRaivosa);
 const estadoNaVirada = (s) => proximaRodada(s, lutaRaivosa).sessao;
+const movimentoGasto = gastaAcao({ ...rodando, peAtual: 0 }, lutaRaivosa, "movimento").sessao;
+const testeMesa = comModoMesa({ ...movimentoGasto, combate: {} });
+const operacaoMesa = { id: "efeito-mesa", acao: "movimento", emCombate: true, custo: { pe: 2 }, cobranca: "confirmada",
+  limite: { por: "rodada", max: 1 }, duracao: { rodadas: 1 }, efeitos: [{ tipo: "buff", canal: "defesa", expr: "3" }] };
+const pedidoMesa = { opId: "modo-mesa-ligar", registraAcao: true };
+confere(usa(movimentoGasto, lutaRaivosa, operacaoMesa, pedidoMesa).aplicado, false);
+const efeitoMesa = usa(testeMesa, lutaRaivosa, operacaoMesa, pedidoMesa);
+confere([efeitoMesa.aplicado, efeitoMesa.custo.pe.cobrado, efeitoMesa.sessao.peAtual], [true, 0, 0]);
+confere(efeitoMesa.sessao.uso.acoes, movimentoGasto.uso.acoes);
+confere(efeitoMesa.sessao.usos, movimentoGasto.usos);
+confere(efeitoMesa.sessao.buffs.some((buff) => buff.expr === "3"), true);
+confere(usa(efeitoMesa.sessao, lutaRaivosa, operacaoMesa, pedidoMesa).repetida, true);
+const rodadaMesa = proximaRodada(efeitoMesa.sessao, lutaRaivosa).sessao;
+confere([rodadaMesa.rodada, rodadaMesa.lutadorEcl.furia, rodadaMesa.buffs.length],
+  [efeitoMesa.sessao.rodada, 2, efeitoMesa.sessao.buffs.length]);
+const encerradoMesa = encerraUso(rodadaMesa, lutaRaivosa, operacaoMesa.id, { opId: "modo-mesa-encerrar" });
+confere(encerradoMesa.aplicado, true);
+confere(usa(encerradoMesa.sessao, lutaRaivosa, operacaoMesa, { ...pedidoMesa, opId: "modo-mesa-repetir" }).aplicado, true);
+confere(gastaPe(comModoMesa({ ...rodando, peAtual: 3 }), 2, { manual: true }).peAtual, 1);
+const feridoNaMesa = aplicaDano(testeMesa, 6, lutaRaivosa);
+confere([feridoNaMesa.hpAtual, aplicaCura(feridoNaMesa, 2, lutaRaivosa.hp).hpAtual], [14, 16]);
+const guardaNaMesa = renovaGuarda({ ...rodadaMesa, guardaGolpes: 2 }, { guarda: { ativa: true, vidaMax: 12 } });
+confere([guardaNaMesa.guardaGolpes, guardaNaMesa.pvTempFontes["Guarda Inabalável"], guardaNaMesa.rodada], [0, 12, rodadaMesa.rodada]);
+confere(usandoEmMesa(semModoMesa(testeMesa)), false);
+confere(defineCondicoes(testeMesa, ["Caído"]).condicoes, []);
+confere(defineCondicoes(testeMesa, ["Caído"], { manual: true }).condicoes, ["Caído"]);
+const puloMesa = iniciaPulo(testeMesa, lutaRaivosa, { direcao: "horizontal", pericia: "atletismo", emSeuTurno: true, rng: () => 0 }, { opId: "modo-mesa-pular" });
+confere(puloMesa.aplicado, true);
+const pousoMesa = concluiPulo(puloMesa.sessao, lutaRaivosa, { puloId: puloMesa.rolagem.id }, { opId: "modo-mesa-pousar" });
+confere([pousoMesa.aplicado, pousoMesa.caiu, pousoMesa.sessao.condicoes], [true, true, []]);
+const dojo = deriveAfty(ecl(5, [id("golpe_concentrado")]));
+const dojoSessao = { ...rodando, lutadorEcl: { golpeConcentrado: true } };
+const linhaDojo = dojo.dano.entradas.find((linha) => linha.id === "basico");
+const danoDojo = { tipo: "dano", linhaArma: linhaDojo, grupos: linhaDojo.gruposDano };
+const primeiroDojo = prepararRolagemEspecializacao(danoDojo, dojoSessao, dojo);
+confere(primeiroDojo.grupos.at(-1).faces, 8);
+const usouDojo = registrarAtaqueEspecializacao(dojoSessao, primeiroDojo, dojo);
+confere(prepararRolagemEspecializacao(danoDojo, usouDojo, dojo).golpeConcentradoLutador, undefined);
+const usouDojoMesa = registrarAtaqueEspecializacao(comModoMesa(dojoSessao), primeiroDojo, dojo);
+confere(usouDojoMesa.lutadorEcl.golpeConcentradoTurno, undefined);
+confere(usouDojoMesa.lutadorEcl.golpeConcentradoDisponivel, false);
 confere(estadoNaVirada(rodando).lutadorEcl.furia, 0);
 confere(estadoNaVirada(rodando).pvTempFontes["Alma de Bronze"], undefined);
 const fezAtaque = registrarAtaqueEspecializacao(rodando, { tipo: "teste", linhaArma: { id: "basico" } }, lutaRaivosa);
@@ -369,6 +427,22 @@ for (const nivel of [1, 2]) {
   confere(lutador.efetivas.filter((chave) => entradasDistincao.includes(chave)), nivel === 2 ? entradasDistincao.slice(1) : []);
   if (nivel === 2) confere(lutador.exclusivasLutadorUsadas, 2);
 }
+const idLogica = id("logica_alcoolica");
+const fichaLogica = { ...ecl(2, [id("felicidade_engarrafada"), idLogica]), trDaClasse: ["fortitude"] };
+const logicaDerivada = deriveAfty(fichaLogica);
+const acessoLogica = avaliarAcessoHabilidade(getHabilidade(idLogica), {
+  ficha: fichaLogica, niveisPorEspec: logicaDerivada.habilidades.niveisPorEspec,
+  escolhidas: logicaDerivada.habilidades.canonicas,
+  resistenciaProf: logicaDerivada.resistenciaProf,
+});
+confere(acessoLogica.ok, true, "Lógica Alcoólica aceita o treino desarmado do jogador sem arma equipada");
+confere(acessoLogica.extras.find((r) => r.label === "Proficiência em Ataques Desarmados"),
+  { ok: true, verificavel: true, label: "Proficiência em Ataques Desarmados" });
+confere(logicaDerivada.habilidades.inacessiveis.includes(idLogica), false);
+confere(deriveAfty({ ...fichaLogica, trDaClasse: ["reflexos"] }).habilidades.inacessiveis.includes(idLogica),
+  true, "Lógica Alcoólica continua exigindo Fortitude");
+confere(deriveAfty({ ...fichaLogica, habilidades: [idLogica] }).habilidades.inacessiveis.includes(idLogica),
+  true, "Lógica Alcoólica continua exigindo Felicidade Engarrafada");
 const multiclasses = ecl(7, [...entradasDistincao, "ecl_cmb_c043"]);
 multiclasses.especializacoes = [{ id: "lutador", nivel: 5 }, { id: "combatente", nivel: 2 }];
 const poderesMulticlasses = deriveAfty(multiclasses).habilidades.efetivas;

@@ -138,12 +138,12 @@ export function encerrarFuriaLutador(sessao) {
   } };
 }
 
-export function iniciarCombinacao(estado, derived, chave, alvo) {
+export function iniciarCombinacao(estado, derived, chave, alvo, { emMesa = false } = {}) {
   const custo = COMBINACOES_LUTADOR[chave] ?? 0;
-  if (!custo || !alvo || !tem(derived, chave) || estado.pendente || estado.usadas?.includes(chave)) return null;
+  if (!custo || !alvo || !tem(derived, chave) || estado.pendente || (!emMesa && estado.usadas?.includes(chave))) return null;
   return {
     ...estado,
-    usadas: [...(estado.usadas ?? []), chave],
+    ...(!emMesa ? { usadas: [...(estado.usadas ?? []), chave] } : {}),
     pendente: { chave, alvo, antes: contagemContra(estado, alvo, limiteCombinacoes(derived)) },
     manteveFuria: true,
   };

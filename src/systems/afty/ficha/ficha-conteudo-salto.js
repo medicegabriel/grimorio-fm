@@ -7,6 +7,7 @@ import { recursosDeEspecializacao } from "./ficha-especializacoes";
 import { usaAptidaoPessoal } from "./ficha-conteudo-combate";
 import { armaProximoAtaque } from "./ficha-combate-eventos";
 import { aptidaoDeConteudoDisponivel, impedimentoParaAgirConteudo } from "./ficha-conteudo-acesso";
+import { usandoEmMesa } from "./ficha-modo-mesa";
 
 const FAIXAS = [[-5, -4, 1.5], [-1, 0, 3], [1, 2, 4.5], [3, 4, 6], [5, 5, 7.5], [6, 7, 9], [8, 9, 10.5], [10, 10, 12]];
 const SALTADOR = "tal_saltador_constante";
@@ -36,7 +37,7 @@ export function alcancePular(sessao, derived, { livre = false, estimulo = false 
     atributo, mod, pericias: acrobata || acrobataEcl ? ["atletismo", "acrobacia"] : ["atletismo"], partes };
 }
 
-const turnoAberto = (s) => s.especializacaoSessao?.turnoEncerrado == null || s.especializacaoSessao.turnoEncerrado !== s.especializacaoSessao.turno;
+const turnoAberto = (s) => usandoEmMesa(s) || s.especializacaoSessao?.turnoEncerrado == null || s.especializacaoSessao.turnoEncerrado !== s.especializacaoSessao.turno;
 const atual = (s, r) => turnoAberto(s) && r.contextoPulo && r.contextoPulo.rodada === s.rodada && r.contextoPulo.turno === usoDe(s).acoes.turno
   && jaAplicada(s, r.contextoPulo.operacaoId);
 export const pulosPendentes = (s) => (s.log ?? []).filter((r) => atual(s, r) && !r.consequenciasAplicadas);
@@ -98,7 +99,7 @@ export function concluiPulo(sessao, derived, entrada = {}, pedido = {}) {
     distancia, caiu, paredeAoFim: entrada.paredeAoFim === true, alvoId }, deslocamento: distancia, fontesPulo: partes };
   // O log ordena a aterrissagem após as jogadas que ocorreram durante a pendência.
   let nova = registraRolagem({ ...sessao, log: sessao.log.filter((r) => r.id !== rolagem.id) }, registro);
-  if (alvoId) {
+  if (alvoId && !usandoEmMesa(sessao)) {
     const id = "saltador:" + registro.id;
     const armado = armaProximoAtaque(nova, { id, nome: "Saltador Constante", elegivel: { contraAlvo: alvoId, qualquer: [id] },
       consome: "declaracao", expira: "fimDoTurno" }, { opId: pedido.opId + ":saltador" });

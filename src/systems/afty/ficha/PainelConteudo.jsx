@@ -5,7 +5,8 @@ import { alteraEstadoCombate, emCombateNaSessao, iniciaCombate, usosGastosDe } f
 import FuriaLutador from "../../eclesiastes/lutador/FuriaLutador";
 import PainelLutador from "../../eclesiastes/lutador/PainelLutador";
 import PassivasLutador from "../../eclesiastes/lutador/PassivasLutador";
-import { operacaoLutador } from "../../eclesiastes/lutador/operacoes";
+import { bloqueioOperacaoLutador, operacaoLutador, operacaoLutadorAtiva } from "../../eclesiastes/lutador/operacoes";
+import { usandoEmMesa } from "./ficha-modo-mesa";
 import { NumeroComFontes } from "../ui/fontes";
 import { TIPOS_DANO } from "../afty-equipamentos";
 import { armaCanalizacao, confirmaAtaqueConteudo, usaAptidaoPessoal, armasParaAuraRedirecionadora,
@@ -1050,7 +1051,11 @@ export function OperacaoConteudoDoItem(props) {
       </button>
     );
     const Controle = lutador.controle === "situacional" ? PassivasLutador : PainelLutador;
-    return <Controle key={id} derived={derived} sessao={sessao} onSessao={onSessao} rolar={props.onRolar} poderId={lutador.id} />;
+    const bloqueio = !operacaoLutadorAtiva(id, sessao) && bloqueioOperacaoLutador(id, sessao, derived);
+    return <>
+      <Controle key={id} derived={derived} sessao={sessao} onSessao={onSessao} rolar={props.onRolar} poderId={lutador.id} />
+      {bloqueio && lutador.controle !== "situacional" && <Erro erro={bloqueio} />}
+    </>;
   }
   if (item.grupo === "treinamento") {
     const partesId = item.id.split(":");
@@ -1194,6 +1199,7 @@ function PularDoItem({ sessao, derived, onSessao, emSeuTurno, alvos, g2 = false 
     [estimulo, setEstimulo] = useState(false), [distancia, setDistancia] = useState(""), [paredeAoFim, setParede] = useState(false),
     [alvoId, setAlvoId] = useState(""), [erro, setErro] = useState(null);
   const extra = puloLivreDisponivel(sessao, derived);
+  const emMesa = usandoEmMesa(sessao);
   const podeEstimular = aptidaoDeConteudoDisponivel(derived, "estimulo_muscular");
   const alcance = alcancePular(sessao, derived, { livre: livre && !!extra, estimulo: estimulo && podeEstimular });
   const pendente = pulosPendentes(sessao)[0];
@@ -1236,10 +1242,12 @@ function PularDoItem({ sessao, derived, onSessao, emSeuTurno, alvos, g2 = false 
                   {extra && opcao("Pulo Livre de Saltador", livre, setLivre)}
                 </span>
               )}
-              <button type="button" className="m-botao" data-m-primario="" disabled={!emSeuTurno || !!alcance.erro} onClick={iniciar}>Iniciar Pulo</button>
+              <button type="button" className="m-botao" data-m-primario="" disabled={!emSeuTurno || !!alcance.erro} onClick={iniciar}>
+                {emMesa ? "Calcular Pulo" : "Iniciar Pulo"}
+              </button>
             </> : <>
               <span className="m-pular-alcance"><NumeroComFontes valor={`${resultado.maximo} m`} formatar={false} partes={resultado.partes} total={`${resultado.maximo} m`} /></span>
-              {resultado.caiu ? <span className="m-pular-alcance">Caído</span> : (
+              {resultado.caiu ? <span className="m-pular-alcance">{emMesa ? "Falhou no Teste" : "Caído"}</span> : (
                 <label className="m-campo">Distância
                   <input aria-label="Distância Percorrida no Pulo" className="afty-campo" type="number" min="0.01" max={resultado.maximo} step="any"
                     value={distancia === "" ? resultado.maximo : distancia} onChange={(e) => setDistancia(e.target.value)} />
@@ -1288,7 +1296,8 @@ export default function PainelConteudo({ derived, sessao, onSessao, alvos = [], 
   const temAtaque = onOperacaoAlvo && (sessao.log ?? []).some((r) => r.tipoTeste === "ataque" && r.armaId);
   if (!criticos.length && !sangramentos.length && !temAtaque && !sessao.combate?.ativo) return null;
   /* G2: o Pular é a própria seção. O que sobra (confirmação, Efeito de Crítico, Sangramento) fica no cartão de sempre, só quando existe. */
-  const pularG2 = g2 && sessao.combate?.ativo ? <PularDoItem g2 derived={derived} sessao={sessao} onSessao={onSessao} emSeuTurno={emSeuTurno} alvos={alvos} /> : null;
+  const pularG2 = g2 && (sessao.combate?.ativo || usandoEmMesa(sessao))
+    ? <PularDoItem g2 derived={derived} sessao={sessao} onSessao={onSessao} emSeuTurno={emSeuTurno} alvos={alvos} /> : null;
   /* `parte` (só no G2, 2026-11-09): a aba Ações põe o Pular no FIM e o resto no alto, então pede cada metade num lugar. Sem `parte`, as duas juntas. */
   if (parte === "pular") return pularG2;
   if (g2 && !criticos.length && !sangramentos.length && !temAtaque) return parte === "resto" ? null : pularG2;

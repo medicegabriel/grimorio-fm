@@ -33,6 +33,7 @@ import {
 } from "./ficha-sessao";
 import { validateExpression } from "../afty-dsl";
 import { gastaAcao, temCondicaoNaSessao } from "./ficha-acoes";
+import { saldoParaUso, usandoEmMesa } from "./ficha-modo-mesa";
 import {
   usoDe, comUso, jaAplicada, comOperacao, comBuff, encerraAtivoNaSessao, abreConcentracaoNaSessao,
 } from "./ficha-uso-estado";
@@ -145,7 +146,8 @@ export function avaliaUso(sessao, derived, d, pedido = {}) {
   } else if (d.acesso === false) recusa("acesso", "Acesso Indisponível");
   else if (objeto(d.acesso) && d.acesso.ok === false) recusa("acesso", d.acesso.motivo ?? "Acesso Indisponível");
 
-  if (d.emCombate && !sessao?.combate?.ativo) recusa("fora-de-combate", "Pede Em Combate");
+  const emMesa = usandoEmMesa(sessao);
+  if (d.emCombate && !emMesa && !sessao?.combate?.ativo) recusa("fora-de-combate", "Pede Em Combate");
   const barrada = (d.proibidoCom ?? []).find((c) => temCondicaoNaSessao(sessao, c));
   if (barrada) recusa("condicao-impede", `${barrada} Impede`);
 
@@ -164,7 +166,7 @@ export function avaliaUso(sessao, derived, d, pedido = {}) {
   }
   if (d.usos && usosGastosDe(sessao, d.usos.chave) >= Math.max(0, inteiro(d.usos.max))) recusa("sem-usos", "Sem Usos Restantes");
 
-  if (d.recarga) {
+  if (d.recarga && !emMesa) {
     const r = recargaDe(sessao, d.id);
     if (r?.aguardando) recusa("recarga", "Aguarda Dissipar");
     else if (r?.restantes > 0) recusa("recarga", `Recarga ${r.restantes}`);
@@ -184,7 +186,7 @@ export function avaliaUso(sessao, derived, d, pedido = {}) {
   const vida = numero(d.custo?.vida, valores);
   custo.pe.pedido = pe;
   custo.vida.pedido = vida;
-  const disponivel = energiaDaSessao(sessao);
+  const disponivel = saldoParaUso(sessao, energiaDaSessao(sessao));
   if (pe > disponivel) recusa("sem-energia", `Faltam ${pe - disponivel} PE`);
   if (vida > Math.max(0, inteiro(sessao?.hpAtual))) recusa("sem-vida", "PV Insuficiente");
   return fecha(valores, custo);
@@ -223,6 +225,7 @@ export function usa(sessao, derived, d, pedido = {}) {
   const { valores, custo } = av;
   const rodada = Math.max(0, inteiro(sessao?.rodada));
   let s = sessao;
+  const emMesa = usandoEmMesa(sessao);
 
   // Quem estava em campo no lugar dele sai antes (renovar) e a concentração anterior cai se a pessoa escolheu trocar.
   if (usoDe(s).ativos[d.id] && d.renova) s = encerraAtivoNaSessao(s, d.id, "renovado");
@@ -233,11 +236,11 @@ export function usa(sessao, derived, d, pedido = {}) {
   }
 
   if (d.usos) s = marcaUso(s, d.usos, 1);
-  if (d.limite) {
+  if (d.limite && !emMesa) {
     const chave = chaveDoLimite(d);
     s = { ...s, usos: { ...(s.usos ?? {}), [chave]: usosGastosDe(s, chave) + 1 } };
   }
-  if (d.recarga) s = ajustaRecarga(s, d.id, Math.max(1, inteiro(d.recarga.rodadas, 1)));
+  if (d.recarga && !emMesa) s = ajustaRecarga(s, d.id, Math.max(1, inteiro(d.recarga.rodadas, 1)));
 
   let acaoUsada = null;
   if (d.acao && pedido?.registraAcao) {
@@ -250,7 +253,7 @@ export function usa(sessao, derived, d, pedido = {}) {
   // O pagamento. Manual não debita: devolve o que a pessoa ainda precisa descontar.
   const confirmada = d.cobranca === "confirmada";
   if (custo.pe.pedido > 0) {
-    if (confirmada) {
+    if (confirmada && !emMesa) {
       const depois = gastaPe(s, custo.pe.pedido);
       const pago = divisaoDoPagamento(s, depois);
       custo.pe = { ...custo.pe, cobrado: custo.pe.pedido, casca: pago.casca, reserva: pago.reserva };
@@ -338,11 +341,11 @@ export function pagaManutencao(sessao, derived, ativoId, pedido = {}) {
   const pe = ativo.manutencao.pe;
   const custo = custoVazio();
   custo.pe.pedido = pe;
-  const disponivel = energiaDaSessao(sessao);
+  const disponivel = saldoParaUso(sessao, energiaDaSessao(sessao));
   if (pe > disponivel) return { ...base, erro: `Faltam ${pe - disponivel} PE`, codigo: "sem-energia", custo };
   let s = sessao;
   if (pe > 0) {
-    if (ativo.cobranca === "confirmada") {
+    if (ativo.cobranca === "confirmada" && !usandoEmMesa(sessao)) {
       const depois = gastaPe(s, pe);
       const pago = divisaoDoPagamento(s, depois);
       custo.pe = { ...custo.pe, cobrado: pe, casca: pago.casca, reserva: pago.reserva };

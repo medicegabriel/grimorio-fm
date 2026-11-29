@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { AlertTriangle } from "lucide-react";
 
 import { PROPRIEDADES_GOLPE, marcasDoGolpe } from "../afty-golpe-especial";
+import { saldoParaUso, usandoEmMesa } from "./ficha-modo-mesa";
 import {
   marcaPropriedadeGolpe, custoDoGolpeDaSessao, pagaGolpeEspecial, precisoPagoNaRodada,
   seisDoAutossuficienteUsado, peTempTotal,
@@ -30,7 +31,7 @@ export default function PainelDoGolpeEspecial({ derived, sessao, onSessao }) {
   const [seis, setSeis] = useState(false);
   if (!derived?.golpeEspecial?.disponivel) return null;
 
-  const emCombate = !!sessao?.combate?.ativo;
+  const emCombate = usandoEmMesa(sessao) || !!sessao?.combate?.ativo;
   const marcas = marcasDoGolpe(sessao);
   const auto = !!derived.golpeEspecial.autossuficiente;
   const seisUsado = seisDoAutossuficienteUsado(sessao);
@@ -38,7 +39,7 @@ export default function PainelDoGolpeEspecial({ derived, sessao, onSessao }) {
   const custo = custoDoGolpeDaSessao(sessao, derived, { seis: querSeis });
   const precisoRepetido = precisoPagoNaRodada(sessao);
   const peDisponivel = Math.max(0, Math.trunc(Number(sessao?.peAtual) || 0)) + peTempTotal(sessao);
-  const falta = custo.montado && peDisponivel < custo.aPagar;
+  const falta = custo.montado && saldoParaUso(sessao, peDisponivel) < custo.aPagar;
   const marca = (id, valor) => onSessao((s) => marcaPropriedadeGolpe(s, id, valor));
   const pagar = () => {
     onSessao((s) => pagaGolpeEspecial(s, derived, { seis: querSeis }));
@@ -134,7 +135,7 @@ export default function PainelDoGolpeEspecial({ derived, sessao, onSessao }) {
           disabled={!emCombate || !custo.montado || falta}
           onClick={pagar}
         >
-          Pagar {custo.montado ? custo.aPagar : 0} PE
+          {usandoEmMesa(sessao) ? "Preparar" : "Pagar"} {custo.montado ? custo.aPagar : 0} PE
           {marcas.sacrificio ? " e 15 de Dano" : ""}
         </button>
       </div>

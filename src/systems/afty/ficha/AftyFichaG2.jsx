@@ -7,13 +7,14 @@ import "./efeitos/efeitos-g2.css";
 import { mesclaFichaAfty } from "../afty-schema";
 import { deriveAfty } from "../afty-derive";
 import { ehFichaEclesiastes } from "../../eclesiastes/regras";
+import { comModoMesa, condicoesSemAplicacaoAutomatica, lerModoMesa, salvarModoMesa, semModoMesa } from "./ficha-modo-mesa";
 // A Herança criada pela mesa (2026-10-01, Etapa 11). O derive já carregou o módulo.
 import { criaHeranca } from "../afty-invocacoes";
 import { Guarda } from "../ui/guarda";
 import { PainelTita } from "../ui/tita";
 import {
   aparaSessao, aplicaPerdaDeVida, pagaCustoVida, registraRolagem,
-  sofreGolpeNaGuarda, desfazGolpeNaGuarda, encerraGuarda, defineCondicoes, alteraEstadoCombate,
+  sofreGolpeNaGuarda, desfazGolpeNaGuarda, encerraGuarda, renovaGuarda, defineCondicoes, alteraEstadoCombate,
   aplicaPatchCombate, consomeEstadoCombate, registraFeiticoDano, alteraTreinoAtivo, configuraRitual,
   iniciaRitualComum, iniciaRitualSemTeste, iniciaRitualEstendido, concluiPreparacaoRitual, cancelaRitual,
   finalizaRitual, encerraRitual, desativaRitual, concedeNaSessao, removeConcessao, estadoDaInvocacao,
@@ -37,8 +38,8 @@ import { registraRolagemArma, configuraArmaNaSessao, marcaErroDaArma, danoDaAmpl
 import { prepararRolagem } from "./abas-g2/rolagem-g2";
 import AcoesG2 from "./abas-g2/AcoesG2";
 import PericiasG2 from "./abas-g2/PericiasG2";
-import PainelLutador from "../../eclesiastes/lutador/PainelLutador";
 import FuriaLutador from "../../eclesiastes/lutador/FuriaLutador";
+import { operacaoLutadorAtiva } from "../../eclesiastes/lutador/operacoes";
 import { custoMaximoFuria, FURIA_LUTADOR_CHAVE } from "../../eclesiastes/lutador/combate";
 import PainelCombatente from "../../eclesiastes/combatente/PainelCombatente";
 import EquipamentosG2, { LinhaDeItem } from "./abas-g2/EquipamentosG2";
@@ -182,6 +183,13 @@ export default function AftyFicha({
     [creature, cofreAberto],
   );
   const semAbaInvocacoes = ehFichaEclesiastes(ficha);
+  const permiteModoMesa = semAbaInvocacoes && !embutida && !naSala;
+  const [modoMesaPorFicha, setModoMesaPorFicha] = useState(() => ({ id: alvoId, ativo: lerModoMesa(alvoId) }));
+  const modoMesa = permiteModoMesa && (modoMesaPorFicha.id === alvoId ? modoMesaPorFicha.ativo : lerModoMesa(alvoId));
+  const alternarModoMesa = () => {
+    salvarModoMesa(alvoId, !modoMesa);
+    setModoMesaPorFicha({ id: alvoId, ativo: !modoMesa });
+  };
   const abas = useMemo(() => semAbaInvocacoes ? TABS.filter((t) => t.id !== "invocacoes") : TABS, [semAbaInvocacoes]);
 
   // ⚠ A sessão nasce com os recursos CHEIOS, e para isso precisa dos máximos,
@@ -290,17 +298,30 @@ export default function AftyFicha({
   // por fora (editar a ficha no criador sobe ou desce o PV máximo, e a Alma o
   // MULTIPLICA), e aparar num efeito seria uma renderização em cascata para
   // chegar no mesmo número que dá para calcular de primeira.
-  const sessao = useMemo(() => aparaSessao(sessaoBruta, derived), [sessaoBruta, derived]);
+  const sessao = useMemo(() => {
+    const atual = aparaSessao(sessaoBruta, derived);
+    return modoMesa ? comModoMesa(atual) : atual;
+  }, [sessaoBruta, derived, modoMesa]);
 
   // Todo escritor passa por aqui, e o valor entra JÁ aparado nos dois sentidos:
   // a função recebe a sessão válida e o resultado dela é aparado de novo.
   /* A loja guarda a FUNÇÃO, e não só o resultado: se outra aba gravar antes dos 600 ms, a edição é reaplicada sobre a versão de lá. Embutida,
      a mesma função vai para quem montou a Ficha. */
-  const atualiza = useCallback((fn) => {
-    const passo = (s) => aparaSessao(fn(aparaSessao(s, derived)), derived);
+  const atualiza = useCallback((fn, { condicoesManuais = false } = {}) => {
+    const passo = (s) => {
+      const antes = aparaSessao(s, derived);
+      if (!modoMesa) return aparaSessao(fn(antes), derived);
+      const contexto = comModoMesa(antes);
+      const depois = fn(contexto);
+      if (depois === contexto) return antes;
+      const limpo = semModoMesa(depois);
+      return aparaSessao(!condicoesManuais && limpo.condicoes !== antes.condicoes
+        ? { ...limpo, condicoes: condicoesSemAplicacaoAutomatica(antes.condicoes, limpo.condicoes) }
+        : limpo, derived);
+    };
     if (embutida) onSessaoDeFora?.(passo);
     else atualizarNaLoja(alvoId, passo);
-  }, [derived, embutida, onSessaoDeFora, alvoId]);
+  }, [derived, embutida, onSessaoDeFora, alvoId, modoMesa]);
 
   /* ---------- A ABA EFEITOS (G2) ----------
      O MODELO é o adaptador entre a sessão desta Ficha e as telas dos Efeitos: lê a MESMA sessão e opera pelo MESMO `atualiza` (uma sessão só, sem
@@ -758,7 +779,8 @@ export default function AftyFicha({
       g.mudaTela({ revelar: FURIA_LUTADOR_CHAVE });
     }} />
   ) : null;
-  const totalEfeitos = g.ativos.length + Number(furiaAtiva);
+  const ativosLutador = semAbaInvocacoes ? g.opcoes.filter((o) => o.acaoFicha && operacaoLutadorAtiva(o.item?.id, sessao)) : [];
+  const totalEfeitos = g.ativos.length + Number(furiaAtiva) + ativosLutador.length;
   const renderOperacao = (item) => <OperacaoConteudoDoItem key={item.chave} item={item} derived={derived}
     sessao={sessao} onSessao={atualiza} onRolar={rolar} mesaAliada={mesaAliada} />;
   const corpo = {
@@ -868,6 +890,7 @@ export default function AftyFicha({
       <div className="e-g2">
         <div className="e-area" data-consultando={ui.consulta.ativa ? "sim" : undefined}>
           <VisaoG2 g={g} m={modelo} onConsultar={ui.consultarRegra} focoBusca={ui.focoBusca} onVoltarDoCatalogo={ui.voltarDoCatalogo}
+            fluxoEclesiastes={semAbaInvocacoes} ativosLutador={ativosLutador}
             renderOperacao={renderOperacao}
             efeitoEspecial={furiaPainel ? { chave: FURIA_LUTADOR_CHAVE, painel: furiaPainel, ativo: furiaAtiva } : null} />
         </div>
@@ -888,7 +911,7 @@ export default function AftyFicha({
         /* ⚠ PASSA PELO `defineCondicoes`, e não escreve o campo cru: oito
            condições derrubam a Guarda Inabalável, e escrever direto deixaria o
            chefe com a Guarda de pé debaixo de um Atordoado. */
-        onCondicoes={(condicoes) => atualiza((s) => defineCondicoes(s, condicoes))}
+        onCondicoes={(condicoes) => atualiza((s) => defineCondicoes(s, condicoes, { manual: true }), { condicoesManuais: true })}
         /* O Nível de Exaustão é da SESSÃO e de todo mundo: seis Lendárias dão
            exaustão em texto e não tinham onde marcar. ⚠ A Expansão de Domínio dá
            OUTRA coisa, a Exaustão de Técnica (`exaustaoTecnica`, E-16). */
@@ -937,7 +960,6 @@ export default function AftyFicha({
   const corpoG2 = {
     acoes: () => (
       <>
-      <PainelLutador derived={derived} sessao={sessao} onSessao={atualiza} rolar={rolar} />
       <PainelCombatente derived={derived} sessao={sessao} onSessao={atualiza} rolar={rolar} />
       <AcoesG2
         mesaAliada={mesaAliada}
@@ -1121,6 +1143,7 @@ export default function AftyFicha({
               Vida, Energia, Alma e Preparo operam pelos verbos da Ficha (painel de cada recurso). Guarda e Titã continuam logo abaixo. */}
           <div className="e-g2">
             <CabecalhoG2
+              controleMesa={permiteModoMesa ? { ativo: modoMesa, alternar: alternarModoMesa } : null}
               m={g.mGeral} acesso={ui.acesso} total={totalEfeitos} atencao={ui.atencao} onHistorico={ui.abrirHistorico} atalhoEfeito={furiaAtalho}
               preferencia={estatisticasPref} onPreferencia={definirEstatisticas}
               pedidoVital={pedidoVital}
@@ -1145,6 +1168,7 @@ export default function AftyFicha({
               Some inteira fora do Calamidade e do Beyond, que é a maioria das criaturas. Fica logo abaixo da placa porque a casca dela está na
               barra de Vida e o bônus já está somado na Defesa. */}
           <Guarda
+            onRenovar={modoMesa ? () => atualiza((s) => renovaGuarda(s, derived)) : undefined}
             guarda={derived.guarda}
             partes={derived.partes?.guardaAtual}
             onGolpe={() => atualiza((s) => sofreGolpeNaGuarda(s, derived))}

@@ -69,6 +69,20 @@ confere(deriveAfty(ecl(9, [id("c028")])).habilidades.efetivas.includes(id("c028"
 confere(deriveAfty(ecl(9, [id("c006"), id("c028")])).habilidades.efetivas.includes(id("c028")), true);
 confere(deriveAfty(ecl(4, [id("c063")])).habilidades.efetivas.includes(id("c063")), false);
 confere(deriveAfty(ecl(5, [id("c063")])).habilidades.efetivas.includes(id("c063")), true);
+const maoNaBoca = id("c059");
+const ataqueFurtivo = id("c018");
+const fichaMaoNaBoca = ecl(5, [ataqueFurtivo, maoNaBoca]);
+const maoNaBocaDerivada = deriveAfty(fichaMaoNaBoca).habilidades;
+const acessoMaoNaBoca = avaliarAcessoHabilidade(getHabilidade(maoNaBoca), {
+  ficha: fichaMaoNaBoca, escolhidas: maoNaBocaDerivada.canonicas, niveisPorEspec: maoNaBocaDerivada.niveisPorEspec,
+  treinosCombatente: maoNaBocaDerivada.combatenteEcl.treinos,
+});
+confere(acessoMaoNaBoca.extras.find((r) => r.label === "Proficiência em Ataques Desarmados"),
+  { ok: true, verificavel: true, label: "Proficiência em Ataques Desarmados" });
+confere(acessoMaoNaBoca.ok, true, "Mão na Boca disponível no nível 5 com Ataque Furtivo e treino desarmado");
+confere(maoNaBocaDerivada.inacessiveis.includes(maoNaBoca), false);
+confere(deriveAfty(ecl(5, [maoNaBoca])).habilidades.efetivas.includes(maoNaBoca), false,
+  "Mão na Boca continua exigindo Ataque Furtivo");
 confere(deriveAfty(ecl(9, [id("c115"), id("c021")])).habilidades.efetivas.includes(id("c115")), false, "Mais um exclui o antecedente nominal");
 confere(deriveAfty(ecl(9, [id("c115"), id("c021"), id("c022")])).habilidades.efetivas.includes(id("c115")), true);
 confere(deriveAfty(ecl(1, [id("c043")])).habilidades.efetivas.includes(id("c043")), false);

@@ -30,6 +30,7 @@
    ============================================================ */
 import { Sessao } from "./ponte";
 import { energiaDisponivel } from "./mesa-verbos";
+import { saldoParaUso } from "../ficha-modo-mesa";
 import { mesmoValor } from "./operacoes";
 import { beneficiosPvTemp, compararTudo, derivarCom, detalhesDoAtivo, estaLigado, maxDe, padraoDe, partesDoCusto, pvDoAtivo, verificacoes } from "./efeitos-dados";
 import { custoDe, preparoDe } from "./g2-dados";
@@ -229,7 +230,7 @@ export function planoDoPreparo({ o, valores, m, modo = "ativar", encerrado = nul
   const faltaObrigatorio = (desc.obrigatorios ?? []).some((id) => alvo[id] == null || (Array.isArray(alvo[id]) && !alvo[id].length));
   if (semEscolha || faltaObrigatorio) bloqueios.push("Nenhuma Escolha");
   if (usos && usos.gastos >= usos.max) bloqueios.push("Sem Usos Restantes");
-  if (manual > disponivel) bloqueios.push(`Faltam ${manual - disponivel} PE`);
+  if (manual > saldoParaUso(m.sessao, disponivel)) bloqueios.push(`Faltam ${manual - disponivel} PE`);
   if (sim.erro && lista.length && !bloqueios.length) bloqueios.push("A Ficha Não Aceita Agora");
   /* O custo por rodada de cada Feitiço que ENTRA na Sustentação, pelo derive da mesa simulada. À mão, como o existente: nenhuma
      cobrança automática nem política de expiração por falta de pagamento. */

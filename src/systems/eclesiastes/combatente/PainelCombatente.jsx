@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { alteraPreparo, aplicaDano, emCombateNaSessao, gastaPe, peTempTotal, preparoDe, preparoTempDe } from "../../afty/ficha/ficha-sessao";
 import { pedidoAcerto, pedidoDano } from "../../afty/ficha/abas-g2/rolagens-acoes";
+import { saldoParaUso, usandoEmMesa } from "../../afty/ficha/ficha-modo-mesa";
 import { COMBATENTE_ECL_POR_ID } from "./catalogo";
 import {
   ARTES_COMBATENTE, combateCombatente, maximoDuelo, posturasDisponiveis,
@@ -21,7 +22,7 @@ export default function PainelCombatente({ derived, sessao, onSessao, rolar }) {
   const tem = (ref) => temPoderCombatente(derived, ref);
   const preparo = derived.pontosPreparo;
   const saldoPP = (s) => preparoDe(s, preparo) + preparoTempDe(s);
-  const saldoPE = (s) => s.peAtual + peTempTotal(s);
+  const saldoPE = (s) => saldoParaUso(s, s.peAtual + peTempTotal(s));
   const posturas = posturasDisponiveis(derived);
   const ativas = estado.posturas ?? [];
   const armas = derived.dano?.entradas ?? [];
@@ -143,10 +144,10 @@ export default function PainelCombatente({ derived, sessao, onSessao, rolar }) {
           </>}
         </div>}
         {tem("ataque_extra") && <div className="flex flex-wrap gap-2">
-          <button type="button" className="afty-botao" disabled={!!estado.ataqueExtra || !arma || saldoPE(sessao) < 2}
+          <button type="button" className="afty-botao" disabled={(!usandoEmMesa(sessao) && !!estado.ataqueExtra) || !arma || saldoPE(sessao) < 2}
             onClick={() => {
-              onSessao((s) => combateCombatente(s).ataqueExtra || saldoPE(s) < 2 ? s
-                : mudaEstado(gastaPe(s, 2), { ataqueExtra: true, atacou: true }));
+              onSessao((s) => (!usandoEmMesa(s) && combateCombatente(s).ataqueExtra) || saldoPE(s) < 2 ? s
+                : mudaEstado(gastaPe(s, 2), { ...(!usandoEmMesa(s) ? { ataqueExtra: true } : {}), atacou: true }));
               rolarAtaque("Ataque Extra");
             }}>Ataque Extra · 2 PE</button>
           {estado.ataqueExtra && <button type="button" className="afty-botao"

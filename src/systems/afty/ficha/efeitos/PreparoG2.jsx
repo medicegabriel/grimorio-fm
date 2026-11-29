@@ -16,6 +16,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Hand, Minus, Plus, Repeat, Zap } from "lucide-react";
 import { energiaDisponivel } from "./mesa-verbos";
+import { saldoParaUso } from "../ficha-modo-mesa";
 import { Controle } from "./pecas";
 import { compararTudo, custoAntes, derivarCom, estaLigado, maxDe, verificacoes } from "./efeitos-dados";
 import { GastarNaEnergia } from "./Gestor";
@@ -45,7 +46,7 @@ export function PreparoG2({ o, g, m, valor: valorDe = undefined, onValor = null,
   const bruto = valorDe !== undefined ? valorDe : g.tela.catalogo.preparo?.valor;
   const valor = Math.min(f.max, Math.max(1, inteiro(bruto) || 1));
   const custo = f.custo(valor);
-  const disponivel = energiaDisponivel(m.sessao);
+  const disponivel = saldoParaUso(m.sessao, energiaDisponivel(m.sessao));
   const bloqueios = [...verificacoes(o, m).nao, ...(disponivel < custo ? [`Faltam ${custo - disponivel} PE`] : [])];
   const previa = usePrevia(m, f.e, valor);
   const escolher = onValor ?? ((n) => g.mudaCatalogo((c) => ({ preparo: { ...c.preparo, valor: n } })));
@@ -104,7 +105,7 @@ function AjusteDoPiloto({ a, g, m }) {
     if (g.acoes.confirmarAjuste(a, valor) === false) enviado.current = false;
   };
   const dif = f.custo(valor) - f.custo(atual);
-  const disponivel = energiaDisponivel(m.sessao);
+  const disponivel = saldoParaUso(m.sessao, energiaDisponivel(m.sessao));
   const falta = dif > 0 && disponivel < dif ? dif - disponivel : 0;
   const bloqueios = [...(!m.combate ? ["Pede Em Combate"] : []), ...(falta ? [`Faltam ${falta} PE`] : [])];
   const mudou = valor !== atual;
@@ -450,7 +451,9 @@ export function PreparoGolpe({ o, m, valores, onValores, onCancelar, onConfirmar
       )}
       {c.montado && (
         <>
-          <span className="x-custo-jogo" data-auto="" data-custo-golpe={c.aPagar}><Zap aria-hidden="true" />A Ficha Desconta {c.aPagar} PE{plano.sacrificio ? " e 15 de Dano" : ""}</span>
+          <span className="x-custo-jogo" data-auto={m.emMesa ? undefined : ""} data-custo-golpe={c.aPagar}>
+            <Zap aria-hidden="true" />{m.emMesa ? "" : "A Ficha Desconta "}{c.aPagar} PE{plano.sacrificio ? " e 15 de Dano" : ""}
+          </span>
           <span className="x-custo" data-golpe-partes>
             {/* Cada parte é inteira ("Atroz +1" não se parte), e o resumo quebra linha ENTRE as partes: o texto continua o mesmo de antes. */}
             {[...c.partes.map((p) => `${p.nome}${p.vezes > 1 ? ` ×${p.vezes}` : ""} ${sinalDe(p.valor)}`), ...(c.soma !== c.total ? [`Mínimo ${c.total}`] : []), ...(c.abatido ? [`Autossuficiente −${c.abatido}`] : [])]

@@ -37,6 +37,8 @@ import { faixaDoPiloto } from "./preparo-logica";
 import { RegistrarUso } from "./UsoG2";
 import { rascunhoDoCatalogo } from "./g2-preparo";
 import { rascunhoDoGolpe } from "./g2-golpe";
+import FolhaInferior from "../../../../celular/FolhaInferior";
+import { useCelular } from "../../../../celular/usar-celular";
 
 function itensDaCategoria(g, m, cat) {
   const fav = m.sessao.favoritos ?? [];
@@ -266,7 +268,7 @@ function DetalheDaFicha({ o, g, m, onConsultar, onVoltar = null, renderOperacao 
 }
 
 /* `onVoltar`: aberto pelo Adicionar do painel compacto, o catálogo volta para lá ("Voltar"), e não para os Ativos da completa. */
-export default function CatalogoG2({ g, m, onConsultar, focoBusca, onVoltar = null, renderOperacao = null }) {
+export default function CatalogoG2({ g, m, onConsultar, focoBusca, onVoltar = null, renderOperacao = null, fluxoEclesiastes = false }) {
   const fechar = onVoltar ?? (() => g.abrirCatalogo(null));
   /* A Imitação é uma aba só para quem pode copiar: sem ela, uma aba guardada como "imitacao" cai em Da Ficha. */
   const temImitacao = imitacaoDisponivel(m.derived);
@@ -278,14 +280,19 @@ export default function CatalogoG2({ g, m, onConsultar, focoBusca, onVoltar = nu
   const itens = achados ?? itensDaCategoria(g, m, cat.cat);
   const titulo = achados ? `${achados.length} ${achados.length === 1 ? "Resultado" : "Resultados"}` : rotuloCategoria(cat.cat);
   const o = cat.opcao ? g.opcoes.find((x) => x.chave === cat.opcao) ?? null : null;
+  const celular = useCelular();
+  const detalheEmFolha = fluxoEclesiastes && celular && cat.aba === "ficha" && !!o;
+  const fecharDetalhe = () => g.mudaCatalogo({ opcao: null, preparo: null });
   /* A rolagem da lista, por categoria ou por busca, e por mesa. */
   useRolagemPorChave(lista, `${m.mesaId}:${achados ? `busca:${termo}` : `cat:${cat.cat}`}`, mapaDe("g2-catalogo"));
-  useEffect(() => { if (focoBusca && cat.aba === "ficha") campo.current?.focus(); }, [focoBusca]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if ((focoBusca || fluxoEclesiastes) && cat.aba === "ficha" && !celular && !cat.opcao) campo.current?.focus();
+  }, [focoBusca, fluxoEclesiastes, celular]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* Esc desfaz um passo: a Preparação, a opção, a busca, e por fim o catálogo. */
   useEffect(() => {
     const aoTeclar = (ev) => {
-      if (ev.key !== "Escape" || ev.defaultPrevented) return;
+      if (ev.key !== "Escape" || ev.defaultPrevented || detalheEmFolha) return;
       if (document.querySelector("#afty-ficha .e-consulta")) return;
       const c = g.tela.catalogo;
       /* Para Aliados tem rascunho próprio (o pacote em edição): o Esc não fecha por cima dele. */
@@ -334,6 +341,11 @@ export default function CatalogoG2({ g, m, onConsultar, focoBusca, onVoltar = nu
   if (cat.aba === "externa") return <RecebidosG2 g={g} m={m} topo={topo} onFechar={fechar} />;
   if (cat.aba === "aliados") return <ParaAliadosG2 m={m} topo={topo} />;
   if (cat.aba === "imitacao") return <ImitacaoG2 g={g} m={m} topo={topo} />;
+  const consultarDetalhe = (...args) => {
+    if (detalheEmFolha) fecharDetalhe();
+    onConsultar(...args);
+  };
+  const detalhe = o ? <DetalheOpcao o={o} g={g} m={m} onConsultar={consultarDetalhe} onVoltar={onVoltar} renderOperacao={renderOperacao} /> : null;
   return (
     <div className="k-catalogo" data-catalogo>
       {topo}
@@ -357,8 +369,14 @@ export default function CatalogoG2({ g, m, onConsultar, focoBusca, onVoltar = nu
           {itens.length ? <Lista g={g} m={m} itens={itens} cat={cat.cat} busca={!!achados} opcao={cat.opcao} escolher={escolher} ativar={ativar} />
             : <p className="x-mesa">Nenhuma Opção</p>}
         </section>
-        {o ? <DetalheOpcao o={o} g={g} m={m} onConsultar={onConsultar} onVoltar={onVoltar} renderOperacao={renderOperacao} /> : <div />}
+        {detalhe && !detalheEmFolha ? detalhe : <div />}
       </div>
+      {detalheEmFolha && (
+        <FolhaInferior aberta conterFoco rotulo={o.nome} onFechar={fecharDetalhe}
+          dentro={document.getElementById("afty-ficha")} classe="e-g2 e-portal e-folha-efeito">
+          {detalhe}
+        </FolhaInferior>
+      )}
     </div>
   );
 }

@@ -15,6 +15,7 @@
  * ============================================================
  */
 import * as Sessao from "../ficha-sessao";
+import { saldoParaUso, usandoEmMesa } from "../ficha-modo-mesa";
 import { furiaImpedeConcentracao } from "../../../eclesiastes/lutador/combate";
 import { uid } from "./util";
 
@@ -78,7 +79,8 @@ export function usarFeitico(mesa, f, derived) {
   const custo = Math.max(0, Math.trunc(Number(f.custoPE) || 0));
   const antes = mesa.sessao;
   if (furiaImpedeConcentracao(antes, derived)) return { mesa, erro: "Fúria Impede Usar Feitiços" };
-  if (energiaDisponivel(antes) < custo) return { mesa, erro: `Faltam ${custo - energiaDisponivel(antes)} PE` };
+  if (saldoParaUso(antes, energiaDisponivel(antes)) < custo) return { mesa, erro: `Faltam ${custo - energiaDisponivel(antes)} PE` };
+  if (usandoEmMesa(antes)) return { mesa: comEvento(mesa, { tipo: "uso", nome: f.nome, chave: `feitico:${f.id}` }) };
   const depois = custo > 0 ? Sessao.gastaPe(antes, custo) : antes;
   const pago = quemPagou(antes, depois);
   const id = uid();
@@ -95,7 +97,7 @@ export function gastoManual(mesa, valor, motivo, derived) {
   if (!quanto) return { mesa };
   const antes = mesa.sessao;
   if (energiaDisponivel(antes) < quanto) return { mesa, erro: `Faltam ${quanto - energiaDisponivel(antes)} PE` };
-  const depois = Sessao.gastaPe(antes, quanto);
+  const depois = Sessao.gastaPe(antes, quanto, { manual: true });
   const pago = quemPagou(antes, depois);
   const id = uid();
   const ativacao = { id, tipo: "gasto", nome: motivo || "Gasto de Energia", custo: quanto, pago, rodada: antes.rodada, desfeita: false, criadaEm: Date.now() };

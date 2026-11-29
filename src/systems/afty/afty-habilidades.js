@@ -78,7 +78,7 @@ import {
 import { avaliarRequisitoCombatente } from "../eclesiastes/combatente/requisitos";
 import { fonteDeAprimoramentoValida } from "../eclesiastes/combatente/progressao";
 // Quem lê a divergência das Bases automáticas. Módulo folha, sem ciclo.
-import { regraDo } from "./afty-sistema";
+import { regraDo, sistemaDaFicha } from "./afty-sistema";
 // Do módulo FOLHA: afty-pericias.js importa afty-efeitos.js, que volta até aqui.
 import { AFTY_PERICIAS, avaliarRequisitoDeTreino, conferirRequisitoDeTreino } from "./afty-pericias-catalogo";
 /* As Posturas de Combate moram num módulo FOLHA (2026-11-21) porque o afty-combate as lê no escopo de módulo. Entrando
@@ -6677,6 +6677,12 @@ export function abasDeOpcoes(opcoes = [], eixo) {
  * Espelha avaliarRequisitoAptidao.
  */
 export function avaliarRequisitoHabilidade(requisito, ctx = {}) {
+  const pedeTreinoCorpoACorpo = requisito?.tipo === "treinoCorpoACorpo"
+    || (requisito?.tipo === "cmbEclTreino" && requisito.pericia === "luta" && requisito.nivel === "treinado");
+  // Todo jogador já recebe o treino em Ataques Desarmados.
+  if (pedeTreinoCorpoACorpo && ctx.ficha && regraDo(sistemaDaFicha(ctx.ficha), "proficienciaPorArma") === "player") {
+    return { ok: true, verificavel: true, label: "Proficiência em Ataques Desarmados" };
+  }
   if (typeof requisito?.tipo === "string" && requisito.tipo.startsWith("cmbEcl")) {
     return avaliarRequisitoCombatente(requisito, ctx, COMBATENTE_ECL_POR_ID);
   }
@@ -6689,11 +6695,17 @@ export function avaliarRequisitoHabilidade(requisito, ctx = {}) {
     return { ok: quantidade >= requisito.quantidade, verificavel: true, label: `${requisito.quantidade} poder(es) de Combinação` };
   }
   if (requisito?.tipo === "lutadorCouro") {
-    return { ok: !requisito.ids.some((id) => ctx.escolhidas?.includes(id)), verificavel: true,
-      label: requisito.ids.map((id) => habilidadeLutadorEcl(id)?.nome).join(" ou ") };
+    const salvas = ctx.ficha?.habilidades;
+    const conflito = requisito.ids.some((id) => ctx.escolhidas?.includes(id)
+      || (Array.isArray(salvas) && salvas.includes(id)));
+    const nomes = requisito.ids.map((id) => habilidadeLutadorEcl(id)?.nome).join(" ou ");
+    return { ok: !conflito, verificavel: true, label: `Não possuir ${nomes}` };
   }
   if (requisito?.tipo === "lutadorBt") {
     return { ok: ctx.bt >= requisito.minimo, verificavel: true, label: `BT ${requisito.minimo}` };
+  }
+  if (requisito?.tipo === "treinoCorpoACorpo") {
+    return { ok: !ctx.ficha || !!ctx.ficha.ataquesProf?.corpo, verificavel: !!ctx.ficha, label: "Treinado em Corpo a Corpo" };
   }
   /* ⚠ TREINO EM PERÍCIA OU TR VEM DO AVALIADOR COMPARTILHADO (2026-09-01). Estes
      eram `nota` (exibia, não bloqueava) desde que o catálogo nasceu, de quando

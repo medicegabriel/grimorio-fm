@@ -29,6 +29,7 @@ import { usoDe, comUso } from "./ficha-uso-estado";
 import { exaustaoImpoe } from "../afty-exaustao";
 import { SERVOS_ID } from "../afty-servos";
 import { espiritoInquebravelAtivo } from "../../eclesiastes/lutador/combate";
+import { usandoEmMesa } from "./ficha-modo-mesa";
 
 export const TIPOS_DE_ACAO = ["comum", "bonus", "movimento", "reacao", "livre", "completa"];
 
@@ -115,6 +116,7 @@ export function gastaAcao(sessao, derived, tipo, { id = null } = {}) {
     && !espiritoInquebravelAtivo(sessao, derived)) {
     return recusa(sessao, "Morrendo Impede Ações", "morrendo");
   }
+  if (usandoEmMesa(sessao)) return { sessao, usou: null, convertida: false };
   const u = usoDe(sessao).acoes;
   const rodada = Math.max(0, Math.trunc(Number(sessao?.rodada) || 0));
   const podeConverter = !temCondicaoNaSessao(sessao, CONDICAO_SEM_CONVERSAO);

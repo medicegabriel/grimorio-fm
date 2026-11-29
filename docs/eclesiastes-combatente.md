@@ -21,7 +21,8 @@ Os identificadores C004 a C200 do documento foram mantidos no catálogo.
   para o total da linhagem. Arma Amaldiçoada, escolhida a partir do nível 2,
   dá acesso aos poderes de Guerreiro Amaldiçoado. A ficha pode adquirir essa
   distinção mesmo que já tenha uma ou mais distinções de Lutador.
-- Luta e Pontaria usam treinamento no ataque correspondente. Iniciativa
+- Luta reconhece o treino que todo jogador tem em Ataques Desarmados.
+  Pontaria usa treinamento no ataque a distância. Iniciativa
   reconhece a fonte existente que concede BT ao teste. Guerra fica para
   conferência manual. Alma Livre para o Combatente da edição foi retirada
   até definição específica do autor.

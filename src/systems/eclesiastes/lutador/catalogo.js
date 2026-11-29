@@ -35,7 +35,7 @@ const requisitos = {
   combinacao_um_dois: [hab("jogo_de_pernas")],
   danca_marcial: [pericia("acrobacia"), pericia("performance")],
   golpe_concentrado: [atributo("sabedoria", 14), hab("briga")],
-  logica_alcoolica: [tr("fortitude"), pericia("luta"), brigaOuEstilo],
+  logica_alcoolica: [tr("fortitude"), { tipo: "treinoCorpoACorpo" }, brigaOuEstilo],
   alma_de_bronze: [hab("furia")],
   furia_da_savana: [hab("furia")],
   furia_raivosa: [hab("furia")],

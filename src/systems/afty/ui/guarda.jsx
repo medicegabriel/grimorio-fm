@@ -35,7 +35,7 @@ import { NumeroComFontes } from "./fontes";
  * onde o número saiu (teto da rodada menos o desgaste). Opcional: no painel de
  * Encontros a coluna é estreita, igual ao `partes` do `Vital`.
  */
-export function Guarda({ guarda, partes = null, onGolpe, onDesfazGolpe, onRaioNegro }) {
+export function Guarda({ guarda, partes = null, onGolpe, onDesfazGolpe, onRaioNegro, onRenovar }) {
   if (!guarda?.ativa) return null;
 
   return (
@@ -84,6 +84,7 @@ export function Guarda({ guarda, partes = null, onGolpe, onDesfazGolpe, onRaioNe
           com o PV, que é o que se olha primeiro. Aqui eles são do tamanho do
           `afty-passo`, sem preenchimento e sem peso de fonte. */}
       <span className="afty-guarda-controles">
+        {onRenovar && <button type="button" className="afty-guarda-botao" onClick={onRenovar}>Renovar Guarda</button>}
         <button
           type="button"
           className="afty-guarda-botao"

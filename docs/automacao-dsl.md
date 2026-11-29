@@ -19,6 +19,18 @@ Onde se usa:
 
 ### Lutador de Eclesiastes
 
+Na ficha G2 independente de Eclesiastes, Usando em Mesa mantém o cálculo
+dos efeitos ativos. A política de uso dispensa saldo de PE e consumo de
+ação, preserva deduplicação por operação e mantém a duração até o
+encerramento. Ajustes de PE à mão continuam no painel do recurso.
+Condições adicionadas pela ficha passam pelo controle manual nesse modo.
+
+O requisito de Luta dos poderes de Eclesiastes usa a proficiência em
+Ataques Desarmados do jogador. Criaturas usam treinamento em Corpo a Corpo.
+
+A incompatibilidade entre Braços Calejados, Corpo Calejado e Sentidos do
+Tigre considera também as escolhas salvas ao verificar acesso a poderes.
+
 As entradas do catálogo `ecl_lut_*` usam `nivel_lutador` para o nível real
 da classe, mesmo em multiclasse. A Fúria lê `ecl_lut_furia` para o
 investimento já aparado pela tabela, `ecl_lut_furia_dano` para o bônus

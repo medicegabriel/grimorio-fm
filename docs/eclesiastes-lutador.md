@@ -27,6 +27,8 @@ Revisão de regras: `Lutador_Eclesiastes_Atualizado.md`, recebido em
   Bêbado e Palma Mística abre Mestre do Mahou Jutsu. Cada poder de entrada
   usa uma vaga. A ficha pode adquirir mais de uma distinção, inclusive de
   Combatente. A seleção antiga de distinção não concede poderes.
+- O requisito de Luta de Lógica Alcoólica usa o treinamento corpo a corpo.
+  A proficiência que todo jogador tem em Ataques Desarmados cumpre esse requisito.
 - As sete Maestrias e os sete ápices exigem nível 17 de Lutador. Cada ápice
   exige a Maestria da mesma trilha. Nas três trilhas de distinção, os demais
   poderes exigem o respectivo poder de entrada. Uma ficha pode combinar trilhas.
@@ -101,11 +103,26 @@ automaticamente e regras resolvidas pela mesa ficam disponíveis para consulta.
 Dança Marcial e Felicidade Engarrafada registram a ação de movimento.
 Aquecimento registra a ação completa.
 
-Ações também rola o benefício normal de Lógica Alcoólica e acompanha os
+Na ficha G2 independente, **Mais opções da ficha → Usando em Mesa**
+deixa ações e pagamentos de PE sob controle do jogador. Os bônus de
+Fúria, Dança Marcial, Aquecimento e outros efeitos ligados continuam no
+cálculo. A Guarda tem renovação separada. Use a aba de Efeitos para
+adicionar uma condição por decisão da mesa.
+
+Golpe Concentrado soma o dado ao dano do primeiro acerto elegível.
+Em Usando em Mesa, **Preparar Próximo Acerto** libera o próximo dado
+quando o jogador declarar. Boca do Estômago oferece **Rolar Dano da
+Combinação** depois de confirmar o acerto. O Enjoado do alvo depende
+de registro na mesa.
+
+Em Ações, a seção **Rápido** reúne os favoritos escolhidos pelo jogador.
+Use **Efeitos** para acessar os controles de cada poder de Lutador.
+Efeitos também rola o benefício normal de Lógica Alcoólica e acompanha os
 goles e PE temporários de Felicidade Engarrafada. Para Confiança dos
 Ringues, o jogador registra o erro inimigo e a ficha limita o ganho a 8
-PE por cena. Superstição, Convencido e Gingado Elusivo mostram valores
-situacionais. A RD psíquica de Convencido entra nas Defesas. O painel
+PE por cena. Os controles de Superstição e Convencido mostram valores
+situacionais. A RD psíquica de Convencido entra nas Defesas e o bônus de
+Gingado Elusivo aparece no controle de Dança Marcial. O painel
 calcula o teto de +5 de CD de Mahou Jutsu a partir das fontes marcadas
 pelo jogador para a conjuração.
 
@@ -122,6 +139,8 @@ rerrolagens de Embriaguez Perfeita, Brinde ao Impossível e os efeitos de
 investida continuam disponíveis para resolução pela mesa. A troca
 entre Braços Calejados, Corpo Calejado e Sentidos do Tigre é registrada
 na edição da ficha durante o descanso longo, com o mesmo orçamento de vagas.
+Se uma ficha importar escolhas incompatíveis, a edição sinaliza o conflito
+até que o jogador mantenha apenas uma delas.
 O limite geral de gasto de PE e as regras de alcance e manobras seguem o
 sistema da mesa.
 

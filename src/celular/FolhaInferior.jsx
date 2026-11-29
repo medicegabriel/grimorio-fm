@@ -15,7 +15,7 @@ import "./celular.css";
  * `dentro` e `classe` (a Ficha, etapa E5): o portal vai para dentro de outro elemento, embrulhado numa classe, para os tokens e o CSS
  * do tema valerem na folha. Sem eles, vai para o `<body>` com os tokens do tema Padrão como reserva.
  */
-export default function FolhaInferior({ aberta, onFechar, titulo, rotulo, children, dentro = null, classe = null }) {
+export default function FolhaInferior({ aberta, onFechar, titulo, rotulo, children, dentro = null, classe = null, conterFoco = false }) {
   const painel = useRef(null);
   const fechar = useRef(onFechar);
   useEffect(() => { fechar.current = onFechar; });
@@ -27,14 +27,26 @@ export default function FolhaInferior({ aberta, onFechar, titulo, rotulo, childr
     const rolagem = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     painel.current?.focus({ preventScroll: true });
-    const tecla = (e) => { if (e.key === "Escape") fechar.current?.(); };
+    const tecla = (e) => {
+      if (e.key === "Escape") fechar.current?.();
+      if (!conterFoco || e.key !== "Tab" || !painel.current) return;
+      const alvos = [...painel.current.querySelectorAll("button, a[href], input, select, textarea, [tabindex]")]
+        .filter((el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length);
+      const primeiro = alvos[0], ultimo = alvos.at(-1);
+      const atual = document.activeElement;
+      if (!primeiro || !painel.current.contains(atual) || atual === painel.current
+        || (e.shiftKey ? atual === primeiro : atual === ultimo)) {
+        e.preventDefault();
+        (e.shiftKey ? ultimo : primeiro)?.focus();
+      }
+    };
     document.addEventListener("keydown", tecla);
     return () => {
       document.removeEventListener("keydown", tecla);
       document.body.style.overflow = rolagem;
       if (antes && typeof antes.focus === "function") antes.focus({ preventScroll: true });
     };
-  }, [aberta]);
+  }, [aberta, conterFoco]);
 
   if (!aberta || typeof document === "undefined") return null;
   const conteudo = (

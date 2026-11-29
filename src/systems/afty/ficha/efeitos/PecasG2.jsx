@@ -55,7 +55,7 @@ export function Instrucao({ auto, t }) {
 /* O custo em linguagem de jogo. O que o jogador desconta tem o atalho Descontar,
    que abre o painel de Energia com o motivo preenchido. */
 export function CustoG2({ custo, m, nome, operacao = false }) {
-  const c = custoEmJogo(custo);
+  const c = custoEmJogo(custo && m.emMesa ? { ...custo, cobra: false } : custo);
   if (!c) return null;
   /* O valor preenchido no Descontar é o da OPERAÇÃO que originou o resultado (`custo.valor`). O custo que fica no
      cartão, depois, não diz o que já foi pago: o campo vem vazio e o jogador diz quanto desconta. */

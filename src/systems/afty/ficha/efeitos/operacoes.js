@@ -16,6 +16,7 @@ import { PROPRIEDADES, sessaoComMarcas } from "./g2-golpe";
 import { alterarEstado, comEvento, energiaDisponivel, gastoManual } from "./mesa-verbos";
 import { uid } from "./util";
 import { assumePosturaConteudo } from "../ficha-conteudo-posturas";
+import { saldoParaUso, usandoEmMesa } from "../ficha-modo-mesa";
 
 /* ============================================================
    ESTADOS COM CONFIRMAÇÃO: TUDO OU NADA (Catálogo, 2026-10-15)
@@ -127,7 +128,7 @@ export function pagaEstado(mm, { estado, valor, custo = 0, motivo = null, espera
   const ligado = alterarEstado(mm, estado, valor, derived);
   if (ligado.recusado) return { mesa: mm, erro: `${estado.label} não mudou` };
   let out = ligado.mesa;
-  if (custo) {
+  if (custo && !usandoEmMesa(mm.sessao)) {
     const pago = gastoManual(out, custo, motivo, derived);
     if (pago.erro) return { mesa: mm, erro: pago.erro };
     out = pago.mesa;
@@ -153,12 +154,12 @@ export function pagaEstado(mm, { estado, valor, custo = 0, motivo = null, espera
 const inteiroUso = (v) => Math.max(0, Math.trunc(Number(v) || 0));
 export function registraUso(mm, { chave, nome, itemId, esperado = null, custoPE = 0 }, { derived }) {
   const s0 = mm.sessao;
-  const falta = Math.max(0, inteiroUso(custoPE) - energiaDisponivel(s0));
+  const falta = Math.max(0, inteiroUso(custoPE) - saldoParaUso(s0, energiaDisponivel(s0)));
   if (falta) return { mesa: mm, erro: `Faltam ${falta} PE` };
   const u = derived?.usosHabilidades?.[itemId] ?? null;
   let s = s0;
   let usos = null;
-  if (u) {
+  if (u && !usandoEmMesa(s0)) {
     const gastos = Sessao.usosGastosDe(s0, u.chave);
     if (esperado != null && gastos !== esperado) return { mesa: mm, erro: "A Ficha Mudou Antes de Registrar" };
     if (gastos >= u.max) return { mesa: mm, erro: "Sem Usos Restantes" };
@@ -196,13 +197,13 @@ export function aplicaGolpe(mm, { chave, marcas, esperadoMarcas, seis = false, c
   if (golpes !== golpesVistos) return { mesa: mm, erro: "A Ficha Mudou Antes de Confirmar" };
   const agora = marcasDoGolpe(mm.sessao);
   if (mm.sessao.rodada !== rodadaVista || PROPRIEDADES.some((p) => agora[p.id] !== esperadoMarcas[p.id])) return { mesa: mm, erro: "A Ficha Mudou Antes de Confirmar" };
-  if (!mm.sessao.combate?.ativo) return { mesa: mm, erro: "Pede Em Combate" };
+  if (!mm.sessao.combate?.ativo && !usandoEmMesa(mm.sessao)) return { mesa: mm, erro: "Pede Em Combate" };
   if (!derived?.golpeEspecial?.disponivel) return { mesa: mm, erro: "Golpe Especial Indisponível" };
   const s = sessaoComMarcas(mm.sessao, marcas);
   const custo = Sessao.custoDoGolpeDaSessao(s, derived, { seis });
   if (!custo.montado) return { mesa: mm, erro: "Nenhuma Propriedade" };
   if (custo.aPagar !== custoVisto) return { mesa: mm, erro: "O Custo Mudou Antes de Confirmar" };
-  const falta = custo.aPagar - energiaDisponivel(s);
+  const falta = custo.aPagar - saldoParaUso(s, energiaDisponivel(s));
   if (falta > 0) return { mesa: mm, erro: `Faltam ${falta} PE` };
   const paga = Sessao.pagaGolpeEspecial(s, derived, { seis });
   if (paga === s) return { mesa: mm, erro: "A Ficha Não Aceita Agora" };
@@ -211,7 +212,7 @@ export function aplicaGolpe(mm, { chave, marcas, esperadoMarcas, seis = false, c
   /* O Sacrifício também custa Vida (15 de dano): o histórico diz isso, porque estornar o PE não o desfaz. */
   const vida = (x) => x.hpAtual + Sessao.pvTempTotal(x);
   const dano = Math.max(0, vida(s) - vida(paga));
-  if (custo.aPagar <= 0) return { mesa: comEvento(base, { tipo: "info", texto: `Golpe Especial montado sem desconto de PE${dano > 0 ? ` e com ${dano} de dano` : ""}` }) };
+  if (custo.aPagar <= 0 || usandoEmMesa(s)) return { mesa: comEvento(base, { tipo: "info", texto: `Golpe Especial montado sem desconto de PE${dano > 0 ? ` e com ${dano} de dano` : ""}` }) };
   const id = uid();
   const pago = quemPagouGolpe(s, paga);
   const ativacao = { id, tipo: "gasto", nome: "Golpe Especial", custo: custo.aPagar, pago, rodada: s.rodada, desfeita: false, rolagens: [] };

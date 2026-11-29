@@ -13,6 +13,7 @@
    ============================================================ */
 import { Sessao } from "./ponte";
 import { energiaDisponivel } from "./mesa-verbos";
+import { saldoParaUso, usandoEmMesa } from "../ficha-modo-mesa";
 
 const inteiro = (v) => Math.max(0, Math.trunc(Number(v) || 0));
 
@@ -21,11 +22,11 @@ export function planoDoUso({ o, m }) {
   const u = itemId ? m.derived.usosHabilidades?.[itemId] ?? null : null;
   const gastos = u ? Sessao.usosGastosDe(m.sessao, u.chave) : null;
   const custoPE = inteiro(o.exemplo?.custoPE);
-  const disponivel = energiaDisponivel(m.sessao);
+  const disponivel = saldoParaUso(m.sessao, energiaDisponivel(m.sessao));
   const bloqueios = [];
   if (custoPE > disponivel) bloqueios.push(`Faltam ${custoPE - disponivel} PE`);
   if (u && gastos >= u.max) bloqueios.push("Sem Usos Restantes");
-  if (u && itemId === "cmb_surto_de_acao" && m.sessao.especializacaoSessao?.surtoAcaoRodada === m.sessao.rodada) bloqueios.push("Já Usado Nesta Rodada");
+  if (!usandoEmMesa(m.sessao) && u && itemId === "cmb_surto_de_acao" && m.sessao.especializacaoSessao?.surtoAcaoRodada === m.sessao.rodada) bloqueios.push("Já Usado Nesta Rodada");
   return {
     itemId, custoPE, bloqueios,
     usos: u ? { max: u.max, gastos, restam: Math.max(0, u.max - gastos), recarga: u.recarga } : null,

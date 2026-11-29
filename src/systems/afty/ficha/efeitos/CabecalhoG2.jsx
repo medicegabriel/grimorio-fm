@@ -90,7 +90,7 @@ function RecursoProprioConfig({ ancora, atual, onSalvar, onFechar }) {
   );
 }
 
-function Menu({ densidade, onDensidade, cofre, apresentacaoAnterior, onHistorico, onConfigurar, onAparencia, onEditar, onRecursoProprio }) {
+function Menu({ densidade, onDensidade, cofre, apresentacaoAnterior, onHistorico, onConfigurar, onAparencia, onEditar, onRecursoProprio, controleMesa }) {
   const [menu, setMenu] = useState(null);
   const fecha = () => setMenu(null);
   const item = (rotulo, aoClicar, extra = {}) => (
@@ -106,6 +106,7 @@ function Menu({ densidade, onDensidade, cofre, apresentacaoAnterior, onHistorico
           <div role="menu" className="e-menu">
             {item("Histórico da Sessão", onHistorico, { "data-menu-historico": "" })}
             {item("Estatísticas do Cabeçalho", onConfigurar, { "data-menu-estatisticas": "" })}
+            {controleMesa && item(controleMesa.ativo ? "Desativar Usando em Mesa" : "Usando em Mesa", controleMesa.alternar)}
             {item(densidade === "compacta" ? "Densidade Confortável" : "Densidade Compacta", onDensidade, { "aria-pressed": densidade === "compacta", "data-menu-densidade": "" })}
             {onRecursoProprio && item("Recurso Próprio", onRecursoProprio, { "data-menu-recurso-proprio": "" })}
             {onAparencia && item("Aparência", onAparencia)}
@@ -122,11 +123,16 @@ function Menu({ densidade, onDensidade, cofre, apresentacaoAnterior, onHistorico
 
 /* As condições não têm mais chip próprio aqui (autor, 2026-10-14): moram em Efeitos, com a duração e o que mudam na conta, e o acesso "Efeitos"
    leva até elas. */
-function Agora({ m, acesso, total, atencao, embutida = false, atalhoEfeito = null }) {
+function Agora({ m, acesso, total, atencao, embutida = false, atalhoEfeito = null, controleMesa = null }) {
   return (
     <section className={atalhoEfeito ? "e-agora flex-wrap" : "e-agora"} aria-label="Agora">
       <span className="e-agora-rotulo">Agora</span>
       {/* Embutida no Encontro, quem abre e fecha o combate é o Encontro (etapa 6a): o estado aparece, sem o interruptor. */}
+      {controleMesa?.ativo ? (
+        <button type="button" className="e-combate" aria-pressed="true" onClick={controleMesa.alternar}>
+          <Swords aria-hidden="true" />Usando em Mesa
+        </button>
+      ) : <>
       <button type="button" className="e-combate" aria-pressed={m.combate} onClick={m.acoes.alternaCombate} disabled={embutida}>
         <Swords aria-hidden="true" />{m.combate ? "Em Combate" : "Fora de Combate"}
       </button>
@@ -136,6 +142,7 @@ function Agora({ m, acesso, total, atencao, embutida = false, atalhoEfeito = nul
             Embutida não existe: o turno é do Encontro (autor, "Só a Busca Fica"). */}
         {!embutida && <button type="button" className="e-proxima" onClick={m.acoes.proximaRodada} aria-label="Encerrar Meu Turno" title="Encerrar Meu Turno"><ChevronRight aria-hidden="true" /></button>}
       </span>
+      </>}
       <button type="button" className="f-acesso" aria-pressed={acesso.pressionado} aria-controls={acesso.controla} onClick={acesso.onClick}
         title={acesso.dica} aria-label={`${acesso.rotulo}: ${total} ativos${atencao ? `, ${atencao} pedem atenção` : ""}. ${acesso.dica ?? ""}`}>
         <Sparkles aria-hidden="true" />{acesso.rotulo}<b>{total}</b>
@@ -148,7 +155,7 @@ function Agora({ m, acesso, total, atencao, embutida = false, atalhoEfeito = nul
 
 /* `acoesDaFicha`: o que só a Ficha sabe fazer (voltar, buscar, editar, aparência, densidade, cofre). O Cabeçalho não decide nenhum deles. */
 export default function Cabecalho({
-  m, acesso, total, atencao, onHistorico = () => {}, preferencia = null, onPreferencia = () => {}, acoesDaFicha, pedidoVital = null, atalhoEfeito = null,
+  m, acesso, total, atencao, onHistorico = () => {}, preferencia = null, onPreferencia = () => {}, acoesDaFicha, pedidoVital = null, atalhoEfeito = null, controleMesa = null,
 }) {
   const { ficha, derived } = m;
   const { onVoltar, onBusca, onEditar, onAparencia, densidade, onDensidade, cofre, apresentacaoAnterior, face = null, onSalvarRecursoProprio = null, embutida = false } = acoesDaFicha;
@@ -204,13 +211,13 @@ export default function Cabecalho({
             )}
             <button type="button" className="afty-botao e-icone" onClick={onBusca} title="Buscar na ficha (Ctrl+K)" aria-label="Buscar na ficha"><Search aria-hidden="true" /></button>
             <BotaoDeDescanso sessao={m.sessao} derived={derived} onDescansar={(marioneteId) => m.acoes.descansar({ marioneteId })} />
-            <Menu densidade={densidade} onDensidade={onDensidade} cofre={cofre} apresentacaoAnterior={apresentacaoAnterior} onHistorico={onHistorico} onConfigurar={setConfig}
+            <Menu densidade={densidade} onDensidade={onDensidade} cofre={cofre} apresentacaoAnterior={apresentacaoAnterior} onHistorico={onHistorico} onConfigurar={setConfig} controleMesa={controleMesa}
               onAparencia={onAparencia} onEditar={onEditar} onRecursoProprio={onSalvarRecursoProprio ? setProprioConfig : null} />
           </div>
         </div>
         <div className="e-faixa">
           <Valores m={m} stats={stats} preferencia={preferencia} onConfigurar={setConfig} />
-          <Agora m={m} acesso={acesso} total={total} atencao={atencao} embutida={embutida} atalhoEfeito={atalhoEfeito} />
+          <Agora m={m} acesso={acesso} total={total} atencao={atencao} embutida={embutida} atalhoEfeito={atalhoEfeito} controleMesa={controleMesa} />
         </div>
       </div>
       {proprioConfig && <RecursoProprioConfig ancora={proprioConfig} atual={Sessao.recursoProprioDe(ficha)} onSalvar={onSalvarRecursoProprio} onFechar={fechaProprio} />}

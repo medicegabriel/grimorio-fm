@@ -4,6 +4,7 @@ import { TIPOS_DANO } from "../../afty/afty-equipamentos";
 import { AFTY_TAMANHOS } from "../../afty/afty-schema";
 import { pedidoDano } from "../../afty/ficha/abas-g2/rolagens-acoes";
 import { gastaAcao } from "../../afty/ficha/ficha-acoes";
+import { saldoParaUso, usandoEmMesa } from "../../afty/ficha/ficha-modo-mesa";
 import { rolaTesteDeConcentracao, testeDeConcentracaoPendente } from "../../afty/ficha/ficha-concentracao";
 import { aplicaDanoRecebido, preparaDanoRecebido } from "../../afty/ficha/ficha-dano-recebido";
 import { rolarDano } from "../../afty/ficha/ficha-rolagem";
@@ -14,7 +15,7 @@ import { CONTEXTOS_LUTADOR } from "./operacoes";
 
 const tem = (derived, chave) => derived.habilidades?.efetivas?.includes(ID_LUTADOR_ECL + chave)
   && !derived.habilidades.inacessiveis?.includes(ID_LUTADOR_ECL + chave);
-const custoDisponivel = (s) => (Number(s.peAtual) || 0) + peTempTotal(s);
+const custoDisponivel = (s) => saldoParaUso(s, (Number(s.peAtual) || 0) + peTempTotal(s));
 
 export default function PassivasLutador({ derived, sessao, onSessao, rolar, poderId = null }) {
   const [chave, setChave] = useState("");
@@ -181,10 +182,11 @@ export default function PassivasLutador({ derived, sessao, onSessao, rolar, pode
       }}>Rolar Arremesso −2</button> : <output className="afty-rotulo">{alcance === "curto" ? "Médio" : "Longo"}</output>}
     </>;
   } else if (ativa === "sede_sanguinaria") {
-    campos = <button type="button" className="afty-botao" disabled={estado.sedeRodada === rodada}
+    campos = <button type="button" className="afty-botao" disabled={!usandoEmMesa(sessao) && estado.sedeRodada === rodada}
       onClick={() => publica((s, anterior) => {
-        if (anterior.sedeRodada === rodada || anterior.furia < 2 || s.vital?.estado === "morto") return s;
-        return { ...aplicaCura(s, 10, derived.hp), peAtual: Math.min(derived.pe, s.peAtual + 2), lutadorEcl: { ...anterior, sedeRodada: rodada } };
+        if ((!usandoEmMesa(s) && anterior.sedeRodada === rodada) || anterior.furia < 2 || s.vital?.estado === "morto") return s;
+        return { ...aplicaCura(s, 10, derived.hp), peAtual: Math.min(derived.pe, s.peAtual + 2),
+          lutadorEcl: usandoEmMesa(s) ? anterior : { ...anterior, sedeRodada: rodada } };
       })}>Recuperar 10 PV e 2 PE</button>;
   } else if (ativa === "golpe_concentrado") {
     const faces = tem(derived, "o_ultimo_ensinamento") ? 12 : tem(derived, "harmonia_do_dojo") ? 10 : 8;
@@ -193,13 +195,20 @@ export default function PassivasLutador({ derived, sessao, onSessao, rolar, pode
         onClick={() => publica((s, anterior) => {
           if (anterior.golpeConcentrado || custoDisponivel(s) < 2) return s;
           const gasta = gastaAcao(s, derived, "movimento");
-          return gasta.erro ? s : { ...gastaPe(gasta.sessao, 2), lutadorEcl: { ...anterior, golpeConcentrado: true } };
+          return gasta.erro ? s : { ...gastaPe(gasta.sessao, 2),
+            lutadorEcl: { ...anterior, golpeConcentrado: true, golpeConcentradoDisponivel: true } };
         })}>Ativar Golpe Concentrado · 2 PE</button>}
-      {estado.golpeConcentrado && <button type="button" className="afty-botao" disabled={estado.golpeConcentradoTurno === turno}
-        onClick={() => {
-          publica((s, anterior) => ({ ...s, lutadorEcl: { ...anterior, golpeConcentradoTurno: turno } }));
-          rolar({ tipo: "dano", rotulo: poder.nome, grupos: [dado(faces, 1, entradas.find((e) => e.id === "basico")?.tipoDano ?? "im")] });
-        }}>Rolar 1d{faces}</button>}
+      {estado.golpeConcentrado && <>
+        <output className="afty-rotulo">Primeiro Acerto · +1d{faces}</output>
+        {usandoEmMesa(sessao) && estado.golpeConcentradoDisponivel === false && <button type="button" className="afty-botao"
+          onClick={() => publica((s, anterior) => ({ ...s, lutadorEcl: { ...anterior, golpeConcentradoDisponivel: true } }))}>
+          Preparar Próximo Acerto
+        </button>}
+        {usandoEmMesa(sessao) && <button type="button" className="afty-botao"
+          onClick={() => publica((s, anterior) => ({ ...s, lutadorEcl: { ...anterior, golpeConcentrado: false } }))}>
+          Encerrar Golpe Concentrado
+        </button>}
+      </>}
     </>;
   } else if (ativa === "controlar_a_respiracao") {
     const ultimo = tem(derived, "o_ultimo_ensinamento") && !estado.ultimoEnsinamento;

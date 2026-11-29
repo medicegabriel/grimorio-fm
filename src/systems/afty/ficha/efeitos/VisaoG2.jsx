@@ -25,7 +25,7 @@ import { consequenciasDaLinha } from "./gestor-logica";
 import { origemPorId, TIPOS_FONTE } from "./recebidos";
 import { Agora } from "./AgoraG2";
 import CatalogoG2, { LinhaDeOpcao } from "./CatalogoG2";
-import { ativarOpcao, ordenaPorAcao } from "./catalogo-logica";
+import { ativarOpcao, opcoesProntas, ordenaPorAcao } from "./catalogo-logica";
 import { EncerradosG2 } from "./EncerradosG2";
 import { AcessoAoHistorico } from "./HistoricoSessao";
 import { AcessoAExaustao } from "./ExaustaoG2";
@@ -255,16 +255,21 @@ function DetalheG2({ a, g, m, onConsultar }) {
 /* ---------------- os Favoritos, na tela dos Ativos ----------------
    Autor, 2026-11-09: ligar um favorito não pede abrir o Adicionar. A linha é a mesma do catálogo. Quem liga sem escolha nem custo liga
    aqui mesmo, e quem tem Preparação abre o catálogo já nela e volta para os Ativos ao confirmar. Quem não se ativa fica embaixo. */
-function FavoritosG2({ g, m, chaveEspecial }) {
+function FavoritosG2({ g, m, chaveEspecial, prontos = null }) {
   const fav = m.sessao.favoritos ?? [];
-  const itens = ordenaPorAcao(g.opcoes.filter((o) => o.chave !== chaveEspecial && fav.includes(o.chave)), g, m);
-  if (!itens.length) return null;
+  const itens = prontos ?? ordenaPorAcao(g.opcoes.filter((o) => o.chave !== chaveEspecial && fav.includes(o.chave)), g, m);
+  if (!itens.length && !prontos) return null;
   const abrir = (o, preparo = null) => g.mudaTela((t) => ({
-    catalogo: { ...t.catalogo, aberto: true, aba: "ficha", cat: "favoritos", termo: "", opcao: o.chave, preparo, voltar: !!preparo },
+    catalogo: { ...t.catalogo, aberto: true, aba: "ficha", cat: prontos ? "tudo" : "favoritos", termo: "", opcao: o.chave, preparo, voltar: !!preparo },
   }));
   return (
-    <section aria-label="Favoritos" data-favoritos-ativos>
-      <h3 className="d-secao">Favoritos</h3>
+    <section aria-label={prontos ? "Prontos para Usar" : "Favoritos"} data-favoritos-ativos>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="d-secao">{prontos ? "Prontos para Usar" : "Favoritos"}</h3>
+        {prontos && <button type="button" className="m-link" onClick={() => g.mudaCatalogo({
+          aberto: true, aba: "ficha", cat: "tudo", opcao: null, termo: "", preparo: null,
+        })}>Ver Todos</button>}
+      </div>
       <div className="g2-favoritos">
         {itens.map((o) => (
           <LinhaDeOpcao key={o.chave} o={o} g={g} m={m} atual={false} aoEscolher={() => abrir(o)} aoAtivar={() => ativarOpcao(o, g, m, abrir)} />
@@ -275,7 +280,7 @@ function FavoritosG2({ g, m, chaveEspecial }) {
 }
 
 /* ---------------- os Ativos ---------------- */
-function AtivosG2({ g, m, onConsultar, efeitoEspecial }) {
+function AtivosG2({ g, m, onConsultar, efeitoEspecial, fluxoEclesiastes, ativosLutador, renderOperacao }) {
   const rola = useRef(null);
   useRolagemPorChave(rola, `${m.mesaId}:g2-ativos`, mapaDe("g2"));
   const sel = g.tela.selecionado;
@@ -303,6 +308,10 @@ function AtivosG2({ g, m, onConsultar, efeitoEspecial }) {
   const r = g.resultado;
   const avulso = r && String(r.alvo ?? "").startsWith("enc:") ? r : null;
   const abrir = (chave) => g.mudaTela((t) => ({ selecionado: t.selecionado === chave ? null : chave, revelar: t.selecionado === chave ? null : chave }));
+  const prontos = fluxoEclesiastes ? opcoesProntas(g, m, new Set([
+    ...ativosLutador.map((o) => o.chave),
+    ...(efeitoEspecial?.ativo ? [efeitoEspecial.chave] : []),
+  ])) : null;
   return (
     <div ref={rola} className="x-rola g2-ativos" data-rolavel="ativos">
       <div className="x-cabeca afty-barra-grudada">
@@ -312,10 +321,16 @@ function AtivosG2({ g, m, onConsultar, efeitoEspecial }) {
           <button type="button" className="m-botao x-adicionar" onClick={() => g.abrirCatalogo("ficha")} data-adicionar><Plus aria-hidden="true" />Adicionar</button>
         </span>
       </div>
-      {efeitoEspecial && <div className="mb-3" data-chave-ativo={efeitoEspecial.chave}>{efeitoEspecial.painel}</div>}
+      {efeitoEspecial && (!fluxoEclesiastes || efeitoEspecial.ativo) && <div className="mb-3" data-chave-ativo={efeitoEspecial.chave}>{efeitoEspecial.painel}</div>}
+      {ativosLutador.map((o) => (
+        <section key={o.chave} className="afty-efeito-detalhe afty-linha mb-3 p-3" data-chave-ativo={o.chave} aria-label={o.nome}>
+          <h3 className="d-secao">{o.nome}</h3>
+          {renderOperacao?.(o.item)}
+        </section>
+      ))}
       {avulso && <ResultadoG2 r={avulso} g={g} m={m} />}
       <LinhaDoTempoG2 g={g} m={m} />
-      {!secoes.length && !efeitoEspecial?.ativo && <p className="x-mesa g2-vazio">Nenhum Efeito Ativo</p>}
+      {!secoes.length && !efeitoEspecial?.ativo && !ativosLutador.length && <p className="x-mesa g2-vazio">Nenhum Efeito Ativo</p>}
       {secoes.map((s) => (
         <section key={s.id} aria-label={s.rotulo}>
           <h3 className="d-secao">{s.rotulo}</h3>
@@ -329,17 +344,20 @@ function AtivosG2({ g, m, onConsultar, efeitoEspecial }) {
           </div>
         </section>
       ))}
-      <FavoritosG2 g={g} m={m} chaveEspecial={efeitoEspecial?.chave} />
+      <FavoritosG2 g={g} m={m} chaveEspecial={efeitoEspecial?.chave} prontos={prontos} />
       <EncerradosG2 g={g} m={m} onde="completa" />
       <AcessoAoHistorico onde="completa" />
     </div>
   );
 }
 
-export function VisaoG2({ g, m, onConsultar, focoBusca, onVoltarDoCatalogo = null, renderOperacao = null, efeitoEspecial = null }) {
+export function VisaoG2({ g, m, onConsultar, focoBusca, onVoltarDoCatalogo = null, renderOperacao = null, efeitoEspecial = null, fluxoEclesiastes = false, ativosLutador = [] }) {
   return (
     <div className="g2-raiz" data-g2>
-      {g.tela.catalogo.aberto ? <CatalogoG2 g={g} m={m} onConsultar={onConsultar} focoBusca={focoBusca} onVoltar={onVoltarDoCatalogo} renderOperacao={renderOperacao} /> : <AtivosG2 g={g} m={m} onConsultar={onConsultar} efeitoEspecial={efeitoEspecial} />}
+      {g.tela.catalogo.aberto
+        ? <CatalogoG2 g={g} m={m} onConsultar={onConsultar} focoBusca={focoBusca} onVoltar={onVoltarDoCatalogo} renderOperacao={renderOperacao} fluxoEclesiastes={fluxoEclesiastes} />
+        : <AtivosG2 g={g} m={m} onConsultar={onConsultar} efeitoEspecial={efeitoEspecial} fluxoEclesiastes={fluxoEclesiastes}
+          ativosLutador={ativosLutador} renderOperacao={renderOperacao} />}
     </div>
   );
 }

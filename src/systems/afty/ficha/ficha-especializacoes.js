@@ -4,6 +4,7 @@ import { vitalEmBranco, estabilizado, comFalhas, curaNaSessao } from "./ficha-vi
 import { avaliarAcessoAltoNivel, getHabilidadeApice } from "../afty-alto-nivel";
 import { modoCombinado } from "../afty-propriedades-armas";
 import { furiaImpedeConcentracao, registrarGatilhoFuria } from "../../eclesiastes/lutador/combate";
+import { usandoEmMesa } from "./ficha-modo-mesa";
 
 const inteiro = (n) => Math.max(0, Math.trunc(Number(n) || 0));
 const tem = (d, id) => (d?.habilidades?.canonicas ?? d?.habilidades?.efetivas ?? []).includes(id);
@@ -184,6 +185,14 @@ export function registrarAtaqueEspecializacao(s, desc, d) {
     return registrarGatilhoFuria(s, d);
   }
   if (desc.tipo !== "dano" || !desc.linhaArma) return s;
+  if (desc.golpeConcentradoLutador) {
+    const controle = usandoEmMesa(s) ? { golpeConcentradoDisponivel: false }
+      : { golpeConcentradoTurno: s.especializacaoSessao?.turno ?? s.rodada ?? 0 };
+    s = { ...s, lutadorEcl: { ...s.lutadorEcl, ...controle } };
+  }
+  if (desc.combinacaoLutador && s.lutadorEcl?.ultimaCombinacao?.dano > 0) {
+    s = { ...s, lutadorEcl: { ...s.lutadorEcl, ultimaCombinacao: { ...s.lutadorEcl.ultimaCombinacao, dano: 0 } } };
+  }
   if (s.combatenteEcl) s = { ...s, combatenteEcl: {
     ...s.combatenteEcl, atacou: true,
     arte: s.combatenteEcl.arte === "silenciosa" ? null : s.combatenteEcl.arte,
@@ -205,6 +214,16 @@ export function prepararRolagemEspecializacao(desc, s, d) {
   let resultado = { ...desc, ...(desc.tipo === "teste" && (desc.tipoTeste === "ataque" || desc.linhaArma)
     ? { contextoTurno: { rodada: s.rodada, turno: s.uso?.acoes?.turno ?? 0, ...(dragao ? { posturaDragao: true } : {}) } } : {}),
     ...(desc.tipo === "dano" && corpo && s.combate?.precisaoForcada ? { maximizado: true } : {}) };
+  const concentrado = s.lutadorEcl;
+  if (desc.tipo === "dano" && (desc.linhaArma?.id === "basico" || desc.linhaArma?.maoArmada)
+    && Array.isArray(desc.grupos) && concentrado?.golpeConcentrado && tem(d, "ecl_lut_golpe_concentrado")
+    && (usandoEmMesa(s) ? concentrado.golpeConcentradoDisponivel !== false
+      : concentrado.golpeConcentradoTurno !== (s.especializacaoSessao?.turno ?? s.rodada ?? 0))) {
+    const faces = tem(d, "ecl_lut_o_ultimo_ensinamento") ? 12 : tem(d, "ecl_lut_harmonia_do_dojo") ? 10 : 8;
+    resultado = { ...resultado, golpeConcentradoLutador: true, grupos: [...desc.grupos, {
+      nome: "Golpe Concentrado", dados: 1, faces, fixo: 0, tipoDano: desc.linhaArma.tipoDano ?? "im", multiplica: true, momento: "durante",
+    }] };
+  }
   const agarrar = /agarrar/i.test(desc.rotulo ?? "") && /resistir/i.test(desc.rotulo ?? "");
   const furtividade = desc.rotulo === "Furtividade" && s.combate?.furtividadeContraEnergia;
   if (desc.tipo === "teste" && ((agarrar && tem(d, "res_barreira_inamovivel"))

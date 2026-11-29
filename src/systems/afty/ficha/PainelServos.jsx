@@ -1,5 +1,6 @@
 import { criarDominioInato, diaDeConcentracao, usarMovimentoDoServo } from "./ficha-servos";
 import { peTempTotal } from "./ficha-sessao";
+import { saldoParaUso } from "./ficha-modo-mesa";
 import { estadoDominioInato } from "../afty-dominio-inato";
 import { NumeroComFontes } from "../ui/fontes";
 
@@ -17,7 +18,7 @@ export default function PainelServos({ derived, sessao, onSessao }) {
     {d && <>
       <div>{d.nome}{d.local ? ` · ${d.local}` : ""}</div>
       <div>Raio: {estado.criado ? d.raio : 0} m / <NumeroComFontes valor={`${d.maximo} m`} partes={d.partesMaximo} total={d.maximo} /> </div>
-      {!estado.criado ? <button type="button" className={classe} disabled={!d.valido || (sessao.peAtual ?? 0) + peTempTotal(sessao) < d.custoPE}
+      {!estado.criado ? <button type="button" className={classe} disabled={!d.valido || saldoParaUso(sessao, (sessao.peAtual ?? 0) + peTempTotal(sessao)) < d.custoPE}
         onClick={() => onSessao((s) => criarDominioInato(s, derived))}>Criar Domínio Inato, {d.custoPE} PE</button>
         : <div className="flex flex-wrap gap-2">
           <button type="button" className={classe} aria-pressed={estado.dentro}

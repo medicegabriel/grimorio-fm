@@ -21,6 +21,7 @@
    ============================================================ */
 import { Sessao } from "./ponte";
 import { energiaDisponivel } from "./mesa-verbos";
+import { saldoParaUso } from "../ficha-modo-mesa";
 import { PROPRIEDADES_GOLPE, marcasDoGolpe, vezesDaPropriedade } from "../../afty-golpe-especial";
 import { CHAVE_GOLPE, compararTudo, derivarCom } from "./efeitos-dados";
 
@@ -64,7 +65,7 @@ export function planoDoGolpe({ valores, m, chave = CHAVE_GOLPE, simula }) {
   const seis = auto && !!valores?.seis && !seisUsado;
   const alvoSessao = sessaoComMarcas(m.sessao, marcas);
   const custo = Sessao.custoDoGolpeDaSessao(alvoSessao, derived, { seis });
-  const disponivel = energiaDisponivel(m.sessao);
+  const disponivel = saldoParaUso(m.sessao, energiaDisponivel(m.sessao));
   const sacrificio = marcas.sacrificio > 0;
   const precisoRepetido = Sessao.precisoPagoNaRodada(m.sessao);
 

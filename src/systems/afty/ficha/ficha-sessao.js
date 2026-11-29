@@ -25,6 +25,7 @@
  */
 
 import { normalizaConcedido, comConcessao, semConcessao } from "../afty-concessao";
+import { condicoesSemAplicacaoAutomatica, saldoParaUso, usandoEmMesa } from "./ficha-modo-mesa";
 import { custoManutencaoFuria, encerrarCenaLutador, encerrarFuriaLutador, preferenciasLutador, registrarGatilhoFuria, virarRodadaLutador } from "../../eclesiastes/lutador/combate";
 import { passarTurnoCombatente } from "../../eclesiastes/combatente/combate";
 import { definirAcaoAddon, consumirAcoesAddon, encerrarAcoesAddon } from "../afty-acoes-addon";
@@ -901,7 +902,7 @@ export function saiDeCampo(sessao, invId) {
 }
 
 /** O combate está correndo: a rodada saiu do zero ou o Encontro o abriu. */
-export const emCombateNaSessao = (sessao) => inteiro(sessao?.rodada, 0) > 0 || !!sessao?.combate?.ativo;
+export const emCombateNaSessao = (sessao) => usandoEmMesa(sessao) || inteiro(sessao?.rodada, 0) > 0 || !!sessao?.combate?.ativo;
 
 /* ============================================================ */
 /* OS COMPOSTOS NA MESA (2026-10-01, Etapa 9)                    */
@@ -1781,7 +1782,8 @@ export function registraReservaDoPacote(sessao, instancia, derived) {
  * Gasto de PE: a casca vai primeiro, e só o que sobra desce no `peAtual`.
  * `quanto` é positivo. Ganho de PE não passa por aqui, ele é `peAtual` puro.
  */
-export function gastaPe(sessao, quanto) {
+export function gastaPe(sessao, quanto, { manual = false } = {}) {
+  if (!manual && usandoEmMesa(sessao)) return sessao;
   const custo = Math.max(0, Math.trunc(Number(quanto)) || 0);
   if (!custo) return sessao;
   if (sessao.energiaEmVida) return pagaVidaBloodfeast(sessao, custo * sessao.energiaEmVida).sessao;
@@ -2442,9 +2444,10 @@ function encerraPosturasPorCondicao(sessao) {
  * meio da rodada não a devolve: "depois, volta no início da rodada normalmente"
  * (autor, 2026-08-26).
  */
-export function defineCondicoes(sessao, condicoes) {
+export function defineCondicoes(sessao, condicoes, { manual = false } = {}) {
   const regras = sessao.bloodfeastRegras ?? [];
-  const lista = (Array.isArray(condicoes) ? condicoes : [])
+  const solicitadas = usandoEmMesa(sessao) && !manual ? condicoesSemAplicacaoAutomatica(sessao.condicoes, condicoes) : condicoes;
+  const lista = (Array.isArray(solicitadas) ? solicitadas : [])
     .filter((c) => !(regras.includes("pureza") && (typeof c === "string" ? c : c.nome) === "Envenenado"))
     .map((c) => regras.includes("pureza_refinada") && typeof c === "object" ? { ...c, rodadas: Math.min(c.rodadas ?? 1, 1) } : c);
   const proxima = encerraPosturasPorCondicao({ ...sessao, condicoes: lista });
@@ -2679,6 +2682,7 @@ export function repassaAplicador(sessao, deId) {
  * (`desceDuracoesDe`). Ver a tabela acima de `desceDuracoesDe`.
  */
 export function proximaRodada(sessao, derived = null, { preservarTurnoArmas = false, descerDuracoes = true } = {}) {
+  if (usandoEmMesa(sessao)) return { sessao: renovaGuarda(sessao, derived), expirou: [], registro: { renovou: [], pagou: [], encerrou: [], exaustaoGanha: 0 } };
   // Na ficha individual, avançar a rodada encerra o turno e inicia o próximo.
   // No encontro, cada turno é encaminhado pelo controlador de iniciativa.
   if (!preservarTurnoArmas) sessao = encerrarTurnoEspecializacao(saiDoTurnoRecebido(sessao), derived);
@@ -2997,12 +3001,13 @@ export function descansar(sessao, derived, { marioneteId = null } = {}) {
  * uma vez, porque o botão de descanso é um só (a D3, 2026-09-23).
  */
 export function usosGastosDe(sessao, chave) {
+  if (usandoEmMesa(sessao)) return 0;
   return Math.max(0, inteiro(sessao?.usos?.[chave], 0));
 }
 
 /** Gasta (`delta` positivo) ou devolve (negativo) usos, sempre entre 0 e o máximo. */
 export function marcaUso(sessao, usos, delta) {
-  if (!usos?.chave) return sessao;
+  if (!usos?.chave || usandoEmMesa(sessao)) return sessao;
   const max = Math.max(0, inteiro(usos.max, 0));
   const antes = usosGastosDe(sessao, usos.chave);
   const depois = Math.max(0, Math.min(max, Math.min(max, antes) + inteiro(delta, 0)));
@@ -3049,7 +3054,7 @@ function normalizaRecargas(bruto) {
 }
 
 /** A recarga corrente de uma Técnica Máxima, ou `null` quando ela está livre. */
-export const recargaDe = (sessao, id) => normalizaRecargas(sessao?.recargas)[id] ?? null;
+export const recargaDe = (sessao, id) => usandoEmMesa(sessao) ? null : normalizaRecargas(sessao?.recargas)[id] ?? null;
 
 /**
  * O que a Ficha precisa saber para o botão Usar: se dá, e por que não dá.
@@ -3062,7 +3067,7 @@ export function situacaoDaTecnicaMaxima(sessao, linha) {
   if (!tm) return null;
   const recarga = recargaDe(sessao, linha.id);
   const custo = Math.max(0, inteiro(linha.custoPE, 0));
-  const peDisponivel = Math.max(0, inteiro(sessao?.peAtual, 0)) + peTempTotal(sessao);
+  const peDisponivel = saldoParaUso(sessao, Math.max(0, inteiro(sessao?.peAtual, 0)) + peTempTotal(sessao));
   let motivo = null;
   if (tm.valida === false) motivo = "Indisponível";
   else if (linha.bloqueado) motivo = linha.bloqueado;
@@ -3082,6 +3087,7 @@ export function usaTecnicaMaxima(sessao, linha) {
   const s = situacaoDaTecnicaMaxima(sessao, linha);
   if (!s?.disponivel) return sessao;
   const pago = s.custo > 0 ? gastaPe(sessao, s.custo) : sessao;
+  if (usandoEmMesa(sessao)) return { ...pago };
   if (!s.total) return pago;
   const invocacaoId = linha.tecnicaMaxima.invocacaoId ?? null;
   const aguarda = linha.tecnicaMaxima.inicioRecarga === "aoDissipar";
@@ -3211,10 +3217,10 @@ export function situacaoDaExpansao(sessao, linha) {
   if (!linha) return null;
   const aberta = expansaoNaSessao(sessao);
   const custo = Math.max(0, inteiro(linha.custo, 0));
-  const pe = Math.max(0, inteiro(sessao?.peAtual, 0)) + peTempTotal(sessao);
+  const pe = saldoParaUso(sessao, Math.max(0, inteiro(sessao?.peAtual, 0)) + peTempTotal(sessao));
   let motivo = null;
   if (aberta) motivo = aberta.id === linha.id ? "Expansão Aberta" : "Outra Expansão Aberta";
-  else if (!sessao?.combate?.ativo) motivo = "Fora de Combate";
+  else if (!usandoEmMesa(sessao) && !sessao?.combate?.ativo) motivo = "Fora de Combate";
   else if (linha.valida === false) motivo = "Expansão Inválida";
   else if (pe < custo) motivo = "PE Insuficiente";
   return { podeAbrir: !motivo, motivo, custo, aberta: aberta && aberta.id === linha.id ? aberta : null };
@@ -3372,15 +3378,17 @@ export function custoDoGolpeDaSessao(sessao, derived, { seis = false } = {}) {
  * pagar, nada muda, e o botão da Ficha já vem desligado nesses casos.
  */
 export function pagaGolpeEspecial(sessao, derived, { seis = false } = {}) {
-  if (!derived?.golpeEspecial?.disponivel || !sessao?.combate?.ativo) return sessao;
+  const emMesa = usandoEmMesa(sessao);
+  if (!derived?.golpeEspecial?.disponivel || (!emMesa && !sessao?.combate?.ativo)) return sessao;
   const custo = custoDoGolpeDaSessao(sessao, derived, { seis });
   if (!custo.montado) return sessao;
-  if (Math.max(0, inteiro(sessao.peAtual, 0)) + peTempTotal(sessao) < custo.aPagar) return sessao;
+  if (saldoParaUso(sessao, Math.max(0, inteiro(sessao.peAtual, 0)) + peTempTotal(sessao)) < custo.aPagar) return sessao;
   const marcas = marcasDoGolpe(sessao);
   let proxima = gastaPe(sessao, custo.aPagar);
   if (marcas.sacrificio) {
     proxima = aplicaDano(proxima, PROPRIEDADES_GOLPE.find((p) => p.id === "sacrificio").dano, null, { hostil: false });
   }
+  if (emMesa) return { ...proxima };
   const usos = { ...(proxima.usos || {}) };
   if (marcas.preciso) usos[CHAVE_GOLPE_PRECISO] = proxima.rodada;
   if (seis && derived.golpeEspecial.autossuficiente && !seisDoAutossuficienteUsado(sessao)) {
@@ -3430,7 +3438,7 @@ export function pagaCustoVida(sessao, bruto) {
 
 /** Um estado limitado já foi ativado na rodada atual? */
 export function estadoUsadoNestaRodada(sessao, id) {
-  return sessao?.usos?.[chaveUsoEstado(id)] === sessao?.rodada;
+  return !usandoEmMesa(sessao) && sessao?.usos?.[chaveUsoEstado(id)] === sessao?.rodada;
 }
 
 /**
@@ -3465,7 +3473,7 @@ export function alteraEstadoCombate(sessao, estado, valor, derived = null) {
   }
   if (estado.id === "invencivelSobOSol") {
     if (ativando) {
-      if (!combate.ativo || Math.max(0, inteiro(sessao.peAtual, 0)) + peTempTotal(sessao) < 4) {
+      if ((!usandoEmMesa(sessao) && !combate.ativo) || saldoParaUso(sessao, Math.max(0, inteiro(sessao.peAtual, 0)) + peTempTotal(sessao)) < 4) {
         return sessao;
       }
       const pago = gastaPe(sessao, 4);
@@ -3514,7 +3522,7 @@ export function alteraEstadoCombate(sessao, estado, valor, derived = null) {
       hpAtual: entre(sessao.hpAtual + (ativando && sessao.vital?.estado !== "morto" ? Math.max(0, depois.hp - antes.hp) : 0), 0, Math.max(0, depois.hp)),
       peAtual: entre(sessao.peAtual + (ativando ? Math.max(0, depois.pe - antes.pe) : 0), 0, Math.max(0, depois.pe)),
       usos: ativando && estado.umaVezPorRodada
-        ? { ...(sessao.usos || {}), [chaveUsoEstado(estado.id)]: sessao.rodada }
+        && !usandoEmMesa(sessao) ? { ...(sessao.usos || {}), [chaveUsoEstado(estado.id)]: sessao.rodada }
         : sessao.usos,
     };
   }
@@ -3522,7 +3530,7 @@ export function alteraEstadoCombate(sessao, estado, valor, derived = null) {
     ...sessao,
     combate: { ...combate, ...desligados, [estado.id]: valor },
     usos: ativando && estado.umaVezPorRodada
-      ? { ...(sessao.usos || {}), [chaveUsoEstado(estado.id)]: sessao.rodada }
+      && !usandoEmMesa(sessao) ? { ...(sessao.usos || {}), [chaveUsoEstado(estado.id)]: sessao.rodada }
       : sessao.usos,
   };
 }
@@ -3831,7 +3839,7 @@ export function bloqueioAcaoAddon(sessao, acao, derived) {
     const linha = derived.feiticos?.lista?.find((f) => f.id === acao.feiticoId);
     const situacao = situacaoDaTecnicaMaxima(sessao, linha);
     if (!situacao?.disponivel) return situacao?.motivo || "Técnica Máxima indisponível";
-  } else if (acao.custoPE > 0 && sessao.peAtual + peTempTotal(sessao) < acao.custoPE) {
+  } else if (acao.custoPE > 0 && saldoParaUso(sessao, sessao.peAtual + peTempTotal(sessao)) < acao.custoPE) {
     return "PE insuficiente";
   }
   return null;

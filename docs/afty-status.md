@@ -1,5 +1,41 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-11-29 · CORPO CALEJADO
+
+O requisito de Corpo Calejado identifica Braços Calejados e Sentidos do
+Tigre como incompatíveis. A ficha sinaliza escolhas salvas em conflito.
+Corpo Calejado sozinho atende ao requisito de Corpo Inabalável no nível 17.
+
+## SESSÃO DE 2026-11-29 · ATALHOS DO LUTADOR
+
+Ações oferece os atalhos selecionados pelo jogador na seção Rápido.
+Os controles de Lutador ficam nos detalhes de cada poder em Efeitos.
+A estrela da Fúria controla o atalho Furia!! no cabeçalho.
+
+## SESSÃO DE 2026-11-29 · REQUISITO DE LÓGICA ALCOÓLICA
+
+Os poderes de Eclesiastes que exigem treino em Luta, como Lógica
+Alcoólica e Mão na Boca, reconhecem a Proficiência em Ataques Desarmados
+que o jogador já tem. Lógica Alcoólica segue exigindo Fortitude,
+Felicidade Engarrafada e Briga ou Estilo Desarmado. Mão na Boca segue
+exigindo Ataque Furtivo e nível 5 de Combatente.
+
+## SESSÃO DE 2026-11-29 · EFEITOS E USANDO EM MESA
+
+Em Eclesiastes, Efeitos mostra Ativos e Prontos para Usar, com favoritos
+primeiro. Ver Todos abre a busca. No celular o detalhe usa a folha inferior.
+O modo Usando em Mesa é uma preferência local da ficha independente. A
+sessão conserva efeitos ativos e alterações de Vida e Alma. Custos em PE,
+ações, recargas e duração ficam com a mesa. A Guarda tem renovação própria.
+Condições são adicionadas pelos controles manuais. Pular registra o
+resultado da jogada sem acrescentar Caído nesse modo.
+Golpe Concentrado entra na rolagem de dano. Boca do Estômago leva o bônus
+de dano à rolagem da Combinação. A condição do alvo fica com a mesa.
+Validação no Edge a 1280 e 390 px usou Fúria, Dança Marcial, Aquecimento,
+Golpe Concentrado, Sarado e Boca do Estômago com zero PE e ações gastas,
+sem avançar a rodada. A ficha de outra edição mantém a apresentação anterior.
+Build, ESLint e 1.006 verificações direcionadas passaram.
+
 ## SESSÃO DE 2026-11-29 · FÚRIA EM ECLESIASTES
 
 Fúria pode começar em Efeitos da ficha final, mesmo antes de avançar o

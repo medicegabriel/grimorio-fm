@@ -1,5 +1,6 @@
 import { AlertTriangle, Flame, Star } from "lucide-react";
 import { bloqueioDeAcao, gastaAcao } from "../../afty/ficha/ficha-acoes";
+import { saldoParaUso, usandoEmMesa } from "../../afty/ficha/ficha-modo-mesa";
 import { aplicaCura, emCombateNaSessao, gastaPe, peTempTotal, proximaRodada } from "../../afty/ficha/ficha-sessao";
 import { ID_LUTADOR_ECL } from "./catalogo";
 import {
@@ -8,7 +9,7 @@ import {
 } from "./combate";
 
 const acaoFuria = { id: ID_LUTADOR_ECL + "furia" };
-const saldo = (sessao) => Number(sessao.peAtual ?? 0) + peTempTotal(sessao);
+const saldo = (sessao) => saldoParaUso(sessao, Number(sessao.peAtual ?? 0) + peTempTotal(sessao));
 const tem = (derived, chave) => derived.habilidades?.efetivas?.includes(ID_LUTADOR_ECL + chave)
   && !derived.habilidades.inacessiveis?.includes(ID_LUTADOR_ECL + chave);
 
@@ -77,7 +78,7 @@ export default function FuriaLutador({ derived, sessao, onSessao, onFavorito, on
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <button className="afty-botao" type="button" disabled={estado.manteveFuria}
             onClick={() => onSessao((s) => registrarGatilhoFuria(s, derived))}>Registrar Ataque ou Efeito Hostil</button>
-          {tem(derived, "furia_raivosa") && !tem(derived, "furia_fria") && (
+          {!usandoEmMesa(sessao) && tem(derived, "furia_raivosa") && !tem(derived, "furia_fria") && (
             <label className="afty-rotulo flex min-h-8 items-center gap-2">
               <input className="scheme-dark accent-[var(--afty-destaque)]" type="checkbox"
                 checked={!!estado.manterFuriaRaivosa} disabled={estado.manteveFuria}

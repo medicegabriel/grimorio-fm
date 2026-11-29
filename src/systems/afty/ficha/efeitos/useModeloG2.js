@@ -24,6 +24,7 @@ import { prepararCalculo } from "./recebidos";
 import { aplicaEstados, aplicaGolpe, descontaEnergia, pagaEstado, registraPv, registraUso } from "./operacoes";
 import { avancaRodadaComRegistro, daSessao, descansaComRegistro, paraSessao } from "./sessao-g2";
 import { alterarEstado, danoOuCura, desfazer, energiaDisponivel, gastoManual, perdaPorSangramento, usarFeitico } from "./mesa-verbos";
+import { usandoEmMesa } from "../ficha-modo-mesa";
 import { bibliotecaDaFicha, pacotesDoEmissor } from "../pacotes-aliados";
 /* As cinco rotinas que antes pediam a Apresentação Anterior (fechamento funcional do G2): cada uma é uma função pura sobre a SESSÃO, e o modelo só
    as roda pelo `atualiza` da Ficha, sobre a sessão que estiver valendo. */
@@ -40,7 +41,8 @@ import { rolarDano } from "../ficha-rolagem";
 export function useModeloG2({ alvoId, ficha, sessao, derived, calculo, atualiza, gravarRecebidos = null, gravarPacotesAliados = null }) {
   const [aviso, setAviso] = useState(null);
   const [selecaoChave, setSelecaoChave] = useState(null);
-  const combate = !!sessao.combate?.ativo;
+  const emMesa = usandoEmMesa(sessao);
+  const combate = emMesa || !!sessao.combate?.ativo;
 
   /* ---------- a mesa: a sessão e o registro das operações ---------- */
   const mesa = useMemo(() => daSessao(sessao), [sessao]);
@@ -132,7 +134,7 @@ export function useModeloG2({ alvoId, ficha, sessao, derived, calculo, atualiza,
     return {};
   };
   const estadoPagando = (estado, valor, custo, motivo, controleId, opcoes = {}) => (
-    confirmaNaMesa(pagaEstado, { estado, valor, custo, motivo, controleId, ...opcoes }, custo ? () => flashDe({ pe: -custo }) : null)
+    confirmaNaMesa(pagaEstado, { estado, valor, custo, motivo, controleId, ...opcoes }, custo && !emMesa ? () => flashDe({ pe: -custo }) : null)
   );
   const simularEstados = (pedido) => aplicaEstados(mesa, pedido, depsEstados);
   const aplicarEstados = (pedido) => confirmaNaMesa(aplicaEstados, pedido);
@@ -180,7 +182,7 @@ export function useModeloG2({ alvoId, ficha, sessao, derived, calculo, atualiza,
     /* O Preparo corrente (Combatente): gasta e recupera pelos verbos dele, sem tratar como Energia. */
     gastarPreparo: (n) => { atualiza((s) => Sessao.alteraPreparo(s, -n, derived.pontosPreparo)); flashDe({ preparo: -n }); return {}; },
     recuperarPreparo: (n) => { atualiza((s) => Sessao.alteraPreparo(s, n, derived.pontosPreparo)); flashDe({ preparo: n }); return {}; },
-    condicoes: (lista) => atualiza((s) => Sessao.defineCondicoes(s, lista)),
+    condicoes: (lista) => atualiza((s) => Sessao.defineCondicoes(s, lista, { manual: true }), { condicoesManuais: true }),
     tirarCondicao: (id) => atualiza((s) => Sessao.defineCondicoes(s, s.condicoes.filter((x) => x.id !== id))),
     /* ⚠ `buffs(lista)` grava a lista INTEIRA que o chamador viu, e por isso só serve a quem acabou de lê-la. Criar, tirar e mudar as rodadas de UM buff
        vão pelos três verbos abaixo, que agem por id na sessão que estiver valendo e deixam os outros registros (os recebidos, as instâncias de pacote e
@@ -234,7 +236,7 @@ export function useModeloG2({ alvoId, ficha, sessao, derived, calculo, atualiza,
   const acoesFeitico = {
     usar: (e) => {
       const f = e.ref ?? e;
-      const r = operaNaMesa((mm) => usarFeitico(mm, f, derived), () => flashDe({ pe: -Math.max(0, Math.trunc(Number(f.custoPE) || 0)) }));
+      const r = operaNaMesa((mm) => usarFeitico(mm, f, derived), emMesa ? null : () => flashDe({ pe: -Math.max(0, Math.trunc(Number(f.custoPE) || 0)) }));
       if (!r.erro && selecaoChave !== e.chave && e.chave) setSelecaoChave(e.chave);
       return r;
     },
@@ -290,7 +292,7 @@ export function useModeloG2({ alvoId, ficha, sessao, derived, calculo, atualiza,
   const pacotesEmissor = useMemo(() => pacotesDoEmissor(ficha), [ficha]);
   return {
     biblioteca, pacotesEmissor, gravarRecebidos, gravarPacotesAliados,
-    alvoId, mesaId: alvoId, ficha, mesa, setMesa, setUi, ui: mesa.ui, sessao, derived, calculo, pacote, combate,
+    alvoId, mesaId: alvoId, ficha, mesa, setMesa, setUi, ui: mesa.ui, sessao, derived, calculo, pacote, combate, emMesa,
     controlesPorDono, fixados, fixar, marcadas, aviso, avisar,
     selecaoChave, item, doItem, relacionados, deltas, resolver, selecionar,
     estadoMuda, estadoPagando, simularEstados, aplicarEstados, simularGolpe, aplicarGolpe, registrarUsoNaMesa, registrarPvNaMesa,
