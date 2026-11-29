@@ -139,6 +139,7 @@ Em ordem. Nada é dado como pronto sem os oito.
 | S-86 | Sincronizar a base só com a árvore limpa, sem edição concorrente |
 | S-87 | O service worker do app (`src/celular/sw-*.js`, o plugin no `vite.config.js` e o cabeçalho do `/sw.js` no `vercel.json`) muda em push próprio, sem outra mudança junto, para o revert pegar só ele. Antes do push, conferir no `npm run preview`: instala, abre sem internet, e uma página velha recebe o aviso Nova Versão |
 | S-88 | Nunca apagar o `/sw.js` do site nem usar o cabeçalho `Clear-Site-Data: storage` (apagaria as fichas). O worker se desliga por deploy com `VITE_SW_DESLIGADO=1`, que publica um worker que apaga os caches do app e sai. O worker nunca assume sozinho uma versão nova por cima de uma em uso: a troca é pelo toque em Atualizar |
+| S-89 | Chave do localStorage que pode crescer (lista, ficha, rascunho, cache) entra em `PREFIXOS_PESADOS` de `src/armazem/armazem.js`, e vai para o IndexedDB. Quem enumera o armazenamento usa `localStorage.key(i)` e `length`, nunca `for...in` nem `Object.keys(localStorage)`, que só enxergam o nativo. Nada lê fichas antes de `armazemPronto()` (2026-11-28) |
 
 ## 8. O relatório de fim de tarefa
 

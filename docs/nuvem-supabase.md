@@ -19,7 +19,8 @@ site é o de sempre, só com localStorage, e a biblioteca do Supabase nem é bai
 
 ## Como funciona
 
-- O localStorage continua sendo a cópia de trabalho. Criar e usar ficha nunca espera a rede.
+- O aparelho continua sendo a cópia de trabalho (localStorage e, desde 2026-11-28, o armazém em IndexedDB, ver abaixo).
+  Criar e usar ficha nunca espera a rede.
 - `src/nuvem/nuvem-sync.js` intercepta as gravações em chaves `fm_*` e `afty_*` e sobe as mudanças
   3 segundos depois da última. Vale para as quatro rotas (`/`, `/Player`, `/Afty`, `/EraDeOuro`).
 - Ficha vai uma linha por ficha na tabela `fichas`, com apagamento marcado. O resto (encontros,
@@ -45,6 +46,44 @@ site é o de sempre, só com localStorage, e a biblioteca do Supabase nem é bai
 - A volta do login cai na MESMA página, com a query dela (`destinoDoLogin` em `nuvem-config.js`, 2026-11-19).
   Até ali ia só o caminho, e a `/Sala/Nova?encontro=<id>&grupo=<g>` perdia o encontro na volta do Google.
 - Num computador compartilhado, entrar com outra conta junta as fichas locais à conta nova.
+
+## Armazém local (IndexedDB, 2026-11-28)
+
+O localStorage tem teto de 5 ou 10 MB POR DOMÍNIO, dividido pelas quatro rotas. O autor chegou a 8,5 MB (rascunhos ~2,5 MB,
+o Encontro antigo `fm_encounters_v1` 1,6 MB, fichas ~2,3 MB, sessões ~0,9 MB). A nuvem não ajudava: ela é espelho, e o
+aparelho continuava guardando tudo.
+
+- `src/armazem/armazem.js` (FOLHA) leva as chaves PESADAS para o IndexedDB (banco `fichafm`, store `chaves`). A lista fica em
+  `PREFIXOS_PESADOS`: fichas, Encontros, Addons, rascunhos, sessões e temas da Ficha, caches da Sala e os modelos. O resto
+  (token do Supabase, preferências, `_aparelho_vN`, `fm_creatures_meta_*`) fica no localStorage.
+- Ele intercepta `getItem`, `setItem`, `removeItem`, `clear`, `key` e `length` do `Storage.prototype`, só para o
+  `localStorage`. Nenhum leitor mudou, nem os de `src/components/`. Leitura sai de um `Map` na memória; escrita vai ao `Map`
+  na hora e ao banco em segundo plano. Acesso por propriedade (`localStorage[k]`, `for...in`) NÃO enxerga o armazém.
+- ⚠ É o PRIMEIRO import do `main.jsx`, porque o `nuvem-sync.js` guarda o `Storage.prototype.setItem` no topo do módulo. E o
+  `main.jsx` espera `armazemPronto()` antes de `receberFichasSeVieram()` e `prepararNuvem()`: o inventário lido antes da carga
+  sairia vazio.
+- Migração na primeira abertura: grava no banco, RELÊ, compara e só então apaga do localStorage. Cópia dos dois lados (um
+  build sem armazém gravou depois): lista de fichas se une por id, o resto fica com o banco e a cópia nativa vai para
+  `armazem_conflito:<chave>:<hora>`, só no banco e fora da nuvem.
+- Banco que não abre em 1,5 s (modo privado antigo, bloqueio): o armazém não liga nessa abertura e o site segue no
+  localStorage como antes. Nunca existe "interceptando sem dados". ⚠ Depois da primeira migração (marca
+  `armazem_migrado_aparelho_v1`, do aparelho) o teto passa a 15 s: as chaves já saíram do localStorage, e desistir cedo
+  mostraria o inventário vazio. Só um erro do banco faz seguir sem ele.
+- **O diário.** O IndexedDB grava em segundo plano, e a escrita feita com a aba escondida ou fechando (o rascunho do
+  `pagehide`, o Android matando a aba) pode morrer antes de confirmar. Nesses casos, e quando a gravação falha, ela vai
+  também para `armazem_pendente:<chave>` no localStorage nativo (fora da nuvem). Confirmada, a entrada sai. A próxima
+  abertura aplica o que sobrou por cima do banco (é sempre o mais novo) e apaga.
+- Outras abas recebem cada escrita por `BroadcastChannel("fichafm-armazem")` e disparam um `storage` sintético.
+- Pede `navigator.storage.persist()` (menos no Firefox, que abre uma janela).
+- O medidor (`StorageMeter.jsx`, exceção de 2026-11-28) mostra o uso do armazém contra `navigator.storage.estimate()`.
+- `src/armazem/limpeza.js` apaga, 4 s depois da abertura, rascunhos, sessões e `balanceamento_*` de fichas que não existem
+  mais, e as sessões de teste `qa-*`. Só id no formato gerado pelo app, e nunca um id citado em lista, Encontro ou cache de
+  Sala. Com conta, só roda se a leitura da nuvem terminou (a remoção vai para a nuvem também).
+- **A trava de apagamento** do `nuvem-sync.js` (`planejarEnvio`) saiu ANTES, num deploy próprio. Lista de fichas que perdeu
+  3 ou mais E mais da metade das fichas do retrato não apaga nada na nuvem (o retrato guarda as antigas e as novas); chave sem ":" (lista) nunca é apagada lá por estar ausente
+  aqui; família de chaves por item que sumiu inteira (3 ou mais) também não. É o que torna seguro voltar para um build sem
+  armazém, que veria o inventário vazio.
+- Chave nova que pode crescer entra em `PREFIXOS_PESADOS` (S-89). Asserts em `asserts/t-armazem.mjs` e `t-nuvem.mjs`.
 
 ## Passo a passo (o autor)
 

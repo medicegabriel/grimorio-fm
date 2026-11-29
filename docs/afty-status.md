@@ -1,5 +1,39 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-11-28 · ESPAÇO: ARMAZÉM EM INDEXEDDB
+
+O autor estava em 8,52 MB de 10 MB no fichafm.com.br (diagnóstico do aparelho dele: rascunhos ~2,5 MB, `fm_encounters_v1`
+1,6 MB, fichas ~2,3 MB, sessões ~0,9 MB). Decisões do autor: IndexedDB local (sem exigir conta), limpeza automática só de
+órfãos, exceção Forma 3 no `StorageMeter.jsx`.
+
+- **Deploy A, a trava** (`nuvem-sync.js`, `planejarEnvio`): lista de fichas que perdeu 3 ou mais E mais da metade não apaga
+  na nuvem (inclusive ausente e depois com uma ficha nova), chave de lista ausente nunca apaga lá, família de chaves por item
+  que sumiu inteira também não. Sai ANTES do resto, para que voltar a um build sem armazém (que veria o inventário vazio) não
+  apague a nuvem. Assert em `t-nuvem.mjs` (52).
+- **Deploy B, o armazém** (`src/armazem/armazem.js`, FOLHA, primeiro import do `main.jsx`): chaves pesadas no IndexedDB com
+  `Map` na memória, intercepção do `Storage.prototype`, migração que relê antes de apagar, teto de 1,5 s, `BroadcastChannel`
+  entre abas. `src/armazem/limpeza.js` tira rascunho, sessão e `balanceamento_*` de ficha inexistente e as sessões `qa-*`.
+  Um id é "citado" se aparece em QUALQUER outra chave (invocação dentro de ficha também protege a sessão dela).
+  Diário `armazem_pendente:<chave>` no nativo para escrita com a aba escondida ou que falhou, aplicado na abertura
+  seguinte. Teto de 15 s depois da primeira migração (marca `armazem_migrado_aparelho_v1`), porque desistir mostraria lista
+  vazia. Medidor real no `StorageMeter.jsx`. Assert `t-armazem.mjs` (61), folha nova em `t-ordem-modulos.mjs`.
+- **Publicado em 2026-11-28, em dois commits.** Primeiro o deploy A (`c82740c`, `nuvem-sync.js`, `t-nuvem.mjs` e a nota
+  0.16.2 nas Novidades), sozinho no ar, depois o deploy B com o resto e a nota 0.17. Voltar a um build sem armazém só é
+  seguro até o `c82740c`. Guia em `docs/nuvem-supabase.md` ("Armazém local"), norma S-89, exceção no `AGENTS.md`.
+- **Provado no navegador** (build isolado em `../.build-armazem`, `serve -s` na porta 4180): 5,6 MB semeados no localStorage
+  nativo migraram para o banco, as três fichas abriram na lista e na Ficha G2, a limpeza tirou 13 rascunhos órfãos e a sessão
+  `qa-*` e manteve o rascunho da ficha viva, edição chegou ao banco e sobreviveu à recarga, outra aba recebeu o valor e o
+  evento `storage`, o medidor mostrou "2.6MB / 3.1GB". O erro `Unexpected token '<'` do console é o `/_vercel/insights/script.js`,
+  que não existe fora da Vercel.
+- **Segunda volta, com Playwright headless** (o painel interno estava escondido e travava): migração de 5,3 MB, a lista
+  apareceu em 184 ms, sessão de id aninhado mantida, 12 rascunhos órfãos e o `qa-*` fora, diário anotado com a aba
+  escondida e apagado ao confirmar, diário de "aba morta" aplicado na recarga, outra aba recebendo o valor e o `storage`,
+  Ficha G2 aberta pela lista. Essa volta achou um TRAVAMENTO: a expressão de id da limpeza era quadrática em texto longo
+  sem hífen (anotação de 150 mil letras levaria cerca de um minuto, com a página parada). Agora é limitada e linear (8 ms em
+  2 milhões de letras), com assert de tempo.
+- **Não provado aqui:** o fluxo com conta real (o dev não fala com o Supabase) e a abertura num celular com os 8,5 MB.
+- `npm run asserts`: 377 arquivos, só `t-reconciliacao-g00` vermelho, como na linha de base.
+
 ## SESSÃO DE 2026-11-28: REVISÃO DO LUTADOR EM ECLESIASTES
 
 Atualizados os níveis e pré-requisitos de Lutador. O grupo 17 ficou com

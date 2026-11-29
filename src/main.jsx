@@ -1,3 +1,7 @@
+/* O armazém PRIMEIRO: ele intercepta o localStorage ao ser importado, antes de qualquer outro módulo guardar
+   `Storage.prototype.setItem` (o nuvem-sync.js guarda). Ver src/armazem/armazem.js. */
+import { armazemPronto } from './armazem/armazem.js'
+import { limparOrfaos } from './armazem/limpeza.js'
 import { StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
@@ -57,13 +61,21 @@ async function iniciar() {
   }
   // A falha aparece na montagem, pela "Nova Versão" do `telaSobDemanda`. Aqui só não vira rejeição solta durante a espera.
   telaChegando.catch(() => {})
+  /* As chaves pesadas chegam do IndexedDB ANTES da nuvem e da montagem: ler o inventário com o armazém carregando
+     daria lista vazia. Corre junto do download da tela, que já saiu. */
+  await armazemPronto()
+  // Sem conta, a limpeza de órfãos é só local. Com conta, só depois de a leitura da nuvem terminar (ver limpeza.js).
+  let podeLimpar = !sessao
   if (nuvemChegando) {
     try {
-      const [{ receberFichasSeVieram }, { prepararNuvem }] = await nuvemChegando
+      const [{ receberFichasSeVieram }, { prepararNuvem, lerEstadoNuvem }] = await nuvemChegando
       await receberFichasSeVieram()
       await prepararNuvem()
-    } catch { /* a nuvem nunca impede o site de abrir */ }
+      const fase = lerEstadoNuvem().fase
+      podeLimpar = !sessao || fase === 'pronta' || fase === 'enviando'
+    } catch { podeLimpar = false /* a nuvem nunca impede o site de abrir */ }
   }
+  if (podeLimpar) setTimeout(() => limparOrfaos(), 4000)
   const Tela = telaSobDemanda(() => telaChegando)
   // O fallback tem a mesma marcação que o index.html já pintou dentro do #root, e a troca de um pelo outro não pisca.
   createRoot(document.getElementById('root')).render(

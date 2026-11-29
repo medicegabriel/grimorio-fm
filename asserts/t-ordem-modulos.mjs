@@ -128,6 +128,8 @@ const FOLHAS = [
   // dentro do catálogo antes de congelar o HABILIDADES_BASE.
   ["../eclesiastes/suporte/catalogo.js", "o catálogo de Habilidades o espalha no escopo de módulo"],
   ["../eradeouro/identidade-da-era-de-ouro.js", "o App lê a identidade da Guilda sem trazer as regras da mesa para a abertura"],
+  // Entrou em 2026-11-28: o main.jsx o importa PRIMEIRO para interceptar o localStorage antes de todo mundo.
+  ["../../armazem/armazem.js", "intercepta o localStorage antes de qualquer outro módulo avaliar"],
 ];
 
 /* 1. NENHUM IMPORT, lido do próprio texto do arquivo. É a garantia estrutural:

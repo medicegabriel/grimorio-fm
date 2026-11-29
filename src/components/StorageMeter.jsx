@@ -61,39 +61,62 @@ function resolveLimit() {
 }
 
 function formatBytes(bytes) {
+  const gb = bytes / 1024 / 1024 / 1024;
+  if (gb >= 1) return `${gb.toFixed(1)}GB`;
   const mb = bytes / 1024 / 1024;
   return mb >= 1 ? `${mb.toFixed(1)}MB` : `${(bytes / 1024).toFixed(0)}KB`;
 }
 
+/* EXCEÇÃO (Forma 3, 2026-11-28, autor consultado): com o armazém de src/armazem/armazem.js ligado, as fichas moram
+   no IndexedDB e o teto do localStorage deixa de valer. A barra passa a medir o uso real (armazém mais localStorage)
+   contra a cota do navegador (`navigator.storage.estimate`). O armazém é lido por `globalThis.__fmArmazem`, sem
+   import, e sem ele (ou sem IndexedDB) o medidor é o de sempre. */
+const armazem = () => {
+  const a = typeof globalThis !== "undefined" ? globalThis.__fmArmazem : null;
+  return a && a.ligado() ? a : null;
+};
+
 export default function StorageMeter({ creatures, folders, encounters }) {
   const [limit, setLimit] = useState(() => readCachedLimit());
-  const [usedBytes, setUsedBytes] = useState(() => getUsedBytes());
+  const [usedBytes, setUsedBytes] = useState(() => armazem()?.bytes() ?? getUsedBytes());
+  const [quota, setQuota] = useState(null);
 
   // Mede o limite uma única vez. Para usuários recorrentes o valor já vem
   // do cache no initializer; só a primeira visita roda a sondagem.
   useEffect(() => {
-    if (limit == null) setLimit(resolveLimit());
+    const temCota = typeof navigator !== "undefined" && !!navigator.storage?.estimate;
+    if (limit == null && !(armazem() && temCota)) setLimit(resolveLimit());
   }, [limit]);
 
   // Recalcula o uso quando o conteúdo muda.
   useEffect(() => {
-    setUsedBytes(getUsedBytes());
+    setUsedBytes(armazem()?.bytes() ?? getUsedBytes());
   }, [creatures, folders, encounters]);
 
   // Sincroniza com escritas vindas de outros pontos do app.
   useEffect(() => {
-    const handler = () => setUsedBytes(getUsedBytes());
+    const handler = () => setUsedBytes(armazem()?.bytes() ?? getUsedBytes());
     window.addEventListener("storage-update", handler);
     return () => window.removeEventListener("storage-update", handler);
   }, []);
 
+  // A cota do navegador, lida uma vez, só com o armazém ligado.
+  useEffect(() => {
+    if (!armazem()) return;
+    let vivo = true;
+    navigator.storage?.estimate?.().then((e) => { if (vivo && e?.quota) setQuota(e.quota); }).catch(() => {});
+    return () => { vivo = false; };
+  }, []);
+
   // Até o limite ser medido, usa 5MB (conservador) para a barra.
-  const effectiveLimit = limit ?? LIMIT_5;
+  const effectiveLimit = quota ?? limit ?? LIMIT_5;
   const percent = Math.min((usedBytes / effectiveLimit) * 100, 100);
   const usedLabel = formatBytes(usedBytes);
-  const maxLabel = limit == null
-    ? "…"
-    : limit === LIMIT_10 ? "10.0MB" : "5.0MB";
+  const maxLabel = quota != null
+    ? formatBytes(quota)
+    : limit == null
+      ? "…"
+      : limit === LIMIT_10 ? "10.0MB" : "5.0MB";
 
   const barColor =
     percent >= 90 ? "bg-red-500" :

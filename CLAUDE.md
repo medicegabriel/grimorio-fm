@@ -161,7 +161,9 @@ transbordamento, tire a flag antes de concluir que o bug sumiu.
 
 ## Arquitetura
 
-SPA em Vite mais React 18, Tailwind 4. O `localStorage` é a cópia de trabalho de tudo. O único backend é o Supabase, e é opcional: sem as variáveis
+SPA em Vite mais React 18, Tailwind 4. O aparelho é a cópia de trabalho de tudo: desde 2026-11-28 as chaves pesadas (fichas, Encontros, Addons,
+rascunhos, sessões) moram no IndexedDB pelo **armazém** (`src/armazem/armazem.js`, PRIMEIRO import do `main.jsx`), que intercepta o `localStorage`, e o
+resto segue no `localStorage`. Leia "Armazém local" em `docs/nuvem-supabase.md` antes de criar chave nova ou enumerar o armazenamento (S-89). O único backend é o Supabase, e é opcional: sem as variáveis
 `VITE_SUPABASE_*` o site é só local. Com conta (Google ou Discord) a nuvem pessoal sincroniza fichas e chaves (`src/nuvem/nuvem-sync.js`), e a **Sala online**
 (`src/nuvem/sala-*.js`, banco em `supabase/salas.sql`) liga Mestre e jogadores num Encontro. Guia da nuvem e da Sala em `docs/nuvem-supabase.md`.
 

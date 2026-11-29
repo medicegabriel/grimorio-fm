@@ -2,6 +2,12 @@
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
   {
+    versao: "0.16.1",
+    titulo: "Cura na Ficha do Encontro",
+    notas: [
+      { data: "2026-11-28", texto: "Na aba Ações da ficha do Encontro, o nome das habilidades de Cura fica legível e o seletor de aliado aparece abaixo dos controles da habilidade.", onde: { rotulo: "Encontros", href: "/Encontros" } },
+    ],
+  },  {
     versao: "0.16",
     titulo: "Ajuda entre Aliados",
     notas: [
