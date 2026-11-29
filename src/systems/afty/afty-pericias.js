@@ -864,8 +864,8 @@ export function resolveDano(creature, ctx = {}) {
   const trocasDeAtaque = atributosDeAtaqueDoMotor(ef, AFTY_ATTRS.map((x) => x.key));
   /* A troca presa à LINHA (`escopoLinha`, P7, Esgrima Amaldiçoada: "armas leves ou de uma mão"): o atributo de maior
      modificador entre os que a arma libera, ou null. */
-  const trocaDaLinha = (escopos) => atributosDeAtaqueDaLinha(ef, AFTY_ATTRS.map((x) => x.key), escopos)
-    .reduce((melhor, t) => (!melhor || modDe(t.attr) > modDe(melhor.attr) ? t : melhor), null);
+  const trocaDaLinha = (escopos, paraDano = false) => atributosDeAtaqueDaLinha(ef, AFTY_ATTRS.map((x) => x.key), escopos)
+    .filter((t) => !paraDano || !t.soAcerto).reduce((melhor, t) => (!melhor || modDe(t.attr) > modDe(melhor.attr) ? t : melhor), null);
   /* ⚠ A TROCA MANUAL DO ATAQUE VALE NO DANO (autor, 2026-10-02, "Acerto e
      Dano"), e vence a Fineza e o canal, como no acerto. Quem a decide é a linha
      de Ataque do `resolveTestes`, que já chega pronta no `ctx.ataques`. As armas
@@ -1165,7 +1165,7 @@ export function resolveDano(creature, ctx = {}) {
        (autor, 2026-09-15): o dado é 1 e a rolagem crítica rola 2. */
     const gruposCritico = (ef ? detalhesDoCanalEscopos(ef, "dadosCritico", escopos) : [])
       .map((d) => ({
-        nome: d.nome, dados: Math.max(0, Math.trunc(Number(d.valor) || 0)), faces: facesDoDado, fixo: 0,
+        nome: d.nome, dados: Math.max(0, Math.trunc(Number(d.valor) || 0)), faces: d.origem === "ecl_cmb_c020" ? 8 : facesDoDado, fixo: 0,
         momento: "durante", multiplica: d.origem !== "ecl_cmb_c020", apenasCritico: true,
       }))
       .filter((g) => g.dados > 0);
@@ -1324,7 +1324,7 @@ export function resolveDano(creature, ctx = {}) {
     const partesFinais = usaPresa
       ? [{ label: `${rotuloAttr(trocaPresa.attr)} (${trocaPresa.fonte})`, valor: modDe(trocaPresa.attr) }, ...partesComFineza.slice(1)]
       : partesComFineza;
-    const fontesAprimoraveis = ctx.bonusAprimoramentoAcerto ? [
+    const fontesAprimoraveis = ctx.bonusAprimoramentoAcerto || ctx.contextoAcertoCombatente ? [
       ...detalhesDoCanalEscopos(ef, "acertoArma", escopos),
       ...detalhesDoCanal(ef, "bonusAcerto", ataqueId),
     ] : [];
@@ -1334,8 +1334,15 @@ export function resolveDano(creature, ctx = {}) {
       ? duelo.valor + (ctx.bonusAprimoramentoAcerto?.([...fontesAprimoraveis, duelo]) ?? 0) - bonusAprimoramento : 0;
     const acerto = bonusAtaque + trocaFineza + ganhoPresa + grauBonus + doMotor + btDaArma + bonusAprimoramento;
     const textoDados = dadosAcerto.map((d) => `${d.qtd}d${d.faces}`).join(" + ");
+    const contexto = ctx.contextoAcertoCombatente;
+    const acertoCombatente = contexto ? {
+      ...contexto,
+      parcelas: fontesAprimoraveis.filter((p) => p.faixaCombatente && p.valor > 0)
+        .map(({ origem, valor, faixaCombatente }) => ({ origem, valor, faixaCombatente })),
+    } : null;
     return {
       acerto,
+      ...(acertoCombatente ? { acertoCombatente } : {}),
       ...(bonusDuelo ? { bonusDueloEcl: bonusDuelo } : {}),
       acertoDados: dadosAcerto,
       acertoTexto: textoDados ? `${acerto >= 0 ? "+" : "−"}${Math.abs(acerto)} + ${textoDados}` : null,
@@ -1442,7 +1449,7 @@ export function resolveDano(creature, ctx = {}) {
       : atributoAmaldicoado
         ?? atributoDe({ ...a, fineza: a.fineza || canal("finezaAtaque", escopos) > 0 }));
     const ataqueDaArma = a.ataqueId ?? (a.distancia ? "distancia" : "corpo");
-    const trocaPresa = trocaDaLinha(escopos);
+    const trocaPresa = trocaDaLinha(escopos, true);
     // No dano a troca presa vale pela mesma regra do acerto: só quando é maior, e a troca manual da ficha vence.
     const usaPresa = !!trocaPresa && !ataques.find((x) => x.id === ataqueDaArma)?.atributoManual
       && modDe(trocaPresa.attr) > modDe(atributoDaLinha);
@@ -1474,7 +1481,7 @@ export function resolveDano(creature, ctx = {}) {
       ...acertoDe(a.ataqueId ?? (a.distancia ? "distancia" : "corpo"),
         Math.max(0, Math.trunc(Number(a.acertoGrau) || 0)), escopos, a.fontesAcerto ?? [],
         atributoDaArma ?? (usaTecnicas ? atributoTecnicas : null),
-        armaDecide ? !!a.treinada : null, "Maestria (Treinado na Arma)", !!a.fineza, trocaPresa),
+        armaDecide ? !!a.treinada : null, "Maestria (Treinado na Arma)", !!a.fineza, trocaDaLinha(escopos)),
     };
     entradas.push(aplicaCriticoDaArma(linhaArma, propriedades, a.criticoExtraDados));
   }

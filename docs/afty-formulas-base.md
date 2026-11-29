@@ -51,10 +51,12 @@ repetível. O saldo de escolhas de Lutador usa as vagas comuns.
 Preparo máximo é `max(0, N + mod_sabedoria)`, com N igual ao nível real
 de Combatente. Em Acerto e Defesa, T abre em N9 e vale metade do
 modificador de Técnica. B abre em N13 e vale metade de BT. As metades
-arredondam para baixo com mínimo zero. E, M e A valem +2 e abrem em N17,
-N21 e N26. Cada fonte ativa soma ao Acerto ou à Defesa, e os bônus de
-perícia de especialização têm limite +13. Os aprimoramentos dependem da
-fonte selecionada estar ativa na jogada. Ver
+arredondam para baixo com mínimo zero. E, M e A valem +2 e ficam disponíveis
+a partir do nível 17 de Combatente. As fontes ativas de Acerto e Defesa
+somam, inclusive na mesma faixa ou entre classes. A regra de perícias
+de especialização conserva o limite de +13. As três etapas usam a fonte
+ativa escolhida em E. Golpe Especial usa Atroz de 1d8 e Penetrante de 5,
+ou 10 a partir do nível 13 de Combatente. Ver
 `docs/eclesiastes-combatente.md` para aquisição e operações da ficha.
 
 Em fichas com `edicaoDeRegras: "eclesiastes"`, Defesa, CD, Acerto, TRs e Perícias omitem a parcela de nível. Atenção, Manobras, Concentração, testes de Conjuração em Ritual e CD de Feitiços recebem as bases já calculadas pela edição.

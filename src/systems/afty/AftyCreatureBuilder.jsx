@@ -12321,9 +12321,14 @@ function HabilidadeCard({ habilidade, escolhida, concedida = false, fonteConcess
 
       {open && (
         <div className="px-2.5 pb-2.5 pl-[38px]">
-          {ehHabilidadeLutadorEcl(habilidade.id) && habilidade.descricao?.includes("\n|")
+          {((ehHabilidadeLutadorEcl(habilidade.id) && habilidade.descricao?.includes("\n|"))
+            || (ehHabilidadeCombatenteEcl(habilidade.id) && /(^|\n)[|#*]/.test(habilidade.descricao ?? "")))
             ? <TextoRico texto={habilidade.descricao} />
             : <p className="text-[11px] text-slate-400 leading-relaxed whitespace-pre-line">{habilidade.descricao}</p>}
+          {habilidade.almaLivreTexto && <p className="text-[11px] text-slate-400">
+            {habilidade.linhagem === "Guerreiro Amaldiçoado" ? "Distinção Guerreiro Amaldiçoado" : habilidade.linhagem}
+            {" · Alma Livre · "}{habilidade.almaLivreTexto}
+          </p>}
           {extra}
           {/* Escolha aninhada (Estilo de Controle, Melhoria...). Selecionável
               só quando a habilidade está escolhida; senão é leitura, para o
@@ -12419,6 +12424,7 @@ function HabilidadesEspecializacao({ draft, derived, toggleHabilidade, setHabili
     bt: derived.bt,
     niveisPorEspec,
     escolhidas: derived.habilidades.canonicas ?? efetivas,
+    selecionadas,
     escolhasHabilidade: escolhas?.mapa,
     attrEff: derived.attrEff,
     aptidoes: derived.aptidoesEscolhidas ?? [],
@@ -12522,10 +12528,11 @@ function HabilidadesEspecializacao({ draft, derived, toggleHabilidade, setHabili
         </select>
       </label>
     );
-  const poderesCombatente = combatenteEcl ? efetivas.map((id) => COMBATENTE_ECL_POR_ID[id]).filter(Boolean) : [];
+  const poderesCombatente = combatenteEcl ? efetivas.map((id) => COMBATENTE_ECL_POR_ID[id])
+    .filter((p) => p && (p.automatica || selecionadas.includes(p.id))) : [];
   const escolhaDaHabilidade = (h) => {
     const atual = escolhas?.porHab?.[h.id];
-    if (!h.aprimoramento || !combatenteEcl) return atual;
+    if (!h.aprimoramento || !h.escolha || !combatenteEcl) return atual;
     const novas = h.escolha.opcoes.filter((o) => !fonteDeAprimoramentoValida(h.aprimoramento,
       COMBATENTE_ECL_POR_ID[o.id], poderesCombatente, combatenteEcl.nivel));
     return {

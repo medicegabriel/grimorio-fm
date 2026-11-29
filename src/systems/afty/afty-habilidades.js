@@ -76,7 +76,7 @@ import {
   COMBATENTE_ECL_POR_ID, HABILIDADES_COMBATENTE_ECL, ehHabilidadeCombatenteAntiga, ehHabilidadeCombatenteEcl,
 } from "../eclesiastes/combatente/catalogo";
 import { avaliarRequisitoCombatente } from "../eclesiastes/combatente/requisitos";
-import { fonteDeAprimoramentoValida } from "../eclesiastes/combatente/progressao";
+import { fonteDaCadeiaCombatente, fonteDeAprimoramentoValida } from "../eclesiastes/combatente/progressao";
 // Quem lê a divergência das Bases automáticas. Módulo folha, sem ciclo.
 import { regraDo } from "./afty-sistema";
 // Do módulo FOLHA: afty-pericias.js importa afty-efeitos.js, que volta até aqui.
@@ -6677,6 +6677,12 @@ export function abasDeOpcoes(opcoes = [], eixo) {
  * Espelha avaliarRequisitoAptidao.
  */
 export function avaliarRequisitoHabilidade(requisito, ctx = {}) {
+  if (requisito?.tipo === "cmbEclAlternativas") {
+    const alternativas = requisito.alternativas.map((r) => avaliarRequisitoHabilidade(r, ctx));
+    const verificadas = alternativas.filter((r) => r.verificavel);
+    return { ok: alternativas.some((r) => r.ok), verificavel: verificadas.some((r) => r.ok)
+      || verificadas.length === alternativas.length, label: requisito.label };
+  }
   if (typeof requisito?.tipo === "string" && requisito.tipo.startsWith("cmbEcl")) {
     return avaliarRequisitoCombatente(requisito, ctx, COMBATENTE_ECL_POR_ID);
   }
@@ -6782,22 +6788,36 @@ export function avaliarAcessoHabilidade(habilidade, ctx = {}) {
   const doCombatenteEcl = ehHabilidadeCombatenteEcl(habilidade.id);
   const nivelMin = (doLutadorEcl || doCombatenteEcl) ? habilidade.nivelMin ?? habilidade.nivel : habilidade.nivel;
   if (doCombatenteEcl) {
-    const nivel = ctx.niveisPorEspec?.combatente ?? 0;
-    const nivelOk = nivel >= nivelMin;
+    ctx = { ...ctx, ...ctx.requisitosCombatente };
+    const nivelReal = ctx.niveisPorEspec?.combatente ?? 0;
+    const pelaAlmaLivre = !nivelReal && ctx.almaLivre?.especializacaoId === "combatente";
+    const almaLivreOcupada = pelaAlmaLivre && !!ctx.almaLivre.habilidadeId
+      && ctx.almaLivre.habilidadeId !== habilidade.id;
+    const nivel = pelaAlmaLivre ? ctx.almaLivre.nivel : nivelReal;
+    const nivelOk = nivel >= nivelMin && !almaLivreOcupada;
     const extras = (habilidade.requisitos ?? []).map((r) => avaliarRequisitoHabilidade(r,
       { ...ctx, habilidadeId: habilidade.id }));
+    if (pelaAlmaLivre && !habilidade.almaLivre) {
+      extras.push({ ok: false, verificavel: true, label: "Indisponível por Alma Livre" });
+    }
     if (habilidade.aprimoramento) {
-      const poderes = (ctx.escolhidas ?? []).map((id) => COMBATENTE_ECL_POR_ID[id]).filter(Boolean);
+      const { aprimoramento } = habilidade;
+      const permanentes = new Set(ctx.selecionadas ?? ctx.escolhidas);
+      const poderes = (ctx.escolhidas ?? []).map((id) => COMBATENTE_ECL_POR_ID[id])
+        .filter((p) => p && (p.automatica || permanentes.has(p.id)));
+      const fonte = fonteDaCadeiaCombatente(aprimoramento, COMBATENTE_ECL_POR_ID, ctx.escolhasHabilidade);
+      const fontes = aprimoramento.anteriorId || fonte ? [fonte] : poderes;
       extras.push({
-        ok: poderes.some((fonte) => fonteDeAprimoramentoValida(habilidade.aprimoramento, fonte, poderes, nivel)),
+        ok: fontes.some((opcao) => fonteDeAprimoramentoValida(aprimoramento, opcao, poderes, nivelReal)),
         verificavel: true,
         label: `Fonte T ou B e ${habilidade.aprimoramento.antecedentes} antecedentes`,
       });
     }
     return {
       ok: ehFichaEclesiastes(ctx.ficha) && nivelOk && extras.every((extra) => extra.ok),
-      nivelOk, faltam: Math.max(0, nivelMin - nivel),
-      label: `Combatente ${nivelMin}`, titulo: `Requer nível ${nivelMin} em Combatente`, extras,
+      nivelOk, almaLivreOcupada, faltam: Math.max(0, nivelMin - nivel),
+      label: `${pelaAlmaLivre ? "Alma Livre" : "Combatente"} ${nivelMin}`,
+      titulo: `Requer nível ${nivelMin} em ${pelaAlmaLivre ? "Alma Livre" : "Combatente"}`, extras,
     };
   }
   const esp = getEspecializacao(habilidade.especializacaoId);
@@ -7648,7 +7668,7 @@ export function resolveHabilidades(
     nd = 1, almaLivreEspecializacao = null, almaLivreNivelAjuste = 0, concedidasSessao = [],
     escolhasConcedidasSessao = {}, sistema = undefined, niveisHabilidadesConcedidas = {}, imitadas = [], escolhasPorHabilidade = {},
     concedidasTreino = [], concedidasTalento = [], concedidasCatarse = [], vetadas = [], vagasEscolha = {},
-    talentosSemVaga = 0, semEnergia = false,
+    talentosSemVaga = 0, semEnergia = false, requisitosCombatente = null,
   } = {},
 ) {
   const niveisPorEspec = niveisPorEspecializacao(escolhidasEspec);
@@ -7711,12 +7731,13 @@ export function resolveHabilidades(
   /* A pega da outra edição não ocupa a vaga da Alma Livre: ela é inacessível nesta
      ficha (ver `inacessiveis`), e a vaga fica para a habilidade que vale. */
   const habilidadesAlmaLivre = almaLivreEspecializacao
-    ? selecionadas.filter((id) => !ehHabilidadeCombatenteEcl(id) && BY_ID[id]?.especializacaoId === almaLivreEspecializacao
+    ? selecionadas.filter((id) => BY_ID[id]?.especializacaoId === almaLivreEspecializacao
       && habilidadeValeNaFicha(BY_ID[id], creature)
+      && (!ehHabilidadeCombatenteEcl(id) || (BY_ID[id].almaLivre && !niveisPorEspec.combatente))
       && (!ehHabilidadeLutadorEcl(id) || (BY_ID[id].almaLivre && !niveisPorEspec.lutador)))
     : [];
   const habilidadeAlmaLivreId = lutadorAlmaLivre ?? habilidadesAlmaLivre[0] ?? null;
-  const almaLivre = almaLivreEspecializacao && !(eclesiastes && almaLivreEspecializacao === "combatente") ? {
+  const almaLivre = almaLivreEspecializacao ? {
     especializacaoId: almaLivreEspecializacao,
     habilidadeId: habilidadeAlmaLivreId,
     nivel: Math.max(1, Math.trunc(Number(nd) || 1) + Math.trunc(Number(almaLivreNivelAjuste) || 0)),
@@ -7781,7 +7802,7 @@ export function resolveHabilidades(
     }
   }
   let efetivas = [...new Set([...escolhidas, ...roubadas.filter(permitidaNaEdicao)])];
-  const ctx = { ficha: creature, bt, niveisPorEspec, escolhidas: efetivas, escolhasHabilidade: escolhas.mapa, almaLivre, imitadas, nivelPorHabilidade, habilidadesOutraClasse, semEnergia };
+  const ctx = { ficha: creature, bt, niveisPorEspec, escolhidas: efetivas, selecionadas, escolhasHabilidade: escolhas.mapa, almaLivre, imitadas, nivelPorHabilidade, habilidadesOutraClasse, semEnergia, requisitosCombatente };
   if (eclesiastes) {
     // Uma ficha antiga pode ter poderes encadeados e perder o primeiro ao baixar o nível.
     let validas = efetivas.filter((id) => !nativaEclesiastes(id)
@@ -7824,7 +7845,8 @@ export function resolveHabilidades(
     const mae = AFTY_ESPECIALIZACOES.find((e) => e.id === id)?.herdaDe;
     if (mae) niveisPorEfeito[mae] ??= nivel;
   }
-  if (habilidadeAlmaLivreId && !(lutadorAlmaLivre && niveisPorEspec.lutador)) {
+  if (habilidadeAlmaLivreId && !ehHabilidadeCombatenteEcl(habilidadeAlmaLivreId)
+    && !(lutadorAlmaLivre && niveisPorEspec.lutador)) {
     niveisPorEfeito[almaLivreEspecializacao] = almaLivre.nivel;
   }
   for (const id of habilidadesOutraClasse) niveisPorEfeito[BY_ID[id].especializacaoId] = nd;

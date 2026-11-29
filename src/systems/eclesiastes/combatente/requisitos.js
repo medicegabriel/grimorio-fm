@@ -36,7 +36,7 @@ export function pertenceALinhagem(poder, linhagem) {
   return chaveCombatente(poder.linhagem) === grupo || !!porAfinidade.get(grupo)?.includes(nome);
 }
 
-const numeros = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3 };
+const numeros = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4 };
 const atributos = "forca|destreza|constituicao|inteligencia|sabedoria|presenca";
 const tiposEquipamento = new Map([
   ["escudo", "escudo"], ["escudo empunhado", "escudo"], ["arma corpo a corpo de duas maos", "duasMaos"],
@@ -44,7 +44,8 @@ const tiposEquipamento = new Map([
 ]);
 
 export function requisitosCombatente(texto, idsPorNome) {
-  const encontrarIds = (resto) => {
+  const encontrarIds = (texto) => {
+    const resto = texto.replace(/^\((.*)\)$/, "$1");
     const direta = idsPorNome.get(chaveCombatente(resto));
     if (direta) return [direta];
     const nomes = resto.split(/\s+ou\s+/i);
@@ -58,13 +59,27 @@ export function requisitosCombatente(texto, idsPorNome) {
 
   const requisitos = [];
   const antecedentes = [];
-  for (const trecho of texto.replace(/\.$/, "").split(/;\s*/)) {
+  for (const trecho of new Set(texto.replace(/\.$/, "").split(/;\s*/))) {
     const chave = chaveCombatente(trecho.replaceAll(",", " ou ").replaceAll("/", " ou "));
     if (!chave || /^(acesso geral|\d+ nivel)$/.test(chave)) continue;
     const ids = encontrarIds(trecho);
     if (ids.length) {
       antecedentes.push(...ids);
       requisitos.push({ tipo: "cmbEclPoder", ids, label: trecho });
+      continue;
+    }
+    if (chave === "arsenal ciclico ou proficiencia com arma de arremesso") {
+      requisitos.push({ tipo: "cmbEclAlternativas", label: trecho, alternativas: [
+        { tipo: "cmbEclPoder", ids: [idsPorNome.get("arsenal ciclico")] },
+        { tipo: "cmbEclEquipamento", chave: "treinoArremesso" },
+      ] });
+      continue;
+    }
+    if (chave === "forca 16 ou constituicao 16" || chave === "treinamento em medicina ou percepcao") {
+      const alternativas = chave.startsWith("forca")
+        ? ["forca", "constituicao"].map((attr) => ({ tipo: "atributo", attr, valor: 16 }))
+        : ["medicina", "percepcao"].map((pericia) => ({ tipo: "pericia", pericia, nivel: "treinado" }));
+      requisitos.push({ tipo: "cmbEclAlternativas", label: trecho, alternativas });
       continue;
     }
     const atributo = new RegExp(`^(${atributos}) (\\d+)$`).exec(chave);
@@ -83,9 +98,9 @@ export function requisitosCombatente(texto, idsPorNome) {
       }
       continue;
     }
-    const grupo = /^(mais )?(um|dois|tres) poder(?:es)? de (.+)$/.exec(chave);
+    const grupo = /^(mais )?(um|dois|tres|quatro|[1-4]) poder(?:es)? de (.+?)(?: no total)?$/.exec(chave);
     if (grupo) {
-      requisitos.push({ tipo: "cmbEclLinhagens", qtd: numeros[grupo[2]], linhagens: grupo[3].split(/(?:\s+ou\s+|\s*\/\s*)/),
+      requisitos.push({ tipo: "cmbEclLinhagens", qtd: numeros[grupo[2]] ?? Number(grupo[2]), linhagens: grupo[3].split(/(?:\s+ou\s+|\s*\/\s*)/),
         excluirNomes: !!grupo[1], label: trecho });
       continue;
     }
@@ -108,12 +123,14 @@ export function requisitosCombatente(texto, idsPorNome) {
 
 export function avaliarRequisitoCombatente(requisito, ctx, catalogo) {
   const escolhidas = new Set(ctx.escolhidas ?? []);
-  const poderes = [...escolhidas].map((id) => catalogo[id]).filter((p) => p?.tipo === "nivel"
+  const permanentes = new Set(ctx.selecionadas ?? ctx.escolhidas ?? []);
+  const poderes = [...escolhidas].filter((id) => permanentes.has(id) && id !== ctx.almaLivre?.habilidadeId).map((id) => catalogo[id]).filter((p) => p?.tipo === "nivel"
     && !p.aprimoramento && p.id !== ctx.habilidadeId);
   const resposta = (ok, label = requisito.label, verificavel = true) => ({ ok, label, verificavel });
   switch (requisito.tipo) {
     case "cmbEclPoder":
-      return resposta(requisito.ids.some((id) => escolhidas.has(id)));
+      return resposta(requisito.ids.some((id) => escolhidas.has(id)
+        && (catalogo[id]?.automatica || (permanentes.has(id) && id !== ctx.almaLivre?.habilidadeId))));
     case "cmbEclLinhagens":
       return resposta(poderes.filter((p) => !requisito.excluir?.includes(p.id)
         && requisito.linhagens.some((l) => pertenceALinhagem(p, l))).length >= requisito.qtd);

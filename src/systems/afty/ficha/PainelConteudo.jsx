@@ -857,6 +857,7 @@ function ConfirmacaoAtaque({ sessao, derived, alvos, onOperacaoAlvo }) {
   const [id, setId] = useState(""), [danoId, setDanoId] = useState(""), [alvo, setAlvo] = useState(""),
     [cobertura, setCobertura] = useState(""), [camuflagem, setCamuflagem] = useState(""), [d10, setD10] = useState(""),
     [flanqueado, setFlanqueado] = useState(false), [inimigo, setInimigo] = useState(true), [erro, setErro] = useState(null);
+  const [ameacaCivis, setAmeacaCivis] = useState(false);
   const [janela, setJanela] = useState(null);
   const ataques = (sessao.log ?? []).filter((r) => r.tipoTeste === "ataque" && r.armaId);
   const ataque = ataques.find((r) => r.id === id);
@@ -872,7 +873,8 @@ function ConfirmacaoAtaque({ sessao, derived, alvos, onOperacaoAlvo }) {
     const respostaAtaque = antesDoAcerto ? resposta : janela?.respostaAtaque;
     const r = onOperacaoAlvo(alvoId, (s, d, sa, da, mesa) => confirmaAtaqueConteudo(s, d, sa, da, {
       ataqueId: id, danoId, alvoId, cobertura: cobertura || null, camuflagem: camuflagem || null,
-      camuflagemD10: d10, flanqueado, inimigo, mesa, janelaAntesDoAcerto: respostaAtaque,
+      camuflagemD10: d10, flanqueado, inimigo, ameacaCivis, nomeAlvo: alvos.find((a) => a.id === alvoId)?.nome,
+      mesa, janelaAntesDoAcerto: respostaAtaque,
       janelaReacao: antesDoAcerto ? undefined : resposta,
     }, p));
     setErro(r?.erro ?? null);
@@ -896,6 +898,9 @@ function ConfirmacaoAtaque({ sessao, derived, alvos, onOperacaoAlvo }) {
       <label>d10 da Camuflagem <input aria-label="d10 da Camuflagem" className={`${campo} w-16`} type="number" min="1" max="10" value={d10} onChange={(e) => setD10(e.target.value === "" ? "" : Number(e.target.value))} /></label>
       <label><input type="checkbox" checked={flanqueado} onChange={(e) => setFlanqueado(e.target.checked)} />Flanqueado</label>
       <label><input type="checkbox" checked={inimigo} onChange={(e) => setInimigo(e.target.checked)} />Alvo Inimigo</label>
+      {inimigo && derived.habilidades.efetivas.includes("ecl_cmb_c180") && <label>
+        <input type="checkbox" checked={ameacaCivis} onChange={(e) => setAmeacaCivis(e.target.checked)} />Ameaça Civis
+      </label>}
       <button type="button" className={botao} disabled={!alvoId || !ataque || !!janela}
         onClick={() => resolver(pedido())}>Confirmar Ataque e Aplicar Dano</button>
     </div>
@@ -917,7 +922,7 @@ function EscolhaDeReacao({ janela, nomeAlvo, onResponder, onCancelar }) {
       }}>
         <option value="">Selecione a Reação</option>
         <option value="passar">Sem Reação</option>
-        {janela.opcoes.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}
+        {janela.opcoes.map((o) => <option key={o.id} value={o.id}>{o.nome}{o.custoPe ? " · " + o.custoPe + " PE" : ""}</option>)}
       </select>
       {reacao?.armas && <select aria-label="Arma para Aparar Ataque" className={campo}
         value={escolha.arma ?? ""} onChange={(e) => setEscolha({ ...escolha, arma: e.target.value })}>

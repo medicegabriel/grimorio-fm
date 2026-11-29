@@ -26,7 +26,8 @@
 
 import { normalizaConcedido, comConcessao, semConcessao } from "../afty-concessao";
 import { custoManutencaoFuria, encerrarCenaLutador, encerrarFuriaLutador, preferenciasLutador, registrarGatilhoFuria, virarRodadaLutador } from "../../eclesiastes/lutador/combate";
-import { passarTurnoCombatente } from "../../eclesiastes/combatente/combate";
+import { encerrarCenaCombatente, iniciaCenaCombatente, passarTurnoCombatente, temPoderCombatente } from "../../eclesiastes/combatente/combate";
+import { idCombatenteEcl } from "../../eclesiastes/combatente/catalogo";
 import { definirAcaoAddon, consumirAcoesAddon, encerrarAcoesAddon } from "../afty-acoes-addon";
 import { maximosRecursosNaSessao } from "../afty-addons";
 import {
@@ -1584,8 +1585,10 @@ function normalizaPvTemp(bruto, legado) {
 }
 
 /** O total de PV temporário disponível agora. */
-export const pvTempTotal = (sessao) =>
-  Object.values(sessao?.pvTempFontes ?? {}).reduce((soma, n) => soma + n, 0);
+const pvTempBase = (sessao) => Object.values(sessao?.pvTempFontes ?? {}).reduce((soma, n) => soma + n, 0);
+const fontesDePvCombatente = ["pvTerra", "pvFirmeza", "pvTriunfal"];
+const pvTempCombatente = (sessao) => Math.max(...fontesDePvCombatente.map((chave) => sessao?.combatenteEcl?.[chave] ?? 0));
+export const pvTempTotal = (sessao) => Math.max(pvTempBase(sessao), pvTempCombatente(sessao));
 
 /* O PV TEMPORÁRIO DADO À MÃO (2026-11-27), pelo controle de Vida Temporária do jogador e da criatura. É uma fonte própria
    do pote, e por isso SOMA com a Guarda, os itens e as habilidades, como todas. Contra ela mesma fica o MAIOR (decisão do
@@ -2071,12 +2074,19 @@ export function aplicaDano(sessao, bruto, derived = null, { ataqueId = null, hos
      aqui que a Guarda se quebra sozinha: zerando a fonte dela, o `resolveGuarda`
      passa a devolver `noAr: false` e o bônus some, sem flag nenhuma para manter
      em dia. */
+  const pvCombatente = pvTempCombatente(sessao);
   const { fontes, sobrou } = drenaPvTemp(sessao.pvTempFontes, dano);
-  const depois = { ...sessao, pvTempFontes: fontes, hpAtual: Math.max(0, sessao.hpAtual - sobrou) };
+  const danoRestante = pvCombatente > pvTempBase(sessao) ? Math.max(0, dano - pvCombatente) : sobrou;
+  const depois = { ...sessao, pvTempFontes: fontes, hpAtual: Math.max(0, sessao.hpAtual - danoRestante),
+    ...(pvCombatente > 0 ? { combatenteEcl: { ...sessao.combatenteEcl, ...Object.fromEntries(fontesDePvCombatente
+      .filter((chave) => sessao.combatenteEcl[chave] > 0)
+      .map((chave) => [chave, Math.max(0, sessao.combatenteEcl[chave] - dano)])),
+    } } : {}),
+  };
   /* O saldo negativo, a falha por dano nas Portas, o dano massivo e o gatilho do Ferimento Complexo (p.313): o estado vital
      registra a queda, e SÓ DEPOIS o Restringido põe os modos próprios dele em cima. `ataqueId` agrupa os tipos de dano de
      um mesmo ataque, para uma falha e um Ferimento por golpe. */
-  return registrarQuedaEspecializacao(comQueda(depois, sessao, derived, { sobrou, dano, ataqueId }), derived);
+  return registrarQuedaEspecializacao(comQueda(depois, sessao, derived, { sobrou: danoRestante, dano, ataqueId }), derived);
 }
 
 /**
@@ -2427,10 +2437,18 @@ function encerraUsoDePosturaDesligada(sessao) {
 // Livro p.76. A postura termina, e remover a condição depois não a devolve.
 function encerraPosturasPorCondicao(sessao) {
   const combate = sessao.combate;
-  if (!combate?.postura && !combate?.postura2 && !sessao.uso?.ativos?.cmb_assumir_postura) return sessao;
+  const temPosturaAntiga = combate?.postura || combate?.postura2 || sessao.uso?.ativos?.cmb_assumir_postura;
+  const combatente = sessao.combatenteEcl;
+  if (!temPosturaAntiga && !combatente?.posturas?.length) return sessao;
   const encerra = new Set(["caido", "atordoado", "inconsciente", "paralisado", "indefeso"]);
-  if (!sessao.condicoes.some((c) => encerra.has(semAcento(typeof c === "string" ? c : c?.nome)))) return sessao;
-  return encerraAtivoNaSessao({ ...sessao, combate: { ...combate, postura: null, postura2: null } }, "cmb_assumir_postura", "condicao");
+  const nomes = sessao.condicoes.map((c) => semAcento(typeof c === "string" ? c : c?.nome));
+  if (combatente?.posturas?.length && nomes.some((nome) => nome === "incapacitado" || (nome !== "caido" && encerra.has(nome)))) {
+    sessao = { ...sessao, preparoTemp: 0,
+      combatenteEcl: { ...combatente, posturas: [], reforcos: {}, pvTerra: 0 } };
+  }
+  return temPosturaAntiga && nomes.some((nome) => encerra.has(nome))
+    ? encerraAtivoNaSessao({ ...sessao, combate: { ...combate, postura: null, postura2: null } }, "cmb_assumir_postura", "condicao")
+    : sessao;
 }
 
 /**
@@ -2727,7 +2745,7 @@ export function proximaRodada(sessao, derived = null, { preservarTurnoArmas = fa
     rodada: sessao.rodada + 1,
     ...(lutadorEcl ? { lutadorEcl } : {}),
     ...(fontesDoLutador ? { pvTempFontes: fontesDoLutador } : {}),
-    ...(sessao.combatenteEcl ? { combatenteEcl: passarTurnoCombatente(sessao) } : {}),
+    ...(sessao.combatenteEcl ? { combatenteEcl: passarTurnoCombatente(sessao, derived) } : {}),
     servosMovimentosUsados: 0,
     gungnir: sessao.rodada === 0 ? normalizaGungnir() : avancarGungnir(sessao.gungnir),
     combate: expirarEstadosDaRodada(sessao.combate, derived),
@@ -2755,12 +2773,16 @@ export function proximaRodada(sessao, derived = null, { preservarTurnoArmas = fa
   const comAdaptacao = avancarAdaptacoesNaRodada(comDharma, derived, comDharma.rodada);
   const comArmas = avancaArmasTransformaveis(comAdaptacao, sessao.rodada === 0);
   // A casca de Preparo da Postura do Céu topa no começo de cada rodada.
-  const comPreparo = topaPreparoTemp(comArmas, derived);
+  let comPreparo = topaPreparoTemp(comArmas, derived);
+  const combatente = comPreparo.combatenteEcl;
+  if (combatente && combatente.posturas?.includes(idCombatenteEcl("c131")) && temPoderCombatente(derived, "c131")) {
+    comPreparo = { ...comPreparo, combatenteEcl: { ...combatente, pvTerra: 10 } };
+  }
   /* As invocações (2026-09-30, Etapa 8): sair da rodada 0 é o combate começar
      (a Autonomia de quem já estava em campo, a contagem do Corpo do zero), e as
      outras viradas contam a duração do Corpo. */
   const comInvocacoes = sessao.rodada === 0
-    ? iniciaInvocacoesNoCombate(comPreparo, derived, registro)
+    ? iniciaInvocacoesNoCombate(iniciaCenaCombatente(comPreparo, derived), derived, registro)
     : avancaInvocacoesNaRodada(comPreparo, derived);
   /* O Invencível sob o Sol e o Talismã do Ápice são DURAÇÃO (autor, 2026-11-17): no Encontro o contador e a cobrança vão
      para o fim do turno da própria ficha (`desceDuracoesDe`). */
@@ -2886,7 +2908,7 @@ export function iniciaCombate(sessao, derived = null) {
     iniciaTurnoArmas(avancaArmasTransformaveis(aplicaPatchCombate(sessao, { ativo: true }), true), { novaRodada: true }),
   );
   if (!derived) return sessao;
-  const comCena = aplicaPeTemporario(sessao, derived.peTemporario?.combate ?? []);
+  const comCena = aplicaPeTemporario(iniciaCenaCombatente(sessao, derived), derived.peTemporario?.combate ?? []);
   // A Guarda entra junto: a primeira rodada já é rodada, e sem isto o mestre
   // abriria o combate com o chefe sem casca nenhuma até virar a rodada 2. A casca
   // de Preparo da Postura do Céu também, pelo mesmo motivo.
@@ -3605,6 +3627,7 @@ export function aplicaPatchCombate(sessao, parcial) {
   if (parcial?.ativo === false) sessao = { ...sessao, servosMovimentosUsados: 0, gungnir: normalizaGungnir() };
   if (parcial?.ativo === false) sessao = encerrarAcoesAddon(fechaCombateNoUso(sessao));
   if (parcial?.ativo === false && sessao.lutadorEcl) sessao = encerrarCenaLutador(sessao);
+  if (parcial?.ativo === false && sessao.combatenteEcl) sessao = encerrarCenaCombatente(sessao);
   /* O fim do combate desmancha a Expansão no ar, com a Exaustão de Técnica de
      sempre (Etapa 9): fora de combate a bancada zera o estado, e deixá-la
      "aberta" esconderia a Exaustão que ela deve. */

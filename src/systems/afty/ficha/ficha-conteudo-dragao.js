@@ -9,7 +9,7 @@ import { aplicaDanoRecebido, preparaDanoRecebido } from "./ficha-dano-recebido";
 import { impedimentoParaAgirConteudo, testeComConsequencias } from "./ficha-conteudo-acesso";
 import { renovaEnergiaPorEvento } from "./ficha-conteudo-combate";
 import { drenaAuraAoMatar } from "./ficha-conteudo-aura-drenadora";
-import { preparaReacaoAoDano } from "./ficha-conteudo-reacoes";
+import { parcelasDeReducaoDoAtaque, preparaReacaoAoDano } from "./ficha-conteudo-reacoes";
 
 const recusa = (sessao, erro) => ({ sessao, aplicado: false, erro });
 const identidade = (s, p) => typeof p.opId !== "string" || !p.opId ? recusa(s, "Sem Identidade da Operação")
@@ -98,10 +98,11 @@ export function aplicaDragaoConteudo(sessao, derived, sessaoAlvo, derivedAlvo, e
   const reacao = defesa.aplicar?.();
   if (reacao?.erro) return recusa(sessao, reacao.erro);
   const reacaoDano = reacao?.reacao;
+  const reducoes = parcelasDeReducaoDoAtaque(danos, reacaoDano);
   let alvo = reacao?.sessao ?? sessaoAlvo;
   const calculos = [], eventos = [];
   for (const { tipo, parametros } of danos) {
-    const reducaoReacao = reacaoDano && !reacaoDano.pv && reacaoDano.tipo === tipo ? reacaoDano : null;
+    const reducaoReacao = reducoes.get(tipo);
     const dano = aplicaDanoRecebido(alvo, derivedAlvo, { ...parametros, reducaoReacao }, { opId: `${pedido.opId}:dano:${tipo}` });
     if (!dano.aplicado) return recusa(sessao, dano.erro);
     alvo = dano.sessao; calculos.push({ ...dano.calculo, tipoDano: tipo }); eventos.push(dano.evento);

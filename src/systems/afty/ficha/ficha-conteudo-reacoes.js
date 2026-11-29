@@ -1,3 +1,4 @@
+import { combateCombatente, temPoderCombatente } from "../../eclesiastes/combatente/combate";
 import { COMBATE_ESTADOS } from "../afty-combate";
 import { bloqueioDeAcao } from "./ficha-acoes";
 import { aptidaoDeConteudoDisponivel as temAptidao } from "./ficha-conteudo-acesso";
@@ -51,6 +52,16 @@ export function reacoesAoDano(sessao, derived, { origemId, turnoEmCurso, categor
   const opcoes = [];
   const lua = posturaAtivaConteudo(sessao, derived, "lua");
   if (lua && !ignoraReducao) opcoes.push({ id: "lua", usoId: LUA, nome: lua.nome, valor: derived.nd, tipos });
+  const luaEcl = !ignoraReducao && temPoderCombatente(derived, "c130")
+    && combateCombatente(sessao).posturas?.includes("ecl_cmb_c130")
+    && !derived.habilidades.combatenteEcl?.incapacitado;
+  const custoDurao = temPoderCombatente(derived, "c151") && sessao.hpAtual * 2 <= derived.hp ? 3 : 4;
+  const durao = !ignoraReducao && temPoderCombatente(derived, "c005") && energiaDaSessao(sessao) >= custoDurao;
+  if (luaEcl) opcoes.push({ id: "lua-ecl", usoId: "ecl_cmb_c130", nome: "Postura da Lua", valor: 10, tipos });
+  if (durao) opcoes.push({ id: "durao-ecl", usoId: "ecl_cmb_c005", nome: "Durão", valor: 0,
+    custoPe: custoDurao, divide: true, semReacao: true });
+  if (luaEcl && durao) opcoes.push({ id: "lua-durao-ecl", usoId: "ecl_cmb_c130", nome: "Postura da Lua e Durão",
+    valor: 10, tipos, custoPe: custoDurao, divide: true });
   const empolgacao = habilidade(derived, "lut_empolgacao");
   const { dadoEmpolgacaoQtd: qtd, dadoEmpolgacaoFaces: faces } = derived.combate;
   if (!ignoraReducao && categoria === "corpo" && empolgacao && qtd > 0 && faces > 0
@@ -63,7 +74,7 @@ export function reacoesAoDano(sessao, derived, { origemId, turnoEmCurso, categor
     const maxPe = Math.min(estadoCobrir.max(derived) + bonus, energiaDaSessao(sessao));
     if (maxPe >= 1) opcoes.push({ id: "cobrir", usoId: COBRIR, nome: "Cobrir-se", maxPe, valor: avancada ? 8 : 4 });
   }
-  return opcoes.filter((r) => !bloqueioDeAcao(sessao, derived, "reacao", { id: r.usoId }));
+  return opcoes.filter((r) => r.semReacao || !bloqueioDeAcao(sessao, derived, "reacao", { id: r.usoId }));
 }
 
 function erroDaEscolha(opcao, escolha) {
@@ -76,10 +87,11 @@ function erroDaEscolha(opcao, escolha) {
 }
 
 function aplicaReacaoAoDano(sessao, derived, opcao, escolha, { origemId, opId, rng }) {
-  const pe = Number(escolha.pe ?? 0);
+  const pe = opcao.custoPe ?? Number(escolha.pe ?? 0);
   const pv = opcao.id === "cobrir" ? pe * opcao.valor : 0;
   const uso = usa(sessao, derived, {
-    id: opcao.usoId, nome: opcao.nome, origem: opcao.usoId, acao: "reacao", emCombate: true, cobranca: "confirmada", custo: { pe },
+    id: opcao.usoId, nome: opcao.nome, origem: opcao.usoId, ...(opcao.semReacao ? {} : { acao: "reacao" }),
+    emCombate: true, cobranca: "confirmada", custo: { pe },
     ...(pv ? {
       duracao: { ate: "cena" }, renova: true, efeitos: [{ tipo: "pvTemporario", id: opcao.nome, valor: pv }],
       parametros: [{ id: "fonteId", tipo: "opcao", opcoes: [origemId] }],
@@ -88,7 +100,24 @@ function aplicaReacaoAoDano(sessao, derived, opcao, escolha, { origemId, opId, r
   if (!uso.aplicado) return { erro: uso.erro ?? "Reação Indisponível" };
   const dados = opcao.dados ? rolarDados(opcao.dados.qtd, opcao.dados.faces, rng) : [];
   const valor = Math.max(0, opcao.valor + dados.reduce((soma, dado) => soma + dado, 0));
-  return { sessao: uso.sessao, reacao: { id: opcao.id, nome: opcao.nome, pe, ...(pv ? { pv } : { tipo: escolha.tipo, valor, dados }) } };
+  return { sessao: uso.sessao, reacao: { id: opcao.id, nome: opcao.nome, pe,
+    ...(opcao.divide ? { divide: true } : {}),
+    ...(pv ? { pv } : { tipo: escolha.tipo, valor, dados }),
+  } };
+}
+
+export function parcelasDeReducaoDoAtaque(danos, reacao) {
+  const out = new Map();
+  if (!reacao || reacao.pv) return out;
+  let acumulado = 0;
+  for (const { tipo, calculo } of danos) {
+    const fixa = reacao.tipo === tipo ? Math.min(calculo.final, reacao.valor) : 0;
+    const resto = calculo.final - fixa;
+    const reducao = reacao.divide ? resto - (Math.floor((acumulado + resto) / 2) - Math.floor(acumulado / 2)) : 0;
+    acumulado += resto;
+    if (fixa + reducao > 0) out.set(tipo, { ...reacao, valor: fixa + reducao });
+  }
+  return out;
 }
 
 /** Consulta e valida a escolha antes de sortear ou escrever a reação e o dano. */

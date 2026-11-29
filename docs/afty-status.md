@@ -1,5 +1,30 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## 2026-11-29: integração da revisão consolidada de Combatente
+
+A revisão mantém o cálculo de Acerto e Defesa da edição, com fontes
+aditivas e sem teto geral. As duas cadeias de aprimoramentos abrem no
+nível 17 e cada uma usa a fonte escolhida na sua primeira etapa.
+
+## 2026-11-28: revisão consolidada de Combatente em Eclesiastes
+
+- Atualizados os 198 registros com IDs preservados, pré-requisitos,
+  afinidades, classificações de Alma Livre e escalonamentos do consolidado.
+- As cadeias de Acerto e Defesa abrem no nível 17 e usam uma única fonte
+  ativa por cadeia. A ficha mantém escolhas antigas e sinaliza quem
+  ainda não satisfaz a sequência.
+- A ficha registra ações e ataques adicionais, gastos e reforços de
+  posturas, Marca da Presa, Ataque Furtivo e as regras atualizadas de
+  Golpe Especial. Cobertura e dependências de mesa estão em
+  docs/eclesiastes-combatente.md.
+- Na continuação, as conjurações do Guerreiro passaram a oferecer as
+  rolagens da ficha após pagar a ação e o PE. Aparar Técnica calcula
+  o desfecho pela CD informada. O painel passou a confirmar ataques por
+  alvo e a aplicar Devastação, Valentão e Distração Letal no cálculo.
+- O Encontro usa os recibos para aplicar Lua e Durão, registrar
+  ganhos de PE e aplicar o dano ou a cura do Guerreiro Amaldiçoado
+  a uma ficha vinculada, incluindo o dano refletido por Aparar
+  Técnica. O guia da classe detalha os efeitos que ainda exigem mesa.
 ## SESSÃO DE 2026-11-29 · FÚRIA EM ECLESIASTES
 
 Fúria pode começar em Efeitos da ficha final, mesmo antes de avançar o

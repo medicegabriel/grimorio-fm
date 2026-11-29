@@ -76,6 +76,7 @@ const opcoesDoCombatente = (sessao) => (!sessao ? {} : {
      Acerto e a Iniciativa da Dupla Empenhada na Ficha Final e nada aqui,
      que é exatamente o sintoma descrito para as invocações. */
   treinosAtivos: sessao.treinosAtivos,
+  combatenteEcl: { ...sessao.combatenteEcl, rodada: sessao.rodada },
   /* As CONDIÇÕES da sessão (2026-09-21): Paralisado, Envenenado e as
      outras mexem em Defesa, TR e acerto desta mesma derivação. */
   condicoes: sessao.condicoes,
@@ -162,6 +163,8 @@ const chaveDoDerive = (sessao, epoca) => ({
   ataqueBasicoId: sessao.ataqueBasicoId,
   combate: sessao.combate,
   ativacaoDevastacao: ativacaoDevastacao(sessao),
+  combatenteEcl: sessao.combatenteEcl,
+  primeiraRodadaCombatente: sessao.rodada === 1,
   buffs: sessao.buffs,
   alma: sessao.almaAtual,
   concedido: sessao.concedido,

@@ -354,6 +354,8 @@ export default function useEncontro(encontroId, lista, {
       sessao: (alvo, passo, entrada = {}) => operarIntencao({ tipo: "sessao", alvo, passo, entrada }),
       emGrupo: (acao, valor, alvos) => executar((m) => acaoEmGrupo(m, { acao, valor, alvos, autor }, ctxDe(m))),
       comAlvo: (origem, alvo, fn) => resultadoDoUsoEmAliado(executar((m) => operarComAlvo(m, { origem, alvo, fn, autor, soAliados: true }, ctxDe(m)))),
+      comAlvoDeCombate: (origem, alvo, fn) => resultadoDoUsoEmAliado(
+        executar((m) => operarComAlvo(m, { origem, alvo, fn, autor }, ctxDe(m)))),
       comGrupo: (origem, alvos, fn) => resultadoDoUsoEmAliado(executar((m) => operarComGrupo(m, { origem, alvos, fn, autor, soAliados: true }, ctxDe(m)))),
       desfazer: (alvo, operacaoId) => executar((m) => desfazer(m, { alvo, operacaoId }, autor, ctxDe(m))),
       limparHistorico: () => despachar({ tipo: "LIMPAR_HISTORICO" }),

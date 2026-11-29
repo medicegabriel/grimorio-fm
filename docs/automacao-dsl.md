@@ -53,10 +53,20 @@ As entradas `ecl_cmb_*` leem o nível real de Combatente em
 de Acerto ou Defesa e leem os valores `ecl_cmb_faixa_t` a
 `ecl_cmb_faixa_a`. T e B usam as metades arredondadas para baixo da
 Técnica e do BT. As fontes ativas somam inclusive na mesma faixa.
-A marca de faixa permite verificar a fonte de um aprimoramento.
-As marcas de Artes e Posturas vêm da sessão nesta edição. Golpe
-Especial reutiliza a lista de propriedades e a sessão de custo do
-sistema compartilhado.
+A marca da faixa identifica a fonte ativa de um aprimoramento.
+As marcas de Artes, Posturas e reforços vêm da sessão nesta edição.
+Reflexos agrupa as fontes T e B separadamente. A opção de atributo
+de Esgrimista ou Arqueiro usa a marca de efeito soAcerto para preservar
+o atributo base do dano. O contexto de Alma Livre reduz o bônus de
+dano dessas duas habilidades e não concede a opção de atributo.
+Golpe Especial reutiliza a lista de propriedades e a sessão de custo,
+com a regra de dados de Atroz e a penetração de Eclesiastes.
+O Acerto contra um alvo reaproveita as parcelas estruturais da arma
+para recomputar o total com as fontes situacionais. Devastação no
+Encontro usa a memória de acertos confirmados, com teto T em Acerto
+e 10 em RD ignorada. Os ganhos de PE, as reduções de Lua e Durão
+e o impacto de Feitiço do Guerreiro usam as operações e recibos do
+Encontro. O PE temporário de Combatente expira ao fim da cena.
 
 ### Ofícios concedidos por Talento (2026-11-14)
 

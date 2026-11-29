@@ -188,6 +188,10 @@ export function rolarDano(
       } while (continua && atual <= ateRerrola);
       return atual;
     });
+    if (g.estouraUmaVez) {
+      const extras = dadosGrupo.filter((valor) => valor === g.faces).length;
+      dadosGrupo.push(...rolarDados(extras, g.faces, rng));
+    }
     rolados.push(...dadosGrupo);
     const somaDados = dadosGrupo.reduce((s, n) => s + n, 0);
     const multiplicaNoRaio = modo === "raio_negro" && grupoNoRaioNegro(g);

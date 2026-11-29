@@ -42,7 +42,7 @@ export function opcoesDeriveDaSessao(sessao) {
     adaptacoes: sessao.adaptacoes,
     dharma: sessao.dharma,
     ...(sessao.lutadorEcl ? { lutadorEcl: sessao.lutadorEcl } : {}),
-    ...(sessao.combatenteEcl ? { combatenteEcl: sessao.combatenteEcl } : {}),
+    combatenteEcl: { ...sessao.combatenteEcl, rodada: sessao.rodada },
     treinosAtivos: sessao.treinosAtivos,
     /* A Guarda Inabalável CORRENTE: o bônus soma na Defesa e nos cinco TRs, e
        resolver a Guarda fora do derive obrigaria a derivar duas vezes. */

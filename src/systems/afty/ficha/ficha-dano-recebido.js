@@ -1,3 +1,4 @@
+import { temPoderCombatente } from "../../eclesiastes/combatente/combate";
 /**
  * ============================================================
  * DANO RECEBIDO: TIPO, TR, RESISTÊNCIA, VULNERABILIDADE E RD, NA ORDEM DO LIVRO (CL1, 2026-10-29)
@@ -76,8 +77,8 @@ export function calculaDanoRecebido({ total, defesa = null, tr = null, desempate
     return { ok: true, base, final: valor, passos, avisos };
   }
   if (tr && tr.resultado === "sucesso") {
-    if (tr.efeito === "anula") valor = passo(passos, "tr", "TR Anula", valor, 0);
-    else if (tr.efeito === "metade") valor = passo(passos, "tr", "TR Reduz à Metade", valor, Math.floor(valor / 2));
+    if (tr.efeito === "anula") valor = passo(passos, "tr", tr.fonte ?? "TR Anula", valor, 0);
+    else if (tr.efeito === "metade") valor = passo(passos, "tr", tr.fonte ?? "TR Reduz à Metade", valor, Math.floor(valor / 2));
   }
   if (estados.includes("resistente")) valor = passo(passos, "resistencia", "Resistência", valor, Math.floor(valor / 2));
   if (estados.includes("vulneravel")) valor = passo(passos, "vulnerabilidade", "Vulnerabilidade", valor, valor + Math.floor(valor / 2));
@@ -123,6 +124,21 @@ export function calculaDanoNaAlma({ total, defesa = null, tr = null, desempate =
 
 const almaEhPilha = (derived) => derived?.almaPilha ?? derived?.sistema === "player";
 
+function trComEvasaoCombatente(derived, tr) {
+  if (tr?.resistenciaId !== "reflexos" || tr.efeito !== "metade") return tr;
+  const combatente = derived?.habilidades?.combatenteEcl;
+  if (!combatente) return tr;
+  const muralha = temPoderCombatente(derived, "c042") && !!derived.contextoDsl?.ecl_cmb_postura_c042;
+  const livre = !combatente.armaduraPesada && !combatente.imovel && !combatente.incapacitado;
+  const superior = livre && temPoderCombatente(derived, "c177");
+  const evasao = livre && temPoderCombatente(derived, "c090");
+  if (tr.resultado === "sucesso" && (superior || evasao || muralha)) {
+    return { ...tr, efeito: "anula", fonte: superior ? "Evasão Aprimorada" : evasao ? "Evasão" : "Muralha Intransponível" };
+  }
+  if (tr.resultado === "falha" && superior) return { ...tr, resultado: "sucesso", fonte: "Evasão Aprimorada" };
+  return tr;
+}
+
 /** A mesma conta pode ser consultada antes de qualquer consequência. */
 export function preparaDanoRecebido(derived, entrada = {}) {
   const modo = entrada.tipo === "alma" ? "alma" : (entrada.modo ?? "dano");
@@ -138,7 +154,8 @@ export function preparaDanoRecebido(derived, entrada = {}) {
     const rd = defesa?.rd ?? geral;
     defesa = { ...defesa, rd: rd + Math.max(0, supersticao - Math.max(0, rd - geral)) };
   }
-  const parametros = { ...entrada, defesa };
+  const parametros = { ...entrada, defesa,
+    ...(modo === "dano" ? { tr: trComEvasaoCombatente(derived, entrada.tr) } : {}) };
   const calculo = modo === "dano" ? calculaDanoRecebido(parametros)
     : modo === "alma" ? calculaDanoNaAlma(parametros)
       : { ok: true, base: naoNegativo(entrada.total), final: naoNegativo(entrada.total), passos: [], avisos: [] };

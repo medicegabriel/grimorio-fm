@@ -1,3 +1,4 @@
+import { recursosDoAtaqueCombatente, registraAtaqueHostilContraCombatente } from "../../eclesiastes/combatente/recursos";
 // CX3: adaptadores de conteúdo sobre uso, pendências e ataque do CL1.
 import { usa } from "./ficha-uso";
 import { usoDoEstado } from "./ficha-uso-clientes";
@@ -17,7 +18,7 @@ import { alvoProvocadoValido, ataqueSobProvocacao, provocacoesAtivas } from "./f
 import { drenaAuraAoMatar } from "./ficha-conteudo-aura-drenadora";
 import { devastacaoContra } from "./ficha-conteudo-devastacao";
 import { temCondicaoNaSessao } from "./ficha-acoes";
-import { armasParaApararAtaque, preparaDisputaDeAparar, preparaReacaoAoDano } from "./ficha-conteudo-reacoes";
+import { armasParaApararAtaque, preparaDisputaDeAparar, preparaReacaoAoDano, parcelasDeReducaoDoAtaque } from "./ficha-conteudo-reacoes";
 import { usaExpandirAura } from "./ficha-conteudo-expandir-aura";
 
 const recusa = (sessao, erro) => ({ sessao, aplicado: false, erro });
@@ -208,7 +209,7 @@ export function confirmaAtaqueConteudo(sessao, derived, sessaoAlvo, derivedAlvo,
   const camuflagem = entrada.camuflagem || (embacada ? "leve" : null);
   if (camuflagem && (!Number.isInteger(Number(entrada.camuflagemD10)) || Number(entrada.camuflagemD10) < 1 || Number(entrada.camuflagemD10) > 10)) return recusa(sessao, "Falta o d10 da Camuflagem");
   const saltador = bonusSaltadorContra(sessao, derived, r.id, entrada.alvoId);
-  const devastacao = devastacaoContra(sessao, derived, r, entrada.alvoId);
+  const devastacao = devastacaoContra(sessao, derived, r, entrada.alvoId, linha);
   const acertoAdicional = (saltador?.acerto ?? 0) + (devastacao?.acerto ?? 0);
   const rolagem = acertoAdicional ? { ...r, total: r.total + acertoAdicional } : r;
   const categoria = linha.ataqueId ?? (linha.categoria === "arremesso" ? "distancia" : linha.categoria);
@@ -297,8 +298,9 @@ export function confirmaAtaqueConteudo(sessao, derived, sessaoAlvo, derivedAlvo,
   }
   const calculos = [], eventosAlvo = [];
   if (raioNegro && resolvedor.acertou) alvo = encerraGuarda(alvo);
+  const reducoesDoAtaque = parcelasDeReducaoDoAtaque(danos, reacaoDano);
   for (const { tipo, ajustado, parametros } of danos) {
-    const reducaoReacao = reacaoDano && !reacaoDano.pv && reacaoDano.tipo === tipo ? reacaoDano : null;
+    const reducaoReacao = reducoesDoAtaque.get(tipo) ?? null;
     const aplicado = aplicaDanoRecebido(alvo, ajustado, { ...parametros, reducaoReacao }, { opId: `${pedido.opId}:dano:${tipo}` });
     if (!aplicado.aplicado) return recusa(sessao, aplicado.erro);
     alvo = aplicado.sessao; calculos.push({ ...aplicado.calculo, tipoDano: tipo });
@@ -311,7 +313,7 @@ export function confirmaAtaqueConteudo(sessao, derived, sessaoAlvo, derivedAlvo,
   const feito = registraAtaqueRealizado(sessao, derived, ataque, { opId: `${pedido.opId}:feito` });
   const recebido = registraAtaqueRecebido(alvo, derivedAlvo, ataque, { opId: `${pedido.opId}:recebido` });
   if (!feito.aplicado || !recebido.aplicado) return recusa(sessao, feito.erro ?? recebido.erro ?? "Ataque Não Registrado");
-  alvo = sofreGolpeNaGuarda(recebido.sessao, derivedAlvo);
+  alvo = registraAtaqueHostilContraCombatente(sofreGolpeNaGuarda(recebido.sessao, derivedAlvo), derivedAlvo, entrada.inimigo === true);
   const sorte = recuperaSorte(alvo, derivedAlvo, { ataque: r, contraVoce: entrada.inimigo === true }, { opId: `${pedido.opId}:sorte` });
   if (sorte.aplicado) alvo = sorte.sessao;
   const sentinela = ataque.acertou && contexto?.tipo === "golpeOportunidade" && talento(derived, "tal_tecnicas_do_sentinela");
@@ -323,10 +325,15 @@ export function confirmaAtaqueConteudo(sessao, derived, sessaoAlvo, derivedAlvo,
   }
   const abateu = eventosAlvo.some((e) => e.abateu);
   const renovacao = renovaEnergiaPorEvento(feito.sessao, derived, { inimigo: entrada.inimigo, acertou: ataque.acertou, critico: ataque.critico, abateu });
-  const dreno = drenaAuraAoMatar(renovacao.sessao, derived, sessaoAlvo, alvo, {
+  const recursos = recursosDoAtaqueCombatente(renovacao.sessao, derived, {
+    inimigo: entrada.inimigo, acertou: ataque.acertou, critico: ataque.critico, abateu,
+    ameacaCivis: entrada.ameacaCivis === true, nomeAlvo: entrada.nomeAlvo,
+  });
+  const dreno = drenaAuraAoMatar(recursos.sessao, derived, sessaoAlvo, alvo, {
     inimigo: entrada.inimigo, ataqueId: r.id, alvoId: entrada.alvoId, rng: entrada.rngAuraDrenadora,
   });
-  const energiaRecuperada = renovacao.recuperado;
+  const energiaRecuperada = renovacao.recuperado + recursos.recuperado;
+  const fontesDeEnergia = [...(renovacao.fontes ?? []), ...(recursos.fontes ?? [])];
   const registro = { id: `${pedido.opId}:registro`, ts: Date.now(), tipo: "info", rotulo: "Ataque Confirmado",
     rodada: sessao.rodada, turno: usoDe(sessao).acoes.turno,
     ...(r.contextoTurno?.emCurso ? { turnoEmCurso: r.contextoTurno.emCurso } : {}),
@@ -336,7 +343,7 @@ export function confirmaAtaqueConteudo(sessao, derived, sessaoAlvo, derivedAlvo,
     ...(reacaoAntesDoAcerto ? { reacaoAntesDoAcerto } : {}),
     ...(reacaoDano ? { reacaoDano } : {}),
     ...(sentinela ? { reducaoMovimento: 4.5, fontesSentinela: [{ label: "Técnicas do Sentinela", valor: -4.5 }] } : {}),
-    ...(renovacao.fontes ? { energiaRecuperada, fontes: renovacao.fontes } : {}),
+    ...(fontesDeEnergia.length ? { energiaRecuperada, fontes: fontesDeEnergia } : {}),
     ...(dreno.pv ? { pvTemporarioGanho: dreno.pv } : {}),
     ...(saltador || devastacao ? { totalAtaque: rolagem.total } : {}),
     ...(devastacao ? { devastacao: { ...devastacao, pilha: Math.min(devastacao.teto, devastacao.pilha + Number(ataque.acertou)) } } : {}),

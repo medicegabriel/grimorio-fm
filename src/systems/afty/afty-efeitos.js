@@ -1503,6 +1503,10 @@ export function coletarEfeitosCriatura({
     if (e.origem === habilidades?.almaLivre?.habilidadeId && e.origem?.startsWith("ecl_lut_")) {
       return inovar({ ...e, contextoDsl: { ...e.contextoDsl, ecl_lut_alma: 1, nivel_lutador: 0 } });
     }
+    if (e.origem === habilidades?.almaLivre?.habilidadeId && ehHabilidadeCombatenteEcl(e.origem)) {
+      if (e.canal === "ataqueAtributo") return null;
+      return inovar({ ...e, contextoDsl: { ...e.contextoDsl, ecl_cmb_alma: 1, nivel_combatente: 0 } });
+    }
     return inovar(e);
   };
   return [
@@ -1510,11 +1514,12 @@ export function coletarEfeitosCriatura({
        uma vez (o Elevar Aptidão do Conjurador é a primeira). Sem isso a 2ª pega
        aparecia na conta de vagas e não rendia efeito nenhum, que é o mesmo
        buraco que o Talento repetível teve até agosto. */
-    ...coletarEfeitos(habilidades?.escolhidas?.filter(ativa), HABILIDADE_EFEITOS, catalogos?.habilidades, habilidades?.vezes).map(efeitosDaHabilidade),
+    ...coletarEfeitos(habilidades?.escolhidas?.filter(ativa), HABILIDADE_EFEITOS, catalogos?.habilidades, habilidades?.vezes).map(efeitosDaHabilidade).filter(Boolean),
     ...(habilidades?.efetivas?.includes(idCombatenteEcl("c008"))
       ? HABILIDADE_EFEITOS.cmb_golpe_especial.map((e) => ({
         ...e, origem: idCombatenteEcl("c008"), nome: e.nome ?? "Golpe Especial",
-        ...(e.canal === "ignoraRD" ? { expr: "piso(nivel_combatente / 2)" } : {}),
+        ...(e.canal === "ignoraRD" ? { expr: "5 + 5 * (nivel_combatente >= 13)" } : {}),
+        ...(e.canal === "dadosDano" ? { canal: "dadosNomeados", alvo: "d8", escopoLinha: e.alvo } : {}),
       })) : []),
     ...coletarEfeitos(roubadas.filter((id) => ativa(id) && !habilidades?.escolhidas?.includes(id)), HABILIDADE_EFEITOS, catalogos?.habilidades)
       .map((e) => inovar({ ...e, contextoDsl: { ...e.contextoDsl, ...habilidades?.contextosPorHabilidade?.[e.origem] } })),
@@ -1917,6 +1922,7 @@ export function aplicarEfeitos(efeitos, ctx = {}) {
       ...(e.naoAcumulaReducaoGeral ? { naoAcumulaReducaoGeral: true } : {}),
       ...(e.escopoLinha ? { escopoLinha: e.escopoLinha } : {}),
       ...(e.faixaCombatente ? { faixaCombatente: e.faixaCombatente } : {}),
+      ...(e.soAcerto ? { soAcerto: true } : {}),
       origem: e.origem || null, nome: e.nome || e.origem || "Efeito",
       furaTeto, semCredito,
       // A duração viaja junto porque a aba Buffs LISTA os temporários: sem ela
@@ -2497,7 +2503,7 @@ export function atributosDeAtaqueDaLinha(res, chaves = [], escopos = []) {
   return chaves.flatMap((k) => detalhesDoCanal(res, "ataqueAtributo", k)
     .filter((d) => d.alvo === k && d.escopoLinha && d.valor > 0 && casaEscopoDaLinha(d.escopoLinha, escopos))
     .slice(0, 1)
-    .map((d) => ({ attr: k, fonte: d.nome })));
+    .map((d) => ({ attr: k, fonte: d.nome, soAcerto: d.soAcerto })));
 }
 
 /** O alvo `a|b` casa com a linha que responde a qualquer uma das partes. */

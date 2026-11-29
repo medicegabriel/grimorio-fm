@@ -125,6 +125,13 @@ export function linhaDoFeiticoEcl(calc, { cd = null } = {}) {
     valorLabel: rotulo,
     descricao: f.descricao || "",
     conjuracaoTexto: "",
+    conjuracaoId: calc.acao,
+    alcanceProprio: calc.entrega.alcance?.texto === "Próprio",
+    bloqueiosDeConjuracao: calc.bloqueios,
+    resolucaoGuerreiro: calc.dano ? {
+      tom: "dano", tipoDano: calc.dano.tipo || null, ataque: calc.dano.resolucao === "ataque",
+      resistenciaId: calc.dano.resolucao === "tr" ? calc.dano.tr : null, cd, desvantagemTR: calc.dano.desvantagemTR,
+    } : calc.cura ? { tom: "cura", curaTemporaria: calc.cura.temporaria } : null,
     propriedades: propriedades.filter((p) => p.valor != null && p.valor !== ""),
     variacao: false,
     marcial: false,

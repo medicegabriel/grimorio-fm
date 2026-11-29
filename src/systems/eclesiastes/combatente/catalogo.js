@@ -7,31 +7,20 @@ export const idCombatenteEcl = (ref) => `ecl_cmb_${ref.toLowerCase()}`;
 export const ehHabilidadeCombatenteEcl = (id) => typeof id === "string" && id.startsWith("ecl_cmb_");
 export const ehHabilidadeCombatenteAntiga = (id) => typeof id === "string" && id.startsWith("cmb_");
 
-const niveisBase = { c004: 2, c005: 3, c007: 1, c008: 4 };
-const ataqueExtra = {
-  id: idCombatenteEcl("ataque_extra"), nome: "Ataque Extra", tipo: "base", nivel: 5,
-  linhagem: "Gerais", requisitosTexto: "-.",
-  descricao: "Você consegue atacar mais rápido, otimizando seus golpes. Ao realizar a ação Atacar, você pode gastar 2 PE para atacar duas vezes ao invés de uma.",
-};
-
-const fontes = {
-  c004: { acerto: ["T"] }, c013: { acerto: ["T"] }, c039: { acerto: ["T"] },
-  c089: { acerto: ["T"] }, c113: { acerto: ["T"] }, c125: { acerto: ["T"] },
-  c129: { acerto: ["T"] }, c133: { acerto: ["T"] }, c135: { acerto: ["T"] },
-  c142: { acerto: ["T"] }, c104: { acerto: ["B"] }, c083: { acerto: ["B"] },
-  c100: { acerto: ["B"] }, c101: { acerto: ["B"] }, c159: { acerto: ["B"] },
-  c185: { acerto: ["E"] }, c007: { defesa: ["T"], acerto: ["T"] },
-  c042: { defesa: ["T", "B"] }, c073: { defesa: ["T"] }, c088: { defesa: ["T"] },
-  c092: { defesa: ["T"] }, c115: { defesa: ["T"] }, c130: { defesa: ["T"] },
-  c137: { defesa: ["T"] }, c141: { defesa: ["T"] }, c079: { defesa: ["B"] },
-  c085: { defesa: ["B"] }, c157: { defesa: ["B"] }, c179: { defesa: ["B"] }, c180: { defesa: ["B"] },
-};
-
 const pericia = (alvo, expr = "2", extras = {}) => ({ canal: "bonusPericia", alvo, expr, ...extras });
 const faixa = (canal, chave, extras = {}) => ({
   canal, expr: `ecl_cmb_faixa_${chave.toLowerCase()}`, faixaCombatente: chave, ...extras,
 });
 const armasCorpo = "atq:corpo";
+const lancas = "arm_lanca|arm_lanca_grande";
+const armasTradicionais = "arm_espada_longa|arm_alabarda|esc_leve|esc_pesado";
+const armasAgeis = "prop:leve|prop:acuidade|prop:fineza";
+const dado = (faces, expr, escopoLinha, quando) => ({
+  canal: "dadosNomeados", alvo: faces, expr, escopoLinha, ...(quando ? { quando, duracao: "temporaria" } : {}),
+});
+const reflexos = (chave, quando, expr = "ecl_cmb_faixa_" + chave.toLowerCase()) => ({
+  canal: "bonusTR", alvo: "reflexos", expr, quando, duracao: "temporaria", grupoNaoAcumula: "ecl_cmb_reflexos_" + chave,
+});
 const semArmaduraPesada = "nao ecl_cmb_armadura_pesada e nao ecl_cmb_imovel";
 
 const efeitos = {
@@ -52,12 +41,32 @@ const efeitos = {
   c061: [pericia("furtividade", "2", { grupoNaoAcumula: "ecl_cmb_sombra" })],
   c092: [
     faixa("defesa", "T", { quando: semArmaduraPesada }),
-    { canal: "bonusTR", alvo: "reflexos", quando: semArmaduraPesada, expr: "ecl_cmb_faixa_t" },
+    reflexos("T", semArmaduraPesada),
   ],
+  c025: [{ canal: "danoBonus", alvo: "grupo:tiro", expr: "2" }],
   c027: [pericia("sobrevivencia")],
+  c052: [
+    dado("d8", "1", "cat:arremesso"),
+    { canal: "ignoraRD", alvo: "cat:arremesso", expr: "5", quando: "ecl_cmb_arremesso_perfurante", duracao: "temporaria" },
+  ],
+  c057: [{ canal: "defesaAtributo", alvo: "presenca", expr: "1", quando: semArmaduraPesada }],
+  c064: [
+    { canal: "iniciativa", expr: "mod_presenca" },
+    { canal: "acoesComuns", expr: "1", quando: "ecl_cmb_primeira_rodada e ecl_cmb_primeiro_na_iniciativa", duracao: "temporaria" },
+  ],
+  c144: [{ canal: "rdGeral", expr: "ecl_cmb_rd_duelo", duracao: "temporaria" }],
+  c161: [{ canal: "margemCritico", alvo: "grupo:tiro", expr: "1" }],
   c035: [
     { canal: "danoBonus", alvo: "treinada", expr: "2" },
     { canal: "nivelDano", alvo: "treinada", expr: "1" },
+  ],
+  c100: [
+    { canal: "danoBonus", alvo: lancas, expr: "2" },
+    faixa("acertoArma", "B", { alvo: lancas, quando: "ecl_cmb_lanca_antecedentes" }),
+  ],
+  c101: [
+    { canal: "danoBonus", alvo: armasTradicionais, expr: "2" },
+    faixa("acertoArma", "B", { alvo: armasTradicionais }),
   ],
   c104: [
     { canal: "alcanceArma", alvo: armasCorpo, expr: "1.5" },
@@ -70,7 +79,7 @@ const efeitos = {
   c129: [
     faixa("bonusAcerto", "T", { quando: "ecl_cmb_postura_c129", duracao: "temporaria" }),
     { canal: "defesa", quando: "ecl_cmb_postura_c129", expr: "-4", duracao: "temporaria" },
-    { canal: "dadosDano", quando: "ecl_cmb_postura_c129", expr: "1", duracao: "temporaria" },
+    dado("d8", "1", "arma|basico|tecnica_marcial", "ecl_cmb_postura_c129"),
   ],
   c130: [
     faixa("defesa", "T", { quando: "ecl_cmb_postura_c130", duracao: "temporaria" }),
@@ -78,7 +87,7 @@ const efeitos = {
     { canal: "semAtributoDano", quando: "ecl_cmb_postura_c130", expr: "1", duracao: "temporaria" },
   ],
   c131: [
-    { canal: "bonusTR", alvo: "fortitude", quando: "ecl_cmb_postura_c131", expr: "bt", duracao: "temporaria" },
+    { canal: "bonusTR", alvo: "fortitude", quando: "ecl_cmb_postura_c131", expr: "4", duracao: "temporaria" },
     { canal: "imunidadeMovimentoForcado", quando: "ecl_cmb_postura_c131", expr: "1", duracao: "temporaria" },
   ],
   c172: [
@@ -88,25 +97,88 @@ const efeitos = {
   ],
   c180: [faixa("defesa", "B"), { canal: "bonusTR", expr: "2" }],
   c146: [{ canal: "rdGeral", expr: "5", quando: "ecl_cmb_armadura_pesada" }],
-  c190: [{ canal: "dadosDano", alvo: "arma", expr: "1" }],
+  c190: [dado("d10", "1", "arma")],
+  c021: [
+    { canal: "ataqueAtributo", alvo: "inteligencia", escopoLinha: armasAgeis, soAcerto: true, expr: "1" },
+    { canal: "danoBonus", alvo: armasAgeis, expr: "max(0, min(6 - 4 * ecl_cmb_alma, mod_inteligencia))" },
+  ],
+  c023: [
+    { canal: "ataqueAtributo", alvo: "sabedoria", escopoLinha: "atq:distancia", soAcerto: true, expr: "1" },
+    { canal: "danoBonus", alvo: "atq:distancia", expr: "max(0, min(6 - 4 * ecl_cmb_alma, mod_sabedoria))" },
+  ],
+  c033: [{ canal: "bonusAcerto", expr: "-2", quando: "ecl_cmb_ambidestria", duracao: "temporaria" }],
+  c113: [
+    faixa("bonusAcerto", "T", { quando: "ecl_cmb_primeira_rodada", duracao: "temporaria" }),
+    dado("d8", "2", "arma|basico|tecnica_marcial", "ecl_cmb_primeira_rodada"),
+  ],
+  c115: [
+    faixa("defesa", "T", { quando: "ecl_cmb_postura_c115 e ecl_cmb_arma_agil", duracao: "temporaria" }),
+    { canal: "margemCritico", alvo: armasAgeis, expr: "2", quando: "ecl_cmb_postura_c115", duracao: "temporaria" },
+  ],
+  c157: [faixa("defesa", "B", { quando: "ecl_cmb_postura_c115 e ecl_cmb_pirouette", duracao: "temporaria" })],
+  c137: [
+    faixa("defesa", "T", { quando: "ecl_cmb_escaramuca", duracao: "temporaria" }),
+    reflexos("T", "ecl_cmb_escaramuca"),
+    dado("d8", "1", "atq:corpo", "ecl_cmb_escaramuca e nao ecl_cmb_escaramuca_superior"),
+  ],
+  c179: [
+    faixa("defesa", "B", { quando: "ecl_cmb_escaramuca", duracao: "temporaria" }),
+    reflexos("B", "ecl_cmb_escaramuca"),
+    dado("d12", "1", "atq:corpo", "ecl_cmb_escaramuca_superior"),
+  ],
+  c042: [
+    faixa("defesa", "T", { expr: "ecl_cmb_muralha_t", duracao: "temporaria" }),
+    faixa("defesa", "B", { expr: "ecl_cmb_muralha_b", duracao: "temporaria" }),
+    reflexos("T", "ecl_cmb_postura_c042", "ecl_cmb_muralha_t"),
+    reflexos("B", "ecl_cmb_postura_c042", "ecl_cmb_muralha_b"),
+  ],
+  c086: [
+    { canal: "bonusTR", alvo: "fortitude", expr: "ecl_cmb_armamento_pesado", duracao: "temporaria" },
+    { canal: "danoBonus", alvo: "arma", expr: "ecl_cmb_armamento_pesado", duracao: "temporaria" },
+  ],
+  c159: [
+    faixa("acertoArma", "B", { alvo: "atq:distancia", quando: "ecl_cmb_mirou", duracao: "temporaria" }),
+    { canal: "margemCritico", alvo: "atq:distancia", expr: "1", quando: "ecl_cmb_mirou", duracao: "temporaria" },
+  ],
+  c043: [{ canal: "danoBonus", alvo: "feitico", expr: "2", quando: "ecl_cmb_arma_corpo" }],
+  c088: [
+    { canal: "bonusTR", expr: "2", quando: "ecl_cmb_reforco_amaldicoado e armadura_equipada" },
+    { canal: "danoBonus", alvo: "arma", expr: "3", quando: "ecl_cmb_danca_marcial" },
+    faixa("defesa", "T", { quando: "ecl_cmb_danca_marcial e ecl_cmb_danca_antecedentes" }),
+  ],
+  c135: [
+    faixa("acertoArma", "T", { alvo: "arma", expr: "min(ecl_cmb_faixa_t, ecl_cmb_fogo_aco)", duracao: "temporaria" }),
+    { canal: "danoBonus", alvo: "arma", expr: "ecl_cmb_fogo_aco", duracao: "temporaria" },
+  ],
 };
 
-const entradas = [...dados, ataqueExtra].map((p) => {
-  const ref = p.id.slice(8);
-  const tipo = ref === "c006" ? "nivel" : p.tipo;
-  return {
-    ...p, tipo,
-    nivel: niveisBase[ref] ?? p.nivel ?? 2,
-    especializacaoId: "combatente", automatica: tipo === "base",
-    acessoGeral: p.linhagem === "Gerais" || /acesso geral/i.test(p.requisitosTexto),
-    ...(fontes[ref] ? { fontes: fontes[ref] } : {}),
-    postura: /^Postura (de Combate:|d[aoe] )/.test(p.nome),
-    efeitos: efeitos[ref] ?? [],
-  };
-});
+const etapas = new Map(APRIMORAMENTOS_COMBATENTE.flatMap((marco, indice, cadeia) =>
+  ["acerto", "defesa"].map((estatistica) => [
+    idCombatenteEcl("aprimorar_" + marco.idNivel + "_" + estatistica),
+    { ...marco, estatistica, inicialId: idCombatenteEcl("aprimorar_17_" + estatistica),
+      anteriorId: indice ? idCombatenteEcl("aprimorar_" + cadeia[indice - 1].idNivel + "_" + estatistica) : null },
+  ])));
+
+const entradas = dados.map((p) => ({
+  ...p,
+  especializacaoId: "combatente",
+  automatica: p.tipo === "base",
+  acessoGeral: p.acessoGeral || p.linhagem === "Gerais",
+  postura: p.nome === "En Garde" || /^Postura (de Combate:|d[aoe] )/.test(p.nome),
+  almaLivre: p.almaLivreTexto.startsWith("Permitido"),
+  efeitos: efeitos[p.id.slice(8)] ?? [],
+}));
 
 const nomes = new Map(entradas.map((p) => [chaveCombatente(p.nome), p.id]));
 nomes.set("regra armadilhas", idCombatenteEcl("c006"));
+const estiloId = idCombatenteEcl("c088");
+const estilo = {
+  id: "ecl_cmb_estilo_amaldicoado", label: "Estilo",
+  opcoes: [
+    { id: idCombatenteEcl("reforco_amaldicoado"), nome: "Reforço Amaldiçoado", efeitos: [] },
+    { id: idCombatenteEcl("danca_marcial"), nome: "Dança Marcial", efeitos: [] },
+  ],
+};
 const aptidoesId = entradas.find((p) => p.nome === "Aptidões de Combate").id;
 const aptidoes = {
   id: "ecl_cmb_aptidao", label: "Aptidão", repetivel: true,
@@ -117,28 +189,23 @@ const aptidoes = {
   })),
 };
 
-const aprimoramentos = APRIMORAMENTOS_COMBATENTE.flatMap((marco) => ["acerto", "defesa"].map((estatistica) => ({
-  id: idCombatenteEcl(`aprimorar_${marco.nivel}_${estatistica}`),
-  nome: `${marco.nome} (${estatistica === "acerto" ? "Acerto" : "Defesa"})`,
-  descricao: `A fonte aprimorada fornece a faixa ${marco.faixa} de ${estatistica} enquanto estiver ativa.`,
-  tipo: "nivel", nivel: 17, nivelMin: marco.nivel, especializacaoId: "combatente", linhagem: "Gerais",
-  efeitos: [], requisitos: [],
-  aprimoramento: { ...marco, estatistica },
-  escolha: {
-    id: "ecl_cmb_fonte_aprimorada", label: "Fonte", niveis: [marco.nivel],
-    opcoes: entradas.filter((p) => p.fontes?.[estatistica]?.some((f) => f === "T" || f === "B"))
-      .map((p) => ({ id: p.id, nome: p.nome })),
-  },
-})));
-
-export const HABILIDADES_COMBATENTE_ECL = [
-  ...entradas.map((p) => ({
-    ...p,
-    requisitos: requisitosCombatente(p.requisitosTexto, nomes),
-    ...(p.id === aptidoesId ? { escolha: aptidoes } : {}),
-  })),
-  ...aprimoramentos,
-];
+export const HABILIDADES_COMBATENTE_ECL = entradas.map((p) => {
+  const aprimoramento = etapas.get(p.id);
+  if (!aprimoramento) {
+    const escolha = p.id === aptidoesId ? aptidoes : p.id === estiloId ? estilo : null;
+    return { ...p, requisitos: requisitosCombatente(p.requisitosTexto, nomes), ...(escolha ? { escolha } : {}) };
+  }
+  const { anteriorId, estatistica, nivel } = aprimoramento;
+  return {
+    ...p, aprimoramento, nivelMin: nivel,
+    requisitos: anteriorId ? [{ tipo: "cmbEclPoder", ids: [anteriorId], label: entradas.find((base) => base.id === anteriorId).nome }] : [],
+    ...(!anteriorId ? { escolha: {
+      id: "ecl_cmb_fonte_aprimorada", label: "Fonte", niveis: [nivel],
+      opcoes: entradas.filter((fonte) => fonte.fontes?.[estatistica]?.some((f) => f === "T" || f === "B"))
+        .map((fonte) => ({ id: fonte.id, nome: fonte.nome })),
+    } } : {}),
+  };
+});
 export const COMBATENTE_ECL_POR_ID = Object.fromEntries(HABILIDADES_COMBATENTE_ECL.map((p) => [p.id, p]));
 
 export function migrarCombatenteEcl(ficha) {

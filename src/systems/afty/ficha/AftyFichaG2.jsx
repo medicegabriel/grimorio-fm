@@ -162,7 +162,7 @@ export default function AftyFicha({
      turno e o combate passam a ser do Mestre. O Encerrar Meu Turno some do "Agora" e o Em Combate fica só como indicador. O
      Encerrar Meu Turno de quem joga mora na faixa da luta (`FaixaDaLuta`). */
   naSala = false,
-  alvos: alvosAliados, onOperacaoAlvo, onOperacaoGrupo, voceId, turnoEmCurso,
+  alvos: alvosAliados, alvosCombate, onOperacaoAlvoCombate, onOperacaoAlvo, onOperacaoGrupo, voceId, turnoEmCurso,
 }) {
   const alvoId = creature?.id ?? null;
   const embutida = sessaoDeFora != null;
@@ -938,7 +938,8 @@ export default function AftyFicha({
     acoes: () => (
       <>
       <PainelLutador derived={derived} sessao={sessao} onSessao={atualiza} rolar={rolar} />
-      <PainelCombatente derived={derived} sessao={sessao} onSessao={atualiza} rolar={rolar} />
+      <PainelCombatente derived={derived} sessao={sessao} onSessao={atualiza} rolar={rolar}
+        alvosCombate={alvosCombate} onOperacaoAlvo={onOperacaoAlvoCombate} nomeOrigem={creature.name} />
       <AcoesG2
         mesaAliada={mesaAliada}
         painelConteudo={<PainelConteudo g2 parte="resto" derived={derived} sessao={sessao} onSessao={atualiza} />}

@@ -336,6 +336,8 @@ function PainelDoEscolhido({ c, encontro, derivado, mundo, acoes, onRemover }) {
       conflitosDano: Object.values(derived.defesasDano.porTipo).filter((d) => d.conflito).map((d) => ({ tipo: d.tipo, label: d.label })),
       podeReceberEnergiaReversa: sessao.vital?.estado !== "morto" && derived.origemEstruturalId !== "maldicao",
     }));
+    const alvosCombate = encontro.combatentes.filter((alvo) => alvo.id !== c.id && alvo.motor === MOTOR.AFTY
+      && derivado.derivados[alvo.id]).map((alvo) => ({ id: alvo.id, nome: alvo.nome }));
     corpo = (
       <FichaEmbutida>
         <Suspense fallback={null}>
@@ -345,6 +347,8 @@ function PainelDoEscolhido({ c, encontro, derivado, mundo, acoes, onRemover }) {
           sessao={estado}
           onSessao={(passo) => acoes.sessao(c.id, passo)}
           alvos={alvos}
+          alvosCombate={alvosCombate}
+          onOperacaoAlvoCombate={(id, fn) => acoes.comAlvoDeCombate(c.id, id, fn)}
           onOperacaoAlvo={(id, fn) => acoes.comAlvo(c.id, id, fn)}
           onOperacaoGrupo={(ids, fn) => acoes.comGrupo(c.id, ids, fn)}
           voceId={c.id}
