@@ -21,8 +21,12 @@ Onde se usa:
 
 As entradas do catálogo `ecl_lut_*` usam `nivel_lutador` para o nível real
 da classe, mesmo em multiclasse. A Fúria lê `ecl_lut_furia` para o
-investimento já aparado pela tabela e `ecl_lut_furia_acerto` para a parcela
-limitada de acerto. A sessão também fornece as marcas de Dança Marcial,
+investimento já aparado pela tabela, `ecl_lut_furia_dano` para o bônus
+fixo de dano e `ecl_lut_furia_acerto` para a parcela limitada de acerto.
+Rolagens de ataque e ataques recebidos preservam Fúria até a rodada
+seguinte, inclusive em caso de erro. Dano hostil registrado conta mesmo
+quando as defesas o anulam. A virada cobra Fúria Raivosa somente quando
+foi escolhida e a Fúria terminaria. A sessão também fornece as marcas de Dança Marcial,
 Aquecimento, Fúria Indomável e o resultado de Lógica Alcoólica. Sentidos
 do Tigre usa `ecl_lut_movimento_livre` para as restrições de armadura e
 movimento. `ecl_lut_alma` vale zero no contexto geral. Para o efeito do

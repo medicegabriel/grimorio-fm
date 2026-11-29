@@ -9,7 +9,7 @@
    Nenhuma regra nova: quem recusa continua sendo `prepararRolagemEspecializacao`, `preparaAtivacaoComCustoVida`, `preparaRolagemArma` e
    `preparaRolagemCura`. O que esta folha acrescenta é DIZER qual delas recusou, para a tela mostrar o motivo.
    ============================================================ */
-import { prepararRolagemEspecializacao } from "../ficha-especializacoes";
+import { bloqueioDeRolagemPorFuria, prepararRolagemEspecializacao } from "../ficha-especializacoes";
 import { preparaAtivacaoComCustoVida } from "../../afty-feiticos";
 import { preparaRolagemCura } from "../../afty-cura";
 import { preparaRolagemArma } from "../../afty-propriedades-armas";
@@ -22,7 +22,7 @@ import { preparaCustoServo } from "../ficha-servos";
  */
 export function prepararRolagem(pedido, { sessao, derived, modo = "normal" }) {
   const desc = prepararRolagemEspecializacao({ ...pedido, modo: pedido.modo ?? modo }, sessao, derived);
-  if (!desc) return { ok: false, etapa: "especializacao" };
+  if (!desc) return { ok: false, etapa: bloqueioDeRolagemPorFuria(pedido, sessao, derived) ? "furia" : "especializacao" };
   const ativacao = preparaAtivacaoComCustoVida(desc, sessao.hpAtual);
   const custoVida = ativacao.custo;
   if (custoVida.config && !custoVida.disponivel) return { ok: false, etapa: "vida", custoVida };
@@ -42,6 +42,7 @@ export function motivoDaRecusa(prova, pedido) {
   if (!prova || prova.ok) return null;
   if (prova.etapa === "vida") return "Vida Insuficiente";
   if (prova.etapa === "servo") return "PE Insuficiente";
+  if (prova.etapa === "furia") return "Fúria Impede esta Ação";
   if (prova.etapa === "arma") {
     const info = pedido.linhaArma?.armaPropriedades;
     /* O Dano recusa o golpe que ERROU (o pendente marcado como erro) antes de olhar a munição: o Acerto que gastou a última munição

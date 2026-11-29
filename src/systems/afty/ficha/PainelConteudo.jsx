@@ -1,7 +1,11 @@
 import React, { useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { novaOperacao, pagaManutencao, encerraUso } from "./ficha-uso";
-import { alteraEstadoCombate, usosGastosDe } from "./ficha-sessao";
+import { alteraEstadoCombate, emCombateNaSessao, iniciaCombate, usosGastosDe } from "./ficha-sessao";
+import FuriaLutador from "../../eclesiastes/lutador/FuriaLutador";
+import PainelLutador from "../../eclesiastes/lutador/PainelLutador";
+import PassivasLutador from "../../eclesiastes/lutador/PassivasLutador";
+import { operacaoLutador } from "../../eclesiastes/lutador/operacoes";
 import { NumeroComFontes } from "../ui/fontes";
 import { TIPOS_DANO } from "../afty-equipamentos";
 import { armaCanalizacao, confirmaAtaqueConteudo, usaAptidaoPessoal, armasParaAuraRedirecionadora,
@@ -1037,6 +1041,17 @@ export function OperacaoConteudoDoItem(props) {
   const { item, derived, sessao, onSessao, mesaAliada } = props;
   const [erro, setErro] = useState(null), [descontarPE, setDescontarPE] = useState(false), [manual, setManual] = useState(0);
   const id = item.id.replace(/^.*__/, "");
+  const lutador = operacaoLutador(id);
+  if (lutador && !item.aviso) {
+    if (lutador.controle === "furia") return <FuriaLutador derived={derived} sessao={sessao} onSessao={onSessao} noCatalogo />;
+    if (lutador.combate && !emCombateNaSessao(sessao)) return (
+      <button type="button" className="afty-botao" onClick={() => onSessao((s) => emCombateNaSessao(s) ? s : iniciaCombate(s, derived))}>
+        Iniciar Combate
+      </button>
+    );
+    const Controle = lutador.controle === "situacional" ? PassivasLutador : PainelLutador;
+    return <Controle key={id} derived={derived} sessao={sessao} onSessao={onSessao} rolar={props.onRolar} poderId={lutador.id} />;
+  }
   if (item.grupo === "treinamento") {
     const partesId = item.id.split(":");
     const [alvo, etapa] = partesId.slice(-2);

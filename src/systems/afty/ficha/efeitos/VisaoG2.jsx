@@ -255,9 +255,9 @@ function DetalheG2({ a, g, m, onConsultar }) {
 /* ---------------- os Favoritos, na tela dos Ativos ----------------
    Autor, 2026-11-09: ligar um favorito não pede abrir o Adicionar. A linha é a mesma do catálogo. Quem liga sem escolha nem custo liga
    aqui mesmo, e quem tem Preparação abre o catálogo já nela e volta para os Ativos ao confirmar. Quem não se ativa fica embaixo. */
-function FavoritosG2({ g, m }) {
+function FavoritosG2({ g, m, chaveEspecial }) {
   const fav = m.sessao.favoritos ?? [];
-  const itens = ordenaPorAcao(g.opcoes.filter((o) => fav.includes(o.chave)), g, m);
+  const itens = ordenaPorAcao(g.opcoes.filter((o) => o.chave !== chaveEspecial && fav.includes(o.chave)), g, m);
   if (!itens.length) return null;
   const abrir = (o, preparo = null) => g.mudaTela((t) => ({
     catalogo: { ...t.catalogo, aberto: true, aba: "ficha", cat: "favoritos", termo: "", opcao: o.chave, preparo, voltar: !!preparo },
@@ -275,7 +275,7 @@ function FavoritosG2({ g, m }) {
 }
 
 /* ---------------- os Ativos ---------------- */
-function AtivosG2({ g, m, onConsultar }) {
+function AtivosG2({ g, m, onConsultar, efeitoEspecial }) {
   const rola = useRef(null);
   useRolagemPorChave(rola, `${m.mesaId}:g2-ativos`, mapaDe("g2"));
   const sel = g.tela.selecionado;
@@ -312,9 +312,10 @@ function AtivosG2({ g, m, onConsultar }) {
           <button type="button" className="m-botao x-adicionar" onClick={() => g.abrirCatalogo("ficha")} data-adicionar><Plus aria-hidden="true" />Adicionar</button>
         </span>
       </div>
+      {efeitoEspecial && <div className="mb-3" data-chave-ativo={efeitoEspecial.chave}>{efeitoEspecial.painel}</div>}
       {avulso && <ResultadoG2 r={avulso} g={g} m={m} />}
       <LinhaDoTempoG2 g={g} m={m} />
-      {!secoes.length && <p className="x-mesa g2-vazio">Nenhum Efeito Ativo</p>}
+      {!secoes.length && !efeitoEspecial?.ativo && <p className="x-mesa g2-vazio">Nenhum Efeito Ativo</p>}
       {secoes.map((s) => (
         <section key={s.id} aria-label={s.rotulo}>
           <h3 className="d-secao">{s.rotulo}</h3>
@@ -328,17 +329,17 @@ function AtivosG2({ g, m, onConsultar }) {
           </div>
         </section>
       ))}
-      <FavoritosG2 g={g} m={m} />
+      <FavoritosG2 g={g} m={m} chaveEspecial={efeitoEspecial?.chave} />
       <EncerradosG2 g={g} m={m} onde="completa" />
       <AcessoAoHistorico onde="completa" />
     </div>
   );
 }
 
-export function VisaoG2({ g, m, onConsultar, focoBusca, onVoltarDoCatalogo = null, renderOperacao = null }) {
+export function VisaoG2({ g, m, onConsultar, focoBusca, onVoltarDoCatalogo = null, renderOperacao = null, efeitoEspecial = null }) {
   return (
     <div className="g2-raiz" data-g2>
-      {g.tela.catalogo.aberto ? <CatalogoG2 g={g} m={m} onConsultar={onConsultar} focoBusca={focoBusca} onVoltar={onVoltarDoCatalogo} renderOperacao={renderOperacao} /> : <AtivosG2 g={g} m={m} onConsultar={onConsultar} />}
+      {g.tela.catalogo.aberto ? <CatalogoG2 g={g} m={m} onConsultar={onConsultar} focoBusca={focoBusca} onVoltar={onVoltarDoCatalogo} renderOperacao={renderOperacao} /> : <AtivosG2 g={g} m={m} onConsultar={onConsultar} efeitoEspecial={efeitoEspecial} />}
     </div>
   );
 }

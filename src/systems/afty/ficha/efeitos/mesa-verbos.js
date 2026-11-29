@@ -15,6 +15,7 @@
  * ============================================================
  */
 import * as Sessao from "../ficha-sessao";
+import { furiaImpedeConcentracao } from "../../../eclesiastes/lutador/combate";
 import { uid } from "./util";
 
 export const MAX_EVENTOS = 80;
@@ -76,6 +77,7 @@ export function perdaPorSangramento(mesa, { nome = "Sangramento", dados, faces, 
 export function usarFeitico(mesa, f, derived) {
   const custo = Math.max(0, Math.trunc(Number(f.custoPE) || 0));
   const antes = mesa.sessao;
+  if (furiaImpedeConcentracao(antes, derived)) return { mesa, erro: "Fúria Impede Usar Feitiços" };
   if (energiaDisponivel(antes) < custo) return { mesa, erro: `Faltam ${custo - energiaDisponivel(antes)} PE` };
   const depois = custo > 0 ? Sessao.gastaPe(antes, custo) : antes;
   const pago = quemPagou(antes, depois);

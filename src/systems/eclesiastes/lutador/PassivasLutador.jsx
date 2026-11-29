@@ -10,31 +10,13 @@ import { rolarDano } from "../../afty/ficha/ficha-rolagem";
 import { aplicaCura, defineCondicoes, gastaPe, peTempTotal, registraRolagem } from "../../afty/ficha/ficha-sessao";
 import { lerCombateLutador } from "./combate";
 import { habilidadeLutadorEcl, ID_LUTADOR_ECL } from "./catalogo";
-
-const CONTEXTOS = [
-  ["finta_melhorada", "Dano após a própria Finta"],
-  ["bracos_calejados", "Acrobacia para manter o equilíbrio"],
-  ["sarado", "Diplomacia para impressionar pelo físico"],
-  ["convencido", "Resistir a medo"],
-  ["determinacao_da_dor", "Manter Feitiço com Vontade"],
-  ["supersticao", "Receber dano direto de Feitiço"],
-  ["a_arte_da_alavanca", "Manobra por tamanho"],
-  ["dominio_do_clinche", "Deslocar com alvo agarrado"],
-  ["punhos_de_demolicao", "Objeto ou estrutura mundana"],
-  ["punhos_da_ruina", "Objeto ou estrutura amaldiçoada"],
-  ["quebrando_tudo", "Atacar com objeto improvisado"],
-  ["arremesso_violento", "Arremessar em Fúria"],
-  ["sede_sanguinaria", "Registrar crítico ou abate hostil"],
-  ["golpe_concentrado", "Primeiro acerto desarmado do turno"],
-  ["controlar_a_respiracao", "Controlar a Respiração"],
-  ["seja_agua", "Mover em terreno difícil físico"],
-];
+import { CONTEXTOS_LUTADOR } from "./operacoes";
 
 const tem = (derived, chave) => derived.habilidades?.efetivas?.includes(ID_LUTADOR_ECL + chave)
   && !derived.habilidades.inacessiveis?.includes(ID_LUTADOR_ECL + chave);
 const custoDisponivel = (s) => (Number(s.peAtual) || 0) + peTempTotal(s);
 
-export default function PassivasLutador({ derived, sessao, onSessao, rolar }) {
+export default function PassivasLutador({ derived, sessao, onSessao, rolar, poderId = null }) {
   const [chave, setChave] = useState("");
   const [arma, setArma] = useState("");
   const [tr, setTr] = useState("vontade");
@@ -51,10 +33,15 @@ export default function PassivasLutador({ derived, sessao, onSessao, rolar }) {
   const furia = estado.furia >= 2 && tem(derived, "furia");
   const turno = sessao.especializacaoSessao?.turno ?? sessao.rodada ?? 0;
   const rodada = sessao.rodada ?? 0;
-  const opcoes = CONTEXTOS.filter(([id]) => tem(derived, id)
+  const opcoes = CONTEXTOS_LUTADOR.filter(([id]) => (!poderId || poderId === id) && tem(derived, id)
     && (id !== "bracos_calejados" || (nivel < 6 && !derived.contextoDsl?.armadura_equipada))
     && (!["arremesso_violento", "sede_sanguinaria"].includes(id) || furia));
-  if (!opcoes.length) return null;
+  if (!opcoes.length) {
+    if (!poderId) return null;
+    const motivo = ["arremesso_violento", "sede_sanguinaria"].includes(poderId)
+      ? "Requer Fúria Ativa" : "Indisponível nas Condições Atuais";
+    return <p className="afty-rotulo">{motivo}</p>;
+  }
   const ativa = opcoes.some(([id]) => id === chave) ? chave : opcoes[0][0];
   const poder = habilidadeLutadorEcl(ID_LUTADOR_ECL + ativa);
   const entradas = derived.dano?.entradas ?? [];
@@ -90,11 +77,11 @@ export default function PassivasLutador({ derived, sessao, onSessao, rolar }) {
           onClick={() => rolar({ ...pedidoDano(linha, "normal"), rotulo: poder.nome, grupos: [...linha.gruposDano, dado(6)] })}>Rolar Dano</button>}
     </>;
   } else if (["bracos_calejados", "sarado"].includes(ativa)) {
-    const id = ativa === "sarado" ? "diplomacia" : "acrobacia";
+    const id = ativa === "sarado" ? "persuasao" : "acrobacia";
     const base = derived.testes.pericias.find((p) => p.id === id);
     campos = <button type="button" className="afty-botao" disabled={!base}
       onClick={() => teste(base, derived.mods.forca - (derived.mods[base.atributo] ?? 0))}>
-      {base?.nome} · Força
+      {ativa === "sarado" ? "Persuasão" : "Acrobacia"} · Força
     </button>;
   } else if (["convencido", "determinacao_da_dor"].includes(ativa)) {
     const base = derived.testes.resistencias.find((r) => r.value === (ativa === "convencido" ? tr : "vontade"));
@@ -248,6 +235,8 @@ export default function PassivasLutador({ derived, sessao, onSessao, rolar }) {
         }}>{remove ? "Encerrar Condição" : "Recuperar PV"}</button>
     </>;
   }
+
+  if (poderId) return <div className="flex flex-wrap items-end gap-2">{campos}</div>;
 
   return <details className="space-y-2" title={poder?.descricao}>
     <summary className="afty-rotulo cursor-pointer">Efeitos situacionais</summary>

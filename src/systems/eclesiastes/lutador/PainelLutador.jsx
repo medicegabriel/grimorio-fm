@@ -1,13 +1,15 @@
 import { useState } from "react";
-import { aplicaCura, aplicaPeTemporario, emCombateNaSessao, gastaPe, peTempTotal, registraRolagem } from "../../afty/ficha/ficha-sessao";
+import { aplicaPeTemporario, emCombateNaSessao, gastaPe, peTempTotal, registraRolagem } from "../../afty/ficha/ficha-sessao";
+import { bloqueioDeAcao, gastaAcao } from "../../afty/ficha/ficha-acoes";
 import { rolarDano } from "../../afty/ficha/ficha-rolagem";
 import { pedidoAcerto, pedidoAcertoDeFeitico } from "../../afty/ficha/abas-g2/rolagens-acoes";
 import { habilidadeLutadorEcl, ID_LUTADOR_ECL } from "./catalogo";
 import PassivasLutador from "./PassivasLutador";
+import { ATAQUES_ADICIONAIS } from "./operacoes";
 import {
-  COMBINACOES_LUTADOR, FONTES_CD_MAHOU, acertosDefensivos, bonusCdMahou, combinacoesDaFicha, contagemContra, custoMaximoFuria,
-  encerrarFuriaLutador, iniciarCombinacao, lerCombateLutador, limiteCombinacoes,
-  podeUsarRitmoIninterrupto, podeUsarSequenciaPerfeita, pvAlmaDeBronze, pvTemporarioLutador, resultadoDaCombinacao,
+  COMBINACOES_LUTADOR, FONTES_CD_MAHOU, acertosDefensivos, bonusCdMahou, combinacoesDaFicha, contagemContra,
+  iniciarCombinacao, lerCombateLutador, limiteCombinacoes, podeUsarRitmoIninterrupto, podeUsarSequenciaPerfeita,
+  pvTemporarioLutador, resultadoDaCombinacao,
 } from "./combate";
 
 const tem = (derived, chave) => derived.habilidades?.efetivas?.includes(ID_LUTADOR_ECL + chave)
@@ -15,18 +17,19 @@ const tem = (derived, chave) => derived.habilidades?.efetivas?.includes(ID_LUTAD
 
 const saldo = (sessao) => Number(sessao.peAtual ?? 0) + peTempTotal(sessao);
 
-export default function PainelLutador({ derived, sessao, onSessao, rolar }) {
+export default function PainelLutador({ derived, sessao, onSessao, rolar, poderId = null }) {
   const [alvo, setAlvo] = useState("");
-  const [gastoFuria, setGastoFuria] = useState(2);
   const [gastoDanca, setGastoDanca] = useState(2);
-  const [bronzeNaCena, setBronzeNaCena] = useState(false);
   const [fontesCd, setFontesCd] = useState([]);
   const [mahou, setMahou] = useState("mahou_jutsu");
   const [feiticoPalma, setFeiticoPalma] = useState("");
   const [armaCombinacao, setArmaCombinacao] = useState("basico");
   const estado = lerCombateLutador(sessao);
-  const combinacoes = combinacoesDaFicha(derived);
-  const maxFuria = custoMaximoFuria(derived);
+  const mostra = (id) => !poderId || poderId === id;
+  const sequenciaDefensiva = mostra("sequencia_defensiva") && tem(derived, "sequencia_defensiva");
+  const aprimoraCombinacao = ["ritmo_ininterrupto", "sequencia_perfeita"].includes(poderId);
+  const combinacoes = combinacoesDaFicha(derived).filter((id) => aprimoraCombinacao || mostra(id));
+  const ataquesExtras = ATAQUES_ADICIONAIS.filter(([id]) => mostra(id) && tem(derived, id));
   const limite = limiteCombinacoes(derived);
   const alvoAtual = alvo.trim();
   const rodada = sessao.rodada ?? 0;
@@ -37,18 +40,20 @@ export default function PainelLutador({ derived, sessao, onSessao, rolar }) {
   const nivel = derived.habilidades?.lutadorEcl?.nivel ?? 0;
   const { rdContraFeitico = 0, trMedo = 0, gingado = 0 } = derived.habilidades?.lutadorEcl ?? {};
   const maxDanca = 2 + [6, 11, 16].filter((marco) => nivel >= marco).length;
-  const bronzePersistente = tem(derived, "furia_implacavel") && bronzeNaCena;
-  const custoFuria = Math.min(gastoFuria, maxFuria);
-  const custoTotalFuria = custoFuria + (bronzePersistente ? 2 : 0);
-  const golesMax = tem(derived, "felicidade_engarrafada") ? 5 + 2 * derived.habilidades.efetivas.filter((id) => {
+  const golesMax = mostra("felicidade_engarrafada") && tem(derived, "felicidade_engarrafada") ? 5 + 2 * derived.habilidades.efetivas.filter((id) => {
     const poder = habilidadeLutadorEcl(id);
     return id !== ID_LUTADOR_ECL + "felicidade_engarrafada" && poder?.distincao === "bebado";
   }).length : 0;
   const goles = Math.max(0, golesMax - (estado.golesGastos ?? 0));
-  const fontesMahou = FONTES_CD_MAHOU.filter((chave) => tem(derived, chave));
+  const fontesMahou = FONTES_CD_MAHOU.filter((chave) => mostra(chave) && tem(derived, chave));
+  const confluencia = mostra("confluencia_marcial") && tem(derived, "confluencia_marcial");
+  const logicaAlcoolica = mostra("logica_alcoolica") && tem(derived, "logica_alcoolica");
+  const confiancaDosRingues = mostra("confianca_dos_ringues") && tem(derived, "confianca_dos_ringues");
   const feiticosPalma = (derived.feiticos?.lista ?? []).filter((f) => f.acertoFeitico && !f.bloqueado);
   const palma = feiticosPalma.find((f) => f.id === feiticoPalma) ?? feiticosPalma[0];
   const acertoPalma = derived.habilidades?.lutadorEcl?.acertoPalma ?? 0;
+  const bloqueioMovimento = bloqueioDeAcao(sessao, derived, "movimento");
+  const bloqueioAquecimento = bloqueioDeAcao(sessao, derived, "completa");
   if (!nivel && !derived.habilidades?.efetivas?.some((id) => id.startsWith(ID_LUTADOR_ECL))) return null;
 
   const atualizar = (muda) => onSessao((atual) => {
@@ -75,8 +80,10 @@ export default function PainelLutador({ derived, sessao, onSessao, rolar }) {
   const aquecer = () => onSessao((atual) => {
     const s = lerCombateLutador(atual);
     if (s.aquecimento || atual.rodada > 1 || !emCombateNaSessao(atual)) return atual;
+    const acao = gastaAcao(atual, derived, "completa");
+    if (acao.erro) return atual;
     return {
-      ...atual,
+      ...acao.sessao,
       lutadorEcl: { ...s, aquecimento: true },
       pvTempFontes: pvTemporarioLutador(atual.pvTempFontes, "Aquecimento", 20),
     };
@@ -94,7 +101,9 @@ export default function PainelLutador({ derived, sessao, onSessao, rolar }) {
     const usados = s.golesGastos ?? 0;
     const pe = atual.peTempFontes?.["Felicidade Engarrafada"] ?? 0;
     if (usados >= golesMax || pe >= 5) return atual;
-    return aplicaPeTemporario({ ...atual, lutadorEcl: { ...s, golesGastos: usados + 1 } },
+    const acao = gastaAcao(atual, derived, "movimento");
+    if (acao.erro) return atual;
+    return aplicaPeTemporario({ ...acao.sessao, lutadorEcl: { ...s, golesGastos: usados + 1 } },
       [{ nome: "Felicidade Engarrafada", valor: pe + 1 }]);
   });
   const registrarErro = () => onSessao((atual) => {
@@ -106,16 +115,16 @@ export default function PainelLutador({ derived, sessao, onSessao, rolar }) {
       [{ nome: "Confiança dos Ringues", valor: pe + 2 }]);
   });
   return (
-    <section className="afty-card mb-3 space-y-2 p-3" aria-label="Lutador">
-      <h3 className="m-0 text-sm font-semibold">Lutador</h3>
-      {golpe && emCombate && <div className="flex flex-wrap gap-2">
-        {(estado.passos ?? []).some((chave) => chave !== "lutador_superior") && (
+    <section className={poderId ? "space-y-2" : "afty-card mb-3 space-y-2 p-3"} aria-label={poderId ? undefined : "Lutador"}>
+      {!poderId && <h3 className="afty-card-titulo m-0">Lutador</h3>}
+      {golpe && emCombate && ataquesExtras.length > 0 && <div className="flex flex-wrap gap-2">
+        {(estado.passos ?? []).some((chave) => chave !== "lutador_superior" && mostra(chave)) && (
           <button className="afty-botao" type="button"
             onClick={() => atualizar((s) => ({ ...s, passos: s.passos?.filter((chave) => chave === "lutador_superior") }))}>
             Nova ação Atacar
           </button>
         )}
-        {[["golpe_relampago", 1], ["ataque_extra", 2], ["lutador_superior", 2]].filter(([id]) => tem(derived, id)).map(([id, custo]) => {
+        {ataquesExtras.map(([id, custo]) => {
           const poder = habilidadeLutadorEcl(ID_LUTADOR_ECL + id);
           return <button key={id} className="afty-botao" type="button" title={poder.descricao}
             disabled={estado.passos?.includes(id) || saldo(sessao) < custo} onClick={() => ataqueExtra(id, custo)}>
@@ -123,85 +132,38 @@ export default function PainelLutador({ derived, sessao, onSessao, rolar }) {
           </button>;
         })}
       </div>}
-      {emCombate && tem(derived, "potencia_superior") && (
+      {emCombate && mostra("potencia_superior") && tem(derived, "potencia_superior") && (
         <button className="afty-botao" type="button"
           onClick={() => rolar({
             tipo: "dano", rotulo: "Potência Superior",
             grupos: [{ dados: 2, faces: 6, fixo: derived.mods.forca, tipoDano: "im" }],
           })}>Potência Superior · Derrubar com sucesso</button>
       )}
-      {maxFuria > 0 && emCombate && (
-        <div className="flex flex-wrap items-center gap-2">
-          {estado.furia > 0 ? <>
-            <span className="text-sm">Fúria +{Math.min(estado.furia, maxFuria)}</span>
-            <button className="afty-botao" type="button" disabled={estado.manteveFuria}
-              onClick={() => atualizar((s) => ({ ...s, manteveFuria: true }))}>Registrar ataque ou efeito hostil</button>
-            {tem(derived, "furia_raivosa") && !tem(derived, "furia_fria") && (
-              <button className="afty-botao" type="button" disabled={estado.manteveFuria || saldo(sessao) < 1}
-                onClick={() => pagar(1, (s) => s.manteveFuria ? null : { ...s, manteveFuria: true })}>Fúria Raivosa · 1 PE</button>
-            )}
-            <button className="afty-botao" type="button" onClick={() => onSessao(encerrarFuriaLutador)}>Encerrar Fúria</button>
-            {tem(derived, "furia_indomavel") && !estado.furiaIndomavel && (
-              <button className="afty-botao" type="button" disabled={sessao.hpAtual > derived.hp / 2 || saldo(sessao) < 3 || sessao.vital?.estado === "morto"}
-                onClick={() => onSessao((atual) => {
-                  const s = lerCombateLutador(atual);
-                  if (!s.furia || s.furiaIndomavel || atual.hpAtual > derived.hp / 2
-                    || saldo(atual) < 3 || atual.vital?.estado === "morto") return atual;
-                  const paga = gastaPe(atual, 3);
-                  return aplicaCura({ ...paga, lutadorEcl: { ...s, furiaIndomavel: true } }, 25, derived.hp);
-                })}>Fúria Indomável · 3 PE</button>
-            )}
-          </> : <>
-            <label className="flex items-center gap-2 text-sm">PE da Fúria
-              <select className="afty-input" value={Math.min(gastoFuria, maxFuria)} onChange={(e) => setGastoFuria(Number(e.target.value))}>
-                {Array.from({ length: maxFuria - 1 }, (_, i) => i + 2).map((custo) => <option key={custo} value={custo}>{custo}</option>)}
-              </select>
-            </label>
-            {tem(derived, "furia_implacavel") && (
-              <label className="flex min-h-9 items-center gap-2 text-sm">
-                <input type="checkbox" checked={bronzeNaCena} onChange={(e) => setBronzeNaCena(e.target.checked)} />
-                Fúria Implacável · +2 PE
-              </label>
-            )}
-            <button className="afty-botao" type="button" disabled={saldo(sessao) < custoTotalFuria}
-              onClick={() => {
-                onSessao((atual) => {
-                  const s = lerCombateLutador(atual);
-                  if (s.furia || saldo(atual) < custoTotalFuria) return atual;
-                  const paga = gastaPe(atual, custoTotalFuria);
-                  const pv = tem(derived, "alma_de_bronze")
-                    ? pvAlmaDeBronze(nivel, derived.mods.constituicao) : 0;
-                  return { ...paga, lutadorEcl: { ...s, furia: custoFuria, bronzeNaCena: bronzePersistente },
-                    ...(pv ? { pvTempFontes: pvTemporarioLutador(paga.pvTempFontes, "Alma de Bronze", pv) } : {}) };
-                });
-              }}>Entrar em Fúria</button>
-          </>}
-        </div>
-      )}
-      {(golesMax > 0 || (emCombate && (tem(derived, "logica_alcoolica") || tem(derived, "confianca_dos_ringues")))) && (
+      {(golesMax > 0 || (emCombate && (logicaAlcoolica || confiancaDosRingues))) && (
         <div className="flex flex-wrap items-center gap-2">
           {golesMax > 0 && <>
-            <button className="afty-botao" type="button" disabled={!goles || (sessao.peTempFontes?.["Felicidade Engarrafada"] ?? 0) >= 5}
+            <button className="afty-botao" type="button" title={bloqueioMovimento || undefined}
+              disabled={!!bloqueioMovimento || !goles || (sessao.peTempFontes?.["Felicidade Engarrafada"] ?? 0) >= 5}
               onClick={beber}>Felicidade Engarrafada · {goles}/{golesMax}</button>
             {goles !== golesMax && !emCombate && <button className="afty-botao" type="button"
               onClick={() => atualizar((s) => ({ ...s, golesGastos: 0 }))}>Registrar Amanhecer</button>}
           </>}
-          {emCombate && tem(derived, "logica_alcoolica") && (
+          {emCombate && logicaAlcoolica && (
             <button className="afty-botao" type="button" disabled={!!estado.logicaAlcoolica} onClick={rolarLogica}>
               {estado.logicaAlcoolica ? `Lógica Alcoólica · ${estado.logicaAlcoolica}` : "Rolar Lógica Alcoólica"}
             </button>
           )}
-          {emCombate && tem(derived, "confianca_dos_ringues") && (
+          {emCombate && confiancaDosRingues && (
             <button className="afty-botao" type="button" disabled={estado.ringuesGanho >= 8}
               onClick={registrarErro}>Confiança dos Ringues · {estado.ringuesGanho ?? 0}/8 PE</button>
           )}
         </div>
       )}
-      {emCombate && (tem(derived, "aquecimento") || tem(derived, "danca_marcial")) && (
+      {emCombate && ((mostra("aquecimento") && tem(derived, "aquecimento")) || (mostra("danca_marcial") && tem(derived, "danca_marcial"))) && (
         <div className="flex flex-wrap items-center gap-2">
-          {tem(derived, "aquecimento") && <button className="afty-botao" type="button"
-            disabled={estado.aquecimento || rodada > 1} onClick={aquecer}>Aquecimento</button>}
-          {tem(derived, "danca_marcial") && (estado.danca > 0
+          {mostra("aquecimento") && tem(derived, "aquecimento") && <button className="afty-botao" type="button"
+            title={bloqueioAquecimento || undefined} disabled={!!bloqueioAquecimento || estado.aquecimento || rodada > 1} onClick={aquecer}>Aquecimento</button>}
+          {mostra("danca_marcial") && tem(derived, "danca_marcial") && (estado.danca > 0
             ? <button className="afty-botao" type="button" onClick={() => atualizar((s) => ({ ...s, danca: 0 }))}>Encerrar Dança Marcial</button>
             : <>
               <label className="flex items-center gap-2 text-sm">PE da Dança Marcial
@@ -209,24 +171,29 @@ export default function PainelLutador({ derived, sessao, onSessao, rolar }) {
                   {Array.from({ length: maxDanca - 1 }, (_, i) => i + 2).map((custo) => <option key={custo} value={custo}>{custo}</option>)}
                 </select>
               </label>
-              <button className="afty-botao" type="button" disabled={saldo(sessao) < Math.min(gastoDanca, maxDanca)}
-                onClick={() => {
+              <button className="afty-botao" type="button" title={bloqueioMovimento || undefined}
+                disabled={!!bloqueioMovimento || saldo(sessao) < Math.min(gastoDanca, maxDanca)}
+                onClick={() => onSessao((atual) => {
                   const custo = Math.min(gastoDanca, maxDanca);
-                  pagar(custo, (s) => s.danca ? null : { ...s, danca: custo });
-                }}>Dança Marcial</button>
+                  const s = lerCombateLutador(atual);
+                  if (s.danca || saldo(atual) < custo) return atual;
+                  const acao = gastaAcao(atual, derived, "movimento");
+                  if (acao.erro) return atual;
+                  return { ...gastaPe(acao.sessao, custo), lutadorEcl: { ...s, danca: custo } };
+                })}>Dança Marcial</button>
             </>)}
         </div>
       )}
-      {(rdContraFeitico > 0 || trMedo > 0 || (gingado > 0 && estado.danca > 0)) && (
+      {!poderId && (rdContraFeitico > 0 || trMedo > 0 || (gingado > 0 && estado.danca > 0)) && (
         <div className="flex flex-wrap gap-2 text-xs text-slate-400">
           {rdContraFeitico > 0 && <span title="Superstição">RD específica contra Feitiço +{rdContraFeitico}</span>}
           {trMedo > 0 && <span title="Convencido">TR contra medo +{trMedo}</span>}
           {gingado > 0 && estado.danca > 0 && <span title="Gingado Elusivo · 2 PE">Defesa e Reflexos +{gingado}</span>}
         </div>
       )}
-      {emCombate && fontesMahou.length > 0 && (
+      {emCombate && (fontesMahou.length > 0 || confluencia) && (
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <output>CD de Mahou Jutsu +{bonusCdMahou(derived, fontesCd)}</output>
+          {fontesMahou.length > 0 && <output>CD de Mahou Jutsu +{bonusCdMahou(derived, fontesCd)}</output>}
           {fontesMahou.map((chave) => (
             <label key={chave} className="flex min-h-9 items-center gap-2">
               <input type="checkbox" checked={fontesCd.includes(chave)} onChange={(e) => {
@@ -248,7 +215,7 @@ export default function PainelLutador({ derived, sessao, onSessao, rolar }) {
                 rolar({ ...pedido, bonus: pedido.bonus + acertoPalma });
               }}>Rolar Acerto +{acertoPalma}</button>
           </>}
-          {tem(derived, "confluencia_marcial") && <>
+          {confluencia && <>
             <label className="afty-rotulo">Poder de conjuração
               <select className="afty-campo" value={mahou} onChange={(e) => setMahou(e.target.value)}>
                 <option value="mahou_jutsu">Mahou-jutsu</option><option value="punho_dos_feiticos">Punho dos Feitiços</option>
@@ -263,7 +230,7 @@ export default function PainelLutador({ derived, sessao, onSessao, rolar }) {
           </>}
         </div>
       )}
-      {(!!combinacoes.length || tem(derived, "sequencia_defensiva")) && emCombate && (
+      {(!!combinacoes.length || sequenciaDefensiva) && emCombate && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-2 text-sm">Alvo
@@ -275,7 +242,7 @@ export default function PainelLutador({ derived, sessao, onSessao, rolar }) {
                 {linhasCombinacao.map((linha) => <option key={linha.id} value={linha.id}>{linha.nome}</option>)}
               </select>
             </label>}
-            {tem(derived, "sequencia_defensiva") && <>
+            {sequenciaDefensiva && <>
               <button type="button" className="afty-botao" disabled={!alvoAtual || acertosDefensivos(estado, alvoAtual) >= 2}
                 onClick={() => atualizar((s) => ({ ...s, defensiva: { ...s.defensiva, [alvoAtual]: Math.min(2, acertosDefensivos(s, alvoAtual) + 1) } }))}>
                 Registrar acerto desarmado · Sequência Defensiva
@@ -304,13 +271,13 @@ export default function PainelLutador({ derived, sessao, onSessao, rolar }) {
             <span className="text-sm">{estado.pendente.alvo} · Contagem antes do ataque {estado.pendente.antes}</span>
             <button className="afty-botao" type="button" onClick={() => atualizar((s) => resultadoDaCombinacao(s, derived, true))}>Acertou</button>
             <button className="afty-botao" type="button" onClick={() => atualizar((s) => resultadoDaCombinacao(s, derived, false))}>Errou</button>
-            {podeUsarRitmoIninterrupto(estado, derived) && (
+            {(!aprimoraCombinacao || mostra("ritmo_ininterrupto")) && podeUsarRitmoIninterrupto(estado, derived) && (
               <button className="afty-botao" type="button" disabled={saldo(sessao) < 2}
                 onClick={() => pagar(2, (s) => podeUsarRitmoIninterrupto(s, derived) ? resultadoDaCombinacao(s, derived, false, "ritmo") : null)}>
                 Errou com Ritmo Ininterrupto · 2 PE
               </button>
             )}
-            {podeUsarSequenciaPerfeita(estado, derived) && (
+            {(!aprimoraCombinacao || mostra("sequencia_perfeita")) && podeUsarSequenciaPerfeita(estado, derived) && (
               <button className="afty-botao" type="button" disabled={saldo(sessao) < 2}
                 onClick={() => pagar(2, (s) => podeUsarSequenciaPerfeita(s, derived) ? resultadoDaCombinacao(s, derived, true, "sequencia") : null)}>
                 Acertou com Sequência Perfeita · 2 PE
@@ -326,7 +293,7 @@ export default function PainelLutador({ derived, sessao, onSessao, rolar }) {
           )}
         </div>
       )}
-      <PassivasLutador derived={derived} sessao={sessao} onSessao={onSessao} rolar={rolar} />
+      {!poderId && <PassivasLutador derived={derived} sessao={sessao} onSessao={onSessao} rolar={rolar} />}
     </section>
   );
 }

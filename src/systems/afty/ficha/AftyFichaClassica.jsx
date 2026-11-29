@@ -75,6 +75,8 @@ import PainelDoVislumbre from "./PainelDoVislumbre";
 import PainelOlhinhosLu from "./PainelOlhinhosLu";
 import PainelAcoesAddon from "./PainelAcoesAddon";
 import PainelLutador from "../../eclesiastes/lutador/PainelLutador";
+import FuriaLutador from "../../eclesiastes/lutador/FuriaLutador";
+import { FURIA_LUTADOR_CHAVE } from "../../eclesiastes/lutador/combate";
 import PainelCombatente from "../../eclesiastes/combatente/PainelCombatente";
 import PainelContadoresSessao from "./PainelContadoresSessao";
 import PainelOrigens from "./PainelOrigens";
@@ -698,7 +700,7 @@ export default function AftyFicha({
   );
 
   const itensDoRapido = useMemo(
-    () => sessao.favoritos.map((c) => itens.find((i) => i.chave === c)).filter(Boolean),
+    () => sessao.favoritos.filter((chave) => chave !== FURIA_LUTADOR_CHAVE).map((c) => itens.find((i) => i.chave === c)).filter(Boolean),
     [sessao.favoritos, itens],
   );
 
@@ -851,6 +853,8 @@ export default function AftyFicha({
       />
     ) } : {}),
     buffs: () => (
+      <>
+      <FuriaLutador derived={derived} sessao={sessao} onSessao={atualiza} onFavorito={alternaFavorito} />
       <AbaBuffs
         derived={derived}
         sessao={sessao}
@@ -871,6 +875,7 @@ export default function AftyFicha({
         onSangrar={sangrar}
         saldoAgora={saldoAgora}
       />
+      </>
     ),
   };
 
@@ -1173,6 +1178,7 @@ export default function AftyFicha({
           </div>
 
           {/* ---------- abas ---------- */}
+          <FuriaLutador atalho derived={derived} sessao={sessao} onSessao={atualiza} onAbrirEfeitos={() => setTab("buffs")} />
           <div className="afty-abas" role="tablist" aria-label="Seções da ficha">
             {[
               ...TABS.flatMap((t) => (t.id === "invocacoes" && quimerasEmAbaPropria ? [t, { id: "quimeras", label: "Quimeras" }] : [t])),
@@ -1189,7 +1195,7 @@ export default function AftyFicha({
                 className="afty-aba"
                 onClick={() => setTab(t.id)}
               >
-                {t.label}
+                {t.id === "buffs" && derived.eclesiastes ? "Efeitos" : t.label}
               </button>
             ))}
           </div>

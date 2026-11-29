@@ -28,6 +28,7 @@
  * ============================================================
  */
 import { consomeEstadoCombate } from "./ficha-sessao";
+import { registrarGatilhoFuria } from "../../eclesiastes/lutador/combate";
 import {
   usoDe, comUso, jaAplicada, comOperacao, comSequencia, encerraAtivoNaSessao, penalidadeDaSequencia, TETO_PENDENCIAS,
 } from "./ficha-uso-estado";
@@ -90,7 +91,7 @@ export function eventosDoAtaque(ataque) {
 export function registraAtaqueRealizado(sessao, derived, ataque, { opId } = {}) {
   if (typeof opId !== "string" || !opId) return semIdentidade(sessao);
   if (jaAplicada(sessao, opId)) return { sessao, aplicado: false, repetida: true };
-  let s = sessao;
+  let s = registrarGatilhoFuria(sessao, derived);
   const consumidas = [];
   for (const p of usoDe(sessao).pendencias) {
     if (!pendenciaServe(p, ataque)) continue;
@@ -112,7 +113,7 @@ export function registraAtaqueRecebido(sessao, derived, ataque, { opId } = {}) {
   if (typeof opId !== "string" || !opId) return semIdentidade(sessao);
   if (jaAplicada(sessao, opId)) return { sessao, aplicado: false, repetida: true };
   const ataques = usoDe(sessao).sequencia.ataques + 1;
-  const s = comOperacao(comSequencia(sessao, ataques), { id: opId, tipo: "ataque-recebido" });
+  const s = comOperacao(comSequencia(registrarGatilhoFuria(sessao, derived), ataques), { id: opId, tipo: "ataque-recebido" });
   return { sessao: s, aplicado: true, sequencia: { ataques, penalidade: penalidadeDaSequencia(ataques) }, eventos: eventosDoAtaque(ataque).map((e) => ({ ...e, recebido: true })) };
 }
 

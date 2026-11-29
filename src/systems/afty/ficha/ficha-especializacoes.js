@@ -3,6 +3,7 @@ import { rolarTeste, rolarDano } from "./ficha-rolagem";
 import { vitalEmBranco, estabilizado, comFalhas, curaNaSessao } from "./ficha-vital";
 import { avaliarAcessoAltoNivel, getHabilidadeApice } from "../afty-alto-nivel";
 import { modoCombinado } from "../afty-propriedades-armas";
+import { furiaImpedeConcentracao, registrarGatilhoFuria } from "../../eclesiastes/lutador/combate";
 
 const inteiro = (n) => Math.max(0, Math.trunc(Number(n) || 0));
 const tem = (d, id) => (d?.habilidades?.canonicas ?? d?.habilidades?.efetivas ?? []).includes(id);
@@ -179,6 +180,9 @@ export function novaRodadaEspecializacao(s, { expirarSurto = true } = {}) {
 }
 
 export function registrarAtaqueEspecializacao(s, desc, d) {
+  if (desc.tipo === "teste" && (desc.tipoTeste === "ataque" || desc.linhaArma || desc.ataqueId)) {
+    return registrarGatilhoFuria(s, d);
+  }
   if (desc.tipo !== "dano" || !desc.linhaArma) return s;
   if (s.combatenteEcl) s = { ...s, combatenteEcl: {
     ...s.combatenteEcl, atacou: true,
@@ -194,6 +198,7 @@ export function registrarAtaqueEspecializacao(s, desc, d) {
 }
 
 export function prepararRolagemEspecializacao(desc, s, d) {
+  if (bloqueioDeRolagemPorFuria(desc, s, d)) return null;
   if (desc.fonteCuraId === "cura_ainda_de_pe" && (!recursosDeEspecializacao(s, d).ainda || s.hpAtual > 0 || estaMorta(s))) return null;
   const corpo = desc.linhaArma?.ataqueId === "corpo" || desc.linhaArma?.categoria === "corpo";
   const dragao = d.combate?.postura === "dragao" || d.combate?.postura2 === "dragao" || d.combate?.invencivelSobOSol;
@@ -213,6 +218,9 @@ export function prepararRolagemEspecializacao(desc, s, d) {
   }
   return resultado;
 }
+
+export const bloqueioDeRolagemPorFuria = (desc, sessao, derived) =>
+  (desc.feiticoId || desc.periciaId === "furtividade") && furiaImpedeConcentracao(sessao, derived);
 
 export function aplicarCuraRoladaEspecializacao(s, desc, r, d) {
   if (desc.fonteCuraId !== "cura_ainda_de_pe") return s;

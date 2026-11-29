@@ -1,5 +1,29 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-11-29 · FÚRIA EM ECLESIASTES
+
+Fúria pode começar em Efeitos da ficha final, mesmo antes de avançar o
+contador de rodada. A ativação usa a ação livre, gasta PE e aplica Alma
+de Bronze quando disponível. Ataques registrados e dano hostil preservam
+a Fúria. Fúria Raivosa cobra na virada quando selecionada e necessária.
+Furtividade e Feitiços ficam indisponíveis durante a Fúria sem Fúria Fria.
+O bônus fixo de dano passou a duas vezes os PE, incluindo Alma Livre.
+Fúria Titânica dobra esse novo valor. Acerto, custos e Rigidez Selvagem
+seguem seus valores anteriores.
+Validação no Edge confirmou o gasto de 2 PE, o bônus de +4, os PV de
+Alma de Bronze e o registro automático de ataque na ficha final.
+O efeito de Fúria tem seu próprio painel em Efeitos. Ao favoritar, só
+o botão compacto `Furia!!` aparece no cabeçalho. O atalho usa o custo
+configurado em Efeitos e abre o painel quando a Fúria está ativa.
+Quando o gasto pode variar, a ficha usa os passos de menos e mais para
+ajustar os PE da Fúria.
+O catálogo de Efeitos reconhece as operações dos poderes de Lutador.
+Ativar ou Usar abre os mesmos controles da ficha para Fúria, Dança Marcial,
+Aquecimento, Golpe Concentrado, ataques adicionais, Combinações e
+efeitos situacionais.
+O `AGENTS.md` passou a exigir a skill de design em toda mudança de interface.
+Preparação para commit conferida com a `main` do GitHub em `e41afd2`.
+
 ## SESSÃO DE 2026-11-29 · ACERTO E DEFESA EM ECLESIASTES
 
 Removidos o perfil de Lutador e os indicadores de Acerto e Defesa das

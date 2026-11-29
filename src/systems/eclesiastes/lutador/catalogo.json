@@ -285,7 +285,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Bárbaro - poderes livres",
-    "descricao": "Como ação livre durante seu turno, gaste 2 PE para entrar em Fúria. Pode investir PE adicionais conforme a tabela; o bônus fixo de dano corpo a corpo é igual à quantidade de PE investida. O bônus de acerto corpo a corpo é igual ao valor investido, limitado pelo máximo de acerto da tabela. Não é possível pagar mais do que o limite geral de gasto de PE do sistema.\n\n| Nível de Lutador | PE máximos | Dano máximo | Acerto máximo |\n|---|---:|---:|---:|\n| 2–4 | 2 | +2 | 0 |\n| 5 | 3 | +3 | 0 |\n| 6–8 | 3 | +3 | +2 |\n| 9 | 4 | +4 | +2 |\n| 10–12 | 4 | +4 | +3 |\n| 13 | 5 | +5 | +3 |\n| 14–16 | 5 | +5 | +4 |\n| 17 | 6 | +6 | +4 |\n| 18–20 | 6 | +6 | +5 |\n| 21–25 | 7 | +7 | +5 |\n| 26 | 8 | +8 | +5 |\n\nVocê não pode realizar ações que exijam calma ou concentração, como Furtividade ou conjurar Feitiços, salvo se possuir Fúria Fria. A Fúria termina ao fim da rodada em que você não atacar nem for alvo de um efeito hostil. Não é possível iniciar outra Fúria para acumular os benefícios.\n\nAlma Livre: Permitido com restrições. Por 2 PE, concede +2 de dano corpo a corpo e nenhum bônus de acerto. Mantém as restrições e duração normais da Fúria, sem escalonamento, e não habilita seus aprimoramentos exclusivos de Lutador.",
+    "descricao": "Como ação livre durante seu turno, gaste 2 PE para entrar em Fúria. Pode investir PE adicionais conforme a tabela; o bônus fixo de dano corpo a corpo é igual ao dobro da quantidade de PE investida. O bônus de acerto corpo a corpo é igual ao valor investido, limitado pelo máximo de acerto da tabela. Não é possível pagar mais do que o limite geral de gasto de PE do sistema.\n\n| Nível de Lutador | PE máximos | Dano máximo | Acerto máximo |\n|---|---:|---:|---:|\n| 2–4 | 2 | +4 | 0 |\n| 5 | 3 | +6 | 0 |\n| 6–8 | 3 | +6 | +2 |\n| 9 | 4 | +8 | +2 |\n| 10–12 | 4 | +8 | +3 |\n| 13 | 5 | +10 | +3 |\n| 14–16 | 5 | +10 | +4 |\n| 17 | 6 | +12 | +4 |\n| 18–20 | 6 | +12 | +5 |\n| 21–25 | 7 | +14 | +5 |\n| 26 | 8 | +16 | +5 |\n\nVocê não pode realizar ações que exijam calma ou concentração, como Furtividade ou conjurar Feitiços, salvo se possuir Fúria Fria. A Fúria termina ao fim da rodada em que você não atacar nem for alvo de um efeito hostil. Não é possível iniciar outra Fúria para acumular os benefícios.\n\nAlma Livre: Permitido com restrições. Por 2 PE, concede +4 de dano corpo a corpo e nenhum bônus de acerto. Mantém as restrições e duração normais da Fúria, sem escalonamento, e não habilita seus aprimoramentos exclusivos de Lutador.",
     "almaLivre": "adaptada"
   },
   {
@@ -671,7 +671,7 @@
     "tipo": "nivel",
     "nivel": 13,
     "grupo": "Bárbaro",
-    "descricao": "Enquanto estiver em Fúria, você soma o bônus de dano da Fúria antes da duplicação de Fúria Titânica na Defesa, nos testes de Fortitude e na RD contra todos os tipos de dano, exceto alma. A RD soma-se a Reflexo Evasivo e Corpo Supremo. Pré-requisito: Fúria.\n\nAlma Livre: Não permitido."
+    "descricao": "Enquanto estiver em Fúria, você soma o valor de PE investido na Fúria na Defesa, nos testes de Fortitude e na RD contra todos os tipos de dano, exceto alma. A RD soma-se a Reflexo Evasivo e Corpo Supremo. Pré-requisito: Fúria.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_corpo_supremo",

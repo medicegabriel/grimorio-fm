@@ -18,6 +18,7 @@ export const comVagaLivre = (o, m) => ehSustentacao(o) && o.grupo.estados.some((
 /* "ativo" leva ao cartão, "ativar" liga (direto ou pela Preparação), "usar" e "abrir" abrem o detalhe, que tem o custo, os usos ou os
    controles. Sem ação não quer dizer passivo. É também o que ordena a lista: quem tem ação sobe (autor, 2026-11-09). */
 export function acaoDaLinha(o, g, m) {
+  if (o.acaoFicha) return o.acaoFicha;
   if (g.ligado(o) && !comVagaLivre(o, m)) return "ativo";
   /* A opção recebida de um pacote: Ativar abre o detalhe com a prévia, e quem só tem consulta não tem Ativar. */
   if (simples(o) || temPreparo(o) || ehGolpe(o) || (ehRecebidoDePacote(o) && opcaoAtivavel(o.pacoteRecebido.opcao))) return "ativar";
@@ -44,6 +45,10 @@ export const preparoInicial = (o, m) => (ehPiloto(o) ? { chave: o.chave, valor: 
 
 /** O Ativar de uma linha. `abrir(o, preparo)` mostra a opção no painel. Devolve se ligou direto. */
 export function ativarOpcao(o, g, m, abrir) {
+  if (o.acaoFicha) {
+    abrir(o);
+    return false;
+  }
   if (ligaDireto(o, m) && g.acoes.ativar(o)) return true;
   abrir(o, preparoInicial(o, m));
   return false;

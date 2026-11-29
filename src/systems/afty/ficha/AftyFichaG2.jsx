@@ -38,6 +38,8 @@ import { prepararRolagem } from "./abas-g2/rolagem-g2";
 import AcoesG2 from "./abas-g2/AcoesG2";
 import PericiasG2 from "./abas-g2/PericiasG2";
 import PainelLutador from "../../eclesiastes/lutador/PainelLutador";
+import FuriaLutador from "../../eclesiastes/lutador/FuriaLutador";
+import { custoMaximoFuria, FURIA_LUTADOR_CHAVE } from "../../eclesiastes/lutador/combate";
 import PainelCombatente from "../../eclesiastes/combatente/PainelCombatente";
 import EquipamentosG2, { LinhaDeItem } from "./abas-g2/EquipamentosG2";
 import AbaCongelada from "./abas-g2/aba-congelada";
@@ -717,14 +719,14 @@ export default function AftyFicha({
   );
 
   const itensDoRapido = useMemo(
-    () => sessao.favoritos.map((c) => itens.find((i) => i.chave === c)).filter(Boolean),
+    () => sessao.favoritos.filter((chave) => chave !== FURIA_LUTADOR_CHAVE).map((c) => itens.find((i) => i.chave === c)).filter(Boolean),
     [sessao.favoritos, itens],
   );
   /* O RÁPIDO DA PRÉVIA resolve as DUAS listas (correção desta prévia, só no G2): a estrela do inventário gravava `equipamento:<uid>` em
      `sessao.favoritos` e nada a mostrava. Ordem de quem fixou, chave desconhecida ignorada na leitura e nunca apagada. A clássica fica
      como está. */
   const itensDoRapidoG2 = useMemo(
-    () => (previaAbasG2 ? itensDoRapidoG2De(sessao.favoritos, itens, equipamentos) : []),
+    () => (previaAbasG2 ? itensDoRapidoG2De(sessao.favoritos.filter((chave) => chave !== FURIA_LUTADOR_CHAVE), itens, equipamentos) : []),
     [previaAbasG2, sessao.favoritos, itens, equipamentos],
   );
   const porChaveDasOpcoes = useMemo(() => new Map(g.opcoes.map((o) => [o.chave, o])), [g.opcoes]);
@@ -744,6 +746,19 @@ export default function AftyFicha({
   }), [sessao, atualiza]);
   const mesaAliada = onOperacaoAlvo ? { alvos: alvosAliados, onOperacaoAlvo, onOperacaoGrupo, voceId, turnoEmCurso,
     emSeuTurno: turnoEmCurso?.id === voceId, alvosSaoAliados: true } : null;
+  const furiaDisponivel = custoMaximoFuria(derived) > 0;
+  const furiaAtiva = furiaDisponivel && sessao.lutadorEcl?.furia >= 2;
+  const furiaPainel = furiaDisponivel
+    ? <FuriaLutador derived={derived} sessao={sessao} onSessao={atualiza} onFavorito={alternaFavorito} /> : null;
+  const furiaAtalho = furiaDisponivel && sessao.favoritos.includes(FURIA_LUTADOR_CHAVE) ? (
+    <FuriaLutador atalho derived={derived} sessao={sessao} onSessao={atualiza} onAbrirEfeitos={() => {
+      setApresentacaoAnterior(false);
+      g.abrirCatalogo(null);
+      irParaAba(ABA_EFEITOS);
+      g.mudaTela({ revelar: FURIA_LUTADOR_CHAVE });
+    }} />
+  ) : null;
+  const totalEfeitos = g.ativos.length + Number(furiaAtiva);
   const renderOperacao = (item) => <OperacaoConteudoDoItem key={item.chave} item={item} derived={derived}
     sessao={sessao} onSessao={atualiza} onRolar={rolar} mesaAliada={mesaAliada} />;
   const corpo = {
@@ -853,7 +868,8 @@ export default function AftyFicha({
       <div className="e-g2">
         <div className="e-area" data-consultando={ui.consulta.ativa ? "sim" : undefined}>
           <VisaoG2 g={g} m={modelo} onConsultar={ui.consultarRegra} focoBusca={ui.focoBusca} onVoltarDoCatalogo={ui.voltarDoCatalogo}
-            renderOperacao={renderOperacao} />
+            renderOperacao={renderOperacao}
+            efeitoEspecial={furiaPainel ? { chave: FURIA_LUTADOR_CHAVE, painel: furiaPainel, ativo: furiaAtiva } : null} />
         </div>
       </div>
     ) : (
@@ -861,6 +877,7 @@ export default function AftyFicha({
       <div className="e-troca-apresentacao">
         <button type="button" className="afty-botao" onClick={() => setApresentacaoAnterior(false)} data-apresentacao-g2>Voltar aos Efeitos</button>
       </div>
+      {furiaPainel}
       <AbaBuffs
         derived={derived}
         sessao={sessao}
@@ -1104,7 +1121,7 @@ export default function AftyFicha({
               Vida, Energia, Alma e Preparo operam pelos verbos da Ficha (painel de cada recurso). Guarda e Titã continuam logo abaixo. */}
           <div className="e-g2">
             <CabecalhoG2
-              m={g.mGeral} acesso={ui.acesso} total={g.ativos.length} atencao={ui.atencao} onHistorico={ui.abrirHistorico}
+              m={g.mGeral} acesso={ui.acesso} total={totalEfeitos} atencao={ui.atencao} onHistorico={ui.abrirHistorico} atalhoEfeito={furiaAtalho}
               preferencia={estatisticasPref} onPreferencia={definirEstatisticas}
               pedidoVital={pedidoVital}
               acoesDaFicha={{
@@ -1166,7 +1183,7 @@ export default function AftyFicha({
                 onClick={() => irParaAba(t.id)}
               >
                 {t.label}
-                {t.id === ABA_EFEITOS && <small className="f-aba-n">{g.ativos.length}</small>}
+                {t.id === ABA_EFEITOS && <small className="f-aba-n">{totalEfeitos}</small>}
               </button>
             ))}
           </div>

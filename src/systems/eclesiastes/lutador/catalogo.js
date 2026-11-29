@@ -142,9 +142,9 @@ const efeitos = {
     { canal: "defesa", expr: "3" },
   ],
   furia: [
-    { canal: "danoBonus", alvo: "basico|atq:corpo", expr: "ecl_lut_furia * (1 + ecl_lut_furia_titanica)", duracao: "temporaria" },
+    { canal: "danoBonus", alvo: "basico|atq:corpo", expr: "ecl_lut_furia_dano", duracao: "temporaria" },
     { canal: "acertoArma", alvo: "basico|atq:corpo", expr: "ecl_lut_furia_acerto", duracao: "temporaria" },
-    { canal: "danoBonus", alvo: "cat:arremesso", quando: "ecl_lut_furia_arremesso", expr: "ecl_lut_furia * (1 + ecl_lut_furia_titanica)", duracao: "temporaria" },
+    { canal: "danoBonus", alvo: "cat:arremesso", quando: "ecl_lut_furia_arremesso", expr: "ecl_lut_furia_dano", duracao: "temporaria" },
     { canal: "acertoArma", alvo: "cat:arremesso", quando: "ecl_lut_furia_arremesso", expr: "ecl_lut_furia_acerto", duracao: "temporaria" },
   ],
   furia_da_savana: [{ canal: "movimento", expr: "3" }],

@@ -230,13 +230,12 @@ function itemDaOpcao(o, m) {
 
 function DetalheDaFicha({ o, g, m, onConsultar, onVoltar = null, renderOperacao = null }) {
   const fav = (m.sessao.favoritos ?? []).includes(o.chave);
-  /* A REGRA NO PRÓPRIO PAINEL (autor, 2026-11-09): quem não tem ação na linha mostra a regra aqui, sem pedir outro clique. A operação
-     do item (escolher a Postura, canalizar) também entra aqui: a consulta aberta pelo catálogo não traz controles. */
+  /* A regra entra no detalhe quando ele é só de consulta ou contém a operação própria do item. Um grupo com Preparação
+     usa seus controles nativos, sem ganhar um segundo caminho de ativação. */
   const item = itemDaOpcao(o, m);
-  const semAcao = !acaoDaLinha(o, g, m);
-  const regraAqui = semAcao && !!item?.texto;
-  /* Só para quem não tem ação na linha: um grupo com Preparação não ganha um segundo caminho ao lado dela. */
-  const operacao = semAcao && item && typeof item.id === "string" && item.grupo ? renderOperacao?.(item) : null;
+  const detalheDaFicha = !!o.acaoFicha || !acaoDaLinha(o, g, m);
+  const regraAqui = detalheDaFicha && !!item?.texto;
+  const operacao = detalheDaFicha && item && typeof item.id === "string" && item.grupo ? renderOperacao?.(item) : null;
   const { classe, nivel, subgrupo } = classeENivel(o);
   const meta = [rotuloCategoria(categoriaDe(o)), classe ?? subgrupo, nivel ? `Nível ${nivel}` : null, g.ligado(o) ? "Ativo" : null].filter(Boolean);
   const frase = finalidadeCurta(o);
@@ -255,7 +254,7 @@ function DetalheDaFicha({ o, g, m, onConsultar, onVoltar = null, renderOperacao 
       </div>
       {frase && <p className="x-texto" style={{ margin: 0 }}>{frase}</p>}
       {o.exemplo?.condicao && <span className="x-neutro"><Hand aria-hidden="true" />{o.exemplo.condicao}</span>}
-      <Acao o={o} g={g} m={m} onde={onVoltar ? "compacta" : "completa"} />
+      {!o.acaoFicha && <Acao o={o} g={g} m={m} onde={onVoltar ? "compacta" : "completa"} />}
       {/* Quem está ativo e sem vaga livre mostra o resultado no `AtivoNoCatalogo`. A Sustentação com vaga livre continua aqui. */}
       {resultadoDaOpcao(r, o) && !(g.ligado(o) && !comVagaLivre(o, m)) && <ResultadoG2 r={r} g={g} m={m} />}
       {operacao && <div className="k-operacao" data-operacao-opcao={o.chave}>{operacao}</div>}

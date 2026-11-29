@@ -19,7 +19,7 @@ export const pedidoDano = (e, modoDano) => ({
 });
 
 export const pedidoAcertoDeFeitico = (f) => ({
-  tipo: "teste", tipoTeste: "ataque", ataqueId: "amaldicoado",
+  tipo: "teste", tipoTeste: "ataque", ataqueId: "amaldicoado", feiticoId: f.id,
   rotulo: `${f.nome || "Feitiço Sem Nome"} · Acerto`,
   bonus: f.acertoFeitico.bonus, dados: f.acertoFeitico.dados,
 });
@@ -38,7 +38,7 @@ export const pedidoCura = (l, estado) => ({
 /** Uma rolagem de Feitiço. Só a PRIMEIRA leva Custo de Vida, consumo de estado, Feitiço de dano e a resolução do Ritual. */
 export function pedidoFeitico(f, r, indice, total, modoDano = "normal") {
   return {
-    tipo: "dano", tom: r.tom,
+    tipo: "dano", tom: r.tom, feiticoId: f.id,
     curaDoUsuario: r.curaDoUsuario,
     rotulo: f.nome || "Feitiço Sem Nome",
     detalhe: total > 1 || r.vezes > 1 ? r.rotulo : f.nivelLabel,

@@ -25,7 +25,7 @@
  */
 
 import { normalizaConcedido, comConcessao, semConcessao } from "../afty-concessao";
-import { encerrarCenaLutador, encerrarFuriaLutador, virarRodadaLutador } from "../../eclesiastes/lutador/combate";
+import { custoManutencaoFuria, encerrarCenaLutador, encerrarFuriaLutador, preferenciasLutador, registrarGatilhoFuria, virarRodadaLutador } from "../../eclesiastes/lutador/combate";
 import { passarTurnoCombatente } from "../../eclesiastes/combatente/combate";
 import { definirAcaoAddon, consumirAcoesAddon, encerrarAcoesAddon } from "../afty-acoes-addon";
 import { maximosRecursosNaSessao } from "../afty-addons";
@@ -2058,11 +2058,12 @@ function gastaPrimeiroDano(sessao, marca, dano, ataqueId = null) {
  * O PV TEMPORÁRIO come primeiro, e o que sobra desce no PV. É a regra da casca:
  * ela existe para ser gasta antes da vida.
  */
-export function aplicaDano(sessao, bruto, derived = null, { ataqueId = null } = {}) {
+export function aplicaDano(sessao, bruto, derived = null, { ataqueId = null, hostil = true } = {}) {
   const dano = Math.max(0, inteiro(bruto, 0));
   if (!dano) return sessao;
   /* Corpo morto não leva mais dano: a casca e o PV ficam como estavam (CL2). */
   if (sessao.vital?.estado === "morto") return sessao;
+  if (hostil) sessao = registrarGatilhoFuria(sessao, derived);
   // A marca zera o dano inteiro antes de qualquer casca: nem a Guarda nem o PV Temporário gastam.
   const marca = marcaDoPrimeiroDano(sessao, derived, ataqueId);
   if (marca) return gastaPrimeiroDano(sessao, marca, dano, ataqueId);
@@ -2709,7 +2710,14 @@ export function proximaRodada(sessao, derived = null, { preservarTurnoArmas = fa
      chave, 2026-09-28). Ver `mesa` em afty-derive.js. */
   /* A Exaustão de Técnica desce, e a Expansão no ar perde uma rodada da duração
      (Etapa 9). Ver `avancaExpansaoNaRodada`. */
-  const lutadorEcl = sessao.lutadorEcl ? virarRodadaLutador(sessao, derived) : null;
+  const manutencaoFuria = custoManutencaoFuria(sessao, derived);
+  const mantevePorRaiva = manutencaoFuria > 0 && sessao.peAtual + peTempTotal(sessao) >= manutencaoFuria;
+  if (mantevePorRaiva) {
+    const paga = gastaPe(sessao, manutencaoFuria);
+    registro.pagou.push({ id: "ecl_lut_furia_raivosa", nome: "Fúria Raivosa", valor: manutencaoFuria, ...divisaoDoPagamento(sessao, paga) });
+    sessao = paga;
+  }
+  const lutadorEcl = sessao.lutadorEcl ? virarRodadaLutador(sessao, derived, mantevePorRaiva) : null;
   const fontesDoLutador = lutadorEcl && !lutadorEcl.furia && sessao.lutadorEcl.furia
     ? encerrarFuriaLutador(sessao).pvTempFontes : null;
   const base = avancaExpansaoNaRodada({
@@ -2939,7 +2947,7 @@ export function descansar(sessao, derived, { marioneteId = null } = {}) {
     exaustaoTecnica: null,
     rodada: 0,
     propriedadesArmas: iniciaTurnoArmas(sessao, { novaRodada: true }).propriedadesArmas,
-    ...(sessao.lutadorEcl ? { lutadorEcl: { golesGastos: sessao.lutadorEcl.golesGastos ?? 0 } } : {}),
+    ...(sessao.lutadorEcl ? { lutadorEcl: preferenciasLutador(sessao) } : {}),
     ...(sessao.combatenteEcl ? { combatenteEcl: {} } : {}),
     // A Guarda volta a zero com a rodada: fora de combate não há guarda erguida,
     // e o próximo `iniciaCombate` (ou a saída da rodada 0) a reergue cheia.
@@ -3371,7 +3379,7 @@ export function pagaGolpeEspecial(sessao, derived, { seis = false } = {}) {
   const marcas = marcasDoGolpe(sessao);
   let proxima = gastaPe(sessao, custo.aPagar);
   if (marcas.sacrificio) {
-    proxima = aplicaDano(proxima, PROPRIEDADES_GOLPE.find((p) => p.id === "sacrificio").dano);
+    proxima = aplicaDano(proxima, PROPRIEDADES_GOLPE.find((p) => p.id === "sacrificio").dano, null, { hostil: false });
   }
   const usos = { ...(proxima.usos || {}) };
   if (marcas.preciso) usos[CHAVE_GOLPE_PRECISO] = proxima.rodada;

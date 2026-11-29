@@ -122,9 +122,9 @@ function Menu({ densidade, onDensidade, cofre, apresentacaoAnterior, onHistorico
 
 /* As condições não têm mais chip próprio aqui (autor, 2026-10-14): moram em Efeitos, com a duração e o que mudam na conta, e o acesso "Efeitos"
    leva até elas. */
-function Agora({ m, acesso, total, atencao, embutida = false }) {
+function Agora({ m, acesso, total, atencao, embutida = false, atalhoEfeito = null }) {
   return (
-    <section className="e-agora" aria-label="Agora">
+    <section className={atalhoEfeito ? "e-agora flex-wrap" : "e-agora"} aria-label="Agora">
       <span className="e-agora-rotulo">Agora</span>
       {/* Embutida no Encontro, quem abre e fecha o combate é o Encontro (etapa 6a): o estado aparece, sem o interruptor. */}
       <button type="button" className="e-combate" aria-pressed={m.combate} onClick={m.acoes.alternaCombate} disabled={embutida}>
@@ -141,13 +141,14 @@ function Agora({ m, acesso, total, atencao, embutida = false }) {
         <Sparkles aria-hidden="true" />{acesso.rotulo}<b>{total}</b>
         {atencao > 0 && <span className="f-acesso-atencao"><AlertTriangle aria-hidden="true" />{atencao}</span>}
       </button>
+      {atalhoEfeito}
     </section>
   );
 }
 
 /* `acoesDaFicha`: o que só a Ficha sabe fazer (voltar, buscar, editar, aparência, densidade, cofre). O Cabeçalho não decide nenhum deles. */
 export default function Cabecalho({
-  m, acesso, total, atencao, onHistorico = () => {}, preferencia = null, onPreferencia = () => {}, acoesDaFicha, pedidoVital = null,
+  m, acesso, total, atencao, onHistorico = () => {}, preferencia = null, onPreferencia = () => {}, acoesDaFicha, pedidoVital = null, atalhoEfeito = null,
 }) {
   const { ficha, derived } = m;
   const { onVoltar, onBusca, onEditar, onAparencia, densidade, onDensidade, cofre, apresentacaoAnterior, face = null, onSalvarRecursoProprio = null, embutida = false } = acoesDaFicha;
@@ -209,7 +210,7 @@ export default function Cabecalho({
         </div>
         <div className="e-faixa">
           <Valores m={m} stats={stats} preferencia={preferencia} onConfigurar={setConfig} />
-          <Agora m={m} acesso={acesso} total={total} atencao={atencao} embutida={embutida} />
+          <Agora m={m} acesso={acesso} total={total} atencao={atencao} embutida={embutida} atalhoEfeito={atalhoEfeito} />
         </div>
       </div>
       {proprioConfig && <RecursoProprioConfig ancora={proprioConfig} atual={Sessao.recursoProprioDe(ficha)} onSalvar={onSalvarRecursoProprio} onFechar={fechaProprio} />}

@@ -778,6 +778,7 @@ function LinhaFeitico({ modoServo = "normal",
     custoVidaAtivacao: indice === 0 ? f.custoVidaAtivacao : null,
     // A rolagem da Amplificadora traz o estado dela (2026-10-27), e é a única que o desliga.
     consomeEstado: r.consomeEstado ?? (indice === 0 ? f.consomeEstado : null),
+    feiticoId: f.id,
     feiticoDanoId: indice === 0 && f.tipo === "dano" ? f.id : null,
     finalizaRitualId: indice === 0 && f.ritual?.ativo && f.ritual?.podeResolver
       ? f.id

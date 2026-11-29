@@ -70,20 +70,36 @@ Combinação de Alma Livre dá limite 2. Se as duas fontes estiverem presentes,
 vale o maior limite. O contador aparece em Ações, junto do alvo. A Defesa e
 o Acerto somam as fontes ativas, inclusive em fichas multiclasse.
 
-A aba Ações da ficha permite gastar PE e acompanhar Fúria, usar ataques
-adicionais e registrar as Combinações por alvo. A contagem usa o valor anterior
+A aba Ações da ficha permite usar ataques adicionais e registrar as
+Combinações por alvo. A contagem usa o valor anterior
 ao ataque, incrementa com acerto confirmado e expira por inimigo ao fim de
 uma rodada sem acerto, salvo ao registrar Ritmo Ininterrupto. Boca do
 Estômago, Chute no Joelho e Sequência Perfeita mostram a contribuição do
 contador anterior. Sequência Perfeita zera o contador do alvo.
 
-A Fúria usa a tabela de PE e acerto do documento. Alma de Bronze usa o
+A Fúria pode ser ativada pelo botão **Furia!!** em Efeitos na ficha final
+ou por **Ativar** em **Efeitos → Adicionar**,
+abrindo a primeira rodada se necessário. A estrela fixa no cabeçalho um
+atalho com o custo configurado. Durante a Fúria, o atalho mostra o bônus
+de dano e abre Efeitos. O dano fixo é o dobro dos PE investidos. Fúria
+Titânica dobra esse bônus novamente. A ficha mantém a Fúria ao registrar
+um ataque ou dano hostil. O botão de registro manual cobre efeitos que
+aconteceram fora da ficha. Fúria Raivosa cobra 1 PE na virada se estiver
+selecionada e fizer falta. Sem Fúria Fria, a ficha bloqueia a rolagem de
+Furtividade e as rolagens e ativações de Feitiço no catálogo. Alma de Bronze usa o
 modificador de Constituição e o valor por faixa. Aquecimento concede 20
 PV temporários e acerto +3. Essas duas
 fontes de PV temporários são exclusivas entre si. Fúria Implacável pode
 manter a fonte de Alma de Bronze após a Fúria, até o fim da cena. Ao
 declarar Fúria Indomável após o dano hostil, a ficha cobra 3 PE, recupera
 25 PV e aplica +10 de dano aos ataques beneficiados pela Fúria na cena.
+
+No catálogo de Efeitos, os poderes de Lutador com uma operação na ficha
+oferecem **Ativar** ou **Usar**. A ação abre os controles do próprio
+poder, com seus custos, escolhas e condições de uso. Poderes aplicados
+automaticamente e regras resolvidas pela mesa ficam disponíveis para consulta.
+Dança Marcial e Felicidade Engarrafada registram a ação de movimento.
+Aquecimento registra a ação completa.
 
 Ações também rola o benefício normal de Lógica Alcoólica e acompanha os
 goles e PE temporários de Felicidade Engarrafada. Para Confiança dos
@@ -118,7 +134,7 @@ Revisão das 115 entradas do catálogo local em 2026-11-28.
 | Acrobata | Oferecer Destreza para a distância e Acrobacia para o teste de salto. | Em Pular, vale o melhor modificador para a distância e ficam disponíveis os dois testes. |
 | Finta Melhorada | Oferecer Destreza em Fintar e somar `1d6` do tipo do ataque. | A troca de atributo é restrita ao teste de Fintar. O dado exige acertar o alvo que ficou Desprevenido pela própria finta. |
 | Lutador de Chão | Somar +2 para executar Agarrar e Derrubar. | A partir do nível 6 de Lutador. Alma Livre não concede essa parcela. O Derrubar adicional continua custando 1 PE. |
-| Braços Calejados e Sarado | Oferecer Força ao manter o equilíbrio ou impressionar com o físico, respectivamente. | Braços Calejados vale para Acrobacia de equilíbrio nos níveis 2 a 5, sem armadura. Sarado pede que a mesa reconheça a situação de Diplomacia. As parcelas de Defesa, PV e Fortitude já entram na ficha. |
+| Braços Calejados e Sarado | Oferecer Força ao manter o equilíbrio ou impressionar com o físico, respectivamente. | Braços Calejados vale para Acrobacia de equilíbrio nos níveis 2 a 5, sem armadura. Sarado usa Persuasão, a perícia da ficha que cobre situações de Diplomacia, quando a mesa confirmar que o alvo se impressiona com o físico. As parcelas de Defesa, PV e Fortitude já entram na ficha. |
 | Esquiva Sobrenatural | Impedir Surpreso. | Enquanto o poder estiver adquirido. A condição pode chegar por outra condição, como Cego. O filtro precisa preservar os demais efeitos de Cego. |
 | Enigma do Aço | Somar +3 de Acerto e `2d8` do tipo da arma. | Na linha da arma mundana usada no ataque. |
 | Caminho da Mão Armada | Aplicar o maior dano-base entre a arma e Briga e habilitar efeitos compatíveis com ataque desarmado. | Nas três armas corpo a corpo proficientes escolhidas. Caminho da Mão Vazia continua reservado a ataque realmente desarmado. |

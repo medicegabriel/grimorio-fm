@@ -25,6 +25,7 @@ import { exemploDe, exemploDeEstado, RECEBIDOS, PV_TEMP, FONTE_TERRA_INVENCIVEL 
 import { aquecerCalculo, prepararCalculo, ehRegistro, disputasPorFonte, TIPOS_FONTE, textoDoRecebido } from "./recebidos";
 import { regraConhecida } from "../ficha-recebidos";
 import { partesDaInstancia, rotuloFamilia, textoDaDuracao, textoDaParte } from "../pacotes-aliados";
+import { operacaoLutador } from "../../../eclesiastes/lutador/operacoes";
 
 const GRUPO_IDS = new Set(GRUPOS.map((g) => g.id));
 const ORIGEM_CURTA = {
@@ -200,6 +201,7 @@ export function montarOpcoes(pacote, grupos) {
   const out = [];
   const indice = (o, extraNome = [], extraTexto = []) => ({
     ...o,
+    acaoFicha: !o.item?.aviso ? operacaoLutador(o.item?.id)?.acao : undefined,
     texto: o.item?.texto ?? o.recebido ?? o.grupo?.raiz?.title ?? "",
     opcoes: o.item?.opcoes ?? [],
     buscaNome: semAcento([o.nome, ...extraNome].join(" \n ")),

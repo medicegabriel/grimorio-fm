@@ -23,8 +23,10 @@ a partir do nível 2. Briga tem escada própria e modifica seus dados pelo
 tamanho. Acerto e Defesa somam as fontes ativas, inclusive de outras
 especializações. As fontes estão identificadas em `docs/eclesiastes-lutador.md`.
 
-A Fúria concede dano fixo igual ao PE investido. Seu acerto é o menor
-valor entre o investimento e o máximo da própria tabela da Fúria.
+A Fúria concede dano fixo igual ao dobro dos PE investidos, ou quatro
+vezes o investimento com Fúria Titânica. Por Alma Livre, 2 PE rendem +4
+de dano e nenhum acerto. O acerto usa o menor valor entre o investimento
+e o máximo da tabela. Rigidez Selvagem usa os PE investidos.
 Alma de Bronze soma ao modificador de Constituição, aparado entre 0 e 5,
 a base de 10, 15, 20, 25 ou 30 nas faixas 2, 5, 9, 13 e 17. Aquecimento
 concede 20 PV temporários e +3 em acerto.

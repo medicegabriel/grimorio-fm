@@ -35,6 +35,7 @@
 import { aplicaDano, aplicaPerdaDeVida, aplicaDanoNaAlma, pvTempTotal, marcaDoPrimeiroDano } from "./ficha-sessao";
 import { abreTesteDeConcentracao } from "./ficha-concentracao";
 import { jaAplicada, comOperacao } from "./ficha-uso-estado";
+import { registrarGatilhoFuria } from "../../eclesiastes/lutador/combate";
 
 const inteiro = (v, padrao = 0) => {
   const n = Math.trunc(Number(v));
@@ -199,6 +200,7 @@ export function aplicaDanoRecebido(sessao, derived, entrada = {}, pedido = {}) {
     const t = abreTesteDeConcentracao(s, "dano", { valor: final });
     if (t.aplicado) { s = t.sessao; teste = t.teste; }
   }
+  if (modo !== "perdaDeVida" && calculo.base > 0 && sessao.vital?.estado !== "morto") s = registrarGatilhoFuria(s, derived);
   s = comOperacao(s, { id: opId, tipo: `dano:${modo}` });
   return {
     sessao: s, aplicado: true, calculo, mudou, excessoSobreZero, abateu, ...(teste ? { teste } : {}),
