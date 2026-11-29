@@ -161,7 +161,7 @@ import { ECLESIASTES, canaisDaFicha, ehFichaEclesiastes, habilidadeValeNaFicha, 
 import { EditorFeiticoEcl, LinhaListaEcl } from "../eclesiastes/feiticos/AbaFeiticosEcl";
 import { criarFeiticoEcl } from "../eclesiastes/feiticos/modelo";
 import { GUERRA_NATIVA, guerraNativaNaFicha } from "../eclesiastes/pacotes-nativos";
-import { PERFIS_LUTADOR, ehHabilidadeLutadorEcl } from "../eclesiastes/lutador/catalogo";
+import { ehHabilidadeLutadorEcl } from "../eclesiastes/lutador/catalogo";
 import { COMBATENTE_ECL_POR_ID, ehHabilidadeCombatenteEcl } from "../eclesiastes/combatente/catalogo";
 import { fonteDeAprimoramentoValida } from "../eclesiastes/combatente/progressao";
 import { trocarCopiaImitacao } from "./afty-imitacao";
@@ -12610,28 +12610,10 @@ function HabilidadesEspecializacao({ draft, derived, toggleHabilidade, setHabili
         </button>
       </div>
 
-      {lutadorEcl && (
+      {(seletorAlmaLivre || (lutadorEcl && draft.especializacaoConfig?.lutadorPoderesAnteriores?.length > 0)) && (
         <div className="ecl-especializacao">
-          <div className="ecl-especializacao-controles">
-            <label className="ecl-especializacao-campo">
-              Perfil de Lutador
-              <select
-                className="afty-campo"
-                value={lutadorEcl.perfil ?? ""}
-                onChange={(e) => patchEspecializacaoConfig({ lutadorPerfil: e.target.value || null })}
-              >
-                <option value="">Escolher Perfil</option>
-                {Object.entries(PERFIS_LUTADOR).map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
-              </select>
-            </label>
-            {seletorAlmaLivre}
-          </div>
-          <dl className="ecl-especializacao-valores" aria-label="Valores do Lutador">
-            <div><dt>Contador de Combinações</dt><dd>{lutadorEcl.limiteCombinacoes}</dd></div>
-            <div><dt>Teto de Acerto</dt><dd>+{lutadorEcl.tetos.acerto}</dd></div>
-            <div><dt>Teto de Defesa</dt><dd>+{lutadorEcl.tetos.defesa}</dd></div>
-          </dl>
-          {!!draft.especializacaoConfig?.lutadorPoderesAnteriores?.length && (
+          {seletorAlmaLivre}
+          {lutadorEcl && !!draft.especializacaoConfig?.lutadorPoderesAnteriores?.length && (
             <span className="ecl-especializacao-aviso" title={draft.especializacaoConfig.lutadorPoderesAnteriores
               .map((id) => getHabilidade(id)?.nome ?? id).join(", ")}>
               <AlertTriangle size={14} aria-hidden="true" />
@@ -12641,19 +12623,13 @@ function HabilidadesEspecializacao({ draft, derived, toggleHabilidade, setHabili
         </div>
       )}
 
-      {!lutadorEcl && seletorAlmaLivre && <div className="ecl-especializacao">{seletorAlmaLivre}</div>}
-
-      {combatenteEcl && (
-        <div className="mb-3 flex flex-wrap items-end gap-3">
-          <span className="text-xs text-slate-400" title="Limites de Acerto e Defesa por faixa">
-            {Object.entries(combatenteEcl.faixas).map(([faixa, teto]) => `${faixa} +${teto}`).join(" · ")}
+      {combatenteEcl && !!draft.especializacaoConfig?.combatentePoderesAnteriores?.length && (
+        <div className="ecl-especializacao">
+          <span className="ecl-especializacao-aviso" title={draft.especializacaoConfig.combatentePoderesAnteriores
+            .map((id) => getHabilidade(id)?.nome ?? id).join(", ")}>
+            <AlertTriangle size={14} aria-hidden="true" />
+            Revise os poderes substituídos
           </span>
-          {!!draft.especializacaoConfig?.combatentePoderesAnteriores?.length && (
-            <span className="text-xs text-amber-400" title={draft.especializacaoConfig.combatentePoderesAnteriores
-              .map((id) => getHabilidade(id)?.nome ?? id).join(", ")}>
-              Revise os poderes substituídos
-            </span>
-          )}
         </div>
       )}
 

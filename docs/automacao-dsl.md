@@ -34,9 +34,8 @@ Dança Marcial usa `ecl_lut_danca` no canal `bonusManobra` com alvo
 soma 1 em `margemCritico` enquanto `ecl_lut_furia > 0`. Potência Superior
 soma 3 metros no canal `distanciaEmpurrao`, sobre a base de 1,5 metro.
 
-Lutador de Chão usa `bonusManobra` para Agarrar e Derrubar, com nível
-real mínimo 6. Sua parcela passa pelo teto de Acerto no teste de
-execução. As linhas de arma da edição podem responder a `arma:mundana`,
+Lutador de Chão usa `bonusManobra` para executar Agarrar e Derrubar,
+com nível real mínimo 6. As linhas de arma da edição podem responder a `arma:mundana`,
 `arma:natural`, `arma:mao_armada` ou `arma:improvisada`. Enigma do Aço
 usa `acertoArma` e `dadosNomeados`. Fúria Bestial e Quebrando Tudo usam
 `dadosNomeados` no recorte correspondente. O grupo crítico da Fúria
@@ -47,8 +46,10 @@ linha de dano. O elemento é uma escolha permanente da habilidade.
 
 As entradas `ecl_cmb_*` leem o nível real de Combatente em
 `nivel_combatente`. As fontes numéricas marcam a respectiva faixa
-de Acerto ou Defesa e leem os tetos internos `ecl_cmb_faixa_t` a
-`ecl_cmb_faixa_a`. O cálculo compara fontes por faixa antes de somar.
+de Acerto ou Defesa e leem os valores `ecl_cmb_faixa_t` a
+`ecl_cmb_faixa_a`. T e B usam as metades arredondadas para baixo da
+Técnica e do BT. As fontes ativas somam inclusive na mesma faixa.
+A marca de faixa permite verificar a fonte de um aprimoramento.
 As marcas de Artes e Posturas vêm da sessão nesta edição. Golpe
 Especial reutiliza a lista de propriedades e a sessão de custo do
 sistema compartilhado.

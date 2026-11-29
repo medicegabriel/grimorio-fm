@@ -117,14 +117,6 @@
   font-family: var(--afty-fonte);
 }
 
-.ecl-especializacao-controles {
-  display: flex;
-  flex: 2 1 20rem;
-  flex-wrap: wrap;
-  gap: 12px;
-  min-width: 0;
-}
-
 .ecl-especializacao-campo {
   display: grid;
   flex: 1 1 8.5rem;
@@ -158,26 +150,6 @@
   outline: 2px solid var(--afty-destaque);
   outline-offset: 2px;
 }
-
-.ecl-especializacao-valores {
-  display: flex;
-  flex: 1 1 15rem;
-  min-width: 0;
-}
-
-.ecl-especializacao-valores > div {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 4px;
-  padding-inline: 4px;
-  text-align: center;
-}
-
-.ecl-especializacao-valores > div + div { border-inline-start: 1px solid var(--afty-borda-forte); }
-.ecl-especializacao-valores dt { color: var(--afty-texto-suave); font-size: 0.75rem; line-height: 1.25; }
-.ecl-especializacao-valores dd { font: 600 0.9375rem/1.3 var(--afty-fonte-num); }
 
 .ecl-especializacao-aviso {
   display: flex;

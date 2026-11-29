@@ -31,10 +31,11 @@ Os identificadores C004 a C200 do documento foram mantidos no catálogo.
 
 ## Cálculo e sessão
 
-Acerto e Defesa usam o maior bônus positivo por faixa de Combatente e somam
-faixas diferentes. Na multiclasse, vale a maior contribuição de uma única
-especialização. Penalidades permanecem na conta. Bônus de especialização em
-perícias têm limite de +13, aplicado à parcela positiva.
+Acerto e Defesa somam as fontes ativas, inclusive as da mesma faixa ou de
+classes diferentes. T usa metade do modificador da Técnica a partir do nível
+9 e B usa metade do BT a partir do nível 13. Ambos arredondam para baixo com
+mínimo zero. E, M e A valem +2 em seus marcos. As penalidades entram na conta.
+O limite de +13 de especialização em perícias se aplica à parcela positiva.
 
 Na aba Ações, use Preparo para Artes e entrada em posturas. Duelo tem
 rolagens próprias contra o alvo registrado. A ficha reaproveita o montador

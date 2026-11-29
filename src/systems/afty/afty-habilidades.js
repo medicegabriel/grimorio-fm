@@ -69,8 +69,8 @@ import { ehFichaEclesiastes, habilidadeValeNaFicha, vetaOpcaoEclesiastes, vetaTR
    array do catálogo antes de o `HABILIDADES_BASE` ser congelado. */
 import { SUPORTE_ECLESIASTES } from "../eclesiastes/suporte/catalogo";
 import {
-  HABILIDADES_LUTADOR_ECL, PERFIS_LUTADOR, ehHabilidadeLutadorAntiga,
-  ehHabilidadeLutadorEcl, habilidadeLutadorEcl, perfilLutadorEcl, vagasDasBasesDeLutador,
+  HABILIDADES_LUTADOR_ECL, ehHabilidadeLutadorAntiga,
+  ehHabilidadeLutadorEcl, habilidadeLutadorEcl, vagasDasBasesDeLutador,
 } from "../eclesiastes/lutador/catalogo";
 import {
   COMBATENTE_ECL_POR_ID, HABILIDADES_COMBATENTE_ECL, ehHabilidadeCombatenteAntiga, ehHabilidadeCombatenteEcl,
@@ -6827,7 +6827,6 @@ export function avaliarAcessoHabilidade(habilidade, ctx = {}) {
   }
   if (doLutadorEcl) {
     const nivelLutador = ctx.niveisPorEspec?.lutador ?? 0;
-    if (habilidade.perfil) extras.push({ ok: perfilLutadorEcl(ctx.ficha) === habilidade.perfil, verificavel: true, label: PERFIS_LUTADOR[habilidade.perfil] });
     if (pertenceAlmaLivre && habilidade.id === "ecl_lut_combinacao_quebra_guarda") {
       extras.push(avaliarRequisitoHabilidade({ tipo: "lutadorCombinacoes", quantidade: 2 }, { ...ctx, habilidadeId: habilidade.id }));
     }

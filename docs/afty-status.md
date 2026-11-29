@@ -1,5 +1,18 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-11-29 · ACERTO E DEFESA EM ECLESIASTES
+
+Removidos o perfil de Lutador e os indicadores de Acerto e Defesa das
+duas classes no criador. O perfil gravado em fichas antigas deixa de
+interferir no acesso. Maestrias e ápices seguem nível e antecedentes.
+Acerto e Defesa somam fontes ativas da mesma faixa e de outras classes.
+T e B usam metade inteira do modificador da Técnica e do BT, a partir
+de seus respectivos níveis. Cada aprimoramento exige sua fonte ativa.
+Build, ESLint e 1.333 verificações direcionadas passaram. No Edge a 1280
+e 390 px, os controles saíram do criador e a Maestria ficou disponível
+em uma ficha com outro perfil gravado.
+Preparação para publicação conferida sobre a `main` em `e41afd2`.
+
 ## SESSÃO DE 2026-11-28 · ESPAÇO: ARMAZÉM EM INDEXEDDB
 
 O autor estava em 8,52 MB de 10 MB no fichafm.com.br (diagnóstico do aparelho dele: rascunhos ~2,5 MB, `fm_encounters_v1`

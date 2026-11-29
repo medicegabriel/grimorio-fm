@@ -13,7 +13,7 @@ const { prepararFichaEclesiastes } = await import("../src/systems/eclesiastes/re
 const {
   HABILIDADES_COMBATENTE_ECL, migrarCombatenteEcl, idCombatenteEcl: id,
 } = await import("../src/systems/eclesiastes/combatente/catalogo.js");
-const { ajustarAcertoDefesaEcl, faixasCombatente, fonteDeAprimoramentoValida } = await import("../src/systems/eclesiastes/combatente/progressao.js");
+const { bonusAprimoramentosCombatente, faixasCombatente, fonteDeAprimoramentoValida } = await import("../src/systems/eclesiastes/combatente/progressao.js");
 const { proximasPosturas, passarTurnoCombatente } = await import("../src/systems/eclesiastes/combatente/combate.js");
 const { custoDoGolpeDaSessao } = await import("../src/systems/afty/ficha/ficha-sessao.js");
 
@@ -105,7 +105,7 @@ const naPostura = deriveAfty(sol, { combatenteEcl: { posturas: [id("c129")] } })
 const golpe = (d) => d.dano.entradas.find((a) => a.id === "basico");
 confere(naPostura.defesa - semPostura.defesa, -4);
 confere(golpe(naPostura).acerto - golpe(semPostura).acerto, 1);
-confere(golpe(naPostura).bonusDueloEcl, undefined, "Duelo T não soma à postura T");
+confere(golpe(naPostura).bonusDueloEcl, 1, "Duelo T soma à postura T contra o alvo registrado");
 confere(golpe(semPostura).bonusDueloEcl, 1, "Duelo fornece T só contra o próprio alvo");
 confere(proximasPosturas({}, semPostura, id("c129")), [id("c129")]);
 confere(passarTurnoCombatente({ combatenteEcl: { posturas: [id("c039"), id("c129")] } }).posturas, [id("c129")]);
@@ -116,16 +116,22 @@ confere(critico.gruposDano.find((g) => g.nome === "Crítico Potente")?.multiplic
 const faixas = faixasCombatente(26, 8, 6);
 confere(faixas, { T: 3, B: 4, E: 2, M: 2, A: 2 });
 confere(faixasCombatente(8, 8, 6), { T: 0, B: 0, E: 0, M: 0, A: 0 });
+confere(faixasCombatente(26, 12, 10), { T: 5, B: 6, E: 2, M: 2, A: 2 });
 const parcelas = [
-  { classe: "combatente", origem: "duelo", faixaCombatente: "T", valor: 3 },
-  { classe: "combatente", origem: "valentao", faixaCombatente: "T", valor: 3 },
-  { classe: "combatente", origem: "sincronia", faixaCombatente: "B", valor: 4 },
-  { classe: "lutador", valor: 8 }, { classe: "combatente", valor: -4 }, { valor: 2 },
+  { origem: "duelo", faixaCombatente: "T", valor: 3 },
+  { origem: "duelo", faixaCombatente: "T", valor: 3 },
+  { origem: "sincronia", faixaCombatente: "B", valor: 4 },
 ];
-confere(ajustarAcertoDefesaEcl(parcelas, { especializacaoDe: (p) => p.classe, faixas, tetoLutador: 5 }), -11,
-  "Acerto fica +7 da classe, +2 equipamento, −4 penalidade");
-confere(ajustarAcertoDefesaEcl(parcelas, { especializacaoDe: (p) => p.classe, faixas, tetoLutador: 8,
-  aprimoramentos: [{ fonte: "duelo", faixa: "E" }] }), -9);
+confere(bonusAprimoramentosCombatente(parcelas, faixas, [
+  { fonte: "duelo", faixa: "E" }, { fonte: "sincronia", faixa: "M" }, { fonte: "inativa", faixa: "A" },
+]), 4, "Cada melhoria conta uma vez se a sua fonte estiver ativa");
+
+const defesaMulticlasse = ecl(22, [id("c092"), "ecl_lut_corpo_calejado"]);
+defesaMulticlasse.especializacoes = [{ id: "combatente", nivel: 9 }, { id: "lutador", nivel: 13 }];
+defesaMulticlasse.attributes.inteligencia = 18;
+const semBonus = deriveAfty({ ...defesaMulticlasse, habilidades: [] });
+const comBonus = deriveAfty(defesaMulticlasse, { combatenteEcl: { descendente: true } });
+confere(comBonus.defesa - semBonus.defesa, 5, "Duas fontes T somam entre si e à Defesa de Lutador");
 const fonte = getHabilidade(id("c129"));
 const antecedentes = ["c039", "c040", "c041", "c129"].map((ref) => getHabilidade(id(ref)));
 const marco = getHabilidade(id("aprimorar_17_acerto")).aprimoramento;

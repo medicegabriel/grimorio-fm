@@ -17,14 +17,6 @@ const ENTRADAS_DISTINCAO = {
   mahou: "palma_mistica",
 };
 
-export const PERFIS_LUTADOR = {
-  desarmado: "Desarmado",
-  combinacoes: "Combinações",
-  defesa: "Defesa Corporal",
-  ...DISTINCOES_LUTADOR,
-  barbaro: "Bárbaro",
-};
-
 const atributo = (attr, valor) => ({ tipo: "atributo", attr, valor });
 const pericia = (nome) => ({ tipo: "pericia", pericia: nome });
 const tr = (nome) => ({ tipo: "resistencia", resistencia: nome });
@@ -193,14 +185,11 @@ const aptidoes = {
   })),
 };
 
-const perfilPorNome = new Map(Object.entries(PERFIS_LUTADOR).map(([chave, nome]) => [nome, chave]));
-
 export const HABILIDADES_LUTADOR_ECL = dados.map((entrada) => {
   const chave = entrada.id.slice(ID_LUTADOR_ECL.length);
   const trilha = entrada.grupo?.split(" - ")[0];
-  const perfil = perfilPorNome.get(entrada.nome.split(" - ")[1]);
-  const distincao = Object.keys(DISTINCOES_LUTADOR).find((valor) => DISTINCOES_LUTADOR[valor] === trilha)
-    ?? (Object.hasOwn(DISTINCOES_LUTADOR, perfil) ? perfil : undefined);
+  const sufixo = entrada.nome.split(" - ")[1];
+  const distincao = Object.keys(DISTINCOES_LUTADOR).find((valor) => [trilha, sufixo].includes(DISTINCOES_LUTADOR[valor]));
   const poderDeEntrada = ENTRADAS_DISTINCAO[distincao];
   const requisitosDoPoder = requisitos[chave] ?? [];
   return {
@@ -209,7 +198,6 @@ export const HABILIDADES_LUTADOR_ECL = dados.map((entrada) => {
     especializacaoId: "lutador",
     automatica: entrada.tipo === "base",
     distincao,
-    perfil,
     requisitos: [
       ...requisitosDoPoder,
       ...(poderDeEntrada && poderDeEntrada !== chave && !requisitosDoPoder.some((r) => r.id === id(poderDeEntrada))
@@ -232,11 +220,6 @@ export const vagasDasBasesDeLutador = (nivel) => NIVEIS_DE_BASE.filter((marco) =
 export const habilidadeLutadorEcl = (chave) => LUTADOR_ECL_POR_ID[chave] ?? null;
 export const ehHabilidadeLutadorEcl = (chave) => typeof chave === "string" && chave.startsWith(ID_LUTADOR_ECL);
 export const ehHabilidadeLutadorAntiga = (chave) => typeof chave === "string" && chave.startsWith("lut_");
-
-export function perfilLutadorEcl(ficha) {
-  const perfil = ficha?.especializacaoConfig?.lutadorPerfil;
-  return Object.hasOwn(PERFIS_LUTADOR, perfil) ? perfil : null;
-}
 
 const equivalentesAntigos = {
   lut_manobras_finalizadoras: "manobra_finalizadora",

@@ -132,11 +132,11 @@ import {
 } from "./afty-tecnicas-marciais";
 // Dado do desarmado do Player e comparação de Arma Natural nos dois sistemas.
 import { dadoDesarmado } from "./afty-niveis-dano";
-import { ELEMENTOS_FURIA, perfilLutadorEcl } from "../eclesiastes/lutador/catalogo";
-import { dadoBrigaEcl, limitesDoLutadorEcl } from "../eclesiastes/lutador/progressao";
-import { limiteCombinacoesDaFicha, variaveisCombateLutador } from "../eclesiastes/lutador/combate";
+import { ELEMENTOS_FURIA } from "../eclesiastes/lutador/catalogo";
+import { dadoBrigaEcl } from "../eclesiastes/lutador/progressao";
+import { variaveisCombateLutador } from "../eclesiastes/lutador/combate";
 import { COMBATENTE_ECL_POR_ID, idCombatenteEcl } from "../eclesiastes/combatente/catalogo";
-import { ajustarAcertoDefesaEcl, faixasCombatente, fonteDeAprimoramentoValida } from "../eclesiastes/combatente/progressao";
+import { bonusAprimoramentosCombatente, faixasCombatente, fonteDeAprimoramentoValida } from "../eclesiastes/combatente/progressao";
 import { variaveisCombatenteEcl } from "../eclesiastes/combatente/combate";
 import { tipoDaArmaNatural } from "./afty-anatomias";
 import { resolveEstilos, efeitosDoEstilo, variaveisDasTecnicas } from "./afty-estilo-sombras";
@@ -675,7 +675,6 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   const especializacoes = resolveEspecializacoes(creature);
   const nivelLutadorEcl = ehFichaEclesiastes(creature)
     ? Math.min(26, especializacoes.escolhidas.find((e) => e.id === "lutador")?.nivel ?? 0) : 0;
-  const perfilLutador = perfilLutadorEcl(creature);
   const nivelCombatenteEcl = ehFichaEclesiastes(creature)
     ? Math.min(26, especializacoes.escolhidas.find((e) => e.id === "combatente")?.nivel ?? 0) : 0;
   const nivelConjurador = especializacoes.escolhidas
@@ -2564,10 +2563,8 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     ...condicoesEcl,
   } : null;
   const lutadorEcl = nivelLutadorEcl ? {
-    perfil: perfilLutador,
     nivel: nivelLutadorEcl,
-    limiteCombinacoes: limiteCombinacoesDaFicha(nivelLutadorEcl, habilidades),
-    tetos: limitesDoLutadorEcl(nivelLutadorEcl, bt, modTecnica, perfilLutador),
+    acertoPalma: nivelLutadorEcl >= 6 && habilidades.efetivas.includes("ecl_lut_palma_mistica") ? 2 : 0,
     rdContraFeitico: habilidades.efetivas.includes("ecl_lut_supersticao") ? 5 : 0,
     trMedo: habilidades.efetivas.includes("ecl_lut_convencido") ? 3 : 0,
     gingado: habilidades.efetivas.includes("ecl_lut_gingado_elusivo") ? 4 : 0,
@@ -3936,27 +3933,17 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     return fonteDeAprimoramentoValida(poder.aprimoramento, fonte, poderesCombatenteEcl, combatenteEcl.nivel)
       ? [{ ...poder.aprimoramento, fonte: fonte.id }] : [];
   });
-  const ajustarEspecializacoes = (estatistica, parcelas) => ajustarAcertoDefesaEcl(parcelas, {
-    especializacaoDe: especializacaoDoEfeito,
-    tetoLutador: lutadorEcl?.tetos[estatistica],
-    faixas: combatenteEcl?.faixas,
-    aprimoramentos: aprimoramentosCombatente.filter((a) => a.estatistica === estatistica),
-  });
-  const ajusteDefesaEcl = lutadorEcl || combatenteEcl
-    ? ajustarEspecializacoes("defesa", detalhesDoCanal(ef, "defesa")) : 0;
-  if (lutadorEcl && nivelLutadorEcl >= 6 && habilidades.efetivas.includes("ecl_lut_palma_mistica")) {
-    const fontes = detalhesDoCanal(ef, "bonusAcerto", "amaldicoado");
-    lutadorEcl.acertoPalma = 2 + ajustarEspecializacoes("acerto", [...fontes, { origem: "ecl_lut_palma_mistica", valor: 2 }])
-      - ajustarEspecializacoes("acerto", fontes);
-  }
-  const defesa = (aparar?.valor ?? 0) + 10 + defEscala + modDefesa + defBt + equip.uniformeDefesa + carga.defesa + canal("defesa") + ajusteDefesaEcl;
+  const aprimoramentosAcerto = aprimoramentosCombatente.filter((a) => a.estatistica === "acerto");
+  const bonusAprimoramentoAcerto = aprimoramentosAcerto.length
+    ? (parcelas) => bonusAprimoramentosCombatente(parcelas, combatenteEcl.faixas, aprimoramentosAcerto) : null;
+  const aprimoramentosDefesa = aprimoramentosCombatente.filter((a) => a.estatistica === "defesa");
+  const bonusAprimoramentoDefesa = aprimoramentosDefesa.length
+    ? bonusAprimoramentosCombatente(detalhesDoCanal(ef, "defesa"), combatenteEcl.faixas, aprimoramentosDefesa) : 0;
+  const defesa = (aparar?.valor ?? 0) + 10 + defEscala + modDefesa + defBt + equip.uniformeDefesa + carga.defesa + canal("defesa") + bonusAprimoramentoDefesa;
   if (lutadorEcl && nivelLutadorEcl >= 6 && habilidades.efetivas.includes("ecl_lut_sequencia_defensiva")) {
-    const fontes = detalhesDoCanal(ef, "defesa");
     lutadorEcl.defesasPorAlvo = Object.fromEntries(Object.entries(opcoes.lutadorEcl?.defensiva ?? {}).flatMap(([alvo, acertos]) => {
       const valor = Math.min(4, 2 * Math.max(0, Math.trunc(Number(acertos) || 0)));
-      return valor ? [[alvo, defesa + valor + ajustarEspecializacoes("defesa", [
-        ...fontes, { origem: "ecl_lut_sequencia_defensiva", valor },
-      ]) - ajusteDefesaEcl]] : [];
+      return valor ? [[alvo, defesa + valor]] : [];
     }));
   }
 
@@ -4025,8 +4012,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       const total = parcelas.reduce((soma, linha) => soma + (linha.valor > 0 && especializacaoDoEfeito(linha) ? linha.valor : 0), 0);
       return Math.min(0, 13 - total);
     } : null,
-    ajustarAcertoEspecializacoes: lutadorEcl || combatenteEcl
-      ? (parcelas) => ajustarEspecializacoes("acerto", parcelas) : null,
+    bonusAprimoramentoAcerto,
     /* ⚠ QUATRO CAMINHOS TROCAM O ATRIBUTO DE UMA PERÍCIA, E A ORDEM AQUI É A
        PRECEDÊNCIA. Espalhar objeto sobrescreve, então quem vem por último
        vence, e isso é decisão e não acaso:
@@ -4328,8 +4314,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       ? Object.keys(ELEMENTOS_FURIA).find((tipo) => habilidades.escolhas?.mapa?.ecl_lut_furia_elemental?.includes(`ecl_lut_elemento_${tipo}`)) : null,
     eclFuriaArremesso: !!ctxTecnica.ecl_lut_furia_arremesso,
     efeitos: ef, armas: armasDoDano.armas, grauBasico, acertoGrauBasico,
-    ajustarAcertoEspecializacoes: lutadorEcl || combatenteEcl
-      ? (parcelas) => ajustarEspecializacoes("acerto", parcelas) : null,
+    bonusAprimoramentoAcerto,
     acertoDueloEcl: combatenteEcl?.faixas.T && habilidades.efetivas.includes(idCombatenteEcl("c004"))
       ? { origem: idCombatenteEcl("c004"), faixaCombatente: "T", valor: combatenteEcl.faixas.T } : null,
     fontesAcertoBasico, escoposBasicoExtra, finezaBasico, ataqueIdBasico,
@@ -5070,7 +5055,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       ...(equip.uniformeDefesa ? [{ label: "Uniforme", valor: equip.uniformeDefesa }] : []),
       ...(carga.defesa ? [{ label: "Sobrecarga", valor: carga.defesa }] : []),
       ...doMotor("defesa"),
-      ...(ajusteDefesaEcl ? [{ label: "Orçamento de Defesa de Especialização", valor: ajusteDefesaEcl }] : []),
+      ...(bonusAprimoramentoDefesa ? [{ label: "Aprimoramentos de Defesa do Combatente", valor: bonusAprimoramentoDefesa }] : []),
       ...(aparar ? [aparar] : []),
     ],
     cd: [

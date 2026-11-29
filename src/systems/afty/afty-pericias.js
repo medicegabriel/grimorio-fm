@@ -1264,10 +1264,10 @@ export function resolveDano(creature, ctx = {}) {
     // A marca geral de Fineza descreve o teste de categoria, não todas as armas.
     const base = !original.atributoManual && !atributoForcado
       ? (original.atributoSemFineza ?? original.atributo) : original.atributo;
-    const partesDaCategoria = original.ajusteAcertoEspecializacoes
-      ? original.partes.filter((p) => !p.ajusteEspecializacoes) : original.partes;
+    const partesDaCategoria = original.bonusAprimoramentoAcerto
+      ? original.partes.filter((p) => !p.aprimoramentoCombatente) : original.partes;
     const atq = { ...original, atributo: base,
-      bonus: original.bonus - (original.ajusteAcertoEspecializacoes ?? 0) + modDe(base) - modDe(original.atributo),
+      bonus: original.bonus - (original.bonusAprimoramentoAcerto ?? 0) + modDe(base) - modDe(original.atributo),
       partes: base === original.atributo ? partesDaCategoria
         : [{ label: rotuloAttr(base), valor: modDe(base) }, ...partesDaCategoria.slice(1)],
     };
@@ -1324,15 +1324,15 @@ export function resolveDano(creature, ctx = {}) {
     const partesFinais = usaPresa
       ? [{ label: `${rotuloAttr(trocaPresa.attr)} (${trocaPresa.fonte})`, valor: modDe(trocaPresa.attr) }, ...partesComFineza.slice(1)]
       : partesComFineza;
-    const parcelasEspecializacoes = ctx.ajustarAcertoEspecializacoes ? [
+    const fontesAprimoraveis = ctx.bonusAprimoramentoAcerto ? [
       ...detalhesDoCanalEscopos(ef, "acertoArma", escopos),
       ...detalhesDoCanal(ef, "bonusAcerto", ataqueId),
     ] : [];
-    const ajusteEspecializacoes = ctx.ajustarAcertoEspecializacoes?.(parcelasEspecializacoes) ?? 0;
+    const bonusAprimoramento = ctx.bonusAprimoramentoAcerto?.(fontesAprimoraveis) ?? 0;
     const duelo = ctx.acertoDueloEcl;
-    const bonusDuelo = duelo && ctx.ajustarAcertoEspecializacoes
-      ? duelo.valor + ctx.ajustarAcertoEspecializacoes([...parcelasEspecializacoes, duelo]) - ajusteEspecializacoes : 0;
-    const acerto = bonusAtaque + trocaFineza + ganhoPresa + grauBonus + doMotor + btDaArma + ajusteEspecializacoes;
+    const bonusDuelo = duelo
+      ? duelo.valor + (ctx.bonusAprimoramentoAcerto?.([...fontesAprimoraveis, duelo]) ?? 0) - bonusAprimoramento : 0;
+    const acerto = bonusAtaque + trocaFineza + ganhoPresa + grauBonus + doMotor + btDaArma + bonusAprimoramento;
     const textoDados = dadosAcerto.map((d) => `${d.qtd}d${d.faces}`).join(" + ");
     return {
       acerto,
@@ -1346,7 +1346,7 @@ export function resolveDano(creature, ctx = {}) {
         ...(doGrau ? [{ label: "Grau da Ferramenta", valor: doGrau }] : []),
         ...fontes,
         ...fontesDe("acertoArma", escopos),
-        ...(ajusteEspecializacoes ? [{ label: "Orçamento de Acerto de Especialização", valor: ajusteEspecializacoes }] : []),
+        ...(bonusAprimoramento ? [{ label: "Aprimoramentos de Acerto do Combatente", valor: bonusAprimoramento }] : []),
       ],
     };
   };
@@ -2044,8 +2044,8 @@ export function resolveTestes(creature, ctx = {}) {
       ? (ctx.tecnicaAttr || "inteligencia")
       : comTrocaDeAtaque(semTroca);
     const attr = ataqueManual[a.id] ?? atributoPadrao;
-    const ajusteAcertoEspecializacoes = ctx.ajustarAcertoEspecializacoes?.(detalhesDoCanal(ef, "bonusAcerto", a.id)) ?? 0;
-    const bonus = modDe(attr) + escalaFixa + (treinado ? bt : 0) + bonusDeEfeito("bonusAcerto", a.id) + ajusteAcertoEspecializacoes;
+    const bonusAprimoramentoAcerto = ctx.bonusAprimoramentoAcerto?.(detalhesDoCanal(ef, "bonusAcerto", a.id)) ?? 0;
+    const bonus = modDe(attr) + escalaFixa + (treinado ? bt : 0) + bonusDeEfeito("bonusAcerto", a.id) + bonusAprimoramentoAcerto;
     return {
       ...a,
       atributo: attr,
@@ -2057,7 +2057,7 @@ export function resolveTestes(creature, ctx = {}) {
       atributoManual: !!ataqueManual[a.id],
       treinado,
       bonus,
-      ...(ajusteAcertoEspecializacoes ? { ajusteAcertoEspecializacoes } : {}),
+      ...(bonusAprimoramentoAcerto ? { bonusAprimoramentoAcerto } : {}),
       /* Os dados extras viajam ao lado do bônus, igual ao TR: o bônus soma
          sempre e o dado é uma rolagem a mais. */
       dadosExtras: dadosNoAtaque,
@@ -2067,8 +2067,8 @@ export function resolveTestes(creature, ctx = {}) {
         ...(usaEscalaDeNivel ? [{ label: ESCALA_ROTULO.fixa, valor: escalaFixa }] : []),
         ...(treinado ? [{ label: "Maestria", valor: bt }] : []),
         ...partesDeEfeito("bonusAcerto", a.id),
-        ...(ajusteAcertoEspecializacoes ? [{
-          label: "Orçamento de Acerto de Especialização", valor: ajusteAcertoEspecializacoes, ajusteEspecializacoes: true,
+        ...(bonusAprimoramentoAcerto ? [{
+          label: "Aprimoramentos de Acerto do Combatente", valor: bonusAprimoramentoAcerto, aprimoramentoCombatente: true,
         }] : []),
         ...partesDosDadosAtaque,
       ],
@@ -2092,10 +2092,8 @@ export function resolveTestes(creature, ctx = {}) {
      Provocar e Teste de Morte, que é o que o efeito sem alvo faz. */
   const escoposManobra = (m) => [m.id, ...(m.resistir ? [ALVO_QUATRO_MANOBRAS] : [])];
   const bonusManobraDe = (canal, m) => (ef ? valorCanalEscopos(ef, canal, escoposManobra(m)) : 0);
-  const partesBrutasManobra = (canal, m) =>
-    ef ? detalhesDoCanalEscopos(ef, canal, escoposManobra(m), true) : [];
   const partesManobraDe = (canal, m) =>
-    partesBrutasManobra(canal, m)
+    (ef ? detalhesDoCanalEscopos(ef, canal, escoposManobra(m), true) : [])
       .map((d) => ({ label: d.nome, valor: d.valor, ...(d.suplantado ? { suplantado: true } : {}) }));
   const enganacao = pericias.find((p) => p.id === "enganacao");
   const trocaFinta = ctx.fintaMelhoradaEcl && enganacao?.atributo === "presenca"
@@ -2109,19 +2107,15 @@ export function resolveTestes(creature, ctx = {}) {
     const baseExec = usaMelhor ? melhorDasDuas : m.pericia ? bonusPericiaDe(m.pericia) : (tr?.bonus ?? 0);
     const rotuloExec = usaMelhor ? nomeDaMelhor() : m.pericia ? nomePericia(m.pericia) : (tr?.label ?? null);
     const finta = m.id === "fintar" ? trocaFinta : 0;
-    const fontesAcerto = partesBrutasManobra("bonusManobra", m).filter((e) => !e.suplantado);
-    const ajuste = fontesAcerto.some((e) => e.origem === "ecl_lut_lutador_de_chao")
-      ? ctx.ajustarAcertoEspecializacoes?.(fontesAcerto) ?? 0 : 0;
     return {
       ...m,
       // Executar a manobra, ou fazer o teste.
-      executar: baseExec + bonusManobraDe("bonusManobra", m) + finta + ajuste,
+      executar: baseExec + bonusManobraDe("bonusManobra", m) + finta,
       periciaUsada: rotuloExec,
       partesExecutar: [
         ...(rotuloExec ? [{ label: rotuloExec, valor: baseExec }] : []),
         ...(finta ? [{ label: "Finta Melhorada", valor: finta }] : []),
         ...partesManobraDe("bonusManobra", m),
-        ...(ajuste ? [{ label: "Orçamento de Acerto de Especialização", valor: ajuste }] : []),
       ],
       /* Resistir a ela: quem resiste sempre escolhe entre as duas. Só as quatro
          Manobras têm o outro lado, e por isso as demais devolvem `null` em vez

@@ -10,7 +10,7 @@ const { deriveAfty } = await import("../src/systems/afty/afty-derive.js");
 const { createBlankAfty } = await import("../src/systems/afty/afty-schema.js");
 const { avaliarAcessoHabilidade, getHabilidade, gruposDeHabilidade, resolveHabilidades } = await import("../src/systems/afty/afty-habilidades.js");
 const { HABILIDADES_LUTADOR_ECL, migrarLutadorEcl } = await import("../src/systems/eclesiastes/lutador/catalogo.js");
-const { limiteCombinacoesDoLutador, limitesDoLutadorEcl } = await import("../src/systems/eclesiastes/lutador/progressao.js");
+const { limiteCombinacoesDoLutador } = await import("../src/systems/eclesiastes/lutador/progressao.js");
 const { ALMA_LIVRE_TALENTO_ID, resolveEscolhasTalento } = await import("../src/systems/afty/afty-talentos.js");
 const { prepararFichaEclesiastes } = await import("../src/systems/eclesiastes/regras.js");
 const { alcancePular } = await import("../src/systems/afty/ficha/ficha-conteudo-salto.js");
@@ -35,7 +35,6 @@ function ficha(nivel, habilidades = []) {
   c.core.origem = { id: "inato" };
   c.attributes = { forca: 18, destreza: 10, constituicao: 18, inteligencia: 16, sabedoria: 14, presenca: 10 };
   c.especializacoes = [{ id: "lutador", nivel }];
-  c.especializacaoConfig = { lutadorPerfil: "defesa" };
   c.habilidades = habilidades;
   return c;
 }
@@ -112,17 +111,17 @@ for (const [bt, esperado] of [[3, false], [4, true], [5, true], [8, true]]) {
     ficha: alunoMahou, bt, niveisPorEspec: { lutador: 13 }, escolhidas: [id("punho_dos_feiticos"), id("palma_mistica")],
   }).ok, esperado, `Esplendor com BT ${bt}`);
 }
-for (const [perfil, entrada, maestria, apice, requisitos] of [
-  ["desarmado", null, "maestria_do_punho", "o_corpo_e_a_arma", ["caminho_da_mao_vazia"]],
-  ["combinacoes", null, "ritmo_ininterrupto", "sequencia_perfeita", ["mestre_das_combinacoes"]],
-  ["defesa", null, "corpo_inabalavel", "fortaleza_viva", ["corpo_calejado", "bracos_calejados"]],
-  ["dojo", "golpe_concentrado", "harmonia_do_dojo", "o_ultimo_ensinamento", ["controlar_a_respiracao"]],
-  ["bebado", "felicidade_engarrafada", "embriaguez_perfeita", "brinde_ao_impossivel", ["logica_alcoolica"]],
-  ["mahou", "palma_mistica", "confluencia_marcial", "unidade_entre_punho_e_feitico", ["punho_dos_feiticos"]],
-  ["barbaro", null, "furia_implacavel", "furia_indomavel", ["alma_de_bronze"]],
+for (const [entrada, maestria, apice, requisitos] of [
+  [null, "maestria_do_punho", "o_corpo_e_a_arma", ["caminho_da_mao_vazia"]],
+  [null, "ritmo_ininterrupto", "sequencia_perfeita", ["mestre_das_combinacoes"]],
+  [null, "corpo_inabalavel", "fortaleza_viva", ["corpo_calejado", "bracos_calejados"]],
+  ["golpe_concentrado", "harmonia_do_dojo", "o_ultimo_ensinamento", ["controlar_a_respiracao"]],
+  ["felicidade_engarrafada", "embriaguez_perfeita", "brinde_ao_impossivel", ["logica_alcoolica"]],
+  ["palma_mistica", "confluencia_marcial", "unidade_entre_punho_e_feitico", ["punho_dos_feiticos"]],
+  [null, "furia_implacavel", "furia_indomavel", ["alma_de_bronze"]],
 ]) {
   const acesso = (chave, nivel, escolhidas, comEntrada = true) => avaliarAcessoHabilidade(getHabilidade(id(chave)), {
-    ficha: { ...ecl(nivel), especializacaoConfig: { lutadorPerfil: perfil } },
+    ficha: ecl(nivel),
     niveisPorEspec: { lutador: nivel },
     escolhidas: [...escolhidas, ...(entrada && comEntrada ? [entrada] : [])].map(id),
   }).ok;
@@ -138,14 +137,11 @@ for (const [perfil, entrada, maestria, apice, requisitos] of [
 }
 const poderesDesarmado = ["caminho_da_mao_vazia", "maestria_do_punho", "o_corpo_e_a_arma"].map(id);
 for (const nivel of [9, 16, 17]) {
-  const desarmado = { ...ecl(nivel, poderesDesarmado), especializacaoConfig: { lutadorPerfil: "desarmado" } };
+  const desarmado = { ...ecl(nivel, poderesDesarmado), especializacaoConfig: { lutadorPerfil: "defesa" } };
   confere(deriveAfty(desarmado).habilidades.efetivas.includes(id("o_corpo_e_a_arma")), nivel >= 17,
     "O Corpo é a Arma ainda exige Maestria do Punho");
 }
 confere(gruposDeHabilidade("lutador", ficha(1)).some((g) => g.habilidades.some((h) => h.id.startsWith("ecl_lut_"))), false);
-confere(limitesDoLutadorEcl(5, 8, 10, "defesa"), { acerto: 0, defesa: 0 });
-confere(limitesDoLutadorEcl(26, 8, 10, "defesa"), { acerto: 7, defesa: 13 });
-confere(limitesDoLutadorEcl(13, 3, 1, "desarmado"), { acerto: 1, defesa: 1 });
 
 for (const [n, rd, deltaPV, dado] of [
   [1, 0, 1, "1d8"], [5, 2, 5, "1d10"], [9, 4, 13, "1d12"], [13, 6, 21, "2d8"],
@@ -164,7 +160,9 @@ const defesas = deriveAfty(ecl(13, [id("corpo_calejado"), id("bracos_calejados")
 confere(defesas.habilidades.efetivas.includes(id("corpo_calejado")), false, "Incompatibilidade na ficha importada");
 const somenteBracos = (n) => deriveAfty(ecl(n, [id("bracos_calejados")])).defesa - deriveAfty(ecl(n)).defesa;
 confere(somenteBracos(5), 0);
-confere(somenteBracos(9), 1, "Bônus de Defesa limitado pelo orçamento efetivo");
+confere(somenteBracos(9), 4, "Braços Calejados concede o modificador integral dentro do próprio poder");
+const palma = deriveAfty(ecl(6, [id("palma_mistica")]));
+confere(palma.habilidades.lutadorEcl.acertoPalma, 2);
 
 const manobra = (d, chave) => d.testes.manobras.find((linha) => linha.id === chave);
 const margemDesarmada = (d) => d.dano.entradas.find((linha) => linha.id === "basico").margemCritico;
@@ -268,6 +266,7 @@ const semFuria = deriveAfty(furiaAtiva);
 const emFuria = deriveAfty(furiaAtiva, { lutadorEcl: { furia: 7 } });
 confere(emFuria.rdGeral - semFuria.rdGeral, 7, "Rigidez Selvagem usa o dano antes da dobra");
 confere(emFuria.rdFisico, 10, "Corpo Supremo");
+confere(emFuria.defesa - semFuria.defesa, 7, "A Defesa de Rigidez soma ao Corpo Supremo");
 confere(emFuria.dano.entradas.find((linha) => linha.id === "basico")?.partes.find((fonte) => fonte.label === "Fúria")?.valor, 14);
 confere(emFuria.habilidades.lutadorEcl.trMedo, 3);
 confere(deriveAfty(ecl(5, [id("supersticao")])).habilidades.lutadorEcl.rdContraFeitico, 5);

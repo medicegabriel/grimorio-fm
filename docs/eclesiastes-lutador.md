@@ -21,20 +21,20 @@ Revisão de regras: `Lutador_Eclesiastes_Atualizado.md`, recebido em
   ser usada ao alcançar os requisitos do poder.
 - Um requisito numérico de BT indica o mínimo. Esplendor Vitorioso
   Inigualável aceita BT 4 ou superior e também exige Punho dos Feitiços.
-- A ficha escolhe o perfil ao entrar na classe. A distinção faz parte da
-  história do personagem e é aberta pelo poder de entrada no nível 2.
+- A distinção faz parte da história do personagem e é aberta pelo poder de
+  entrada no nível 2.
   Golpe Concentrado abre Campeão do Dojo, Felicidade Engarrafada abre Mestre
   Bêbado e Palma Mística abre Mestre do Mahou Jutsu. Cada poder de entrada
   usa uma vaga. A ficha pode adquirir mais de uma distinção, inclusive de
   Combatente. A seleção antiga de distinção não concede poderes.
-- As sete Maestrias e os sete ápices exigem nível 17 de Lutador e o perfil
-  correspondente. Cada ápice exige a Maestria do mesmo perfil. Nas três
-  trilhas de distinção, os demais poderes exigem o respectivo poder de entrada.
+- As sete Maestrias e os sete ápices exigem nível 17 de Lutador. Cada ápice
+  exige a Maestria da mesma trilha. Nas três trilhas de distinção, os demais
+  poderes exigem o respectivo poder de entrada. Uma ficha pode combinar trilhas.
 - Em Eclesiastes, Alma Livre pode escolher Lutador mesmo quando a ficha
   tem níveis da classe. A escolha indica uma habilidade compatível e
   usa uma vaga. A ficha conserva uma única aquisição por poder e conta
-  somente os níveis investidos na classe para suas bases, perfil e
-  requisitos de nível das distinções.
+  somente os níveis investidos na classe para suas bases e requisitos de
+  nível das distinções.
 - Poderes anteriores de Lutador são substituídos ao hidratar a ficha da edição.
   Equivalentes preservam a escolha. Bases antigas cedem lugar às concessões da
   edição. Poderes sem equivalente saem da seleção, liberando as vagas, e os
@@ -64,13 +64,11 @@ Fúria Indomável passou a ser Fúria Implacável.
 ## Cálculo e combate
 
 O motor usa o nível real de Lutador até 26, incluindo os cálculos de Briga,
-Desenvolvimento Corporal, Reflexo Evasivo, Gosto pela Luta e os tetos de perfil.
+Desenvolvimento Corporal, Reflexo Evasivo e Gosto pela Luta.
 O Contador de Combinações vai de 1 a 5 nos níveis 1, 5, 9, 13 e 17. Uma
 Combinação de Alma Livre dá limite 2. Se as duas fontes estiverem presentes,
-vale o maior limite. A Defesa e o Acerto
-das linhas de ataque somam os bônus da mesma classe, aplicam o teto de Lutador
-e usam o maior total das especializações que a ficha consegue identificar.
-Bônus de equipamento, atributos e penalidades não consomem o teto.
+vale o maior limite. O contador aparece em Ações, junto do alvo. A Defesa e
+o Acerto somam as fontes ativas, inclusive em fichas multiclasse.
 
 A aba Ações da ficha permite gastar PE e acompanhar Fúria, usar ataques
 adicionais e registrar as Combinações por alvo. A contagem usa o valor anterior
@@ -81,7 +79,7 @@ contador anterior. Sequência Perfeita zera o contador do alvo.
 
 A Fúria usa a tabela de PE e acerto do documento. Alma de Bronze usa o
 modificador de Constituição e o valor por faixa. Aquecimento concede 20
-PV temporários e acerto +3, respeitando o teto do perfil. Essas duas
+PV temporários e acerto +3. Essas duas
 fontes de PV temporários são exclusivas entre si. Fúria Implacável pode
 manter a fonte de Alma de Bronze após a Fúria, até o fim da cena. Ao
 declarar Fúria Indomável após o dano hostil, a ficha cobra 3 PE, recupera
@@ -119,20 +117,20 @@ Revisão das 115 entradas do catálogo local em 2026-11-28.
 | --- | --- | --- |
 | Acrobata | Oferecer Destreza para a distância e Acrobacia para o teste de salto. | Em Pular, vale o melhor modificador para a distância e ficam disponíveis os dois testes. |
 | Finta Melhorada | Oferecer Destreza em Fintar e somar `1d6` do tipo do ataque. | A troca de atributo é restrita ao teste de Fintar. O dado exige acertar o alvo que ficou Desprevenido pela própria finta. |
-| Lutador de Chão | Somar +2 para executar Agarrar e Derrubar, dentro do orçamento de Acerto. | A partir do nível 6 de Lutador. Alma Livre não concede essa parcela. O Derrubar adicional continua custando 1 PE. |
+| Lutador de Chão | Somar +2 para executar Agarrar e Derrubar. | A partir do nível 6 de Lutador. Alma Livre não concede essa parcela. O Derrubar adicional continua custando 1 PE. |
 | Braços Calejados e Sarado | Oferecer Força ao manter o equilíbrio ou impressionar com o físico, respectivamente. | Braços Calejados vale para Acrobacia de equilíbrio nos níveis 2 a 5, sem armadura. Sarado pede que a mesa reconheça a situação de Diplomacia. As parcelas de Defesa, PV e Fortitude já entram na ficha. |
 | Esquiva Sobrenatural | Impedir Surpreso. | Enquanto o poder estiver adquirido. A condição pode chegar por outra condição, como Cego. O filtro precisa preservar os demais efeitos de Cego. |
-| Enigma do Aço | Somar +3 de Acerto, dentro do orçamento, e `2d8` do tipo da arma. | Na linha da arma mundana usada no ataque. |
+| Enigma do Aço | Somar +3 de Acerto e `2d8` do tipo da arma. | Na linha da arma mundana usada no ataque. |
 | Caminho da Mão Armada | Aplicar o maior dano-base entre a arma e Briga e habilitar efeitos compatíveis com ataque desarmado. | Nas três armas corpo a corpo proficientes escolhidas. Caminho da Mão Vazia continua reservado a ataque realmente desarmado. |
 | Quebrando Tudo | Tratar o objeto improvisado como arma marcial e somar `1d6` do mesmo tipo. | O objeto usado para atacar precisa estar identificado na rolagem. Apanhar o objeto depende de tamanho e adjacência. |
 | Superstição e Convencido | Aplicar RD 5 contra Feitiços e +3 no TR contra medo, respectivamente. | Use Receber dano direto de Feitiço ou Resistir a medo. Superstição usa a maior RD específica aplicável e soma com Reflexo Evasivo. A RD psíquica de Convencido entra nas Defesas. |
-| Palma Mística | Aplicar +2 à CD e, desde o nível 6, até +2 ao Acerto do ataque do Feitiço dentro do orçamento. | Marque a fonte com uma mão livre e alvo em alcance corpo a corpo. A ficha calcula a CD e oferece a rolagem de Acerto do Feitiço escolhido. |
+| Palma Mística | Aplicar +2 à CD e, desde o nível 6, +2 ao Acerto do ataque do Feitiço. | Marque a fonte com uma mão livre e alvo em alcance corpo a corpo. A ficha calcula a CD e oferece a rolagem de Acerto do Feitiço escolhido. |
 | Arremesso Violento | Subir o alcance em uma faixa e usar penalidade −2 ao arremessar uma arma sem alcance próprio. | Durante Fúria. O `1d8` das armas de arremesso já entra pelo motor. |
 | Fúria Bestial e Fúria Elemental | Somar `2d8` às armas naturais com `1d8` adicional no crítico, ou `1d12` do elemento escolhido. | Durante Fúria. Fúria Elemental exige escolha permanente de elemento e só afeta ataques beneficiados pelo dano da Fúria. |
 | Regeneração Sobrenatural | Aplicar e registrar a cura fixa de 5, 6, 8 ou 10 PV pelas faixas do poder. | No início do turno, durante Fúria e abaixo de metade dos PV. |
 | Espírito Inquebrável | Evitar ficar Inconsciente por queda a 0 PV. | Durante Fúria. O limiar de morte e outras causas de Inconsciente continuam valendo. |
 | Sede Sanguinária | Recuperar 10 PV e 2 PE. | Durante Fúria, no primeiro crítico ou abate válido da rodada contra inimigo hostil. |
-| Sequência Defensiva | Somar +2 de Defesa por acerto desarmado, até +4 e dentro do orçamento. | A partir do nível 6, só contra o alvo atingido e até o início do próximo turno. Após dois acertos, o benefício de deslocamento exige registrar o alvo. |
+| Sequência Defensiva | Somar +2 de Defesa por acerto desarmado, até +4 por alvo. | A partir do nível 6, só contra o alvo atingido e até o início do próximo turno. Após dois acertos, o benefício de deslocamento exige registrar o alvo. |
 | A Arte da Alavanca | Considerar uma categoria a mais para elegibilidade de manobra. | Ao Agarrar, Derrubar ou Empurrar um alvo. O tamanho real e os demais cálculos da ficha seguem próprios. |
 | Domínio do Clinche e Controle Duplo | Acompanhar deslocamento com um alvo ou até metade do deslocamento com dois. | Informe a quantidade de alvos já agarrados e o tamanho do maior. A ficha calcula o deslocamento a partir do tamanho real do Lutador. |
 | Punhos de Demolição e Punhos da Ruína | Dobrar dano desarmado em estruturas mundanas elegíveis ou somar o nível de Lutador em estruturas amaldiçoadas elegíveis. | Depende do tipo do alvo. Os efeitos só entram na rolagem contra o objeto, a estrutura ou a barreira pertinente. |
