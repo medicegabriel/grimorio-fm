@@ -239,6 +239,7 @@ export default function AftyFicha({
       ataqueBasicoId: sessaoBruta.ataqueBasicoId,
       bloodfeast: sessaoBruta.bloodfeast,
       vidaAtual: sessaoBruta.hpAtual,
+      lutadorEcl: sessaoBruta.lutadorEcl,
       almaAtual: sessaoBruta.almaAtual,
       ultimoFeiticoDanoId: sessaoBruta.ultimoFeiticoDanoId,
       rituais: sessaoBruta.rituais,

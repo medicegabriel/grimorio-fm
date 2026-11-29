@@ -2428,6 +2428,7 @@ export function escoposDaArma(arma) {
   if (!arma) return ["basico"];
   return [
     arma.id, "arma",
+    ...(arma.mundanaEclesiastes ? ["arma:mundana"] : []),
     ...(arma.categoria ? [`cat:${arma.categoria}`] : []),
     ...(arma.grupo ? [`grupo:${arma.grupo}`] : []),
     ...(arma.tipoDano ? [`tipo:${arma.tipoDano}`] : []),

@@ -28,6 +28,7 @@ import { recursosDeEspecializacao, usarEfeitoEspecializacao } from "./ficha-espe
 import { usoDe, comUso } from "./ficha-uso-estado";
 import { exaustaoImpoe } from "../afty-exaustao";
 import { SERVOS_ID } from "../afty-servos";
+import { espiritoInquebravelAtivo } from "../../eclesiastes/lutador/combate";
 
 export const TIPOS_DE_ACAO = ["comum", "bonus", "movimento", "reacao", "livre", "completa"];
 
@@ -110,7 +111,8 @@ export function gastaAcao(sessao, derived, tipo, { id = null } = {}) {
   /* Nas Portas da Morte o corpo é incapaz de agir (p.313), e morto ainda mais. O Restringido de pé por Mesmo Morto continua
      "realizando seus turnos normalmente" e fica de fora (CL2). */
   if (sessao?.vital?.estado === "morto") return recusa(sessao, "Corpo Morto Não Age", "morto");
-  if (sessao?.vital?.estado === "morrendo" && sessao.especializacaoSessao?.modoMorte !== "mesmo_morto") {
+  if (sessao?.vital?.estado === "morrendo" && sessao.especializacaoSessao?.modoMorte !== "mesmo_morto"
+    && !espiritoInquebravelAtivo(sessao, derived)) {
     return recusa(sessao, "Morrendo Impede Ações", "morrendo");
   }
   const u = usoDe(sessao).acoes;

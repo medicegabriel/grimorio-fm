@@ -69,8 +69,8 @@ import { ehFichaEclesiastes, habilidadeValeNaFicha, vetaOpcaoEclesiastes, vetaTR
    array do catálogo antes de o `HABILIDADES_BASE` ser congelado. */
 import { SUPORTE_ECLESIASTES } from "../eclesiastes/suporte/catalogo";
 import {
-  DISTINCOES_LUTADOR, HABILIDADES_LUTADOR_ECL, PERFIS_LUTADOR, ehHabilidadeLutadorAntiga,
-  ehHabilidadeLutadorEcl, escolhasLutadorEcl, habilidadeLutadorEcl, vagasDasBasesDeLutador,
+  HABILIDADES_LUTADOR_ECL, PERFIS_LUTADOR, ehHabilidadeLutadorAntiga,
+  ehHabilidadeLutadorEcl, habilidadeLutadorEcl, perfilLutadorEcl, vagasDasBasesDeLutador,
 } from "../eclesiastes/lutador/catalogo";
 import {
   COMBATENTE_ECL_POR_ID, HABILIDADES_COMBATENTE_ECL, ehHabilidadeCombatenteAntiga, ehHabilidadeCombatenteEcl,
@@ -6336,9 +6336,8 @@ export function habilidadesConcedidasPelasEspecializacoes(escolhidasEspec = [], 
      Lutador e o Combatente do Eclesiastes chegam pelas listas nativas deles. */
   const eclesiastes = ehFichaEclesiastes(ficha);
   const nivelLutador = niveis.lutador ?? 0;
-  const { distincao } = escolhasLutadorEcl(ficha, nivelLutador);
   const nativas = eclesiastes ? [
-    ...HABILIDADES_LUTADOR_ECL.filter((h) => h.automatica && nivelLutador >= h.nivel && (!h.distincao || h.distincao === distincao)),
+    ...HABILIDADES_LUTADOR_ECL.filter((h) => h.automatica && nivelLutador >= h.nivel),
     ...HABILIDADES_COMBATENTE_ECL.filter((h) => h.automatica && (niveis.combatente ?? 0) >= h.nivel),
   ] : [];
   return [...AFTY_HABILIDADES
@@ -6785,9 +6784,8 @@ export function avaliarAcessoHabilidade(habilidade, ctx = {}) {
   if (doCombatenteEcl) {
     const nivel = ctx.niveisPorEspec?.combatente ?? 0;
     const nivelOk = nivel >= nivelMin;
-    const distincaoLutador = escolhasLutadorEcl(ctx.ficha, ctx.niveisPorEspec?.lutador ?? 0).distincao;
     const extras = (habilidade.requisitos ?? []).map((r) => avaliarRequisitoHabilidade(r,
-      { ...ctx, habilidadeId: habilidade.id, distincaoLutador }));
+      { ...ctx, habilidadeId: habilidade.id }));
     if (habilidade.aprimoramento) {
       const poderes = (ctx.escolhidas ?? []).map((id) => COMBATENTE_ECL_POR_ID[id]).filter(Boolean);
       extras.push({
@@ -6829,9 +6827,7 @@ export function avaliarAcessoHabilidade(habilidade, ctx = {}) {
   }
   if (doLutadorEcl) {
     const nivelLutador = ctx.niveisPorEspec?.lutador ?? 0;
-    const { perfil, distincao } = escolhasLutadorEcl(ctx.ficha, nivelLutador);
-    if (habilidade.distincao) extras.push({ ok: distincao === habilidade.distincao, verificavel: true, label: DISTINCOES_LUTADOR[habilidade.distincao] });
-    if (habilidade.perfil) extras.push({ ok: perfil === habilidade.perfil, verificavel: true, label: PERFIS_LUTADOR[habilidade.perfil] });
+    if (habilidade.perfil) extras.push({ ok: perfilLutadorEcl(ctx.ficha) === habilidade.perfil, verificavel: true, label: PERFIS_LUTADOR[habilidade.perfil] });
     if (pertenceAlmaLivre && habilidade.id === "ecl_lut_combinacao_quebra_guarda") {
       extras.push(avaliarRequisitoHabilidade({ tipo: "lutadorCombinacoes", quantidade: 2 }, { ...ctx, habilidadeId: habilidade.id }));
     }

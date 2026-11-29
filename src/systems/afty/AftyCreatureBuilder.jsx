@@ -161,7 +161,7 @@ import { ECLESIASTES, canaisDaFicha, ehFichaEclesiastes, habilidadeValeNaFicha, 
 import { EditorFeiticoEcl, LinhaListaEcl } from "../eclesiastes/feiticos/AbaFeiticosEcl";
 import { criarFeiticoEcl } from "../eclesiastes/feiticos/modelo";
 import { GUERRA_NATIVA, guerraNativaNaFicha } from "../eclesiastes/pacotes-nativos";
-import { DISTINCOES_LUTADOR, PERFIS_LUTADOR, ehHabilidadeLutadorEcl } from "../eclesiastes/lutador/catalogo";
+import { PERFIS_LUTADOR, ehHabilidadeLutadorEcl } from "../eclesiastes/lutador/catalogo";
 import { COMBATENTE_ECL_POR_ID, ehHabilidadeCombatenteEcl } from "../eclesiastes/combatente/catalogo";
 import { fonteDeAprimoramentoValida } from "../eclesiastes/combatente/progressao";
 import { trocarCopiaImitacao } from "./afty-imitacao";
@@ -685,6 +685,7 @@ export default function AftyCreatureBuilder({ existingCreature, onSave, onCancel
     setDraft((d) => {
       const mapa = d.escolhasHabilidade && typeof d.escolhasHabilidade === "object" ? d.escolhasHabilidade : {};
       const atual = Array.isArray(mapa[habId]) ? mapa[habId] : [];
+      if (getHabilidade(habId)?.escolha?.permanente && (existingCreature?.escolhasHabilidade?.[habId]?.length || atual.length)) return d;
       const proxima = atual.includes(opcaoId) ? atual.filter((x) => x !== opcaoId) : [...atual, opcaoId];
       return { ...d, escolhasHabilidade: { ...mapa, [habId]: proxima },
         ...(d.imitacaoAprendidas?.some((c) => c.id === habId) ? { imitacaoAprendidas:
@@ -11924,7 +11925,7 @@ function OpcoesDeEscolha({ escolha, opcoesEscolhidas, escolhida, onToggleOpcao, 
           const trancada = bloqueadas.includes(o.id);
           // Sem a habilidade, a escolha não vale: leitura apenas. Com o nível
           // abaixo do pedido, só dá para desmarcar.
-          const desabilitada = !escolhida || (trancada && !sel);
+          const desabilitada = !escolhida || (trancada && !sel) || (escolha.permanente && opcoesEscolhidas.length > 0);
           return (
             <button
               key={o.id}
@@ -12533,8 +12534,6 @@ function HabilidadesEspecializacao({ draft, derived, toggleHabilidade, setHabili
         ...Object.fromEntries(novas.map((o) => [o.id, "Requer a fonte e os antecedentes da linhagem"])) },
     };
   };
-  const distintivos = lutadorEcl && Object.hasOwn(DISTINCOES_LUTADOR, lutadorEcl.perfil)
-    ? [[lutadorEcl.perfil, DISTINCOES_LUTADOR[lutadorEcl.perfil]]] : Object.entries(DISTINCOES_LUTADOR);
   return (
     <Card
       title="Habilidades de Especialização"
@@ -12625,20 +12624,6 @@ function HabilidadesEspecializacao({ draft, derived, toggleHabilidade, setHabili
                 {Object.entries(PERFIS_LUTADOR).map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
               </select>
             </label>
-            {lutadorEcl.nivel >= 2 && (
-              <label className="ecl-especializacao-campo">
-                Distinção
-                <select
-                  className="afty-campo"
-                  value={lutadorEcl.distincao ?? ""}
-                  disabled={draft.especializacaoConfig?.distincaoCombatenteEcl === true}
-                  onChange={(e) => patchEspecializacaoConfig({ lutadorDistincao: e.target.value || null })}
-                >
-                  <option value="">Sem Distinção</option>
-                  {distintivos.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
-                </select>
-              </label>
-            )}
             {seletorAlmaLivre}
           </div>
           <dl className="ecl-especializacao-valores" aria-label="Valores do Lutador">
@@ -12660,12 +12645,6 @@ function HabilidadesEspecializacao({ draft, derived, toggleHabilidade, setHabili
 
       {combatenteEcl && (
         <div className="mb-3 flex flex-wrap items-end gap-3">
-          <label className="flex items-center gap-2 text-xs text-slate-300">
-            <input type="checkbox" checked={draft.especializacaoConfig?.distincaoCombatenteEcl === true}
-              disabled={!!derived.habilidades.lutadorEcl?.distincao || combatenteEcl.nivel < 2}
-              onChange={(e) => patchEspecializacaoConfig({ distincaoCombatenteEcl: e.target.checked })} />
-            Guerreiro Amaldiçoado
-          </label>
           <span className="text-xs text-slate-400" title="Limites de Acerto e Defesa por faixa">
             {Object.entries(combatenteEcl.faixas).map(([faixa, teto]) => `${faixa} +${teto}`).join(" · ")}
           </span>

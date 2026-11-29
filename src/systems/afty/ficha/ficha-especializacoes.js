@@ -119,6 +119,7 @@ export function usarEfeitoEspecializacao(s, d, id, rng = Math.random) {
 export function iniciarTurnoEspecializacao(s, d, rng = Math.random) {
   if (!d) return s;
   let proxima = patch(s, { turno: inteiro(estado(s).turno) + 1, acoesComuns: 0 });
+  if (s.lutadorEcl?.defensiva) proxima = { ...proxima, lutadorEcl: { ...s.lutadorEcl, defensiva: {}, defensivaMovimento: false } };
   proxima = { ...proxima, combate: { ...proxima.combate, resAtaqueExtra: false, ataqueFurtivo: false },
     usos: Object.fromEntries(Object.entries(proxima.usos ?? {}).filter(([k]) => !k.startsWith("turno:"))) };
   const imitacao = proxima.combate?.imitacao;
@@ -135,6 +136,10 @@ export function iniciarTurnoEspecializacao(s, d, rng = Math.random) {
   if (sobrevivente && s.hpAtual > 0 && s.hpAtual < d.hp / 2 && s.vital?.estado !== "morrendo" && !estaMorta(s)
     && !(s.condicoes ?? []).some((c) => (typeof c === "string" ? c : c.nome) === "Inconsciente")) {
     const r = rolarDano(sobrevivente.pedido, rng);
+    proxima = curaNaSessao(log(proxima, r), r.total, d.hp);
+  }
+  if (d.curaAceleradaLutador > 0 && s.lutadorEcl?.furia > 0 && s.hpAtual > 0 && s.hpAtual < d.hp / 2 && !estaMorta(s)) {
+    const r = rolarDano({ rotulo: "Regeneração Sobrenatural", tom: "cura", dados: 0, fixo: d.curaAceleradaLutador });
     proxima = curaNaSessao(log(proxima, r), r.total, d.hp);
   }
   return proxima;

@@ -32,6 +32,15 @@ concede 20 PV temporários e +3 em acerto, respeitando o teto de acerto.
 Os PV temporários de Aquecimento e Alma de Bronze não se acumulam. O teto combinado das três fontes
 de CD de Mahou Jutsu é +5.
 
+Lutador de Chão soma +2 em Agarrar e Derrubar a partir do nível 6,
+aparado pelo teto de Acerto na execução. A partir do nível 6, Sequência
+Defensiva soma +2 por acerto declarado, até +4 e dentro do teto de
+Defesa, em uma conta independente por alvo até o início do próximo
+turno. Regeneração Sobrenatural aplica 5 PV no início do turno durante
+Fúria e abaixo de metade dos PV. O valor passa a 6, 8 e 10 nos níveis
+17, 21 e 26. Superstição usa a maior RD específica entre 5 e a já
+aplicável ao tipo quando a entrada é dano direto de Feitiço.
+
 O orçamento exclusivo de Lutador recebe uma vaga por nível distinto de
 habilidade-base alcançado (1, 2, 5, 6 e 20). As escolhas de Lutador usam
 essas vagas primeiro, inclusive as compras adicionais de um poder

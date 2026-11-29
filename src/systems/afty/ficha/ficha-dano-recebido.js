@@ -130,7 +130,14 @@ export function preparaDanoRecebido(derived, entrada = {}) {
   if (modo === "dano" && entrada.tipo != null && porTipo && !(entrada.tipo in porTipo)) {
     return { ok: false, erro: "Tipo de Dano Desconhecido", codigo: "tipo-desconhecido" };
   }
-  const parametros = { ...entrada, defesa: porTipo?.[modo === "alma" ? "alma" : entrada.tipo] ?? null };
+  let defesa = porTipo?.[modo === "alma" ? "alma" : entrada.tipo] ?? null;
+  const supersticao = derived?.habilidades?.lutadorEcl?.rdContraFeitico ?? 0;
+  if (modo === "dano" && entrada.fonte === "feitico" && supersticao > 0 && !derived.condicoes?.fragilizado) {
+    const geral = derived.rdGeral ?? 0;
+    const rd = defesa?.rd ?? geral;
+    defesa = { ...defesa, rd: rd + Math.max(0, supersticao - Math.max(0, rd - geral)) };
+  }
+  const parametros = { ...entrada, defesa };
   const calculo = modo === "dano" ? calculaDanoRecebido(parametros)
     : modo === "alma" ? calculaDanoNaAlma(parametros)
       : { ok: true, base: naoNegativo(entrada.total), final: naoNegativo(entrada.total), passos: [], avisos: [] };

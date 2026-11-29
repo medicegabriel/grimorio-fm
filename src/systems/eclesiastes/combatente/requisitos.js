@@ -100,7 +100,6 @@ export function requisitosCombatente(texto, idsPorNome) {
       continue;
     }
     if (tiposEquipamento.has(chave)) requisitos.push({ tipo: "cmbEclEquipamento", chave: tiposEquipamento.get(chave), label: trecho });
-    else if (chave === "acesso a distincao") requisitos.push({ tipo: "cmbEclDistincao", label: "Guerreiro Amaldiçoado" });
     else if (chave === "uma armadilha escolhida") requisitos.push({ tipo: "cmbEclArmadilha", label: trecho });
     else requisitos.push({ tipo: "nota", texto: trecho });
   }
@@ -122,8 +121,6 @@ export function avaliarRequisitoCombatente(requisito, ctx, catalogo) {
       return resposta(poderes.filter((p) => p.postura || (requisito.linhagem && pertenceALinhagem(p, requisito.linhagem))).length >= requisito.qtd);
     case "cmbEclArmadilha":
       return resposta(poderes.some((p) => /^Armadilha:/.test(p.nome)));
-    case "cmbEclDistincao":
-      return resposta(ctx.ficha?.especializacaoConfig?.distincaoCombatenteEcl === true && !ctx.distincaoLutador);
     case "cmbEclEquipamento":
       return resposta(ctx.equipamentoCombatente?.[requisito.chave] ?? true, requisito.label, !!ctx.equipamentoCombatente);
     case "cmbEclTreino": {

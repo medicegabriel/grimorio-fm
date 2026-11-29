@@ -253,7 +253,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Campeão do Dojo - distinção",
-    "descricao": "Você pode gastar uma ação de movimento e 2 PE para concentrar sua energia até o fim da cena. Uma vez por turno, o primeiro ataque desarmado que acertar causa +1d8 de dano. Pré-requisitos: Campeão do Dojo, Sabedoria 14 e Briga.\n\nAlma Livre: Não permitido."
+    "descricao": "Você pode gastar uma ação de movimento e 2 PE para concentrar sua energia até o fim da cena. Uma vez por turno, o primeiro ataque desarmado que acertar causa +1d8 de dano. Pré-requisitos: Sabedoria 14 e Briga.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_felicidade_engarrafada",
@@ -261,8 +261,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Mestre Bêbado - distinção",
-    "marca": true,
-    "descricao": "Você possui um recipiente de 0,5 espaço que comporta 5 goles de bebida, mais 2 para cada poder adquirido de Mestre Bêbado. Enquanto o empunha, pode gastar uma ação de movimento para tomar um gole e receber 1 PE temporário. O total acumulado por esta marca é limitado a 5 PE temporários simultâneos; os PE expiram ao fim da cena. O recipiente recupera todos os goles ao amanhecer. A bebida não causa penalidades, não substitui água e não concede benefícios mecânicos a outras criaturas nem pode ser alterada.\n\nAlma Livre: Não permitido. Marca automática da distinção."
+    "descricao": "Você possui um recipiente de 0,5 espaço que comporta 5 goles de bebida, mais 2 para cada poder adquirido de Mestre Bêbado. Enquanto o empunha, pode gastar uma ação de movimento para tomar um gole e receber 1 PE temporário. O total acumulado por esta marca é limitado a 5 PE temporários simultâneos; os PE expiram ao fim da cena. O recipiente recupera todos os goles ao amanhecer. A bebida não causa penalidades, não substitui água e não concede benefícios mecânicos a outras criaturas nem pode ser alterada.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_logica_alcoolica",
@@ -270,7 +269,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Mestre Bêbado - distinção",
-    "descricao": "No início de cada rodada, role 1d6. Receba o benefício correspondente até o fim da rodada, segundo seu nível de Lutador. Bônus de Acerto e Defesa respeitam o orçamento da especialização.\n\n| d6 | Benefício | 2–5 | 6–8 | 9–16 | 17–26 |\n|---|---|---:|---:|---:|---:|\n| 1 | Acerto (dano nos níveis 2–5) | +3 dano | +2 | +3 | +5 |\n| 2 | Dano | +3 | +3 | +6 | +10 |\n| 3 | Deslocamento | +3 m | +3 m | +4,5 m | +6 m |\n| 4 | Defesa (resistências nos níveis 2–5) | +2 resistências | +2 | +3 | +5 |\n| 5 | Margem de ameaça desarmada | +1 | +1 | +2 | +2 |\n| 6 | Testes de resistência | +2 | +2 | +3 | +5 |\n\nPré-requisitos: Mestre Bêbado, treinamento em Fortitude e Luta, Briga ou Estilo Desarmado.\n\nAlma Livre: Não permitido."
+    "descricao": "No início de cada rodada, role 1d6. Receba o benefício correspondente até o fim da rodada, segundo seu nível de Lutador. Bônus de Acerto e Defesa respeitam o orçamento da especialização.\n\n| d6 | Benefício | 2–5 | 6–8 | 9–16 | 17–26 |\n|---|---|---:|---:|---:|---:|\n| 1 | Acerto (dano nos níveis 2–5) | +3 dano | +2 | +3 | +5 |\n| 2 | Dano | +3 | +3 | +6 | +10 |\n| 3 | Deslocamento | +3 m | +3 m | +4,5 m | +6 m |\n| 4 | Defesa (resistências nos níveis 2–5) | +2 resistências | +2 | +3 | +5 |\n| 5 | Margem de ameaça desarmada | +1 | +1 | +2 | +2 |\n| 6 | Testes de resistência | +2 | +2 | +3 | +5 |\n\nPré-requisitos: Felicidade Engarrafada, treinamento em Fortitude e Luta, Briga ou Estilo Desarmado.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_palma_mistica",
@@ -278,8 +277,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Mestre do Mahou Jutsu - distinção",
-    "marca": true,
-    "descricao": "Enquanto mantiver pelo menos uma mão livre, você recebe +2 na CD dos Feitiços contra alvos dentro do seu alcance corpo a corpo. A partir do nível 6, recebe também +2 nos testes de ataque realizados como parte desses Feitiços, dentro do orçamento de acerto. A CD da marca não está submetida ao teto de acerto e Defesa.\n\nAlma Livre: Não permitido. Marca automática da distinção."
+    "descricao": "Enquanto mantiver pelo menos uma mão livre, você recebe +2 na CD dos Feitiços contra alvos dentro do seu alcance corpo a corpo. A partir do nível 6, recebe também +2 nos testes de ataque realizados como parte desses Feitiços, dentro do orçamento de acerto. A CD da marca não está submetida ao teto de acerto e Defesa.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_furia",
@@ -395,7 +393,7 @@
     "tipo": "nivel",
     "nivel": 5,
     "grupo": "Mestre do Mahou Jutsu",
-    "descricao": "Uma vez por rodada, quando utiliza uma ação Atacar para fazer dois ou mais ataques desarmados, você pode gastar 2 PE, além do custo normal do Feitiço, para conjurar um Feitiço com execução de ação de movimento ou comum como ação livre. O nível máximo do Feitiço é 1 nos níveis 5–8 de Lutador, 2 nos níveis 9–12, 3 nos níveis 13–16, 4 nos níveis 17–20 e 5 nos níveis 21–26. Você deve conhecer o Feitiço e cumprir seus requisitos normais de conjuração; este poder não concede Feitiços. Essa conjuração não ativa Punho dos Feitiços na mesma rodada. Pré-requisitos: Mestre do Mahou Jutsu, treinamento em Feitiçaria, Briga ou Estilo Desarmado.\n\nAlma Livre: Não permitido."
+    "descricao": "Uma vez por rodada, quando utiliza uma ação Atacar para fazer dois ou mais ataques desarmados, você pode gastar 2 PE, além do custo normal do Feitiço, para conjurar um Feitiço com execução de ação de movimento ou comum como ação livre. O nível máximo do Feitiço é 1 nos níveis 5–8 de Lutador, 2 nos níveis 9–12, 3 nos níveis 13–16, 4 nos níveis 17–20 e 5 nos níveis 21–26. Você deve conhecer o Feitiço e cumprir seus requisitos normais de conjuração; este poder não concede Feitiços. Essa conjuração não ativa Punho dos Feitiços na mesma rodada. Pré-requisitos: Palma Mística, treinamento em Feitiçaria, Briga ou Estilo Desarmado.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_arremesso_violento",

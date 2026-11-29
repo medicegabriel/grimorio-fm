@@ -29,6 +29,20 @@ movimento. `ecl_lut_alma` vale zero no contexto geral. Para o efeito do
 poder escolhido via Alma Livre, vale 1 e o nível de Lutador nesse efeito
 é zero, mesmo quando a ficha também investiu na classe.
 
+Dança Marcial usa `ecl_lut_danca` no canal `bonusManobra` com alvo
+`fintar`, além do bônus em Acrobacia e da Defesa por nível. Fúria Fria
+soma 1 em `margemCritico` enquanto `ecl_lut_furia > 0`. Potência Superior
+soma 3 metros no canal `distanciaEmpurrao`, sobre a base de 1,5 metro.
+
+Lutador de Chão usa `bonusManobra` para Agarrar e Derrubar, com nível
+real mínimo 6. Sua parcela passa pelo teto de Acerto no teste de
+execução. As linhas de arma da edição podem responder a `arma:mundana`,
+`arma:natural`, `arma:mao_armada` ou `arma:improvisada`. Enigma do Aço
+usa `acertoArma` e `dadosNomeados`. Fúria Bestial e Quebrando Tudo usam
+`dadosNomeados` no recorte correspondente. O grupo crítico da Fúria
+Bestial e o grupo tipado da Fúria Elemental são montados na própria
+linha de dano. O elemento é uma escolha permanente da habilidade.
+
 ### Combatente de Eclesiastes
 
 As entradas `ecl_cmb_*` leem o nível real de Combatente em

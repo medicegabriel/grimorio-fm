@@ -42,6 +42,15 @@ export function lerCombateLutador(sessao) {
   return sessao?.lutadorEcl ?? {};
 }
 
+export function acertosDefensivos(estado, alvo) {
+  return Object.hasOwn(estado.defensiva ?? {}, alvo) ? Number(estado.defensiva[alvo]) || 0 : 0;
+}
+
+export function espiritoInquebravelAtivo(sessao, derived) {
+  return !!derived?.habilidades?.lutadorEcl?.espiritoInquebravel && lerCombateLutador(sessao).furia >= 2
+    && sessao.vital?.estado === "morrendo" && (sessao.vital.saldo ?? 0) < derived.hp / 2;
+}
+
 export function limiteCombinacoesDaFicha(nivel, habilidades) {
   const alma = habilidades?.almaLivre?.habilidadeId;
   const limiteAlma = alma?.startsWith(prefixo + "combinacao_") && habilidades.efetivas.includes(alma) ? 2 : 0;

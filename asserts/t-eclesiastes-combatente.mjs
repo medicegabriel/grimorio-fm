@@ -71,10 +71,16 @@ confere(deriveAfty(ecl(4, [id("c063")])).habilidades.efetivas.includes(id("c063"
 confere(deriveAfty(ecl(5, [id("c063")])).habilidades.efetivas.includes(id("c063")), true);
 confere(deriveAfty(ecl(9, [id("c115"), id("c021")])).habilidades.efetivas.includes(id("c115")), false, "Mais um exclui o antecedente nominal");
 confere(deriveAfty(ecl(9, [id("c115"), id("c021"), id("c022")])).habilidades.efetivas.includes(id("c115")), true);
-confere(deriveAfty(ecl(9, [id("c043")])).habilidades.efetivas.includes(id("c043")), false);
-const guerreiro = ecl(9, [id("c043")]);
+confere(deriveAfty(ecl(1, [id("c043")])).habilidades.efetivas.includes(id("c043")), false);
+confere(deriveAfty(ecl(2, [id("c043")])).habilidades.efetivas.includes(id("c043")), true,
+  "Arma Amaldiçoada dá entrada à distinção sem seletor");
+const guerreiro = ecl(5, [id("c088")]);
+guerreiro.pericias = { feiticaria: "treinado" };
 guerreiro.especializacaoConfig = { distincaoCombatenteEcl: true };
-confere(deriveAfty(guerreiro).habilidades.efetivas.includes(id("c043")), true);
+confere(deriveAfty(guerreiro).habilidades.efetivas.includes(id("c088")), false,
+  "O seletor antigo não substitui Arma Amaldiçoada");
+guerreiro.habilidades.push(id("c043"));
+confere(deriveAfty(guerreiro).habilidades.efetivas.includes(id("c088")), true);
 const alma = resolveHabilidades(ecl(21, [id("c193")]), [{ id: "suporte", nivel: 21 }], 0, 5, 0, 0,
   { nd: 21, almaLivreEspecializacao: "combatente", sistema: "player" });
 confere(alma.almaLivre, null);

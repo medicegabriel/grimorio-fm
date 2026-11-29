@@ -56,6 +56,56 @@ passaram. A suíte passou em 372 de 373 arquivos. A falha de
 t-reconciliacao-g00 (65 integrações em vez de 118) também ocorreu
 na main limpa.
 
+## SESSÃO DE 2026-11-28: INTEGRAÇÃO DAS PASSIVAS DO LUTADOR
+
+Ligados os cálculos de salto, Fintar, Agarrar e Derrubar, imunidade a
+Surpreso, cura de turno, armas e dados de Fúria. A aba Ações recebe as
+situações de mesa, registra rolagens e usa o motor nativo de dano e cura.
+Sequência Defensiva tem Defesa por alvo, Potência Superior usa o tipo
+Impacto do catálogo e Determinação da Dor respeita a escolha da mesa
+entre o fluxo padrão e o teste de Vontade +3. Os controles reutilizam o
+painel de Lutador e os padrões do `DESIGN.md`.
+Build, ESLint e 1.352 verificações direcionadas passaram. O Edge a 390 px confirmou
+as rolagens de Finta e Demolição, o tamanho na Arte da Alavanca e o deslocamento do
+Controle Duplo, inclusive o bloqueio para alvo maior.
+
+Preparação para publicação sobre a `main` em `1c273a3`. A integração
+manteve as alterações locais e as do armazém em IndexedDB na mesma
+árvore. Build e ESLint passaram. No Edge isolado, a rolagem de Finta
+Melhorada continuou no histórico após recarregar com IndexedDB ativo.
+Dos 374 arquivos de teste executados, 373 passaram, incluindo os dois
+testes que precisaram de permissão para a escrita temporária do Vite.
+`t-reconciliacao-g00` repetiu o resultado de 65 contra 118 na `main` limpa.
+
+## SESSÃO DE 2026-11-28: REVISÃO DE PASSIVAS DO LUTADOR
+
+Revisadas as 115 entradas do Lutador e registrado o que falta em
+`docs/eclesiastes-lutador.md`. Um teste direto confirmou que Acrobata
+ainda usa Força para o salto da edição e que Regeneração Sobrenatural
+deriva cura fixa 6 no nível 17 sem creditá-la no início do turno.
+Em Determinação da Dor, o autor manteve Fortitude como TR padrão de
+Concentração e reservou o +3 aos testes de Vontade pedidos pela mesa.
+
+## SESSÃO DE 2026-11-28: DISTINÇÕES EM ECLESIASTES
+
+Lutador e Combatente passaram a entrar nas distinções pelos poderes iniciais
+de nível 2, sem seletor nem exclusividade. Golpe Concentrado, Felicidade
+Engarrafada, Palma Mística e Arma Amaldiçoada abrem suas respectivas trilhas.
+Felicidade Engarrafada e Palma Mística usam vagas normais de Lutador. Os
+campos de distinção das fichas antigas deixam de conceder acesso. O perfil
+continua sendo exigido nas Maestrias e nos ápices de Lutador.
+Build, ESLint e 1.135 verificações direcionadas passaram. No Edge, uma
+ficha multiclasse adquiriu os poderes de entrada das duas classes pelo criador.
+
+## SESSÃO DE 2026-11-28: AUTOMAÇÃO DO LUTADOR EM ECLESIASTES
+
+Primeiro lote sobre a publicação do Lutador. Dança Marcial aplica o bônus
+ativo à jogada de Fintar. Fúria Fria melhora a margem de ameaça enquanto
+a Fúria está ativa. Potência Superior muda a base de Empurrar e oferece
+a rolagem de impacto em Ações após sucesso declarado em Derrubar.
+Build, ESLint e 569 verificações direcionadas passaram. No Edge, uma
+ficha fictícia confirmou o botão em Ações e o registro da rolagem.
+
 ## SESSÃO DE 2026-11-28 · AJUSTES NO CRIAR HOMEBREW
 
 - O editor da aba Addons passou a agrupar dados, itens e ações do pacote. Os seletores nativos receberam o chevron da Carteira, as mensagens seguem a primeira linha do texto e a grade empilha os campos pela largura disponível.

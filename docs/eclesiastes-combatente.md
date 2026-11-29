@@ -18,8 +18,9 @@ Os identificadores C004 a C200 do documento foram mantidos no catálogo.
   ativa. Não há alteração na progressão geral de poderes.
 - Linhagens são afinidades. Antecedentes contam escolhas distintas e
   persistentes. Bases podem cumprir requisitos nominais, mas não contam
-  para o total da linhagem. Guerreiro Amaldiçoado ocupa a única distinção
-  permitida, que é compartilhada com a escolha de distinção de Lutador.
+  para o total da linhagem. Arma Amaldiçoada, escolhida a partir do nível 2,
+  dá acesso aos poderes de Guerreiro Amaldiçoado. A ficha pode adquirir essa
+  distinção mesmo que já tenha uma ou mais distinções de Lutador.
 - Luta e Pontaria usam treinamento no ataque correspondente. Iniciativa
   reconhece a fonte existente que concede BT ao teste. Guerra fica para
   conferência manual. Alma Livre para o Combatente da edição foi retirada

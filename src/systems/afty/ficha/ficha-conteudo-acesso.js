@@ -1,13 +1,15 @@
 // O derive já avaliou no catálogo e nos atributos permanentes desta ficha.
+import { espiritoInquebravelAtivo } from "../../eclesiastes/lutador/combate";
 
 export function aptidaoDeConteudoDisponivel(derived, id) {
   return derived.aptidao?.disponiveisConteudo?.includes(id) ?? false;
 }
 
 /** Clientes sem ação base também respeitam a incapacidade vital de CL2. */
-export function impedimentoParaAgirConteudo(sessao) {
+export function impedimentoParaAgirConteudo(sessao, derived) {
   if (sessao.vital?.estado === "morto") return "Corpo Morto Não Age";
-  if (sessao.vital?.estado === "morrendo" && sessao.especializacaoSessao?.modoMorte !== "mesmo_morto") return "Morrendo Impede Ações";
+  if (sessao.vital?.estado === "morrendo" && sessao.especializacaoSessao?.modoMorte !== "mesmo_morto"
+    && !espiritoInquebravelAtivo(sessao, derived)) return "Morrendo Impede Ações";
   return null;
 }
 

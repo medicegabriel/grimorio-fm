@@ -337,11 +337,11 @@ const sinal = (n) => (n > 0 ? `+${n}` : String(n));
  * As condições que uma condição aplica, ela primeiro. Recursivo, com guarda de
  * ciclo: um Addon que escrevesse A inclui B inclui A não trava o derive.
  */
-function expandeInclusoes(nome, vistos = new Set()) {
-  if (vistos.has(nome)) return [];
+function expandeInclusoes(nome, vistos = new Set(), imunes = []) {
+  if (vistos.has(nome) || imunes.includes(nome)) return [];
   vistos.add(nome);
   const out = [nome];
-  for (const inc of CONDICAO_EFEITOS[nome]?.inclui ?? []) out.push(...expandeInclusoes(inc, vistos));
+  for (const inc of CONDICAO_EFEITOS[nome]?.inclui ?? []) out.push(...expandeInclusoes(inc, vistos, imunes));
   return out;
 }
 
@@ -361,8 +361,8 @@ function expandeInclusoes(nome, vistos = new Set()) {
  *   fragilizado o nome de quem zerou a RD, ou `null`
  *   falhas      `{ [trId]: [nomes] }`, os TRs de falha automática
  */
-export function resolveCondicoes(lista, alvos = {}) {
-  const entradas = normalizaCondicoes(lista);
+export function resolveCondicoes(lista, alvos = {}, imunes = []) {
+  const entradas = normalizaCondicoes(lista).filter((e) => !imunes.includes(e.nome));
   const IDS = { pericia: alvos.pericias ?? [], tr: alvos.trs ?? [], ataque: alvos.ataques ?? [] };
 
   const rotuloDoAlvo = (spec) => {
@@ -396,7 +396,7 @@ export function resolveCondicoes(lista, alvos = {}) {
   };
   for (const e of entradas) registra(e.nome, e.via);
   for (const e of entradas) {
-    for (const inc of expandeInclusoes(e.nome).slice(1)) registra(inc, e.nome);
+    for (const inc of expandeInclusoes(e.nome, new Set(), imunes).slice(1)) registra(inc, e.nome);
   }
 
   /* ---- A disputa, por número exato e por sinal ----
@@ -535,7 +535,7 @@ export function resolveCondicoes(lista, alvos = {}) {
     const ficha = fichaDaCondicao(e.nome, e.forca);
     const faixa = CONDICAO_EFEITOS[e.nome]?.perdaVida ? faixaDeSangramento(e.sangramento) : null;
     const forcaFaixa = faixa ? FORCA_POR_ID[faixa.forca] : null;
-    const incluidas = expandeInclusoes(e.nome).slice(1);
+    const incluidas = expandeInclusoes(e.nome, new Set(), imunes).slice(1);
     /* Os números das incluídas entram SEM o nome delas ao lado (2026-09-22):
        "Defesa (Desprevenido) -3" em cada número empilhava o mesmo sufixo três
        vezes na linha. Quem veio de onde fica dito uma vez, em `inclui`, e o

@@ -3,11 +3,18 @@ import { ehFichaEclesiastes } from "../regras";
 
 export const ID_LUTADOR_ECL = "ecl_lut_";
 const id = (chave) => ID_LUTADOR_ECL + chave;
+export const ELEMENTOS_FURIA = { acido: "Ácido", chocante: "Eletricidade", queimante: "Fogo", congelante: "Frio" };
 
-export const DISTINCOES_LUTADOR = {
+const DISTINCOES_LUTADOR = {
   dojo: "Campeão do Dojo",
   bebado: "Mestre Bêbado",
   mahou: "Mestre do Mahou Jutsu",
+};
+
+const ENTRADAS_DISTINCAO = {
+  dojo: "golpe_concentrado",
+  bebado: "felicidade_engarrafada",
+  mahou: "palma_mistica",
 };
 
 export const PERFIS_LUTADOR = {
@@ -98,14 +105,22 @@ const efeitos = {
   reflexo_evasivo: [{ canal: "rdGeral", expr: "piso(nivel_lutador / 2) + max(0, nivel_lutador - 13)" }],
   gosto_pela_luta: [
     {
-      canal: "danoBonus", alvo: "basico|prop:marcial",
+      canal: "danoBonus", alvo: "basico|prop:marcial|arma:mao_armada",
       expr: "1 + (nivel_lutador >= 9) + (nivel_lutador >= 13) + (nivel_lutador >= 17) + (nivel_lutador >= 21) + (nivel_lutador >= 26)",
     },
     { canal: "bonusTR", alvo: "fortitude", expr: "1 + (nivel_lutador >= 9) + (nivel_lutador >= 13) + (nivel_lutador >= 17) + (nivel_lutador >= 21) + (nivel_lutador >= 26)" },
-    { canal: "acertoArma", alvo: "basico|prop:marcial", quando: "nivel_lutador >= 6 e mod_tecnica >= 2",
+    { canal: "acertoArma", alvo: "basico|prop:marcial|arma:mao_armada", quando: "nivel_lutador >= 6 e mod_tecnica >= 2",
       expr: "1 + (nivel_lutador >= 10) + (nivel_lutador >= 14) + (nivel_lutador >= 18) + (nivel_lutador >= 26)" },
   ],
-  golpe_cruel: [{ canal: "margemCritico", alvo: "basico", expr: "1" }],
+  golpe_cruel: [{ canal: "margemCritico", alvo: "basico|arma:mao_armada", expr: "1" }],
+  lutador_de_chao: ["agarrar", "derrubar"].map((alvo) => ({
+    canal: "bonusManobra", alvo, expr: "2", quando: "nivel_lutador >= 6",
+  })),
+  enigma_do_aco: [
+    { canal: "acertoArma", alvo: "arma:mundana", expr: "3" },
+    { canal: "dadosNomeados", alvo: "d8", escopoLinha: "arma:mundana", expr: "2" },
+  ],
+  quebrando_tudo: [{ canal: "dadosNomeados", alvo: "d6", escopoLinha: "arma:improvisada", expr: "1", duracao: "temporaria" }],
   sarado: [
     { canal: "hp", quando: "forca >= 18", expr: "max(0, min(mod_forca, 5 - 3 * ecl_lut_alma))" },
     { canal: "bonusTR", alvo: "fortitude", quando: "forca >= 18", expr: "max(0, min(mod_forca, 5 - 3 * ecl_lut_alma))" },
@@ -122,6 +137,7 @@ const efeitos = {
   trincado: [{ canal: "danoBonus", alvo: "basico", quando: "constituicao >= 18 e forca >= 18",
     expr: "max(0, min(mod_constituicao, 6))" }],
   seja_agua: [{ canal: "movimento", expr: "3" }],
+  potencia_superior: [{ canal: "distanciaEmpurrao", expr: "3" }],
   convencido: [{ canal: "rdTipo", alvo: "psiquico", expr: "5" }],
   caminhar_do_dragao: [{ canal: "bonusPericia", alvo: "atletismo", expr: "5" }],
   sentidos_do_tigre: [
@@ -140,6 +156,8 @@ const efeitos = {
     { canal: "acertoArma", alvo: "cat:arremesso", quando: "ecl_lut_furia_arremesso", expr: "ecl_lut_furia_acerto", duracao: "temporaria" },
   ],
   furia_da_savana: [{ canal: "movimento", expr: "3" }],
+  furia_fria: [{ canal: "margemCritico", quando: "ecl_lut_furia > 0", expr: "1", duracao: "temporaria" }],
+  furia_bestial: [{ canal: "dadosNomeados", alvo: "d8", escopoLinha: "arma:natural", quando: "ecl_lut_furia > 0", expr: "2", duracao: "temporaria" }],
   furia_indomavel: [
     { canal: "danoBonus", alvo: "basico|atq:corpo", quando: "ecl_lut_furia e ecl_lut_furia_indomavel", expr: "10", duracao: "temporaria" },
     { canal: "danoBonus", alvo: "cat:arremesso", quando: "ecl_lut_furia e ecl_lut_furia_indomavel e ecl_lut_furia_arremesso", expr: "10", duracao: "temporaria" },
@@ -150,7 +168,7 @@ const efeitos = {
     { canal: "bonusTR", alvo: "fortitude", expr: "ecl_lut_furia", duracao: "temporaria" },
     { canal: "rdGeral", expr: "ecl_lut_furia", duracao: "temporaria" },
   ],
-  aquecimento: [{ canal: "acertoArma", alvo: "basico", expr: "3 * ecl_lut_aquecimento", duracao: "temporaria" }],
+  aquecimento: [{ canal: "acertoArma", alvo: "basico|arma:mao_armada", expr: "3 * ecl_lut_aquecimento", duracao: "temporaria" }],
   logica_alcoolica: [
     { canal: "bonusAcerto", expr: "ecl_lut_logica_acerto", duracao: "temporaria" },
     { canal: "danoBonus", expr: "ecl_lut_logica_dano", duracao: "temporaria" },
@@ -161,6 +179,7 @@ const efeitos = {
   ],
   danca_marcial: [
     { canal: "bonusPericia", alvo: "acrobacia", expr: "ecl_lut_danca", duracao: "temporaria" },
+    { canal: "bonusManobra", alvo: "fintar", expr: "ecl_lut_danca", duracao: "temporaria" },
     { canal: "defesa", expr: "ecl_lut_danca * (nivel_lutador >= 6)", duracao: "temporaria" },
   ],
 };
@@ -179,21 +198,30 @@ const perfilPorNome = new Map(Object.entries(PERFIS_LUTADOR).map(([chave, nome])
 export const HABILIDADES_LUTADOR_ECL = dados.map((entrada) => {
   const chave = entrada.id.slice(ID_LUTADOR_ECL.length);
   const trilha = entrada.grupo?.split(" - ")[0];
-  const distincao = Object.keys(DISTINCOES_LUTADOR).find((valor) => DISTINCOES_LUTADOR[valor] === trilha);
   const perfil = perfilPorNome.get(entrada.nome.split(" - ")[1]);
+  const distincao = Object.keys(DISTINCOES_LUTADOR).find((valor) => DISTINCOES_LUTADOR[valor] === trilha)
+    ?? (Object.hasOwn(DISTINCOES_LUTADOR, perfil) ? perfil : undefined);
+  const poderDeEntrada = ENTRADAS_DISTINCAO[distincao];
+  const requisitosDoPoder = requisitos[chave] ?? [];
   return {
     ...entrada,
     ...(entrada.nivel > 17 && entrada.tipo === "nivel" ? { nivel: 17, nivelMin: entrada.nivel } : {}),
     especializacaoId: "lutador",
-    automatica: entrada.tipo === "base" || !!entrada.marca,
-    distincao: distincao ?? (Object.hasOwn(DISTINCOES_LUTADOR, perfil) ? perfil : undefined),
+    automatica: entrada.tipo === "base",
+    distincao,
     perfil,
     requisitos: [
-      ...(requisitos[chave] ?? []),
+      ...requisitosDoPoder,
+      ...(poderDeEntrada && poderDeEntrada !== chave && !requisitosDoPoder.some((r) => r.id === id(poderDeEntrada))
+        ? [hab(poderDeEntrada)] : []),
       ...(couro.includes(chave) ? [{ tipo: "lutadorCouro", ids: couro.filter((outro) => outro !== chave).map(id) }] : []),
     ],
     efeitos: efeitos[chave] ?? [],
     ...(chave === "aptidoes_de_luta" ? { escolha: aptidoes } : {}),
+    ...(chave === "furia_elemental" ? { escolha: {
+      id: id("elemento_da_furia"), label: "Elemento", permanente: true,
+      opcoes: Object.entries(ELEMENTOS_FURIA).map(([tipo, nome]) => ({ id: id("elemento_" + tipo), nome })),
+    } } : {}),
   };
 });
 
@@ -205,14 +233,9 @@ export const habilidadeLutadorEcl = (chave) => LUTADOR_ECL_POR_ID[chave] ?? null
 export const ehHabilidadeLutadorEcl = (chave) => typeof chave === "string" && chave.startsWith(ID_LUTADOR_ECL);
 export const ehHabilidadeLutadorAntiga = (chave) => typeof chave === "string" && chave.startsWith("lut_");
 
-export function escolhasLutadorEcl(ficha, nivel) {
-  const config = ficha?.especializacaoConfig;
-  const perfil = Object.hasOwn(PERFIS_LUTADOR, config?.lutadorPerfil) ? config.lutadorPerfil : null;
-  const distincaoPedida = config?.lutadorDistincao;
-  const exigeDistincao = Object.hasOwn(DISTINCOES_LUTADOR, perfil);
-  const distincao = nivel >= 2 && Object.hasOwn(DISTINCOES_LUTADOR, distincaoPedida)
-    && (!exigeDistincao || distincaoPedida === perfil) ? distincaoPedida : null;
-  return { perfil, distincao };
+export function perfilLutadorEcl(ficha) {
+  const perfil = ficha?.especializacaoConfig?.lutadorPerfil;
+  return Object.hasOwn(PERFIS_LUTADOR, perfil) ? perfil : null;
 }
 
 const equivalentesAntigos = {

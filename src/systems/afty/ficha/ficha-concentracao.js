@@ -139,16 +139,19 @@ export function resolveTesteDeConcentracao(sessao, derived, { rolagem = null, to
 }
 
 /** Rola o teste pendente pelo bônus pronto do `derived` (Concentração) e resolve. A rolagem entra no log da sessão. */
-export function rolaTesteDeConcentracao(sessao, derived, { rng = Math.random, modo = "normal", bonusExtra = 0, reducaoCd = 0, opId } = {}) {
+export function rolaTesteDeConcentracao(sessao, derived, { rng = Math.random, modo = "normal", bonusExtra = 0, reducaoCd = 0, opId, resistencia = "fortitude" } = {}) {
   if (typeof opId !== "string" || !opId) return semIdentidade(sessao);
   if (jaAplicada(sessao, opId)) return { sessao, aplicado: false, repetida: true };
   const teste = testeDeConcentracaoPendente(sessao);
   if (!teste) return { sessao, aplicado: false, erro: "Sem Teste Pendente", codigo: "sem-teste" };
   const linha = (derived?.testes?.manobras ?? []).find((m) => m.id === "concentracao");
-  const tr = (derived?.testes?.resistencias ?? []).find((x) => x.value === "fortitude");
+  const resistencias = derived?.testes?.resistencias ?? [];
+  const fortitude = resistencias.find((x) => x.value === "fortitude");
+  const tr = resistencia === "vontade" ? resistencias.find((x) => x.value === "vontade") ?? fortitude : fortitude;
+  const bonus = inteiro(linha?.executar ?? fortitude?.bonus) + (inteiro(tr?.bonus) - inteiro(fortitude?.bonus));
   const cd = Math.max(0, teste.cd - naoNegativo(reducaoCd));
   const rolagem = rolarTeste({
-    rotulo: "Concentração", bonus: inteiro(linha?.executar ?? tr?.bonus) + inteiro(bonusExtra), dados: tr?.dadosExtras ?? [],
+    rotulo: "Concentração", bonus: bonus + inteiro(bonusExtra), dados: tr?.dadosExtras ?? [],
     modo, margem: tr?.margemCritico ?? 20, cd,
   }, rng);
   const r = resolveTesteDeConcentracao(registraRolagem(sessao, rolagem), derived, { rolagem, reducaoCd, opId });

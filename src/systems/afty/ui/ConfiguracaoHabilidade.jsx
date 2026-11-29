@@ -3,6 +3,26 @@ import { AFTY_PERICIAS } from "../afty-pericias-catalogo";
 import { expandeHerdadas } from "../afty-habilidades";
 
 export default function ConfiguracaoHabilidade({ habilidade, derived, onPatch }) {
+  if (habilidade.id === "ecl_lut_caminho_da_mao_armada") {
+    const escolhidas = derived.configuracaoEspecializacao?.config?.lutadorMaoArmada ?? [];
+    const armas = [...new Map((derived.dano?.entradas ?? [])
+      .filter((a) => a.fonte === "arma" && a.categoria === "corpo" && a.treinada).map((a) => [a.id, a.nome])).entries()];
+    return <div className="flex flex-wrap gap-2">
+      {[0, 1, 2].map((i) => <label key={i} className="afty-rotulo">
+        Arma {i + 1}
+        <select className="afty-campo" value={escolhidas[i] ?? ""} onChange={(e) => {
+          const lista = [...escolhidas];
+          lista[i] = e.target.value;
+          onPatch({ lutadorMaoArmada: lista });
+        }}>
+          <option value="">Escolher</option>
+          {escolhidas[i] && !armas.some(([id]) => id === escolhidas[i]) && <option value={escolhidas[i]}>Arma guardada</option>}
+          {armas.filter(([id]) => id === escolhidas[i] || !escolhidas.includes(id)).map(([id, nome]) =>
+            <option key={id} value={id}>{nome}</option>)}
+        </select>
+      </label>)}
+    </div>;
+  }
   const id = expandeHerdadas([habilidade.id]).at(-1);
   const estado = derived.configuracaoEspecializacao;
   if (!estado) return null;

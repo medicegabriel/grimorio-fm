@@ -1169,6 +1169,9 @@ export function resolveDano(creature, ctx = {}) {
         momento: "durante", multiplica: d.origem !== "ecl_cmb_c020", apenasCritico: true,
       }))
       .filter((g) => g.dados > 0);
+    if (ctx.eclFuriaBestial && escopos.includes("arma:natural")) {
+      gruposCritico.push({ nome: "Fúria Bestial", dados: 1, faces: 8, fixo: 0, momento: "durante", multiplica: false, apenasCritico: true });
+    }
     linha.gruposDano = danoPorArma
       ? linha.dadosGrupos
         .filter((g) => g.qtd > 0)
@@ -1408,11 +1411,16 @@ export function resolveDano(creature, ctx = {}) {
     // ⚠ Entra ANTES dos escopos: `prop:marcial` tem de valer para a concedida
     // também, senão a Arma Dedicada não seria alvo de quem mira Marcial.
     const dedicada = valorCanal(ef, "propMarcial", a.id) > 0;
+    const improvisada = ctx.eclObjetoImprovisado === (a.chaveArma ?? a.id);
     const propriedades = [...(a.propriedades ?? [])];
-    if (dedicada && !propriedades.some((p) => p.id === "marcial")) {
+    if ((dedicada || improvisada) && !propriedades.some((p) => p.id === "marcial")) {
       propriedades.push({ id: "marcial", nome: "Marcial", valor: true, rotulo: "Marcial", concedida: true });
     }
     const escopos = escoposDaArma({ ...a, propriedades });
+    const maoArmada = a.categoria === "corpo" && a.treinada && ctx.eclMaoArmada?.includes(a.id);
+    const brigaMaior = maoArmada && maximoDe(lerDado(ctx.dadoBasico)) > maximoDe(lerDado(a.dadoArma));
+    if (maoArmada) escopos.push("arma:mao_armada");
+    if (improvisada) escopos.push("arma:improvisada");
     const usaTecnicas = armasTecnicas.has(a.id);
     /* A Fineza da arma e a CONCEDIDA por habilidade valem a mesma coisa aqui:
        liberar o atributo alternativo no dano desta linha. A concedida chega pelo
@@ -1446,6 +1454,7 @@ export function resolveDano(creature, ctx = {}) {
       avisosPropriedades: a.avisosPropriedades ?? [],
       alcance: alcanceDe(a.alcance, a.alcanceBonusCorpo, escopos), propriedades,
       grupo: a.grupo ?? null, categoria: a.categoria ?? null, tipoDano: a.tipoDano ?? null,
+      ...(maoArmada ? { maoArmada: true } : {}),
       tipoDanoBase: a.tipoDanoBase ?? a.tipoDano ?? null,
       dedicada,
       elegivelDedicada: !!a.elegivelDedicada,
@@ -1457,7 +1466,8 @@ export function resolveDano(creature, ctx = {}) {
       ...(a.desarmado && !a.dadoArma
         ? monta(escopos, atributo, a.grauArma, a.critico ?? 20, ctx.dadoBasico ?? DESARMADO_PADRAO,
           ctx.fonteDadoBasico ?? "Golpe Desarmado", a.usarDadoArma, fonteDoAtributo)
-        : monta(escopos, atributo, a.grauArma, a.critico ?? 20, a.dadoArma ?? null, "Dano da Arma", a.usarDadoArma, fonteDoAtributo)),
+        : monta(escopos, atributo, a.grauArma, a.critico ?? 20, brigaMaior ? ctx.dadoBasico : a.dadoArma ?? null,
+          brigaMaior ? "Caminho da Mão Armada" : "Dano da Arma", a.usarDadoArma, fonteDoAtributo)),
       // A ficha escolhe entre o ataque físico da categoria e o Ataque
       // Amaldiçoado. No jogador o atributo do dano continua vindo da arma, e
       // na criatura o Amaldiçoado o troca pelo de Técnica (ver acima).
@@ -1469,6 +1479,15 @@ export function resolveDano(creature, ctx = {}) {
     entradas.push(aplicaCriticoDaArma(linhaArma, propriedades, a.criticoExtraDados));
   }
   for (const entrada of entradas) {
+    const escopos = entrada.escoposDano ?? [];
+    if (ctx.eclFuriaElemental && (escopos.includes("basico") || escopos.includes("atq:corpo")
+      || (ctx.eclFuriaArremesso && escopos.includes("cat:arremesso")))) {
+      entrada.gruposDano.push({ nome: "Fúria Elemental", dados: 1, faces: 12, fixo: 0, momento: "durante", multiplica: true,
+        tipoDano: ctx.eclFuriaElemental });
+      entrada.texto += " + 1d12";
+      entrada.partes.push({ label: "Fúria Elemental", texto: "1d12" });
+      entrada.total += 6.5;
+    }
     entrada.dadosPropriosArma = (entrada.gruposDano ?? [])
       .filter((g) => g.nome === "Ataque" && !g.apenasCritico)
       .reduce((n, g) => n + Math.max(0, Number(g.dados) || 0), 0);
@@ -2073,9 +2092,14 @@ export function resolveTestes(creature, ctx = {}) {
      Provocar e Teste de Morte, que é o que o efeito sem alvo faz. */
   const escoposManobra = (m) => [m.id, ...(m.resistir ? [ALVO_QUATRO_MANOBRAS] : [])];
   const bonusManobraDe = (canal, m) => (ef ? valorCanalEscopos(ef, canal, escoposManobra(m)) : 0);
+  const partesBrutasManobra = (canal, m) =>
+    ef ? detalhesDoCanalEscopos(ef, canal, escoposManobra(m), true) : [];
   const partesManobraDe = (canal, m) =>
-    (ef ? detalhesDoCanalEscopos(ef, canal, escoposManobra(m), true) : [])
+    partesBrutasManobra(canal, m)
       .map((d) => ({ label: d.nome, valor: d.valor, ...(d.suplantado ? { suplantado: true } : {}) }));
+  const enganacao = pericias.find((p) => p.id === "enganacao");
+  const trocaFinta = ctx.fintaMelhoradaEcl && enganacao?.atributo === "presenca"
+    ? Math.max(0, modDe("destreza") - modDe("presenca")) : 0;
   const manobras = AFTY_MANOBRAS.map((m) => {
     /* A base de cada linha, e o nome dela para o hover. Ver AFTY_MANOBRAS: a
        manobra sai de perícia, a Concentração sai de um Teste de Resistência e o
@@ -2084,14 +2108,20 @@ export function resolveTestes(creature, ctx = {}) {
     const tr = m.tr ? resistencias.find((r) => r.value === m.tr) : null;
     const baseExec = usaMelhor ? melhorDasDuas : m.pericia ? bonusPericiaDe(m.pericia) : (tr?.bonus ?? 0);
     const rotuloExec = usaMelhor ? nomeDaMelhor() : m.pericia ? nomePericia(m.pericia) : (tr?.label ?? null);
+    const finta = m.id === "fintar" ? trocaFinta : 0;
+    const fontesAcerto = partesBrutasManobra("bonusManobra", m).filter((e) => !e.suplantado);
+    const ajuste = fontesAcerto.some((e) => e.origem === "ecl_lut_lutador_de_chao")
+      ? ctx.ajustarAcertoEspecializacoes?.(fontesAcerto) ?? 0 : 0;
     return {
       ...m,
       // Executar a manobra, ou fazer o teste.
-      executar: baseExec + bonusManobraDe("bonusManobra", m),
+      executar: baseExec + bonusManobraDe("bonusManobra", m) + finta + ajuste,
       periciaUsada: rotuloExec,
       partesExecutar: [
         ...(rotuloExec ? [{ label: rotuloExec, valor: baseExec }] : []),
+        ...(finta ? [{ label: "Finta Melhorada", valor: finta }] : []),
         ...partesManobraDe("bonusManobra", m),
+        ...(ajuste ? [{ label: "Orçamento de Acerto de Especialização", valor: ajuste }] : []),
       ],
       /* Resistir a ela: quem resiste sempre escolhe entre as duas. Só as quatro
          Manobras têm o outro lado, e por isso as demais devolvem `null` em vez

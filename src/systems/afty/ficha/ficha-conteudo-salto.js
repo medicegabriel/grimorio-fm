@@ -19,20 +19,21 @@ const proibidoCom = ["Caído", "Imóvel", "Agarrado", "Atordoado", "Inconsciente
 
 export function alcancePular(sessao, derived, { livre = false, estimulo = false } = {}) {
   const acrobata = habilidade(derived, "lut_acrobata");
-  const atributo = acrobata ? "destreza" : "forca";
+  const acrobataEcl = habilidade(derived, "ecl_lut_acrobata");
+  const atributo = acrobata || (acrobataEcl && derived.mods.destreza > derived.mods.forca) ? "destreza" : "forca";
   const mod = derived.mods[atributo];
   const i = FAIXAS.findIndex(([a, b]) => mod >= a && mod <= b);
   if (i < 0) return { erro: "A Tabela de Pular Não Define a Distância para este Modificador", atributo, mod };
   const adicional = recursosDeEspecializacao(sessao, derived).saltoAdicional;
   const fisico = talento(derived, "tal_fisico_aperfeicoado") && derived.talentos?.escolhas?.mapa?.tal_fisico_aperfeicoado?.includes("tal_fisico_pulo");
   const fator = (fisico ? 1.5 : 1) * (livre ? 0.5 : 1) * (estimulo ? 2 : 1);
-  const partes = [{ label: acrobata ? "Tabela de Pular, Destreza (Acrobata)" : "Tabela de Pular, Força", valor: FAIXAS[i][2] },
+  const partes = [{ label: atributo === "destreza" ? "Tabela de Pular, Destreza (Acrobata)" : "Tabela de Pular, Força", valor: FAIXAS[i][2] },
     ...(adicional ? [{ label: "Força Devastadora", valor: adicional }] : []),
     ...(fisico ? [{ label: "Físico Aperfeiçoado", texto: "× 1,5" }] : []),
     ...(estimulo ? [{ label: "Estímulo Muscular", texto: "× 2" }] : []),
     ...(livre ? [{ label: "Saltador Constante", texto: "× 0,5" }] : [])];
   return { comum: (FAIXAS[i][2] + adicional) * fator, superior: FAIXAS[i + 1] ? (FAIXAS[i + 1][2] + adicional) * fator : null,
-    atributo, mod, pericias: acrobata ? ["atletismo", "acrobacia"] : ["atletismo"], partes };
+    atributo, mod, pericias: acrobata || acrobataEcl ? ["atletismo", "acrobacia"] : ["atletismo"], partes };
 }
 
 const turnoAberto = (s) => s.especializacaoSessao?.turnoEncerrado == null || s.especializacaoSessao.turnoEncerrado !== s.especializacaoSessao.turno;
