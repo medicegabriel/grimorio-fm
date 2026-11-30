@@ -160,6 +160,7 @@ import { ECLESIASTES, canaisDaFicha, ehFichaEclesiastes, habilidadeValeNaFicha, 
 // A aba de Feitiços por pontos de Eclesiastes (2026-11-23). Só importa folhas e `ui/`.
 import { EditorFeiticoEcl, LinhaListaEcl } from "../eclesiastes/feiticos/AbaFeiticosEcl";
 import { criarFeiticoEcl } from "../eclesiastes/feiticos/modelo";
+import { MARCAS_FEITICO_ECL } from "../eclesiastes/feiticos/classe";
 import { GUERRA_NATIVA, guerraNativaNaFicha } from "../eclesiastes/pacotes-nativos";
 import { ehHabilidadeLutadorEcl } from "../eclesiastes/lutador/catalogo";
 import { COMBATENTE_ECL_POR_ID, ehHabilidadeCombatenteEcl } from "../eclesiastes/combatente/catalogo";
@@ -167,6 +168,7 @@ import { fonteDeAprimoramentoValida } from "../eclesiastes/combatente/progressao
 import { trocarCopiaImitacao } from "./afty-imitacao";
 import { carregarSessao, salvarSessao } from "./ficha/ficha-sessao";
 import { configuraArmaNaSessao } from "./afty-propriedades-armas";
+import { itemForaDoEclesiastes } from "./afty-itens-uso";
 import { ControleDeEnergica } from "./ficha/ControlesDeArma";
 import {
   createBlankFeitico, ALCANCE_POR_NIVEL, AREA_POR_NIVEL, taxasTroca,
@@ -4214,6 +4216,8 @@ const ALVO_OPCOES_BASE = {
     ...(m.resistir && !lista[i + 1]?.resistir ? [{ value: ALVO_QUATRO_MANOBRAS, label: "As Quatro Manobras" }] : []),
   ]),
   trilha: APTIDAO_TRILHAS.map((t) => ({ value: t.key, label: t.label })),
+  // A marca do Feitiço por pontos que os canais da camada de classe filtram (P4 do Conjurador).
+  marcaFeiticoEcl: MARCAS_FEITICO_ECL,
 };
 
 /* ⚠ `canal` decide se "Todos os Ofícios" aparece. Só o `bonusPericia` lê o
@@ -10109,9 +10113,8 @@ function ValoresBasicosCard({ draft, derived, patch, patchCore, sistema, mudarAj
   const semQuantidadeDePE = regraDo(sistema, "quantidadeDePE") === "player";
   const semTipoNemPatamar = regraDo(sistema, "pvPePorEspecializacao") === "player";
   const tetoDeNivel = regraDo(sistema, "tetoDeNivel") === "player";
-  // A criatura da Guilda desce até o ND 1 (autor, 2026-11-23: "as criaturas estão travadas no level cap 3, deixe abaixar ainda mais").
-  // O motor já aceita o ND 1 (todo leitor usa `Math.max(1, ...)`), e só este campo segurava em 3. Fora da Guilda o piso da criatura segue 3.
-  const pisoUmNaMesa = mesaDaFicha(draft) !== null;
+  // O criador aceita Criaturas a partir do ND 1 na Guilda e no Eclesiastes.
+  const pisoUmNaFicha = mesaDaFicha(draft) !== null || ehFichaEclesiastes(draft);
   const tetoDaFicha = nivelMaximoDaFicha(draft);
   const tetoDaOrigem = nivelMaximoDaOrigem(draft);
   const nivelMaximo = tetoDaOrigem == null ? tetoDaFicha : Math.min(tetoDaFicha ?? Infinity, tetoDaOrigem);
@@ -10156,7 +10159,7 @@ function ValoresBasicosCard({ draft, derived, patch, patchCore, sistema, mudarAj
               <NumberInput
                 value={draft.core.nd}
                 onChange={(v) => patchCore({ nd: v })}
-                min={tetoDeNivel || pisoUmNaMesa ? 1 : 3}
+                min={tetoDeNivel || pisoUmNaFicha ? 1 : 3}
                 {...(nivelMaximo == null ? {} : { max: nivelMaximo })}
               />
             )}
@@ -11995,7 +11998,7 @@ function TecnicasCombateEscolhas({ habilidadeId, draft, derived, escolhida, onPa
      marca parecia uma escolha valendo. */
   const atributosOk = escolhida && tec.atributosOk?.length
     ? tec.atributosOk
-    : atributosDasTecnicas([habilidadeId]);
+    : atributosDasTecnicas([habilidadeId], draft?.core?.tecnicaAttr || "inteligencia");
   const atributo = escolhida ? tec.atributo : null;
   const opcoes = catalogoDoTipo("arma", draft).map((a) => ({ value: a.id, label: a.nome }));
   const defineArma = (indice, id) => {
@@ -12442,9 +12445,15 @@ function HabilidadesEspecializacao({ draft, derived, toggleHabilidade, setHabili
   };
   /* A opção Feitiço Rápido da Mudança de Fundamento some no Eclesiastes, igual ao
      `resolveEscolhasHabilidade` do derive. */
-  const habilidadeParaTela = (h) => !h.escolha?.opcoes?.some((o) => vetaOpcaoEclesiastes(draft, o.id))
-    ? h
-    : { ...h, escolha: { ...h.escolha, opcoes: h.escolha.opcoes.filter((o) => !vetaOpcaoEclesiastes(draft, o.id)) } };
+  /* A escolha que aponta Feitiços da ficha (Especialista em Feitiço e afins) nasce no derive,
+     com as opções do `feiticosEcl` (P4 do Conjurador, 2026-11-29). */
+  const habilidadeParaTela = (hCatalogo) => {
+    const dinamica = derived.feiticos?.escolhasEcl?.[hCatalogo.id];
+    const h = dinamica ? { ...hCatalogo, escolha: dinamica } : hCatalogo;
+    return !h.escolha?.opcoes?.some((o) => vetaOpcaoEclesiastes(draft, o.id))
+      ? h
+      : { ...h, escolha: { ...h.escolha, opcoes: h.escolha.opcoes.filter((o) => !vetaOpcaoEclesiastes(draft, o.id)) } };
+  };
   // Talento lê o ND e a origem, nunca o nível de classe.
   const ctxTalento = {
     nd: derived.nd,
@@ -16140,6 +16149,7 @@ function TabEquipamentos({ draft, derived, addEquipamento, removeEquipamento, pa
   // ⚠ A dependência é `draft.armasCustom`, e NÃO o `draft` inteiro: o rascunho
   // muda a cada tecla em qualquer aba, e o catálogo só depende das armas
   // criadas. Por isso a chamada recebe um objeto com esse campo só.
+  const semDadosDeVida = ehFichaEclesiastes(draft);
   const listaDoTipo = useMemo(() => {
     /* `addons` entra no objeto mesmo sem ser lido por `catalogoDoTipo`: a lista
        global de armas é reconstruída quando o pacote muda, e esta dependência
@@ -16155,10 +16165,12 @@ function TabEquipamentos({ draft, derived, addEquipamento, removeEquipamento, pa
     // Relíquias pessoais não entram no catálogo base. A da Yamata ganha um
     // card próprio nesta mesma aba, sem contaminar as opções de outras fichas.
     if (catTab === "item") l = l.filter((d) => !d.evento);
+    // Os itens que só gastam Dados de Vida saem da lista no Eclesiastes (autor, 2026-11-29).
+    if (catTab === "item" && semDadosDeVida) l = l.filter((d) => !itemForaDoEclesiastes(d.id));
     if (catTab === "arma") l = l.filter((d) => d.classe === classeArma);
     if (subFiltro !== "todos") l = l.filter((d) => d.categoria === subFiltro);
     return l;
-  }, [catTab, classeArma, subFiltro, draft.armasCustom, draft.acessoriosUnicos, draft.revestimentosCriados, draft.escudosCriados, draft.itensCustoCriados, draft.addons]);
+  }, [catTab, classeArma, subFiltro, draft.armasCustom, draft.acessoriosUnicos, draft.revestimentosCriados, draft.escudosCriados, draft.itensCustoCriados, draft.addons, semDadosDeVida]);
 
   const reliquiasDaYamata = useMemo(
     () => ehFichaDaYamata

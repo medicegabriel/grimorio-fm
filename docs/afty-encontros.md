@@ -274,6 +274,47 @@ PE, Recuperar PE e Descansar (`ACOES_DE_GRUPO`) como UMA operação por alvo, co
 Os verbos de `aplicarNaMesa` (Mesa do Mestre) foram trazidos para cá por cópia, sem import. A Mesa saiu na etapa 6b (2026-11-17), e o
 assert passou a guardar os resultados dos seis como valores literais.
 
+### Descansos do Eclesiastes (P3 do Conjurador, 2026-11-29)
+
+Só a ficha do Eclesiastes (`derived.eclesiastes`) tem Descanso Curto e Descanso Longo. As outras seguem com um descanso, e ignoram o
+tipo. Os três lugares do Encontro mostram os dois botões quando há ao menos uma ficha da edição: o **Descansar Todos** (`AftyEncontro`,
+`descansarTodos(marionetes, descanso)`), o botão do painel do combatente (`PainelDeCombatente`) e a barra de grupo da Luta do Mestre.
+A Ficha G2 embutida tem os dois no cabeçalho dela. A operação leva `entrada.descanso` (`"curto"` ou `"longo"`, e não `tipo`, que é o
+verbo), o motor Afty o repassa como `tipo` ao `descansar`, e o Registro escreve "Descanso Curto" ou "Descanso Longo". Sem o campo
+vale o Longo. Na seleção misturada, o combatente de fora da edição faz o descanso de sempre. O que cada descanso faz está em
+`docs/afty-status.md`, sessão de 2026-11-29.
+
+### O dano com RD no Eclesiastes e o `ignoraRD` (P6 do Conjurador, 2026-11-29)
+
+O dano do Encontro entra **cru** nas fichas Afty, sem abater RD (decisão antiga da Ficha: o tipo do dano não é conhecido). A
+exceção é a ficha do Eclesiastes (`derived.eclesiastes`) quando a operação diz o tipo (autor, 2026-11-29, "Com Tipo de Dano").
+
+**A entrada da operação** (`dano` e `danoMetade`), além de `valor`:
+
+| Campo | O que é |
+|---|---|
+| `tipoDano` | o id do tipo (`queimante`, `ct`). Sem ele, ou fora da edição, o dano entra cru |
+| `ignoraRD` | a RD redutível que o golpe ignora (inteiro, 0 sem penetração) |
+
+**A conta** é de `rdDoDanoNoEncontro` (`motores/afty.js`), que o `aplicarDano` do adaptador usa: a RD do alvo contra o tipo
+(`derived.defesasDano.porTipo[tipo].rd`), menos a ignorada, sem passar abaixo da **RD Irredutível**. A ficha Afty não tem esse
+número: o campo `derived.rdIrredutivel` vale 0 até alguém publicá-lo (autor, 2026-11-29, "Zero por Enquanto"). O Dano pela Metade
+corta à metade antes da RD. Imunidade, Resistência, Vulnerabilidade e a RD Específica da criatura seguem com a mesa. A criatura
+da 2.5.2 e o Sem Ficha ignoram os dois campos.
+
+**O que a operação guarda.** `prepararOperacao` grava `entrada.rdAbatida` (`{ rd, ignorada, aplicada, final }`), medido naquela
+hora (o valor que viesse na intenção é descartado), e o Registro escreve "Dano: 24 em Lia (Bruto 30, RD 6, Ignorada 4)."
+`entrada.valor` continua o bruto. Golpe que a RD cobre inteiro volta "Dano Anulado pela RD", sem operação. Operação com tipo em
+ficha sem cálculo volta "Ficha sem Cálculo", para não entrar crua calada. Motor que abate RD expõe o verbo opcional `rdDoDano`.
+
+**A barra de grupo** (Luta do Mestre) mostra Tipo, Ignora RD e **Puxar da Rolagem** quando há ficha do Eclesiastes na seleção. O
+botão lê a rolagem de dano de Feitiço mais nova do combatente em foco (o recibo `feiticoEcl` do registro) e preenche o Dano, o
+Tipo e o Ignora RD. O pulso do Dano Contínuo vem sem tipo, porque a RD vale só para o dano inicial. Os três campos voltam ao vazio
+depois de um dano.
+
+**Na Sala**, a frase da operação e a projeção do jogador seguem mostrando `entrada.valor`, o bruto: o SQL não conhece o
+`rdAbatida`. A Vida que chega ao jogador é a final.
+
 ## Usos em aliados (P2, 2026-11-28)
 
 Na Luta do Mestre, em todas as rotas, a Ficha G2 oferece os outros combatentes Afty do mesmo time com sessão e cálculo válidos.

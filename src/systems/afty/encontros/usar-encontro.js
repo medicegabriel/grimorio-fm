@@ -352,7 +352,7 @@ export default function useEncontro(encontroId, lista, {
       cura: (alvo, valor, entrada = {}) => operarIntencao({ tipo: "cura", alvo, entrada: { ...entrada, valor } }),
       /* A mudança que a Ficha G2 embutida (ou o painel da 2.5.2) manda: `passo(estado) -> estado`. */
       sessao: (alvo, passo, entrada = {}) => operarIntencao({ tipo: "sessao", alvo, passo, entrada }),
-      emGrupo: (acao, valor, alvos) => executar((m) => acaoEmGrupo(m, { acao, valor, alvos, autor }, ctxDe(m))),
+      emGrupo: (acao, valor, alvos, entrada) => executar((m) => acaoEmGrupo(m, { acao, valor, alvos, autor, entrada }, ctxDe(m))),
       comAlvo: (origem, alvo, fn) => resultadoDoUsoEmAliado(executar((m) => operarComAlvo(m, { origem, alvo, fn, autor, soAliados: true }, ctxDe(m)))),
       comGrupo: (origem, alvos, fn) => resultadoDoUsoEmAliado(executar((m) => operarComGrupo(m, { origem, alvos, fn, autor, soAliados: true }, ctxDe(m)))),
       desfazer: (alvo, operacaoId) => executar((m) => desfazer(m, { alvo, operacaoId }, autor, ctxDe(m))),

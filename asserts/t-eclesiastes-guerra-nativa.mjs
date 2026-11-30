@@ -49,10 +49,11 @@ for (const fichaDaEdicao of [jogador, criatura]) {
   confere(nativo.regrasAfty, regrasDoAddon, "Regras herdadas com a exceção dos Talentos Iniciais");
   confere(padraoDoAddon, 1, "Addon original conserva o padrão 1");
   confere(C.hidratarFicha(fichaDaEdicao).addonAjustes[id].talentosIniciais, 0, "Ficha de Eclesiastes começa com 0 Talentos Iniciais");
-  /* O Feitiço Rápido do Suporte do Eclesiastes (2026-11-28) é o único Talento a mais da
-     edição, no fim da lista. O resto é herdado. */
-  const talentosHerdados = nativo.acrescenta.talentos.filter((t) => t.id !== "tal_feitico_rapido");
-  confere(nativo.acrescenta.talentos.length - talentosHerdados.length, 1, "Feitiço Rápido acrescentado pela edição");
+  /* O Feitiço Rápido do Suporte do Eclesiastes (2026-11-28) e o Sentidos Aguçados do Conjurador
+     (2026-11-29, autor consultado) são os Talentos a mais da edição, no fim da lista. O resto é herdado. */
+  const daEdicao = ["tal_feitico_rapido", "tal_sentidos_agucados"];
+  const talentosHerdados = nativo.acrescenta.talentos.filter((t) => !daEdicao.includes(t.id));
+  confere(nativo.acrescenta.talentos.slice(-2).map((t) => t.id), daEdicao, "Feitiço Rápido e Sentidos Aguçados acrescentados pela edição");
   confere({ ...nativo.acrescenta, talentos: talentosHerdados, treinamentos: original.acrescenta.treinamentos }, original.acrescenta, "Talentos, lendárias e opções herdadas");
   const [treinoTr] = nativo.acrescenta.treinamentos;
   const [treinoTrOriginal] = original.acrescenta.treinamentos;

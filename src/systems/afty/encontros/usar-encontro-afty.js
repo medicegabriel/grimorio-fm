@@ -407,16 +407,17 @@ const HANDLERS = {
   ),
 
   /* Descanso de TODOS: recursos cheios e durações limpas. É o botão que prepara
-     o encontro para rodar de novo sem duplicá-lo. */
+     o encontro para rodar de novo sem duplicá-lo. Na ficha do Eclesiastes o
+     `descanso` escolhe entre o Curto e o Longo, e as outras o ignoram. */
   // ⚠ Combatente SEM derivados fica de fora (2026-08-09). `descansar` precisa do
   // máximo para reencher, e com `derived` null ele devolve `Math.max(0, null ?? 0)`,
   // ou seja, ZERA o PV e o PE. Uma ficha que o `derivarCombatente` não conseguiu
   // calcular já mostra "não pôde ser calculada" no painel, e o Descansar Todos
   // passava por cima disso apagando os recursos dela, sem desfazer.
-  DESCANSAR_TODOS: (s, { derivados, marionetes = {} }) => ({
+  DESCANSAR_TODOS: (s, { derivados, marionetes = {}, descanso }) => ({
     ...s,
     combatentes: s.combatentes.map((c) => (
-      (c.sessao && derivados[c.id]) ? { ...c, sessao: descansar(c.sessao, derivados[c.id], { marioneteId: marionetes[c.id] }) } : c
+      (c.sessao && derivados[c.id]) ? { ...c, sessao: descansar(c.sessao, derivados[c.id], { marioneteId: marionetes[c.id], tipo: descanso }) } : c
     )),
   }),
 
@@ -547,7 +548,7 @@ export default function useEncontroAfty(encontroId, gerenciador, onAtualizarBibl
     encerrar: () => despachar({ tipo: "ENCERRAR" }),
     reabrir: () => despachar({ tipo: "REABRIR" }),
     levantarTodos: () => despachar({ tipo: "LEVANTAR_TODOS" }),
-    descansarTodos: (marionetes = {}) => despachar({ tipo: "DESCANSAR_TODOS", derivados, marionetes }),
+    descansarTodos: (marionetes = {}, descanso) => despachar({ tipo: "DESCANSAR_TODOS", derivados, marionetes, descanso }),
     registrar: (tipoLog, mensagem, combatenteId = null) =>
       despachar({ tipo: "REGISTRAR", tipoLog, mensagem, combatenteId }),
     /* Escrita da sessão de um combatente. O `fn` recebe a sessão APARADA e o

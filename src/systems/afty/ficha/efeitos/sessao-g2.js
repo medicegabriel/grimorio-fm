@@ -99,5 +99,8 @@ export function descansaComRegistro(sessao, derived, opcoes = {}) {
   if (depois === sessao) return sessao;
   const mesa = daSessao(depois);
   const limpa = { ...mesa, reusos: {}, pvConcessoes: {}, ui: { ...mesa.ui, encerrados: [] } };
-  return paraSessao(comEvento(limpa, { tipo: "info", texto: "Descanso: recursos devolvidos e rodada zerada" }));
+  // No Eclesiastes o histórico diz qual dos dois descansos foi (autor, 2026-11-29).
+  const texto = !derived.eclesiastes ? "Descanso: recursos devolvidos e rodada zerada"
+    : `Descanso ${opcoes.tipo === "curto" ? "Curto" : "Longo"}: recursos recuperados e rodada zerada`;
+  return paraSessao(comEvento(limpa, { tipo: "info", texto }));
 }

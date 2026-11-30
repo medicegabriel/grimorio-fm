@@ -37,6 +37,15 @@ import {
   custoInspiracaoEcl, custoDoUsoEcl, custoComVozEcl, degrausMaxInspiracaoEcl, bonusInspiracaoEcl, alcanceInspiracaoEcl, inspiracaoAtivaEcl,
   temEcl, destinoDoUsoEcl, parametrosDoUsoEcl, testesParaOrgulho, testesParaConfianca, condicoesParaResoluto, curasRecentesEcl, reservasDoCuidadoEcl,
 } from "./ficha-conteudo-suporte-ecl";
+import { idCj } from "../../eclesiastes/conjurador/catalogo";
+import { temPoderConjuradorEcl } from "./ficha-sessao";
+import {
+  USOS_CONJURADOR_ECL, USOS_TRATADOS_ECL as USOS_TRATADOS_CONJURADOR_ECL, verbeteConjuradorEcl, usaPoderEcl as usaPoderConjuradorEcl,
+  custoDoPoderEcl, defineFamiliarPresenteEcl, preparaFeiticosEcl, feiticosParaPoderEcl, testesParaFamiliarEcl, condicoesParaOrganismoEcl,
+  feiticosParaCorrecaoEcl, usaFormaFamiliarEcl,
+} from "./ficha-conteudo-conjurador-ecl";
+import { concentracoesDe, iniciaConcentracaoFeiticoEcl, rolaTesteDeConcentracao, testeDeConcentracaoPendente } from "./ficha-concentracao";
+import PainelInscricaoEcl from "./PainelInscricaoEcl";
 
 const botao = "afty-botao px-2 py-1 text-xs disabled:opacity-40";
 const campo = "afty-input min-w-0 max-w-full rounded border px-2 py-1 text-xs";
@@ -1103,6 +1112,9 @@ export function OperacaoConteudoDoItem(props) {
   if (id === "sup_conceder_outra_chance") return <RerrolagemDeClasseDoItem {...props} {...mesaAliada} id={id} />;
   // Suporte do Eclesiastes (P4, 2026-11-28): a Inspiração e os usos do rework.
   if (USOS_TRATADOS_ECL.has(id)) return <SuporteEclDoItem {...props} {...mesaAliada} id={id} />;
+  if (USOS_TRATADOS_CONJURADOR_ECL.has(id) && USOS_CONJURADOR_ECL[id] && temPoderConjuradorEcl(derived, id)) {
+    return <UsoConjuradorEcl {...props} id={id} />;
+  }
   if (id === "sup_intervencao") return <IntervencaoDoItem {...props} {...mesaAliada} />;
   if (id === "sup_incitar_vigor") return <IncitarVigorDoItem {...props} {...mesaAliada} />;
   if (id === "sup_sintonizacao_vital") return <SintonizacaoVitalDoItem {...props} {...mesaAliada} />;
@@ -1294,14 +1306,17 @@ export default function PainelConteudo({ derived, sessao, onSessao, alvos = [], 
   const ataque = criticos.find((r) => r.id === ataqueId), linha = derived.dano.entradas.find((l) => l.id === ataque?.armaId);
   const sangramentos = (sessao.condicoes ?? []).filter((c) => c.sangramento?.origem === "criticoArma");
   const temAtaque = onOperacaoAlvo && (sessao.log ?? []).some((r) => r.tipoTeste === "ataque" && r.armaId);
-  if (!criticos.length && !sangramentos.length && !temAtaque && !sessao.combate?.ativo) return null;
+  const conjurador = parte !== "pular" && derived.eclesiastes
+    ? <ConjuradorEclAcoes derived={derived} sessao={sessao} onSessao={onSessao} alvos={alvos} onOperacaoAlvo={onOperacaoAlvo} /> : null;
+  if (!criticos.length && !sangramentos.length && !temAtaque && !sessao.combate?.ativo) return conjurador;
   /* G2: o Pular é a própria seção. O que sobra (confirmação, Efeito de Crítico, Sangramento) fica no cartão de sempre, só quando existe. */
   const pularG2 = g2 && (sessao.combate?.ativo || usandoEmMesa(sessao))
     ? <PularDoItem g2 derived={derived} sessao={sessao} onSessao={onSessao} emSeuTurno={emSeuTurno} alvos={alvos} /> : null;
   /* `parte` (só no G2, 2026-11-09): a aba Ações põe o Pular no FIM e o resto no alto, então pede cada metade num lugar. Sem `parte`, as duas juntas. */
   if (parte === "pular") return pularG2;
-  if (g2 && !criticos.length && !sangramentos.length && !temAtaque) return parte === "resto" ? null : pularG2;
+  if (g2 && !criticos.length && !sangramentos.length && !temAtaque) return <>{conjurador}{parte !== "resto" && pularG2}</>;
   return <>
+    {conjurador}
     {parte !== "resto" && pularG2}
   <section className={g2 ? "afty-card m-conteudo-g2 p-3 space-y-2" : "afty-card p-3 space-y-2"}>
     {!g2 && sessao.combate?.ativo && <div className="space-y-2"><h2 className="afty-card-titulo">Pular</h2><PularDoItem derived={derived} sessao={sessao} onSessao={onSessao} emSeuTurno={emSeuTurno} alvos={alvos} /></div>}
@@ -1344,6 +1359,161 @@ function Descontar({ valor, onValor }) {
 }
 function Custo({ custo, rotulo = "PE" }) {
   return <NumeroComFontes valor={`${custo.valor} ${rotulo}`} formatar={false} partes={custo.partes} total={`${custo.valor} ${rotulo}`} />;
+}
+
+function useOperacaoConjurador(sessao, onSessao) {
+  const [erro, setErro] = useState(null);
+  const [manual, setManual] = useState(0);
+  function executa(operacao) {
+    const p = pedido();
+    const resultado = operacao(sessao, p);
+    if (resultado.aplicado) onSessao((atual) => atual === sessao ? resultado.sessao : operacao(atual, p).sessao);
+    setErro(resultado.erro ?? null);
+    setManual(resultado.custo?.pe.naoDescontado ?? 0);
+  }
+  return { executa, erro, manual };
+}
+
+function ConjuradorEclAcoes({ derived, sessao, onSessao, alvos, onOperacaoAlvo }) {
+  const poderes = Object.keys(USOS_CONJURADOR_ECL).filter((id) => temPoderConjuradorEcl(derived, id));
+  const tem = (n) => temPoderConjuradorEcl(derived, idCj(n));
+  const props = { derived, sessao, onSessao };
+  const inscricoes = tem(63) || !!sessao.conjuradorEcl?.inscricoes?.length;
+  const concentracoes = (derived.feiticos?.ecl ?? []).some(({ calc }) => calc.duracao.duradouro?.concentracao || calc.duracao.sustentado?.concentracao);
+  if (!poderes.length && !inscricoes && !tem(11) && !tem(104) && !tem(21) && !concentracoes) return null;
+  return <section className="afty-card p-3 space-y-3">
+    <h2 className="afty-card-titulo">Conjurador</h2>
+    {tem(11) && <div className="flex flex-wrap gap-2 text-xs">
+      <label className="flex items-center gap-1"><input type="checkbox" checked={!!sessao.conjuradorEcl?.familiarPresente}
+        onChange={(e) => { const presente = e.target.checked; onSessao((s) => defineFamiliarPresenteEcl(s, derived, presente)); }} />Familiar Presente</label>
+      {derived.familiarEcl?.presente && derived.familiarEcl.forma === "gato" && <span>Visão no Escuro</span>}
+      {derived.familiarEcl?.presente && derived.familiarEcl.forma === "morcego" && <span>Percepção às Cegas · 9 m</span>}
+      {derived.familiarEcl?.presente && ["corvo", "coruja"].includes(derived.familiarEcl.forma) && <UsoFamiliarEcl {...props} />}
+    </div>}
+    {tem(104) && <PreparacaoConjuradorEcl {...props} />}
+    {(tem(21) || concentracoes) && <ConcentracoesConjuradorEcl {...props} />}
+    {inscricoes && <PainelInscricaoEcl {...props} alvos={alvos} onOperacaoAlvo={onOperacaoAlvo} />}
+    {poderes.map((id) => <UsoConjuradorEcl key={id} id={id} {...props} />)}
+  </section>;
+}
+
+function UsoFamiliarEcl({ derived, sessao, onSessao }) {
+  const [alvo, setAlvo] = useState(""), [toqueOpcional, setToqueOpcional] = useState(false), [descontarPE, setDescontarPE] = useState(false);
+  const { executa, erro, manual } = useOperacaoConjurador(sessao, onSessao);
+  const coruja = derived.familiarEcl.forma === "coruja";
+  const opcoes = coruja ? (derived.feiticos?.ecl ?? []).filter(({ calc }) => calc.feitico.natureza === "ativo"
+    && calc.feitico.alcance?.modo === "toque" && !calc.bloqueios?.length).map(({ f }) => [f.id, f.nome]) : [["ocultismo", "Ocultismo"], ["vontade", "Vontade"]];
+  const rotulo = coruja ? "Feitiço de Toque" : "Teste do Corvo";
+  return <div className="flex items-center flex-wrap gap-2 text-xs">
+    <select className={campo} aria-label={rotulo} value={alvo} onChange={(e) => setAlvo(e.target.value)}>
+      <option value="">{rotulo}</option>{opcoes.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
+    </select>
+    {coruja && <label><input type="checkbox" checked={toqueOpcional} onChange={(e) => setToqueOpcional(e.target.checked)} /> Toque Opcional</label>}
+    <span>1 PE</span><Descontar valor={descontarPE} onValor={setDescontarPE} />
+    <button type="button" className={botao} disabled={!alvo || (coruja && !toqueOpcional)}
+      onClick={() => executa((s, p) => usaFormaFamiliarEcl(s, derived, { alvo, toqueOpcional, descontarPE }, p))}>{coruja ? "Estender para 9 m" : "Rolar com Vantagem"}</button>
+    <Manual valor={manual} /><Erro erro={erro} />
+  </div>;
+}
+
+function UsoConjuradorEcl({ id, sessao, derived, onSessao }) {
+  const u = USOS_CONJURADOR_ECL[id], verbete = verbeteConjuradorEcl(id);
+  const [valor, setValor] = useState(u.quantidade?.min ?? 0), [descontarPE, setDescontarPE] = useState(false);
+  const [feiticoId, setFeiticoId] = useState(""), [testeId, setTesteId] = useState(""), [nenhumFalhou, setNenhumFalhou] = useState(false);
+  const [armaId, setArmaId] = useState(""), [acertou, setAcertou] = useState(false), [noAr, setNoAr] = useState(false);
+  const [condicaoId, setCondicaoId] = useState(""), [resistencia, setResistencia] = useState(""), [cd, setCd] = useState("");
+  const { executa, erro, manual } = useOperacaoConjurador(sessao, onSessao);
+  const custo = custoDoPoderEcl(derived, id, valor, feiticoId, acertou);
+  const feiticos = u.teste === "correcao" ? feiticosParaCorrecaoEcl(sessao, derived) : u.feitico ? feiticosParaPoderEcl(derived, u.feitico) : [];
+  const testes = u.teste === "familiar" ? testesParaFamiliarEcl(sessao) : [];
+  const reserva = sessao.conjuradorEcl?.reservaEnergia ?? 0;
+  const usaPoder = (s, p) => usaPoderConjuradorEcl(s, derived, { id, valor, descontarPE, feiticoId, testeId, nenhumFalhou,
+    armaId, acertou, noAr, condicaoId, resistencia, cd }, p);
+  const pedeFeitico = (u.feitico && (!u.ataque || acertou)) || u.teste === "correcao";
+  const pedeArma = u.arma || u.ataque;
+  const max = u.quantidade?.max(derived);
+  return <div className="flex flex-wrap gap-2 items-center text-xs">
+    <button type="button" className={botao} title={verbete.descricao.replaceAll(";", ".")}
+      onClick={() => executa(usaPoder)} disabled={(u.reserva && !reserva) || (pedeFeitico && !feiticos.some(({ f }) => f.id === feiticoId)) || (pedeArma && !armaId)
+        || (u.noAr && !noAr) || (u.teste === "familiar" && !testeId) || (u.teste === "remocao" && (!condicaoId || !resistencia || !cd))}>
+      {u.reserva ? "Transferir Reserva" : verbete.nome}
+    </button>
+    {u.reserva && <span>Reserva de Energia · {reserva} PE</span>}
+    {u.quantidade && <label>{u.quantidade.rotulo} <input className={`${campo} w-16`} type="number" min={u.quantidade.min}
+      max={Number.isFinite(max) ? max : undefined} value={valor} onChange={(e) => setValor(e.target.value)} /></label>}
+    {pedeArma && <select aria-label="Arma Escolhida" className={campo} value={armaId} onChange={(e) => setArmaId(e.target.value)}>
+      <option value="">Arma Escolhida</option>{(derived.tecnicasCombate?.armas ?? []).map((a) => <option key={a} value={a}>
+        {derived.dano?.entradas?.find((e) => e.id === a || e.refId === a)?.nome ?? a}</option>)}
+    </select>}
+    {u.ataque && <label><input type="checkbox" checked={acertou} onChange={(e) => setAcertou(e.target.checked)} /> Ataque Acertou</label>}
+    {pedeFeitico && <SeletorFeiticoConjurador valor={feiticoId} onValor={setFeiticoId} feiticos={feiticos} />}
+    {u.noAr && <label><input type="checkbox" checked={noAr} onChange={(e) => setNoAr(e.target.checked)} /> No Ar</label>}
+    {u.teste === "remocao" && <>
+      <select aria-label="Condição" className={campo} value={condicaoId} onChange={(e) => setCondicaoId(e.target.value)}>
+        <option value="">Condição</option>{condicoesParaOrganismoEcl(sessao).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+      </select>
+      <select aria-label="TR de Remoção" className={campo} value={resistencia} onChange={(e) => setResistencia(e.target.value)}>
+        <option value="">TR de Remoção</option>{(derived.testes?.resistencias ?? []).map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+      </select>
+      <label>CD <input className={`${campo} w-16`} type="number" min="1" value={cd} onChange={(e) => setCd(e.target.value)} /></label>
+    </>}
+    {u.teste === "familiar" && <select aria-label="Teste do Familiar" className={campo} value={testeId} onChange={(e) => setTesteId(e.target.value)}>
+      <option value="">Teste do Familiar</option>{testes.map((t) => <option key={t.id} value={t.id}>{t.rotulo} · {t.total}</option>)}
+    </select>}
+    {u.resultado && <label><input type="checkbox" checked={nenhumFalhou} onChange={(e) => setNenhumFalhou(e.target.checked)} /> Nenhum Alvo Falhou</label>}
+    {custo > 0 && <><span>{custo} PE</span><Descontar valor={descontarPE} onValor={setDescontarPE} /></>}
+    <Manual valor={manual} /><Erro erro={erro} />
+  </div>;
+}
+
+function SeletorFeiticoConjurador({ valor, onValor, feiticos, rotulo = "Feitiço" }) {
+  return <select aria-label={rotulo} className={campo} value={valor} onChange={(e) => onValor(e.target.value)}>
+    <option value="">{rotulo}</option>{feiticos.map(({ f }) => <option key={f.id} value={f.id}>{f.nome}</option>)}
+  </select>;
+}
+
+function PreparacaoConjuradorEcl({ derived, sessao, onSessao }) {
+  const [primeiro, setPrimeiro] = useState(""), [segundo, setSegundo] = useState("");
+  const { executa, erro } = useOperacaoConjurador(sessao, onSessao);
+  const candidatos = feiticosParaPoderEcl(derived, "preparacao");
+  const ids = sessao.conjuradorEcl?.feiticosPreparados ?? [];
+  return <div className="flex items-center flex-wrap gap-2 text-xs">
+    <span>Preparação de Técnicas</span>
+    {sessao.conjuradorEcl?.preparacaoDisponivel ? <>
+      <SeletorFeiticoConjurador valor={primeiro} onValor={setPrimeiro} feiticos={candidatos.filter(({ f }) => f.id !== segundo)} rotulo="Primeiro Feitiço" />
+      <SeletorFeiticoConjurador valor={segundo} onValor={setSegundo} feiticos={candidatos.filter(({ f }) => f.id !== primeiro)} rotulo="Segundo Feitiço" />
+      <button type="button" className={botao} disabled={!primeiro || !segundo} onClick={() => executa((s, p) => preparaFeiticosEcl(s, derived, [primeiro, segundo], p))}>Preparar Feitiços</button>
+    </> : candidatos.filter(({ f }) => ids.includes(f.id)).map(({ f }) => <span key={f.id}>{f.nome}</span>)}
+    <Erro erro={erro} />
+  </div>;
+}
+
+function ConcentracoesConjuradorEcl({ derived, sessao, onSessao }) {
+  const [feiticoId, setFeiticoId] = useState(""), [descontarPE, setDescontarPE] = useState(false);
+  const { executa, erro, manual } = useOperacaoConjurador(sessao, onSessao);
+  const ativas = concentracoesDe(sessao);
+  const teste = testeDeConcentracaoPendente(sessao);
+  const candidatos = (derived.feiticos?.ecl ?? []).filter(({ calc }) => !calc.bloqueios?.length && !ativas.some((c) => c.id === `feitico-ecl:${calc.feitico.id}`)
+    && (calc.duracao.duradouro?.concentracao || calc.duracao.sustentado?.concentracao));
+  const selecionado = candidatos.find(({ f }) => f.id === feiticoId);
+  return <div className="space-y-2 text-xs">
+    <h3 className="font-semibold">Concentração</h3>
+    {candidatos.length > 0 && <div className="flex items-center flex-wrap gap-2">
+      <SeletorFeiticoConjurador valor={selecionado ? feiticoId : ""} onValor={setFeiticoId} feiticos={candidatos} rotulo="Feitiço de Concentração" />
+      <button type="button" className={botao} disabled={!selecionado}
+        onClick={() => executa((s, p) => iniciaConcentracaoFeiticoEcl(s, derived, feiticoId, { ...p, descontarPE }))}>Concentrar</button>
+      {!!selecionado?.calc.pe?.total && <><span>{selecionado.calc.pe.total} PE</span><Descontar valor={descontarPE} onValor={setDescontarPE} /></>}
+    </div>}
+    {ativas.map((c) => <div className="flex items-center flex-wrap gap-2" key={c.id}>
+      <span>{c.nome}</span>
+      {sessao.uso?.ativos?.[c.id]?.manutencao?.devidas > 0 && <button type="button" className={botao}
+        onClick={() => executa((s, p) => pagaManutencao(s, derived, c.id, p))}>Pagar Manutenção</button>}
+      {sessao.uso?.ativos?.[c.id] && <button type="button" className={botao}
+        onClick={() => executa((s, p) => encerraUso(s, derived, c.id, p))}>Encerrar {c.nome}</button>}
+    </div>)}
+    {teste && <button className={botao} type="button" onClick={() => executa((s, p) => rolaTesteDeConcentracao(s, derived, p))}>Testar Concentração · CD {teste.cd}</button>}
+    <Manual valor={manual} /><Erro erro={erro} />
+  </div>;
 }
 function Alcance({ derived }) {
   const a = alcanceInspiracaoEcl(derived);

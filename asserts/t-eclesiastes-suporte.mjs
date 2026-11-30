@@ -49,7 +49,8 @@ const doSuporte = (lista) => lista.filter((id) => H.getHabilidade(id)?.especiali
 /* ============================================================ */
 /* 1. O CATÁLOGO: 64 verbetes, sem a Intervenção                 */
 /* ============================================================ */
-const ECL = H.AFTY_HABILIDADES.filter((h) => h.edicao === "eclesiastes");
+// Só o Suporte: o Conjurador do Eclesiastes (2026-11-29, autor consultado) também tem `edicao`.
+const ECL = H.AFTY_HABILIDADES.filter((h) => h.edicao === "eclesiastes" && h.especializacaoId === "suporte");
 t("64 verbetes no catálogo de Habilidades", [SUPORTE_ECLESIASTES.length, ECL.length], [64, 64]);
 t("todos são do Suporte, com id sup_ecl_", ECL.every((h) => h.especializacaoId === "suporte" && /^sup_ecl_[a-z_]+$/.test(h.id)), true);
 t("as quatro Bases nos níveis 1, 5, 13 e 20, automáticas",

@@ -124,9 +124,12 @@ const FOLHAS = [
   // A aba nova entra pelo criador e o derive os lê, então não podem puxar o ciclo.
   ["../eclesiastes/feiticos/tabelas.js", "a aba de Feitiços de Eclesiastes entra cedo no criador"],
   ["../eclesiastes/feiticos/modelo.js", "o criador e o derive criam e normalizam o Feitiço por ele"],
+  ["../eclesiastes/feiticos/classe.js", "o cálculo de Feitiços por pontos é lido pelo criador e pelo derive"],
   // Entrou em 2026-11-28 (Suporte do Eclesiastes): o afty-habilidades espalha o array
   // dentro do catálogo antes de congelar o HABILIDADES_BASE.
   ["../eclesiastes/suporte/catalogo.js", "o catálogo de Habilidades o espalha no escopo de módulo"],
+  // Entrou em 2026-11-29 (Conjurador do Eclesiastes), pelo mesmo motivo do Suporte. Importa só o texto em JSON.
+  ["../eclesiastes/conjurador/catalogo.js", "o catálogo de Habilidades o espalha no escopo de módulo"],
   ["../eradeouro/identidade-da-era-de-ouro.js", "o App lê a identidade da Guilda sem trazer as regras da mesa para a abertura"],
   // Entrou em 2026-11-28: o main.jsx o importa PRIMEIRO para interceptar o localStorage antes de todo mundo.
   ["../../armazem/armazem.js", "intercepta o localStorage antes de qualquer outro módulo avaliar"],
@@ -137,7 +140,9 @@ const FOLHAS = [
 for (const [arquivo, porque] of FOLHAS) {
   const texto = readFileSync(fileURLToPath(R + arquivo), "utf8");
   // O schema importa UMA folha (a migração da Alma), que por sua vez também é folha e é conferida abaixo.
-  const folhaPermitida = arquivo === "afty-schema.js" ? ["./afty-alma-regime"] : [];
+  /* O catálogo do Conjurador do Eclesiastes importa só o próprio texto, um JSON, que não tem como importar nada. */
+  const folhaPermitida = arquivo === "afty-schema.js" ? ["./afty-alma-regime"]
+    : arquivo === "../eclesiastes/conjurador/catalogo.js" ? ["./catalogo.json"] : [];
   const imports = texto.split("\n")
     .map((l) => l.trim())
     .filter((l) => /^import\s/.test(l) || /^\}\s*from\s/.test(l))

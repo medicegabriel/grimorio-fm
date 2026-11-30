@@ -1,5 +1,321 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-11-29 · CONJURADOR DO ECLESIASTES
+
+### P8 do Conjurador
+
+**Base.** `git fetch origin` confirmou `origin/main` em `433d167`, sete commits à frente de `a212c92`, com diferenças nos
+arquivos do Lutador e do Combatente e alterações nos mesmos módulos de Habilidades, criador, derive e sessão. A validação
+usou a árvore local, com trabalho preexistente de outras levas. A fonte `Rework Conjurador.md` conferiu com o SHA-256 do
+plano aprovado.
+
+**Navegador.** Em Chrome, com perfis descartáveis e o Vite local, foram criados e salvos Personagem e Criatura nos níveis 1,
+2, 5, 9, 13, 17, 20, 21 e 26. Com os mesmos níveis em fichas preparadas para a validação, conferi os 113 verbetes e seus
+grupos, as concessões automáticas, a escolha do Foco e O Honrado, o bloqueio da segunda Afinidade e a marca da natureza.
+Houve cenários separados de Restringido (✦ e bases bloqueadas) e Alma Livre (poder escolhido sem base) nos dois tipos de
+ficha. No `/Jogador`, um Conjurador 20 abriu com os 64 verbetes do livro, Domínio dos Fundamentos e um único Descanso.
+
+- **Feitiços.** Na matriz com dados de teste, o editor mostrou as três marcas e as contagens 3, 4, 7, 11, 16, 20, 24, 25 e 30
+  nos níveis pedidos. O Feitiço Psíquico de ND 5 caiu de 5 para 4 PE com Proficiência Psíquica, e o recibo trouxe o Dano Fixo.
+- **Sessão.** Os dois Descansos recuperaram PV base e PE na matriz, sem Dados de Vida, e recarregaram a reserva conforme o
+  nível. Nos dois tipos de ficha nos níveis 2, 13 e 20, a transferência recuperou PE e o Curto manteve o uso gasto de
+  Abastecido pelo Sangue até o Longo. Os casos com Inscrição registraram o objeto e consumiram a cópia ao registrar falha.
+  Do nível 17 em diante, duas Concentrações coexistiram e uma falha no teste encerrou ambas.
+- **Encontro.** Rolar, puxar e aplicar o dano com RD foram conferidos nos nove níveis, com Personagem e Criatura. Explosão
+  Encadeada gerou um dado por máximo, sem cascata, e Explosão Máxima somou +4 por dado gerado.
+  A Ofensiva Irrestrita entrou no recibo da primeira conjuração. Puxar da Rolagem preencheu valor, tipo e RD ignorada. O
+  Registro mostrou dano 14, bruto 30, RD abatida 16 e 4 ignorada. No cenário Icariano com PV baixo, o Esplendor apareceu
+  com +6 no detalhamento do impacto. Alternar os Feitiços ativou a Ciclagem e mudou a próxima rolagem de 11 para 14 dados.
+  Os dois descansos foram aplicados pela barra de grupo e pelo resumo finalizado. No resumo, o Personagem passou de 39 PV
+  para 91 no Curto e para 158 no Longo.
+
+**Correções.** O criador do Eclesiastes passou a aceitar Criatura de ND 1 e 2, que o campo elevava para 3. O resumo
+finalizado passou a oferecer os dois Descansos em Todos, com a escolha de Marionete encaminhada por combatente quando
+necessária. A pontuação dos verbetes do Conjurador foi ajustada para remover 32 pontos e vírgulas dos textos da interface.
+
+**Verificações.** A suíte inteira aprovou 377 de 379 arquivos. As mesmas duas falhas do P7 permaneceram, Especialista em
+Estilo (178 contra 65) e reconciliação G00 (65 contra 118). O recorte final de seis arquivos passou com 441 asserts,
+incluindo 213 do Conjurador e 63 dos Descansos.
+O ESLint do recorte da leva passou em 69 arquivos. A passada mais ampla encontrou quatro erros no `StorageMeter.jsx`, do
+Armazém. O build com saída temporária passou. A varredura das alterações rastreadas e dos arquivos novos encontrou zero
+ocorrências de U+2014. `git diff --check` passou.
+
+**Docs e pendências.** O [guia do Conjurador](eclesiastes-conjurador.md), as fórmulas, o DSL, a tabela dos asserts e a nota
+0.18 nas Novidades registram a leva. A nota e o histórico anterior abriram na página inicial. A conferência dos retornos
+originais acrescentou `feiticos/classe.js` à verificação de módulos folha e atualizou no DSL a soma das faixas do Combatente.
+A [fila](a-fazer.md#conjurador-do-eclesiastes-fase-2-e-pendências) guarda Ritual e
+melhorias, bônus de Atributo dos Feitiços ativos da Corporal, manutenção em jogo, Foco Vital em texto, automações parciais,
+reconciliação G00 e as perguntas de regra dos prompts anteriores.
+
+**Integração de 2026-11-30.** A publicação foi preparada em cópia isolada sobre `2efe08a`. Foram preservadas as
+mudanças publicadas de Lutador, Combatente e Usando em Mesa. A parcela própria dos aprimoramentos do Combatente
+e a perícia com +14 passaram no assert. No navegador, passaram a criação de Criatura de ND 1 e 2, Personagem 20,
+Criatura 26, Jogador 20, o fluxo de dano com RD e os dois descansos no resumo finalizado. As Novidades 0.18
+abriram na página inicial. A revisão G00 já encontra na base remota o módulo `ficha/ficha-modo-mesa.js` sem
+classificação, também apontado pela reconciliação.
+
+### P7 do Conjurador
+
+Auditoria do checkout local em `main` (`a212c92`), com alterações de outras levas presentes. `git fetch origin` trouxe
+`origin/main` em `433d167`. O remoto tem mudanças em Lutador e Combatente. A auditoria usou a base local.
+
+**Asserts.** `npm run asserts` terminou com 377 de 379 arquivos aprovados. Os dois vermelhos já estavam registrados.
+
+| Arquivo | Resultado no P7 | Linha de base registrada |
+| --- | --- | --- |
+| `t-especialista-estilo.mjs` | Dois asserts contaram 178 habilidades do Conjurador e esperavam 65. | Já vermelho nos retornos do P1 e P3. Não constava entre as falhas da corrida do P2. |
+| `t-reconciliacao-g00.mjs` | 65 contra 118. | Já vermelho no P1, no P2 e no P3. O P2 registrou os mesmos valores. |
+
+`t-revisao-g00.mjs`, vermelho no P1 e no P3, passou com 35 asserts. Lutador, Combatente, Suporte, motor do Suporte,
+Descanso e Conjuração Aprimorada do Jogador passaram, assim como as verificações de entradas do app e ordem de módulos.
+
+**Eclesiastes no navegador em dev.** Em fichas de teste locais, o hover do Lutador Mahou 10 somou Aquecimento +3 e
+Gosto pela Luta +2. Lutador 10 / Conjurador 10 mostrou Braços Calejados +4 e Defesa do Conjurador +2 no detalhamento
+da Defesa, com uma habilidade de addon para reproduzir o exemplo do P2. O Combatente 9 somou Postura do Sol +2 e
+Duelo +2 contra o alvo do Duelo. No Combatente 17 puro e no Combatente 17 / Lutador 3, o hover contra o alvo mostrou
+também Especialização Avançada (Acerto) +2 como parcela própria. O assert de Combatente verificou ainda a perícia
+com parcela +14 e a exclusão do aprimoramento com fonte inválida ou inativa.
+
+Lutador, Combatente e Suporte passaram pelo Curto e pelo Longo na ficha, partindo de 1 PV e 1 PE. Os dois aplicaram a
+recuperação de PV base e PE esperada, a Fadiga caiu no Curto e a Exaustão só caiu no Longo. As sessões ficaram sem
+Dados de Vida. No Suporte, o Curto devolveu a cura de toque (2/3 para 3/3) e manteve o uso gasto de Favorecido pela
+Sorte até o Longo. O P3 registrou que o catálogo próprio de Suporte não tem uso exclusivo de Longo, por isso foi
+usado o Talento comum. A Inspiração ativou com +4 e mostrou 8 PE para desconto manual.
+
+**Fora da edição.** Em `/Jogador`, `/Afty` e `/EraDeOuro`, as fichas de teste das três classes exibiram um único
+Descanso e as habilidades antigas aplicáveis à ficha. Nenhum dos três catálogos de classe mostrou poderes exclusivos
+do Eclesiastes. No navegador, o motor retornou as pilhas de Dados de Vida para as três classes (10d8 no Conjurador,
+10d10 no Lutador e 10d10 no Combatente, nas fichas de nível 10). Em `/`, conferi a abertura do portal, o link Criatura e
+a lista de Criaturas Base da 2.5.2. A interação completa com uma ficha da 2.5.2 ficou pendente.
+
+**Build e preview.** `npm run build -- --outDir <temporário do P7>` passou. `npm run preview` serviu o mesmo diretório.
+`/Eclesiastes` e `/Jogador` abriram a frio em contextos separados, ambos com HTTP 200. O único erro no console foi
+o 404 de `/_vercel/insights/script.js` do Analytics já presente na base, no servidor local de preview.
+
+**Bug encontrado, validação interrompida.** O resumo do Encontro finalizado em `/Eclesiastes` ficou sem os descansos em grupo.
+
+1. Em `/Eclesiastes`, abra Encontros e inclua fichas da edição em um Encontro. A reprodução usou Combatente 9, Lutador 10 e Suporte 13.
+2. Com o Encontro finalizado, abra **Ver Resumo** na lista de Encontros.
+3. O cabeçalho mostra **Duplicar**, **Levantar Todos** e **Reabrir**, com zero botões de descanso. O plano prevê Descanso Curto e Longo no Descansar Todos.
+
+A tela carregada por esse caminho é `Finalizado` em `encontros/telas/EncontroTela.jsx`. O `Descansar Todos` com os dois tipos
+está em `encontros/AftyEncontro.jsx`. Os asserts de Descanso aprovaram a operação em grupo e a passagem do tipo no
+redutor antigo. Na tela do Encontro ativo, selecionar os três mostrou **Descanso Curto** e **Descanso Longo** na barra de
+grupo. Ficou pendente confirmar as duas aplicações pela barra. Nenhuma correção de código foi feita no P7.
+
+### P1 do Conjurador
+
+O catálogo do Conjurador do Eclesiastes entrou: 113 verbetes do `Rework Conjurador.md` (SHA-256
+`0f1a49392e780523e5f3ee422e3d6fe9e2401c00f213200f7ee6c2e6a492efa0`), texto em `eclesiastes/conjurador/catalogo.json` e regra em
+`catalogo.js` (FOLHA, só importa o JSON). Bases `ecl_cnj_conjuracao_aprimorada`, `_manifestacao_refinada`, `_foco_amaldicoado`
+e `_o_honrado` (níveis 1, 5, 13 e 20, Criatura e Personagem), poderes `ecl_cnj_cj001` a `ecl_cnj_cj109` (23, 20, 23, 18 e 25 nos
+grupos 2, 5, 9, 13 e 17, `nivelMin` 21 em CJ083 e CJ099 e 26 em CJ084 e CJ100). Requisitos, campos e `bt_conjurador` estão
+documentados em `automacao-dsl.md`.
+
+- **Decisões do autor nesta etapa:** `bt_conjurador` pelo nível de escalonamento nos dois sistemas. A marca "A Técnica Atende" é a
+  escolha da Afinidade, e desmarcar trava o primeiro poder da rota com aviso. As frases de "não acumula" com grupo genérico de
+  classe de CJ012, CJ013, CJ039, CJ058, CJ070 e CJ086 saíram e tudo soma. O "não acumula" de CJ008 e CJ018 não vale no cálculo
+  (o texto ficou, pergunta em `a-fazer.md`). Foco Amaldiçoado com quatro opções (o Refino em Aptidão e em Feitiços). O piso do
+  `hpMult` mudou para a Fragilidade cortar o PV. O Guerreiro Amaldiçoado ligou no mecanismo das Técnicas de Combate. Talento
+  Sentidos Aguçados com requisito novo de energia, o Adepto de Feitiçaria fora do Eclesiastes e quatro asserts de outra área
+  ajustados por contagem (`t-eclesiastes-guerra-nativa`, `t-eclesiastes-suporte`, `t-requisitos-ficha`).
+- **Frases tiradas do texto:** Foco ("Aplicam-se as regras gerais de acúmulo de PE." e "respeitando os respectivos orçamentos"),
+  O Honrado (idem), CJ004 e CJ032 (orçamento de CD), CJ010 ("Integra o orçamento estrutural de Acerto..."), CJ011 ("Os bônus de
+  CD integram o orçamento de classe"), CJ012, CJ013, CJ039, CJ058, CJ070, CJ086 (grupo genérico de classe), CJ022 (antecedente da
+  Icariana), CJ034 ("Aplique o orçamento de CD..."), CJ050 ("salvo orçamento aplicável"), CJ092 e CJ093 (antecedentes), CJ096,
+  CJ098, CJ099 e CJ100 (teto e limites estruturais), CJ097 ("Segue a regra geral de distribuição de classe"), CJ109 ("não é
+  contabilizado no orçamento").
+- **Passivos ligados:** CJ002, CJ007, CJ008, CJ012, CJ018, CJ022 (só o corte de PV), CJ024 com CJ027 e CJ028, CJ030, CJ034, CJ036 com
+  CJ040, CJ043 (Defesa), CJ048, CJ055, CJ062, CJ082, CJ085, CJ086, CJ090, CJ091, CJ092, CJ093, CJ096, CJ098 a CJ100, CJ103, CJ109, Foco
+  (Economia e Refino) e O Honrado. Sem canal e para depois: CJ011 (formas pedem o Familiar Presente, P5), CJ039 (TR contra
+  condições), CJ054 (Reação extra), e todo F, U, S e D.
+- **Ids `cnj_` auditados:** os dois ids no Ritual do derive (Naturalidade com Rituais e Mestre dos Rituais), na Ápice Força do
+  Infinito (`equivalentes`) e nas Técnicas de Combate e Combate Amaldiçoado. Ficaram só nas rotas de fora, por número ou papel
+  diferente: Conjuração Aprimorada, Dominância e Manipulação nos Feitiços (P4), Explosão Encadeada e Ciclagem (P6), Conhecimento
+  Aplicado no estado e nos testes da Ficha, Mente Plácida, Potência Concentrada, Sustentação Mestre, Físico Amaldiçoado Defensivo
+  e o uso do Ritualista em `ficha-sessao.js` (P5).
+- **G00:** etapa 1 em `G00/rechecagem/proposta-conjurador-eclesiastes-20261129.json` (657 adições, 33 atualizações), com 653
+  decisões (CNJ-01 e API-02). A etapa 2 está travada pelo erro de coleta do módulo novo do P5 (`ficha-conteudo-conjurador-ecl.js`
+  sem classificação) e espera as 4 chaves de `PE_TEMP_CONJURADOR_ECL` do P5. As 33 atualizações vêm dos ajustes do Suporte.
+- **Asserts:** `t-eclesiastes-conjurador` (novo, 85 no fim do P1). `t-bases-automaticas` e `t-sistema` com 17 automáticas. Suíte: 3
+  de 379 vermelhos, `t-reconciliacao-g00` e `t-revisao-g00` como na linha de base, e `t-especialista-estilo`, que conta as 65 do
+  Conjurador do livro e passou a ver 178 (o autor recusou a pergunta sobre ajustá-lo, ficou para ele decidir). A linha de base do
+  começo saiu com 138 vermelhos por uma edição do P2 no meio da corrida (`rotuloAttr` em `afty-pericias.js`).
+- **Navegador** (`npm run dev`, sem salvar ficha): Personagem do `/Eclesiastes` nos níveis 20 e 2 (113 verbetes, grupos Base a 17,
+  as bases certas, a escolha do Foco na base automática com +4 do Refino no hover, a marca da Afinidade e as outras Afinidades
+  travadas), Restringido com as quatro bases travadas e sem efeito, e o `/Jogador` com os 64 do livro. A Criatura no nível 21
+  ficou só nos asserts.
+
+### P2 do Conjurador
+
+O autor autorizou a soma dos bônus de classe sem teto no Eclesiastes, inclusive
+nas classes Lutador e Combatente de GoliasK. Acerto, Defesa, Dano e perícias
+somam as parcelas de todas as especializações, inclusive fontes da mesma faixa.
+Penalidades e exceções de acúmulo do próprio verbete seguem na conta.
+
+Cada aprimoramento do Combatente soma sua faixa enquanto a fonte escolhida estiver
+ativa e válida, com o nome no hover. Acerto de Duelo continua restrito ao alvo
+registrado. Os tetos de perfil saíram do cálculo e do criador para Lutador.
+
+Verificação local em `/Eclesiastes`: a ficha multiclasse mostrou Defesa 18,
+com Braços Calejados +4 e Defesa do Conjurador +2. O Combatente exibiu
+Postura do Sol +2, Duelo +2 e Especialização Avançada +2 no hover de Acerto
+contra o alvo do Duelo. A rolagem abriu e o botão ficou acessível a 375 px.
+Lint dos arquivos alterados, build, ordem de módulos e os dois asserts de
+classe passaram. A suíte completa aprovou 376 de 377 arquivos na base e
+no P2. A falha de `t-reconciliacao-g00.mjs` permaneceu em 65 contra 118.
+
+### P3 do Conjurador
+
+Descanso Curto e Longo no Eclesiastes (parte C do plano, decisão 21). Só a ficha da edição muda: fora dela o `tipo` é
+ignorado, há um botão só e `derived.hpBase` nem é publicado.
+
+- **PV base** (`derived.hpBase`, com `partes.hpBase`): Tipo ou Classe, atributo do PV, canal `hp`, Equipamento, canal `hpMult` e
+  energia convertida em vida. Ficam fora o Patamar, a Alma (porcentagem e pontos do `almaMax`) e o multiplicador final de Addon,
+  que é o ×2 do Personagem na Guerra de Feiticeiros (autor, 2026-11-29, "Fica Fora do PV Base").
+- **`descansar(sessao, derived, { tipo })`** (`ficha-sessao.js`): Curto cura metade do PV base e do PE máximo, Longo os dois
+  inteiros, até o máximo, quitando antes o saldo negativo. Sem `tipo` vale o Longo. Os dois fazem tudo o que o descanso já fazia
+  (encerram a cena, reparam Invocações e zeram os contadores especiais). O Curto **mantém as Falhas de Morte** (p.313) e os usos de
+  recarga longa, e o Preparo recupera metade do máximo (texto das Artes do Combate). Fadiga -1 nos dois, Exaustão -1 só no Longo.
+- **Respostas do autor (2026-11-29):** Falhas de Morte ficam no Curto. O Curto faz o resto do descanso. Remédios e Elixir da Vida
+  saem das listas do Eclesiastes. O Encontro mostra os dois descansos nos três lugares. Contador sem prazo no texto (Purificação
+  da Alma) volta no Curto, e item "uma vez por dia" só no Longo.
+- **Usos só do Longo**, auditados pelo texto: Favorecido pela Sorte, Técnicas Defensivas de Escudo, Olhos de Cobra e Presas,
+  Resiliência Imediata, Vigor Maldito, Energia Antinatural com Expansão de Reserva, Anular Técnica, Aura Anuladora, cargas de
+  encantamento, criação de item consumível por Feitiço, Faixa de Foco, Amuleto do Vislumbre e o Ritualista antigo do Conjurador.
+  O derive marca `recarga: "longo"` (Habilidades, Talentos e origem) e os demais estão na lista de `usoSoVoltaNoDescansoLongo`.
+  Uso novo só do Longo leva a chave com o prefixo `longo:`. Adepto de Medicina está como `longo` no catálogo e volta no Curto
+  (autor, 2026-11-29, "Voltam no Curto"). Os usos do Semiativo nos Feitiços por pontos são só exibidos, sem contador.
+  No catálogo novo do Conjurador dizem só Descanso Longo CJ005, CJ061, CJ072, CJ084, CJ102, CJ104 e CJ106, para o P5 gravar com
+  `longo:`. Suporte e Lutador do Eclesiastes não têm uso só do Longo. No Combatente só a
+  Bravura Final (`ecl_cmb_c183`) diz descanso longo, e ela não tem contador.
+- **Fadiga:** `sessao.fadigaEcl`, com `somaFadigaEcl(sessao, derived, pontos)`, `converteFadigaEcl(fadiga, bt)`,
+  `limiteFadigaEcl(bt)` e `fadigaEclDe(sessao)`. Contador na Ficha junto da Exaustão (G2: botão Exaustão da aba Efeitos. Clássica e
+  Apresentação Anterior: cabeçalho das Condições).
+- **Dados de Vida:** a sessão da edição não tem `dadosVida`, `pilhaDeDadosDeVida` é vazia e o uso recusa com "Sem Dados de Vida".
+  Os três Remédios e o Elixir saem da lista de itens do criador e do Ofício (`itemForaDoEclesiastes`). O item já no inventário
+  continua desenhado.
+- **Encontro:** a operação leva `entrada.descanso`, o Registro diz qual foi, e o Descansar Todos, o painel do combatente e a barra
+  em grupo mostram os dois botões quando há ficha da edição.
+- **Telefone:** na G2 os dois botões ficam só com o ícone, e o nome desce para baixo dos comandos.
+
+Verificação: `t-eclesiastes-descanso.mjs` (63), `t-ordem-modulos`, os `t-cl2-*`, `t-vital-*`, `t-encontro-*` e `t-sala-*` passaram.
+Na última suíte inteira (379 arquivos), com o P1 em andamento, restaram vermelhos `t-especialista-estilo` e
+`t-revisao-g00` (contagem e dono do catálogo novo do Conjurador) e `t-reconciliacao-g00`. No navegador: ficha do
+Eclesiastes na G2 (1366 e 375 px) e na Clássica, Curto, Longo, Fadiga virando Exaustão, Descanso Curto em grupo no Encontro e ficha
+do Jogador com um botão só.
+
+### P5 do Conjurador
+
+A aba Ações recebeu os usos de Conjurador e o Talento Sentidos Aguçados com cobrança manual por padrão. O motor registra os limites, os custos e o texto do verbete. Economia de Energia prepara a reserva no descanso, e a Avançada muda o valor e a ação da transferência. O excedente da transferência permanece na reserva. Zelo, Soberania Elemental e Última Reserva entram em fontes separadas e somam.
+
+O Familiar usa a forma escolhida e o interruptor Familiar Presente. A Inscrição guarda o Feitiço da ficha, sua linha calculada e o designado. A liberação usa a cópia e consome a inscrição mesmo em caso de falha. Fluxo Amaldiçoado permite dois espaços de Concentração, com um teste para os dois. Fadiga, Exaustão e recargas seguem o estado do P3. Sacrifício pela Energia usa o pagador de PV e conserva o bloqueio de cura até o Longo.
+
+**Para o P6:** leia `sessao.conjuradorEcl.ultimoFeiticoDanoId` antes de aplicar a Ciclagem. Depois da resolução, `registraFeiticoDano` atualiza o campo. Cada cena começa com `null`. `registraConjuracaoEcl` é o gancho para consumir Preparação de Técnicas e as fontes de PE que valem para a próxima conjuração.
+
+**Verificação:** lint dos arquivos editados, build isolado, 108 asserts do Conjurador e recorte de uso, Concentração, Suporte e ordem de módulos. No navegador, o Personagem do Eclesiastes abriu os usos em Ações, preparou e transferiu a Reserva, ligou o Familiar, consumiu uma Inscrição ao registrar falha e manteve dois Feitiços em Concentração. A falha no teste encerrou ambos. A suíte completa apontou as duas falhas da linha de base (`t-especialista-estilo` e `t-reconciliacao-g00`) e a classificação do módulo novo. A classificação foi acrescentada com autorização do autor e `t-revisao-g00` passou no reteste.
+
+### P4 do Conjurador
+
+A camada de classe nos Feitiços por pontos do Eclesiastes (parte D do plano). Fora da edição nada muda
+(`t-conjuracao-aprimorada-player` passa igual).
+
+- **Sete canais novos**, todos em `CANAIS_SO_ECLESIASTES` e no grupo "Feitiços por Pontos": `distribuicaoFeitico` (com `destino`),
+  `custoPEFeiticoEcl`, `danoFixoFeiticoEcl`, `dadosFeiticoEcl`, `danoPorDadoFeiticoEcl`, `penetracaoFeiticoEcl` e `cdFeiticoEcl`. A linha
+  é avaliada POR FEITIÇO (`feitico_nd`, `feitico_tecnica_maxima`, `feitico_liberacao`), o alvo é a marca do Feitiço e o "não
+  acumula" do verbete é o `grupoNaoAcumula`. Guia em `docs/automacao-dsl.md`. Módulo novo `eclesiastes/feiticos/classe.js` (FOLHA).
+- **Derive.** O extrato do começo segue sem classe (Passivos no Motor e aquisições). Depois do Motor ele é refeito com
+  `ctx.classe` (as linhas cruas de `efeitosAtivos` e um `avaliar` com o `ctxTecnica`), e esse vai para `feiticos.ecl` e para a lista.
+- **Escolha que aponta Feitiços** (Especialista em Feitiço, Manifestação Permanente, Conjuração Perfeita, Manipulação Perfeita até
+  o BT de Conjurador): `escolhaFeiticoEcl` no catálogo, montada pelo derive com as opções do `feiticosEcl` e entregue pela porta
+  `escolhasPorHabilidade` (a da Imitação). O criador a desenha por `derived.feiticos.escolhasEcl` (`habilidadeParaTela`, uma linha
+  no `AftyCreatureBuilder.jsx`, mais a marca como opção de alvo no editor do Motor). A Dominância aponta o Feitiço do Especialista,
+  como o verbete diz, sem escolha própria. A Preparação de Técnicas ficou na sessão do P5; o extrato dá o `pePreparado`.
+- **Marcas no editor**: Psíquico, Corporal e Proteção (`feitico.marcas`). O elemento sai do tipo de dano comprado.
+- **Rolagem** (`resumo.js`): Dano Fixo de classe e comprado no impacto inicial, dano por dado também nos pulsos, `ignoraRD` na
+  rolagem de impacto, CD do Feitiço com partes, `custoPE` com o desconto e `custoPEBase` bruto.
+- **Contagem** (`totalFeiticosEcl`): Conjurador 5 / Lutador 5 dá 10. Caixa próprio também na Criatura do Eclesiastes (autor,
+  "Caixa Próprio nas Duas").
+- **Respostas do autor (2026-11-29):** P1 terminado, caixa próprio nas duas, Supremacia Psíquica paga todo debuff e toda Condição
+  do Feitiço Psíquico.
+
+Verificação: 155 asserts em `t-eclesiastes-conjurador.mjs` (os do P4 incluídos, com o `destino` passando pelo derive), `t-ecl-feiticos`, todos os `t-eclesiastes-*`,
+`t-conjuracao-aprimorada-player`, `t-ordem-modulos`, `t-app-entradas` e `t-sistema`. Lint limpo nos alterados. No navegador
+(`/Eclesiastes`, Personagem Conjurador 13): Lança Mental Psíquica com 9 PE (hover "Custo base 10, Proficiência Psíquica −1"),
+`6d10+24` com Conjuração Aprimorada, Dano Fixo Comprado e Foco Destruição no hover, rolagem somando o fixo, a marca desligada
+voltando a 10 PE e a escolha do Especialista listando os Feitiços da ficha.
+
+**Ficou:** a cobrança da Fadiga da Liberação Máxima ao conjurar (a linha traz `fadigaLiberacao`, a Ficha ainda não soma no
+contador), o Mestre das Aptidões (CJ095, é Aptidão e não Feitiço, já é uso do P5) e o "uma vez por rodada" do Arcano e da
+Destruição Focada (o número aparece sempre). Para o P5: `feiticosParaPoderEcl` testa `f.alcance?.tipo`, mas o modelo grava
+`alcance.modo` (`proprio`, `toque`, `distancia`), então Primeiro Disparo, Esgrimista e Imbuir nunca acham Feitiço.
+
+### P6 do Conjurador
+
+**Achados antes de mudar o caminho (2026-11-29).**
+
+- **O rolador expõe cada dado.** `rolarDano` (`ficha/ficha-rolagem.js`) devolve `dados` (cada dado que ficou), `gruposRolados` e
+  `rerrolados`. A marca `explosiva` só põe o "!" no texto da fórmula (é do `cnj_explosao_encadeada` do livro) e não rola dado nenhum.
+- **O Feitiço do Eclesiastes** sai de `rolagensEcl` (`feiticos/resumo.js`) com `ignoraRD`, mas os três montadores de pedido
+  (`AbaAcoes.rolarFeitico`, `abas-g2/rolagens-acoes.pedidoFeitico`, `efeitos/feitico.js`) descartam o campo: ele não chega ao
+  registro da rolagem. `feiticoDanoId` só vai na primeira rolagem, então rolar só a Liberação Máxima não marca o último Feitiço de dano.
+- **O Encontro aplica o dano cru nas fichas Afty.** A Barra de Grupo manda o número digitado, o `motores/afty.js` chama
+  `aplicaDano` e nenhuma RD é abatida (decisão D9 da Ficha). A conta com RD por tipo e `rdIgnorada` existe
+  (`ficha-dano-recebido.js`, `calculaDanoRecebido`) e o Encontro não a chama.
+- **O Encontro não lê dano gerado**, nem como texto nem como campo. O retorno de 2026-11-23 sobre texto era da descrição das ações
+  no `PainelCriatura252`, e não do dano.
+- **RD Irredutível não existe na ficha Afty.** Só a 2.5.2 tem `stats.rdIrredutivel`. No Afty, `rd_irredutivel` é um nome reservado
+  em `VARS_ADIADAS`, sem stat por trás. A lista do Eclesiastes só aceita fichas do motor Afty.
+- **Base:** `origin/main` está 7 commits à frente desta árvore (não sincronizada, a pedido). Eles mudam arquivos do Lutador e do
+  Combatente e também `afty-derive.js`, `ficha-sessao.js`, `AftyFichaG2.jsx`, `AftyFichaClassica.jsx`, `AbaAcoes.jsx`,
+  `rolagem-g2.js` e `rolagens-acoes.js`.
+
+**Respostas do autor (2026-11-29).** A RD entra no Encontro "Com Tipo de Dano" (só no Eclesiastes), o valor chega por "Puxar da
+Rolagem", a RD Irredutível fica "Zero por Enquanto" e a **Explosão Encadeada mudou de regra**: cada dado de dano no máximo rola
+mais um, sem cascata, sem limite por rodada e sem teto. O texto novo é dele e substituiu o verbete do rework em `catalogo.json`.
+Na revisão: a frase do limite saiu da Explosão Máxima ("Tirar a Frase"), e o PV máximo original do Esplendor é o "Máximo da
+Ficha", antes da Fragilidade, da Exaustão e do Dano na Alma.
+
+**Leituras confirmadas pelo autor (2026-11-29, "Valem Todas").**
+
+1. Quando a Destruição Focada já dá os dados, a vez da Ciclagem na rodada fica guardada.
+2. A Inscrição congela o Feitiço sem Ciclagem, Esplendor, Supremacia e Ofensiva, e a explosão vale ao liberar.
+3. A Ofensiva Irrestrita armada vale para a próxima conjuração de dano e some quando a rodada vira.
+4. O pulso do Dano Contínuo da conjuração que ganhou a Ciclagem leva a metade dos dados dela.
+
+**O que entrou.**
+
+- **Explosão Encadeada e Explosão Máxima:** canais `explosaoFeiticoEcl` e `explosaoFixoFeiticoEcl`, e a opção `explosao` do
+  `rolarDano`. Valem no impacto, na Liberação Máxima, no pulso e na liberação de uma Inscrição.
+- **Ciclagem Maldita:** metade do BT em dados quando o Feitiço difere do último de dano da cena, uma vez por rodada. Vale nas
+  partes todas da mesma conjuração e nos pulsos dela, não acumula com a Destruição Focada (e então não gasta a vez), e a
+  Liberação Máxima passou a contar como conjuração (antes só a primeira rolagem marcava o último Feitiço).
+- **Esplendor da Ruína** (PV atual até metade do original, antes da Fragilidade) e **Supremacia Icariana** (até um quarto do
+  vigente, depois do sacrifício, no grupo da Fragilidade) ligam sozinhas na linha do Feitiço.
+- **Ofensiva Irrestrita:** o uso arma a próxima conjuração de dano da rodada (`ofensivaRodada`). A penetração entra no grupo
+  `penetracao`, com a Destruição Focada e o Domínio Elemental: vale a maior.
+- **Inscrição:** congela a linha sem os bônus de uma conjuração (`linhaSemMesaEcl`).
+- **Encontro:** `ignoraRD` e `tipoDano` na operação, RD abatida pelo adaptador Afty só no Eclesiastes, Registro com o bruto e o
+  abatido, e Tipo, Ignora RD e Puxar da Rolagem na barra de grupo. Contrato em `docs/afty-encontros.md`.
+
+**Arquivos fora da lista da etapa, por consequência:** `afty-derive.js` (a mesa e o PV original), `afty-efeitos.js` e
+`eclesiastes/regras.js` (os dois canais), `ficha-rolagem.js`, `ficha-sessao.js`, `ficha-opcoes-derive.js`,
+`ficha-conteudo-conjurador-ecl.js`, `AftyFichaG2.jsx`, `AftyFichaClassica.jsx`, `AbaAcoes.jsx`, `rolagens-acoes.js`,
+`telas/LutaDoMestre.jsx` e `encontro-g2.css`.
+
+**Navegador** (`npm run dev` na porta 5174, sem conta, fichas `p6-*` apagadas no fim): Encontro do Eclesiastes com um Conjurador
+13 e uma criatura com RD 10 contra Queimante. Ofensiva Irrestrita usada, `8d10!+14` rolado com Ignora RD 10 no recibo, os 10
+gerando um dado e +4, Puxar da Rolagem preenchendo os três campos, Dano 51 com Ignora RD 4 tirando 45 da Vida e o Registro
+"Dano: 45 em P6 Alvo (Bruto 51, RD 6, Ignorada 4)". Barra conferida em 375 px, sem erro no console. O pulso puxado, a
+Supremacia, o Esplendor e a Ciclagem ficaram nos asserts.
+
+**Verificação:** `t-eclesiastes-conjurador` com 213 asserts, lint limpo em `src/systems/afty` e `src/systems/eclesiastes`, build com
+`--outDir` isolado e `npm run asserts` com 377 de 379 arquivos (vermelhos da linha de base: `t-especialista-estilo` e
+`t-reconciliacao-g00`), os `t-encontro-*`, `t-sala-*` e `t-eclesiastes-*` entre os aprovados. A Sala não foi provada ao vivo. A
+página de Privacidade ganhou a linha do tipo de dano e da RD.
+
+**Ficou:** a fila está em `a-fazer.md`, "o que o P6 deixou na fila".
+
 ## SESSÃO DE 2026-11-29 · CORPO CALEJADO
 
 O requisito de Corpo Calejado identifica Braços Calejados e Sentidos do

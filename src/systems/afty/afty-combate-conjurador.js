@@ -40,8 +40,11 @@ import {
 export const TECNICAS_COMBATE_ID = "cnj_tecnicas_de_combate";
 export const TECNICAS_COMBATE_ID_CTR = "ctr_tecnicas_de_combate";
 export const TECNICAS_COMBATE_ID_SUP = "sup_tecnicas_de_combate";
+/* As Técnicas de Combate do Conjurador do Eclesiastes (CJ085, 2026-11-29, autor: "Ligo agora"): as
+   mesmas duas armas, com o atributo-chave da TÉCNICA no lugar do par do livro. */
+export const TECNICAS_COMBATE_ID_ECL = "ecl_cnj_cj085";
 export const TECNICAS_COMBATE_IDS = [
-  TECNICAS_COMBATE_ID, TECNICAS_COMBATE_ID_CTR, TECNICAS_COMBATE_ID_SUP,
+  TECNICAS_COMBATE_ID, TECNICAS_COMBATE_ID_CTR, TECNICAS_COMBATE_ID_SUP, TECNICAS_COMBATE_ID_ECL,
 ];
 
 /* O par de atributos que CADA habilidade libera, na ordem do texto. */
@@ -49,23 +52,29 @@ const TECNICAS_ATRIBUTOS = {
   [TECNICAS_COMBATE_ID]: ["inteligencia", "sabedoria"],
   [TECNICAS_COMBATE_ID_CTR]: ["presenca", "sabedoria"],
   [TECNICAS_COMBATE_ID_SUP]: ["presenca", "sabedoria"],
+  // O do Eclesiastes não tem par fixo: é o atributo da Técnica da ficha (`tecnicaAttr` abaixo).
+  [TECNICAS_COMBATE_ID_ECL]: [],
 };
 
 /* Os atributos que um conjunto de Técnicas de Combate libera, somados sem
    repetir. Ordem estável: a do texto de cada habilidade, na ordem em que elas
    aparecem em TECNICAS_COMBATE_IDS. O card de uma habilidade que não foi
    escolhida pede só o par dela por aqui, para a tela não montar a lista de novo. */
-export function atributosDasTecnicas(ids = []) {
+export function atributosDasTecnicas(ids = [], tecnicaAttr = "inteligencia") {
   const permitidos = [];
   for (const id of TECNICAS_COMBATE_IDS) {
     if (!lista(ids).includes(id)) continue;
-    for (const attr of TECNICAS_ATRIBUTOS[id]) {
+    for (const attr of id === TECNICAS_COMBATE_ID_ECL ? [tecnicaAttr] : TECNICAS_ATRIBUTOS[id]) {
       if (!permitidos.includes(attr)) permitidos.push(attr);
     }
   }
   return permitidos;
 }
 export const COMBATE_AMALDICOADO_ID = "cnj_combate_amaldicoado";
+/* O Combate Amaldiçoado do Eclesiastes (CJ086): o mesmo +1 Nível de Dano por 2 PE, e Dano Fixo de METADE
+   do BT nas armas escolhidas, no lugar do BT inteiro do livro. */
+export const COMBATE_AMALDICOADO_ID_ECL = "ecl_cnj_cj086";
+const COMBATE_AMALDICOADO_IDS = [COMBATE_AMALDICOADO_ID, COMBATE_AMALDICOADO_ID_ECL];
 export const IMBUIR_TECNICA_ID = "cnj_imbuir_com_tecnica";
 export const ESGRIMISTA_JUJUTSU_ID = "cnj_esgrimista_jujutsu";
 /* ⚠ SUSTENTAR NÃO É SÓ DO CONJURADOR. O Suporte tem as duas com o MESMO texto,
@@ -102,7 +111,7 @@ export function resolveTecnicasCombate(creature, armasCatalogo = [], habilidades
     armas.push(id);
     if (armas.length === 2) break;
   }
-  const permitidos = atributosDasTecnicas(fontes);
+  const permitidos = atributosDasTecnicas(fontes, creature?.core?.tecnicaAttr || "inteligencia");
   const escolhido = creature?.tecnicasCombate?.atributo;
   return {
     ativa,
@@ -297,7 +306,7 @@ export function estadosCombateConjurador({ habilidades, tecnicas, armas = [], fe
   const opcoesArma = lista(armas)
     .filter((a) => armasTecnicas.has(a.id))
     .map((a) => ({ id: a.id, label: a.nome }));
-  if (tem(habilidades, COMBATE_AMALDICOADO_ID) && opcoesArma.length > 0) {
+  if (temAlguma(habilidades, COMBATE_AMALDICOADO_IDS) && opcoesArma.length > 0) {
     estados.push({
       id: ESTADO_COMBATE,
       label: "Combate Amaldiçoado",
@@ -356,12 +365,15 @@ export function estadosCombateConjurador({ habilidades, tecnicas, armas = [], fe
 }
 
 export function efeitosCombateAmaldicoado(tecnicas, combate, habilidades = [], bt = 0) {
-  if (!tem(habilidades, COMBATE_AMALDICOADO_ID)) return [];
+  if (!temAlguma(habilidades, COMBATE_AMALDICOADO_IDS)) return [];
+  const doEclesiastes = !tem(habilidades, COMBATE_AMALDICOADO_ID);
+  const origem = doEclesiastes ? COMBATE_AMALDICOADO_ID_ECL : COMBATE_AMALDICOADO_ID;
+  const fixo = Math.max(0, Math.trunc(Number(bt) || 0));
   const efeitos = lista(tecnicas?.armas).map((id) => ({
     canal: "danoBonus",
     alvo: id,
-    expr: String(Math.max(0, Math.trunc(Number(bt) || 0))),
-    origem: COMBATE_AMALDICOADO_ID,
+    expr: String(doEclesiastes ? Math.floor(fixo / 2) : fixo),
+    origem,
     nome: "Combate Amaldiçoado",
   }));
   if (combate?.ativo && lista(tecnicas?.armas).includes(combate?.[ESTADO_COMBATE])) {
@@ -369,7 +381,7 @@ export function efeitosCombateAmaldicoado(tecnicas, combate, habilidades = [], b
       canal: "nivelDano",
       alvo: combate[ESTADO_COMBATE],
       expr: "1",
-      origem: COMBATE_AMALDICOADO_ID,
+      origem,
       nome: "Combate Amaldiçoado",
       duracao: "temporaria",
     });

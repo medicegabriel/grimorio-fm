@@ -104,6 +104,14 @@ export function normalizarFeiticoEcl(f = {}) {
     natureza: umDe(f.natureza, ["ativo", "passivo"], "ativo"),
     tipo: umDe(f.tipo, ["comum", "destrutivo", "cataclismico"], "comum"),
     tecnicaMaxima: bool(f.tecnicaMaxima),
+    /* As marcas que o jogador declara (decisão 9 do plano do Conjurador, 2026-11-29). Os poderes
+       do Conjurador do Eclesiastes filtram por elas (`feiticos/classe.js`). O elemento NÃO é
+       marca: ele sai do tipo de dano comprado. */
+    marcas: {
+      psiquico: bool(f.marcas?.psiquico),
+      corporal: bool(f.marcas?.corporal),
+      protecao: bool(f.marcas?.protecao),
+    },
     nd: inteiro(f.nd ?? 1, 1, 999),
     acao: umDe(f.acao, ["bonus", "comum", "completa", "reacao"], "comum"),
     requisitos: normalizarRequisitos(f.requisitos),

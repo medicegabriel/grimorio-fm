@@ -61,12 +61,13 @@ linha de dano. O elemento é uma escolha permanente da habilidade.
 ### Combatente de Eclesiastes
 
 As entradas `ecl_cmb_*` leem o nível real de Combatente em
-`nivel_combatente`. As fontes numéricas marcam a respectiva faixa
-de Acerto ou Defesa e leem os valores `ecl_cmb_faixa_t` a
-`ecl_cmb_faixa_a`. T e B usam as metades arredondadas para baixo da
-Técnica e do BT. As fontes ativas somam inclusive na mesma faixa.
-A marca de faixa permite verificar a fonte de um aprimoramento.
-As marcas de Artes e Posturas vêm da sessão nesta edição. Golpe
+`nivel_combatente`. As fontes numéricas leem o valor da faixa em
+`ecl_cmb_faixa_t` a `ecl_cmb_faixa_a`. As parcelas somam mesmo quando
+usam a mesma faixa. T e B usam as metades arredondadas para baixo da
+Técnica e do BT. Cada aprimoramento E, M ou A soma sua própria parcela
+enquanto a fonte escolhida estiver ativa e válida. Acerto, Defesa, Dano e
+perícias também somam as parcelas das demais especializações, sem teto
+acumulado. As marcas de Artes e Posturas vêm da sessão nesta edição. Golpe
 Especial reutiliza a lista de propriedades e a sessão de custo do
 sistema compartilhado.
 
@@ -1031,7 +1032,7 @@ A atualização de Controlador e Invocações acrescentou estas, com o motivo de
 - Dois canais de PV e Passivas (2026-09-18), liberados pela primitiva `pvEPassivas` (`permite:
   ["pvEPassivas"]` no Addon): `hpMult` multiplica o PV FINAL, depois da Integridade da Alma e do
   Patamar (o valor é o multiplicador, `2` dobra; as fontes somam entre si e o total tem piso de 1,
-  igual ao `movimentoMult`), e `passivaSemCusto` é um sinalizador que isenta TODA Passiva do PE
+  igual ao `movimentoMult`; desde 2026-11-29 a fonte negativa corta a fração do PV, ver "`hpMult` negativo"), e `passivaSemCusto` é um sinalizador que isenta TODA Passiva do PE
   Máximo. Sem a primitiva os dois somem do seletor de canal, mas continuam valendo no motor.
 
 ## Bloodfeast (2026-10-01)
@@ -1521,6 +1522,126 @@ A Guerra ainda não existe: o validador aceita o requisito dela só nas entradas
 Com o mapa de proficiência na mão (o criador e a lista final do derive), o requisito trava, porque ninguém é
 treinado nela. Sem o mapa, exibe e não trava. A opção Feitiço Rápido da Mudança de Fundamento some no Eclesiastes
 por `vetaOpcaoEclesiastes`, no `resolveEscolhasHabilidade` e na lista do card.
+
+## Conjurador do Eclesiastes: catálogo, requisitos novos e `bt_conjurador` (2026-11-29)
+
+O [guia do Conjurador](eclesiastes-conjurador.md) reúne aquisição, cálculos e uso na sessão.
+
+O catálogo do rework (`Rework Conjurador.md`, SHA-256 `0f1a49392e780523e5f3ee422e3d6fe9e2401c00f213200f7ee6c2e6a492efa0`) mora em
+`src/systems/eclesiastes/conjurador/catalogo.js`, FOLHA que importa só o próprio texto (`catalogo.json`), e entra no
+`AFTY_HABILIDADES` com `edicao: "eclesiastes"`, como o Suporte. São 113 verbetes: as bases `ecl_cnj_conjuracao_aprimorada`,
+`ecl_cnj_manifestacao_refinada`, `ecl_cnj_foco_amaldicoado` e `ecl_cnj_o_honrado` (automáticas nos níveis 1, 5, 13 e 20, Criatura
+e Personagem) e os poderes `ecl_cnj_cj001` a `ecl_cnj_cj109`. O `habilidadeValeNaFicha` esconde também o Conjurador do livro
+(sem `addonId`) nas fichas da edição, e o `talentoValeNaFicha` esconde o Talento Adepto de Feitiçaria, que oferecia as
+Mudanças de Fundamento.
+
+| Campo ou requisito | O que faz | Onde é lido |
+|---|---|---|
+| `amaldicoada: true` na Base automática | Além de travar a escolha, a base ✦ não é concedida à ficha sem energia (`habilidadesConcedidasPelasEspecializacoes(..., { semEnergia })`) | concessão das Bases, `resolveHabilidades` e a passada prévia do derive |
+| `nivelMin` no Conjurador da edição | O "21º/26º nível efetivo" do grupo 17 (CJ083, CJ084, CJ099, CJ100). Antes só o Lutador e o Combatente o liam | `avaliarAcessoHabilidade` |
+| `nivelReal: true` | O nível do acesso é o REAL na Especialização, sem a Alma Livre (CJ083, CJ084, CJ099, CJ100 e o 9º da Autoridade) | `avaliarAcessoHabilidade` |
+| `{ tipo: "bt", minimo }` | "BT 4 ou superior": o Bônus de Treinamento do personagem | `avaliarRequisitoHabilidade` |
+| `{ tipo: "qualquer", label, opcoes }` | Um ou outro, o mesmo avaliador do `lutadorQualquer` com nome neutro | `avaliarRequisitoHabilidade` |
+| `{ tipo: "cnjEclAfinidadeUnica" }` | Nenhuma outra das seis Afinidades e o nível real 2 de Conjurador. Com duas gravadas vale a primeira da lista da ficha, e a segunda trava | `avaliarRequisitoHabilidade` |
+| `{ tipo: "cnjEclNatureza", afinidade }` | A marca "A Técnica Atende", que é a escolha da própria Afinidade (Elemental: o elemento entre os cinco Elementais; Psíquica, Corporal e Bastionária: uma opção só). Fica no primeiro poder da rota. Desmarcada, ele trava e a cadeia cai com os efeitos (autor, "Travam com aviso") | `avaliarRequisitoHabilidade` |
+| `{ tipo: "cnjEclRota", rota, quantidade, alem }` | Possuir outros N poderes da rota, de qualquer nível (decisão 19). `alem` tira o poder que o verbete já nomeia | `avaliarRequisitoHabilidade` |
+| `{ tipo: "cnjEclTrDaEscolha" }` | "Treinado no TR escolhido" da Energia Focalizada, pela opção escolhida. Sem escolha, não trava | `avaliarRequisitoHabilidade` |
+| `{ tipo: "energiaAmaldicoada" }` (Talento) | "Capacidade de usar Energia Amaldiçoada": trava com `semEnergia`. Sem ele no ctx, exibe e não trava | `avaliarRequisitoTalento` |
+
+O Conjurador do Eclesiastes entra na mesma poda do Lutador e do Combatente no `resolveHabilidades`: o poder que perde o acesso
+sai de `efetivas` (e dos efeitos), e a cadeia cai com ele. A Alma Livre não pega as bases e não dá nível efetivo (o
+`nivelEspec` e o `niveisPorEfeito` não recebem o nível da Alma Livre para o Conjurador da edição). O nível de Conjurador do
+derive vai até 26 nas fichas da edição. A herança de Especialização (Especialista em Estilo) clona só as entradas sem `edicao`.
+
+### Variável `bt_conjurador`
+
+O BT de Conjurador: a régua da Maestria sobre o nível de escalonamento de Conjurador (o mesmo do `esc_conjurador`), com piso
+no nível 1 e teto no 26, de 2 a 8. Vale na Criatura e no Personagem (autor, 2026-11-29, "Escalonamento nos dois"). Sem
+`nivelEspec` (o contexto do montante) vale 2. Mora em `buildCriaturaDslContext` (`afty-efeitos.js`).
+
+### `hpMult` negativo
+
+A fonte negativa do `hpMult` corta uma fração do PV já multiplicado, com o corte arredondado para baixo: `-0.25` tira um quarto
+(101 vira 76). O piso de 1 continua só para as positivas, e o hover mostra o corte como parcela negativa com o nome da fonte.
+Nasceu para a Fragilidade Sublime (autor, 2026-11-29, "Mudo o piso").
+
+## Conjurador do Eclesiastes: a camada de classe nos Feitiços por pontos (P4, 2026-11-29)
+
+Nove canais mexem no Feitiço por pontos do Eclesiastes (`creature.feiticosEcl`): sete do P4 e dois do P6. Todos entram em
+`CANAIS_SO_ECLESIASTES` (`eclesiastes/regras.js`), ficam no grupo "Feitiços por Pontos" do seletor e só aparecem nas fichas da
+edição. Quem os lê é `src/systems/eclesiastes/feiticos/classe.js` (FOLHA), chamado pelo extrato `calcularFeiticoEcl`
+(`feiticos/orcamento.js`).
+
+| Canal | O que faz |
+|---|---|
+| `distribuicaoFeitico` | Pontos de distribuição a mais no orçamento do Feitiço. O campo `destino` limita o que eles compram: `danoDados` (só dados de dano), `debuff` (Efeitos Auxiliares negativos e Condições), `protecaoAliado` (Defesa, RD ou TR positivos a outras criaturas). Sem `destino`, qualquer compra. Cada destino é uma fonte própria do extrato (`classe:<destino>`, ou `classeLib:<destino>` na Liberação), que só as compras aceitas pagam, e a sobra não vaza |
+| `custoPEFeiticoEcl` | Desconto no custo do Feitiço (valor positivo desconta). Piso de 1 PE. Com a marca `liberacao`, desconta só o PE adicional da Liberação Máxima, até 1 se havia adicional, e o adicional zero fica zero (a distribuição e a Fadiga usam o adicional original). Com `manutencao`, desconta a manutenção do Sustentado, piso 1. Com `preparacao`, vale só no custo da primeira conjuração preparada |
+| `danoFixoFeiticoEcl` | Dano Fixo do impacto inicial, uma vez por criatura (cada parte de um Feitiço dividido entre alvos é uma criatura). Não vale nos pulsos de Dano Contínuo |
+| `dadosFeiticoEcl` | Dados de dano a mais, sem custo, ANTES da divisão entre alvos, disparos e áreas. Não multiplicam no crítico |
+| `danoPorDadoFeiticoEcl` | Dano a mais por dado rolado, no impacto e nos pulsos de Dano Contínuo |
+| `penetracaoFeiticoEcl` | RD redutível que o impacto ignora, nunca a Irredutível. Sai na rolagem como `ignoraRD` |
+| `cdFeiticoEcl` | CD daquele Feitiço, somada à CD de Feitiço da ficha |
+| `explosaoFeiticoEcl` | (P6) Maior que 0: cada dado de dano que tira o resultado máximo rola mais um dado do mesmo tamanho, que não explode de novo. Sem teto nem limite por rodada. Vale no impacto, na Liberação Máxima e no pulso |
+| `explosaoFixoFeiticoEcl` | (P6) Dano Fixo somado por dado gerado pela explosão |
+
+**A linha é avaliada POR FEITIÇO.** As linhas desses canais viajam cruas do Motor (`efeitosAtivos`) até o extrato, que avalia
+`quando` e `expr` com o contexto da ficha mais três variáveis de linha: `feitico_nd` (o ND base do Feitiço), `feitico_tecnica_maxima`
+(1 na Técnica Máxima) e `feitico_liberacao` (1 no Feitiço liberado). Elas só existem aqui: fora desses canais valem zero, como
+identificador desconhecido.
+
+**O alvo é a marca do Feitiço**, várias juntas por `+` (todas precisam valer). Sem alvo, vale em todo Feitiço próprio.
+`ativo`, `passivo`, `dano` (Feitiço com dados de dano), `psiquico`, `corporal` e `protecao` (marcas do editor), `elemento` (o tipo
+de dano comprado é o elemento da Afinidade Elemental), `alvoUnico` (dano sem Área nem Múltiplos Alvos), `tecnicaMaxima`, `ritual`
+(Destrutivo e Cataclísmico, que são Ritual Estendido) e `liberacao`, `manutencao` e `preparacao` (escopos, ver acima). `escolhido` é
+o Feitiço apontado na escolha da própria habilidade, e `escolhido:<id>` o da escolha de outra (a Dominância aponta o do Especialista).
+
+**Tudo soma, salvo quando o verbete diz que não acumula** (decisão 6 do plano). `grupoNaoAcumula` junta as linhas que não
+acumulam: no mesmo grupo vale a maior, e as outras saem riscadas no hover. O grupo `comOutros` (`NAO_ACUMULA_COM_OUTROS`)
+disputa sozinho contra a soma de todo o resto do canal ("não acumula com outro desconto de custo-base"). Os grupos do catálogo:
+`arcanoDeBatalha` (Arcano contra Conjuração Aprimorada), `conjuracaoEficiente` (Eficiente contra Manipulação Perfeita),
+`penetracao` (Domínio Elemental, Destruição Focada e Ofensiva Irrestrita), `ciclagemMaldita` (Ciclagem Maldita contra
+Destruição Focada), `fragilidade` (a Supremacia Icariana troca o valor da Fragilidade Sublime), `liberacaoTranscendente`
+(Transcendente contra Apogeu) e `comOutros` (Preparação e Dominância).
+
+**A escolha que aponta Feitiços da ficha.** A habilidade declara `escolhaFeiticoEcl: { label, natureza, quantidade }`
+(`quantidade` é um número ou `"bt_conjurador"`), e o derive monta a escolha com as opções do `creature.feiticosEcl` (o id da
+opção é o id do Feitiço) antes de resolver as habilidades, pela porta `escolhasPorHabilidade`, a mesma da Imitação. O mapa vai
+em `derived.feiticos.escolhasEcl`, e o criador desenha a escolha dali (`habilidadeParaTela`). Usam: Especialista em Feitiço,
+Manifestação Permanente, Conjuração Perfeita e Manipulação Perfeita.
+
+**Na linha da Ficha** (`feiticos/resumo.js`): o `fixo` das rolagens traz o Dano Fixo e o dano por dado, com `partes`; a rolagem de
+impacto traz `ignoraRD`; e a linha traz `cdFeitico`, `ignoraRD`, `danoFixoFeitico`, `custoPEPreparado` (com
+`partesCustoPEPreparado`) e `fadigaLiberacao` (`{ total, partes }`). O `custoPE` já vem com o desconto, e `custoPEBase` é o bruto.
+
+### As variáveis de mesa e as automações de dano (P6, 2026-11-29)
+
+Cinco variáveis de linha respondem ao que acontece em jogo. Elas saem de `situacaoDoFeiticoEcl` (`feiticos/classe.js`), com o
+estado que o derive entrega em `classe.mesa`. Sem sessão (criador) valem como se nada estivesse acontecendo, e por isso nenhuma
+condição liga.
+
+| Variável | Vale |
+|---|---|
+| `feitico_ciclagem` | 1 quando o Feitiço é diferente do último de dano resolvido na cena e a vez da rodada não foi gasta, ou enquanto a conjuração que a ganhou não terminou de rolar |
+| `feitico_ofensiva` | 1 quando a Ofensiva Irrestrita foi armada nesta rodada e ainda não foi consumida por uma conjuração |
+| `feitico_pv_atual` | o PV atual da sessão (sem sessão, 1, com os dois máximos em 0) |
+| `feitico_pv_max` | o PV máximo vigente (o escrito à mão vale, se houver) |
+| `feitico_pv_original` | o PV máximo antes do corte da Fragilidade Sublime, sem Dano na Alma nem Exaustão |
+
+- **Uma conjuração** é o impacto (ou a Liberação Máxima) de um Feitiço. Dividido entre N alvos, disparos ou áreas, são N
+  rolagens da mesma conjuração, e o estado `conjuradorEcl.conjuracaoDano` guarda a Ciclagem e a Ofensiva até a última. Quem
+  conta é `camposDaConjuracaoEcl`, chamado por `registraDanoEcl` (`ficha/ficha-sessao.js`) no clique de rolar.
+- **A vez da Ciclagem** (`ciclagemRodada`) só é gasta quando ela somou de fato: com a Destruição Focada, que não acumula, fica
+  guardada. O pulso do Dano Contínuo usa os dados da conjuração que o criou (`ciclagemNosPulsos`).
+- **O pulso** não conjura, não ignora RD e não leva Dano Fixo do impacto. O fim da cena e os descansos zeram esse estado.
+- **A explosão** não é conta do extrato: a rolagem leva `explosiva` e `explosao: { fixoPorDado }`, e o `rolarDano`
+  (`ficha/ficha-rolagem.js`) rola um dado por resultado máximo, sem cascata. O registro guarda `explosao: { dados, fixo }`.
+- **O recibo** `feiticoEcl` (`feiticoId`, `parte`, `partes`, `tipoDano`, `ignoraRD`, `ciclagem`, `ofensiva`) vai na rolagem e no
+  registro. O Encontro o lê no botão Puxar da Rolagem (ver `docs/afty-encontros.md`).
+- **A Inscrição** congela a linha sem a mesa (`linha.semMesa`, `linhaSemMesaEcl`): Ciclagem, Esplendor, Supremacia e Ofensiva
+  não viajam nela. A explosão viaja.
+- **A sessão** guarda em `conjuradorEcl` a reserva, o Familiar, os Feitiços preparados, as Inscrições e o último Feitiço de dano.
+  As fontes transitórias de PE ficam em `peTempFontes`. `registraConjuracaoEcl` consome a preparação e as fontes aplicáveis.
+  Fluxo Amaldiçoado habilita dois espaços pelo mesmo contrato de Concentração da ficha, com um único teste pendente.
 
 ## Extensões do motor pedidas pelo Suporte do Eclesiastes (P7, 2026-11-28)
 

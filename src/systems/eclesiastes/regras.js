@@ -20,14 +20,24 @@ export const vetaTREclesiastes = (ficha, id) =>
  *     substitui. A entrada de Addon fica de fora da troca: ela é conteúdo da mesa, e
  *     não o Suporte antigo.
  * Sem ficha na mão, vale a resposta das fichas de fora da edição.
+ *
+ * O Conjurador do livro sai também (P1 do Conjurador do Eclesiastes, 2026-11-29), com o
+ * Domínio dos Fundamentos e as Mudanças de Fundamento. O catálogo novo é o `ecl_cnj_*`.
  */
+const TROCADAS_NO_ECLESIASTES = Object.freeze(["suporte", "conjurador"]);
 export function habilidadeValeNaFicha(h, ficha) {
   if (!h) return false;
   const ecl = ehFichaEclesiastes(ficha);
   if (h.edicao) return ecl && h.edicao === ECLESIASTES.id;
-  if (ecl && h.especializacaoId === "suporte" && !h.addonId) return false;
+  if (ecl && TROCADAS_NO_ECLESIASTES.includes(h.especializacaoId) && !h.addonId) return false;
   return true;
 }
+
+/** O Talento Adepto de Feitiçaria oferece as Mudanças de Fundamento do Conjurador do livro, que
+    saíram do Eclesiastes, e sai junto (autor, 2026-11-29, "Esconder o Adepto"). */
+const TALENTOS_FORA_DO_ECLESIASTES = Object.freeze(["tal_adepto_de_feiticaria"]);
+export const talentoValeNaFicha = (t, ficha) =>
+  !!t && !(ehFichaEclesiastes(ficha) && TALENTOS_FORA_DO_ECLESIASTES.includes(t.id));
 
 /** A opção Feitiço Rápido da Mudança de Fundamento some no Eclesiastes, onde o
     Feitiço Rápido virou Talento (decisão 7 do plano). */
@@ -39,6 +49,9 @@ export const vetaOpcaoEclesiastes = (ficha, opcaoId) =>
     continua calculando. Aceita a ficha ou o `derived.eclesiastes` já resolvido. */
 export const CANAIS_SO_ECLESIASTES = Object.freeze([
   "bonusAliadoPericia", "bonusAliadoDano", "bonusAliadoDefesa", "curaFeiticoPorDado", "ignoraPrimeiroDano", "acoesComuns",
+  // A camada de classe do Feitiço por pontos (P4 do Conjurador, 2026-11-29), `eclesiastes/feiticos/classe.js`.
+  "distribuicaoFeitico", "custoPEFeiticoEcl", "danoFixoFeiticoEcl", "dadosFeiticoEcl", "danoPorDadoFeiticoEcl",
+  "penetracaoFeiticoEcl", "cdFeiticoEcl", "explosaoFeiticoEcl", "explosaoFixoFeiticoEcl",
 ]);
 export const VARIAVEIS_SO_ECLESIASTES = Object.freeze(["uniforme_revestimento"]);
 const daEdicao = (fichaOuEcl) => (typeof fichaOuEcl === "boolean" ? fichaOuEcl : ehFichaEclesiastes(fichaOuEcl));

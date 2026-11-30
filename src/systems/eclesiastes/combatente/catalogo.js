@@ -122,8 +122,11 @@ const aprimoramentos = APRIMORAMENTOS_COMBATENTE.flatMap((marco) => ["acerto", "
   nome: `${marco.nome} (${estatistica === "acerto" ? "Acerto" : "Defesa"})`,
   descricao: `A fonte aprimorada fornece a faixa ${marco.faixa} de ${estatistica} enquanto estiver ativa.`,
   tipo: "nivel", nivel: 17, nivelMin: marco.nivel, especializacaoId: "combatente", linhagem: "Gerais",
-  efeitos: [], requisitos: [],
-  aprimoramento: { ...marco, estatistica },
+  requisitos: [],
+  aprimoramento: {
+    ...marco, estatistica,
+    efeito: faixa(estatistica === "defesa" ? "defesa" : "bonusAcerto", marco.faixa),
+  },
   escolha: {
     id: "ecl_cmb_fonte_aprimorada", label: "Fonte", niveis: [marco.nivel],
     opcoes: entradas.filter((p) => p.fontes?.[estatistica]?.some((f) => f === "T" || f === "B"))

@@ -348,6 +348,7 @@ export function useGestor(m) {
     exaustao(n) { operar({ verbo: "Ajustada", nome: "Exaustão", alvo: "exaustao" }, () => m.acoes.exaustao(Math.max(0, n))); },
     /* Um passo sobre o nível de AGORA (o acesso desde zero): dois cliques seguidos somam, e o piso é 0. */
     exaustaoMais(delta) { operar({ verbo: "Ajustada", nome: "Exaustão", alvo: "exaustao" }, () => m.acoes.exaustaoMais(delta)); },
+    fadigaMais(delta) { operar({ verbo: "Ajustada", nome: "Fadiga", alvo: null }, () => m.acoes.fadigaMais(delta)); },
     /* `faixa`: a faixa do Sangramento (fraco, medio, forte ou extremo). Ela dá a força e o dado da perda de Vida, como na gaveta antiga. */
     registrarCondicao(c, rodadas, faixa = null) {
       const f = faixa ? faixaDeSangramento(faixa) : null;

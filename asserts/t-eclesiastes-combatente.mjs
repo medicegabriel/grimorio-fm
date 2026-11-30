@@ -8,6 +8,7 @@ register(
 
 const { createBlankAfty } = await import("../src/systems/afty/afty-schema.js");
 const { deriveAfty } = await import("../src/systems/afty/afty-derive.js");
+const { aplicarAddons, limparAddons } = await import("../src/systems/afty/afty-addons.js");
 const { avaliarAcessoHabilidade, getHabilidade, gruposDeHabilidade, resolveHabilidades } = await import("../src/systems/afty/afty-habilidades.js");
 const { prepararFichaEclesiastes } = await import("../src/systems/eclesiastes/regras.js");
 const {
@@ -161,7 +162,24 @@ marcos.escolhasHabilidade = { [id("aprimorar_21_acerto")]: [id("c129")] };
 const comMarco = deriveAfty(marcos, { combatenteEcl: { posturas: [id("c129")] } });
 const semMarco = deriveAfty({ ...marcos, escolhasHabilidade: {} }, { combatenteEcl: { posturas: [id("c129")] } });
 confere(golpe(comMarco).acerto - golpe(semMarco).acerto, 2, "Aprimoramento concede M com a fonte ativa");
+confere(golpe(comMarco).partesAcerto.find((parte) => parte.label === getHabilidade(id("aprimorar_21_acerto")).nome),
+  { label: getHabilidade(id("aprimorar_21_acerto")).nome, valor: 2 }, "O aprimoramento tem sua própria fonte");
 const marcoInativo = deriveAfty(marcos);
 confere(golpe(marcoInativo).acerto, golpe(deriveAfty({ ...marcos, escolhasHabilidade: {} })).acerto);
+
+const comPericia = ecl(17, ["teste-p2:pericia_combatente"]);
+comPericia.addons = [{
+  id: "teste-p2", nome: "Teste P2", versao: "1.0.0",
+  acrescenta: { habilidades: [{
+    id: "pericia_combatente", nome: "Perícia do Combatente", especializacaoId: "combatente",
+    tipo: "nivel", nivel: 2, descricao: "Fonte de teste.", requisitos: [],
+    efeitos: [{ canal: "bonusPericia", alvo: "atletismo", expr: "14" }],
+  }] },
+}];
+aplicarAddons(comPericia.addons);
+const atletismo = (d) => d.testes.pericias.find((p) => p.id === "atletismo");
+confere(atletismo(deriveAfty(comPericia)).bonus - atletismo(deriveAfty({ ...comPericia, habilidades: [] })).bonus, 14,
+  "Perícia de Combatente conserva a parcela inteira acima de +13");
+limparAddons();
 
 console.log(`TODOS OS ${total} ASSERTS PASSARAM`);

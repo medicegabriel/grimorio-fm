@@ -24,7 +24,7 @@
  *   sequencia    quantos ataques este combatente recebeu desde o último turno dele
  *   acoes        as ações do turno (comum, bônus, movimento), as reações e as ações
  *                livres já usadas
- *   concentracao a concentração corrente, no máximo uma (p.320)
+ *   concentracao a concentração corrente (p.320), com `concentracaoExtra` para o Fluxo Amaldiçoado no Eclesiastes
  *   teste        o teste de concentração pendente, com a CD já calculada
  *   itens        (CX5) o inventário NA MESA: as unidades consumidas por entrada (`uid`) e os
  *                itens criados por Feitiço. A ficha continua dona do que foi comprado; a
@@ -247,13 +247,16 @@ export function normalizaUso(bruto) {
     const n = normalizaAtivo(a, chave);
     if (n) ativos[n.id] = n;
   }
+  const primeira = normalizaConcentracao(b.concentracao);
+  const segunda = normalizaConcentracao(b.concentracaoExtra);
   return {
     ops,
     ativos,
     pendencias: lista(b.pendencias).map(normalizaPendencia).filter(Boolean).slice(0, TETO_PENDENCIAS),
     sequencia: { ataques: naoNegativo(objeto(b.sequencia)?.ataques) },
     acoes: normalizaAcoes(b.acoes),
-    concentracao: normalizaConcentracao(b.concentracao),
+    concentracao: primeira ?? segunda,
+    ...(primeira && segunda && segunda.id !== primeira.id ? { concentracaoExtra: segunda } : {}),
     teste: normalizaTeste(b.teste),
     itens: normalizaItens(b.itens),
   };
@@ -263,6 +266,12 @@ export function normalizaUso(bruto) {
 /* LEITURA E ESCRITA                                             */
 /* ============================================================ */
 export const usoDe = (sessao) => normalizaUso(sessao?.uso);
+export const concentracoesNoUso = (uso) => [uso.concentracao, uso.concentracaoExtra].filter(Boolean);
+
+function comConcentracoes(uso, [concentracao, concentracaoExtra]) {
+  const { concentracaoExtra: _anterior, ...resto } = uso;
+  return { ...resto, concentracao: concentracao ?? null, ...(concentracaoExtra ? { concentracaoExtra } : {}), teste: concentracao ? uso.teste : null };
+}
 
 /** A sessão com o estado de uso trocado pelo que o mutador devolve. */
 export const comUso = (sessao, mutador) => ({ ...sessao, uso: mutador(usoDe(sessao)) });
@@ -318,9 +327,7 @@ export function encerraAtivoNaSessao(sessao, id, motivo = "encerrado", registro 
   let out = ativo.efeitos.reduce(desfazEfeito, sessao);
   const resto = { ...uso.ativos };
   delete resto[id];
-  const concentracao = uso.concentracao?.id === id ? null : uso.concentracao;
-  const teste = concentracao ? uso.teste : null;
-  out = { ...out, uso: { ...uso, ativos: resto, concentracao, teste } };
+  out = { ...out, uso: comConcentracoes({ ...uso, ativos: resto }, concentracoesNoUso(uso).filter((c) => c.id !== id)) };
   registro?.encerrou?.push({ id: ativo.id, nome: ativo.nome, motivo });
   return out;
 }
@@ -469,16 +476,16 @@ export function zeraUsoNoDescanso(sessao) {
 /* CONCENTRAÇÃO: O REGISTRO                                      */
 /* ============================================================ */
 /** O registro puro: a ficha concentra em `id`. Quem recusa um segundo é o verbo (`ficha-concentracao.js`). */
-export function abreConcentracaoNaSessao(sessao, { id, nome, ritualFeiticoId = null }) {
-  return comUso(sessao, (u) => ({
-    ...u,
-    concentracao: normalizaConcentracao({ id, nome, ritualFeiticoId, desde: sessao?.rodada }),
-    teste: null,
-  }));
+export function abreConcentracaoNaSessao(sessao, { id, nome, ritualFeiticoId = null, limite = 1 }) {
+  const novo = normalizaConcentracao({ id, nome, ritualFeiticoId, desde: sessao?.rodada });
+  return comUso(sessao, (u) => {
+    const outras = concentracoesNoUso(u).filter((c) => c.id !== id).slice(0, limite - 1);
+    return comConcentracoes({ ...u, teste: outras.length ? u.teste : null }, [...outras, novo].filter(Boolean));
+  });
 }
 
-export function fechaConcentracaoNaSessao(sessao) {
+export function fechaConcentracaoNaSessao(sessao, id = null) {
   const uso = usoDe(sessao);
   if (!uso.concentracao && !uso.teste) return sessao;
-  return { ...sessao, uso: { ...uso, concentracao: null, teste: null } };
+  return { ...sessao, uso: comConcentracoes(uso, id ? concentracoesNoUso(uso).filter((c) => c.id !== id) : []) };
 }

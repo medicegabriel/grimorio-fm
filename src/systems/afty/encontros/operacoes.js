@@ -420,12 +420,18 @@ function montarOperacao({ id, tipo, autor, alvo, entrada, delta, quando, grupo, 
 function aplicarVerbo(motor, tipo, base, d, entrada) {
   const v = entrada.valor;
   switch (tipo) {
-    case T.DANO: return motor.aplicarDano(base, d, v, { ataqueId: entrada.ataqueId ?? null });
-    case T.DANO_METADE: return motor.aplicarDano(base, d, metade(v));
+    // `tipoDano` e `ignoraRD` (P6 do Conjurador): o motor Afty abate a RD do alvo no Eclesiastes. A metade vem antes da RD.
+    case T.DANO: return motor.aplicarDano(base, d, v, {
+      ataqueId: entrada.ataqueId ?? null, tipoDano: entrada.tipoDano ?? null, ignoraRD: entrada.ignoraRD ?? 0,
+    });
+    case T.DANO_METADE: return motor.aplicarDano(base, d, metade(v), {
+      tipoDano: entrada.tipoDano ?? null, ignoraRD: entrada.ignoraRD ?? 0,
+    });
     case T.CURA: return motor.aplicarCura(base, d, v, { externa: !!entrada.externa });
     case T.GASTAR_PE: return motor.gastarPe(base, d, v);
     case T.RECUPERAR_PE: return motor.recuperarPe(base, d, v);
-    case T.DESCANSAR: return motor.descansar(base, d, { marioneteId: entrada.marioneteId ?? null });
+    // `descanso` é "curto" ou "longo" (Eclesiastes). Não pode se chamar `tipo`, que é o verbo da operação.
+    case T.DESCANSAR: return motor.descansar(base, d, { marioneteId: entrada.marioneteId ?? null, descanso: entrada.descanso });
     case T.ALMA: return motor.alma(base, d, { modo: entrada.modo, valor: v });
     case T.CONDICAO: return motor.condicao(base, d, { modo: entrada.modo, condicao: entrada.condicao, condicoes: entrada.condicoes });
     default: return base;
@@ -480,7 +486,15 @@ export function prepararOperacao(mundo, intencao, ctx = {}) {
   if (!estado) return { erro: "Ficha Ausente" };
   const d = derivados[c.id] ?? null;
   if ((PRECISA_DERIVADO.has(tipo) || motor.sempreDerivado) && !d) return { erro: "Ficha sem Cálculo" };
-  const entrada = ehObjeto(intencao.entrada) ? intencao.entrada : {};
+  const pedida = ehObjeto(intencao.entrada) ? intencao.entrada : {};
+  // `rdAbatida` é desta medição, nunca da intenção.
+  const { rdAbatida: _medidaAntiga, ...limpa } = pedida;
+  const ehDano = tipo === T.DANO || tipo === T.DANO_METADE;
+  // Com o tipo do dano, a RD sai do derivado: sem ele o dano entraria cru, calado.
+  if (ehDano && limpa.tipoDano && motor.rdDoDano && !d) return { erro: "Ficha sem Cálculo" };
+  const rd = ehDano ? motor.rdDoDano?.(d, limpa) ?? null : null;
+  const bruto = tipo === T.DANO_METADE ? metade(limpa.valor) : inteiroPositivo(limpa.valor);
+  const entrada = rd ? { ...limpa, rdAbatida: { ...rd, final: Math.max(0, bruto - rd.aplicada) } } : limpa;
   if (tipo === T.SESSAO && typeof intencao.passo !== "function") return { erro: "Operação Desconhecida" };
   return comMotor(() => {
     const base = motor.aparar(estado, d);
@@ -488,7 +502,7 @@ export function prepararOperacao(mundo, intencao, ctx = {}) {
     const depois = comAplicador(mundo, c, estado, aparado, entrada.aplicadorId ?? normalizarAutor(intencao.autor).combatente ?? null);
     const delta = diferencaEstrutural(estado, depois, motor);
     const registros = novasEntradas(estado[motor.campoDoRegistro], depois[motor.campoDoRegistro], motor);
-    if (!delta.length) return { erro: "Nada Mudou", semMudanca: true };
+    if (!delta.length) return { erro: rd && bruto > 0 && !entrada.rdAbatida.final ? "Dano Anulado pela RD" : "Nada Mudou", semMudanca: true };
     return {
       operacao: montarOperacao({
         id: intencao.id ?? gerarId("op"),
@@ -546,13 +560,20 @@ const TIPO_DE_LOG = {
 export function mensagemDaOperacao(op, combatente) {
   const nome = combatente?.nome ?? "Combatente";
   const v = inteiroPositivo(op?.entrada?.valor);
+  // Com RD abatida, o Registro diz o que entrou, o dano antes dela e quanto dela foi ignorado.
+  const rd = op?.entrada?.rdAbatida;
+  const dano = (rotulo, bruto) => (rd
+    ? `${rotulo}: ${rd.final} em ${nome} (Bruto ${bruto}, RD ${rd.aplicada}${rd.ignorada ? `, Ignorada ${rd.ignorada}` : ""}).`
+    : `${rotulo}: ${bruto} em ${nome}.`);
   switch (op?.tipo) {
-    case T.DANO: return `Dano: ${v} em ${nome}.`;
-    case T.DANO_METADE: return `Dano pela Metade: ${metade(v)} em ${nome}.`;
+    case T.DANO: return dano("Dano", v);
+    case T.DANO_METADE: return dano("Dano pela Metade", metade(v));
     case T.CURA: return `Cura: ${v} em ${nome}.`;
     case T.GASTAR_PE: return `Gastar PE: ${v} em ${nome}.`;
     case T.RECUPERAR_PE: return `Recuperar PE: ${v} em ${nome}.`;
-    case T.DESCANSAR: return `Descansar: ${nome}.`;
+    case T.DESCANSAR:
+      if (op.entrada?.descanso) return `Descanso ${op.entrada.descanso === "curto" ? "Curto" : "Longo"}: ${nome}.`;
+      return `Descansar: ${nome}.`;
     case T.ALMA:
       if (op.entrada?.modo === "cura") return `Cura na Alma: ${v} em ${nome}.`;
       if (op.entrada?.modo === "definir") return `Alma Definida: ${v} em ${nome}.`;
@@ -995,6 +1016,7 @@ export function desfazer(mundo, alvoEOperacao, autor, ctx = {}) {
  */
 export function acaoEmGrupo(mundo, { acao, valor = 0, alvos = [], autor, entrada = {} } = {}, ctx = {}) {
   if (!ACOES_DE_GRUPO.includes(acao)) return { mundo, grupo: null, resultados: [], erro: "Operação Desconhecida" };
+  const { marionetes, ...entradaComum } = entrada;
   const grupo = (ctx.gerarId ?? idNovo)("grp");
   let m = mundo;
   const resultados = [];
@@ -1002,7 +1024,9 @@ export function acaoEmGrupo(mundo, { acao, valor = 0, alvos = [], autor, entrada
   const operacoes = [];
   const pedidos = [];
   for (const alvo of alvos) {
-    const r = operar(m, { tipo: acao, alvo, autor, entrada: { ...entrada, valor }, grupo }, ctx);
+    const dados = { ...entradaComum, valor };
+    if (acao === T.DESCANSAR && marionetes?.[alvo]) dados.marioneteId = marionetes[alvo];
+    const r = operar(m, { tipo: acao, alvo, autor, entrada: dados, grupo }, ctx);
     m = r.mundo;
     if (r.ok && r.operacao) operacoes.push(r.operacao);
     if (r.ok && r.pedido) pedidos.push(r.pedido);

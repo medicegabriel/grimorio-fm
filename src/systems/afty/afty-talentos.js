@@ -32,7 +32,7 @@ import { registrarFamilia, remendarLista, filtraForaDoJogador } from "./afty-add
 import { evalNumber, validateExpression } from "./afty-dsl";
 import { getOrigem, getCla, origensQualificadas } from "./afty-origens";
 import { AFTY_ATTRS, AFTY_RESISTENCIAS } from "./afty-schema";
-import { ehFichaEclesiastes, vetaTREclesiastes } from "../eclesiastes/regras";
+import { ehFichaEclesiastes, talentoValeNaFicha, vetaTREclesiastes } from "../eclesiastes/regras";
 // Requisito de treino em perícia ou TR. Módulo FOLHA, então não há ciclo.
 import {
   AFTY_PERICIAS, avaliarRequisitoDeTreino, conferirRequisitoDeTreino, ehPericiaOficio,
@@ -1306,7 +1306,8 @@ export function gruposDeTalento(creature = null) {
      Espinho. No seletor ele pagaria uma vaga comum pelo que o Espinho vende. O já
      escolhido (ficha antiga, import) continua aparecendo para poder ser tirado. */
   const escolhidos = Array.isArray(creature?.talentos) ? creature.talentos : [];
-  const escolhivel = (t) => !t.soConcedido || escolhidos.includes(t.id);
+  /* O Adepto de Feitiçaria sai do Eclesiastes (2026-11-29), e o já escolhido continua para ser tirado. */
+  const escolhivel = (t) => (!t.soConcedido && talentoValeNaFicha(t, creature)) || escolhidos.includes(t.id);
   /* O GRUPO FECHADO SÓ APARECE PARA QUEM QUALIFICA (V3), e o já escolhido entra
      pela terceira porta: quem trocou de Origem com um Talento do grupo gravado
      continua vendo o grupo para poder tirá-lo. Sem criatura (catálogo cru) o
@@ -1366,6 +1367,13 @@ export function avaliarRequisitoTalento(requisito, ctx = {}) {
 
   if (requisito?.tipo === "nd") {
     return { ok: nd >= requisito.valor, verificavel: true, label: `Nível ${requisito.valor}` };
+  }
+  /* "Capacidade de usar Energia Amaldiçoada" (Sentidos Aguçados do Eclesiastes, 2026-11-29). Lê o
+     `semEnergia` do derive. Sem ele na mão, exibe e não trava. */
+  if (requisito?.tipo === "energiaAmaldicoada") {
+    const label = "Energia Amaldiçoada";
+    if (typeof ctx.semEnergia !== "boolean") return { ok: true, verificavel: false, label };
+    return { ok: !ctx.semEnergia, verificavel: true, label };
   }
   if (requisito?.tipo === "atributo") {
     const atual = ctx.attrEff?.[requisito.attr] ?? 0;
@@ -1475,6 +1483,7 @@ export function avaliarAcessoTalento(talento, ctx = {}) {
       label: grupo.titulo,
     });
   }
+  if (!talentoValeNaFicha(talento, ctx.ficha)) extras.push({ ok: false, verificavel: true, label: "Fora do Eclesiastes" });
   return { ok: extras.every((e) => e.ok), extras };
 }
 

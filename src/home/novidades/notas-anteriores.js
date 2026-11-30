@@ -2,6 +2,13 @@
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
   {
+    versao: "0.16.2",
+    titulo: "Proteção das Fichas na Conta",
+    notas: [
+      { data: "2026-11-28", texto: "Proteção extra para quem usa conta: se um aparelho mostrar a lista de fichas vazia por engano, nada é apagado da sua conta, e as fichas continuam a salvo nos outros aparelhos." },
+    ],
+  },
+  {
     versao: "0.16.1",
     titulo: "Cura na Ficha do Encontro",
     notas: [

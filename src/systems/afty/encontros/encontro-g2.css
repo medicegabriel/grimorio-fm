@@ -276,6 +276,9 @@
 .ec-grupo-verbos { display: flex; flex-wrap: wrap; gap: 4px; }
 .ec-grupo-resultado { flex-basis: 100%; font-size: 12.5px; color: var(--ec-t2); }
 .ec-grupo-resultado[data-falhou] { color: var(--afty-aviso); }
+/* O Tipo e o Ignora RD do dano no Eclesiastes: uma linha própria da barra, com o espaço dela reservado na coluna. */
+.ec-grupo-rd { display: flex; flex-basis: 100%; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.ec-luta[data-grupo="rd"] .ec-coluna { padding-bottom: 144px; }
 
 /* O BOTÃO DOS LIVROS DESVIA DA BARRA DE GRUPO (2026-11-19, app do celular). O `PdfFab` mora em `src/components/` (só
    leitura) e cobria "Descansar" e o fim dos verbos da `.ec-grupo`. O gancho é o `aria-label` do botão, o mesmo da aba dos
@@ -288,6 +291,8 @@
 }
 @media (min-width: 721px) {
   body:has(.ec-grupo) div:has(> button[aria-label$=" documentos"]) { bottom: 84px; }
+  /* Com a linha do Tipo e do Ignora RD (Eclesiastes) a barra tem até três linhas. */
+  body:has(.ec-grupo-rd) div:has(> button[aria-label$=" documentos"]) { bottom: 150px; }
 }
 
 /* ---------- a Ficha G2 embutida (só com `data-afty-embutida`, a ficha sozinha não muda) ---------- */
@@ -489,6 +494,8 @@
   .ec-luta .ec-grupo-verbos .afty-botao { justify-content: center; padding-inline: 6px; white-space: normal; text-align: center; line-height: 1.15; }
   .ec-luta .ec-grupo-resultado { grid-column: 1 / -1; }
   .ec-luta[data-grupo] .ec-coluna { padding-bottom: calc(190px + env(safe-area-inset-bottom, 0px)); }
+  .ec-luta .ec-grupo-rd { grid-column: 1 / -1; }
+  .ec-luta[data-grupo="rd"] .ec-coluna { padding-bottom: calc(360px + env(safe-area-inset-bottom, 0px)); }
 }
 /* O nome inteiro no Adicionar: a quantidade e o botão descem para a linha de baixo, à direita. */
 @media (max-width: 480px) {

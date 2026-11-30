@@ -201,9 +201,11 @@ t("nem as Apices",
    catálogo e vale reler esta lista. */
 const quantos = (lista) =>
   (lista ?? []).filter((h) => (h.requisitos ?? []).some((r) => CEGOS.includes(r.tipo))).length;
-/* 26 do livro e 6 do Suporte do Eclesiastes (2026-11-28: Guerra, Fortitude e Performance). */
-t("26 Habilidades do livro e 6 do Eclesiastes dependem de um requisito antes cego",
-  [quantos(H.AFTY_HABILIDADES.filter((h) => !h.edicao)), quantos(H.AFTY_HABILIDADES.filter((h) => h.edicao === "eclesiastes"))], [26, 6]);
+/* 26 do livro e 30 do Eclesiastes: 6 do Suporte (2026-11-28: Guerra, Fortitude e Performance) e 24 do
+   Conjurador (2026-11-29, autor consultado: Feitiçaria, Prestidigitação, Ocultismo, Ofício, Reflexos, Vontade
+   e as Aptidões Cobrir-se, Técnica Máxima e Expansão de Domínio Completa). */
+t("26 Habilidades do livro e 30 do Eclesiastes dependem de um requisito antes cego",
+  [quantos(H.AFTY_HABILIDADES.filter((h) => !h.edicao)), quantos(H.AFTY_HABILIDADES.filter((h) => h.edicao === "eclesiastes"))], [26, 30]);
 t("e 12 Talentos", quantos(T.AFTY_TALENTOS), 12);
 
 /* ============================================================ */

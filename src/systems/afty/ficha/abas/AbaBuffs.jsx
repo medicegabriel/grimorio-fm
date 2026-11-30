@@ -5,6 +5,7 @@ import { estadoVisivel } from "../../afty-combate";
 import { ESTADO_APICE, RODADAS_APICE } from "../../afty-talisma-apice";
 import { fichaDaCondicao, listaComE } from "../../afty-condicoes";
 import { EXAUSTAO_MAXIMA, limitaExaustao, ehCondicaoDeExaustao } from "../../afty-exaustao";
+import { fadigaEclDe, limiteFadigaEcl } from "../ficha-sessao";
 import { ehCondicaoDeAlma } from "../../afty-alma-estados";
 import { IconeDaCondicao, IconeDoDono } from "../../ui/icones-afty";
 import { EFEITO_CANAL_GRUPOS, getCanal } from "../../afty-efeitos";
@@ -1108,9 +1109,27 @@ function NovoBuff({ onCriar, invocacoes = [], eclesiastes = false }) {
   );
 }
 
+/* A FADIGA DO ECLESIASTES (autor, 2026-11-29): vira 1 Exaustão ao chegar à metade do BT, e cada Descanso tira 1. A conta é do
+   `somaFadigaEcl` (ficha-sessao.js). */
+function ContadorDeFadiga({ valor, limite, onSomar }) {
+  return (
+    <span className="flex items-center gap-1.5" role="group" aria-label={`Fadiga: ${valor} de ${limite}`}>
+      <button type="button" className="afty-botao" onClick={() => onSomar(-1)} disabled={valor === 0} aria-label="Menos um Ponto de Fadiga">
+        <Minus className="w-3 h-3" />
+      </button>
+      <span className="afty-valor text-[12px] tabular-nums" data-afty-tom={valor > 0 ? "custo" : undefined} title={`Vira 1 Exaustão em ${limite}`}>
+        {valor}/{limite}
+      </span>
+      <button type="button" className="afty-botao" onClick={() => onSomar(1)} aria-label="Mais um Ponto de Fadiga">
+        <Plus className="w-3 h-3" />
+      </button>
+    </span>
+  );
+}
+
 export default function AbaBuffs({
   derived, sessao, onPatchCombate, onEstado, onBuffs, onCondicoes, deltaPorEstado,
-  onConceder, onRemoverConcessao, onExaustao, onSangrar, saldoAgora,
+  onConceder, onRemoverConcessao, onExaustao, onFadiga, onSangrar, saldoAgora,
 }) {
   const combate = derived.combate ?? {};
   // As invocações da ficha, para um buff de mesa poder cair num shikigami.
@@ -1269,7 +1288,13 @@ export default function AbaBuffs({
       <Secao
         titulo="Condições"
         direita={
-          <span className="flex items-center gap-2">
+          <span className="flex items-center flex-wrap justify-end gap-2">
+            {derived.eclesiastes && onFadiga && (
+              <>
+                <span className="afty-rotulo text-[11px] uppercase tracking-wider">Fadiga</span>
+                <ContadorDeFadiga valor={fadigaEclDe(sessao)} limite={limiteFadigaEcl(derived.maestria)} onSomar={onFadiga} />
+              </>
+            )}
             <span className="afty-rotulo text-[11px] uppercase tracking-wider">Exaustão</span>
             <ContadorDeExaustao valor={sessao?.exaustao} onValor={onExaustao} desmaia={!!derived.exaustao?.desmaia} />
           </span>

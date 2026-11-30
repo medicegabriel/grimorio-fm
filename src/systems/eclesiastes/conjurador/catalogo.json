@@ -1,0 +1,962 @@
+[
+  {
+    "id": "ecl_cnj_conjuracao_aprimorada",
+    "nome": "Conjuração Aprimorada",
+    "tipo": "base",
+    "nivel": 1,
+    "descricao": "Todos podem utilizar Feitiços, mas sua compreensão sobre a Energia Amaldiçoada permite aprimorar suas manifestações e extrair um potencial superior de sua Técnica Amaldiçoada.\n\nSempre que conjurar um Feitiço próprio de Dano, acrescente ao Dano Fixo do impacto inicial:\n\n• Feitiços convencionais: ND + BT.\n• Técnica Máxima: ND + (3 × BT) + nível efetivo de Conjurador.\n\nRespeite as regras de distribuição de dano entre alvos e disparos. A fórmula da Técnica Máxima substitui a convencional, inclusive quando for conjurada em Liberação Máxima. Não acumula com Arcano de Batalha. Utilize o maior. Você aprende um Feitiço a cada nível efetivo de Conjurador, em vez de aprendê-los somente nos níveis pares, respeitando Maestria e Funcionamento Básico. Níveis de outras classes não geram Feitiços adicionais por esta habilidade."
+  },
+  {
+    "id": "ecl_cnj_manifestacao_refinada",
+    "nome": "Manifestação Refinada",
+    "tipo": "base",
+    "nivel": 5,
+    "descricao": "Seu constante desenvolvimento permite reconhecer imperfeições em suas manifestações e extrair um potencial superior de sua Técnica Amaldiçoada.\n\nAo criar um Feitiço próprio, receba 1 ponto adicional de distribuição, sem alterar seu ND, custo ou limites de compra. Uma vez por Interlúdio, você pode redistribuir os pontos de um Feitiço próprio que conheça, respeitando seu ND, Maestria, requisitos e Funcionamento Básico. A nova versão substitui a anterior e não altera inscrições já concluídas. Não concede um Feitiço adicional nem antecipa desbloqueios."
+  },
+  {
+    "id": "ecl_cnj_foco_amaldicoado",
+    "nome": "Foco Amaldiçoado",
+    "tipo": "base",
+    "nivel": 13,
+    "descricao": "Durante seu desenvolvimento, você aprimora determinados aspectos do funcionamento de sua Energia Amaldiçoada. Escolha permanentemente um dos três focos:",
+    "opcoes": [
+      {
+        "nome": "Destruição",
+        "descricao": "Seus Feitiços próprios de Dano causam +1 de dano por dado rolado."
+      },
+      {
+        "nome": "Economia",
+        "descricao": "Seus Feitiços próprios custam −1 PE, mínimo 1. Seus PE máximos aumentam em valor igual ao BT."
+      },
+      {
+        "nome": "Refino",
+        "descricao": "Aprenda uma Aptidão Amaldiçoada ou dois Feitiços adicionais para os quais seja elegível. Receba +2 na CD e no Acerto de seus Feitiços próprios."
+      }
+    ]
+  },
+  {
+    "id": "ecl_cnj_o_honrado",
+    "nome": "O Honrado",
+    "tipo": "base",
+    "nivel": 20,
+    "descricao": "Entre os céus e a terra, você alcançou um estado extraordinário de compreensão da Energia Amaldiçoada. Sua Técnica torna-se uma expressão refinada de sua própria existência.\n\n• Destruição: o bônus de Foco Amaldiçoado passa de +1 para +2 por dado de dano. Além disso, ao conjurar um Feitiço próprio de Dano em Liberação Máxima, acrescente metade do BT em dados de dano.\n• Economia: o desconto de Foco Amaldiçoado passa de 1 para 2 PE, mínimo 1. O aumento de PE máximos concedido por esse foco passa a ser igual ao dobro do BT.\n• Refino: aprenda uma Aptidão Amaldiçoada e dois Feitiços adicionais elegíveis. Os bônus de Foco Amaldiçoado passam de +2 para +4 tanto na CD quanto no Acerto.\n\nOs novos valores substituem os antigos. Somente as novas aquisições de Feitiços e Aptidões são adicionais. Nenhuma habilidade-base é adquirível por Alma Livre."
+  },
+  {
+    "id": "ecl_cnj_cj001",
+    "nome": "Arcano de Batalha",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Geral",
+    "descricao": "Uma vez por rodada, ao causar dano no impacto inicial de um Feitiço próprio, some seu modificador de Técnica ao dano. Este bônus não se acumula com Conjuração Aprimorada. Utilize o maior."
+  },
+  {
+    "id": "ecl_cnj_cj002",
+    "nome": "Conhecimento Amaldiçoado",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Geral",
+    "descricao": "Aprenda dois Feitiços compatíveis com o Funcionamento Básico de sua Técnica e os limites de Maestria. Você pode adquirir este poder repetidamente."
+  },
+  {
+    "id": "ecl_cnj_cj003",
+    "nome": "Envolto em Mistério",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Geral",
+    "descricao": "Você recebe +5 em Enganação e Intimidação contra criaturas não treinadas em Ocultismo nem em Feitiçaria, quando sua postura enigmática puder influenciá-las, a critério do Mestre."
+  },
+  {
+    "id": "ecl_cnj_cj004",
+    "nome": "Especialista em Feitiço",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Geral",
+    "descricao": "Escolha um Feitiço próprio que conheça. A CD para resistir a ele aumenta em +2. A escolha é permanente."
+  },
+  {
+    "id": "ecl_cnj_cj005",
+    "nome": "Abastecido pelo Sangue",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Geral",
+    "descricao": "Quando uma criatura inimiga que represente uma ameaça real morrer a até 12 metros, gaste sua Reação para recuperar PE igual à metade do BT (mínimo 1). Uma vez por Descanso Longo. Não funciona com criaturas criadas, invocadas ou sacrificadas por aliados."
+  },
+  {
+    "id": "ecl_cnj_cj006",
+    "nome": "Conhecimento Aplicado",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Geral",
+    "descricao": "Antes de realizar um TR contra um Feitiço, gaste sua Reação e até metade do BT em PE para receber +1 no teste por PE gasto. Limite de +3. Não acumula com Energia Focalizada na mesma rolagem."
+  },
+  {
+    "id": "ecl_cnj_cj007",
+    "nome": "Finta Amaldiçoada",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Geral",
+    "descricao": "Você pode utilizar seu atributo-chave de Técnica no lugar de Presença em Fintar. A próxima conjuração ofensiva contra a criatura fintada pode beneficiar-se de Desprevenido, respeitando a duração normal da finta. Não amplia a condição para os demais alvos."
+  },
+  {
+    "id": "ecl_cnj_cj008",
+    "nome": "Reação Rápida",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Geral",
+    "descricao": "Você soma metade do modificador de Técnica, até +3, à Iniciativa. Não acumula com outras habilidades de classe que acrescentem um atributo adicional à Iniciativa."
+  },
+  {
+    "id": "ecl_cnj_cj009",
+    "nome": "Zelo Recompensador",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Geral",
+    "descricao": "Uma vez por rodada, ao obter sucesso em um TR contra um Feitiço de uma criatura hostil, receba 1 PE temporário, utilizável apenas na sua próxima conjuração até o fim do próximo turno. A partir do nível efetivo 13 de Conjurador, receba 2 PE em vez de 1. Não acumula consigo mesmo."
+  },
+  {
+    "id": "ecl_cnj_cj010",
+    "nome": "Conjuração Precisa",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Geral",
+    "descricao": "Uma vez por rodada, antes de realizar uma jogada de ataque de Feitiço próprio, você pode gastar 1 PE para receber +1 no Acerto dessa jogada. Não beneficia ataques de armas."
+  },
+  {
+    "id": "ecl_cnj_cj011",
+    "nome": "Familiar Amaldiçoado",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Geral",
+    "descricao": "Estabeleça vínculo com uma pequena maldição subjugada ou Shikigami, escolhendo uma forma abaixo. Comunique-se telepaticamente com ela a até 36 m. Ela obedece às ordens dentro de suas capacidades naturais. Apenas um familiar ativo. Se for destruído, você fica Atordoado por uma rodada. Um ritual de um dia estabelece novo vínculo. Seus benefícios exigem que esteja consciente e que o familiar esteja presente dentro do alcance do vínculo.\n\nA aparência pode ser personalizada sem mudar o benefício. O familiar não concede ações ou ataques adicionais por si só.",
+    "opcoes": [
+      {
+        "nome": "Mariposa",
+        "descricao": "+1 na CD de Feitiços resistidos por Vontade."
+      },
+      {
+        "nome": "Serpente",
+        "descricao": "+1 na CD de Feitiços resistidos por Fortitude."
+      },
+      {
+        "nome": "Coruja",
+        "descricao": "Ao conjurar um Feitiço de Toque, gaste +1 PE para estender seu alcance a 9 m. Não se aplica quando o toque for requisito obrigatório do Feitiço."
+      },
+      {
+        "nome": "Corvo",
+        "descricao": "Antes de um teste de Ocultismo ou Vontade, gaste 1 PE para rolar dois dados e usar o melhor resultado. Não acumula vantagens."
+      },
+      {
+        "nome": "Falcão",
+        "descricao": "Você não fica Surpreso no início do combate. Ainda pode ficar Desprevenido por outras fontes."
+      },
+      {
+        "nome": "Gato",
+        "descricao": "Visão no Escuro e +2 em Furtividade."
+      },
+      {
+        "nome": "Lagartixa",
+        "descricao": "+1 na CD de Feitiços resistidos por Reflexos."
+      },
+      {
+        "nome": "Morcego",
+        "descricao": "Percepção às Cegas a 9 m."
+      },
+      {
+        "nome": "Rato",
+        "descricao": "Use o modificador de Técnica no lugar de Constituição em TR de Fortitude."
+      },
+      {
+        "nome": "Sapo",
+        "descricao": "Acrescente seu modificador de Técnica aos PV máximos (não acumula com outro poder que acrescente o mesmo modificador aos PV)."
+      }
+    ]
+  },
+  {
+    "id": "ecl_cnj_cj024",
+    "nome": "Afinidade Elemental",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Elemental",
+    "descricao": "Escolha o tipo elemental que fundamenta exclusivamente sua Técnica. Some seu modificador de Técnica aos PV iniciais e receba RD 5 contra esse tipo."
+  },
+  {
+    "id": "ecl_cnj_cj030",
+    "nome": "Afinidade Psíquica",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Psíquica",
+    "descricao": "Torne-se treinado em uma perícia mental à sua escolha, aprovada pelo Mestre, e aprenda um Feitiço adicional de manipulação mental, emocional ou sensorial compatível com sua Maestria."
+  },
+  {
+    "id": "ecl_cnj_cj036",
+    "nome": "Afinidade Corporal",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Corporal",
+    "descricao": "Some seu modificador de Constituição aos PV iniciais e receba +2 em TR de Fortitude."
+  },
+  {
+    "id": "ecl_cnj_cj043",
+    "nome": "Afinidade Icariana",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Icariana",
+    "descricao": "Seus Feitiços próprios de Dano recebem +1 dado do mesmo tamanho. Você sofre −2 na Defesa permanentemente. Não se elimina a penalidade por imunidade a condições."
+  },
+  {
+    "id": "ecl_cnj_cj048",
+    "nome": "Afinidade Bastionária",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Bastionária",
+    "descricao": "Torne-se treinado em Percepção e aprenda um Feitiço de proteção compatível com sua Técnica e Maestria, que conceda Defesa, RD ou bônus de TR."
+  },
+  {
+    "id": "ecl_cnj_cj055",
+    "nome": "Afinidade Energética",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Parcimônia",
+    "descricao": "Torne-se treinado em Feitiçaria e aumente seus PE máximos em valor igual ao BT."
+  },
+  {
+    "id": "ecl_cnj_cj062",
+    "nome": "Artífice Amaldiçoado",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Inscritor",
+    "descricao": "Torne-se treinado em um Ofício adequado à fabricação ou inscrição de objetos. Com uma Ação Comum, examine um objeto ao alcance de Toque para identificar se ele contém uma inscrição que você conhece. Outras inscrições exigem teste conforme o Mestre."
+  },
+  {
+    "id": "ecl_cnj_cj069",
+    "nome": "Naturalidade com Rituais",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Litúrgica",
+    "descricao": "Você pode utilizar Inteligência no lugar de Destreza em testes de Prestidigitação para realizar rituais."
+  },
+  {
+    "id": "ecl_cnj_cj076",
+    "nome": "Explosão Encadeada",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Destrutiva",
+    "descricao": "Um bom desempenho em uma conjuração o permite aumentar o poder destrutivo, encadeando a força. Ao rolar o dano máximo em um dado de dano de um Feitiço de dano, você rola mais um dado de dano de mesmo valor, adicionando o resultado ao total de dano. Tal habilidade funciona apenas uma vez por dado do Feitiço: caso role-se um dado adicional por causa de Explosão Encadeada, e tal seja dano máximo, não se ativa novamente."
+  },
+  {
+    "id": "ecl_cnj_cj085",
+    "nome": "Técnicas de Combate",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Guerreiro Amaldiçoado",
+    "descricao": "Escolha duas armas. Torne-se treinado nelas. Você pode utilizar o atributo-chave de Técnica no lugar do atributo normal nas jogadas de ataque e dano com elas. Não adiciona ambos os atributos e não concede acesso a poderes de outras classes."
+  },
+  {
+    "id": "ecl_cnj_cj089",
+    "nome": "Erudição Amaldiçoada",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Erudita",
+    "descricao": "Receba +2 em testes de Ocultismo ou Feitiçaria para identificar uma Técnica Amaldiçoada, manifestação sobrenatural ou Feitiço. O bônus não se aplica a ataques, CD ou TR."
+  },
+  {
+    "id": "ecl_cnj_cj101",
+    "nome": "Economia de Energia",
+    "tipo": "nivel",
+    "nivel": 2,
+    "rota": "Geral",
+    "descricao": "Ao concluir um Descanso Curto, prepare uma reserva de PE igual a metade do BT (mínimo 1). Após um Descanso Longo, igual ao BT. A reserva substitui a anterior, não acumula. Uma vez por Cena, como Ação Comum, transfira a reserva para seus PE atuais, até o máximo normal. A reserva não pode ser transferida a terceiros."
+  },
+  {
+    "id": "ecl_cnj_cj012",
+    "nome": "Energia Focalizada",
+    "tipo": "nivel",
+    "nivel": 5,
+    "rota": "Geral",
+    "descricao": "Escolha Fortitude, Reflexos, Astúcia ou Vontade. Receba +1 nesse TR. A partir de 13 níveis efetivos de Conjurador, o bônus passa a metade do BT de Conjurador, limitado a +3. Não acumula com Conhecimento Aplicado."
+  },
+  {
+    "id": "ecl_cnj_cj013",
+    "nome": "Movimentos Imprevisíveis",
+    "tipo": "nivel",
+    "nivel": 5,
+    "rota": "Geral",
+    "descricao": "Uma vez por rodada, quando se tornar alvo de um ataque, gaste 1 PE e sua Reação para receber +2 na Defesa contra esse ataque. Não concede uma Reação adicional."
+  },
+  {
+    "id": "ecl_cnj_cj014",
+    "nome": "Passo Rápido",
+    "tipo": "nivel",
+    "nivel": 5,
+    "rota": "Geral",
+    "descricao": "Quando uma criatura inimiga entrar voluntariamente em seu alcance de ataque corpo a corpo contra você, gaste 1 PE e sua Reação para se afastar até metade de seu deslocamento. O movimento não provoca reações dessa criatura. Não impede o movimento dela."
+  },
+  {
+    "id": "ecl_cnj_cj015",
+    "nome": "Conjuração Seletiva",
+    "tipo": "nivel",
+    "nivel": 5,
+    "rota": "Geral",
+    "descricao": "Uma vez por rodada, ao conjurar Feitiço em Área elegível, gaste 1 PE por criatura aliada que desejar poupar, até metade do BT. Não se aplica a Feitiços Destrutivos ou Cataclísmicos nem a efeitos que exijam atingir todos os alvos."
+  },
+  {
+    "id": "ecl_cnj_cj025",
+    "nome": "Proficiência Elemental",
+    "tipo": "nivel",
+    "nivel": 5,
+    "rota": "Elemental",
+    "descricao": "Feitiços próprios que causem exclusivamente dano do elemento escolhido custam −1 PE, mínimo 1."
+  },
+  {
+    "id": "ecl_cnj_cj031",
+    "nome": "Proficiência Psíquica",
+    "tipo": "nivel",
+    "nivel": 5,
+    "rota": "Psíquica",
+    "descricao": "Feitiços próprios de natureza psíquica custam −1 PE, mínimo 1."
+  },
+  {
+    "id": "ecl_cnj_cj037",
+    "nome": "Proficiência Corporal",
+    "tipo": "nivel",
+    "nivel": 5,
+    "rota": "Corporal",
+    "descricao": "Feitiços corporais próprios que tenham exclusivamente você como alvo e concedam Efeitos Auxiliares positivos custam −1 PE, mínimo 1."
+  },
+  {
+    "id": "ecl_cnj_cj044",
+    "nome": "Esplendor da Ruína",
+    "tipo": "nivel",
+    "nivel": 5,
+    "rota": "Icariana",
+    "descricao": "Enquanto seus PV atuais forem iguais ou inferiores à metade de seus PV máximos originais (antes de Fragilidade Sublime), seus Feitiços próprios de Dano recebem Dano Fixo igual ao BT no impacto inicial. Não acrescenta dano aos pulsos."
+  },
+  {
+    "id": "ecl_cnj_cj049",
+    "nome": "Proficiência Bastionária",
+    "tipo": "nivel",
+    "nivel": 5,
+    "rota": "Bastionária",
+    "descricao": "Feitiços próprios que concedam exclusivamente Efeitos Auxiliares positivos de Defesa, RD ou TR a outras criaturas custam −1 PE, mínimo 1, inclusive Reações Defensivas."
+  },
+  {
+    "id": "ecl_cnj_cj056",
+    "nome": "Conjuração Eficiente",
+    "tipo": "nivel",
+    "nivel": 5,
+    "rota": "Parcimônia",
+    "descricao": "Feitiços próprios com ND base igual ou superior ao BT custam −2 PE, mínimo 1. Não altera ND ou distribuição."
+  },
+  {
+    "id": "ecl_cnj_cj063",
+    "nome": "Inscrição Amaldiçoada",
+    "tipo": "nivel",
+    "nivel": 5,
+    "rota": "Inscritor",
+    "descricao": "Armazene um Feitiço ativo próprio em um Objeto Amaldiçoado apropriado, investindo um dia de trabalho por ponto do ND e pagando seu custo integral em PE ao concluir. Posteriormente, empunhando o objeto, libere o Feitiço com sua ação original, sem pagar novamente o custo-base. Cada objeto armazena apenas uma conjuração de uso único. Veja as regras de Inscrição Amaldiçoada na seção 1.4."
+  },
+  {
+    "id": "ecl_cnj_cj070",
+    "nome": "Concentração Inabalável",
+    "tipo": "nivel",
+    "nivel": 5,
+    "rota": "Litúrgica",
+    "descricao": "Uma vez por rodada, antes de testar para manter a Concentração em um Feitiço próprio, gaste 1 PE para receber +2 no teste."
+  },
+  {
+    "id": "ecl_cnj_cj071",
+    "nome": "Feitiço Favorito",
+    "tipo": "nivel",
+    "nivel": 5,
+    "rota": "Litúrgica",
+    "descricao": "Escolha um Feitiço ativo próprio e uma Melhoria de Ritual compatível que custe uma escolha e não modifique Acerto, CD, ação ou manutenção. A melhoria aplica-se sempre, mesmo fora de ritual, e conta para o limite de repetições daquela melhoria. Não consome uma escolha do ritual, mas respeita as restrições do tipo. Não acumula com Conjuração Perfeita na mesma melhoria."
+  },
+  {
+    "id": "ecl_cnj_cj077",
+    "nome": "Ciclagem Maldita",
+    "tipo": "nivel",
+    "nivel": 5,
+    "rota": "Destrutiva",
+    "descricao": "Uma vez por rodada, ao conjurar um Feitiço próprio de Dano diferente do último Feitiço de Dano que conjurou nesta Cena, acrescente dados de dano iguais à metade do BT. Exige uma conjuração anterior efetivamente resolvida. Variações do mesmo Feitiço não contam como diferentes. Não acumula com Destruição Focada."
+  },
+  {
+    "id": "ecl_cnj_cj086",
+    "nome": "Combate Amaldiçoado",
+    "tipo": "nivel",
+    "nivel": 5,
+    "rota": "Guerreiro Amaldiçoado",
+    "descricao": "Ataques com as armas escolhidas recebem Dano Fixo igual à metade do BT. Como Ação Bônus, gaste 2 PE para elevar em um nível o dano de uma delas até o fim da Cena."
+  },
+  {
+    "id": "ecl_cnj_cj090",
+    "nome": "Epifania Amaldiçoada",
+    "tipo": "nivel",
+    "nivel": 5,
+    "rota": "Erudita",
+    "descricao": "Aprenda uma Aptidão Amaldiçoada para a qual cumpra todos os requisitos. No nível efetivo 13 de Conjurador, aprenda outra Aptidão elegível."
+  },
+  {
+    "id": "ecl_cnj_cj091",
+    "nome": "Olhar Preciso",
+    "tipo": "nivel",
+    "nivel": 5,
+    "rota": "Erudita",
+    "descricao": "Receba +1 no Acerto de Feitiços próprios. A partir do nível efetivo 9, esse bônus passa à Faixa T (metade do modificador de Técnica, máximo +3), desde que possua dois poderes anteriores de Erudita. Não acumula com Conjuração Precisa."
+  },
+  {
+    "id": "ecl_cnj_cj102",
+    "nome": "Até a Última Gota",
+    "tipo": "nivel",
+    "nivel": 5,
+    "rota": "Geral",
+    "descricao": "Uma vez por Descanso Longo, estando abaixo de metade dos PE máximos, use Ação Comum para recuperar PE iguais ao BT + metade do modificador de Técnica (mínimo 1), até o máximo normal. Receba 1 Exaustão."
+  },
+  {
+    "id": "ecl_cnj_cj103",
+    "nome": "Energia Inacabável",
+    "tipo": "nivel",
+    "nivel": 5,
+    "rota": "Geral",
+    "descricao": "Aumente seus PE máximos em metade de seus níveis efetivos de Conjurador, arredondada para baixo (mínimo 1). Sem níveis efetivos, use 1. Não acrescenta níveis de outra classe ao cálculo."
+  },
+  {
+    "id": "ecl_cnj_cj104",
+    "nome": "Preparação de Técnicas",
+    "tipo": "nivel",
+    "nivel": 5,
+    "rota": "Geral",
+    "descricao": "Após um Descanso Longo, escolha dois Feitiços próprios de ND base até seu BT. Na primeira conjuração de cada um antes do próximo Descanso Longo, reduza seu custo-base em metade do BT, mínimo 1 PE. Não acumula com outro desconto de custo-base."
+  },
+  {
+    "id": "ecl_cnj_cj016",
+    "nome": "Primeiro Disparo",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Geral",
+    "descricao": "Na primeira rodada de combate em que não estiver Surpreso, uma vez por Cena, pode conjurar um Feitiço próprio de alcance pessoal e execução de Ação Bônus como Ação Livre, durante seu primeiro turno, pagando o custo normal. Não concede turno antecipado nem pode ser combinado com outra redução de ação na mesma conjuração."
+  },
+  {
+    "id": "ecl_cnj_cj017",
+    "nome": "Familiar Aprimorado",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Geral",
+    "descricao": "O alcance do vínculo passa a 72 m. Uma vez por Cena, enquanto seu familiar estiver consciente e vinculado, você pode repetir um teste de Ocultismo, Feitiçaria ou Percepção que acabou de falhar, utilizando o novo resultado. Não concede uma segunda repetição de um mesmo teste."
+  },
+  {
+    "id": "ecl_cnj_cj018",
+    "nome": "Revestimento Constante",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Geral",
+    "descricao": "Receba RD geral igual ao BT, exceto contra dano na alma. Não acumula com RD geral permanente de outra classe ou aptidão. Utilize a maior. Outras categorias de RD seguem o Rework."
+  },
+  {
+    "id": "ecl_cnj_cj019",
+    "nome": "Bastião Interior",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Geral",
+    "descricao": "Você recebe vantagem em TR para evitar ou encerrar as condições Abalado, Apavorado, Confuso e Enfeitiçado quando de origem mental. Não se aplica a outros efeitos associados ao mesmo Feitiço."
+  },
+  {
+    "id": "ecl_cnj_cj020",
+    "nome": "Ruptura Amaldiçoada",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Geral",
+    "descricao": "Uma vez por Cena, ao perceber uma criatura a até 9 m iniciando uma conjuração, gaste 3 PE e sua Reação. Faça um teste de Feitiçaria contra a CD do Feitiço. Em caso de sucesso, escolha uma criatura que seria alvo (inclusive você). Ela recebe +2 no TR ou na Defesa contra a resolução, conforme aplicável. Se superar a CD em 5 ou mais e o ND base do Feitiço for igual ou inferior ao seu BT, pode em vez disso impedir que o Feitiço afete essa criatura nesta aplicação. Não cancela a conjuração, não afeta os demais alvos nem protege contra efeitos futuros. Não acumula com outra Reação Defensiva sobre a mesma característica."
+  },
+  {
+    "id": "ecl_cnj_cj026",
+    "nome": "Intensificação Elemental",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Elemental",
+    "descricao": "Seus Feitiços próprios que causem exclusivamente dano do elemento escolhido causam +1 de dano por dado desse tipo, inclusive dados adicionais elegíveis e pulsos de Dano Contínuo."
+  },
+  {
+    "id": "ecl_cnj_cj032",
+    "nome": "Intrusão Psíquica",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Psíquica",
+    "descricao": "A CD dos efeitos mentais, emocionais e sensoriais de seus Feitiços próprios aumenta em +1."
+  },
+  {
+    "id": "ecl_cnj_cj038",
+    "nome": "Intensificação Corporal",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Corporal",
+    "descricao": "Ao conjurar Feitiço corporal próprio que aumente sua Força, Destreza ou Constituição, escolha um atributo aprimorado. Amplie o aumento em +1, respeitando o limite vigente. Pode exceder o teto de compra em 1. Não acumula com outro aprimoramento deste poder no mesmo atributo."
+  },
+  {
+    "id": "ecl_cnj_cj045",
+    "nome": "Ofensiva Irrestrita",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Icariana",
+    "descricao": "Ao conjurar Feitiço próprio de Dano em seu turno, gaste sua Ação de Movimento para que o impacto inicial ignore RD redutível igual ao dobro do BT. Não acumula com outras fontes de penetração."
+  },
+  {
+    "id": "ecl_cnj_cj050",
+    "nome": "Intervenção Protetora",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Bastionária",
+    "descricao": "Ao conjurar Reação Defensiva para outra criatura, escolha um efeito existente: +1 Defesa, +1 no TR ou +2 RD. Aplique após o multiplicador de Reações Imediatas. Pode exceder o teto de compra pelo valor concedido. Não acumula com outro bônus externo de classe na mesma característica."
+  },
+  {
+    "id": "ecl_cnj_cj057",
+    "nome": "Fluxo Constante",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Parcimônia",
+    "descricao": "No início do turno, reduza em 1 PE a manutenção de um Feitiço Sustentado próprio, mínimo 1."
+  },
+  {
+    "id": "ecl_cnj_cj064",
+    "nome": "Inscrição Aprimorada",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Inscritor",
+    "descricao": "Reduza à metade o tempo de trabalho e o custo de inscrição (arredonde ambos para cima, mínimo um dia e 1 PE). Não se acumula com descontos de conjuração."
+  },
+  {
+    "id": "ecl_cnj_cj065",
+    "nome": "Foco Vital",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Inscritor",
+    "descricao": "Uma vez por Cena, ao sofrer dano que reduziria seus PV a 0 ou menos enquanto empunha um objeto inscrito por você, transfira a ele apenas o dano necessário para permanecer com 1 PV. Aplique o dano transferido diretamente aos PV do objeto, sem RD. Se for destruído, sofra o excedente. Não funciona contra perda de PV ou morte direta sem dano."
+  },
+  {
+    "id": "ecl_cnj_cj072",
+    "nome": "Mestre dos Rituais",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Litúrgica",
+    "descricao": "Receba +2 em testes de Prestidigitação para realizar rituais. Uma quantidade de vezes igual à metade do BT por Descanso Longo, pode escolher uma melhoria adicional ao conjurar por Ritual ou Ritual Estendido, respeitando os limites individuais e as restrições de tipo. Não concede melhoria que custe duas escolhas sozinha."
+  },
+  {
+    "id": "ecl_cnj_cj073",
+    "nome": "Correção",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Litúrgica",
+    "descricao": "Uma vez por Cena, quando falhar em um teste de Concentração em um Feitiço próprio, gaste PE igual à metade do ND base, arredondado para cima (mínimo 1), para repetir o teste. Use o novo resultado. Não pode repetir um teste já repetido."
+  },
+  {
+    "id": "ecl_cnj_cj078",
+    "nome": "Destruição Focada",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Destrutiva",
+    "descricao": "Uma vez por rodada, ao conjurar um Feitiço próprio de Dano de alvo único (sem Área nem Múltiplos Alvos), acrescente metade do BT em dados de dano e ignore RD redutível igual ao modificador de Técnica, até o BT. Não acumula os dados com Ciclagem Maldita nem a penetração com outras fontes."
+  },
+  {
+    "id": "ecl_cnj_cj079",
+    "nome": "Liberação Refinada",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Destrutiva",
+    "descricao": "Uma vez por Cena, ao conjurar Feitiço próprio em Liberação Máxima, reduza em 1 a Fadiga gerada especificamente pela Liberação, até o mínimo de 0. Não altera a Fadiga adquirida por requisitos ou outras fontes, nem a distribuição."
+  },
+  {
+    "id": "ecl_cnj_cj087",
+    "nome": "Imbuir com Técnica",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Guerreiro Amaldiçoado",
+    "descricao": "Uma vez por rodada, como Ação Comum, faça um ataque com uma arma escolhida e, se acertar, conjure um Feitiço próprio de Dano de alvo único, alcance Toque, ação original Comum ou Bônus, pagando seu custo normal mais 2 PE e gastando também sua Ação Bônus. O Feitiço resolve separadamente seus TR. Se usar ataque, o acerto da arma o aplica sem nova jogada. Não se aplica a tipos especiais, Liberação Máxima, rituais ou efeitos múltiplos. A arma não multiplica o dano do Feitiço no crítico. Não ativa outra conjuração ou ataque adicional."
+  },
+  {
+    "id": "ecl_cnj_cj092",
+    "nome": "Elevar Aptidão",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Erudita",
+    "descricao": "Eleve em 1 o nível de uma Aptidão Amaldiçoada elegível, respeitando seus requisitos e limite máximo. Pode adquirir este poder repetidamente até o BT."
+  },
+  {
+    "id": "ecl_cnj_cj093",
+    "nome": "Especialização",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Erudita",
+    "descricao": "Escolha uma perícia em que já seja treinado e cuja progressão de Maestria permita a elevação. Torne-se Mestre nela, respeitando o nível e demais requisitos do sistema. Pode adquirir novamente para outra perícia."
+  },
+  {
+    "id": "ecl_cnj_cj105",
+    "nome": "Dominância em Feitiço",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Geral",
+    "descricao": "Escolha o Feitiço de Especialista em Feitiço. Seu custo-base é reduzido em metade do BT, mínimo 1 PE. A escolha é permanente. Não acumula com outras reduções de custo-base."
+  },
+  {
+    "id": "ecl_cnj_cj106",
+    "nome": "Sacrifício pela Energia",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Geral",
+    "descricao": "Uma vez por Descanso Longo, como Ação Comum, escolha uma quantidade de PE a recuperar de até metade do BT. Perca 3 PV por PE recuperado. A perda não pode reduzir você a 0 PV, ser reduzida, transferida ou absorvida. Os PV perdidos desta forma não podem ser recuperados até o próximo Descanso Longo. Não permite ultrapassar o máximo de PE nem aciona habilidades por sofrer dano."
+  },
+  {
+    "id": "ecl_cnj_cj109",
+    "nome": "Autoridade Amaldiçoada",
+    "tipo": "nivel",
+    "nivel": 9,
+    "rota": "Erudita",
+    "descricao": "Seu domínio sobre a Energia Amaldiçoada permite manifestar sua Técnica com precisão e intensidade superiores. Você soma metade do seu BT, arredondada para baixo, ao cálculo da CD base de seus Feitiços próprios."
+  },
+  {
+    "id": "ecl_cnj_cj021",
+    "nome": "Fluxo Amaldiçoado",
+    "tipo": "nivel",
+    "nivel": 13,
+    "rota": "Geral",
+    "descricao": "Você pode manter a Concentração em até dois Feitiços ao mesmo tempo, pagando separadamente a manutenção. Uma falha no teste de Concentração encerra ambos os Feitiços. Não acumula com poderes que aumentem o número de fontes de Concentração. Mantenha o maior limite."
+  },
+  {
+    "id": "ecl_cnj_cj022",
+    "nome": "Fragilidade Sublime",
+    "tipo": "nivel",
+    "nivel": 13,
+    "rota": "Geral",
+    "descricao": "Seus PV máximos são reduzidos em um quarto, arredondando a redução para baixo. Seus Feitiços próprios de Dano recebem dados adicionais iguais à metade do BT (arredondada para baixo), sem aumentar o custo. A redução de PV é permanente enquanto possuir o poder."
+  },
+  {
+    "id": "ecl_cnj_cj023",
+    "nome": "Expansão Maestral",
+    "tipo": "nivel",
+    "nivel": 13,
+    "rota": "Geral",
+    "descricao": "Você pode realizar os gestos exigidos por sua Expansão de Domínio Completa com apenas uma mão livre. Sua expansão não provoca reações de ataques à distância por causa da conjuração, mas não impede outras formas de interrupção ou ignora requisitos da expansão."
+  },
+  {
+    "id": "ecl_cnj_cj027",
+    "nome": "Domínio Elemental",
+    "tipo": "nivel",
+    "nivel": 13,
+    "rota": "Elemental",
+    "descricao": "Substitua o bônus de PV de Afinidade pelo dobro do modificador de Técnica. A RD contra o elemento passa ao maior entre 5 e duas vezes o BT. Você também recebe Resistência ao tipo escolhido, resolvida pela regra geral de dano. Na Liberação Máxima elemental, o impacto inicial ignora RD redutível igual ao dobro do BT. Não acumula com outras fontes de penetração."
+  },
+  {
+    "id": "ecl_cnj_cj033",
+    "nome": "Persistência Psíquica",
+    "tipo": "nivel",
+    "nivel": 13,
+    "rota": "Psíquica",
+    "descricao": "Quando uma criatura passar em um TR para encerrar efeito psíquico de seu Feitiço, gaste 2 PE e sua Reação para obrigá-la a repetir o teste, usando o novo resultado. Metade do BT de usos por Cena, uma vez por conjuração. Um mesmo teste só pode ser repetido uma vez."
+  },
+  {
+    "id": "ecl_cnj_cj039",
+    "nome": "Adaptação Corporal",
+    "tipo": "nivel",
+    "nivel": 13,
+    "rota": "Corporal",
+    "descricao": "Receba metade do BT em TR para evitar ou encerrar Agarrado, Debilitado, Enredado, Envenenado, Fraco, Imóvel, Lento, Paralisado e Petrificado quando decorrentes de interferência física no organismo. Aplica-se a TR existentes. Não cria um TR de remoção quando a condição não o possuir. Não acumula com o bônus de Afinidade Corporal ou Energia Focalizada. Use o maior."
+  },
+  {
+    "id": "ecl_cnj_cj051",
+    "nome": "Juramento do Guardião",
+    "tipo": "nivel",
+    "nivel": 13,
+    "rota": "Bastionária",
+    "descricao": "Quando outra criatura a até 9 m sofrer dano, gaste 2 PE e sua Reação para assumir até metade do dano após suas defesas. O dano assumido não pode ser reduzido, absorvido por PV temporários nem novamente transferido. Efeitos adicionais permanecem sobre o alvo original."
+  },
+  {
+    "id": "ecl_cnj_cj058",
+    "nome": "Parcimônia Ritualística",
+    "tipo": "nivel",
+    "nivel": 13,
+    "rota": "Parcimônia",
+    "descricao": "Ao conjurar Feitiço próprio mediante Ritual ou Ritual Estendido, reduza adicionalmente seu custo em metade do BT, até o mínimo de 1 PE. Não altera ND, distribuição nem melhorias."
+  },
+  {
+    "id": "ecl_cnj_cj066",
+    "nome": "Inscrição Compartilhada",
+    "tipo": "nivel",
+    "nivel": 13,
+    "rota": "Inscritor",
+    "descricao": "Ao inscrever Feitiço próprio, você pode designar uma criatura capaz de usar Energia Amaldiçoada para ativá-lo. Use os parâmetros registrados na inscrição, preservando ação e requisitos. Apenas o usuário designado pode ativá-lo. Não permite compartilhamento posterior."
+  },
+  {
+    "id": "ecl_cnj_cj067",
+    "nome": "Ressonância Amaldiçoada",
+    "tipo": "nivel",
+    "nivel": 13,
+    "rota": "Inscritor",
+    "descricao": "Uma criatura voluntária pode participar de todo o trabalho e armazenar um Feitiço próprio em um objeto que você inscreve, pagando o custo correspondente. Somente o conjurador original pode liberar essa inscrição até adquirir Inscrição Transcendente."
+  },
+  {
+    "id": "ecl_cnj_cj074",
+    "nome": "Estabilidade Ritualística",
+    "tipo": "nivel",
+    "nivel": 13,
+    "rota": "Litúrgica",
+    "descricao": "Uma vez por Cena, ao realizar Ritual Estendido de Feitiço próprio, receba a melhoria Estabilizar Concentração sem consumir uma das escolhas, aplicável à primeira falha após a conjuração. Não impede a interrupção do ritual antes de concluí-lo e não se acumula com a mesma melhoria."
+  },
+  {
+    "id": "ecl_cnj_cj080",
+    "nome": "Explosão Máxima",
+    "tipo": "nivel",
+    "nivel": 13,
+    "rota": "Destrutiva",
+    "descricao": "Cada dado adicional efetivamente gerado por Explosão Encadeada também acrescenta +4 de Dano Fixo à aplicação de dano correspondente. Não gera novos gatilhos."
+  },
+  {
+    "id": "ecl_cnj_cj081",
+    "nome": "Liberação Transcendente",
+    "tipo": "nivel",
+    "nivel": 13,
+    "rota": "Destrutiva",
+    "descricao": "Uma vez por Cena, ao conjurar um Feitiço próprio de Dano em Liberação Máxima, acrescente metade do BT de Conjurador em pontos de distribuição à versão de Liberação Máxima, exclusivamente para comprar dados de dano. Receba 1 Fadiga adicional após a conjuração. Ela não concede distribuição. A versão ampliada deve ser registrada antes da Cena."
+  },
+  {
+    "id": "ecl_cnj_cj088",
+    "nome": "Esgrimista Jujutsu",
+    "tipo": "nivel",
+    "nivel": 13,
+    "rota": "Guerreiro Amaldiçoado",
+    "descricao": "Uma vez por Cena, ao ativar o aumento de Nível de Dano de Combate Amaldiçoado, você pode conjurar junto um Feitiço Auxiliar próprio de Ação Bônus que tenha exclusivamente você como alvo, pagando seu custo normal. Não concede ação extra utilizável para outra habilidade."
+  },
+  {
+    "id": "ecl_cnj_cj094",
+    "nome": "Manifestação Permanente",
+    "tipo": "nivel",
+    "nivel": 13,
+    "rota": "Erudita",
+    "descricao": "Escolha um Feitiço Passivo próprio. Acrescente metade do BT de Conjurador a seu orçamento de distribuição. Respeite os tetos, requisitos e limitações da categoria do Passivo. Não altera usos ou recarga nem financia efeitos que gerem recursos. A escolha é permanente."
+  },
+  {
+    "id": "ecl_cnj_cj095",
+    "nome": "Mestre das Aptidões",
+    "tipo": "nivel",
+    "nivel": 13,
+    "rota": "Erudita",
+    "descricao": "Uma vez por rodada, ao utilizar uma Aptidão Amaldiçoada que custe PE, reduza seu custo em 1 PE, mínimo 1. Não acumula com outros descontos e não se aplica a Aptidões que recuperem, gerem ou distribuam energia."
+  },
+  {
+    "id": "ecl_cnj_cj096",
+    "nome": "Precisão Refinada",
+    "tipo": "nivel",
+    "nivel": 13,
+    "rota": "Erudita",
+    "descricao": "Receba a Faixa B no Acerto de Feitiços próprios: metade do BT de Conjurador, máximo +4. Acumula com Faixa T."
+  },
+  {
+    "id": "ecl_cnj_cj107",
+    "nome": "Economia de Energia Avançada",
+    "tipo": "nivel",
+    "nivel": 13,
+    "rota": "Geral",
+    "descricao": "Sua reserva de Economia de Energia passa a ser igual ao BT após Descanso Curto e ao dobro do BT após Descanso Longo. Transferir a reserva exige Ação Bônus em vez de Ação Comum. Não recupera PE acima do máximo."
+  },
+  {
+    "id": "ecl_cnj_cj028",
+    "nome": "Soberania Elemental",
+    "tipo": "nivel",
+    "nivel": 17,
+    "rota": "Elemental",
+    "descricao": "Você se torna imune ao tipo escolhido. Uma vez por rodada, ao reduzir a 0 PV uma ou mais criaturas hostis que representem ameaça real com Feitiço elemental próprio, receba PE temporários iguais ao ND base, limitados ao BT. Use-os apenas para conjurar Feitiços elementais até o fim da Cena. Não acumulam."
+  },
+  {
+    "id": "ecl_cnj_cj029",
+    "nome": "Supremacia Elemental",
+    "tipo": "nivel",
+    "nivel": 17,
+    "rota": "Elemental",
+    "descricao": "Intensificação Elemental passa a conceder +2 de dano por dado, em vez de +1."
+  },
+  {
+    "id": "ecl_cnj_cj034",
+    "nome": "Soberania Psíquica",
+    "tipo": "nivel",
+    "nivel": 17,
+    "rota": "Psíquica",
+    "descricao": "Receba +2 em Presença, respeitando o limite vigente. Ao conjurar Feitiço psíquico que exija TR inicial, pode aumentar Intrusão Psíquica de +1 para +2 naquela conjuração. Se optar por intensificar e nenhum alvo submetido ao efeito falhar no TR inicial, fique Condenado até o fim da Cena."
+  },
+  {
+    "id": "ecl_cnj_cj035",
+    "nome": "Supremacia Psíquica",
+    "tipo": "nivel",
+    "nivel": 17,
+    "rota": "Psíquica",
+    "descricao": "Ao criar Feitiço próprio psíquico, receba pontos de distribuição iguais à metade do BT de Conjurador, destinados exclusivamente a Efeitos Auxiliares negativos e Condições mentais, emocionais ou sensoriais. Não aumentam ND ou custo nem permitem superar os tetos de compra."
+  },
+  {
+    "id": "ecl_cnj_cj040",
+    "nome": "Soberania Corporal",
+    "tipo": "nivel",
+    "nivel": 17,
+    "rota": "Corporal",
+    "descricao": "Intensificação Corporal passa a ampliar o valor em +2 e também eleva em +2 o limite do atributo escolhido enquanto durar o Feitiço. Substitua o bônus de PV de Afinidade pelo dobro do modificador de Constituição."
+  },
+  {
+    "id": "ecl_cnj_cj041",
+    "nome": "Supremacia Corporal",
+    "tipo": "nivel",
+    "nivel": 17,
+    "rota": "Corporal",
+    "descricao": "Intensificação e Soberania Corporal passam a se aplicar a todos os atributos físicos aprimorados pelo mesmo Feitiço. Diferentes conjurações não acumulam os benefícios destes poderes sobre um mesmo atributo."
+  },
+  {
+    "id": "ecl_cnj_cj042",
+    "nome": "Organismo Adaptativo",
+    "tipo": "nivel",
+    "nivel": 17,
+    "rota": "Corporal",
+    "descricao": "Uma vez por rodada, no início de seu turno, gaste 3 PE para realizar novo TR contra uma condição abrangida por Adaptação Corporal que possua TR de remoção. Em caso de sucesso, encerre-a. Pode usar mesmo se a condição impedir ações, desde que consciente."
+  },
+  {
+    "id": "ecl_cnj_cj046",
+    "nome": "Soberania Icariana",
+    "tipo": "nivel",
+    "nivel": 17,
+    "rota": "Icariana",
+    "descricao": "Uma vez por Cena, ao conjurar Feitiço próprio de Dano em Liberação Máxima, perca um quarto de seus PV máximos vigentes para acrescentar dados de dano iguais ao BT. A perda não pode ser reduzida, absorvida por PV temporários, transferida nem levar você a 0 PV. Os dados fazem parte do impacto inicial. Dano Contínuo segue a regra geral."
+  },
+  {
+    "id": "ecl_cnj_cj047",
+    "nome": "Supremacia Icariana",
+    "tipo": "nivel",
+    "nivel": 17,
+    "rota": "Icariana",
+    "descricao": "Enquanto seus PV atuais forem iguais ou inferiores a um quarto de seus PV máximos vigentes, Fragilidade Sublime passa a acrescentar dados iguais ao BT, em vez de metade. Verifique o gatilho após pagar sacrifícios da conjuração e antes de resolver o dano."
+  },
+  {
+    "id": "ecl_cnj_cj052",
+    "nome": "Soberania Bastionária",
+    "tipo": "nivel",
+    "nivel": 17,
+    "rota": "Bastionária",
+    "descricao": "Ao conjurar uma Reação Defensiva contra um efeito que atinja várias criaturas, estenda seus benefícios a até metade do BT em criaturas adicionais dentro do alcance, pagando +2 PE por criatura. Cada uma recebe os efeitos defensivos integrais. Não acumula com outra ampliação de alvos na mesma conjuração."
+  },
+  {
+    "id": "ecl_cnj_cj053",
+    "nome": "Supremacia Bastionária",
+    "tipo": "nivel",
+    "nivel": 17,
+    "rota": "Bastionária",
+    "descricao": "Ao criar Feitiço próprio, receba pontos de distribuição iguais à metade do BT de Conjurador destinados exclusivamente a Efeitos Auxiliares positivos de Defesa, RD ou TR para outras criaturas. Não alteram ND, custo ou limites de compra."
+  },
+  {
+    "id": "ecl_cnj_cj054",
+    "nome": "Sentinela Inabalável",
+    "tipo": "nivel",
+    "nivel": 17,
+    "rota": "Bastionária",
+    "descricao": "Receba uma Reação adicional por rodada, exclusiva para Reações Defensivas que protejam outras criaturas ou Juramento do Guardião. Não pode utilizar duas Reações para interferir na mesma resolução. Não acumula com outras fontes de Reação adicional."
+  },
+  {
+    "id": "ecl_cnj_cj059",
+    "nome": "Soberania Energética",
+    "tipo": "nivel",
+    "nivel": 17,
+    "rota": "Parcimônia",
+    "descricao": "Conjuração Eficiente passa a reduzir o custo pelo maior valor entre 2 e metade do BT. Fluxo Constante passa a reduzir em 1 PE a manutenção de todos os seus Feitiços Sustentados próprios, separadamente."
+  },
+  {
+    "id": "ecl_cnj_cj060",
+    "nome": "Supremacia Energética",
+    "tipo": "nivel",
+    "nivel": 17,
+    "rota": "Parcimônia",
+    "descricao": "Na Liberação Máxima própria, reduza o custo adicional em PE em metade do BT, até o mínimo de 1 PE adicional se houver custo adicional originalmente. Distribuição e Fadiga são calculadas sobre o custo original."
+  },
+  {
+    "id": "ecl_cnj_cj061",
+    "nome": "Última Reserva",
+    "tipo": "nivel",
+    "nivel": 17,
+    "rota": "Parcimônia",
+    "descricao": "Uma vez por Descanso Longo, use Ação Livre em seu turno para receber BT em PE temporários, disponíveis exclusivamente para pagar sua próxima conjuração até o fim do turno. Desaparecem após a conjuração, mesmo se não forem utilizados integralmente."
+  },
+  {
+    "id": "ecl_cnj_cj068",
+    "nome": "Inscrição Transcendente",
+    "tipo": "nivel",
+    "nivel": 17,
+    "rota": "Inscritor",
+    "descricao": "Ao concluir inscrição por Ressonância Amaldiçoada, vincule-a exclusivamente a você. Pode liberar o Feitiço armazenado sem possuir a Técnica de origem, mantendo os requisitos e parâmetros registrados. Limite de inscrições de terceiros vinculadas a você: metade do BT de Conjurador, dentro do limite total de inscrições."
+  },
+  {
+    "id": "ecl_cnj_cj075",
+    "nome": "Ritual Consumado",
+    "tipo": "nivel",
+    "nivel": 17,
+    "rota": "Litúrgica",
+    "descricao": "Uma vez por Cena, ao concluir um Ritual Estendido de Feitiço próprio, escolha uma melhoria adicional de custo 1 que não aumente Acerto ou CD. Respeite os limites individuais e as restrições do tipo. Não acumula com a melhoria extra de Mestre dos Rituais na mesma conjuração."
+  },
+  {
+    "id": "ecl_cnj_cj082",
+    "nome": "Domínio da Técnica Máxima",
+    "tipo": "nivel",
+    "nivel": 17,
+    "rota": "Destrutiva",
+    "descricao": "Reduza em uma rodada a recarga normal de sua Técnica Máxima, mínimo 1 rodada. Não acumula com outras reduções de recarga, salvo regra específica. A recarga começa quando terminarem seus últimos efeitos Duradouros ou Sustentados."
+  },
+  {
+    "id": "ecl_cnj_cj097",
+    "nome": "Conjuração Perfeita",
+    "tipo": "nivel",
+    "nivel": 17,
+    "rota": "Erudita",
+    "descricao": "Escolha um Feitiço ativo próprio. Acrescente metade do BT de Conjurador aos seus pontos de distribuição. Respeite limites de compra, ND, ação, requisitos e tipo de Feitiço."
+  },
+  {
+    "id": "ecl_cnj_cj098",
+    "nome": "Precisão Superior",
+    "tipo": "nivel",
+    "nivel": 17,
+    "rota": "Erudita",
+    "descricao": "Receba Faixa E: +2 no Acerto de Feitiços próprios. Acumula com T e B."
+  },
+  {
+    "id": "ecl_cnj_cj108",
+    "nome": "Manipulação Perfeita",
+    "tipo": "nivel",
+    "nivel": 17,
+    "rota": "Parcimônia",
+    "descricao": "Escolha até BT de Conjurador em Feitiços próprios, incluindo o de Dominância. Neles, a redução de custo-base é igual à metade do BT de Conjurador, mínimo 1 PE, mesmo se o ND for inferior ao BT. Substitui Dominância e não se acumula com Conjuração Eficiente. Use a maior redução. As demais exceções expressas de Parcimônia permanecem."
+  },
+  {
+    "id": "ecl_cnj_cj083",
+    "nome": "Ascensão da Liberação",
+    "tipo": "nivel",
+    "nivel": 17,
+    "nivelMin": 21,
+    "rota": "Destrutiva",
+    "descricao": "Uma vez por Cena, ao utilizar Liberação Transcendente, pode substituir sua Fadiga adicional por perda de 2 PV por ponto do BT de Conjurador. A perda não pode ser reduzida, transferida ou absorvida e não pode reduzir você a 0 PV. Não altera a Fadiga normal da Liberação."
+  },
+  {
+    "id": "ecl_cnj_cj099",
+    "nome": "Precisão Magistral",
+    "tipo": "nivel",
+    "nivel": 17,
+    "nivelMin": 21,
+    "rota": "Erudita",
+    "descricao": "Receba Faixa M: +2 no Acerto de Feitiços próprios."
+  },
+  {
+    "id": "ecl_cnj_cj084",
+    "nome": "Apogeu Amaldiçoado",
+    "tipo": "nivel",
+    "nivel": 17,
+    "nivelMin": 26,
+    "rota": "Destrutiva",
+    "descricao": "Uma vez por Descanso Longo, ao conjurar sua Técnica Máxima em Liberação Máxima, acrescente BT de Conjurador em pontos de distribuição exclusivamente para dados de dano, substituindo os pontos de Liberação Transcendente se ambos forem aplicáveis. Receba 1 Exaustão adicional após resolver a conjuração, sem obter distribuição por ela."
+  },
+  {
+    "id": "ecl_cnj_cj100",
+    "nome": "Precisão Absoluta",
+    "tipo": "nivel",
+    "nivel": 17,
+    "nivelMin": 26,
+    "rota": "Erudita",
+    "descricao": "Receba Faixa A: +2 no Acerto de Feitiços próprios."
+  }
+]

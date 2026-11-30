@@ -28,6 +28,8 @@ import { normalizaConcedido, comConcessao, semConcessao } from "../afty-concessa
 import { condicoesSemAplicacaoAutomatica, saldoParaUso, usandoEmMesa } from "./ficha-modo-mesa";
 import { custoManutencaoFuria, encerrarCenaLutador, encerrarFuriaLutador, preferenciasLutador, registrarGatilhoFuria, virarRodadaLutador } from "../../eclesiastes/lutador/combate";
 import { passarTurnoCombatente } from "../../eclesiastes/combatente/combate";
+import { idCj } from "../../eclesiastes/conjurador/catalogo";
+import { camposDaConjuracaoEcl } from "../../eclesiastes/feiticos/classe";
 import { definirAcaoAddon, consumirAcoesAddon, encerrarAcoesAddon } from "../afty-acoes-addon";
 import { maximosRecursosNaSessao } from "../afty-addons";
 import {
@@ -232,8 +234,9 @@ export function sessaoEmBranco(derived = null) {
        Ver `ficha-vital.js` e docs/afty-vital.md. */
     vital: vitalEmBranco(),
     /* A pilha de Dados de Vida GASTOS por Especialização (p.20 e 335): `{ gastos: { [classeId]: n } }`. O total vem do
-       derive e a sessão guarda só o que se gastou, como os usos das habilidades. Ver `ficha-dados-vida.js`. */
-    dadosVida: { gastos: {} },
+       derive e a sessão guarda só o que se gastou, como os usos das habilidades. Ver `ficha-dados-vida.js`.
+       ⚠ O Eclesiastes não tem Dados de Vida (autor, 2026-11-29): no lugar deles a sessão da edição leva a Fadiga. */
+    ...(derived?.eclesiastes ? { fadigaEcl: 0, conjuradorEcl: normalizaConjuradorEcl() } : { dadosVida: { gastos: {} } }),
     // A recarga das Técnicas Máximas, por id do Feitiço (2026-10-08).
     recargas: {},
     // Os contadores de MESA dos pacotes (`contadoresSessao`, 2026-10-15).
@@ -285,7 +288,7 @@ export function normalizaSessao(bruta, derived = null) {
   const base = sessaoEmBranco(derived);
   if (!bruta || typeof bruta !== "object") return base;
   const lista = (v) => (Array.isArray(v) ? v : []);
-  return encerraUsoDePosturaDesligada(encerraPosturasPorCondicao({
+  const lida = {
     ...base,
     ...bruta,
     bloodfeastRegras: base.bloodfeastRegras,
@@ -323,6 +326,8 @@ export function normalizaSessao(bruta, derived = null) {
     ...(bruta.especializacaoSessao && typeof bruta.especializacaoSessao === "object" && !Array.isArray(bruta.especializacaoSessao)
       ? { especializacaoSessao: semCamposDoSaldoLegado(bruta.especializacaoSessao) } : {}),
     dadosVida: normalizaDadosVida(bruta.dadosVida),
+    ...(derived?.eclesiastes || bruta.fadigaEcl != null ? { fadigaEcl: Math.max(0, inteiro(bruta.fadigaEcl, 0)) } : {}),
+    ...(derived?.eclesiastes || bruta.conjuradorEcl != null ? { conjuradorEcl: normalizaConjuradorEcl(bruta.conjuradorEcl) } : {}),
     recargas: normalizaRecargas(bruta.recargas),
     contadoresSessao: normalizaContadoresSessao(bruta.contadoresSessao),
     ultimoFeiticoDanoId: typeof bruta.ultimoFeiticoDanoId === "string"
@@ -355,7 +360,11 @@ export function normalizaSessao(bruta, derived = null) {
     lideresDeHordaDissolvida: lista(bruta.lideresDeHordaDissolvida).filter((x) => typeof x === "string"),
     favoritos: lista(bruta.favoritos),
     log: lista(bruta.log).slice(0, LOG_MAX),
-  }));
+  };
+  // A ficha do Eclesiastes não tem Dados de Vida: o que uma sessão anterior gravou sai na leitura.
+  if (derived?.eclesiastes) delete lida.dadosVida;
+  else if (derived) delete lida.conjuradorEcl;
+  return encerraUsoDePosturaDesligada(encerraPosturasPorCondicao(lida));
 }
 
 /** O `especializacaoSessao` sem os dois campos que migraram para o estado vital. */
@@ -1678,6 +1687,76 @@ function normalizaPeTemp(bruto) {
 export const peTempTotal = (sessao) =>
   sessao?.energiaEmVida ? 0 : Object.values(sessao?.peTempFontes ?? {}).reduce((soma, n) => soma + n, 0);
 
+export const PE_TEMP_CONJURADOR_ECL = Object.freeze({ zelo: idCj(9), soberania: idCj(28), ultimaReserva: idCj(61) });
+
+export function temPoderConjuradorEcl(derived, id) {
+  if (!derived?.eclesiastes) return false;
+  const lista = id.startsWith("tal_") ? derived.talentos?.escolhidas : derived.habilidades?.efetivas;
+  const fora = id.startsWith("tal_") ? derived.talentos?.inacessiveis : derived.habilidades?.inacessiveis;
+  return !!lista?.some((h) => String(h).replace(/^.*__/, "") === id && !fora?.includes(h));
+}
+
+export const limiteDeConcentracoes = (derived) => temPoderConjuradorEcl(derived, idCj(21)) ? 2 : 1;
+
+export function normalizaConjuradorEcl(bruto) {
+  const texto = (v) => typeof v === "string" && v.trim() ? v.trim() : null;
+  const qtd = (v) => Math.max(0, inteiro(v, 0));
+  const objeto = (v) => v && typeof v === "object" && !Array.isArray(v);
+  const inscricoes = Array.isArray(bruto?.inscricoes) ? bruto.inscricoes.filter((i) => texto(i?.id) && texto(i.objeto)
+    && texto(i.feiticoId) && objeto(i.versao) && objeto(i.parametros?.linha) && Array.isArray(i.parametros.linha.propriedades)
+    && ["comum", "bonus", "completa", "reacao"].includes(i.parametros.acao)) : [];
+  return {
+    reservaEnergia: qtd(bruto?.reservaEnergia),
+    familiarPresente: bruto?.familiarPresente === true,
+    ultimoFeiticoDanoId: texto(bruto?.ultimoFeiticoDanoId),
+    pvSacrificados: qtd(bruto?.pvSacrificados),
+    peTempAteTurno: Object.fromEntries(Object.entries(bruto?.peTempAteTurno ?? {})
+      .filter(([id]) => id === PE_TEMP_CONJURADOR_ECL.zelo || id === PE_TEMP_CONJURADOR_ECL.ultimaReserva)
+      .map(([id, turno]) => [id, qtd(turno)])),
+    inscricoes,
+    preparacaoDisponivel: bruto?.preparacaoDisponivel === true,
+    feiticosPreparados: Array.isArray(bruto?.feiticosPreparados) ? [...new Set(bruto.feiticosPreparados.map(texto).filter(Boolean))].slice(0, 2) : [],
+    // As automações de dano (P6): a vez da Ciclagem, a Ofensiva Irrestrita armada e a conjuração em curso.
+    ciclagemRodada: rodadaOuNada(bruto?.ciclagemRodada),
+    ofensivaRodada: rodadaOuNada(bruto?.ofensivaRodada),
+    conjuracaoDano: objeto(bruto?.conjuracaoDano) && texto(bruto.conjuracaoDano.feiticoId) ? bruto.conjuracaoDano : null,
+    ciclagemNosPulsos: Array.isArray(bruto?.ciclagemNosPulsos) ? [...new Set(bruto.ciclagemNosPulsos.map(texto).filter(Boolean))] : [],
+  };
+}
+
+function rodadaOuNada(v) { return Number.isInteger(v) && v >= 0 ? v : null; }
+
+function expiraPeConjuradorEcl(sessao, { cena = false, conjurou = false } = {}) {
+  const estado = sessao.conjuradorEcl;
+  if (!estado) return sessao;
+  const prazos = estado.peTempAteTurno;
+  const turno = sessao.propriedadesArmas?.turno ?? 0;
+  const fontes = Object.values(PE_TEMP_CONJURADOR_ECL).filter((id) => cena
+    || (id !== PE_TEMP_CONJURADOR_ECL.soberania && (conjurou || prazos?.[id] <= turno)));
+  if (!fontes.some((id) => sessao.peTempFontes?.[id] || prazos?.[id] != null)) return sessao;
+  const semExpiradas = (mapa) => Object.fromEntries(Object.entries(mapa ?? {}).filter(([id]) => !fontes.includes(id)));
+  return { ...sessao, peTempFontes: semExpiradas(sessao.peTempFontes), conjuradorEcl: { ...estado, peTempAteTurno: semExpiradas(prazos) } };
+}
+
+/** Energia da casca que pode financiar este pagamento. Os três poderes só financiam conjurações elegíveis. */
+export function fontesPeElegiveis(sessao, { feiticoEcl = false, elemental = false } = {}) {
+  const fontes = sessao?.peTempFontes ?? {};
+  if (!sessao?.conjuradorEcl) return fontes;
+  return Object.fromEntries(Object.entries(fontes).filter(([id]) => {
+    if (id === PE_TEMP_CONJURADOR_ECL.soberania) return feiticoEcl && elemental;
+    return feiticoEcl || (id !== PE_TEMP_CONJURADOR_ECL.zelo && id !== PE_TEMP_CONJURADOR_ECL.ultimaReserva);
+  }));
+}
+
+/** O chamador resolve a conjuração antes de consumir os benefícios de próximo Feitiço. */
+export function registraConjuracaoEcl(sessao, feiticoId) {
+  if (!sessao.conjuradorEcl) return sessao;
+  const s = expiraPeConjuradorEcl(sessao, { conjurou: true });
+  const preparados = s.conjuradorEcl.feiticosPreparados ?? [];
+  if (!preparados.includes(feiticoId)) return s;
+  return { ...s, conjuradorEcl: { ...s.conjuradorEcl, feiticosPreparados: preparados.filter((id) => id !== feiticoId) } };
+}
+
 /**
  * Gasta `quanto` da casca, na ordem em que as fontes estão. Devolve
  * `{ fontes, sobrou }`: `sobrou` é o que a casca não cobriu e tem de sair do PE
@@ -1782,13 +1861,15 @@ export function registraReservaDoPacote(sessao, instancia, derived) {
  * Gasto de PE: a casca vai primeiro, e só o que sobra desce no `peAtual`.
  * `quanto` é positivo. Ganho de PE não passa por aqui, ele é `peAtual` puro.
  */
-export function gastaPe(sessao, quanto, { manual = false } = {}) {
-  if (!manual && usandoEmMesa(sessao)) return sessao;
+export function gastaPe(sessao, quanto, contexto) {
+  if (!contexto?.manual && usandoEmMesa(sessao)) return sessao;
   const custo = Math.max(0, Math.trunc(Number(quanto)) || 0);
   if (!custo) return sessao;
   if (sessao.energiaEmVida) return pagaVidaBloodfeast(sessao, custo * sessao.energiaEmVida).sessao;
-  const { fontes, sobrou } = drenaPeTemp(sessao.peTempFontes, custo);
-  return { ...sessao, peTempFontes: fontes, peAtual: Math.max(0, sessao.peAtual - sobrou) };
+  const elegiveis = fontesPeElegiveis(sessao, contexto);
+  const { fontes, sobrou } = drenaPeTemp(elegiveis, custo);
+  const preservadas = sessao.conjuradorEcl ? Object.fromEntries(Object.entries(sessao.peTempFontes ?? {}).filter(([id]) => !Object.hasOwn(elegiveis, id))) : {};
+  return { ...sessao, peTempFontes: { ...preservadas, ...fontes }, peAtual: Math.max(0, sessao.peAtual - sobrou) };
 }
 
 /**
@@ -1806,6 +1887,10 @@ export function gastaPe(sessao, quanto, { manual = false } = {}) {
 export function aparaSessao(sessao, derived) {
   /* A reserva de um pacote cuja instância saiu sai junto, qualquer que tenha sido o caminho (Encerrar, prazo, remover à mão). */
   sessao = semReservaOrfa(encerraUsoDePosturaDesligada(sessao));
+  if (derived && sessao.uso?.concentracaoExtra && limiteDeConcentracoes(derived) === 1) {
+    const id = sessao.uso.concentracaoExtra.id;
+    sessao = fechaConcentracaoNaSessao(encerraAtivoNaSessao(sessao, id, "limite-de-concentracao"), id);
+  }
   const energiaEmVida = derived?.bloodfeast?.tem ? 3 : 0;
   const bloodfeastRegras = derived?.bloodfeast?.tem ? derived.bloodfeast.ids : [];
   const maximos = maximosRecursosNaSessao(derived, sessao.combate);
@@ -2190,8 +2275,11 @@ export function aplicaCura(sessao, bruto, hpMax, { externa = false } = {}) {
   /* A cura QUITA O SALDO NEGATIVO ANTES de subir o PV (p.313: "é necessário curar todo o valor negativo de vida, até
      retornar ao 0"), e não o apaga. Quitar tudo estabiliza, e o que sobrar sobe o PV. Corpo morto não recebe cura. A regra mora
      em `curaNaSessao` (ficha-vital.js), que o Corpo de Aço do Restringido também usa. */
-  return curaNaSessao(sessao, cura, hpMax);
+  return curaNaSessao(sessao, cura, tetoDeCuraEcl(sessao, hpMax));
 }
+
+const tetoDeCuraEcl = (sessao, hpMax) => sessao.conjuradorEcl?.pvSacrificados
+  ? Math.max(sessao.hpAtual, hpMax - sessao.conjuradorEcl.pvSacrificados) : hpMax;
 
 /* ============================================================ */
 /* A ALMA COMO RECURSO (2026-09-18)                              */
@@ -2481,8 +2569,21 @@ function devolveUsos(sessao, devolve) {
  * ficou por ser o de quem nasceu primeiro.
  */
 function cenaNovaDoGolpe(sessao) {
-  return devolveUsos(sessao, (k) => k === CHAVE_GOLPE_SEIS || k.startsWith("cena:"));
+  return encerraCenaConjuradorEcl(devolveUsos(sessao, (k) => k === CHAVE_GOLPE_SEIS || k.startsWith("cena:")));
 }
+
+function encerraCenaConjuradorEcl(sessao) {
+  let s = expiraPeConjuradorEcl(sessao, { cena: true });
+  if (s.condicoes?.some((c) => c.id === idCj(34))) s = { ...s, condicoes: s.condicoes.filter((c) => c.id !== idCj(34)) };
+  const e = s.conjuradorEcl;
+  return e?.ultimoFeiticoDanoId || e?.conjuracaoDano || e?.ofensivaRodada != null || e?.ciclagemRodada != null || e?.ciclagemNosPulsos?.length
+    ? { ...s, conjuradorEcl: { ...e, ...SEM_CONJURACAO_ECL } } : s;
+}
+
+/* Nada de uma Cena passa para a outra: nem a Ciclagem nem a conjuração em curso. */
+const SEM_CONJURACAO_ECL = Object.freeze({
+  ultimoFeiticoDanoId: null, ciclagemRodada: null, ofensivaRodada: null, conjuracaoDano: null, ciclagemNosPulsos: [],
+});
 
 /* ============================================================ */
 /* A DURAÇÃO POR QUEM APLICOU (Encontro Unificado, etapa 5)      */
@@ -2699,7 +2800,7 @@ export function proximaRodada(sessao, derived = null, { preservarTurnoArmas = fa
        exaustaoGanha  a Exaustão que a virada entregou (a pendente do Invencível) */
   const registro = { renovou: [], pagou: [], encerrou: [], exaustaoGanha: 0 };
   // O fim do turno do motor de uso (CL1) cai aqui, com o registro já aberto, para o histórico dizer o que ele encerrou.
-  if (!preservarTurnoArmas) sessao = encerraTurnoNoUso(sessao, registro);
+  if (!preservarTurnoArmas) sessao = expiraPeConjuradorEcl(encerraTurnoNoUso(sessao, registro));
   const renova = (s, entradas) => {
     const depois = aplicaPeTemporario(s, entradas);
     registro.renovou.push(...renovacoesDePe(s, depois));
@@ -2745,7 +2846,7 @@ export function proximaRodada(sessao, derived = null, { preservarTurnoArmas = fa
      de Controle de Energia 2ª ("quando uma cena de combate iniciar") nunca
      chegariam a quem joga pela Ficha, só a quem joga pela aba de Encontros. */
   const comCena = sessao.rodada === 0
-    ? renova(cenaNovaDoGolpe(base), derived?.peTemporario?.combate ?? [])
+    ? renova(semSurpresaDoFamiliar(cenaNovaDoGolpe(base), derived), derived?.peTemporario?.combate ?? [])
     : base;
   /* ⚠ A GUARDA VOLTA CHEIA AQUI, as duas metades (autor, 2026-08-26). E a
      renovação vem DEPOIS do `desce` das condições: a condição que expirou nesta
@@ -2818,7 +2919,7 @@ function comTurnoVital(sessao) {
 }
 
 export function encerraTurnoFicha(sessao, derived, rng = Math.random) {
-  return encerraTurnoNoUso(encerrarTurnoEspecializacao(saiDoTurnoRecebido(sessao), derived, rng));
+  return expiraPeConjuradorEcl(encerraTurnoNoUso(encerrarTurnoEspecializacao(saiDoTurnoRecebido(sessao), derived, rng)));
 }
 
 /* O Talismã do Ápice desligado, com o contador zerado. */
@@ -2890,6 +2991,7 @@ export function iniciaCombate(sessao, derived = null) {
     iniciaTurnoArmas(avancaArmasTransformaveis(aplicaPatchCombate(sessao, { ativo: true }), true), { novaRodada: true }),
   );
   if (!derived) return sessao;
+  sessao = semSurpresaDoFamiliar(sessao, derived);
   const comCena = aplicaPeTemporario(sessao, derived.peTemporario?.combate ?? []);
   // A Guarda entra junto: a primeira rodada já é rodada, e sem isto o mestre
   // abriria o combate com o chefe sem casca nenhuma até virar a rodada 2. A casca
@@ -2900,13 +3002,157 @@ export function iniciaCombate(sessao, derived = null) {
   ), derived);
 }
 
+function semSurpresaDoFamiliar(sessao, derived) {
+  if (!sessao.conjuradorEcl?.familiarPresente || derived?.familiarEcl?.forma !== "falcao" || !derived.familiarEcl.presente) return sessao;
+  const condicoes = listaDescida(sessao.condicoes, (c) => (typeof c === "string" ? c : c?.nome) === "Surpreso" ? null : c);
+  return condicoes === sessao.condicoes ? sessao : defineCondicoes(sessao, condicoes);
+}
+
+/* ============================================================ */
+/* FADIGA DO ECLESIASTES (P3 do Conjurador, 2026-11-29)          */
+/* ============================================================ */
+/* Rework de Feitiços (docs/eclesiastes-feiticos.md): "A Fadiga se acumula até alcançar a metade do seu BT, arredondada para
+   baixo. Quando atingir esse valor, volte a 0 pontos de Fadiga e receba 1 ponto de Exaustão. Caso receba vários pontos de Fadiga
+   de uma vez, aplique um de cada vez." Cada Descanso, Curto ou Longo, tira 1 (ver `descansar`). O contador é `sessao.fadigaEcl`,
+   só das fichas da edição, e NÃO é a Fadiga Mental do Vislumbre Celeste, que mora no estado de combate. */
+
+/** Quantos pontos de Fadiga viram 1 Exaustão: metade do BT, para baixo. 0 quer dizer que nada converte. */
+export const limiteFadigaEcl = (bt) => Math.max(0, Math.floor(inteiro(bt, 0) / 2));
+
+export const fadigaEclDe = (sessao) => Math.max(0, inteiro(sessao?.fadigaEcl, 0));
+
+/**
+ * A conversão, pura: de um total acumulado de Fadiga, quanto sobra no contador e quantos Níveis de Exaustão saem dele.
+ * Aplicar um ponto de cada vez dá o mesmo resultado que o resto e o quociente pelo limite.
+ */
+export function converteFadigaEcl(fadiga, bt) {
+  const total = Math.max(0, inteiro(fadiga, 0));
+  const limite = limiteFadigaEcl(bt);
+  if (!limite) return { fadiga: total, exaustao: 0 };
+  return { fadiga: total % limite, exaustao: Math.floor(total / limite) };
+}
+
+/**
+ * Soma pontos de Fadiga à sessão (negativo remove, sem passar de 0 e sem converter) e já converte o que encher em Exaustão. É o
+ * verbo da Liberação Máxima e dos poderes. Fora do Eclesiastes devolve a mesma sessão.
+ */
+export function somaFadigaEcl(sessao, derived, pontos) {
+  if (!derived?.eclesiastes) return sessao;
+  const delta = inteiro(pontos, 0);
+  if (!delta) return sessao;
+  const atual = fadigaEclDe(sessao);
+  if (delta < 0) {
+    const fadigaEcl = Math.max(0, atual + delta);
+    return fadigaEcl === atual ? sessao : { ...sessao, fadigaEcl };
+  }
+  const r = converteFadigaEcl(atual + delta, derived.maestria);
+  return {
+    ...sessao, fadigaEcl: r.fadiga,
+    ...(r.exaustao ? { exaustao: limitaExaustao(inteiro(sessao.exaustao, 0) + r.exaustao) } : {}),
+  };
+}
+
+export function somaExaustaoEcl(sessao, derived, pontos) {
+  if (!derived?.eclesiastes) return sessao;
+  return { ...sessao, exaustao: limitaExaustao(inteiro(sessao.exaustao, 0) + inteiro(pontos, 0)) };
+}
+
+/* ============================================================ */
+/* A RECARGA DOS USOS NOS DOIS DESCANSOS DO ECLESIASTES          */
+/* ============================================================ */
+/* O Descanso Longo zera todos os contadores. O Curto mantém os de recarga SÓ LONGA, e zera os demais ("por descanso", "curto ou
+   longo", cena, rodada e turno). A chave da sessão não diz a recarga, então quem diz é o derive (Habilidades, Talentos, origem) e,
+   para o contador que só nasce no uso, a lista abaixo, auditada pelo texto em 2026-11-29. ⚠ Uso novo que só volta no Longo: dê a
+   ele a chave com o prefixo `longo:`, e o Curto o mantém sem mexer aqui. */
+const PREFIXOS_DE_RECARGA_LONGA = [
+  "longo:",
+  "cargas:",   // cargas de encantamento: "descanso longo"
+  "criacao:",  // item consumível criado por Feitiço: "uma vez por descanso longo"
+];
+const USOS_LONGOS_AVULSOS = new Set([
+  "aptidao:anular_tecnica",  // "por descanso longo"
+  "aptidao:aura_anuladora",  // "Você recupera esses usos em um descanso longo"
+]);
+/* O catálogo marca Adepto de Medicina como `longo`, mas o texto manda usar o Suporte em Combate ("descanso curto ou longo"). */
+const USOS_DE_CURTO_NO_ECLESIASTES = new Set(["talento:tal_adepto_de_medicina"]);
+
+function chavesLongasDoDerivado(derived) {
+  const contadores = [
+    ...Object.values(derived?.usosHabilidades ?? {}),
+    ...Object.values(derived?.mesa ?? {}).map((m) => m?.usos),
+    ...["vigor", "energia", "resiliencia", "inumaki"].map((k) => derived?.origensUso?.[k]?.usos),
+  ];
+  return new Set(contadores.filter((u) => u?.recarga === "longo" && u.chave).map((u) => u.chave));
+}
+
+/** Este contador de `sessao.usos` só volta no Descanso Longo do Eclesiastes? */
+export function usoSoVoltaNoDescansoLongo(chave, derived, longas = chavesLongasDoDerivado(derived)) {
+  if (USOS_DE_CURTO_NO_ECLESIASTES.has(chave)) return false;
+  return longas.has(chave) || USOS_LONGOS_AVULSOS.has(chave) || chave === CHAVE_USO_RITUALISTA
+    || PREFIXOS_DE_RECARGA_LONGA.some((p) => chave.startsWith(p))
+    /* O item "uma vez por dia" volta só no Longo (autor, 2026-11-29). */
+    || (chave.startsWith("item:") && chave.endsWith(":dia"));
+}
+
+/**
+ * O que o Eclesiastes muda sobre o descanso inteiro (autor, 2026-11-29). `cheio` é o resultado do descanso de sempre e `antes` a
+ * sessão de onde ele partiu. O Curto faz tudo o que o descanso faz (encerra a cena, repara Invocações, zera os contadores
+ * especiais), menos isto:
+ *   PV e PE     metade do PV base e do PE máximo (o Longo, os dois inteiros), até o máximo. A cura quita o saldo negativo antes
+ *   Morte       o Curto mantém as Falhas de Morte, que só caem no Longo (p.313)
+ *   Usos        o Curto mantém os de recarga só longa
+ *   Preparo     o Curto recupera metade do máximo (texto das Artes do Combate)
+ *   Fadiga      os dois tiram 1
+ *   Exaustão    o Longo tira 1
+ *   Dados de Vida não existem na edição
+ */
+function descansoDoEclesiastes(antes, cheio, derived, curto) {
+  const parte = (v) => {
+    const total = Math.max(0, inteiro(v, 0));
+    return curto ? Math.floor(total / 2) : total;
+  };
+  const tetoCura = curto ? tetoDeCuraEcl(antes, derived.hp) : derived.hp;
+  const curado = curaNaSessao({ hpAtual: antes.hpAtual, vital: antes.vital ?? vitalEmBranco() }, parte(derived.hpBase), tetoCura);
+  const tetoPe = Math.max(0, inteiro(derived.pe, 0));
+  const longas = chavesLongasDoDerivado(derived);
+  const preparoMax = Math.max(0, inteiro(derived.pontosPreparo, 0));
+  const preparo = Math.min(preparoMax, preparoDe(antes, preparoMax) + Math.floor(preparoMax / 2));
+  const { dadosVida: _semDadosDeVida, ...resto } = cheio;
+  const estado = normalizaConjuradorEcl(antes.conjuradorEcl);
+  const avancada = temPoderConjuradorEcl(derived, idCj(107));
+  const bt = Math.max(1, inteiro(derived.bt ?? derived.maestria, 1));
+  const reservaEnergia = temPoderConjuradorEcl(derived, idCj(101))
+    ? (avancada ? (curto ? bt : 2 * bt) : (curto ? Math.max(1, Math.floor(bt / 2)) : bt)) : 0;
+  return {
+    ...resto,
+    conjuradorEcl: {
+      ...estado, ...SEM_CONJURACAO_ECL, reservaEnergia, peTempAteTurno: {},
+      ...(curto ? {} : {
+        pvSacrificados: 0, feiticosPreparados: [], preparacaoDisponivel: temPoderConjuradorEcl(derived, idCj(104)),
+      }),
+    },
+    hpAtual: curado.hpAtual,
+    peAtual: Math.max(0, Math.min(tetoPe, inteiro(antes.peAtual, 0) + parte(derived.pe))),
+    ...(antes.vital ? { vital: { ...curado.vital, ...(curto ? {} : { falhas: 0, massivoPendente: false }), ataque: null, semReacoes: false } } : {}),
+    fadigaEcl: Math.max(0, fadigaEclDe(antes) - 1),
+    ...(curto
+      ? {
+        usos: { ...cheio.usos, ...Object.fromEntries(Object.entries(antes.usos ?? {})
+          .filter(([chave]) => usoSoVoltaNoDescansoLongo(chave, derived, longas))) },
+        preparoAtual: preparo >= preparoMax ? null : preparo,
+      }
+      : { exaustao: limitaExaustao(Math.max(0, inteiro(cheio.exaustao, 0) - 1)) }),
+  };
+}
+
 /**
  * Descanso. Zera os usos gastos e os buffs com duração, e devolve os recursos.
  *
- * ⚠ O BOTÃO É UM SÓ E DEVOLVE TUDO, por decisão do autor (a D3, respondida em
- * 2026-09-23 como "Manter um botão só"). Os contadores de usos das habilidades
- * guardam a recarga do livro (curto, longo) só como dado, para o dia em que os
- * dois descansos se separarem.
+ * ⚠ FORA DO ECLESIASTES O BOTÃO É UM SÓ E DEVOLVE TUDO, por decisão do autor (a D3, respondida em
+ * 2026-09-23 como "Manter um botão só"), e o `tipo` é ignorado.
+ *
+ * Na ficha do Eclesiastes (`derived.eclesiastes`) há dois descansos (autor, 2026-11-29): `tipo` "curto" ou "longo", e sem ele
+ * vale o Longo. Ver `descansoDoEclesiastes`.
  *
  * ⚠ SEM `derived` a sessão volta INTACTA (2026-08-09). O `?? 0` abaixo fazia um
  * descanso sem os derivados ZERAR o PV e o PE em vez de reenchê-los, que é o
@@ -2914,7 +3160,7 @@ export function iniciaCombate(sessao, derived = null) {
  * quem não conseguiu calcular a ficha, e nesse caso não mexer é a única resposta
  * honesta: não dá para reencher até um máximo que ninguém sabe qual é.
  */
-export function descansar(sessao, derived, { marioneteId = null } = {}) {
+export function descansar(sessao, derived, { marioneteId = null, tipo = "longo" } = {}) {
   if (!derived) return sessao;
   /* Quem morreu não se levanta descansando (CL2): devolver a vida a um corpo morto é a mesa escrevendo o PV à mão. */
   if (sessao.vital?.estado === "morto") return sessao;
@@ -2922,7 +3168,7 @@ export function descansar(sessao, derived, { marioneteId = null } = {}) {
   // O Mecha devolve o PV atual às componentes antes de reparar só a escolhida.
   const mesa = separaMecha(sessao);
   // O descanso encerra os usos com duração e a concentração (CL1), e devolve o estado de uso ao branco. O anel de ids fica.
-  return zeraUsoNoDescanso({
+  const cheio = zeraUsoNoDescanso({
     ...sessao,
     especializacaoSessao: {},
     // O descanso desmancha as paredes e cortinas erguidas (CL3).
@@ -2991,14 +3237,15 @@ export function descansar(sessao, derived, { marioneteId = null } = {}) {
       .filter((c) => c.id !== CHAVE_CONDICAO_RITUAL_ESTENDIDO),
     ritualAtual: null,
   });
+  return derived.eclesiastes ? descansoDoEclesiastes(sessao, cheio, derived, tipo === "curto") : cheio;
 }
 
 /**
  * O contador de usos das habilidades (`derived.usosHabilidades`, só o
  * Combatente por enquanto). A sessão guarda os GASTOS, e não os restantes, sob a
  * chave `hab:<id>`: subir de nível aumenta o máximo e os usos novos já nascem
- * livres. O `descansar` zera o `usos` inteiro e devolve todos os contadores de
- * uma vez, porque o botão de descanso é um só (a D3, 2026-09-23).
+ * livres. O `descansar` zera os contadores de uma vez, e só o Descanso Curto do
+ * Eclesiastes mantém os de recarga longa (ver `usoSoVoltaNoDescansoLongo`).
  */
 export function usosGastosDe(sessao, chave) {
   if (usandoEmMesa(sessao)) return 0;
@@ -3611,7 +3858,7 @@ function semAmpliacoesRecursos(combate, derived = null) {
 /** A mudança de combate encerra o Ápice e cobra a Exaustão da rodada aberta. */
 export function aplicaPatchCombate(sessao, parcial) {
   if (parcial?.ativo === false) sessao = { ...sessao, servosMovimentosUsados: 0, gungnir: normalizaGungnir() };
-  if (parcial?.ativo === false) sessao = encerrarAcoesAddon(fechaCombateNoUso(sessao));
+  if (parcial?.ativo === false) sessao = encerraCenaConjuradorEcl(encerrarAcoesAddon(fechaCombateNoUso(sessao)));
   if (parcial?.ativo === false && sessao.lutadorEcl) sessao = encerrarCenaLutador(sessao);
   /* O fim do combate desmancha a Expansão no ar, com a Exaustão de Técnica de
      sempre (Etapa 9): fora de combate a bancada zera o estado, e deixá-la
@@ -3634,8 +3881,26 @@ export function consomeEstadoCombate(sessao, id) {
   return { ...sessao, combate: { ...sessao.combate, [id]: false } };
 }
 
+/**
+ * O dano de um Feitiço do Eclesiastes foi rolado (P6, 2026-11-29). `registro` é o `feiticoEcl` da rolagem: o impacto e a
+ * Liberação Máxima contam a conjuração (a vez da Ciclagem, a Ofensiva Irrestrita, o último Feitiço de dano), e o pulso
+ * não muda nada. A conta mora em `camposDaConjuracaoEcl` (`eclesiastes/feiticos/classe.js`).
+ */
+export function registraDanoEcl(sessao, registro) {
+  if (!sessao?.conjuradorEcl) return sessao;
+  const campos = camposDaConjuracaoEcl(sessao.conjuradorEcl, registro, sessao.rodada);
+  if (!campos) return sessao;
+  return registraFeiticoDano({ ...sessao, conjuradorEcl: { ...sessao.conjuradorEcl, ...campos } }, registro.feiticoId);
+}
+
 /** Guarda o Feitiço de dano cuja primeira rolagem foi usada por último. */
-export function registraFeiticoDano(sessao, id) {
+export function registraFeiticoDano(sessao, id, { conjuracao = true } = {}) {
+  if (sessao?.conjuradorEcl) {
+    if (!id) return sessao;
+    const s = conjuracao ? registraConjuracaoEcl(sessao, id) : sessao;
+    return s.conjuradorEcl.ultimoFeiticoDanoId === id ? s
+      : { ...s, conjuradorEcl: { ...s.conjuradorEcl, ultimoFeiticoDanoId: id } };
+  }
   if (!id || sessao?.ultimoFeiticoDanoId === id) return sessao;
   return { ...sessao, ultimoFeiticoDanoId: id };
 }
@@ -3700,9 +3965,11 @@ const removeCondicaoRitualEstendido = (sessao) => ({
 const abreConcentracaoDoRitual = (sessao, feiticoId) => (usoDe(sessao).concentracao
   ? sessao
   : abreConcentracaoNaSessao(sessao, { id: `ritual:${feiticoId}`, nome: "Ritual Estendido", ritualFeiticoId: feiticoId }));
-const fechaConcentracaoDoRitual = (sessao, feiticoId) => (usoDe(sessao).concentracao?.ritualFeiticoId === feiticoId
-  ? fechaConcentracaoNaSessao(sessao)
-  : sessao);
+const fechaConcentracaoDoRitual = (sessao, feiticoId) => {
+  const u = usoDe(sessao);
+  const c = [u.concentracao, u.concentracaoExtra].find((conc) => conc?.ritualFeiticoId === feiticoId);
+  return c ? fechaConcentracaoNaSessao(sessao, c.id) : sessao;
+};
 
 const desarmaRitualistaDoFeitico = (sessao, feiticoId) => configuraRitual(
   sessao,

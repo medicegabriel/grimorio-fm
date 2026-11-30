@@ -194,6 +194,8 @@ export function useModeloG2({ alvoId, ficha, sessao, derived, calculo, atualiza,
     exaustao: (v) => atualiza((s) => comExaustao(s, v)),
     /* A Exaustão por passos, sobre o valor de AGORA: dois cliques seguidos somam, e o piso é 0 (o nível é inteiro não negativo, sem teto inventado). */
     exaustaoMais: (n) => atualiza((s) => maisExaustao(s, n)),
+    // A Fadiga do Eclesiastes, que vira Exaustão ao encher (`somaFadigaEcl`).
+    fadigaMais: (n) => atualiza((s) => Sessao.somaFadigaEcl(s, derived, n)),
 
     /* IMITAÇÃO. Copiar só vale em combate e pede a confirmação do tipo (ativa e passiva): a recusa avisa e NADA é gravado. Consultar ou selecionar um
        candidato não chega aqui, e cancelar deixa tudo como está. Copiar não cobra PE. */

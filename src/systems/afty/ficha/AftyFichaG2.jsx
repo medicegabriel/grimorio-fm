@@ -15,7 +15,7 @@ import { PainelTita } from "../ui/tita";
 import {
   aparaSessao, aplicaPerdaDeVida, pagaCustoVida, registraRolagem,
   sofreGolpeNaGuarda, desfazGolpeNaGuarda, encerraGuarda, renovaGuarda, defineCondicoes, alteraEstadoCombate,
-  aplicaPatchCombate, consomeEstadoCombate, registraFeiticoDano, alteraTreinoAtivo, configuraRitual,
+  aplicaPatchCombate, consomeEstadoCombate, registraFeiticoDano, registraDanoEcl, alteraTreinoAtivo, configuraRitual,
   iniciaRitualComum, iniciaRitualSemTeste, iniciaRitualEstendido, concluiPreparacaoRitual, cancelaRitual,
   finalizaRitual, encerraRitual, desativaRitual, concedeNaSessao, removeConcessao, estadoDaInvocacao,
   alternaAuxilioInvocacao, aplicaCuraInvocacao, defineVitalInvocacao, invocacaoDaMesa, entradaDaInvocacao,
@@ -23,7 +23,7 @@ import {
   defineFormaInvocacao, alternaOpcaoDeEntrada, ativaReservaInvocacao, pagaManutencaoCorpo, aplicaDanoNaMesa,
   formaMecha, separaMecha, trocaNucleo, mechaPermitido, emCombateNaSessao, estadoTita, aplicaDanoTitaCabeca,
   aplicaCuraTitaCabeca, defineVitalTitaCabeca, aplicaDanoTitaMembro, aplicaCuraTitaMembro,
-  defineVitalTitaMembro, usosGastosDe, marcaUso, pvTempTotal, expansaoNaSessao,
+  defineVitalTitaMembro, usosGastosDe, marcaUso, pvTempTotal, expansaoNaSessao, somaFadigaEcl,
 } from "./ficha-sessao";
 // A loja viva da sessão (2026-11-17): a mesma chave, lida e gravada sem passar por cima do que vem de outra aba.
 import {
@@ -658,7 +658,9 @@ export default function AftyFicha({
       proxima = pagaCustoServo(proxima, descResolvida);
       if (custoVida.pago > 0) proxima = pagaCustoVida(proxima, custoVida.pago).sessao;
       if (desc.consomeEstado) proxima = consomeEstadoCombate(proxima, desc.consomeEstado);
-      if (desc.feiticoDanoId) proxima = registraFeiticoDano(proxima, desc.feiticoDanoId);
+      // O Feitiço do Eclesiastes conta a conjuração (Liberação Máxima inclusive) pelo recibo da rolagem (P6).
+      if (desc.feiticoEcl && proxima.conjuradorEcl) proxima = registraDanoEcl(proxima, desc.feiticoEcl);
+      else if (desc.feiticoDanoId) proxima = registraFeiticoDano(proxima, desc.feiticoDanoId);
       if (desc.testaRitualId) {
         proxima = iniciaRitualComum(
           proxima,
@@ -916,6 +918,7 @@ export default function AftyFicha({
            exaustão em texto e não tinham onde marcar. ⚠ A Expansão de Domínio dá
            OUTRA coisa, a Exaustão de Técnica (`exaustaoTecnica`, E-16). */
         onExaustao={(exaustao) => atualiza((s) => ({ ...s, exaustao: Math.max(0, Math.trunc(exaustao) || 0) }))}
+        onFadiga={(delta) => atualiza((s) => somaFadigaEcl(s, derived, delta))}
         onConceder={(familia, id) => atualiza((s) => concedeNaSessao(s, familia, id))}
         onRemoverConcessao={(uid) => atualiza((s) => removeConcessao(s, uid))}
         onSangrar={sangrar}

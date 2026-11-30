@@ -25,13 +25,33 @@ export const TALENTO_FEITICO_RAPIDO = {
   requisitos: [{ tipo: "nd", valor: 5 }],
 };
 
+/* O Sentidos Aguçados do Conjurador do Eclesiastes é Talento separado (seção 4 do rework, decisão 17
+   do plano, 2026-11-29), só da edição, como o Feitiço Rápido. Texto VERBATIM. O +2 em Percepção chega
+   também à Atenção, que parte da Percepção. O uso (2 PE e Reação no ar) é do P5. */
+export const TALENTO_SENTIDOS_AGUCADOS = {
+  id: "tal_sentidos_agucados",
+  nome: "Sentidos Aguçados",
+  grupo: "geral",
+  descricao:
+    "Receba +2 em testes de Percepção e em Atenção, se esta for uma estatística vigente. Uma vez por rodada, " +
+    "quando estiver no ar, gaste 2 PE e sua Reação para permanecer estável até o início de seu próximo turno, " +
+    "sem cair durante esse período. Não concede deslocamento de voo, não permite deslocamento horizontal no ar " +
+    "sem outro meio e não evita outros efeitos de queda já resolvidos. A interação com movimentação aérea deve " +
+    "ser conferida no livro de regras.",
+  requisitos: [
+    { tipo: "pericia", pericia: "percepcao", nivel: "mestre" },
+    { tipo: "energiaAmaldicoada" },
+  ],
+  efeitos: [{ canal: "bonusPericia", alvo: "percepcao", expr: "2" }],
+};
+
 // Mantém os IDs do addon original para aproveitar as escolhas de fichas antigas.
 export const GUERRA_NATIVA = {
   ...guerra,
   ajustes: guerra.ajustes.map((ajuste) => ({ ...ajuste, ...ajustesDaEdicao[ajuste.id] })),
   acrescenta: {
     ...guerra.acrescenta,
-    talentos: [...guerra.acrescenta.talentos, TALENTO_FEITICO_RAPIDO],
+    talentos: [...guerra.acrescenta.talentos, TALENTO_FEITICO_RAPIDO, TALENTO_SENTIDOS_AGUCADOS],
     treinamentos: guerra.acrescenta.treinamentos.map((treino) => treino.id === "tr" ? {
       ...treino,
       etapas: treino.etapas.map((etapa) => etapa.n === 4 ? { ...etapa, beneficio: treino.completo.beneficio } : etapa),

@@ -27,7 +27,7 @@ import {
   aplicaDanoNaAlma, curaAlma, defineAlma,
   peTempTotal, gastaPe, pvTempTotal,
   entradaDaGuarda, sofreGolpeNaGuarda, desfazGolpeNaGuarda, encerraGuarda, defineCondicoes,
-  alteraEstadoCombate, aplicaPatchCombate, consomeEstadoCombate, registraFeiticoDano,
+  alteraEstadoCombate, aplicaPatchCombate, consomeEstadoCombate, registraFeiticoDano, registraDanoEcl,
   alteraTreinoAtivo,
   configuraRitual, usosRitualista,
   ritualEmAndamento,
@@ -43,7 +43,7 @@ import {
   estadoTita, aplicaDanoTitaCabeca, aplicaCuraTitaCabeca, defineVitalTitaCabeca,
   aplicaDanoTitaMembro, aplicaCuraTitaMembro, defineVitalTitaMembro,
   preparoDe, preparoTempDe, alteraPreparo, definePreparo,
-  usosGastosDe, marcaUso,
+  usosGastosDe, marcaUso, somaFadigaEcl,
 } from "./ficha-sessao";
 // A loja viva da sessão (2026-11-17), a mesma da G2.
 import {
@@ -243,7 +243,10 @@ export default function AftyFicha({
       vidaAtual: sessaoBruta.hpAtual,
       lutadorEcl: sessaoBruta.lutadorEcl,
       almaAtual: sessaoBruta.almaAtual,
-      ultimoFeiticoDanoId: sessaoBruta.ultimoFeiticoDanoId,
+      ultimoFeiticoDanoId: sessaoBruta.conjuradorEcl ? sessaoBruta.conjuradorEcl.ultimoFeiticoDanoId : sessaoBruta.ultimoFeiticoDanoId,
+      conjuradorEcl: sessaoBruta.conjuradorEcl,
+      // A rodada, para a Ciclagem e a Ofensiva Irrestrita do Eclesiastes (P6).
+      rodadaEcl: sessaoBruta.conjuradorEcl ? sessaoBruta.rodada : undefined,
       rituais: sessaoBruta.rituais,
       usosRitualista: usosRitualista(sessaoBruta),
       ritualAtual: ritualEmAndamento(sessaoBruta),
@@ -599,7 +602,9 @@ export default function AftyFicha({
       proxima = pagaCustoServo(proxima, descResolvida);
       if (custoVida.pago > 0) proxima = pagaCustoVida(proxima, custoVida.pago).sessao;
       if (desc.consomeEstado) proxima = consomeEstadoCombate(proxima, desc.consomeEstado);
-      if (desc.feiticoDanoId) proxima = registraFeiticoDano(proxima, desc.feiticoDanoId);
+      // O Feitiço do Eclesiastes conta a conjuração (Liberação Máxima inclusive) pelo recibo da rolagem (P6).
+      if (desc.feiticoEcl && proxima.conjuradorEcl) proxima = registraDanoEcl(proxima, desc.feiticoEcl);
+      else if (desc.feiticoDanoId) proxima = registraFeiticoDano(proxima, desc.feiticoDanoId);
       if (desc.testaRitualId) {
         proxima = iniciaRitualComum(
           proxima,
@@ -870,6 +875,7 @@ export default function AftyFicha({
            exaustão em texto e não tinham onde marcar. ⚠ A Expansão de Domínio dá
            OUTRA coisa, a Exaustão de Técnica (`exaustaoTecnica`, E-16). */
         onExaustao={(exaustao) => atualiza((s) => ({ ...s, exaustao: Math.max(0, Math.trunc(exaustao) || 0) }))}
+        onFadiga={(delta) => atualiza((s) => somaFadigaEcl(s, derived, delta))}
         onConceder={(familia, id) => atualiza((s) => concedeNaSessao(s, familia, id))}
         onRemoverConcessao={(uid) => atualiza((s) => removeConcessao(s, uid))}
         onSangrar={sangrar}
@@ -1048,7 +1054,7 @@ export default function AftyFicha({
               <BotaoDeDescanso
                 sessao={sessao}
                 derived={derived}
-                onDescansar={(marioneteId) => atualiza((s) => descansar(s, derived, { marioneteId }))}
+                onDescansar={(marioneteId, tipo) => atualiza((s) => descansar(s, derived, { marioneteId, tipo }))}
               />
               <button type="button" className="afty-botao" onClick={() => { descarregarDaLoja(alvoId); onEditar(); }} title="Editar no criador">
                 <Pencil className="w-4 h-4" />

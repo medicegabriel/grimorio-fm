@@ -45,6 +45,8 @@ export function pedidoFeitico(f, r, indice, total, modoDano = "normal") {
     dados: r.dados, faces: r.faces, fixo: r.grupos ? 0 : r.fixo || 0,
     grupos: r.grupos, custoServo: r.custoServo, ...(r.formulasServo ? { modoDano } : {}),
     explosiva: !!r.explosiva,
+    // A explosão dos dados e o recibo do Feitiço do Eclesiastes (P6), que o rolador e a mesa leem.
+    explosao: r.explosao, feiticoEcl: r.feiticoEcl,
     custoVidaAtivacao: indice === 0 ? f.custoVidaAtivacao : null,
     // A rolagem da Amplificadora traz o estado dela (2026-10-27), e é a única que o desliga.
     consomeEstado: r.consomeEstado ?? (indice === 0 ? f.consomeEstado : null),

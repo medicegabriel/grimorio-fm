@@ -33,6 +33,12 @@ import {
 } from "./modelo";
 import "./ecl-feiticos.css";
 
+const MARCAS_EDITOR = [
+  { value: "psiquico", label: "Psíquico" },
+  { value: "corporal", label: "Corporal" },
+  { value: "protecao", label: "Proteção" },
+];
+
 const metros = (m) => `${String(Math.round(m * 10) / 10).replace(".", ",")} m`;
 const comSinal = (v) => (v > 0 ? `+${v}` : String(v));
 
@@ -281,6 +287,15 @@ export function EditorFeiticoEcl({ feitico: cru, calc, ctx, onPatch, onRemove, o
               </Interruptor>
             </span>
           )}
+          {/* As marcas que os poderes do Conjurador filtram (decisão 9 do plano, 2026-11-29). */}
+          <span className="ecl-grupo-chips">
+            <span className="ecl-rotulo-mini">Marcas</span>
+            {MARCAS_EDITOR.map((m) => (
+              <Interruptor key={m.value} ligado={f.marcas?.[m.value]} onChange={(v) => onPatch({ marcas: { ...f.marcas, [m.value]: v } })}>
+                {m.label}
+              </Interruptor>
+            ))}
+          </span>
         </div>
       </div>
 
@@ -342,7 +357,13 @@ export function EditorFeiticoEcl({ feitico: cru, calc, ctx, onPatch, onRemove, o
                 </span>
               ))}
               {calc.recarga != null && <span className="ecl-medidor-mini">Recarga <b className="ecl-medidor-texto">{calc.recarga} Rodadas</b></span>}
-              {calc.duracao.sustentado && <span className="ecl-medidor-mini">Manutenção <b className="ecl-medidor-texto">{calc.duracao.sustentado.manutencao} PE</b></span>}
+              {calc.duracao.sustentado && (
+                <span className="ecl-medidor-mini">Manutenção{" "}
+                  <ComFontes partes={calc.duracao.sustentado.partesManutencao} total={`${calc.duracao.sustentado.manutencao} PE`}>
+                    <b className="ecl-medidor-texto">{calc.duracao.sustentado.manutencao} PE</b>
+                  </ComFontes>
+                </span>
+              )}
             </span>
           )}
         </div>
@@ -637,6 +658,27 @@ function Selecao({ valor, opcoes, onChange, rotulo, vazio = null, travado = fals
   );
 }
 
+/* O dano que o Feitiço entrega no impacto, com a camada de classe (dados a mais, Dano Fixo e
+   dano por dado) no hover. A conta é do extrato, a tela só mostra. */
+function DanoDoFeitico({ dano, faces }) {
+  const porParte = dano.porParte != null && dano.porParte > 0;
+  const dados = porParte ? dano.porParte : dano.dados;
+  const fixo = (dano.fixo?.total ?? 0) + (dano.porDado?.total ?? 0) * dados;
+  const rolagem = `${dados}d${faces}${fixo ? comSinal(fixo) : ""}`;
+  const texto = porParte ? `${dano.dados}d${faces}, ${dano.partes}× ${rolagem}` : rolagem;
+  const partes = [
+    { secao: "Dados", valor: dano.dados, texto: String(dano.dados) },
+    ...dano.partesDados.filter((p) => p.valor || p.suplantado),
+    ...(fixo ? [
+      { secao: "Dano Fixo", valor: fixo, texto: comSinal(fixo) },
+      ...(dano.fixo?.partes ?? []),
+      ...(dano.porDado?.partes ?? []).map((p) => (p.suplantado ? p : { label: `${p.label} (${p.valor} × ${dados})`, valor: p.valor * dados })),
+    ] : []),
+    ...(dano.ignoraRD?.total ? [{ secao: "Ignora RD", valor: dano.ignoraRD.total, texto: String(dano.ignoraRD.total) }, ...dano.ignoraRD.partes] : []),
+  ];
+  return <ComFontes partes={partes} total={texto}>{texto}</ComFontes>;
+}
+
 function AbaEfeitos({ f, calc, ctx, passivo, reacao, sub, C, G, atualizar, remover, listaOp, piso = null }) {
   const destr = f.tipo === "destrutivo";
   // Em Liberação, o base é o piso (ver `diferencaLiberacaoEcl`).
@@ -651,7 +693,7 @@ function AbaEfeitos({ f, calc, ctx, passivo, reacao, sub, C, G, atualizar, remov
     <>
       {!passivo && !reacao && (
         <Bloco titulo="Dano e Cura">
-          <Linha rotulo="Dados de Dano" sub={calc?.dano ? `${calc.dano.dados}d${faces}${calc.dano.porParte != null ? `, ${calc.dano.partes}× ${calc.dano.porParte}d${faces}` : ""}` : null} custo={C("danoDados")}>
+          <Linha rotulo="Dados de Dano" sub={calc?.dano ? <DanoDoFeitico dano={calc.dano} faces={faces} /> : null} custo={C("danoDados")}>
             <Passo rotulo="Dados de Dano" valor={f.dano.dados} min={piso?.dano.dados ?? 0} max={999} onChange={(v) => sub("dano", { dados: v })} sufixo={`d${faces}`} />
             <Selecao rotulo="Tipo de Dano" valor={f.dano.tipo} opcoes={ctx.tiposDano} vazio="Tipo de Dano" travado={danoBase} onChange={(v) => sub("dano", { tipo: v })} />
           </Linha>

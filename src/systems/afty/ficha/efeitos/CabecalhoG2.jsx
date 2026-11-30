@@ -210,7 +210,7 @@ export default function Cabecalho({
                 aria-pressed={face.atual === "2"} title="Alternar Face" aria-label="Alternar Face"><SunMoon aria-hidden="true" /></button>
             )}
             <button type="button" className="afty-botao e-icone" onClick={onBusca} title="Buscar na ficha (Ctrl+K)" aria-label="Buscar na ficha"><Search aria-hidden="true" /></button>
-            <BotaoDeDescanso sessao={m.sessao} derived={derived} onDescansar={(marioneteId) => m.acoes.descansar({ marioneteId })} />
+            <BotaoDeDescanso sessao={m.sessao} derived={derived} onDescansar={(marioneteId, tipo) => m.acoes.descansar({ marioneteId, tipo })} />
             <Menu densidade={densidade} onDensidade={onDensidade} cofre={cofre} apresentacaoAnterior={apresentacaoAnterior} onHistorico={onHistorico} onConfigurar={setConfig} controleMesa={controleMesa}
               onAparencia={onAparencia} onEditar={onEditar} onRecursoProprio={onSalvarRecursoProprio ? setProprioConfig : null} />
           </div>

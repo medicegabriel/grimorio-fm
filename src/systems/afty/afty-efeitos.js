@@ -558,6 +558,20 @@ export const EFEITO_CANAIS = [
   /* O irmão do `curaPorDado` para o FEITIÇO de Cura (P7, 2026-11-28, Feiticeiro Branco). Canal próprio, e não o `curaPorDado` sem
      alvo, porque aquele já é lido pelas linhas de cura (Apanhador de Saúde) e passaria a somar nos Feitiços calado. */
   { id: "curaFeiticoPorDado", label: "Cura de Feitiço: Bônus por Dado", nota: "soma este valor uma vez por dado rolado nos Feitiços Curativos. Não vale nas linhas de cura" },
+  /* A CAMADA DE CLASSE NO FEITIÇO POR PONTOS (P4 e P6 do Conjurador do Eclesiastes, 2026-11-29). Os nove são lidos POR
+     FEITIÇO em `eclesiastes/feiticos/classe.js`, com `feitico_nd`, `feitico_tecnica_maxima`, `feitico_liberacao` e as
+     variáveis de mesa (`feitico_ciclagem`, `feitico_ofensiva`, `feitico_pv_atual`, `feitico_pv_max`,
+     `feitico_pv_original`). O alvo é a marca do Feitiço (várias juntas por "+"), e sem alvo vale em todo Feitiço próprio.
+     Só aparecem no Eclesiastes. */
+  { id: "distribuicaoFeitico", label: "Feitiço: Pontos de Distribuição", alvo: "marcaFeiticoEcl", nota: "pontos a mais no orçamento do Feitiço. O campo destino limita o que eles compram (danoDados, debuff, protecaoAliado). Com a marca Liberação Máxima, só na camada dela" },
+  { id: "custoPEFeiticoEcl", label: "Feitiço: Desconto de PE", alvo: "marcaFeiticoEcl", nota: "desconto no custo do Feitiço, com o piso de 1 PE. Liberação Máxima desconta só o adicional, e o adicional zero fica zero. Manutenção desconta a do Sustentado" },
+  { id: "danoFixoFeiticoEcl", label: "Feitiço: Dano Fixo do Impacto", alvo: "marcaFeiticoEcl", nota: "soma no impacto inicial, uma vez por criatura. Não vale nos pulsos de Dano Contínuo" },
+  { id: "dadosFeiticoEcl", label: "Feitiço: Dados de Dano", alvo: "marcaFeiticoEcl", nota: "dados a mais, sem custo, antes da divisão entre alvos, disparos e áreas" },
+  { id: "danoPorDadoFeiticoEcl", label: "Feitiço: Dano por Dado", alvo: "marcaFeiticoEcl", nota: "soma este valor uma vez por dado rolado, também nos pulsos de Dano Contínuo" },
+  { id: "penetracaoFeiticoEcl", label: "Feitiço: RD Ignorada", alvo: "marcaFeiticoEcl", nota: "RD redutível que o impacto ignora. Nunca a Irredutível" },
+  { id: "cdFeiticoEcl", label: "Feitiço: CD", alvo: "marcaFeiticoEcl", nota: "soma na CD daquele Feitiço" },
+  { id: "explosaoFeiticoEcl", label: "Feitiço: Explosão dos Dados", alvo: "marcaFeiticoEcl", nota: "maior que 0, cada dado de dano no máximo rola mais um dado do mesmo tamanho, que não explode de novo" },
+  { id: "explosaoFixoFeiticoEcl", label: "Feitiço: Dano Fixo por Explosão", alvo: "marcaFeiticoEcl", nota: "Dano Fixo por dado gerado pela explosão dos dados" },
   { id: "rerrolaCura", label: "Cura: Rolar de Novo", alvo: "fonteCura", nota: "rola novamente cada dado até este resultado, uma vez, mantendo o melhor. Sem alvo vale para todas as curas do usuário. Entre fontes vale o maior limite, sem somar" },
   { id: "rerrolaCuraContinua", label: "Cura: Rerrolagem Contínua", alvo: "fonteCura", nota: "valor positivo repete a rerrolagem de cura até superar o limite de Rolar de Novo. Não concede um limite sozinho. O limite precisa ser menor que as faces do dado" },
   { id: "curaUsos",        label: "Cura: Usos por Descanso", alvo: "fonteCura", nota: "quantas vezes aquela cura pode ser usada por descanso. A linha sem usos é a que só depende de pagar o custo" },
@@ -825,6 +839,8 @@ const GRUPOS_DE_CANAL = [
   // No fim, para não mudar o índice dos grupos de antes (2026-10-15).
   ["Feitiços", ["nivelFeitico", "rodadasFeitico"]],
   ["Recebido de Aliados", ["bonusAliadoPericia", "bonusAliadoDano", "bonusAliadoDefesa"]],
+  ["Feitiços por Pontos", ["distribuicaoFeitico", "custoPEFeiticoEcl", "danoFixoFeiticoEcl", "dadosFeiticoEcl", "danoPorDadoFeiticoEcl", "penetracaoFeiticoEcl", "cdFeiticoEcl",
+    "explosaoFeiticoEcl", "explosaoFixoFeiticoEcl"]],
 ];
 
 export const EFEITO_CANAL_GRUPOS = (() => {
@@ -937,6 +953,10 @@ export function marcasDeEntradas(entradas = []) {
   }
   return out;
 }
+
+/* A régua da Maestria até o 26, a do `maestria` do afty-derive.js (que este módulo não pode importar,
+   porque o derive o importa). Só o `bt_conjurador` lê, e ele para no 26. */
+const btDoNivel = (n) => (n >= 26 ? 8 : n >= 21 ? 7 : n >= 17 ? 6 : n >= 13 ? 5 : n >= 9 ? 4 : n >= 5 ? 3 : 2);
 
 export function buildCriaturaDslContext(base = {}) {
   const at = base.attrEff || {};
@@ -1053,6 +1073,11 @@ export function buildCriaturaDslContext(base = {}) {
     mod_forca: md.forca ?? 0, mod_destreza: md.destreza ?? 0, mod_constituicao: md.constituicao ?? 0,
     mod_inteligencia: md.inteligencia ?? 0, mod_sabedoria: md.sabedoria ?? 0, mod_presenca: md.presenca ?? 0,
     mod_tecnica: base.modTecnica ?? 0,
+    /* O BT DE CONJURADOR (Conjurador do Eclesiastes, 2026-11-29): o Bônus de Treinamento do nível de
+       Conjurador, de 2 no nível 1 a 8 no 26, e o do nível 1 sem níveis. O nível é o de escalonamento,
+       o mesmo do `esc_conjurador`, na Criatura e no Personagem (autor, "Escalonamento nos dois"). Sem
+       `nivelEspec` (o contexto do montante) vale o do nível 1. */
+    bt_conjurador: btDoNivel(Math.min(26, Math.max(1, nivelEspec.conjurador?.escalonamento ?? nivelEspec.conjurador?.real ?? 0))),
 
     // "Modificador de Int OU Sab": o autor decidiu (2026-07-27) que é sempre o
     // MAIOR dos dois, não uma escolha gravada na ficha. Fecha o item C3.

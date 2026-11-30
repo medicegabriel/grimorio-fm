@@ -51,11 +51,20 @@ repetível. O saldo de escolhas de Lutador usa as vagas comuns.
 Preparo máximo é `max(0, N + mod_sabedoria)`, com N igual ao nível real
 de Combatente. Em Acerto e Defesa, T abre em N9 e vale metade do
 modificador de Técnica. B abre em N13 e vale metade de BT. As metades
-arredondam para baixo com mínimo zero. E, M e A valem +2 e abrem em N17,
-N21 e N26. Cada fonte ativa soma ao Acerto ou à Defesa, e os bônus de
-perícia de especialização têm limite +13. Os aprimoramentos dependem da
-fonte selecionada estar ativa na jogada. Ver
-`docs/eclesiastes-combatente.md` para aquisição e operações da ficha.
+arredondam para baixo com mínimo zero.
+E, M e A valem +2 e abrem em N17, N21 e N26. Cada aprimoramento acrescenta
+uma parcela com o valor da sua faixa enquanto a fonte T ou B escolhida
+estiver ativa e válida. A parcela segue o destino da fonte e leva o nome
+do aprimoramento no hover. Ver `docs/eclesiastes-combatente.md` para aquisição
+e operações da ficha.
+
+### Soma de bônus de especialização (2026-11-29)
+
+Em Eclesiastes, os bônus de especialização somam em Acerto, Defesa, Dano
+e perícias, inclusive entre classes e entre fontes da mesma faixa do
+Combatente. A soma não tem teto de perfil do Lutador nem limite de +13 de
+perícia. As penalidades e as exceções de acúmulo expressas no próprio poder
+seguem na conta. As faixas T, B, E, M e A determinam o valor de cada fonte.
 
 Em fichas com `edicaoDeRegras: "eclesiastes"`, Defesa, CD, Acerto, TRs e Perícias omitem a parcela de nível. Atenção, Manobras, Concentração, testes de Conjuração em Ritual e CD de Feitiços recebem as bases já calculadas pela edição.
 
@@ -657,8 +666,9 @@ HP = (Alma.Atual/100) × (base + ND·Mod.Con + treinoRes) × patamarMult
 > dá +4 no Comum, +8 no Desafio, +12 na Calamidade e +16 no Beyond.
 
 > **Multiplicador de PV por Addon (2026-09-18).** Depois de tudo isso o PV ainda é multiplicado
-> pelo canal `hpMult` (`max(1, soma das fontes)`), que só um Addon com a primitiva `pvEPassivas`
-> emite. Sem fonte o valor é 1 e nada muda. Como ele entra depois da Alma, a Integridade da Alma
+> pelo canal `hpMult` (`max(1, soma das fontes positivas)`), que só um Addon com a primitiva `pvEPassivas`
+> emite. A fonte negativa (Fragilidade Sublime do Conjurador do Eclesiastes, 2026-11-29) tira a fração do PV
+> já multiplicado, com o corte arredondado para baixo. Sem fonte o valor é 1 e nada muda. Como ele entra depois da Alma, a Integridade da Alma
 > da ficha de jogador, que é igual ao PV, acompanha.
 
 ### PE.Max
@@ -1069,3 +1079,25 @@ Fonte: `C:/Projetos/Grimorio/Rework Suporte.md`. Os canais estão em `automacao-
 - **Inspiração Invencível** = o primeiro dano na Vida da cena vale 0.
 - **Teto de ações do turno** = 1 + `acoesComuns` (comum) e 1 + `acoesMovimento` (movimento). A ação bônus segue 1. **Estrategista**
   dá +1 de movimento e **Inspirar Glória** +1 comum no próximo turno do aliado.
+
+## Eclesiastes: PV base, Descansos e Fadiga (P3 do Conjurador, 2026-11-29)
+
+- **PV base** = (Tipo ou Classe + Nível × modificador do atributo do PV + canal `hp` + Equipamento) × canal `hpMult`, mais a energia
+  convertida em vida. Sem Patamar, sem a Alma (porcentagem e pontos de `almaMax`) e sem o multiplicador final de Addon.
+- **Descanso Curto** = cura piso(PV base / 2) e piso(PE máximo / 2) de PE, até o máximo. Preparo + piso(máximo / 2). Fadiga -1.
+- **Descanso Longo** = cura o PV base e o PE máximo, até o máximo. Fadiga -1 e Exaustão -1.
+- **Fadiga** vira 1 Exaustão a cada piso(BT / 2) pontos (Rework de Feitiços).
+
+## Conjurador do Eclesiastes: Feitiços e reserva
+
+Fonte e decisões em [Conjurador em Eclesiastes](eclesiastes-conjurador.md).
+
+- **BT de Conjurador** = Maestria do nível de escalonamento da classe, usando ao menos o nível 1 e no máximo o 26.
+- **Vagas de Feitiço** = 2 + níveis de Conjurador + piso(níveis das outras classes / 2) + 1 no marco 10 + 1 no marco 20.
+  Na Criatura a parcela da classe usa o escalonamento. As vagas de habilidades entram à parte.
+- **Dano Fixo da Conjuração Aprimorada** = ND do Feitiço + BT no convencional, ou ND + 3 × BT + nível de Conjurador na
+  Técnica Máxima, inclusive liberada. Arcano usa o maior dos dois bônus. O fixo comprado e o de classe entram no impacto.
+- **Manifestação Refinada** = +1 ponto de distribuição. **Refino** = +2 de CD e Acerto na escolha, +4 com O Honrado.
+  **Economia** = +BT de PE máximo e −1 PE no Feitiço, +2 × BT e −2 PE com O Honrado.
+- **Reserva de Energia** = max(1, piso(BT / 2)) no Curto ou BT no Longo. Economia Avançada usa BT no Curto ou 2 × BT no Longo.
+  Transferir Reserva recupera até o PE máximo da ficha e desconta da reserva só o que foi transferido.

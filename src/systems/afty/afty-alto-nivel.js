@@ -221,7 +221,8 @@ export const MELHORIAS_SUPERIORES = [
  *   • "Agilidade no Campo de Batalha" (Rei do Tabuleiro, extinta)
  *
  * ⚠ RENOMES já resolvidos, apontando para a habilidade real:
- *   • "Dominância em Habilidade" → `cnj_dominancia_em_feitico`
+ *   • "Dominância em Habilidade" → `cnj_dominancia_em_feitico`, e no Eclesiastes a
+ *     Dominância em Feitiço do rework (`ecl_cnj_cj105`), por `equivalentes` (2026-11-29)
  *   • "Especialista em Técnicas" → Especialização Conjurador
  *   • "Especialista em Combate"  → Especialização Combatente
  * As duas últimas saem dos próprios pré-requisitos: as habilidades citadas ao
@@ -270,9 +271,10 @@ export const HABILIDADES_APICE = [
       "de exaustão no final.",
     requisitos: [
       { tipo: "nivelEspec", espId: "conjurador", valor: 20 },
-      { tipo: "habilidade", id: "cnj_manipulacao_perfeita" },
+      // No Eclesiastes valem as do rework, com o mesmo papel (P1 do Conjurador, 2026-11-29).
+      { tipo: "habilidade", id: "cnj_manipulacao_perfeita", equivalentes: ["ecl_cnj_cj108"] },
       // O livro escreve "Dominância em Habilidade", que não existe. É esta.
-      { tipo: "habilidade", id: "cnj_dominancia_em_feitico" },
+      { tipo: "habilidade", id: "cnj_dominancia_em_feitico", equivalentes: ["ecl_cnj_cj105"] },
     ],
   },
   {

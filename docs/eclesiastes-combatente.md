@@ -36,7 +36,9 @@ Acerto e Defesa somam as fontes ativas, inclusive as da mesma faixa ou de
 classes diferentes. T usa metade do modificador da Técnica a partir do nível
 9 e B usa metade do BT a partir do nível 13. Ambos arredondam para baixo com
 mínimo zero. E, M e A valem +2 em seus marcos. As penalidades entram na conta.
-O limite de +13 de especialização em perícias se aplica à parcela positiva.
+Os bônus de especialização também somam em Dano e perícias, sem teto
+acumulado. Cada aprimoramento soma sua própria parcela enquanto a fonte
+escolhida estiver ativa e válida, com o nome no detalhamento.
 
 Na aba Ações, use Preparo para Artes e entrada em posturas. Duelo tem
 rolagens próprias contra o alvo registrado. A ficha reaproveita o montador

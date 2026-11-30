@@ -28,10 +28,36 @@ function tipoDaLinha(calc) {
   return "auxiliar";
 }
 
+const comFixo = (txt, fixo) => (fixo ? `${txt}${fixo > 0 ? "+" : ""}${fixo}` : txt);
+
+/* O fixo de uma rolagem de dano: o Dano Fixo do impacto (só no impacto) mais o dano por
+   dado vezes os dados daquela rolagem (também nos pulsos). As partes vão para o hover. */
+function fixoDaRolagem(dano, dados, { impacto }) {
+  const partes = [];
+  let fixo = 0;
+  if (impacto && dano?.fixo?.total) {
+    fixo += dano.fixo.total;
+    partes.push(...dano.fixo.partes);
+  }
+  if (dano?.porDado?.total && dados > 0) {
+    for (const p of dano.porDado.partes) {
+      partes.push(p.suplantado ? p : { label: `${p.label} (${p.valor} × ${dados})`, valor: p.valor * dados });
+    }
+    fixo += dano.porDado.total * dados;
+  }
+  return { fixo, partes };
+}
+
+/** A RD redutível que o impacto ignora (Domínio Elemental, Destruição Focada). */
+const ignoraRDDe = (dano) => (dano?.ignoraRD?.total ? { total: dano.ignoraRD.total, partes: dano.ignoraRD.partes } : null);
+
 function valorPrincipal(calc) {
   const { dano, cura } = calc;
   if (dano) {
-    const d = dano.porParte != null ? `${dano.partes}× ${dano.porParte}d${dano.faces}` : `${dano.dados}d${dano.faces}`;
+    const porParte = dano.porParte != null && dano.porParte > 0;
+    const dados = porParte ? dano.porParte : dano.dados;
+    const { fixo } = fixoDaRolagem(dano, dados, { impacto: true });
+    const d = porParte ? `${dano.partes}× ${comFixo(`${dano.porParte}d${dano.faces}`, fixo)}` : comFixo(`${dano.dados}d${dano.faces}`, fixo);
     return { valor: d, rotulo: "Dano" };
   }
   if (cura) return { valor: `${cura.dados}d${cura.faces}`, rotulo: cura.temporaria ? "PV Temporário" : "Cura" };
@@ -42,20 +68,73 @@ function valorPrincipal(calc) {
   return { valor: null, rotulo: "Efeito" };
 }
 
+/* O que uma rolagem de dano leva além dos dados (P6): a explosão, que o rolador faz, e o `feiticoEcl`, que a rolagem
+   guarda para a mesa contar a conjuração e para o Encontro puxar o Dano, o Tipo e a RD ignorada. `parte` é "impacto",
+   "pulso" ou "liberacao". */
+function automacoesDaRolagem(calc, dano, parte) {
+  const ignoraRD = parte === "pulso" ? 0 : dano.ignoraRD?.total ?? 0;
+  return {
+    ...(dano.explosao ? { explosiva: true, explosao: { fixoPorDado: dano.explosao.fixoPorDado } } : {}),
+    feiticoEcl: {
+      feiticoId: calc.feitico.id,
+      parte,
+      partes: parte === "impacto" ? dano.situacao.partes : 1,
+      tipoDano: dano.tipo,
+      ignoraRD,
+      ciclagem: parte !== "pulso" && dano.situacao.ciclagem,
+      ofensiva: parte !== "pulso" && dano.situacao.ofensiva,
+    },
+  };
+}
+
+/**
+ * As rolagens da linha, que o rolador da Ficha lê (`AbaAcoes`/`AcoesG2`, `rolarFeitico`, e
+ * `ficha/efeitos/feitico.js`): `{ rotulo, dados, faces, fixo, partes, vezes, tom,
+ * continuacao, ignoraRD, explosiva, explosao, feiticoEcl }`. O `fixo` do impacto traz o Dano
+ * Fixo de classe e o comprado (uma vez por criatura: cada parte de um Feitiço dividido é uma
+ * criatura), e o pulso (`continuacao`) só o dano por dado. `ignoraRD` é a RD redutível que o
+ * impacto ignora, com as partes, e o Encontro a lê no `feiticoEcl` da rolagem (P6).
+ */
 function rolagensEcl(calc) {
   const out = [];
   const { dano, cura, liberacao } = calc;
   if (dano) {
     const porParte = dano.porParte != null && dano.porParte > 0;
-    out.push({ rotulo: "Dano", dados: porParte ? dano.porParte : dano.dados, faces: dano.faces, tom: "dano", vezes: porParte ? dano.partes : 1 });
-    if (dano.porRodada) out.push({ rotulo: "Por Rodada", dados: dano.porRodada, faces: dano.faces, tom: "dano", vezes: 1, continuacao: true });
+    const dados = porParte ? dano.porParte : dano.dados;
+    const impacto = fixoDaRolagem(dano, dados, { impacto: true });
+    const ignoraRD = ignoraRDDe(dano);
+    out.push({
+      rotulo: "Dano", dados, faces: dano.faces, tom: "dano", vezes: porParte ? dano.partes : 1,
+      ...(impacto.fixo ? { fixo: impacto.fixo } : {}), ...(impacto.partes.length ? { partes: impacto.partes } : {}),
+      ...(ignoraRD ? { ignoraRD } : {}),
+      ...automacoesDaRolagem(calc, dano, "impacto"),
+    });
+    if (dano.porRodada) {
+      const pulso = fixoDaRolagem(dano, dano.porRodada, { impacto: false });
+      out.push({
+        rotulo: "Por Rodada", dados: dano.porRodada, faces: dano.faces, tom: "dano", vezes: 1, continuacao: true,
+        ...(pulso.fixo ? { fixo: pulso.fixo } : {}), ...(pulso.partes.length ? { partes: pulso.partes } : {}),
+        ...automacoesDaRolagem(calc, dano, "pulso"),
+      });
+    }
   }
   if (cura) {
     out.push({ rotulo: cura.temporaria ? "PV Temporário" : "Cura", dados: cura.dados, faces: cura.faces, tom: "cura", vezes: 1 });
     if (cura.porRodada) out.push({ rotulo: "Cura por Rodada", dados: cura.porRodada, faces: cura.faces, tom: "cura", vezes: 1, continuacao: true });
   }
   if (liberacao?.temCompra) {
-    if (dano && liberacao.dadosDano > dano.dados) out.push({ rotulo: "Liberação Máxima", dados: liberacao.dadosDano, faces: dano.faces, tom: "dano", vezes: 1 });
+    if (dano && liberacao.dadosDano > dano.dados) {
+      // O liberado é outro extrato (`liberacao.calc`), com as marcas da Liberação Máxima.
+      const danoL = liberacao.calc?.dano ?? dano;
+      const impactoL = fixoDaRolagem(danoL, liberacao.dadosDano, { impacto: true });
+      const ignoraRDL = ignoraRDDe(danoL);
+      out.push({
+        rotulo: "Liberação Máxima", dados: liberacao.dadosDano, faces: dano.faces, tom: "dano", vezes: 1,
+        ...(impactoL.fixo ? { fixo: impactoL.fixo } : {}), ...(impactoL.partes.length ? { partes: impactoL.partes } : {}),
+        ...(ignoraRDL ? { ignoraRD: ignoraRDL } : {}),
+        ...(liberacao.calc?.dano ? automacoesDaRolagem(calc, danoL, "liberacao") : {}),
+      });
+    }
     if (liberacao.dadosCura > (cura?.dados ?? 0)) out.push({ rotulo: "Liberação Máxima (Cura)", dados: liberacao.dadosCura, faces: calc.dano?.faces ?? cura?.faces ?? 8, tom: "cura", vezes: 1 });
   }
   return out;
@@ -69,9 +148,46 @@ function duracaoTexto(calc) {
   return partes.length ? partes.join(" e ") : "Imediata";
 }
 
-export function linhaDoFeiticoEcl(calc, { cd = null } = {}) {
+/* O que da linha depende da mesa (P6): Ciclagem, Esplendor, Supremacia e a Ofensiva Irrestrita. */
+const CAMPOS_DE_MESA = ["valor", "rolagens", "ignoraRD", "danoFixoFeitico"];
+const PROPRIEDADES_DE_MESA = ["valor", "penetracao"];
+
+/**
+ * A linha da mesa guardando o que ela seria sem mesa, quando as duas diferem. A Inscrição
+ * congela os parâmetros do Feitiço, e o bônus de uma conjuração não viaja nela.
+ */
+export function comLinhaSemMesaEcl(linha, semMesa) {
+  const recorte = (l) => ({
+    ...Object.fromEntries(CAMPOS_DE_MESA.map((k) => [k, l[k]])),
+    propriedades: l.propriedades.filter((p) => PROPRIEDADES_DE_MESA.includes(p.id)),
+  });
+  return JSON.stringify(recorte(linha)) === JSON.stringify(recorte(semMesa)) ? linha : { ...linha, semMesa: recorte(semMesa) };
+}
+
+/** A linha sem nada da mesa. Sem diferença, a própria linha. */
+export function linhaSemMesaEcl(linha) {
+  if (!linha?.semMesa) return linha;
+  const { semMesa, ...resto } = linha;
+  const { propriedades, ...campos } = semMesa;
+  const trocadas = new Map(propriedades.map((p) => [p.id, p]));
+  return {
+    ...resto, ...campos,
+    propriedades: resto.propriedades.flatMap((p) => (PROPRIEDADES_DE_MESA.includes(p.id)
+      ? (trocadas.has(p.id) ? [trocadas.get(p.id)] : []) : [p])),
+  };
+}
+
+export function linhaDoFeiticoEcl(calc, { cd: cdBase = null, partesCd = null } = {}) {
   const f = calc.feitico;
   const passivo = f.natureza === "passivo";
+  // A CD do Feitiço: a de Feitiço da ficha mais a de classe daquele Feitiço (Especialista, Intrusão).
+  const cdExtra = calc.cdClasse?.total ?? 0;
+  const cd = cdBase != null ? cdBase + cdExtra : null;
+  const cdFeitico = cd != null ? {
+    total: cd,
+    partes: [...(partesCd?.length ? partesCd : [{ label: "CD de Feitiço", valor: cdBase }]), ...(calc.cdClasse?.partes ?? [])],
+  } : null;
+  const ignoraRD = calc.dano?.ignoraRD?.total ? calc.dano.ignoraRD : null;
   const { valor, rotulo } = valorPrincipal(calc);
   const efeitosTexto = calc.efeitos.map((e) => `${textoDoEfeitoEcl(e)} (${ROTULO_ALVO[e.alvo] ?? e.alvo})`).join(", ");
   const temTR = calc.dano?.resolucao !== "ataque" && (calc.dano || calc.condicoes.length || calc.efeitos.some((e) => e.sentido === "debuff"));
@@ -99,11 +215,14 @@ export function linhaDoFeiticoEcl(calc, { cd = null } = {}) {
     { id: "condicoes", nome: "Condições", valor: calc.condicoes.map((c) => c.rotulo).join(", ") || null },
     { id: "vampirico", nome: "Vampírico", valor: calc.dano?.vampirico ? "Drena um Terço" : null },
     { id: "ignora", nome: "Ignora", valor: calc.dano?.ignorarResistencias ? "Resistências e RD Redutível" : null },
+    { id: "penetracao", nome: "Ignora RD", valor: ignoraRD ? String(ignoraRD.total) : null, partes: ignoraRD?.partes },
+    { id: "preparado", nome: "Preparado", valor: calc.pePreparado ? `${calc.pePreparado.total} PE` : null, partes: calc.pePreparado?.partes },
     { id: "morte", nome: "Morte Direta", valor: calc.dano?.morteDireta ? "Sim" : null },
     { id: "requisitos", nome: "Requisitos", valor: f.requisitos.map((r) => `${r.texto || "Requisito"} (${ROTULO_REQ[r.dificuldade]})`).join(", ") || null },
     { id: "desgaste", nome: "Desgaste", valor: [f.fadiga && `${f.fadiga} de Fadiga`, f.exaustao && `${f.exaustao} de Exaustão`].filter(Boolean).join(" e ") || null },
     { id: "liberacao", nome: "Liberação Máxima", valor: calc.liberacao?.temCompra
-      ? `${calc.liberacao.pe.total} PE (+${calc.liberacao.peExtra}), ${calc.liberacao.fadiga} de Fadiga` : null },
+      ? `${calc.liberacao.pe.total} PE (+${calc.liberacao.peExtraPago ?? calc.liberacao.peExtra}), ${calc.liberacao.fadiga} de Fadiga` : null,
+    partes: calc.liberacao?.temCompra ? calc.liberacao.pe.partes : undefined },
     { id: "recarga", nome: "Recarga", valor: calc.recarga != null ? `${calc.recarga} Rodadas` : null },
   ];
   return {
@@ -116,10 +235,24 @@ export function linhaDoFeiticoEcl(calc, { cd = null } = {}) {
     nivelLabel: passivo ? "Passivo" : `ND ${f.nd}`,
     acertoDelta: !passivo && calc.dano?.resolucao === "ataque" ? 0 : null,
     custoPE: calc.pe?.total ?? null,
-    custoPEBase: calc.pe?.total ?? null,
+    custoPEBase: calc.peBruto ?? calc.pe?.total ?? null,
     custoPETexto: null,
-    reducoesCustoPE: [],
+    reducoesCustoPE: (calc.pe?.partes ?? []).filter((p) => p.valor < 0 && !p.suplantado && p.label !== "Custo Mínimo")
+      .map((p) => ({ fonte: p.label, valor: -p.valor })),
     partesCustoPE: calc.pe?.partes ?? [],
+    // A camada de classe, para a Ficha, o Encontro e o rolador (P5 e P6).
+    cdFeitico,
+    ignoraRD,
+    danoFixoFeitico: calc.dano?.fixo?.total ? calc.dano.fixo : null,
+    custoPEPreparado: calc.pePreparado?.total ?? null,
+    partesCustoPEPreparado: calc.pePreparado?.partes ?? null,
+    /* A Fadiga que a Liberação Máxima dá ao conjurar, para o contador do P3 (`somaFadigaEcl`). A
+       Liberação Refinada (-1) e a Transcendente (+1) são usos do P5 que já mexem no contador, e por
+       isso ficam fora daqui. */
+    fadigaLiberacao: calc.liberacao ? {
+      total: calc.liberacao.fadiga,
+      partes: [{ label: `Liberação Máxima (${calc.liberacao.peExtra} PE Adicionais)`, valor: calc.liberacao.fadiga }],
+    } : null,
     beneficiosOrigem: null,
     valor,
     valorLabel: rotulo,

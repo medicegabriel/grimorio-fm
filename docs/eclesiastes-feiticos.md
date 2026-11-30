@@ -501,3 +501,32 @@ PENDÊNCIAS DO REWORK DE FEITIÇOS
 - Definir Condições Progressivas, Envenenado, Doente, Sangramento e buffs únicos, incluindo Invisibilidade.
 - Remoção de debuffs e cura de ferimentos complexos. Avaliar o custo de 1 ponto de distribuição para cada ponto gasto no debuff a ser removido.
 -->
+
+---
+
+# Nota de implementação: a camada de classe do Conjurador (P4, 2026-11-29)
+
+Esta seção não é do texto do autor. Ela registra como os poderes do Conjurador do Eclesiastes chegam ao Feitiço por pontos.
+Canais, marcas e grupos de "não acumula" estão em `docs/automacao-dsl.md`, seção "Conjurador do Eclesiastes: a camada de classe
+nos Feitiços por pontos".
+
+- **Onde mora.** `src/systems/eclesiastes/feiticos/classe.js` (marcas, leitura das linhas por Feitiço, soma com "não acumula",
+  escolha que aponta Feitiços). O extrato (`orcamento.js`) recebe `ctx.classe`, e sem ela fica igual ao de antes.
+- **Duas passadas no derive.** O extrato do começo (logo depois do BT) alimenta os Passivos no Motor e as aquisições, sem
+  classe. Depois do Motor o extrato é refeito com a classe, e é ele que vai para `derived.feiticos.ecl` e para a lista da Ficha.
+- **Marcas no editor.** Psíquico, Corporal e Proteção, gravadas em `feitico.marcas`. O elemento sai do tipo de dano comprado.
+- **Dano Fixo na rolagem** (decisão 10). O Dano Fixo de classe e o comprado no Feitiço (Efeito Auxiliar Dano Fixo positivo)
+  entram no `fixo` da rolagem do impacto inicial, uma vez por criatura. Os pulsos levam só o dano por dado.
+- **Conjuração Aprimorada.** ND + BT no convencional, ND + 3 × BT + nível real de Conjurador na Técnica Máxima, também em
+  Liberação Máxima. Arcano de Batalha disputa com ela (vale o maior).
+- **Contagem de Feitiços** (decisão 20, `totalFeiticosEcl` em `afty-feiticos.js`): 2 iniciais, mais 1 por nível de
+  Conjurador, mais 1 a cada 2 níveis das outras classes, mais os marcos dos níveis 10 e 20. Vale na Criatura e no Personagem
+  do Eclesiastes, com caixa próprio nas duas (autor, 2026-11-29, "Caixa Próprio nas Duas").
+- **Supremacia Psíquica.** Os pontos dela pagam todo debuff e toda Condição do Feitiço marcado Psíquico (autor, 2026-11-29,
+  "Toda do Feitiço Psíquico").
+- **Dominância em Feitiço** aponta o Feitiço do Especialista em Feitiço, sem escolha própria ("Escolha o Feitiço de Especialista
+  em Feitiço").
+- **Preparação de Técnicas.** Os dois Feitiços preparados são estado de sessão (P5). O extrato dá o custo da primeira conjuração
+  preparada (`pePreparado`), que disputa com os outros descontos.
+- **Fadiga da Liberação Máxima.** O extrato dá o número (`fadigaLiberacao` na linha). A Liberação Refinada e a Transcendente são
+  usos do P5 que mexem no contador de Fadiga.

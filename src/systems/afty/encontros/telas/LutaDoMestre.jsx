@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from "rea
 import {
   ArrowLeft, UserPlus, Settings, RotateCw, SkipForward, Flag, PanelRightClose, PanelRightOpen, MoreHorizontal,
   Skull, CircleSlash, Trash2, ScrollText, Inbox, History, Undo2, Check, X, Swords, Heart, Activity, Clock, Users,
-  ListOrdered, FileText, RefreshCw,
+  ListOrdered, FileText, RefreshCw, Dices,
 } from "lucide-react";
 
 import { TIPO, MOTOR, ehLigado, estadoDoCombatente, fichaDoCombatente } from "../modelo";
@@ -219,19 +219,38 @@ const VERBOS_DE_GRUPO = [
   ["gastarPe", "Gastar PE"], ["recuperarPe", "Recuperar PE"],
 ];
 
-function BarraDeGrupo({ ids, nomes, acoes, onLimpar }) {
+/* `tiposDeDano` só vem com ficha do Eclesiastes na seleção, e `rolagem` é a última de dano de Feitiço do combatente em
+   foco (P6 do Conjurador). Com um tipo escolhido, o Dano abate a RD do alvo, menos a ignorada. */
+function BarraDeGrupo({ ids, nomes, eclesiastes, tiposDeDano = [], rolagem = null, acoes, onLimpar }) {
   const [valor, setValor] = useState("");
+  const [tipoDano, setTipoDano] = useState("");
+  const [ignoraRD, setIgnoraRD] = useState("");
   const [resultado, setResultado] = useState(null);
+  // `false`, `true` (o descanso de sempre) ou "curto" e "longo", quando há ficha do Eclesiastes na seleção.
   const [descansar, setDescansar] = useState(false);
   const n = Math.max(0, Math.trunc(Number(valor) || 0));
-  const roda = (acao) => {
-    const r = acoes.emGrupo(acao, n, ids);
+  const rotuloDoDescanso = typeof descansar === "string" ? `Descanso ${descansar === "curto" ? "Curto" : "Longo"}` : "Descansar";
+  const ehDano = (acao) => acao === "dano" || acao === "danoMetade";
+  const roda = (acao, entradaDada) => {
+    const entrada = entradaDada ?? (ehDano(acao) && tipoDano && tiposDeDano.length
+      ? { tipoDano, ignoraRD: Math.max(0, Math.trunc(Number(ignoraRD) || 0)) } : undefined);
+    const r = acoes.emGrupo(acao, n, ids, entrada);
     const ok = (r?.resultados ?? []).filter((x) => x.ok).length;
     const falhas = (r?.resultados ?? []).filter((x) => !x.ok);
-    const frase = `${ROTULO_OPERACAO[acao]} em ${contagem(ok, "Combatente", "Combatentes")}.`
+    const rotulo = entrada?.descanso ? `Descanso ${entrada.descanso === "curto" ? "Curto" : "Longo"}` : ROTULO_OPERACAO[acao];
+    const frase = `${rotulo} em ${contagem(ok, "Combatente", "Combatentes")}.`
       + (falhas.length ? ` ${contagem(falhas.length, "Ficou", "Ficaram")} de Fora (${[...new Set(falhas.map((f) => f.erro))].join(", ")})` : "");
     setResultado({ frase, falhou: falhas.length > 0 });
     if (acao !== "descansar") setValor("");
+    // O tipo e a RD ignorada são daquele golpe: o próximo dano não herda a penetração.
+    if (ehDano(acao)) { setTipoDano(""); setIgnoraRD(""); }
+  };
+  /* O pulso do Dano Contínuo não passa pela RD, que vale só para o dano inicial do Feitiço: ele vem sem tipo. */
+  const puxaDaRolagem = () => {
+    const { parte, tipoDano: tipo, ignoraRD: ignorada } = rolagem.feiticoEcl;
+    setValor(String(rolagem.total));
+    setTipoDano(parte === "pulso" ? "" : tipo);
+    setIgnoraRD(parte === "pulso" || !ignorada ? "" : String(ignorada));
   };
   return (
     <div className="ec-grupo" role="region" aria-label="Ações em Grupo">
@@ -246,18 +265,49 @@ function BarraDeGrupo({ ids, nomes, acoes, onLimpar }) {
         {VERBOS_DE_GRUPO.map(([acao, rotulo, tom]) => (
           <button key={acao} type="button" className="afty-botao" data-afty-tom={tom} disabled={!n} onClick={() => roda(acao)}>{rotulo}</button>
         ))}
-        <button type="button" className="afty-botao" onClick={() => setDescansar(true)}>Descansar</button>
+        {eclesiastes ? (
+          <>
+            <button type="button" className="afty-botao" onClick={() => setDescansar("curto")}>Descanso Curto</button>
+            <button type="button" className="afty-botao" onClick={() => setDescansar("longo")}>Descanso Longo</button>
+          </>
+        ) : <button type="button" className="afty-botao" onClick={() => setDescansar(true)}>Descansar</button>}
       </span>
       <button type="button" className="afty-botao" onClick={onLimpar}><X aria-hidden="true" />Limpar</button>
+      {tiposDeDano.length > 0 && (
+        <span className="ec-grupo-rd">
+          <label className="ec-rotulado ec-rotulado-linha">
+            <span>Tipo</span>
+            <select className="ec-campo" value={tipoDano} onChange={(e) => setTipoDano(e.target.value)} aria-label="Tipo de Dano">
+              <option value="">Sem Tipo</option>
+              {tiposDeDano.map((t) => <option key={t.tipo} value={t.tipo}>{t.label}</option>)}
+            </select>
+          </label>
+          <label className="ec-rotulado ec-rotulado-linha">
+            <span>Ignora RD</span>
+            <input
+              type="text" inputMode="numeric" className="ec-campo ec-campo-num" value={ignoraRD} placeholder="0" data-largura="media"
+              onChange={(e) => setIgnoraRD(e.target.value.replace(/[^\d]/g, ""))} disabled={!tipoDano} aria-label="Ignora RD"
+            />
+          </label>
+          <button
+            type="button" className="afty-botao" disabled={!rolagem} onClick={puxaDaRolagem}
+            title={rolagem ? `${rolagem.rotulo}: ${rolagem.total}` : undefined}
+          >
+            <Dices aria-hidden="true" />Puxar da Rolagem
+          </button>
+        </span>
+      )}
       {resultado && <p className="ec-grupo-resultado" data-falhou={resultado.falhou ? "sim" : undefined} role="status">{resultado.frase}</p>}
       {descansar && (
         <Confirmar
-          titulo={`Descansar ${contagem(ids.length, "Combatente", "Combatentes")}?`}
-          rotulo="Descansar"
+          titulo={`${rotuloDoDescanso}${eclesiastes ? " em" : ""} ${contagem(ids.length, "Combatente", "Combatentes")}?`}
+          rotulo={rotuloDoDescanso}
           onCancelar={() => setDescansar(false)}
-          onConfirmar={() => { setDescansar(false); roda("descansar"); }}
+          onConfirmar={() => { const descanso = descansar; setDescansar(false); roda("descansar", typeof descanso === "string" ? { descanso } : undefined); }}
         >
-          <p className="ec-texto">Vida, PE e Alma voltam ao máximo em {nomes.join(", ")}. A criatura da 2.5.2 perde condições e modificadores.</p>
+          {eclesiastes
+            ? <p className="ec-texto">{nomes.join(", ")}</p>
+            : <p className="ec-texto">Vida, PE e Alma voltam ao máximo em {nomes.join(", ")}. A criatura da 2.5.2 perde condições e modificadores.</p>}
         </Confirmar>
       )}
     </div>
@@ -569,6 +619,14 @@ export default function LutaDoMestre({ estado, onVoltar, onConfig, onEncerrar, a
   const selecionarTodos = (sim) => setSelecionados(sim ? new Set(derivado.ordem.filter((c) => c.tipo !== TIPO.MARCADOR).map((c) => c.id)) : new Set());
   const focar = (id) => { setFocoId(id); if (faixa === "estreita") setPainel("ficha"); };
 
+  /* A BARRA DE GRUPO DO ECLESIASTES (P6): os tipos de dano da ficha da edição selecionada, e a última rolagem de dano de
+     Feitiço do combatente em foco, que o botão Puxar da Rolagem usa. */
+  const alvoEcl = selecionadosVivos.map((id) => derivado.derivados[id]).find((d) => d?.eclesiastes);
+  const tiposDeDano = alvoEcl?.defesasDano?.linhas?.filter((l) => l.tipo !== "alma") ?? [];
+  const rolagemDoFoco = alvoEcl && escolhido
+    ? estadoDoCombatente(escolhido, mundo.sessoes)?.log?.find((r) => r.tipo === "dano" && r.tom === "dano" && r.feiticoEcl) ?? null
+    : null;
+
   const naLuta = useMemo(() => new Set(encontro.combatentes.filter(ehLigado).map((c) => String(c.fichaRef.id))), [encontro.combatentes]);
   const iniciativaReforco = iniReforco === "" ? null : Math.trunc(Number(iniReforco) || 0);
 
@@ -593,7 +651,7 @@ export default function LutaDoMestre({ estado, onVoltar, onConfig, onEncerrar, a
   );
 
   return (
-    <div ref={raiz} className="ec-luta" data-faixa={faixa} data-registro={registroAberto ? "aberto" : "fechado"} data-grupo={selecionadosVivos.length ? "sim" : undefined}>
+    <div ref={raiz} className="ec-luta" data-faixa={faixa} data-registro={registroAberto ? "aberto" : "fechado"} data-grupo={selecionadosVivos.length ? (alvoEcl ? "rd" : "sim") : undefined}>
       <TopoDaLuta
         encontro={encontro} ativo={derivado.ativo} faixa={faixa} onVoltar={onVoltar} acoes={acoes}
         onReforcos={() => setReforcos(true)} onConfig={onConfig} onEncerrar={onEncerrar}
@@ -629,6 +687,9 @@ export default function LutaDoMestre({ estado, onVoltar, onConfig, onEncerrar, a
         <BarraDeGrupo
           ids={selecionadosVivos}
           nomes={selecionadosVivos.map((id) => encontro.combatentes.find((c) => c.id === id)?.nome).filter(Boolean)}
+          eclesiastes={!!alvoEcl}
+          tiposDeDano={tiposDeDano}
+          rolagem={rolagemDoFoco}
           acoes={acoes}
           onLimpar={() => setSelecionados(new Set())}
         />

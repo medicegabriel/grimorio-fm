@@ -345,7 +345,7 @@ export default function PainelDeCombatente({
             sessao={sessao}
             derived={derived}
             rotulo="Descansar"
-            onDescansar={(marioneteId) => onSessao((s) => descansar(s, derived, { marioneteId }))}
+            onDescansar={(marioneteId, tipo) => onSessao((s) => descansar(s, derived, { marioneteId, tipo }))}
           />
         </div>
 

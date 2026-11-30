@@ -4,6 +4,15 @@
    nova para a mais antiga. */
 export const NOVIDADES_RECENTES = [
   {
+    versao: "0.18",
+    titulo: "Conjurador do Eclesiastes",
+    notas: [
+      { data: "2026-11-30", texto: "Personagens e Criaturas do Eclesiastes ganharam novos poderes de Conjurador. Escolha uma Afinidade e veja na ficha como os poderes mudam seus Feitiços.", onde: { rotulo: "Eclesiastes", href: "/Eclesiastes" } },
+      { data: "2026-11-30", texto: "No Eclesiastes, os bônus das classes agora somam no Acerto, na Defesa, no Dano e nas Perícias.", onde: { rotulo: "Eclesiastes", href: "/Eclesiastes" } },
+      { data: "2026-11-30", texto: "A ficha e o Encontro do Eclesiastes têm Descanso Curto e Descanso Longo. O Curto recupera parte da Vida e da Energia. O Longo recupera mais e devolve todos os usos.", onde: { rotulo: "Eclesiastes", href: "/Eclesiastes" } },
+    ],
+  },
+  {
     versao: "0.17",
     titulo: "Mais Espaço para Fichas",
     notas: [
@@ -12,13 +21,4 @@ export const NOVIDADES_RECENTES = [
       { data: "2026-11-28", texto: "Rascunhos e anotações de fichas que você já apagou são limpos sozinhos, no aparelho e na sua conta." },
     ],
   },
-  {
-    versao: "0.16.2",
-    titulo: "Proteção das Fichas na Conta",
-    notas: [
-      { data: "2026-11-28", texto: "Proteção extra para quem usa conta: se um aparelho mostrar a lista de fichas vazia por engano, nada é apagado da sua conta, e as fichas continuam a salvo nos outros aparelhos." },
-    ],
-  },
-
-
 ];

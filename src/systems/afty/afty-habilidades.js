@@ -13,8 +13,8 @@
  * 2. **Base e por Nível gastam O MESMO orçamento.** No livro as Bases são de
  *    graça; no Afty elas são escolhidas, igual às por Nível. A exceção é a
  *    Base marcada `automatica: true`, recebida ao alcançar o nível na
- *    especialização e sem gastar orçamento. Hoje são treze, liberadas caso a
- *    caso pelo autor (as nove do livro mais as quatro do Eclesiastes):
+ *    especialização e sem gastar orçamento. Hoje são dezessete, liberadas caso a
+ *    caso pelo autor (as nove do livro mais as oito do Eclesiastes):
  *      • Conjurador: Conjuração Aprimorada (1°), Adiantar a Evolução (4°).
  *      • Suporte: Suporte em Combate (1°), Energia Reversa (6°), Liberação
  *        de Energia Reversa (8°) (autor, 2026-08-10).
@@ -25,6 +25,9 @@
  *      • Suporte do Eclesiastes, só nas fichas da edição: Suporte em Combate (1°),
  *        Inspiração (5°), Inspiração de Batalha (13°), Inspiração Poderosa (20°)
  *        (autor, 2026-11-28). Ver eclesiastes/suporte/catalogo.js.
+ *      • Conjurador do Eclesiastes, só nas fichas da edição: Conjuração Aprimorada
+ *        (1°), Manifestação Refinada (5°), Foco Amaldiçoado (13°), O Honrado (20°)
+ *        (autor, 2026-11-29). Ver eclesiastes/conjurador/catalogo.js.
  * 3. **Orçamento único**, gasto onde o jogador quiser, e dividido com os
  *    Talentos. O que muda por especialização é o ACESSO: cada habilidade
  *    exige nível NAQUELA especialização (o lado da multiclasse), não o ND.
@@ -68,6 +71,11 @@ import { ehFichaEclesiastes, habilidadeValeNaFicha, vetaOpcaoEclesiastes, vetaTR
 /* O Suporte do Eclesiastes (P1, 2026-11-28). Módulo FOLHA, zero imports, e entra no
    array do catálogo antes de o `HABILIDADES_BASE` ser congelado. */
 import { SUPORTE_ECLESIASTES } from "../eclesiastes/suporte/catalogo";
+/* O Conjurador do Eclesiastes (P1, 2026-11-29). Módulo FOLHA (importa só o próprio JSON),
+   pelo mesmo motivo do Suporte. */
+import {
+  AFINIDADES_CONJURADOR_ECL, CONJURADOR_ECLESIASTES, ehHabilidadeConjuradorEcl,
+} from "../eclesiastes/conjurador/catalogo";
 import {
   HABILIDADES_LUTADOR_ECL, ehHabilidadeLutadorAntiga,
   ehHabilidadeLutadorEcl, habilidadeLutadorEcl, vagasDasBasesDeLutador,
@@ -3629,6 +3637,12 @@ export const AFTY_HABILIDADES = [
     requisitos: [{ tipo: "habilidade", id: "cnj_sustentacao_avancada" }],
   },
 
+  /* ================= CONJURADOR · ECLESIASTES =================
+     Os 113 verbetes do rework (eclesiastes/conjurador/catalogo.js), com `edicao`. O
+     filtro `habilidadeValeNaFicha` mostra estes só na ficha do Eclesiastes e esconde dela
+     o Conjurador do livro acima. */
+  ...CONJURADOR_ECLESIASTES,
+
   /* ================= SUPORTE · BASE =================
      Base nos níveis 1, 3, 5, 6, 8, 9, 10 e 20. É a única especialização cujas
      Bases incluem CONCESSÕES puras (as duas aptidões de Energia Reversa) e a
@@ -6198,7 +6212,9 @@ function clonesDaHeranca(lista) {
   const origem = {};
   const out = [];
   for (const esp of herdeiras) {
-    const fonte = lista.filter((h) => h.especializacaoId === esp.herdaDe);
+    /* Sem as entradas de edição (o Conjurador do Eclesiastes, 2026-11-29): a herdeira clona o livro, como
+       antes. Se ela deve ver o catálogo do rework no Eclesiastes é pergunta aberta (docs/a-fazer.md). */
+    const fonte = lista.filter((h) => h.especializacaoId === esp.herdaDe && !h.edicao);
     if (!fonte.length) continue;
     const novoId = (id) => `${esp.id}${HERANCA_SEP}${id}`;
     const clonadas = new Set(fonte.map((h) => h.id));
@@ -6315,7 +6331,8 @@ export const getHabilidade = (id) => BY_ID[id] || null;
  * O `sistema` chega de fora, e não de uma global, pela mesma razão de sempre: a
  * tela de encontro resolve criatura e personagem lado a lado.
  */
-export function habilidadesConcedidasPelasEspecializacoes(escolhidasEspec = [], sistema = undefined, pacotes = null, ficha = null) {
+export function habilidadesConcedidasPelasEspecializacoes(escolhidasEspec = [], sistema = undefined, pacotes = null, ficha = null,
+  { semEnergia = false } = {}) {
   const niveis = Object.fromEntries(
     (Array.isArray(escolhidasEspec) ? escolhidasEspec : [])
       .map((e) => [e?.id, Math.max(0, Math.trunc(Number(e?.nivel) || 0))]),
@@ -6345,6 +6362,10 @@ export function habilidadesConcedidasPelasEspecializacoes(escolhidasEspec = [], 
       && (niveis[h.especializacaoId] ?? 0) >= h.nivel
       && daFicha(h)
       && habilidadeValeNaFicha(h, ficha)
+      /* A base marcada ✦ não chega à ficha sem energia (as quatro do Conjurador do
+         Eclesiastes, 2026-11-29): "Restringidos não adquirem poderes exclusivamente
+         amaldiçoados". Sem isto o Restringido ganhava os efeitos e o aviso juntos. */
+      && !(semEnergia && h.amaldicoada)
       && !(eclesiastes && (ehHabilidadeLutadorAntiga(h.id) || ehHabilidadeCombatenteAntiga(h.id)))), ...nativas]
     .map((h) => h.id);
 }
@@ -6672,6 +6693,55 @@ export function abasDeOpcoes(opcoes = [], eixo) {
 }
 
 /**
+ * Os requisitos do Conjurador do Eclesiastes (P1, 2026-11-29). Só o que o verbete escreve, sem
+ * os antecedentes da seção 1.1 do rework (decisão 19 do plano). Devolve `null` para o resto.
+ *   • `bt`: "BT 4 ou superior", o Bônus de Treinamento do personagem.
+ *   • `cnjEclAfinidadeUnica`: nenhuma outra das seis Afinidades e o nível REAL 2 de
+ *     Conjurador, que a Alma Livre não dá.
+ *   • `cnjEclNatureza`: a marca "A Técnica Atende" escolhida na Afinidade. Desmarcada, o
+ *     primeiro poder da rota trava e a cadeia cai com ele (autor, "Travam com aviso").
+ *   • `cnjEclRota`: possuir outros N poderes da rota, de qualquer nível (decisão 19). `alem`
+ *     tira da conta o poder que o verbete já nomeia ("Olhar Preciso; dois outros").
+ *   • `cnjEclTrDaEscolha`: "Treinado no TR escolhido" (Energia Focalizada). Sem TR escolhido,
+ *     não trava: a escolha só abre depois da habilidade.
+ */
+function avaliarRequisitoConjuradorEcl(requisito, ctx) {
+  switch (requisito?.tipo) {
+    case "bt":
+      return { ok: (Number(ctx.bt) || 0) >= requisito.minimo, verificavel: true, label: `BT ${requisito.minimo}` };
+    case "cnjEclAfinidadeUnica": {
+      /* Vale a que veio PRIMEIRO na lista da ficha: com duas gravadas, só a segunda trava. Sem a ordem
+         as duas se derrubavam na poda e voltavam juntas na conta seguinte. */
+      const gravadas = Array.isArray(ctx.ficha?.habilidades) ? ctx.ficha.habilidades : [];
+      const posicao = gravadas.indexOf(ctx.habilidadeId);
+      const outra = AFINIDADES_CONJURADOR_ECL.find((id) => id !== ctx.habilidadeId && (ctx.escolhidas ?? []).includes(id)
+        && (posicao < 0 || gravadas.indexOf(id) < 0 || gravadas.indexOf(id) < posicao));
+      if (outra) return { ok: false, verificavel: true, label: `Afinidade Única (${BY_ID[outra]?.nome ?? outra})` };
+      const real = ctx.niveisPorEspec?.conjurador ?? 0;
+      return { ok: real >= 2, verificavel: true, label: real >= 2 ? "Afinidade Única" : "Nível Real 2 em Conjurador" };
+    }
+    case "cnjEclNatureza":
+      return { ok: (ctx.escolhasHabilidade?.[requisito.afinidade] ?? []).length > 0, verificavel: true, label: "A Técnica Atende" };
+    case "cnjEclRota": {
+      const fora = new Set([ctx.habilidadeId, ...(requisito.alem ?? [])]);
+      const n = [...new Set(ctx.escolhidas ?? [])].filter((id) => ehHabilidadeConjuradorEcl(id) && !fora.has(id)
+        && BY_ID[id]?.tipo === "nivel" && BY_ID[id]?.rota === requisito.rota).length;
+      return { ok: n >= requisito.quantidade, verificavel: true, label: `${requisito.quantidade} Poderes da Rota ${requisito.rota}` };
+    }
+    case "cnjEclTrDaEscolha": {
+      const label = "Treinado no TR Escolhido";
+      const escolhida = (ctx.escolhasHabilidade?.[ctx.habilidadeId] ?? [])[0];
+      const tr = BY_ID[ctx.habilidadeId]?.escolha?.opcoes?.find((o) => o.id === escolhida)?.resistenciaId;
+      if (!tr) return { ok: true, verificavel: true, label };
+      const treino = avaliarRequisitoDeTreino({ tipo: "resistencia", resistencia: tr, nivel: "treinado" }, ctx);
+      return { ...treino, label };
+    }
+    default:
+      return null;
+  }
+}
+
+/**
  * Requisito EXTRA de uma habilidade (além do nível, que é implícito).
  * ctx = { escolhidas: [id], escolhasHabilidade: { [habId]: [opcaoId] } }.
  * Espelha avaliarRequisitoAptidao.
@@ -6686,10 +6756,13 @@ export function avaliarRequisitoHabilidade(requisito, ctx = {}) {
   if (typeof requisito?.tipo === "string" && requisito.tipo.startsWith("cmbEcl")) {
     return avaliarRequisitoCombatente(requisito, ctx, COMBATENTE_ECL_POR_ID);
   }
-  if (requisito?.tipo === "lutadorQualquer") {
+  // `qualquer` é o mesmo "um ou outro" do Lutador, com nome neutro (Conjurador do Eclesiastes).
+  if (requisito?.tipo === "lutadorQualquer" || requisito?.tipo === "qualquer") {
     const opcoes = requisito.opcoes.map((opcao) => avaliarRequisitoHabilidade(opcao, ctx));
     return { ok: opcoes.some((opcao) => opcao.ok), verificavel: opcoes.every((opcao) => opcao.verificavel), label: requisito.label };
   }
+  const conjuradorEcl = avaliarRequisitoConjuradorEcl(requisito, ctx);
+  if (conjuradorEcl) return conjuradorEcl;
   if (requisito?.tipo === "lutadorCombinacoes") {
     const quantidade = (ctx.escolhidas ?? []).filter((id) => id !== ctx.habilidadeId && id.startsWith("ecl_lut_combinacao_")).length;
     return { ok: quantidade >= requisito.quantidade, verificavel: true, label: `${requisito.quantidade} poder(es) de Combinação` };
@@ -6792,7 +6865,9 @@ export function avaliarRequisitoHabilidade(requisito, ctx = {}) {
 export function avaliarAcessoHabilidade(habilidade, ctx = {}) {
   const doLutadorEcl = ehHabilidadeLutadorEcl(habilidade.id);
   const doCombatenteEcl = ehHabilidadeCombatenteEcl(habilidade.id);
-  const nivelMin = (doLutadorEcl || doCombatenteEcl) ? habilidade.nivelMin ?? habilidade.nivel : habilidade.nivel;
+  // O Conjurador do Eclesiastes também lê o `nivelMin` (21 e 26 do grupo 17, 2026-11-29).
+  const doConjuradorEcl = ehHabilidadeConjuradorEcl(habilidade.id);
+  const nivelMin = (doLutadorEcl || doCombatenteEcl || doConjuradorEcl) ? habilidade.nivelMin ?? habilidade.nivel : habilidade.nivel;
   if (doCombatenteEcl) {
     const nivel = ctx.niveisPorEspec?.combatente ?? 0;
     const nivelOk = nivel >= nivelMin;
@@ -6818,11 +6893,16 @@ export function avaliarAcessoHabilidade(habilidade, ctx = {}) {
   const pertenceAlmaLivre = !(ctx.habilidadesOutraClasse ?? []).includes(habilidade.id)
     && (!doLutadorEcl || (!!habilidade.almaLivre
       && (!ctx.niveisPorEspec?.lutador || ctx.almaLivre?.habilidadeId === habilidade.id)))
+    // "Nenhuma habilidade-base é adquirível por Alma Livre" (O Honrado, Conjurador do Eclesiastes).
+    && !(doConjuradorEcl && habilidade.tipo === "base")
     && ctx.almaLivre?.especializacaoId === habilidade.especializacaoId;
   const almaLivreOcupada = pertenceAlmaLivre
     && !!ctx.almaLivre?.habilidadeId
     && ctx.almaLivre.habilidadeId !== habilidade.id;
-  const nivel = pertenceAlmaLivre && !almaLivreOcupada ? ctx.almaLivre?.nivel ?? 0 : nivelReal;
+  /* `habilidade.nivelReal` (Conjurador do Eclesiastes): o "Nº nível efetivo de Conjurador" conta
+     o nível REAL na Especialização, e a Alma Livre não o substitui. */
+  const nivel = habilidade.nivelReal ? ctx.niveisPorEspec?.[habilidade.especializacaoId] ?? 0
+    : pertenceAlmaLivre && !almaLivreOcupada ? ctx.almaLivre?.nivel ?? 0 : nivelReal;
   const nivelOk = (!doLutadorEcl && imitada) || (!almaLivreOcupada && nivel >= nivelMin);
   // Decisão vigente do autor (2026-10-13): só Imitação dispensa requisitos.
   // Roubo mantém os requisitos, usando Restringido para o nível exigido.
@@ -7678,7 +7758,7 @@ export function resolveHabilidades(
   const permitidaNaEdicao = (id) => nativaEclesiastes(id) ? eclesiastes
     : !eclesiastes || !(ehHabilidadeLutadorAntiga(id) || ehHabilidadeCombatenteAntiga(id));
   const concedidas = [...new Set([
-    ...habilidadesConcedidasPelasEspecializacoes(escolhidasEspec, sistema, pacotesDaFicha(creature), creature),
+    ...habilidadesConcedidasPelasEspecializacoes(escolhidasEspec, sistema, pacotesDaFicha(creature), creature, { semEnergia }),
     ...(Array.isArray(concedidasSessao) ? concedidasSessao.filter((id) => BY_ID[id]) : []),
     ...(Array.isArray(concedidasTreino) ? concedidasTreino.filter((id) => BY_ID[id]) : []),
     ...(Array.isArray(concedidasTalento) ? concedidasTalento.filter((id) => BY_ID[id]) : []),
@@ -7725,7 +7805,9 @@ export function resolveHabilidades(
   const habilidadesAlmaLivre = almaLivreEspecializacao
     ? selecionadas.filter((id) => !ehHabilidadeCombatenteEcl(id) && BY_ID[id]?.especializacaoId === almaLivreEspecializacao
       && habilidadeValeNaFicha(BY_ID[id], creature)
-      && (!ehHabilidadeLutadorEcl(id) || (BY_ID[id].almaLivre && !niveisPorEspec.lutador)))
+      && (!ehHabilidadeLutadorEcl(id) || (BY_ID[id].almaLivre && !niveisPorEspec.lutador))
+      // As bases do Conjurador do Eclesiastes não são adquiríveis por Alma Livre (O Honrado).
+      && !(ehHabilidadeConjuradorEcl(id) && BY_ID[id].tipo === "base"))
     : [];
   const habilidadeAlmaLivreId = lutadorAlmaLivre ?? habilidadesAlmaLivre[0] ?? null;
   const almaLivre = almaLivreEspecializacao && !(eclesiastes && almaLivreEspecializacao === "combatente") ? {
@@ -7796,12 +7878,15 @@ export function resolveHabilidades(
   const ctx = { ficha: creature, bt, niveisPorEspec, escolhidas: efetivas, escolhasHabilidade: escolhas.mapa, almaLivre, imitadas, nivelPorHabilidade, habilidadesOutraClasse, semEnergia };
   if (eclesiastes) {
     // Uma ficha antiga pode ter poderes encadeados e perder o primeiro ao baixar o nível.
-    let validas = efetivas.filter((id) => !nativaEclesiastes(id)
+    /* O Conjurador do Eclesiastes entra na mesma poda (2026-11-29): a marca "A Técnica Atende"
+       desmarcada trava o primeiro poder da rota, e a cadeia cai com ele, efeitos inclusos. */
+    const podada = (id) => nativaEclesiastes(id) || ehHabilidadeConjuradorEcl(id);
+    let validas = efetivas.filter((id) => !podada(id)
       || avaliarAcessoHabilidade(BY_ID[id], ctx).ok);
     while (validas.length < efetivas.length) {
       efetivas = validas;
       ctx.escolhidas = efetivas;
-      validas = efetivas.filter((id) => !nativaEclesiastes(id) || avaliarAcessoHabilidade(BY_ID[id], ctx).ok);
+      validas = efetivas.filter((id) => !podada(id) || avaliarAcessoHabilidade(BY_ID[id], ctx).ok);
     }
   }
   // Habilidades escolhidas que a criatura deixou de alcançar (ex.: a
@@ -7836,7 +7921,10 @@ export function resolveHabilidades(
     const mae = AFTY_ESPECIALIZACOES.find((e) => e.id === id)?.herdaDe;
     if (mae) niveisPorEfeito[mae] ??= nivel;
   }
-  if (habilidadeAlmaLivreId && !(lutadorAlmaLivre && niveisPorEspec.lutador)) {
+  /* A Alma Livre do Conjurador do Eclesiastes não dá nível efetivo: o BT de Conjurador sem níveis é o
+     do nível 1, e os "níveis efetivos" são só os investidos na Especialização (seção 1.1 do rework). */
+  if (habilidadeAlmaLivreId && !(lutadorAlmaLivre && niveisPorEspec.lutador)
+    && !(eclesiastes && almaLivreEspecializacao === "conjurador")) {
     niveisPorEfeito[almaLivreEspecializacao] = almaLivre.nivel;
   }
   for (const id of habilidadesOutraClasse) niveisPorEfeito[BY_ID[id].especializacaoId] = nd;

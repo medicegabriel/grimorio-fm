@@ -11,6 +11,7 @@ import { Aviso, Dialogo, Confirmar, Retrato, RotuloLado, Trilha, Vazio } from ".
 import { contagem } from "./pecas-dados";
 import LinhasDoRegistro from "./LinhasDoRegistro";
 import { linhasDoFinalizado, pedidoComEfeito } from "../../../../nuvem/sala-telas";
+import BotaoDeDescanso from "../../ficha/BotaoDeDescanso";
 import Planejamento from "./Planejamento";
 import LutaDoMestre, { ListaDoRegistro } from "./LutaDoMestre";
 
@@ -65,11 +66,14 @@ export function ConfiguracoesDoEncontro({ encontro, acoes, onFechar }) {
 /* ---------- finalizado ---------- */
 
 function Finalizado({ estado, onVoltar, onDuplicar, trilha = null }) {
-  const { encontro, derivado, acoes } = estado;
+  const { encontro, derivado, sessoes, acoes } = estado;
   // O Encontro Finalizado de quem esteve numa Sala como jogador ou espectador é só para ler: reabrir a luta é do Mestre.
   const soLeitura = !!encontro.sala?.papel && encontro.sala.papel !== "mestre";
   // O Encontro que veio de uma Sala guarda o Registro dela (com o chat), e é ele que se lê aqui.
   const linhasSala = linhasDoFinalizado(encontro);
+  const fichas = encontro.combatentes.filter((c) => derivado.derivados[c.id]?.eclesiastes).map((c) => ({
+    id: c.id, nome: c.nome, derived: derivado.derivados[c.id], sessao: estadoDoCombatente(c, sessoes),
+  }));
   return (
     <div className="ec-plano-pagina">
       <header className="ec-topo">
@@ -81,6 +85,10 @@ function Finalizado({ estado, onVoltar, onDuplicar, trilha = null }) {
         </div>
         <div className="ec-topo-acoes">
           <button type="button" className="afty-botao" onClick={onDuplicar}><Copy aria-hidden="true" />Duplicar</button>
+          {!soLeitura && fichas.some((c) => c.sessao) && (
+            <BotaoDeDescanso rotulo="Descansar Todos" combatentes={fichas}
+              onDescansar={(marionetes, descanso) => acoes.emGrupo("descansar", 0, fichas.map((c) => c.id), { marionetes, descanso })} />
+          )}
           {!soLeitura && <button type="button" className="afty-botao" onClick={acoes.levantarTodos} disabled={!derivado.abatidos}><Skull aria-hidden="true" />Levantar Todos</button>}
           {!soLeitura && <button type="button" className="afty-botao" data-afty-tom="destaque" onClick={acoes.reabrir}><RotateCcw aria-hidden="true" />Reabrir</button>}
         </div>

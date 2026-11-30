@@ -122,7 +122,7 @@ import {
 import { atributoDoApice, ESTADO_APICE_DEF } from "./afty-talisma-apice";
 import {
   nivelMaxFeitico, resumoDeUmFeitico, resumoFeiticos, overridesShikigami,
-  totalFeiticosJogador, CONJURACAO_APRIMORADA_ID,
+  totalFeiticosJogador, totalFeiticosEcl, CONJURACAO_APRIMORADA_ID,
   tiposFeiticoPermitidos, mostraCardFeiticos, peMaximoDasPassivas,
   ehTecnicaMaximaOficial, resolveTecnicasMaximas, recargaDaTecnicaMaxima, CONDICOES_CATALOGO,
 } from "./afty-feiticos";
@@ -136,7 +136,7 @@ import { ELEMENTOS_FURIA } from "../eclesiastes/lutador/catalogo";
 import { dadoBrigaEcl } from "../eclesiastes/lutador/progressao";
 import { variaveisCombateLutador } from "../eclesiastes/lutador/combate";
 import { COMBATENTE_ECL_POR_ID, idCombatenteEcl } from "../eclesiastes/combatente/catalogo";
-import { bonusAprimoramentosCombatente, faixasCombatente, fonteDeAprimoramentoValida } from "../eclesiastes/combatente/progressao";
+import { faixasCombatente, fonteDeAprimoramentoValida } from "../eclesiastes/combatente/progressao";
 import { variaveisCombatenteEcl } from "../eclesiastes/combatente/combate";
 import { tipoDaArmaNatural } from "./afty-anatomias";
 import { resolveEstilos, efeitosDoEstilo, variaveisDasTecnicas } from "./afty-estilo-sombras";
@@ -148,8 +148,9 @@ import {
 import { resolveOlhosAgulha, efeitosOlhosAgulha, habilidadeOcularAgulha } from "./afty-olhos-agulha";
 import {
   feiticosAntigosVigentesEcl, calcularFeiticosEcl, aquisicoesEcl, linhasDoMotorEcl, estadosDosPassivosEcl,
-  linhasDeResumoEcl,
+  linhasDeResumoEcl, classeDosFeiticosEcl, escolhaDeFeiticosEcl,
 } from "../eclesiastes/feiticos/derivar";
+import { CONJURADOR_ECLESIASTES, idCj } from "../eclesiastes/conjurador/catalogo";
 import { feiticosEclDaFicha } from "../eclesiastes/feiticos/modelo";
 import { estadosManipulacaoCeu, resolveManipulacaoCeu } from "./afty-manipulacao-ceu";
 import {
@@ -677,8 +678,21 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     ? Math.min(26, especializacoes.escolhidas.find((e) => e.id === "lutador")?.nivel ?? 0) : 0;
   const nivelCombatenteEcl = ehFichaEclesiastes(creature)
     ? Math.min(26, especializacoes.escolhidas.find((e) => e.id === "combatente")?.nivel ?? 0) : 0;
-  const nivelConjurador = especializacoes.escolhidas
+  // No Eclesiastes o Conjurador vai até o 26, como o Lutador e o Combatente (P1 do Conjurador, 2026-11-29).
+  const nivelConjuradorBruto = especializacoes.escolhidas
     .find((e) => e.id === "conjurador")?.nivel ?? 0;
+  const nivelConjurador = ehFichaEclesiastes(creature) ? Math.min(26, nivelConjuradorBruto) : nivelConjuradorBruto;
+  /* AS ESCOLHAS QUE APONTAM FEITIÇOS DA FICHA (P4 do Conjurador, 2026-11-29). Especialista em Feitiço,
+     Manifestação Permanente, Conjuração Perfeita e Manipulação Perfeita escolhem um Feitiço do
+     `feiticosEcl`, e a opção é o id do próprio Feitiço. A escolha nasce aqui, da ficha, e entra pelo
+     `escolhasPorHabilidade` (a mesma porta da Imitação). A Manipulação vai até o BT de Conjurador. */
+  const btConjuradorEcl = maestria(Math.min(26, Math.max(1, especializacoes.escolhidas
+    .find((e) => e.id === "conjurador")?.nivelEscalonamento ?? nivelConjurador)));
+  const escolhasFeiticoEcl = edicaoEcl ? Object.fromEntries(CONJURADOR_ECLESIASTES
+    .filter((h) => h.escolhaFeiticoEcl)
+    .map((h) => [h.id, escolhaDeFeiticosEcl(h, feiticosEclDaFicha(creature), { btConjurador: btConjuradorEcl })])) : {};
+  const escolhasPorHabilidade = edicaoEcl
+    ? { ...escolhasFeiticoEcl, ...imitacao.escolhasPorHabilidade } : imitacao.escolhasPorHabilidade;
   /* O TETO DE NÍVEL DE FEITIÇO da origem (2026-10-09, `tetoNivelFeitico`): o
      Não-Feiticeiro só adquire até o Nível 2 do Estilo e do Fundamento Marcial,
      que no Afty são os Feitiços Passivo e Personalizado do Estilo Marcial. */
@@ -687,8 +701,9 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     ? nivelMaxFeitico(nd, nivelConjurador)
     : Math.min(tetoFeiticoOrigem, nivelMaxFeitico(nd, nivelConjurador));
   // A ficha vai junto pela edição: o Suporte do Eclesiastes troca as Bases do livro.
+  // E o `semEnergia`: as bases ✦ do Conjurador do Eclesiastes não chegam ao Restringido.
   const habilidadesConcedidas = habilidadesConcedidasPelasEspecializacoes(
-    especializacoes.escolhidas, sistema, pacotesDaFicha(creature), creature,
+    especializacoes.escolhidas, sistema, pacotesDaFicha(creature), creature, { semEnergia },
   );
   /* ⚠ ORIGEM ESTRUTURAL, e não a gravada. O Gêmeo que copiou da Maldição em
      Verdadeiras Origens perde a trilha de Energia Reversa como uma Maldição de
@@ -1177,7 +1192,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     getTalento(id)?.escolha?.opcoes?.some((o) => o.habilidadeId || o.requerHabilidade));
   if (dependeDeHabilidades) {
     const referencia = resolveHabilidades(creature, especializacoes.escolhidas, 0, bt, 0, 0, {
-      nd, sistema,
+      nd, sistema, semEnergia,
       almaLivreEspecializacao: talentosPre.almaLivreEspecializacao,
       almaLivreNivelAjuste: getTalento("tal_alma_livre")?.nivelAlmaLivreAjuste ?? 0,
       concedidasSessao: concedido.habilidades,
@@ -1187,7 +1202,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       vetadas: habilidadesVetadasPelaOrigem(creature),
       escolhasConcedidasSessao: escolhasConcedidas,
       imitadas: concessaoImitada(imitacao).map((c) => c.id),
-      escolhasPorHabilidade: imitacao.escolhasPorHabilidade,
+      escolhasPorHabilidade,
       niveisHabilidadesConcedidas: imitacao.copia ? Object.fromEntries(concessaoImitada(imitacao).map((c) => [c.id, nd])) : {},
       vagasEscolha: efMontante.porAlvo.vagasEscolha || {},
     });
@@ -1260,7 +1275,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       vetadas: habilidadesVetadasPelaOrigem(creature),
       escolhasConcedidasSessao: escolhasConcedidas,
       imitadas: concessaoImitada(imitacao).map((c) => c.id),
-      escolhasPorHabilidade: imitacao.escolhasPorHabilidade,
+      escolhasPorHabilidade,
       niveisHabilidadesConcedidas: imitacao.copia ? Object.fromEntries(concessaoImitada(imitacao).map((c) => [c.id, nd])) : {},
       // Vaga a mais numa escolha aninhada (Potencial Físico 4ª). Refecha no fim.
       vagasEscolha: efMontante.porAlvo.vagasEscolha || {},
@@ -1348,7 +1363,10 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     const mae = getEspecializacao(e.id)?.herdaDe;
     if (mae && !nivelEspec[mae]) nivelEspec[mae] = valor;
   }
-  if (habilidades.almaLivre?.habilidadeId && !(ehFichaEclesiastes(creature) && habilidades.almaLivre.especializacaoId === "lutador")) {
+  /* O Conjurador do Eclesiastes também fica de fora (2026-11-29): a Alma Livre não dá nível efetivo, e o
+     BT de Conjurador de quem não tem níveis é o do nível 1. */
+  if (habilidades.almaLivre?.habilidadeId && !(ehFichaEclesiastes(creature)
+    && ["lutador", "conjurador"].includes(habilidades.almaLivre.especializacaoId))) {
     nivelEspec[habilidades.almaLivre.especializacaoId] = {
       real: habilidades.almaLivre.nivel,
       escalonamento: habilidades.almaLivre.nivel,
@@ -1534,7 +1552,18 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   const dedicadas = resolveArmasDedicadas(creature, armasParaDano, habilidades.efetivas);
 
   const bloodfeast = resolveBloodfeast(creature, { bt, nd, modCon: modBase.constituicao, sessao: estadoBloodfeast, aptidoes: aptidoesIds });
+  const familiarEcl = edicaoEcl && !semEnergia && habilidades.efetivas.includes("ecl_cnj_cj011")
+    ? habilidades.escolhas?.mapa?.ecl_cnj_cj011?.[0]?.split("_").at(-1) : null;
+  const familiarPresente = !!(familiarEcl && opcoes.conjuradorEcl?.familiarPresente && opcoes.vidaAtual !== 0
+    && !condicoes.ativas.some((c) => c.nome === "Inconsciente"));
+  const efeitoFamiliar = { nome: "Familiar Amaldiçoado", origem: "ecl_cnj_cj011", quando: "ecl_familiar_presente", duracao: "temporaria" };
+  const bonusFamiliar = {
+    gato: [{ ...efeitoFamiliar, canal: "bonusPericia", alvo: "furtividade", expr: "2" }],
+    rato: [{ ...efeitoFamiliar, canal: "bonusTR", alvo: "fortitude", expr: "mod_tecnica - mod_constituicao" }],
+    sapo: habilidades.escolhas?.mapa?.ecl_cnj_cj024?.length ? [] : [{ ...efeitoFamiliar, canal: "hp", expr: "mod_tecnica" }],
+  };
   const efeitosBrutos = carimbarGrupoExclusivo([
+    ...(bonusFamiliar[familiarEcl] ?? []),
     ...efeitosServos(creature),
     ...(melhoraArmaNatural ? [{
       canal: "nivelDano", alvo: "basico", expr: "1",
@@ -2379,6 +2408,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     }),
     ...(ehFichaEclesiastes(creature) ? {
       nivel_lutador: nivelLutadorEcl,
+      ecl_familiar_presente: Number(familiarPresente),
       ecl_lut_alma: 0,
       ecl_lut_movimento_livre: Number(!condicoesEcl?.imovel && !condicoesEcl?.incapacitado && !condicoesEcl?.armaduraPesada),
       armadura_equipada: Number(equip.entradas.some((e) => e.equipado && ["armadura", "uniforme"].includes(e.tipo))),
@@ -2814,7 +2844,8 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
            `rodada` (2026-09-28) ou `manual` (2026-10-12), a mesma convenção do
            `mesa` logo abaixo. As do Combatente são de descanso e seguem com
            `hab:<id>`. */
-        chave: RECARGAS_COM_PREFIXO.includes(u.recarga) ? `${u.recarga}:hab:${id}` : `hab:${id}`,
+        chave: RECARGAS_COM_PREFIXO.includes(u.recarga) || (u.recarga === "longo" && id.startsWith("ecl_cnj_"))
+          ? `${u.recarga}:hab:${id}` : `hab:${id}`,
         ...(String(u.rotulo ?? "").trim() ? { rotulo: String(u.rotulo).trim() } : {}),
       }]),
   );
@@ -3200,12 +3231,24 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   /* O canal `hpMult` (primitiva `pvEPassivas`) multiplica o PV FINAL, depois da
      Alma e do Patamar e ANTES do Dano na Alma, que é descontado do total já
      multiplicado. Piso de 1: sem fonte nenhuma o PV não muda. */
-  const hpMult = Math.max(1, canal("hpMult") || 1);
-  const hpCheio = Math.round(
+  /* ⚠ A FONTE NEGATIVA CORTA (autor, 2026-11-29, "Mudo o piso", a Fragilidade Sublime do Conjurador
+     do Eclesiastes: "Seus PV máximos são reduzidos em um quarto, arredondando a redução para baixo").
+     O piso de 1 vale só para as positivas, e as negativas tiram a fração do PV já multiplicado, com o
+     corte arredondado para baixo: 101 de PV com -0,25 fica em 76. */
+  const hpMultCorte = Math.min(1, -detalhesDoCanal(ef, "hpMult")
+    .reduce((soma, d) => soma + Math.min(0, Number(d.valor) || 0), 0));
+  const hpMult = Math.max(1, (canal("hpMult") + hpMultCorte) || 1);
+  const hpSemCorte = Math.round(
     almaMult
     * (hpBase + nd * modHp + canal("hp") + equip.hpMaxBonus + (almaPilha ? bonusAlma : 0))
     * hpPatamarMult
     * hpMult);
+  const hpCheio = hpSemCorte - Math.floor(hpSemCorte * hpMultCorte);
+  /* O PV BASE (autor, 2026-11-29): o PV sem o multiplicador de Patamar e sem o bônus da Alma (a porcentagem da Alma do Afty e os
+     pontos do canal `almaMax` na pilha do livro). É o que os Descansos do Eclesiastes curam: 400 de base viram 800 por ser
+     Desafio e 1200 com Alma 150, e o `hpBase` publicado é 400. ⚠ O multiplicador final de Addon (o ×2 do Personagem na Guerra de
+     Feiticeiros) fica de fora como o Patamar (autor, 2026-11-29). As conversões de energia em vida entram logo abaixo. */
+  const pvSemPatamarNemAlma = Math.round((hpBase + nd * modHp + canal("hp") + equip.hpMaxBonus) * hpMult);
   /* E aqui a Alma do jogador fecha, DEPOIS do PV e igual a ele. É a ordem que me
      fez adiar esta parte: calcular a Alma antes do PV seria calcular o PV duas
      vezes ou mentir numa das duas.
@@ -3355,6 +3398,16 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     : bloodfeast.tem || energiaEmVida ? 0 : peOriginal;
   if (bloodfeast.tem) hp += peOriginal * 3 - bloodfeast.custoMaximo;
   if (energiaEmVida) hp += Math.floor(peConvertido * energiaEmVida);
+  const pvDaEnergia = (bloodfeast.tem ? peOriginal * 3 - bloodfeast.custoMaximo : 0)
+    + (energiaEmVida ? Math.floor(peConvertido * energiaEmVida) : 0);
+  const pvBaseDaFicha = Math.max(0, pvSemPatamarNemAlma + pvDaEnergia);
+  /* O PV ORIGINAL (P6 do Conjurador, 2026-11-29): o máximo antes do corte da Fragilidade Sublime, sem o Dano na Alma nem a
+     Exaustão. O Esplendor da Ruína compara com a metade dele. */
+  const corteSemFragilidade = Math.min(1, -detalhesDoCanal(ef, "hpMult")
+    .filter((d) => !String(d.origem).replace(/^.*__/, "").startsWith(idCj(22)))
+    .reduce((soma, d) => soma + Math.min(0, Number(d.valor) || 0), 0));
+  const pvOriginal = Math.round((hpSemCorte - Math.floor(hpSemCorte * corteSemFragilidade)) * regrasAddon.multiplicadorPvFinal)
+    + pvDaEnergia;
   /* A PERDA DE PV MÁXIMO da Exaustão (Níveis 3 em diante, Livro p.324). Sai do máximo FECHADO, porque a regra é "1/4 da
      vida máxima". A sessão apara o PV corrente no novo teto sozinha (`aparaSessao`). */
   const perdaExaustao = perdaDePvDaExaustao(nivelExaustao, hp);
@@ -3567,7 +3620,9 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
      tem técnica, e o que ocupa o lugar dos Feitiços dele é o Estilo das Sombras.
      O número dele é a progressão própria das Técnicas da Expansão (2026-10-04,
      `estilo.progressao` logo acima), igual nos dois sistemas. */
-  const feiticoTemCaixaProprio = ehJogador("progressaoDeFeiticos") && !semEnergia;
+  /* No Eclesiastes a Criatura também tem o caixa próprio, com a mesma contagem do Personagem (decisão 20
+     do plano do Conjurador e autor, 2026-11-29, "Caixa Próprio nas Duas"). */
+  const feiticoTemCaixaProprio = (ehJogador("progressaoDeFeiticos") || edicaoEcl) && !semEnergia;
   /* ⚠ A SEGUNDA HABILIDADE ÚNICA PREENCHIDA CUSTA UM SLOT DE FEITIÇO (autor,
      2026-09-16, Addon Benção do Grão Mestre da Forja): "Eu perco um Slot de
      Feitiço. Já que estou efetivamente colocando Feitiços no objeto". Um por
@@ -3586,7 +3641,9 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   const partesSegundaUnica = (equip.segundasUnicasPreenchidas ?? [])
     .map((s) => ({ label: `${s.nome} (Segunda Única)`, valor: -1 }));
   const slotsDaSegundaUnica = partesSegundaUnica.length;
-  const progressaoFeitico = feiticoTemCaixaProprio
+  const progressaoFeitico = feiticoTemCaixaProprio && edicaoEcl
+    ? totalFeiticosEcl(nd, { nivelConjurador })
+    : feiticoTemCaixaProprio
     ? totalFeiticosJogador(nd, {
       conjuracaoAprimorada: habilidades.efetivas.includes(CONJURACAO_APRIMORADA_ID),
     })
@@ -3924,22 +3981,32 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       propriedades: propriedadesBasico, treinada: ataqueIdBasico === "amaldicoado"
         || ehJogador("proficienciaPorArma") || !!creature?.ataquesProf?.corpo }] : []),
   ], opcoes.propriedadesArmas);
-  const especializacaoDoEfeito = (e) => getHabilidade(e.origem)?.especializacaoId;
-  const poderesCombatenteEcl = combatenteEcl
-    ? habilidades.efetivas.map((id) => COMBATENTE_ECL_POR_ID[id]).filter(Boolean) : [];
+  const poderesCombatenteEcl = combatenteEcl ? habilidades.efetivas
+    .filter((id) => !habilidades.inacessiveis.includes(id))
+    .map((id) => COMBATENTE_ECL_POR_ID[id]).filter(Boolean) : [];
   const aprimoramentosCombatente = poderesCombatenteEcl.flatMap((poder) => {
     if (!poder.aprimoramento) return [];
     const fonte = COMBATENTE_ECL_POR_ID[habilidades.escolhas?.mapa?.[poder.id]?.[0]];
-    return fonteDeAprimoramentoValida(poder.aprimoramento, fonte, poderesCombatenteEcl, combatenteEcl.nivel)
-      ? [{ ...poder.aprimoramento, fonte: fonte.id }] : [];
+    if (!fonteDeAprimoramentoValida(poder.aprimoramento, fonte, poderesCombatenteEcl, combatenteEcl.nivel)) return [];
+    return [{ fonte: fonte.id, efeito: { ...poder.aprimoramento.efeito, origem: poder.id, nome: poder.nome } }];
   });
-  const aprimoramentosAcerto = aprimoramentosCombatente.filter((a) => a.estatistica === "acerto");
-  const bonusAprimoramentoAcerto = aprimoramentosAcerto.length
-    ? (parcelas) => bonusAprimoramentosCombatente(parcelas, combatenteEcl.faixas, aprimoramentosAcerto) : null;
-  const aprimoramentosDefesa = aprimoramentosCombatente.filter((a) => a.estatistica === "defesa");
-  const bonusAprimoramentoDefesa = aprimoramentosDefesa.length
-    ? bonusAprimoramentosCombatente(detalhesDoCanal(ef, "defesa"), combatenteEcl.faixas, aprimoramentosDefesa) : 0;
-  const defesa = (aparar?.valor ?? 0) + 10 + defEscala + modDefesa + defBt + equip.uniformeDefesa + carga.defesa + canal("defesa") + bonusAprimoramentoDefesa;
+  const duelo = poderesCombatenteEcl.find((poder) => poder.id === idCombatenteEcl("c004"));
+  // O Acerto de Duelo só é aplicado na rolagem contra o alvo registrado.
+  const efeitosDoDuelo = aprimoramentosCombatente.filter(({ fonte }) => fonte === duelo?.id).map(({ efeito }) => efeito);
+  const efeitosDosAprimoramentos = aprimoramentosCombatente.flatMap(({ fonte, efeito }) => {
+    if (fonte === duelo?.id) return [];
+    const parcelas = ef.detalhes.filter((d) => d.origem === fonte && d.valor > 0 && !d.suplantado
+      && (d.faixaCombatente === "T" || d.faixaCombatente === "B")
+      && (d.canal === efeito.canal || (efeito.canal === "bonusAcerto" && d.canal === "acertoArma")));
+    // Uma parcela do aprimoramento por destino ativo, com o recorte da fonte escolhida.
+    return [...new Map(parcelas.map(({ canal, alvo }) => [`${canal}:${alvo ?? ""}`, { ...efeito, canal, alvo }])).values()];
+  });
+  if (efeitosDosAprimoramentos.length) ef = mesclarEfeitos(ef, aplicarEfeitos(efeitosDosAprimoramentos, ctxTecnica));
+  const partesAcertoDuelo = duelo && combatenteEcl.faixas.T ? [
+    { label: duelo.nome, valor: combatenteEcl.faixas.T },
+    ...aplicarEfeitos(efeitosDoDuelo, ctxTecnica).detalhes.map((d) => ({ label: d.nome, valor: d.valor })),
+  ] : [];
+  const defesa = (aparar?.valor ?? 0) + 10 + defEscala + modDefesa + defBt + equip.uniformeDefesa + carga.defesa + canal("defesa");
   if (lutadorEcl && nivelLutadorEcl >= 6 && habilidades.efetivas.includes("ecl_lut_sequencia_defensiva")) {
     lutadorEcl.defesasPorAlvo = Object.fromEntries(Object.entries(opcoes.lutadorEcl?.defensiva ?? {}).flatMap(([alvo, acertos]) => {
       const valor = Math.min(4, 2 * Math.max(0, Math.trunc(Number(acertos) || 0)));
@@ -4008,11 +4075,6 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     bonusVagas: canal("vagasPericia"),
     efeitos: ef,   // bonusPericia / bonusTR / bonusAcerto / proficienciaPericia
     fintaMelhoradaEcl: habilidades.efetivas.includes("ecl_lut_finta_melhorada"),
-    ajustarPericiaEspecializacoes: combatenteEcl ? (parcelas) => {
-      const total = parcelas.reduce((soma, linha) => soma + (linha.valor > 0 && especializacaoDoEfeito(linha) ? linha.valor : 0), 0);
-      return Math.min(0, 13 - total);
-    } : null,
-    bonusAprimoramentoAcerto,
     /* ⚠ QUATRO CAMINHOS TROCAM O ATRIBUTO DE UMA PERÍCIA, E A ORDEM AQUI É A
        PRECEDÊNCIA. Espalhar objeto sobrescreve, então quem vem por último
        vence, e isso é decisão e não acaso:
@@ -4057,8 +4119,11 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   // na configuração daquele Feitiço em vez de trocar Destreza por Inteligência
   // silenciosamente. Ritualista soma +2 em qualquer uma das duas versões.
   const prestidigitacao = (testes.pericias ?? []).find((p) => p.id === "prestidigitacao") ?? null;
-  const temNaturalidadeRitual = habilidades.efetivas.includes("cnj_naturalidade_com_rituais");
-  const temRitualista = habilidades.efetivas.includes("cnj_ritualista");
+  /* Os dois ids (2026-11-29): a Naturalidade com Rituais do Eclesiastes (CJ069) tem o mesmo texto, e o
+     Mestre dos Rituais (CJ072) dá os mesmos +2 do Ritualista. O uso por Descanso do Mestre dos Rituais é do P5. */
+  const temNaturalidadeRitual = habilidades.efetivas.includes("cnj_naturalidade_com_rituais")
+    || habilidades.efetivas.includes("ecl_cnj_cj069");
+  const temRitualista = habilidades.efetivas.includes("cnj_ritualista") || habilidades.efetivas.includes("ecl_cnj_cj072");
   const partesPrestidigitacao = prestidigitacao?.partes ?? [];
   const parteAtributoPrest = partesPrestidigitacao[0] ?? { label: "Destreza", valor: modDes };
   /* Toda parcela da Penalidade de Armadura, dos itens e do Motor, pela marca
@@ -4200,7 +4265,8 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       const custoPE = Math.max(1, f.custoPE - reducao) + aumento;
       const piso = custoPE - aumento - (f.custoPE - reducao);
       saida = { ...saida, custoPE,
-        reducoesCustoPE: custos.map((d) => ({ fonte: d.nome, valor: Math.trunc(d.valor) })),
+        // Soma às reduções de classe que a linha já traz (P4 do Conjurador), sem trocá-las.
+        reducoesCustoPE: [...(f.reducoesCustoPE ?? []), ...custos.map((d) => ({ fonte: d.nome, valor: Math.trunc(d.valor) }))],
         partesCustoPE: [...f.partesCustoPE, ...custos.map((d) => ({ label: d.nome, valor: -Math.trunc(d.valor) })),
           ...(piso ? [{ label: "Custo Mínimo", valor: piso }] : [])] };
     }
@@ -4239,18 +4305,85 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
      `linhaDoFeitico`, e o extrato inteiro fica em `feiticos.ecl` para a aba do
      criador. Elas não passam pelo Ritual nem pela marca da Técnica Máxima antiga:
      o motor novo já traz a recarga e as travas dele. */
+  /* A CAMADA DE CLASSE NOS FEITIÇOS POR PONTOS (P4 do Conjurador, 2026-11-29). O extrato de cima
+     (`feiticosEcl`, logo depois do BT) existe para os Passivos entrarem no Motor e nas aquisições, e
+     não conhece a classe: os canais dela só existem depois do Motor. Aqui o extrato é refeito com as
+     linhas cruas dos sete canais (`eclesiastes/feiticos/classe.js`), avaliadas POR FEITIÇO com o
+     contexto da ficha, e é ESTE que a aba do criador, a Ficha e o P5 leem em `feiticos.ecl`. */
+  const feiticosEclComClasse = edicaoEcl ? (() => {
+    const mapaEscolhas = habilidades.escolhas?.mapa ?? {};
+    const afinidadeElemental = idCj(24);
+    const opcaoElemento = habilidades.efetivas.includes(afinidadeElemental) ? (mapaEscolhas[afinidadeElemental] ?? [])[0] : null;
+    const classe = classeDosFeiticosEcl({
+      efeitos: efeitosAtivos,
+      avaliar: (linha, vars) => {
+        const c = { ...ctxTecnica, ...(linha.contextoDsl ?? {}), ...(linha.vez != null ? { vez: linha.vez } : {}), ...vars };
+        if (linha.quando && evalNumberDsl(linha.quando, c, 0) === 0) return 0;
+        return evalNumberDsl(linha.expr, c, 0);
+      },
+      escolhas: mapaEscolhas,
+      elemento: opcaoElemento ? opcaoElemento.slice(afinidadeElemental.length + 1) : null,
+      btConjurador: btConjuradorEcl, nivelConjurador, modTecnica,
+      // A mesa das automações de dano (P6), só com sessão. O máximo vigente respeita o PV escrito à mão.
+      mesa: opcoes.conjuradorEcl ? {
+        rodada: opcoes.rodadaEcl ?? 0,
+        pvAtual: opcoes.vidaAtual ?? null,
+        pvMax: ov.hp ?? hp,
+        pvOriginal: ov.hp ?? pvOriginal,
+        ultimoFeiticoDanoId: opcoes.conjuradorEcl.ultimoFeiticoDanoId ?? null,
+        ciclagemRodada: opcoes.conjuradorEcl.ciclagemRodada ?? null,
+        ofensivaRodada: opcoes.conjuradorEcl.ofensivaRodada ?? null,
+        conjuracao: opcoes.conjuradorEcl.conjuracaoDano ?? null,
+        ciclagemNosPulsos: opcoes.conjuradorEcl.ciclagemNosPulsos ?? [],
+      } : null,
+    });
+    return calcularFeiticosEcl(creature, {
+      bt, ndMax: nd, rotuloNivel: creature?.rulesVersion === "player" ? "nível" : "ND",
+      temTecnicaMaxima: aptidoesIds.includes("tecnica_maxima"),
+      temEnergiaReversa: aptidoesIds.includes("energia_reversa"),
+      classe,
+    });
+  })() : [];
   if (edicaoEcl) {
     const trs = resistenciasDaFicha(creature);
+    const trFamiliar =familiarPresente ? { mariposa: "vontade", serpente: "fortitude", lagartixa: "reflexos" }[familiarEcl] : null;
+    const feiticosComCdDoFamiliar = new Set(trFamiliar ? feiticosEcl.filter(({ calc }) => calc.dano?.tr === trFamiliar
+      && calc.dano?.resolucao !== "ataque").map(({ f }) => f.id) : []);
+    const comCdDoFamiliar = (f) => {
+      if (!feiticosComCdDoFamiliar.has(f.id)) return f;
+      const fonte = { label: "Familiar Amaldiçoado", valor: 1 };
+      return {
+        ...f,
+        ...(f.cdFeitico ? { cdFeitico: { total: f.cdFeitico.total + 1, partes: [...f.cdFeitico.partes, fonte] } } : {}),
+        propriedades: f.propriedades.map((p) => p.id === "cd"
+          ? { ...p, valor: String(Number(p.valor) + 1), partes: [...(p.partes ?? []), fonte] } : p),
+      };
+    };
+    const preparados = habilidades.efetivas.includes("ecl_cnj_cj104") ? opcoes.conjuradorEcl?.feiticosPreparados ?? [] : [];
+    const comPreparacao = (f) => {
+      if (!preparados.includes(f.id) || !f.custoPE) return f;
+      const adicional = f.tecnicaMaxima ? bt : 0;
+      const custoPE = Math.min(f.custoPE, f.custoPEPreparado ?? adicional + Math.max(1, f.nd - Math.floor(bt / 2)));
+      const reducao = { label: "Preparação de Técnicas", valor: custoPE - f.nd - adicional };
+      if (custoPE >= f.custoPE) return f;
+      const partesCustoPE = f.partesCustoPEPreparado ?? [
+        { label: `ND ${f.nd}`, valor: f.nd }, ...(adicional ? [{ label: "BT (Técnica Máxima)", valor: adicional }] : []), reducao,
+      ];
+      const reducoesCustoPE = partesCustoPE.filter((p) => p.valor < 0 && !p.suplantado).map((p) => ({ fonte: p.label, valor: -p.valor }));
+      return { ...f, custoPE, reducoesCustoPE, partesCustoPE };
+    };
     feiticos = {
       ...feiticos,
-      ecl: feiticosEcl,
+      ecl: feiticosEclComClasse,
       // O que a aba do criador precisa para dizer por que um Tipo está fechado.
       ctxEcl: { bt, nd, temTecnicaMaxima: aptidoesIds.includes("tecnica_maxima") },
-      lista: [...(feiticos.lista ?? []), ...linhasDeResumoEcl(feiticosEcl, {
+      // As escolhas que apontam Feitiços da ficha, para o criador desenhar (P4 do Conjurador).
+      escolhasEcl: escolhasFeiticoEcl,
+      lista: [...(feiticos.lista ?? []), ...linhasDeResumoEcl(feiticosEclComClasse, {
         cd: cdFeitico,
         trLabel: (id) => trs.find((r) => r.value === id)?.label ?? id,
         tipoDanoLabel: (id) => TIPOS_DANO[id] ?? id,
-      }).map(comCuraDoMotor).map(comAcertoDeFeitico)],
+      }).map(comCdDoFamiliar).map(comPreparacao).map(comCuraDoMotor).map(comAcertoDeFeitico)],
     };
   }
 
@@ -4314,9 +4447,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       ? Object.keys(ELEMENTOS_FURIA).find((tipo) => habilidades.escolhas?.mapa?.ecl_lut_furia_elemental?.includes(`ecl_lut_elemento_${tipo}`)) : null,
     eclFuriaArremesso: !!ctxTecnica.ecl_lut_furia_arremesso,
     efeitos: ef, armas: armasDoDano.armas, grauBasico, acertoGrauBasico,
-    bonusAprimoramentoAcerto,
-    acertoDueloEcl: combatenteEcl?.faixas.T && habilidades.efetivas.includes(idCombatenteEcl("c004"))
-      ? { origem: idCombatenteEcl("c004"), faixaCombatente: "T", valor: combatenteEcl.faixas.T } : null,
+    partesAcertoDuelo,
     fontesAcertoBasico, escoposBasicoExtra, finezaBasico, ataqueIdBasico,
     propriedadesBasico, criticoExtraDadosBasico,
     chaveArmaBasico: pugilato?.uid ?? "basico",
@@ -4976,11 +5107,10 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       ...(equip.hpMaxBonus ? [{ label: "Equipamento", valor: equip.hpMaxBonus }] : []),
       ...(almaMult !== 1 ? [{ label: "Integridade da Alma", texto: `×${divTexto(almaMult)}` }] : []),
       ...(hpPatamarMult !== 1 ? [{ label: `Patamar (${PATAMAR_LABEL[patamar] ?? patamar})`, texto: `×${hpPatamarMult}` }] : []),
-      ...doMotor("hpMult").map((fonte) => ({
-        ...fonte,
-        valor: undefined,
-        texto: `× ${fonte.valor}`,
-      })),
+      ...doMotor("hpMult").map((fonte) => (fonte.valor < 0 && !fonte.suplantado
+        // O corte da fonte negativa sai como parcela, arredondado para baixo como no cálculo.
+        ? { ...fonte, valor: -Math.floor(hpSemCorte * Math.min(1, -fonte.valor)) }
+        : { ...fonte, valor: undefined, texto: `× ${fonte.valor}` })),
       /* A perda que a Alma ferida impõe ao teto, por último e NEGATIVA, porque é
          descontada do total já arredondado. Sem esta linha o jogador vê o PV
          máximo menor e não tem onde ler o motivo. */
@@ -4993,6 +5123,17 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       ...(perdaExaustao.perda ? [{ label: `Exaustão ${nivelExaustao}`, valor: -perdaExaustao.perda }]
         : perdaExaustao.desmaia ? [{ label: `Exaustão ${nivelExaustao}`, texto: "Desmaio no Lugar da Perda" }] : []),
     ],
+    // O PV base dos Descansos do Eclesiastes: as parcelas do PV sem o Patamar e sem a Alma. Só na edição.
+    ...(edicaoEcl ? { hpBase: [
+      ...(pvDaEnergia ? [{ label: "Energia Convertida em Vida", valor: pvDaEnergia }] : []),
+      ...(pvPorClasse
+        ? linhasBaseDeClasse((e, i) => pvDaClasse(e.id, e.nivel, { inicial: i === 0 }))
+        : [{ label: `Base do Tipo (${TIPO_LABEL[tipo] ?? tipo})`, valor: hpBase }]),
+      { label: `${attrHp === "constituicao" ? "Constituição" : rotulo[attrHp] ?? attrHp} × ${pvPorClasse ? "Nível" : "ND"}`, valor: nd * modHp },
+      ...doMotor("hp"),
+      ...(equip.hpMaxBonus ? [{ label: "Equipamento", valor: equip.hpMaxBonus }] : []),
+      ...doMotor("hpMult").map((fonte) => ({ ...fonte, valor: undefined, texto: `× ${fonte.valor}` })),
+    ] } : {}),
     pe: [
       ...(bloodfeast.tem ? [{ label: "Bloodfeast: convertido em Vida", valor: -peOriginal }] : []),
       ...(energiaEmVida ? [{ label: `${regrasAddon.fonteEnergiaEmVida?.nome ?? "Addon"}: convertido em Vida`, valor: -peOriginal }] : []),
@@ -5055,7 +5196,6 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       ...(equip.uniformeDefesa ? [{ label: "Uniforme", valor: equip.uniformeDefesa }] : []),
       ...(carga.defesa ? [{ label: "Sobrecarga", valor: carga.defesa }] : []),
       ...doMotor("defesa"),
-      ...(bonusAprimoramentoDefesa ? [{ label: "Aprimoramentos de Defesa do Combatente", valor: bonusAprimoramentoDefesa }] : []),
       ...(aparar ? [aparar] : []),
     ],
     cd: [
@@ -5647,6 +5787,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     // agrupamento custa uma varredura das ~663 chaves, e o `deriveAfty` roda por
     // combatente e por estado de combate. Quem monta a lista é a UI, num memo.
     contextoDsl: ctxTecnica,
+    ...(familiarEcl ? { familiarEcl: { forma: familiarEcl, presente: familiarPresente } } : {}),
     estilo,               // Novo Estilo da Sombra: { disponivel, conhecidas, gastos, vagas, gastoVagas, estados, avisos }
     dominioSimples,       // { tem, sustenta, area, custoErguer, custoSustentar, custoSustentarEstilo, + as partes de cada hover }
     estiloEfeitos,        // Motor resolvido por Técnica de Estilo Especial, para o editor mostrar cada linha
@@ -5695,6 +5836,8 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     alcanceInspiracao: alcanceDaInspiracaoEcl(habilidades),
     // A edição da ficha, para os seletores esconderem os canais só do Eclesiastes (`canaisDaFicha`, autor, 2026-11-28).
     eclesiastes: edicaoEcl,
+    // O PV sem o Patamar e sem a Alma (`partes.hpBase`), o que os Descansos do Eclesiastes curam. Só na edição.
+    ...(edicaoEcl ? { hpBase: pvBaseDaFicha } : {}),
     partes,              // fontes de cada stat, para o hover da UI
     orcamentoHabilidades, // contador ÚNICO da aba: Feitiços + Habilidades Gerais
     origem: escolhasOrigem, // { porEscolha, mapa } — escolhas aninhadas de Origem e Clã

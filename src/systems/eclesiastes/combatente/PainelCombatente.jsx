@@ -2,6 +2,8 @@ import { useState } from "react";
 import { alteraPreparo, aplicaDano, emCombateNaSessao, gastaPe, peTempTotal, preparoDe, preparoTempDe } from "../../afty/ficha/ficha-sessao";
 import { pedidoAcerto, pedidoDano } from "../../afty/ficha/abas-g2/rolagens-acoes";
 import { saldoParaUso, usandoEmMesa } from "../../afty/ficha/ficha-modo-mesa";
+import { NumeroComFontes } from "../../afty/ui/fontes";
+import { sinalDe } from "../../afty/ui/formato";
 import { COMBATENTE_ECL_POR_ID } from "./catalogo";
 import {
   ARTES_COMBATENTE, combateCombatente, maximoDuelo, posturasDisponiveis,
@@ -125,8 +127,12 @@ export default function PainelCombatente({ derived, sessao, onSessao, rolar }) {
         {tem("c004") && <div className="flex flex-wrap items-center gap-2">
           {estado.duelo ? <>
             <span className="text-sm">Duelo · {estado.duelo.alvo}</span>
-            <button type="button" className="afty-botao" disabled={!arma}
-              onClick={() => rolarAtaque(`Duelo · ${estado.duelo.alvo}`, true)}>Acerto</button>
+            {arma ? <NumeroComFontes valor="Acerto" className="afty-botao"
+              partes={[...arma.partesAcerto, ...(arma.partesAcertoDuelo ?? [])]}
+              total={[sinalDe(arma.acerto + (arma.bonusDueloEcl ?? 0)),
+                ...arma.acertoDados.map((d) => `${d.qtd}d${d.faces}`)].join(" + ")}
+              onRolar={() => rolarAtaque(`Duelo · ${estado.duelo.alvo}`, true)} />
+              : <button type="button" className="afty-botao" disabled>Acerto</button>}
             <button type="button" className="afty-botao" disabled={!arma} onClick={rolarDanoDuelo}>Dano</button>
             <button type="button" className="afty-botao" onClick={() => editaEstado({ duelo: null })}>Encerrar Duelo</button>
           </> : <>

@@ -1264,12 +1264,10 @@ export function resolveDano(creature, ctx = {}) {
     // A marca geral de Fineza descreve o teste de categoria, não todas as armas.
     const base = !original.atributoManual && !atributoForcado
       ? (original.atributoSemFineza ?? original.atributo) : original.atributo;
-    const partesDaCategoria = original.bonusAprimoramentoAcerto
-      ? original.partes.filter((p) => !p.aprimoramentoCombatente) : original.partes;
     const atq = { ...original, atributo: base,
-      bonus: original.bonus - (original.bonusAprimoramentoAcerto ?? 0) + modDe(base) - modDe(original.atributo),
-      partes: base === original.atributo ? partesDaCategoria
-        : [{ label: rotuloAttr(base), valor: modDe(base) }, ...partesDaCategoria.slice(1)],
+      bonus: original.bonus + modDe(base) - modDe(original.atributo),
+      partes: base === original.atributo ? original.partes
+        : [{ label: rotuloAttr(base), valor: modDe(base) }, ...original.partes.slice(1)],
     };
     /* ⚠ NÃO SOMA EM CIMA DE UM ATAQUE QUE JÁ ESTÁ TREINADO. O Amaldiçoado é
        sempre treinado e já traz o BT dentro do `atq.bonus`: somar de novo aqui
@@ -1324,19 +1322,13 @@ export function resolveDano(creature, ctx = {}) {
     const partesFinais = usaPresa
       ? [{ label: `${rotuloAttr(trocaPresa.attr)} (${trocaPresa.fonte})`, valor: modDe(trocaPresa.attr) }, ...partesComFineza.slice(1)]
       : partesComFineza;
-    const fontesAprimoraveis = ctx.bonusAprimoramentoAcerto ? [
-      ...detalhesDoCanalEscopos(ef, "acertoArma", escopos),
-      ...detalhesDoCanal(ef, "bonusAcerto", ataqueId),
-    ] : [];
-    const bonusAprimoramento = ctx.bonusAprimoramentoAcerto?.(fontesAprimoraveis) ?? 0;
-    const duelo = ctx.acertoDueloEcl;
-    const bonusDuelo = duelo
-      ? duelo.valor + (ctx.bonusAprimoramentoAcerto?.([...fontesAprimoraveis, duelo]) ?? 0) - bonusAprimoramento : 0;
-    const acerto = bonusAtaque + trocaFineza + ganhoPresa + grauBonus + doMotor + btDaArma + bonusAprimoramento;
+    const partesAcertoDuelo = ctx.partesAcertoDuelo ?? [];
+    const bonusDuelo = partesAcertoDuelo.reduce((total, parte) => total + parte.valor, 0);
+    const acerto = bonusAtaque + trocaFineza + ganhoPresa + grauBonus + doMotor + btDaArma;
     const textoDados = dadosAcerto.map((d) => `${d.qtd}d${d.faces}`).join(" + ");
     return {
       acerto,
-      ...(bonusDuelo ? { bonusDueloEcl: bonusDuelo } : {}),
+      ...(bonusDuelo ? { bonusDueloEcl: bonusDuelo, partesAcertoDuelo } : {}),
       acertoDados: dadosAcerto,
       acertoTexto: textoDados ? `${acerto >= 0 ? "+" : "−"}${Math.abs(acerto)} + ${textoDados}` : null,
       acertoAtaque: atq.nome,
@@ -1346,7 +1338,6 @@ export function resolveDano(creature, ctx = {}) {
         ...(doGrau ? [{ label: "Grau da Ferramenta", valor: doGrau }] : []),
         ...fontes,
         ...fontesDe("acertoArma", escopos),
-        ...(bonusAprimoramento ? [{ label: "Aprimoramentos de Acerto do Combatente", valor: bonusAprimoramento }] : []),
       ],
     };
   };
@@ -1627,21 +1618,11 @@ export function resolveTestes(creature, ctx = {}) {
   const escoposDe = (id, atributo) => [
     id, `atr:${atributo}`, ...(ehPericiaOficio(id) ? [ALVO_TODOS_OFICIOS] : []),
   ];
-  const ajusteDePericia = (canal, escopos) => canal === "bonusPericia" && ctx.ajustarPericiaEspecializacoes
-    ? ctx.ajustarPericiaEspecializacoes(detalhesDoCanalEscopos(ef, canal, escopos)) : 0;
-  const bonusPorAtributo = (canal, id, atributo) => {
-    const escopos = escoposDe(id, atributo);
-    return (ef ? valorCanalEscopos(ef, canal, escopos) : 0) + ajusteDePericia(canal, escopos);
-  };
-  const partesPorAtributo = (canal, id, atributo) => {
-    const escopos = escoposDe(id, atributo);
-    const ajuste = ajusteDePericia(canal, escopos);
-    return [
-      ...(ef ? detalhesDoCanalEscopos(ef, canal, escopos, true) : [])
-        .map((d) => ({ label: d.nome, valor: d.valor, ...(d.suplantado ? { suplantado: true } : {}) })),
-      ...(ajuste ? [{ label: "Orçamento de Perícia de Especialização", valor: ajuste }] : []),
-    ];
-  };
+  const bonusPorAtributo = (canal, id, atributo) =>
+    ef ? valorCanalEscopos(ef, canal, escoposDe(id, atributo)) : 0;
+  const partesPorAtributo = (canal, id, atributo) =>
+    (ef ? detalhesDoCanalEscopos(ef, canal, escoposDe(id, atributo), true) : [])
+      .map((d) => ({ label: d.nome, valor: d.valor, ...(d.suplantado ? { suplantado: true } : {}) }));
   const rotuloAttr = (k) => AFTY_ATTRS.find((a) => a.key === k)?.label ?? k;
 
   /* Penalidade de armadura e escudo, cumulativa (autor, 2026-08-01). Vale só em
@@ -2044,8 +2025,7 @@ export function resolveTestes(creature, ctx = {}) {
       ? (ctx.tecnicaAttr || "inteligencia")
       : comTrocaDeAtaque(semTroca);
     const attr = ataqueManual[a.id] ?? atributoPadrao;
-    const bonusAprimoramentoAcerto = ctx.bonusAprimoramentoAcerto?.(detalhesDoCanal(ef, "bonusAcerto", a.id)) ?? 0;
-    const bonus = modDe(attr) + escalaFixa + (treinado ? bt : 0) + bonusDeEfeito("bonusAcerto", a.id) + bonusAprimoramentoAcerto;
+    const bonus = modDe(attr) + escalaFixa + (treinado ? bt : 0) + bonusDeEfeito("bonusAcerto", a.id);
     return {
       ...a,
       atributo: attr,
@@ -2057,7 +2037,6 @@ export function resolveTestes(creature, ctx = {}) {
       atributoManual: !!ataqueManual[a.id],
       treinado,
       bonus,
-      ...(bonusAprimoramentoAcerto ? { bonusAprimoramentoAcerto } : {}),
       /* Os dados extras viajam ao lado do bônus, igual ao TR: o bônus soma
          sempre e o dado é uma rolagem a mais. */
       dadosExtras: dadosNoAtaque,
@@ -2067,9 +2046,6 @@ export function resolveTestes(creature, ctx = {}) {
         ...(usaEscalaDeNivel ? [{ label: ESCALA_ROTULO.fixa, valor: escalaFixa }] : []),
         ...(treinado ? [{ label: "Maestria", valor: bt }] : []),
         ...partesDeEfeito("bonusAcerto", a.id),
-        ...(bonusAprimoramentoAcerto ? [{
-          label: "Aprimoramentos de Acerto do Combatente", valor: bonusAprimoramentoAcerto, aprimoramentoCombatente: true,
-        }] : []),
         ...partesDosDadosAtaque,
       ],
     };

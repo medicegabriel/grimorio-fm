@@ -1222,6 +1222,8 @@
 .e-g2 .e-controles { display: flex; align-items: center; gap: 2px; align-self: center; }
 .e-g2 .e-controles .afty-botao { height: 36px; min-width: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: calc(var(--afty-raio, 12px) * 9 / 12); border: 0; background: none; color: var(--e-t2); }
 .e-g2 .e-controles .afty-botao:hover { background: var(--e-ctrl); color: var(--e-t1); }
+/* Os dois descansos do Eclesiastes levam o nome ao lado do ícone, e precisam de folga. */
+.e-g2 .e-controles .afty-botao[data-descanso] { gap: 4px; padding: 0 7px; }
 /* O `.afty-retrato` da Ficha é a peça vertical do cabeçalho antigo (posição absoluta que preenche a moldura). Aqui ele continua preenchendo a moldura, que é do G2. */
 .e-g2 .m-retrato-vazio { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); }
 /* As estatísticas do cabeçalho do G2 são uma fileira de rótulo e valor na mesma linha. O `.afty-stat` da Ficha é a célula em caixa (rótulo em cima, valor embaixo):
@@ -1491,6 +1493,11 @@
   .e-g2 .e-linhagem { display: block; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--e-fs-meta, 12.5px); }
   .e-g2 .e-linhagem span:not(:last-child)::after { margin-left: 5px; margin-right: 5px; }
   .e-g2 .e-controles { gap: 0; }
+  /* No telefone os dois descansos do Eclesiastes ficam só com o ícone (o `aria-label` e o `title` dizem qual é), e o nome desce para
+     baixo dos comandos: com cinco botões na mesma fileira ele ficava com 41 px. */
+  .e-g2 .e-controles .afty-botao[data-descanso] { padding: 0; }
+  .e-g2 .e-controles [data-descanso-texto] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .e-g2 .e-cabeca:has([data-descanso]) { grid-template-areas: "volt ret cont cont" "volt ret ident ident" "recursos recursos recursos recursos" "faixa faixa faixa faixa"; }
   /* Os recursos: número de 22 px, rótulo de 11,5 px em cima. */
   :where(.e-g2 .e-recursos .m-medidor-num) .afty-vital-numero { font-size: 22px; line-height: 1.1; }
   /* Quatro recursos ou mais (a criatura com Vida de quatro dígitos) não cabiam numa fileira com 22 px e iam para uma segunda (132 px). */

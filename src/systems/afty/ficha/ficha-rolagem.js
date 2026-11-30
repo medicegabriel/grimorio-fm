@@ -129,6 +129,12 @@ export function rolarDano(
     rotulo, detalhe, dados, faces, grupos, fixo = 0, blocos = 1,
     critico = false, modoDano = null, explosiva = false, tom = "dano", rerrola = null, maximizado = false, linhaArma = null, fontes = null,
     detalharDados = false,
+    /* A EXPLOSÃO DOS DADOS (Explosão Encadeada do Eclesiastes, 2026-11-29): `{ fixoPorDado }`. Cada dado de dano no máximo
+       rola mais um do mesmo tamanho, que não explode de novo, e cada dado gerado soma o fixo (Explosão Máxima). Sem o
+       campo, nada muda. A marca `explosiva` continua só escrevendo o "!" na fórmula. */
+    explosao = null,
+    /* O que o Encontro e a mesa leem da rolagem de um Feitiço do Eclesiastes (`feiticos/resumo.js`). */
+    feiticoEcl = null,
   },
   rng = Math.random,
 ) {
@@ -169,6 +175,8 @@ export function rolarDano(
   }
   const rolados = [];
   const gruposRolados = [];
+  const explodidos = [];
+  const fixoPorExplosao = Math.max(0, Math.trunc(Number(explosao?.fixoPorDado) || 0));
   let total = 0;
   let subtotalRaioNegro = 0;
   for (const g of lista) {
@@ -189,10 +197,16 @@ export function rolarDano(
       return atual;
     });
     rolados.push(...dadosGrupo);
-    const somaDados = dadosGrupo.reduce((s, n) => s + n, 0);
+    // Um dado a mais por resultado máximo. Os gerados não voltam para a contagem, e por isso não há cascata.
+    const extras = explosao && tom === "dano"
+      ? rolarDados(dadosGrupo.filter((n) => n === g.faces).length, g.faces, rng) : [];
+    rolados.push(...extras);
+    explodidos.push(...extras);
+    const fixoGerado = extras.length * fixoPorExplosao;
+    const somaDados = dadosGrupo.reduce((s, n) => s + n, 0) + extras.reduce((s, n) => s + n, 0);
     const multiplicaNoRaio = modo === "raio_negro" && grupoNoRaioNegro(g);
     gruposRolados.push({ nome: g.nome, tipoDano: g.tipoDano ?? linhaArma?.tipoDano ?? null,
-      momento: g.momento, total: somaDados + g.fixo,
+      momento: g.momento, total: somaDados + g.fixo + fixoGerado,
       ...(modo === "raio_negro" ? { subtotalRaioNegro: multiplicaNoRaio ? somaDados : 0 } : {}),
       ...(detalharDados ? { quantidade: dadosGrupo.length, faces: g.faces } : {}) });
     /* ⚠ SÓ OS DADOS CRITÁVEIS vão para o 1,5x do Raio Negro (autor, 2026-09-15).
@@ -200,7 +214,7 @@ export function rolarDano(
        junto até aqui. */
     if (multiplicaNoRaio) subtotalRaioNegro += somaDados;
     else total += somaDados;
-    total += g.fixo;
+    total += g.fixo + fixoGerado;
   }
   if (modo === "raio_negro") {
     // "dano adicional igual a metade do total": o total mais a metade, com piso
@@ -226,6 +240,9 @@ export function rolarDano(
     formula: explosiva ? formulaBase.replace(/d(\d+)/g, "d$1!") : formulaBase,
     // Os dados que ficaram, já com os rolados de novo no lugar dos velhos.
     dados: rolados,
+    // Os dados gerados pela explosão (já dentro de `dados`) e o Dano Fixo que eles trouxeram.
+    ...(explodidos.length ? { explosao: { dados: explodidos, fixo: explodidos.length * fixoPorExplosao } } : {}),
+    ...(feiticoEcl ? { feiticoEcl } : {}),
     // Recibo dos tipos para o consumidor CL1, com os dados elegíveis ao adicional do Raio Negro.
     gruposRolados,
     rerrolados,

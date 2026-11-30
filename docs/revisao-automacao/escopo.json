@@ -339,6 +339,10 @@
       "modo": "INTERFACE",
       "justificativa": "P4 (2026-11-28): usos do Suporte do Eclesiastes (Inspiração e poderes do rework) sobre o contrato de uso CL1 e o efeito em aliado do P2; o catálogo é o do P1 (eclesiastes/suporte/catalogo.js)"
     },
+    "ficha/ficha-conteudo-conjurador-ecl.js": {
+      "modo": "INTERFACE",
+      "justificativa": "P5 (2026-11-29): usos do Conjurador do Eclesiastes sobre o contrato de uso CL1 e a sessão. O catálogo é eclesiastes/conjurador/catalogo.js."
+    },
     "ficha/ficha-conteudo-aura-drenadora.js": {
       "modo": "INTERFACE",
       "justificativa": "CX3 (2026-11-06): cliente de conteúdo da Aura Drenadora sobre os contratos CL1 e CL2; sem catálogo de regra do Livro"

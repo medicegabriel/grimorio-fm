@@ -15,8 +15,16 @@
  * O gasto restrito paga primeiro na fonte dele e o resto cai na geral. O que
  * sobra numa fonte restrita NÃO vaza para as outras.
  *
+ *   classe:<destino>     pontos de classe com destino (P4 do Conjurador, `classe.js`)
+ *   classeLib:<destino>  os mesmos, só na camada da Liberação Máxima
+ *
+ * A CAMADA DE CLASSE (2026-11-29) chega em `ctx.classe` (`{ linhas, avaliar,
+ * escolhas, elemento }`), montada pelo derive. Sem ela o extrato é o de antes,
+ * byte a byte. Ela dá pontos, dados antes da divisão, desconto de PE, Dano Fixo
+ * do impacto, dano por dado, RD ignorada e CD do Feitiço. Ver `classe.js`.
+ *
  * Todo número sai com `partes` no formato do `PainelDeFontes` (`ui/fontes.jsx`).
- * Puro e síncrono: importa só as duas folhas ao lado.
+ * Puro e síncrono: importa só as folhas ao lado.
  * ============================================================
  */
 import {
@@ -27,6 +35,26 @@ import {
   RECARGAS_SEMIATIVO, manutencaoSustentado,
 } from "./tabelas";
 import { normalizarFeiticoEcl, aplicarLiberacaoEcl, liberacaoTemCompraEcl } from "./modelo";
+import {
+  marcasDoFeiticoEcl, linhasDoCanalEcl, somarLinhasEcl, varsDoFeiticoEcl, destinoAceita, DESTINOS_DISTRIBUICAO_ECL,
+  situacaoDoFeiticoEcl, partesDoFeiticoEcl,
+} from "./classe";
+
+const ROTULO_DESTINO = Object.fromEntries(DESTINOS_DISTRIBUICAO_ECL.map((d) => [d.value, d.label]));
+
+/** O desconto de PE de classe sobre um custo, com o piso de 1. As partes são negativas. */
+function descontoDePe(base, soma, { piso = 1 } = {}) {
+  if (!soma.total) return { total: base, partes: [] };
+  const bruto = base - soma.total;
+  const total = soma.total > 0 ? Math.max(piso, bruto) : bruto;
+  return {
+    total,
+    partes: [
+      ...soma.partes.map((p) => ({ ...p, valor: -p.valor })),
+      ...(total !== bruto ? [{ label: "Custo Mínimo", valor: total - bruto }] : []),
+    ],
+  };
+}
 
 const PONTOS_REQ = Object.fromEntries(REQUISITOS_ECL.map((r) => [r.value, r.pontos]));
 const ROTULO_REQ = Object.fromEntries(REQUISITOS_ECL.map((r) => [r.value, r.label]));
@@ -100,6 +128,40 @@ export function calcularFeiticoEcl(fCru, ctx = {}) {
   const ritualEstendido = destrutivo || catacl;
   const tm = !passivo && f.tecnicaMaxima;
 
+  /* ---------- a camada de classe (P4 do Conjurador) ---------- */
+  const classe = ctx.classe ?? null;
+  const emLiberacao = !!ctx.emLiberacao;
+  const marcas = marcasDoFeiticoEcl(f, { elemento: classe?.elemento ?? null, emLiberacao });
+  const parte = emLiberacao ? "liberacao" : "impacto";
+  const varsF = { ...varsDoFeiticoEcl(f, { emLiberacao }), ...situacaoDoFeiticoEcl(f, classe?.mesa, { parte }) };
+  const linhasClasse = (canal, opcoes = {}) => linhasDoCanalEcl(classe, canal, f, marcas, { vars: varsF, ...opcoes });
+  /* Os pontos de classe de um escopo, por destino. O geral entra na fonte `geral` (ou na da
+     Liberação), e cada destino ganha a fonte própria, que só as compras aceitas pagam. */
+  const destinosUsados = { base: new Set(), liberacao: new Set() };
+  const creditaClasse = (linhas, escopo) => {
+    const porDestino = new Map();
+    for (const l of linhas) {
+      if (!porDestino.has(l.destino)) porDestino.set(l.destino, []);
+      porDestino.get(l.destino).push(l);
+    }
+    for (const [destino, ls] of porDestino) {
+      const soma = somarLinhasEcl(ls);
+      const lib = escopo === "liberacao";
+      const id = destino === "geral" ? (lib ? "liberacao" : "geral") : `${lib ? "classeLib" : "classe"}:${destino}`;
+      const rotulo = destino === "geral" ? (lib ? "Liberação Máxima" : "Pontos") : ROTULO_DESTINO[destino];
+      const fo = fonte(id, rotulo);
+      for (const p of soma.partes) {
+        if (p.suplantado) fo.partes.push(p);
+        else credito(id, rotulo, p.label, p.valor);
+      }
+      if (destino !== "geral") destinosUsados[lib ? "liberacao" : "base"].add(destino);
+    }
+  };
+  /** As fontes de destino de classe que uma compra aceita, antes das de sempre. */
+  const fontesDeClasse = (compra, escopo = "base") => [...destinosUsados[escopo]]
+    .filter((d) => destinoAceita(d, compra))
+    .map((d) => `${escopo === "liberacao" ? "classeLib" : "classe"}:${d}`);
+
   /* ---------- créditos ---------- */
   if (passivo) {
     credito("geral", "Pontos", "BT", bt);
@@ -135,6 +197,8 @@ export function calcularFeiticoEcl(fCru, ctx = {}) {
     credito("geral", "Pontos", `Fadiga (${f.fadiga})`, f.fadiga * PONTOS_POR_FADIGA);
     credito("geral", "Pontos", `Exaustão (${f.exaustao})`, f.exaustao * PONTOS_POR_EXAUSTAO);
   }
+  // Os pontos de classe fora da Liberação (Manifestação Refinada, Conjuração Perfeita...).
+  creditaClasse(linhasClasse("distribuicaoFeitico"), "base");
 
   /* ---------- Alcance, Área e Alvos ---------- */
   const entrega = { alcance: null, area: null, multiplos: null };
@@ -200,8 +264,13 @@ export function calcularFeiticoEcl(fCru, ctx = {}) {
   /* ---------- Dano e Cura ---------- */
   const faces = facesDoDadoEcl(bt);
   const extraDados = destrutivo ? bt : catacl ? Math.floor(bt * 1.5) : 0;
+  /* Os dados de classe entram ANTES da divisão entre alvos, disparos e áreas, e o
+     Feitiço não multiplica no crítico (1.3 do rework, a parte que vale). */
+  const dadosClasse = marcas.has("dano") ? somarLinhasEcl(linhasClasse("dadosFeiticoEcl")) : { total: 0, partes: [] };
   if (!passivo && !reacao) {
-    gasto("efeitos", "danoDados", `Dados de Dano (${f.dano.dados})`, f.dano.dados);
+    gasto("efeitos", "danoDados", `Dados de Dano (${f.dano.dados})`, f.dano.dados, {
+      fontes: [...fontesDeClasse({ tipo: "danoDados" }), "geral"],
+    });
     gasto("efeitos", "curaDados", `Dados de Cura (${f.cura.dados})`, f.cura.dados);
     if (f.dano.vampirico) gasto("efeitos", "vampirico", "Vampírico (BT)", bt);
     if (destrutivo && f.dano.ignorarResistencias) gasto("efeitos", "ignorarResistencias", "Ignorar Resistências (BT)", bt);
@@ -225,7 +294,7 @@ export function calcularFeiticoEcl(fCru, ctx = {}) {
     const tetoNormal = tetoDoEfeitoEcl(a.efeito, bt);
     const teto = tetoDoEfeitoEcl(a.efeito, bt, { permuta: temPermuta });
     const custo = a.unidades * def.custo;
-    const deOnde = ["geral"];
+    const deOnde = [...fontesDeClasse({ tipo: "aux", efeito: a.efeito, sentido: a.sentido, alvo: a.alvo }), "geral"];
     if (temPermuta) {
       const id = `permuta:${a.id}`;
       fonte(id, `Permuta de ${def.label}`);
@@ -263,6 +332,7 @@ export function calcularFeiticoEcl(fCru, ctx = {}) {
       }
       const custo = Math.max(0, def.custo - c.ajusteRemocao);
       gasto("efeitos", `cond:${c.id}`, def.label, custo, {
+        fontes: [...fontesDeClasse({ tipo: "condicao" }), "geral"],
         partes: [{ label: def.label, valor: def.custo }, ...(c.ajusteRemocao ? [{ label: c.notaRemocao || "Remoção", valor: -c.ajusteRemocao }] : [])],
       });
       condicoes.push({ ...c, rotulo: def.label, custo });
@@ -297,10 +367,15 @@ export function calcularFeiticoEcl(fCru, ctx = {}) {
         return false;
       })
       .reduce((s, g) => s + g.custo, 0);
+    // O desconto de classe na manutenção (Fluxo Constante), com o piso de 1 PE.
+    const manutBase = manutencaoSustentado(mantidos);
+    const manut = descontoDePe(manutBase, somarLinhasEcl(linhasClasse("custoPEFeiticoEcl", { escopo: "manutencao" })));
     duracao.sustentado = {
       concentracao: f.duracao.concentracaoSustentada,
       pontosMantidos: mantidos,
-      manutencao: manutencaoSustentado(mantidos),
+      manutencao: manut.total,
+      manutencaoBase: manutBase,
+      partesManutencao: [{ label: "Manutenção", valor: manutBase }, ...manut.partes],
     };
   }
 
@@ -309,6 +384,11 @@ export function calcularFeiticoEcl(fCru, ctx = {}) {
      cálculo, e cada compra que custa mais nele do que no base vira um gasto da
      fonte da Liberação, com a aba de origem ao lado. Assim qualquer compra da
      tabela serve à Liberação, e todo teto e trava vale no Feitiço liberado. */
+  /* O custo-base com o desconto de classe, que o Feitiço normal e o liberado
+     dividem. "Nenhum custo pago fica abaixo de 1 PE." */
+  const peBruto = f.nd + (tm ? bt : 0);
+  const peBase = passivo ? { total: peBruto, partes: [] } : descontoDePe(peBruto, somarLinhasEcl(linhasClasse("custoPEFeiticoEcl")));
+
   let liberacao = null;
   const temCamada = !passivo && !reacao && !ctx.semLiberacao;
   if (temCamada) {
@@ -318,13 +398,21 @@ export function calcularFeiticoEcl(fCru, ctx = {}) {
       fonte("liberacao", "Liberação Máxima");
       credito("liberacao", "Liberação Máxima", `PE Adicionais (⌊ND/2⌋)`, peExtra);
       credito("liberacao", "Liberação Máxima", "Liberação Máxima", LIBERACAO_PONTOS_FIXOS);
-      const calcL = calcularFeiticoEcl(aplicarLiberacaoEcl(f), { ...ctx, semLiberacao: true });
+      // Os pontos de classe só da Liberação (Liberação Transcendente, Apogeu Amaldiçoado).
+      creditaClasse(linhasClasse("distribuicaoFeitico", { escopo: "liberacao" }), "liberacao");
+      const calcL = calcularFeiticoEcl(aplicarLiberacaoEcl(f), { ...ctx, semLiberacao: true, emLiberacao: true });
       const doBase = new Map(gastos.map((g) => [g.id, g.custo]));
+      const compraDe = (id) => {
+        if (id === "danoDados") return { tipo: "danoDados" };
+        if (id.startsWith("cond:")) return { tipo: "condicao" };
+        const e = id.startsWith("aux:") ? calcL.efeitos.find((x) => `aux:${x.id}` === id) : null;
+        return e ? { tipo: "aux", efeito: e.efeito, sentido: e.sentido, alvo: e.alvo } : { tipo: "outro" };
+      };
       for (const g of calcL.gastos) {
         const delta = g.custo - (doBase.get(g.id) ?? 0);
         if (delta > 0) {
           gasto("liberacao", `lib:${g.id}`, g.rotulo, delta, {
-            fontes: ["liberacao"], camada: "liberacao", abaOrigem: g.aba,
+            fontes: [...fontesDeClasse(compraDe(g.id), "liberacao"), "liberacao"], camada: "liberacao", abaOrigem: g.aba,
             partes: doBase.has(g.id)
               ? [{ label: `${g.rotulo} Liberado`, valor: g.custo }, { label: "Já Pago no Base", valor: -doBase.get(g.id) }]
               : [{ label: g.rotulo, valor: delta }],
@@ -341,15 +429,22 @@ export function calcularFeiticoEcl(fCru, ctx = {}) {
       avisos.push(...novos(calcL.avisos));
       bloqueios.push(...novos(calcL.bloqueios));
       const meioBt = Math.floor(bt / 2);
-      const peBase = f.nd + (tm ? bt : 0);
+      /* O desconto do adicional (Supremacia Energética): até 1 PE se havia adicional, e o
+         adicional zero fica zero. A distribuição e a Fadiga usam o `peExtra` original. */
+      const extraPago = peExtra > 0
+        ? descontoDePe(peExtra, somarLinhasEcl(linhasClasse("custoPEFeiticoEcl", { escopo: "liberacao" })))
+        : { total: 0, partes: [] };
       liberacao = {
         peExtra,
+        peExtraPago: extraPago.total,
         pe: {
-          total: peBase + peExtra,
+          total: peBase.total + extraPago.total,
           partes: [
             { label: `ND ${f.nd}`, valor: f.nd },
             ...(tm ? [{ label: "BT (Técnica Máxima)", valor: bt }] : []),
+            ...peBase.partes,
             { label: "Liberação Máxima (⌊ND/2⌋)", valor: peExtra },
+            ...extraPago.partes,
           ],
         },
         fadiga: meioBt > 0 ? Math.floor(peExtra / meioBt) : 0,
@@ -407,19 +502,46 @@ export function calcularFeiticoEcl(fCru, ctx = {}) {
     if (f.dano.vampirico && reacao) bloqueios.push("Vampírico não pode ser Reação");
     if (f.dano.continuo && f.dano.dados > 0 && f.dano.dados < 2) avisos.push("Dano Contínuo pede pelo menos 2 dados");
     if (f.cura.continuo && f.cura.dados > 0 && f.cura.dados < 2) avisos.push("Cura Contínua pede pelo menos 2 dados");
-    if (f.multiplos.ativo && f.multiplos.disparos > f.dano.dados + extraDados) avisos.push("Cada Disparo precisa de pelo menos um dado");
+    if (f.multiplos.ativo && f.multiplos.disparos > f.dano.dados + extraDados + Math.max(0, dadosClasse.total)) {
+      avisos.push("Cada Disparo precisa de pelo menos um dado");
+    }
   }
 
   /* ---------- O que ele entrega ---------- */
-  const dadosDano = passivo || reacao ? 0 : f.dano.dados + extraDados;
+  const dadosDano = passivo || reacao ? 0 : Math.max(0, f.dano.dados + extraDados + dadosClasse.total);
+  /* O impacto inicial: Dano Fixo de classe mais o Dano Fixo comprado no próprio Feitiço
+     (decisão 10 do plano), uma vez por criatura. O dano por dado vale também nos pulsos. */
+  const fixoClasse = dadosDano > 0 ? somarLinhasEcl(linhasClasse("danoFixoFeiticoEcl")) : { total: 0, partes: [] };
+  const fixoComprado = dadosDano > 0
+    ? efeitos.filter((e) => e.efeito === "danoFixo" && e.sentido === "bonus" && e.valor > 0) : [];
+  const fixoTotal = fixoClasse.total + fixoComprado.reduce((s, e) => s + e.valor, 0);
+  const porDado = dadosDano > 0 ? somarLinhasEcl(linhasClasse("danoPorDadoFeiticoEcl")) : { total: 0, partes: [] };
+  const penetracao = dadosDano > 0 ? somarLinhasEcl(linhasClasse("penetracaoFeiticoEcl")) : { total: 0, partes: [] };
+  const cdClasse = passivo ? { total: 0, partes: [] } : somarLinhasEcl(linhasClasse("cdFeiticoEcl"));
+  /* A explosão dos dados (P6): ligada, cada dado no máximo rola mais um na hora da rolagem, e cada dado gerado soma o fixo. */
+  const explode = dadosDano > 0 ? somarLinhasEcl(linhasClasse("explosaoFeiticoEcl")) : { total: 0, partes: [] };
+  const fixoDaExplosao = explode.total > 0 ? somarLinhasEcl(linhasClasse("explosaoFixoFeiticoEcl")) : { total: 0, partes: [] };
+  /* A Ciclagem só gasta a vez da rodada se somou de fato: com a Destruição Focada, que não acumula, vale a Destruição. */
+  const ciclagemContou = !!varsF.feitico_ciclagem && dadosDano > 0
+    && dadosClasse.total > somarLinhasEcl(linhasClasse("dadosFeiticoEcl", { vars: { ...varsF, feitico_ciclagem: 0 } })).total;
+  // O pulso do Dano Contínuo usa os dados da conjuração que o criou, que pode não ser a próxima.
+  const dadosDoPulso = dadosDano > 0 && f.dano.continuo
+    ? Math.max(0, f.dano.dados + extraDados + somarLinhasEcl(linhasClasse("dadosFeiticoEcl",
+      { vars: { ...varsF, ...situacaoDoFeiticoEcl(f, classe?.mesa, { parte: "pulso" }) } })).total)
+    : 0;
   const dadosCura = passivo || reacao ? 0 : f.cura.dados;
-  const divisor = f.multiplos.ativo ? Math.max(1, f.multiplos.alvos + f.multiplos.disparos + f.multiplos.areas) : 1;
+  const divisor = partesDoFeiticoEcl(f);
   const dano = dadosDano > 0 ? {
     dados: dadosDano, faces, tipo: f.dano.tipo, resolucao: f.dano.resolucao, tr: f.dano.tr,
     porParte: divisor > 1 ? Math.floor(dadosDano / divisor) : null,
     resto: divisor > 1 ? dadosDano % divisor : 0,
     partes: divisor,
-    porRodada: f.dano.continuo ? Math.floor(dadosDano / 2) : null,
+    porRodada: f.dano.continuo ? Math.floor(dadosDoPulso / 2) : null,
+    explosao: explode.total > 0 ? { fixoPorDado: fixoDaExplosao.total, partes: explode.partes, partesFixo: fixoDaExplosao.partes } : null,
+    // O que a rolagem conta à mesa (`camposDaConjuracaoEcl`).
+    situacao: {
+      parte, partes: emLiberacao ? 1 : divisor, ciclagem: ciclagemContou, ofensiva: !!varsF.feitico_ofensiva,
+    },
     vampirico: f.dano.vampirico,
     ignorarResistencias: catacl || (destrutivo && f.dano.ignorarResistencias),
     morteDireta: catacl || (destrutivo && f.dano.morteDireta),
@@ -427,7 +549,14 @@ export function calcularFeiticoEcl(fCru, ctx = {}) {
     partesDados: [
       { label: "Comprados", valor: f.dano.dados },
       ...(extraDados ? [{ label: destrutivo ? "Destrutivo (BT)" : "Cataclísmico (1,5× BT)", valor: extraDados }] : []),
+      ...dadosClasse.partes,
     ],
+    fixo: {
+      total: fixoTotal,
+      partes: [...fixoClasse.partes, ...fixoComprado.map((e) => ({ label: `Dano Fixo Comprado (${e.unidades} × 3)`, valor: e.valor }))],
+    },
+    porDado,
+    ignoraRD: penetracao,
   } : null;
   const cura = dadosCura > 0 ? {
     dados: dadosCura, faces,
@@ -437,7 +566,15 @@ export function calcularFeiticoEcl(fCru, ctx = {}) {
 
   const pePartes = [{ label: `ND ${f.nd}`, valor: f.nd }];
   if (tm) pePartes.push({ label: "BT (Técnica Máxima)", valor: bt });
-  const pe = passivo ? null : { total: f.nd + (tm ? bt : 0), partes: pePartes };
+  const pe = passivo ? null : { total: peBase.total, partes: [...pePartes, ...peBase.partes] };
+  /* A primeira conjuração preparada (Preparação de Técnicas): o desconto dela disputa
+     com os de sempre ("Não acumula com outro desconto de custo-base"). Quem marca o
+     Feitiço como preparado é a sessão (P5, `conjuradorEcl.feiticosPreparados`). */
+  const temPreparacao = !passivo && linhasClasse("custoPEFeiticoEcl", { escopo: "preparacao" }).length > 0;
+  const pePreparado = temPreparacao ? (() => {
+    const d = descontoDePe(peBruto, somarLinhasEcl(linhasClasse("custoPEFeiticoEcl", { escopo: "preparacao", comEscopoTambem: true })));
+    return { total: d.total, partes: [...pePartes, ...d.partes] };
+  })() : null;
   const recarga = tm ? Math.max(2, 6 - Math.floor(bt / 2)) : null;
 
   const usosSemiativo = passivo && f.passivo.modo === "semiativo"
@@ -454,6 +591,10 @@ export function calcularFeiticoEcl(fCru, ctx = {}) {
     sobra: geral.sobra,
     falta: geral.falta,
     pe,
+    peBruto: passivo ? null : peBruto,
+    pePreparado,
+    cdClasse,
+    marcas: [...marcas],
     recarga,
     acao: passivo ? null : ritualEstendido ? "ritualEstendido" : f.acao,
     entrega,

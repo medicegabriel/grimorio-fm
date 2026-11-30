@@ -222,13 +222,23 @@ negativo e as Portas da Morte são do CL2. Receber dano com a ficha concentrada 
 
 ## 8. Concentração
 
-`concentracao` é **um espaço só** (p.320). Abrem o espaço um uso com `concentracao: true` e o Ritual Estendido (p.322).
+O espaço padrão é `sessao.uso.concentracao` (p.320). Abrem o espaço um uso com `concentracao: true` e o Ritual Estendido (p.322). No Eclesiastes, Fluxo Amaldiçoado aceita um segundo uso em `sessao.uso.concentracaoExtra`. `concentracoesDe` devolve os espaços ocupados em ordem.
 
 - `abreTesteDeConcentracao(sessao, causa, dados)` calcula a CD: dano 10 ou metade do dano recebido (o maior), movido 5 mais a distância, empurrado ou agarrado 10 mais o Atletismo de quem fez, provocado 10 mais a perícia de quem provocou. A ficha **não rola sozinha**. Vários eventos antes do teste mantêm a maior CD.
 - `rolaTesteDeConcentracao` rola com o bônus pronto de `derived.testes.manobras` (Fortitude, Faixa de Foco, Sofrendo) e registra a rolagem no log. `resolveTesteDeConcentracao` aceita a rolagem pronta ou o `total` informado, com `bonusExtra` (Concentrar Aura) e `reducaoCd`.
-- Falhar chama `perdeConcentracao`: encerra o uso ativo (desfaz o que ele ligou) e cancela o Ritual Estendido.
+- Falhar chama `perdeConcentracao`, que encerra os usos ativos, desfaz os efeitos ligados e cancela o Ritual Estendido. Com dois espaços, o mesmo teste vale para ambos. Encerrar um uso individualmente conserva o outro e seu teste pendente.
 - O Ritual Estendido abre o espaço em `iniciaRitualEstendido` e o fecha ao cancelar, finalizar, encerrar ou descansar. Se o espaço já estava ocupado, o ritual segue como sempre seguiu, e quem quiser recusar consulta `bloqueioRitualEstendido`.
 - `CONDICOES_QUE_IMPEDEM_CONCENTRACAO` nasce **vazia**: o livro diz "certas condições" sem enumerar (p.320). O verbo existe e a lista é dado.
+
+### P5 do Conjurador do Eclesiastes
+
+- `ficha-conteudo-conjurador-ecl.js` expõe `USOS_CONJURADOR_ECL`, `USOS_TRATADOS_ECL` e `usaPoderEcl`. A aba Ações oferece os usos e registra o verbete e o custo. A caixa Descontar PE confirma o débito. Os usos de Descanso Longo mantêm a marca do P3. Os gatilhos de posição, alcance e alvo que dependem da mesa são declarados na ficha.
+- `sessao.conjuradorEcl.reservaEnergia` é preparada no descanso e substitui a anterior. No Curto vale metade do BT, arredondada para baixo, e no Longo vale o BT inteiro. A Avançada dá BT no Curto e duas vezes o BT no Longo. A transferência tem limite de uma por cena e preserva o excedente na reserva para a próxima cena. A ação é Comum, ou Bônus com a Avançada.
+- Zelo, Soberania Elemental e Última Reserva têm chaves separadas em `sessao.peTempFontes`. `fontesPeElegiveis` e `gastaPe` aceitam o contexto `{ feiticoEcl: true, elemental }`. `registraConjuracaoEcl` consome benefícios do próximo Feitiço após o pagamento e baixa a Preparação. O fim do turno e da cena também expira as fontes que chegaram ao prazo.
+- `familiarPresente` entra em `opcoesDeriveDaSessao`. A forma do CJ011 determina o bônus. A Preparação guarda até dois `feiticosPreparados` escolhidos após o Longo e a ficha exibe o desconto da primeira conjuração.
+- `inscreveFeiticoEcl` grava `conjuradorEcl.inscricoes` com o objeto, o designado, uma cópia de `feiticosEcl` e os parâmetros já calculados pelo inscritor ou pelo conjurador original. `liberaInscricaoEcl` usa a ação, o desgaste e a linha congelados. Requisitos são confirmados pela mesa. Registrar uma falha consome a inscrição. A Ressonância usa o Encontro para atualizar as duas sessões. Foco Vital fica com a mesa.
+- Sacrifício pela Energia registra os PV indisponíveis para cura em `pvSacrificados` até o Longo. Fadiga e Exaustão passam por `somaFadigaEcl` e `somaExaustaoEcl`. A perda de PV passa pelo pagador de custo de vida.
+- O P6 pode ler `sessao.conjuradorEcl.ultimoFeiticoDanoId` antes da resolução. Ao resolver, `registraFeiticoDano` grava o id. O fim ou o começo de uma cena e os descansos limpam o campo.
 
 ## 9. Pontos reais de integração
 

@@ -38,6 +38,22 @@ export const metade = (valor) => Math.floor(inteiroPositivo(valor) / 2);
 
 const nomeDaCondicao = (c) => (typeof c === "string" ? c : c?.nome ?? "");
 
+/**
+ * A RD que o dano do Encontro abate numa ficha do Eclesiastes quando a operação traz o tipo do dano (P6 do Conjurador,
+ * autor, 2026-11-29, "Com Tipo de Dano"): a RD do alvo contra aquele tipo, menos a ignorada (`ignoraRD`), sem passar
+ * abaixo da Irredutível. A ficha Afty não tem RD Irredutível, e o campo `rdIrredutivel` vale 0 até alguém publicá-lo.
+ * Imunidade, Resistência e Vulnerabilidade seguem com a mesa. Sem tipo, ou fora da edição, devolve `null`: o dano entra
+ * cru, como sempre.
+ */
+export function rdDoDanoNoEncontro(derived, { tipoDano = null, ignoraRD = 0 } = {}) {
+  const defesa = derived?.eclesiastes && tipoDano ? derived.defesasDano?.porTipo?.[tipoDano] : null;
+  if (!defesa) return null;
+  const rd = inteiroPositivo(defesa.rd);
+  const irredutivel = Math.min(rd, inteiroPositivo(derived.rdIrredutivel));
+  const ignorada = Math.min(rd - irredutivel, inteiroPositivo(ignoraRD));
+  return { rd, ignorada, aplicada: rd - ignorada };
+}
+
 export const motorAfty = {
   motor: "afty",
   campoDoEstado: "sessao",
@@ -57,8 +73,12 @@ export const motorAfty = {
   derivar: (ficha, sessao, epoca) => (ficha && sessao ? derivarComCache({ ficha, sessao }, epoca) : null),
   aparar: (sessao, derived) => (derived ? aparaSessao(sessao, derived) : sessao),
 
-  aplicarDano: (sessao, derived, valor, { ataqueId = null } = {}) =>
-    aplicaDano(sessao, inteiroPositivo(valor), derived, { ataqueId }),
+  aplicarDano: (sessao, derived, valor, { ataqueId = null, tipoDano = null, ignoraRD = 0 } = {}) => {
+    const rd = rdDoDanoNoEncontro(derived, { tipoDano, ignoraRD });
+    return aplicaDano(sessao, Math.max(0, inteiroPositivo(valor) - (rd?.aplicada ?? 0)), derived, { ataqueId });
+  },
+  // Opcional na interface: quem abate RD diz quanto, para o Registro (ver `prepararOperacao`).
+  rdDoDano: rdDoDanoNoEncontro,
   aplicarCura: (sessao, derived, valor, { externa = false } = {}) =>
     aplicaCura(sessao, inteiroPositivo(valor), inteiroPositivo(derived?.hp), { externa }),
   gastarPe: (sessao, _derived, valor) => gastaPe(sessao, inteiroPositivo(valor)),
@@ -69,7 +89,7 @@ export const motorAfty = {
     const atual = inteiroPositivo(sessao.peAtual);
     return { ...sessao, peAtual: Math.max(atual, Math.min(teto, atual + v)) };
   },
-  descansar: (sessao, derived, { marioneteId = null } = {}) => descansar(sessao, derived, { marioneteId }),
+  descansar: (sessao, derived, { marioneteId = null, descanso } = {}) => descansar(sessao, derived, { marioneteId, tipo: descanso }),
 
   alma: (sessao, derived, { modo = "dano", valor = 0 } = {}) => {
     if (modo === "cura") return curaAlma(sessao, valor, derived);

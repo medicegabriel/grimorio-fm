@@ -536,10 +536,10 @@ const jogador = (nd, esp) => {
 const bases = H.AFTY_HABILIDADES.filter((h) => h.tipo === "base");
 const auto = H.AFTY_HABILIDADES.filter((h) => h.automatica);
 t("toda habilidade marcada automatica e uma Base", auto.every((h) => h.tipo === "base"), true);
-/* Treze desde 2026-11-28: as nove do livro e as quatro do Suporte do Eclesiastes, que
-   só a ficha da edição recebe (`habilidadeValeNaFicha`). */
-t("as treze automaticas: nove do livro e quatro do Eclesiastes",
-  [auto.length, auto.filter((h) => !h.edicao).length], [13, 9]);
+/* Dezessete desde 2026-11-29: as nove do livro e as oito do Eclesiastes (as quatro do Suporte e as
+   quatro do Conjurador), que só a ficha da edição recebe (`habilidadeValeNaFicha`). */
+t("as dezessete automaticas: nove do livro e oito do Eclesiastes",
+  [auto.length, auto.filter((h) => !h.edicao).length], [17, 9]);
 
 const espDoExemplo = [{ id: "lutador", nivel: 2 }, { id: "conjurador", nivel: 2 }];
 const concedidasAfty = H.habilidadesConcedidasPelasEspecializacoes(espDoExemplo, "afty");

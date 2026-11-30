@@ -22,8 +22,8 @@
  * O texto não diz de que tamanho. Adotado: o do MAIOR dado da pilha, a mesma leitura do addon Stark para o texto dele.
  * Como o derive não publica a etapa do treino, quem chama passa `treinamentos` (a `creature.treinamentos`) ou `extras`.
  *
- * ⚠ O BOTÃO DE DESCANSO É UM SÓ (D3, 2026-09-23) e devolve tudo, então `descansar` zera os gastos. Descanso curto e longo
- * separados seguem uma decisão do autor, e a operação `recuperaDadosDeVida` já aceita uma quantidade para o dia em que vier.
+ * ⚠ O BOTÃO DE DESCANSO É UM SÓ (D3, 2026-09-23) e devolve tudo, então `descansar` zera os gastos. O Eclesiastes, que tem
+ * Descanso Curto e Longo (autor, 2026-11-29), NÃO tem Dados de Vida: a pilha dele é vazia e a sessão não guarda o campo.
  * ============================================================
  */
 import { rolarDano } from "./ficha-rolagem";
@@ -57,6 +57,9 @@ export function dadosExtrasDeTreinamento(treinamentos) {
  * Cada entrada: `{ id, nome, faces, total, gastos, restantes }`.
  */
 export function pilhaDeDadosDeVida(derived, { treinamentos = null, extras = [], gastos = {} } = {}) {
+  /* O Eclesiastes não tem Dados de Vida (autor, 2026-11-29): a pilha vazia faz todo consumidor (itens, Incitar Vigor, Encontro)
+     recusar com "Sem Dados de Vida" e não gastar nada. */
+  if (derived?.eclesiastes) return [];
   const classes = (derived?.especializacoes?.escolhidas ?? [])
     .map((e) => {
       const faces = facesDe(getEspecializacao(e.id)?.caracteristicas?.pvDado);

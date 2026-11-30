@@ -10,10 +10,10 @@
  *   ser empurrado/agarrado 10 + o bônus de Atletismo de quem empurrou ou agarrou
  *   ser provocado         10 + o bônus da perícia usada por quem provocou
  *
- * "Só se pode, por padrão, concentrar em uma habilidade por vez." O estado é UM espaço (`sessao.uso.concentracao`),
+ * "Só se pode, por padrão, concentrar em uma habilidade por vez." O estado padrão é `sessao.uso.concentracao`,
  * ligado ao efeito que o abriu: um uso ativo (`usa` com `concentracao: true`) ou o Ritual Estendido, que exige
  * manter a concentração entre o primeiro e o segundo turno (p.322). Perder a concentração encerra o efeito e desfaz
- * o que ele ligou.
+ * o que ele ligou. Fluxo Amaldiçoado no Eclesiastes abre `sessao.uso.concentracaoExtra`, com o mesmo teste para ambos.
  *
  * ⚠ A FICHA NÃO ROLA SOZINHA. Um evento que ameaça a concentração só ABRE o teste pendente com a CD certa
  * (`abreTesteDeConcentracao`), e quem rola é a pessoa (`rolaTesteDeConcentracao`) ou a mesa informa o resultado
@@ -25,12 +25,14 @@
  * responder (pendência em docs/a-fazer.md).
  * ============================================================
  */
-import { cancelaRitual, registraRolagem } from "./ficha-sessao";
+import { cancelaRitual, registraRolagem, limiteDeConcentracoes, registraConjuracaoEcl, temPoderConjuradorEcl } from "./ficha-sessao";
 import { rolarTeste } from "./ficha-rolagem";
+import { usa } from "./ficha-uso";
 import {
-  usoDe, comUso, jaAplicada, comOperacao, encerraAtivoNaSessao, fechaConcentracaoNaSessao,
+  usoDe, comUso, jaAplicada, comOperacao, encerraAtivoNaSessao, fechaConcentracaoNaSessao, abreConcentracaoNaSessao, concentracoesNoUso,
 } from "./ficha-uso-estado";
 import { temCondicaoNaSessao } from "./ficha-acoes";
+import { impedimentoParaAgirConteudo } from "./ficha-conteudo-acesso";
 
 export const CONDICOES_QUE_IMPEDEM_CONCENTRACAO = [];
 
@@ -53,10 +55,29 @@ export function cdDaConcentracao(causa, dados = {}) {
 }
 
 export const concentracaoDe = (sessao) => usoDe(sessao).concentracao;
+export const concentracoesDe = (sessao) => concentracoesNoUso(usoDe(sessao));
 export const testeDeConcentracaoPendente = (sessao) => usoDe(sessao).teste;
 
 /** O Ritual Estendido pede o espaço de concentração: se está ocupado, o motivo. */
 export const bloqueioRitualEstendido = (sessao) => (concentracaoDe(sessao) ? "Já Concentrado" : null);
+
+export function iniciaConcentracaoFeiticoEcl(sessao, derived, feiticoId, { descontarPE = false, ...pedido } = {}) {
+  const calc = derived?.eclesiastes && derived.feiticos?.ecl?.find(({ f }) => f.id === feiticoId)?.calc;
+  const duradouro = calc?.duracao.duradouro;
+  const sustentado = calc?.duracao.sustentado;
+  if (calc?.feitico.natureza !== "ativo" || calc.bloqueios?.length || (!duradouro?.concentracao && !sustentado?.concentracao)) {
+    return { sessao, aplicado: false, erro: "Feitiço Sem Concentração Disponível" };
+  }
+  const elemental = !!calc.dano && ["acido", "congelante", "chocante", "queimante", "sonico"].includes(calc.dano.tipo);
+  const linha = derived.feiticos.lista?.find((f) => f.id === feiticoId && f.edicao === "eclesiastes");
+  const r = usa(sessao, derived, {
+    id: `feitico-ecl:${feiticoId}`, nome: calc.feitico.nome, origem: feiticoId, acao: calc.acao, concentracao: true,
+    duracao: sustentado?.concentracao ? { manutencao: { pe: sustentado.manutencao } } : { rodadas: duradouro.rodadas },
+    energia: { feiticoEcl: true, elemental }, custo: { pe: linha?.custoPE ?? calc.pe.total }, cobranca: descontarPE ? "confirmada" : "manual",
+    acesso: impedimentoParaAgirConteudo, proibidoCom: ["Inconsciente", "Paralisado", "Atordoado", "Indefeso"],
+  }, pedido);
+  return r.aplicado ? { ...r, sessao: registraConjuracaoEcl(r.sessao, feiticoId) } : r;
+}
 
 const semIdentidade = (sessao) => ({ sessao, aplicado: false, erro: "Sem Identidade da Operação", codigo: "sem-opid" });
 
@@ -69,13 +90,13 @@ export function abreTesteDeConcentracao(sessao, causa, dados = {}, { opId = null
   if (opId && jaAplicada(sessao, opId)) return { sessao, aplicado: false, repetida: true };
   const cd = cdDaConcentracao(causa, dados);
   if (cd == null) return { sessao, aplicado: false, erro: "Causa Desconhecida", codigo: "causa-desconhecida" };
-  const conc = concentracaoDe(sessao);
-  if (!conc) return { sessao, aplicado: false, semConcentracao: true };
+  const concentracoes = concentracoesDe(sessao);
+  if (!concentracoes.length) return { sessao, aplicado: false, semConcentracao: true };
   const atual = testeDeConcentracaoPendente(sessao);
   const novo = !atual || cd > atual.cd ? { cd, causa, desde: naoNegativo(sessao?.rodada) } : atual;
   let s = comUso(sessao, (u) => ({ ...u, teste: novo }));
   if (opId) s = comOperacao(s, { id: opId, tipo: "concentracao-teste" });
-  return { sessao: s, aplicado: true, teste: novo, evento: { tipo: "concentracao-teste", nome: conc.nome, cd: novo.cd, causa: novo.causa } };
+  return { sessao: s, aplicado: true, teste: novo, evento: { tipo: "concentracao-teste", nome: concentracoes.map((c) => c.nome).join(" e "), cd: novo.cd, causa: novo.causa } };
 }
 
 /**
@@ -84,13 +105,16 @@ export function abreTesteDeConcentracao(sessao, causa, dados = {}, { opId = null
  */
 export function perdeConcentracao(sessao, derived, causa = "falha", { opId = null } = {}) {
   if (opId && jaAplicada(sessao, opId)) return { sessao, aplicado: false, repetida: true };
-  const conc = concentracaoDe(sessao);
-  if (!conc) return { sessao, aplicado: false, erro: "Sem Concentração", codigo: "sem-concentracao" };
-  let s = encerraAtivoNaSessao(sessao, conc.id, "concentracao-perdida");
-  if (conc.ritualFeiticoId) s = cancelaRitual(s, conc.ritualFeiticoId);
+  const concentracoes = concentracoesDe(sessao);
+  if (!concentracoes.length) return { sessao, aplicado: false, erro: "Sem Concentração", codigo: "sem-concentracao" };
+  let s = sessao;
+  for (const conc of concentracoes) {
+    s = encerraAtivoNaSessao(s, conc.id, "concentracao-perdida");
+    if (conc.ritualFeiticoId) s = cancelaRitual(s, conc.ritualFeiticoId);
+  }
   s = fechaConcentracaoNaSessao(s);
   if (opId) s = comOperacao(s, { id: opId, tipo: "concentracao-perdida" });
-  return { sessao: s, aplicado: true, evento: { tipo: "concentracao-perdida", nome: conc.nome, usoId: conc.id, causa } };
+  return { sessao: s, aplicado: true, evento: { tipo: "concentracao-perdida", nome: concentracoes.map((c) => c.nome).join(" e "), usoId: concentracoes[0].id, causa } };
 }
 
 /**
@@ -118,7 +142,7 @@ export function resolveTesteDeConcentracao(sessao, derived, { rolagem = null, to
   const conc = concentracaoDe(sessao);
   const ativo = conc ? usoDe(sessao).ativos[conc.id] : null;
   const durabilidade = ativo?.parametros?.durabilidade;
-  if (Number.isFinite(durabilidade)) {
+  if (Number.isFinite(durabilidade) && (limiteDeConcentracoes(derived) === 1 || concentracoesDe(sessao).length === 1)) {
     const restante = Math.max(0, durabilidade - 1);
     if (restante > 0) {
       const mantida = comUso(sessao, (u) => ({
@@ -134,8 +158,38 @@ export function resolveTesteDeConcentracao(sessao, derived, { rolagem = null, to
     return { sessao: s, aplicado: true, sucesso: false, quebrou: true, durabilidade: 0, cd, total: soma, evento: { ...quebrada.evento, quebrou: true, cd, total: soma } };
   }
   const perdida = perdeConcentracao(sessao, derived, teste.causa);
-  const s = comOperacao(perdida.sessao, { id: opId, tipo: "concentracao-teste" });
+  const emUso = usoDe(sessao).ativos;
+  const ativos = concentracoesDe(sessao).map((c) => emUso[c.id]);
+  const permiteCorrecao = temPoderConjuradorEcl(derived, "ecl_cnj_cj073") && ativos.length
+    && ativos.every((a) => a?.id.startsWith("feitico-ecl:") && !a.efeitos.length);
+  const falha = permiteCorrecao ? registraRolagem(perdida.sessao, {
+    id: `${opId}:correcao`, tipo: "info", rotulo: "Falha de Concentração", detalhe: `CD ${cd}`,
+    correcaoEcl: { cd, ativos, turno: sessao.propriedadesArmas?.turno ?? 0 },
+  }) : perdida.sessao;
+  const s = comOperacao(falha, { id: opId, tipo: "concentracao-teste" });
   return { sessao: s, aplicado: true, sucesso: false, cd, total: soma, evento: { ...perdida.evento, cd, total: soma } };
+}
+
+export function concentracaoParaCorrecaoEcl(sessao) {
+  if (concentracoesDe(sessao).length) return null;
+  const falha = sessao.log.find((r) => r.rotulo !== "Concentração Inabalável");
+  return falha?.correcaoEcl?.turno === (sessao.propriedadesArmas?.turno ?? 0) ? falha.correcaoEcl : null;
+}
+
+export function corrigeConcentracaoEcl(sessao, derived, falha, pedido = {}) {
+  const tr = derived.testes?.resistencias?.find((r) => r.value === "fortitude");
+  const manobra = derived.testes?.manobras?.find((m) => m.id === "concentracao");
+  const r = rolarTeste({ rotulo: "Concentração", detalhe: "Correção", bonus: inteiro(manobra?.executar ?? tr?.bonus),
+    dados: tr?.dadosExtras ?? [], cd: falha.cd, margem: tr?.margemCritico ?? 20 }, pedido.rng);
+  let s = sessao;
+  if (r.sucesso) {
+    const limite = limiteDeConcentracoes(derived);
+    for (const a of falha.ativos.slice(0, limite)) {
+      s = comUso(s, (u) => ({ ...u, ativos: { ...u.ativos, [a.id]: a } }));
+      s = abreConcentracaoNaSessao(s, { id: a.id, nome: a.nome, limite });
+    }
+  }
+  return registraRolagem(s, { ...r, consequenciasAplicadas: true });
 }
 
 /** Rola o teste pendente pelo bônus pronto do `derived` (Concentração) e resolve. A rolagem entra no log da sessão. */

@@ -7,6 +7,61 @@ arquivo md. Para outros colaboradores usarem ele também e ir anotando oq for pr
 
 ---
 
+## Conjurador do Eclesiastes: fase 2 e pendências
+
+- **Ritual e melhorias.** Ligar a conjuração em Ritual e suas melhorias. A Litúrgica já registra os usos e mostra os verbetes.
+- **Afinidade Corporal.** Aplicar os bônus de Atributo de Feitiço ativo à ficha durante a duração. Os poderes da rota mantêm os
+  valores e as condições no texto enquanto o Feitiço ativo não puder conceder esse tipo de bônus.
+- **Manutenção em jogo.** A Concentração já permite pagar a manutenção de um Sustentado ativo, com o desconto de Fluxo
+  Constante (CJ057) do extrato. A Fase 2 cobre os Sustentados sem Concentração e a aplicação de Fluxo Constante a um único
+  Feitiço até Soberania Energética (CJ059), quando passa a valer para todos.
+- **Foco Vital (CJ065).** Fica no texto por decisão do autor.
+- **Fadiga da Liberação Máxima.** O extrato calcula o valor (`fadigaLiberacao`). Falta lançar essa Fadiga na sessão ao conjurar.
+- **Mestre das Aptidões (CJ095).** Falta aplicar o desconto do verbete ao custo de Aptidão.
+- **Efeitos situacionais.** O TR de Organismo Reforçado (CJ039) é oferecido como teste situacional. Falta o contador separado da
+  Reação restrita de Sentinela Inabalável (CJ054) e o treino com armas de Guerreiro Amaldiçoado (CJ085).
+
+- **PERGUNTA AO AUTOR: o texto de Reação Rápida (CJ008) e Revestimento Constante (CJ018).** O cálculo soma tudo (autor, "Ignore
+  isso de não acumular"), mas o texto ainda diz "Não acumula com outras habilidades de classe..." e "Não acumula com RD geral
+  permanente...". Tirar as duas frases, como as seis de 2026-11-29?
+- **PERGUNTA AO AUTOR: outras frases de "não acumula" contra grupo genérico.** Ficaram no texto, porque o verbete as escreve:
+  penetração em CJ027, CJ045 e CJ078; Reação adicional em CJ054; desconto de custo-base em CJ064, CJ095, CJ104 e CJ105; recarga em
+  CJ082; Concentração em CJ021; bônus externo de classe em CJ050. Valem ou saem como as de CJ012 e seguintes?
+- **PERGUNTA AO AUTOR: a herdeira do Conjurador no Eclesiastes.** A herança (Especialista em Estilo) clona só o Conjurador do
+  livro, e numa ficha do Eclesiastes esses clones aparecem (eles têm o id da herdeira, e o filtro de edição olha a Especialização
+  conjurador). A herdeira deve ver o catálogo do rework no Eclesiastes?
+- **PERGUNTA AO AUTOR: leituras do P4.** Proficiência Corporal (CJ037) e Proficiência Bastionária (CJ049) usam a marca do editor
+  como filtro de desconto. Confirmar se a marca basta ou se o criador deve validar alvo próprio e efeitos positivos para
+  terceiros, respectivamente. Confirmar também se Dano Fixo comprado pode entrar no impacto independentemente do alvo do efeito.
+- **`t-especialista-estilo` vermelho.** Conta as Habilidades com `especializacaoId` conjurador e espera 65. Com o rework são 178. A
+  herança não mudou (65 clones). Falta o autor dizer se o assert passa a contar só as sem `edicao`.
+- **G00, etapa 2 da reconciliação.** A proposta `G00/rechecagem/proposta-conjurador-eclesiastes-20261129.json` tem 653 decisões
+  (CNJ-01 e API-02). A classificação de `ficha/ficha-conteudo-conjurador-ecl.js` entrou no P5. Falta confirmar o dono das quatro
+  chaves de `PE_TEMP_CONJURADOR_ECL`, regerar a proposta com a árvore final e aplicar. As fontes CNJ-01 são DA CASA, com
+  `decisaoAutor` apontando ao plano aprovado e ao hash do Rework.
+
+## Conjurador do Eclesiastes: o que o P6 deixou na fila (2026-11-29)
+
+- **G00, regerar a proposta antes de aplicar.** A do P1 ficou velha: o CJ076 tem o texto escrito pelo autor no chat
+  (2026-11-29), o CJ080 perdeu a frase do limite, o CJ022, CJ044, CJ045, CJ047, CJ076, CJ077 e CJ080 ganharam efeitos ou campo,
+  e há dois canais novos. A fonte DA CASA aponta o hash do rework: nas chaves do CJ076 e do CJ080, registrar a decisão do autor.
+- **Sem automação:** os dados da Soberania Icariana (CJ046) e os pontos da Liberação por uso não entram sozinhos na rolagem. O
+  "uma vez por rodada" da Destruição Focada (CJ078) e do Arcano de Batalha (CJ001) segue sem contagem, como o P4 deixou.
+- **RD ignorada por Feitiço Destrutivo ou Cataclísmico:** "Ignorar Resistências" ignora toda a RD redutível, e o recibo da
+  rolagem leva só a RD ignorada de classe. No Encontro, o Mestre digita o Ignora RD à mão nesses Feitiços.
+- **Encontro com tipo de dano:** só a RD entra na conta. Imunidade, Resistência, Vulnerabilidade e a RD Específica da criatura
+  seguem à mão. A Sala mostra o dano bruto na frase da operação (o SQL não conhece o `rdAbatida`).
+- **Variações:** a Ciclagem compara o id do Feitiço. Se o Eclesiastes ganhar variação com id próprio, ela precisa contar como o
+  mesmo Feitiço.
+
+## Descansos do Eclesiastes: o que o P3 do Conjurador deixou na fila (2026-11-29)
+
+1. **Bravura Final** (`ecl_cmb_c183`) diz "uma vez por descanso longo" e não tem contador de usos. Se ganhar um, o `recarga: "longo"`
+   do catálogo já a mantém no Descanso Curto.
+2. **Botão "Descanso curto · PP"** do painel do Combatente (`PainelCombatente.jsx`) ficou repetido: o Descanso Curto da Ficha já
+   recupera metade do Preparo. Decidir se ele sai.
+3. **Descansos no telefone.** Na Ficha G2 os dois botões ficam só com o ícone, e os dois desenhos são parecidos. Leiaute a aprovar.
+
 ## Suporte do Eclesiastes: o que o catálogo (P1) deixou na fila (2026-11-28)
 
 Plano em `C:/Projetos/Grimorio/PLANO-APROVADO-SUPORTE-ECLESIASTES.md`, fonte em `C:/Projetos/Grimorio/Rework Suporte.md`

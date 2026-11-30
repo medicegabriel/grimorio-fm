@@ -547,6 +547,27 @@ export function totalFeiticosJogador(nivel, { conjuracaoAprimorada = false } = {
   return { total: partes.reduce((s, p) => s + p.valor, 0), partes };
 }
 
+/**
+ * A contagem de Feitiços do Eclesiastes (decisão 20 do plano do Conjurador, 2026-11-29), na
+ * Criatura e no Personagem: 2 iniciais, mais 1 por nível de Conjurador (a Conjuração Aprimorada
+ * dele), mais 1 a cada 2 níveis das outras classes, mais os marcos dos níveis 10 e 20.
+ * Conjurador 5 / Lutador 5 dá 10. Sem Conjurador fica a cadência dos níveis pares de sempre.
+ * Fora do Eclesiastes vale o `totalFeiticosJogador` acima, sem mudança.
+ */
+export function totalFeiticosEcl(nivel, { nivelConjurador = 0 } = {}) {
+  const n = Math.max(1, Math.trunc(Number(nivel) || 1));
+  const c = Math.min(n, Math.max(0, Math.trunc(Number(nivelConjurador) || 0)));
+  const outras = Math.floor((n - c) / 2);
+  const partes = [
+    { label: "Inicial", valor: 2 },
+    ...(c ? [{ label: "Níveis de Conjurador (Conjuração Aprimorada)", valor: c }] : []),
+    ...(outras ? [{ label: c ? "Outras Classes (a Cada 2 Níveis)" : "Níveis Pares", valor: outras }] : []),
+    ...(n >= 10 ? [{ label: "Nível 10", valor: 1 }] : []),
+    ...(n >= 20 ? [{ label: "Nível 20", valor: 1 }] : []),
+  ];
+  return { total: partes.reduce((s, p) => s + p.valor, 0), partes };
+}
+
 /** A Habilidade de Especialização que troca a cadência da progressão acima. */
 export const CONJURACAO_APRIMORADA_ID = "cnj_conjuracao_aprimorada";
 

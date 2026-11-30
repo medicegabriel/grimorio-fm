@@ -173,3 +173,7 @@ export const USO_DE_ITEM = Object.freeze({
 export const usoDoItem = (id) => USO_DE_ITEM[id] ?? null;
 export const itemTemUso = (id) => id in USO_DE_ITEM;
 export const idsDeItensComUso = () => Object.keys(USO_DE_ITEM);
+
+/* O Eclesiastes não tem Dados de Vida, e o item que só os gasta saiu da lista das fichas dele (autor, 2026-11-29): os três
+   Remédios e o Elixir da Vida. O que já estava no inventário continua desenhado, e o uso recusa com "Sem Dados de Vida". */
+export const itemForaDoEclesiastes = (id) => !!USO_DE_ITEM[id]?.dadosDeVida;

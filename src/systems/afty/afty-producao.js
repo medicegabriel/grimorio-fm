@@ -37,6 +37,8 @@ import {
 } from "./afty-equipamentos";
 import { createBlankInvocacao, grausDisponiveis, AFTY_INV_GRAUS } from "./afty-invocacoes";
 import { getHabilidade } from "./afty-habilidades";
+import { itemForaDoEclesiastes } from "./afty-itens-uso";
+import { ehFichaEclesiastes } from "../eclesiastes/regras";
 
 const inteiro = (v, padrao = 0) => {
   const n = Math.trunc(Number(v));
@@ -483,6 +485,8 @@ export function itensCriaveis(creature, ctx, oficio) {
   const out = [];
   for (const { tipo } of fontes) {
     for (const def of catalogoDoTipo(tipo, creature)) {
+      // O item que só gasta Dados de Vida não existe no Eclesiastes (autor, 2026-11-29).
+      if (tipo === "item" && ehFichaEclesiastes(creature) && itemForaDoEclesiastes(def.id)) continue;
       const a = avaliaItem(creature, ctx, kit, { tipo, refId: def.id });
       if (!a.erro && a.custo <= tetoDeCusto) out.push({ tipo, refId: def.id, nome: def.nome, custo: a.custo, cd: kit.cds[a.custo - 1] });
     }

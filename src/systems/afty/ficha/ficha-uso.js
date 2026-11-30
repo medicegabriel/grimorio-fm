@@ -28,14 +28,14 @@
  * ============================================================
  */
 import {
-  gastaPe, peTempTotal, marcaUso, usosGastosDe, ajustaRecarga, recargaDe, alteraEstadoCombate, pagaCustoVida,
+  gastaPe, fontesPeElegiveis, limiteDeConcentracoes, marcaUso, usosGastosDe, ajustaRecarga, recargaDe, alteraEstadoCombate, pagaCustoVida,
   divisaoDoPagamento, aparaSessao, cancelaRitual,
 } from "./ficha-sessao";
 import { validateExpression } from "../afty-dsl";
 import { gastaAcao, temCondicaoNaSessao } from "./ficha-acoes";
 import { saldoParaUso, usandoEmMesa } from "./ficha-modo-mesa";
 import {
-  usoDe, comUso, jaAplicada, comOperacao, comBuff, encerraAtivoNaSessao, abreConcentracaoNaSessao,
+  usoDe, comUso, jaAplicada, comOperacao, comBuff, encerraAtivoNaSessao, abreConcentracaoNaSessao, concentracoesNoUso, fechaConcentracaoNaSessao,
 } from "./ficha-uso-estado";
 
 const inteiro = (v, padrao = 0) => {
@@ -49,9 +49,9 @@ let sequencia = 0;
 export const novaOperacao = () => `op_${Date.now().toString(36)}_${(sequencia += 1)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
 
 /** A Energia que dá para gastar agora. Na Energia em Vida (Bloodfeast) cada PE custa vida, na razão da sessão. */
-export function energiaDaSessao(sessao) {
+export function energiaDaSessao(sessao, contexto) {
   if (sessao?.energiaEmVida) return Math.floor(Math.max(0, inteiro(sessao.hpAtual)) / sessao.energiaEmVida);
-  return Math.max(0, inteiro(sessao?.peAtual)) + peTempTotal(sessao);
+  return Math.max(0, inteiro(sessao?.peAtual)) + Object.values(fontesPeElegiveis(sessao, contexto)).reduce((n, v) => n + v, 0);
 }
 
 const numero = (v, valores) => Math.max(0, inteiro(typeof v === "function" ? v(valores) : v));
@@ -132,7 +132,7 @@ export function avaliaUso(sessao, derived, d, pedido = {}) {
   if (visto) {
     const mudou = (visto.rodada != null && visto.rodada !== rodada)
       || (visto.usos != null && d.usos && visto.usos !== usosGastosDe(sessao, d.usos.chave))
-      || (visto.energia != null && visto.energia !== energiaDaSessao(sessao));
+      || (visto.energia != null && visto.energia !== energiaDaSessao(sessao, d.energia));
     if (mudou) recusa("ficha-mudou", "A Ficha Mudou Antes de Confirmar");
   }
 
@@ -177,8 +177,9 @@ export function avaliaUso(sessao, derived, d, pedido = {}) {
     if (r.erro) recusa(r.codigo, r.erro);
   }
 
-  if (d.concentracao && uso.concentracao && uso.concentracao.id !== d.id && !pedido?.encerraAnterior) {
-    recusa("concentrado", "Já Concentrado", uso.concentracao.nome);
+  const concentracoes = concentracoesNoUso(uso).filter((c) => c.id !== d.id);
+  if (d.concentracao && concentracoes.length >= limiteDeConcentracoes(derived) && !pedido?.encerraAnterior) {
+    recusa("concentrado", "Já Concentrado", concentracoes[0].nome);
   }
 
   const custo = custoVazio();
@@ -186,7 +187,7 @@ export function avaliaUso(sessao, derived, d, pedido = {}) {
   const vida = numero(d.custo?.vida, valores);
   custo.pe.pedido = pe;
   custo.vida.pedido = vida;
-  const disponivel = saldoParaUso(sessao, energiaDaSessao(sessao));
+  const disponivel = saldoParaUso(sessao, energiaDaSessao(sessao, d.energia));
   if (pe > disponivel) recusa("sem-energia", `Faltam ${pe - disponivel} PE`);
   if (vida > Math.max(0, inteiro(sessao?.hpAtual))) recusa("sem-vida", "PV Insuficiente");
   return fecha(valores, custo);
@@ -229,10 +230,15 @@ export function usa(sessao, derived, d, pedido = {}) {
 
   // Quem estava em campo no lugar dele sai antes (renovar) e a concentração anterior cai se a pessoa escolheu trocar.
   if (usoDe(s).ativos[d.id] && d.renova) s = encerraAtivoNaSessao(s, d.id, "renovado");
-  const concentracaoAnterior = usoDe(s).concentracao;
-  if (d.concentracao && concentracaoAnterior && concentracaoAnterior.id !== d.id) {
-    s = encerraAtivoNaSessao(s, concentracaoAnterior.id, "concentracao-trocada");
-    if (concentracaoAnterior.ritualFeiticoId) s = cancelaRitual(s, concentracaoAnterior.ritualFeiticoId);
+  const limiteConcentracao = limiteDeConcentracoes(derived);
+  const anteriores = concentracoesNoUso(usoDe(s)).filter((c) => c.id !== d.id);
+  if (d.concentracao && anteriores.length >= limiteConcentracao) {
+    const retirar = anteriores.slice(0, anteriores.length - limiteConcentracao + 1);
+    for (const c of retirar) {
+      s = encerraAtivoNaSessao(s, c.id, "concentracao-trocada");
+      if (c.ritualFeiticoId) s = cancelaRitual(s, c.ritualFeiticoId);
+      s = fechaConcentracaoNaSessao(s, c.id);
+    }
   }
 
   if (d.usos) s = marcaUso(s, d.usos, 1);
@@ -254,7 +260,7 @@ export function usa(sessao, derived, d, pedido = {}) {
   const confirmada = d.cobranca === "confirmada";
   if (custo.pe.pedido > 0) {
     if (confirmada && !emMesa) {
-      const depois = gastaPe(s, custo.pe.pedido);
+      const depois = gastaPe(s, custo.pe.pedido, d.energia);
       const pago = divisaoDoPagamento(s, depois);
       custo.pe = { ...custo.pe, cobrado: custo.pe.pedido, casca: pago.casca, reserva: pago.reserva };
       s = depois;
@@ -306,10 +312,8 @@ export function usa(sessao, derived, d, pedido = {}) {
       cobranca: confirmada ? "confirmada" : "manual", emCombate: !!d.emCombate, efeitos: desfazer, concentracao: !!d.concentracao, parametros: valores,
     };
     s = comUso(s, (u) => ({ ...u, ativos: { ...u.ativos, [d.id]: ativo } }));
-    if (d.concentracao) s = abreConcentracaoNaSessao(s, { id: d.id, nome: d.nome ?? d.id });
-  } else if (d.concentracao) {
-    s = abreConcentracaoNaSessao(s, { id: d.id, nome: d.nome ?? d.id });
   }
+  if (d.concentracao) s = abreConcentracaoNaSessao(s, { id: d.id, nome: d.nome ?? d.id, limite: limiteConcentracao });
 
   s = comOperacao(s, { id: opId, tipo: "uso" });
   if (derived) s = aparaSessao(s, derived);
