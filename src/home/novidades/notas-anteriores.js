@@ -2,13 +2,6 @@
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
   {
-    versao: "0.16.2",
-    titulo: "Proteção das Fichas na Conta",
-    notas: [
-      { data: "2026-11-28", texto: "Proteção extra para quem usa conta: se um aparelho mostrar a lista de fichas vazia por engano, nada é apagado da sua conta, e as fichas continuam a salvo nos outros aparelhos." },
-    ],
-  },
-  {
     versao: "0.16.1",
     titulo: "Cura na Ficha do Encontro",
     notas: [
@@ -24,10 +17,8 @@ export const NOVIDADES_ANTERIORES = [
     ],
   },  {
     versao: "0.15",
-    titulo: "Criar Homebrew e Temas que Reagem",
+    titulo: "Temas que Reagem",
     notas: [
-      { data: "2026-11-28", texto: "Na aba Addons do criador, o botão Criar Homebrew monta seu próprio conteúdo por formulário, sem escrever código: talentos, aptidões, armas, escudos, uniformes, origens com clãs, treinamentos e mais.", onde: { rotulo: "Criador, Outros, Addons" } },
-      { data: "2026-11-28", texto: "O homebrew avisa quando um número passa do que o livro costuma dar, e pode ser reaberto para editar depois." },
       { data: "2026-11-28", texto: "Temas de duas faces podem virar sozinhos quando uma Transformação é ligada na aba Efeitos, e voltar quando ela desliga." },
       { data: "2026-11-28", texto: "O tema da ficha agora pode mudar de cor, ganhar brilho ou efeito quando a Vida cai, quando a ficha está morrendo, em combate ou com uma Condição.", onde: { rotulo: "Ficha, Aparência" } },
     ],
