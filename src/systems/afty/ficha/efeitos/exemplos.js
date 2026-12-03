@@ -303,20 +303,20 @@ export const RECEBIDOS = {
    PV TEMPORÁRIO: quem concede, e como
    ============================================================
    O motor CALCULA o PV Temporário (`derived.pvTemporario`) e diz a origem de
-   cada parcela nos detalhes. A Vida só recebe quando alguém registra, com uma
-   exceção: o Invencível sob o Sol renova a Postura da Terra sozinho a cada
-   rodada (`avancaInvencivelSobOSol`, fonte "Invencível sob o Sol · Postura da
-   Terra"). A chave é a ORIGEM do motor, e não o nome na tela.
+   cada parcela nos detalhes. A concessão é registrada pelo jogador ou pela
+   própria ficha no começo da rodada, como no Fluxo e na Postura da Terra
+   incorporada pelo Invencível sob o Sol. A chave vem da origem no motor.
      beneficio  o que é o mesmo benefício, venha por onde vier. O Invencível
                 incorpora a Postura da Terra: é UM benefício, uma reserva
      fonte      o nome da fonte no pote da sessão (`pvTempFontes`)
      regra      uso      uma concessão por uso da habilidade
                 rodada   uma por rodada ("no começo do seu turno")
-                ficha    quem concede é a sessão (Invencível)
+                ficha    quem concede é a sessão
    ============================================================ */
 export const FONTE_TERRA_INVENCIVEL = "Invencível sob o Sol · Postura da Terra";
 const PV_COBRIR = { beneficio: "cobrir", fonte: "Cobrir-se", regra: "uso", texto: "A cada Reação usada" };
 export const PV_TEMP = {
+  lut_fluxo: { beneficio: "lut_fluxo", fonte: "Fluxo", regra: "ficha", texto: "No começo de toda rodada" },
   cmb_espirito_de_luta: { beneficio: "espirito", fonte: "Espírito de Luta", regra: "uso", texto: "Ao utilizar a habilidade" },
   cmb_espirito_incansavel: { beneficio: "espirito", fonte: "Espírito de Luta", regra: "uso", texto: "Ao utilizar a habilidade" },
   cmb_postura_da_terra: { beneficio: "terra", fonte: "Postura da Terra", regra: "rodada", texto: "No começo do seu turno" },

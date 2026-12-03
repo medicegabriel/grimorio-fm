@@ -1,5 +1,126 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-03 · REENTRADA NA SALA, LEITURA DA NUVEM E TÉCNICA MÁXIMA
+
+- **Reentrada na Sala:** pelo link, o criador da Sala acompanha a leitura do Encontro no aparelho. Se ela termina sem o vínculo, os Controles da Sala incluem Fechar a Sala. Reforços ficam na luta do Mestre, acessível quando o Encontro sincronizado chega.
+- **Biblioteca após login:** a abertura distingue a leitura inicial em andamento, uma falha de leitura e uma biblioteca vazia. As fichas locais ficam acessíveis, e Tentar de Novo repete a leitura. A trava de envio antes da leitura e a proteção contra apagamento em massa permanecem.
+- **Técnica Máxima auxiliar:** o seletor dos múltiplos efeitos usa o teto numérico 5. No teste, Círculo de Jade aceitou o nível 2 no segundo efeito em desktop e celular.
+- **Quimera em triagem:** no exemplo de Mecânicas, a forma da componente ficou separada da forma da Quimera, e a característica com gatilho da componente adicional só entrou por escolha. Falta a configuração da ficha relatada, detalhada em [a-fazer.md](a-fazer.md).
+
+As verificações de login e Sala usaram respostas simuladas e contas fictícias. Livro de Regras 2.5.2 conferido com SHA-256 `1d0713d52c818a9ab9f47b883d9887a0d227d174d30ffcce358874669a7a733a`.
+
+## SESSÃO DE 2026-12-02 · FICHAS POR LINK
+
+**Pedido** (contexto do plano `PROMPTS-FICHAS-POR-LINK-20261202.md`, fora do repositório): o dono de uma ficha sincronizada na
+nuvem clica em Compartilhar, copia uma URL e manda a um amigo, que abre a ficha no navegador, inclusive no celular, sem conta,
+sem Sala, sem Comunidade e sem JSON. O link não é listado, é só leitura, mostra a última versão sincronizada, o dono pode
+revogar, gerar outro mata o anterior para sempre, e a página recebe só a projeção da ficha. Guia e contrato:
+[fichas-por-link.md](fichas-por-link.md).
+
+### Decisões
+
+| Nº | Decisão |
+|---|---|
+| D1 | Vale para fichas `player` ou `afty` (rulesVersion resolvido) nos quatro inventários, sem `isTemplate` nem `isBuiltIn`. A 2.5.2 fica fora |
+| D2 | A sessão não viaja. O visitante vê os recursos cheios |
+| D3 | Retrato e tema (com o CSS livre) viajam |
+| D4 | Autor, "Tratar como o export": os addons que a ficha carrega viajam, inclusive cópia de pacote privado |
+| D5 | Endereço `/Ficha/<token>` |
+| D6 | Token guardado no banco, legível só pelo dono, por RPC |
+| D7 | Um link ativo por ficha, "Criar Link" explícito, reabrir mostra o mesmo, trocar revoga e cria, sem expiração |
+| D8 | Leitura congelada: nada muda até recarregar |
+| D9 | O visitante lê por `fetch` direto ao PostgREST, e toda recusa é o mesmo `null` |
+| D10 | Sem Analytics, com `noindex` e `no-referrer` na rota |
+
+### O que cada etapa fez
+
+- **E0 (contrato).** `link-contrato.js` e `link-projecao.js` (folhas), os casos em `asserts/link-projecao-casos.json` e o
+  `t-link-projecao.mjs`. A projeção tira 13 campos de topo (`CAMPOS_SAEM`) e deixa passar o resto.
+- **E1 (banco).** A migração `supabase/migrations/20261202191424_fichas_por_link.sql`: cinco funções `security definer` em `public`
+  e 12 de apoio em `link_interno`, fora da Data API. Uma linha POR TOKEN, com `revogado_em`. A prova é a `supabase/prova-links-pglite.mjs`.
+- **E2 (visitante).** O ramo de `/Ficha/<token>` no `main.jsx`, a `FichaPorLink.jsx`, a leitura `link-leitura.js`, as metas e o
+  cabeçalho no `vercel.json`, e o `.audit/link-pagina.mjs` (com banco de mentira).
+- **E3 (dono).** O item Compartilhar no menu da Ficha G2, o diálogo `CompartilharFicha.jsx` e o `link-dono.js`, mais o
+  `.audit/link-dono.mjs`.
+- **E4 (integração).** A leitura passou a mandar só o `apikey`. Os nomes dos argumentos foram para `ASSINATURAS`. A G2 ganhou
+  `soLeitura`, e o diálogo passou a chegar por `telaSobDemanda`. O autor colou o SQL no `fichafm` (Portão A, as cinco conferências
+  bateram).
+- **E5 (esta).** O ponta a ponta contra o banco real, no `npm run dev` com o `.env.local` de produção. O dono usou um perfil novo do
+  Chrome com login do autor (Google), e o visitante, contextos novos do Playwright. Foram cinco fichas de teste, apagadas no fim.
+  O lado do visitante ficou automatizado em `.audit/link-ponta-a-ponta.mjs <url> [--espera indisponivel] [--nome] [--desde]`.
+- **E6 (documentação).** Em paralelo, nos arquivos dela.
+
+### O que foi verificado (E5, 2026-12-02 e 03)
+
+- **Login (passos 1 e 13).** Sem conta, o diálogo mostra "Entre para Compartilhar" e os dois provedores. A ida ao Google pediu
+  `redirect_to=http://localhost:5173/Jogador`, a mesma página. O diálogo não reabre sozinho, como diz a pergunta 2 (sem decisão aqui).
+- **Criar e ler (passos 2, 3 e 5).** Os estados foram `sem_link`, `carregando` e `com_link`, com a URL, "Última Sincronização"
+  (o rótulo é esse, e não "Atualizada em"), "Copiar Link", "Enviar Link", "Trocar Link" e "Revogar Link". O "Sincronizando a
+  Ficha" não chega a ser desenhado: o diálogo nasce em `enviando` e chama `enviar()` na hora. Uma edição salva 0,5 s antes de abrir
+  o diálogo já saiu no link (o link novo leu o nome novo). O visitante abriu a 375 px (toque) e a 1280 px, só leitura, sem Editar,
+  Voltar, Aparência nem Encerrar Turno, sem rolagem lateral e com o console limpo. O menu dele tem só Histórico da Sessão,
+  Estatísticas do Cabeçalho e Densidade. Reabrir o diálogo no mesmo navegador e num segundo perfil com a mesma conta deu o mesmo token.
+- **Atualizar (passo 4).** O dono renomeou pelo criador, e a MESMA URL mostrou o nome novo, com "Atualizada em" de 00:35 para 00:37.
+- **Revogar e trocar (passos 6 e 7).** O revogado mostra "Link Indisponível". Criar de novo deu outro token, e o velho seguiu
+  `null`. Trocar Link deu um terceiro token, e o segundo morreu na hora. A confirmação é "O Link Deixa de Funcionar" ou "O Link Atual
+  Deixa de Funcionar".
+- **Gravação por fora (passo 8).** Como anon, só com `apikey`, as funções `criar_link_ficha`, `trocar_link_ficha`, `revogar_link_ficha`
+  e `link_da_ficha` responderam 401 (`42501 permission denied for function`). O `public.fichas` respondeu 401 (`permission denied for
+  table fichas`). `/rest/v1/links` deu 404 (`PGRST205`), e pedir o esquema `link_interno` deu 406 (`PGRST106`, só `public` e
+  `graphql_public` expostos). Token curto e token inexistente deram 200 com `null`.
+- **Privacidade (passo 9).** A resposta tem só `versao`, `atualizadoEm` e `ficha`. A `ficha` não traz nenhum campo de `CAMPOS_SAEM`,
+  nem `id`, `user_id`, chave do inventário, e-mail ou o token. As Anotações do narrador da ficha de teste não chegaram à página. No
+  aparelho do visitante não nasceu nem mudou chave do `localStorage`, e nenhum banco do IndexedDB apareceu.
+- **Apagar (passo 10).** A ficha apagada pela biblioteca leu `null`, e a página mostrou "Link Indisponível".
+- **Paridade (passo 10b).** Vida, Energia, Alma, Defesa, CD, RD Geral, Movimento, Iniciativa, Atenção e Maestria foram iguais entre o
+  dono e o visitante: Jogador 126, 80, 126, 20, 30, 10, 9m, +0, 20, +6. Criatura (ND 12) 78, 48, 78, 23, 20, 12, 9m, +2, 16, +4.
+  Guilda 24, 4, 12, 10, 12, 0, 9m, +0, 10, +2. Eclesiastes 336, 80, 100, 10, 16, 17, 9m, +0, 10, +6.
+- **Celular da Guilda (passo 10c).** A 375 px, o `/EraDeOuro` abriu pela casca (barra de baixo), o menu da Ficha tem Compartilhar e
+  o diálogo é a folha.
+- **Regressão (passo 11).** A ficha renomeada no perfil A apareceu no perfil B. A Comunidade listou e abriu a publicação "Esperança".
+  A `/Sala/Nova` a partir de um Encontro existente mostrou "Abrir Sala" com a Senha da Sala, sem enviar. A Ficha embutida no Encontro
+  e a Criatura Base da 2.5.2 não têm Compartilhar. Não foi feito: um jogador entrando numa Sala de verdade.
+- **Pedido do visitante (passo 14).** Só o `apikey` basta, e o pedido da página sai sem Authorization, cookie e referer. No banco
+  real, o `apikey` MAIS o Bearer da chave publicável também respondeu 200, e só o Bearer, sem `apikey`, respondeu 401 ("No API key
+  found"). A frase da seção 10 e da E4-1 do guia (o Bearer é recusado) não se confirma, e a página não depende dela.
+- **Convidado anônimo (passo 15).** O caminho não existe na tela: nenhum `signInAnonymously` em `src/`, e a Sala exige Google ou
+  Discord. O estado `conta_anonima` só chega pelo erro `link_conta_anonima` do banco.
+- **App instalado e barra final (passos 16 e 17).** No build de produção (pasta isolada, `vite preview --strictPort`), o worker
+  registrado em `/EraDeOuro` tem escopo `/EraDeOuro` e não controla `/Ficha/*`. A página do link veio da rede, sem a casca da Guilda
+  nem manifesto. `/Ficha/<token>/` com barra e `/ficha/<token>` também abriram, com as metas `noindex, nofollow` e `no-referrer`.
+  O worker e os caches foram limpos. O `vercel.json` casa `/:ficha(Ficha|ficha)/:token` sem barra final, então com barra valem só
+  as metas.
+- **Tema do dono (passo 18).** Com o tema Sangue e um CSS livre que pede `url(https://httpbin.org/image/png)`, o visitante vê o tema
+  a 375 e a 1280 px. O pedido da imagem saiu sem referer. O botão redondo do canto (o "Desligar o CSS personalizado" da G2) desliga
+  o CSS só em memória, sem gravar nada.
+- **Preferências do visitante (passo 19).** Densidade, abrir e fechar o painel Efeitos e trocar uma Estatística do Cabeçalho não
+  criaram nem mudaram nada no `localStorage` nem no IndexedDB.
+- **Cabeçalhos (passo 12).** O `vite preview` não aplica o `vercel.json`. A conferência de `X-Robots-Tag` e `Referrer-Policy` fica
+  para depois do deploy ([a-fazer](a-fazer.md), Fichas por Link).
+- **Limpeza.** Dos sete tokens criados, cinco foram revogados pelo diálogo, um morreu na troca e um ficou com a ficha apagada no
+  passo 10. Os sete leem `null`. As cinco fichas de teste foram apagadas
+  pela biblioteca, e os dois perfis confirmaram a saída depois da leitura da nuvem. As linhas seguem em `public.fichas` com
+  `apagado`, como toda ficha apagada. O link ativo da ficha apagada no passo 10 fica em `link_interno.links` e lê `null`. Só uma
+  remoção física da linha o leva, por cascata. Os perfis temporários, o build isolado e os dois servidores foram desligados ou apagados.
+- **Suíte.** `npm run asserts` antes, 4 de 384 arquivos falhando (t-especialista-estilo, t-guarda, t-reconciliacao-g00 e
+  t-revisao-g00, anteriores à frente), e o mesmo depois.
+
+## SESSÃO DE 2026-12-02 · CORREÇÕES DO FICHAFM
+
+### Rodada 1
+
+- **Fluxo do Lutador (Livro p. 55):** a sessão concede os PV temporários calculados no começo de cada rodada, inclusive na abertura do combate. Com Empolgação 3, a reserva recebe 8 PV. Um dano direto de 7 deixou 1 PV na reserva e os 30 PV de Vida intactos na ficha de teste.
+- **Somente Condição (Livro p. 209):** a Ficha Final acrescenta uma rodada às durações elegíveis. Uma condição liberada pelo nível acima dura uma rodada. As Extremas ficam fora do bônus de Somente Condição.
+- **Criaturas Base:** a consulta abre a ficha do compêndio. As alterações do painel durante a consulta duram até sair da ficha. Duplicar e Clonar e Editar continuam gravando uma cópia na biblioteca pessoal.
+
+### Rodada 2
+
+- **Herança das Sombras:** o criador também reconhece Dez Sombras pelo título no Funcionamento Básico ou pelo addon da técnica. No teste, Lina criou uma Herança com dois Shikigamis comuns. A aba ficou ausente para Rui, com outra técnica e as mesmas duas invocações.
+- **Imunidade de Jogo:** a ficha de consulta lê o valor atual das Imunidades Espirituais para exibir Venenos Mundanos no lugar do registro antigo do compêndio. O motor do Encontro 2.5.2 aplicou o mesmo dano com os tipos Venenoso, Queimante e sem tipo.
+- **Filtro de Origem:** a opção Usuário de Maldições usa `usuario_maldicao`, o valor já gravado na ficha. No teste, ela mostrou Nara, e Feiticeiro mostrou Ivo. A alteração de uma linha no Dashboard foi autorizada pelo autor.
+
+Fonte do Livro de Regras 2.5.2: SHA-256 `1d0713d52c818a9ab9f47b883d9887a0d227d174d30ffcce358874669a7a733a`.
+
 ## SESSÃO DE 2026-11-29 · CONJURADOR DO ECLESIASTES
 
 ### P8 do Conjurador

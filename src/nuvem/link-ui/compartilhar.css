@@ -1,0 +1,139 @@
+/* Fichas por Link, etapa 3: o diálogo "Compartilhar Ficha". Tudo preso à raiz `.fl-compartilhar`, e toda cor vem das
+   variáveis `--afty-*` do tema da ficha (o diálogo mora dentro de `#afty-ficha`). */
+
+.fl-compartilhar[data-modo="janela"] {
+  position: fixed;
+  inset: 0;
+  z-index: 150; /* acima da folha de baixo (141) e da janela do Livro de Regras (120) */
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.fl-compartilhar .fl-veu {
+  position: absolute;
+  inset: 0;
+  background: var(--afty-veu);
+}
+
+.fl-compartilhar .fl-caixa {
+  position: relative;
+  width: min(440px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--afty-borda-forte, var(--afty-borda));
+  border-radius: var(--afty-raio, 12px);
+  background: var(--e-flutuante, var(--afty-card));
+  color: var(--afty-texto);
+  box-shadow: var(--afty-sombra);
+}
+
+.fl-compartilhar .fl-caixa:focus,
+.fl-compartilhar .fl-conteudo:focus { outline: none; }
+
+.fl-compartilhar[data-modo="folha"] { padding: 4px 4px 0; }
+
+.fl-compartilhar .fl-conteudo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.fl-compartilhar .fl-titulo {
+  margin: 0;
+  font-family: var(--afty-fonte-titulo, var(--afty-fonte));
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: normal;
+  color: var(--afty-texto);
+}
+
+.fl-compartilhar .fl-estado,
+.fl-compartilhar .fl-aviso {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.fl-compartilhar .fl-aviso { color: var(--afty-aviso); }
+
+.fl-compartilhar svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.fl-compartilhar .fl-url.afty-campo {
+  width: 100%;
+  height: 40px;
+  font-family: var(--afty-fonte-num);
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+
+.fl-compartilhar .fl-hora {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--afty-texto-suave);
+}
+
+.fl-compartilhar .fl-hora b {
+  font-family: var(--afty-fonte-num);
+  font-weight: 600;
+  color: var(--afty-texto);
+}
+
+.fl-compartilhar .fl-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fl-compartilhar .fl-acoes > .afty-botao { flex: 1 1 160px; }
+
+/* Trocar e revogar ficam afastados do copiar (D-25). */
+.fl-compartilhar .fl-separadas {
+  padding-top: 12px;
+  border-top: 1px solid var(--afty-borda);
+}
+
+.fl-compartilhar .fl-rodape {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.fl-compartilhar .fl-conteudo .afty-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap; /* sem caber lado a lado, os dois descem cada um para a sua linha */
+}
+
+.fl-compartilhar[data-modo="folha"] .fl-conteudo .afty-botao { min-height: 44px; }
+.fl-compartilhar[data-modo="folha"] .fl-rodape > .afty-botao { flex: 1; }
+/* Campo com 16 px no telefone, senão o Safari dá zoom ao tocar (D-88). */
+.fl-compartilhar[data-modo="folha"] .fl-url.afty-campo { height: 44px; font-size: 16px; }
+
+.fl-compartilhar .fl-gira { animation: fl-gira 1s linear infinite; }
+
+@keyframes fl-gira { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fl-compartilhar .fl-gira { animation: none; }
+}

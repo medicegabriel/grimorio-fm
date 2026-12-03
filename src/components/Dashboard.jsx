@@ -1489,6 +1489,7 @@ export default function Dashboard({
                       <option value="">Todas</option>
                       <option value="maldicao">Maldição</option>
                       <option value="feiticeiro">Feiticeiro</option>
+                      <option value="usuario_maldicao">Usuário de Maldições</option>
                       <option value="nao_feiticeiro">Não-Feiticeiro</option>
                       <option value="restringido">Restringido</option>
                       <option value="corpo_amaldicoado">Corpo Amaldiçoado</option>

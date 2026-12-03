@@ -9,9 +9,14 @@ import ErrorBoundary from './components/ErrorBoundary.jsx'
 import EsqueletoDeAbertura from './celular/EsqueletoDaLista.jsx'
 import { telaSobDemanda } from './celular/sob-demanda.js'
 import { ehHostAntigo, PARAM_RECEBER, temSessaoOuRetorno } from './nuvem/nuvem-config.js'
+import { tokenDoCaminho } from './nuvem/link-contrato.js'
 
 const pedirCentral = () => import('./home/CentralDeJogo.jsx')
 const pedirApp = () => import('./App.jsx')
+const pedirFichaPorLink = () => import('./nuvem/link-ui/FichaPorLink.jsx')
+/* Todo endereço debaixo de `/Ficha` é da Ficha por Link, com token bom ou não: um link cortado ao colar mostra "Link
+   Indisponível" em vez de abrir o App. */
+const ROTA_DE_FICHA = /^\/(?:Ficha|ficha)(?:\/|$)/
 const ESPERA_DO_ESQUELETO = 700
 
 /* O que chega de fora entra no localStorage ANTES de o React montar, porque os
@@ -28,6 +33,7 @@ const ESPERA_DO_ESQUELETO = 700
    estático do App pode ler fichas no topo (conferido em 2026-11-26: o único que lê é `ligarMolduraDoAparelho`, com uma chave
    do aparelho que a nuvem não leva). */
 async function iniciar() {
+  if (ROTA_DE_FICHA.test(location.pathname)) return abrirFichaPorLink()
   const parametros = new URLSearchParams(location.search)
   const comunidade = /^\/comunidade\/?$/i.test(location.pathname)
   const central = (comunidade || (location.pathname === '/' && !ehHostAntigo())) && !parametros.has('testar-erro')
@@ -83,6 +89,22 @@ async function iniciar() {
       <ErrorBoundary>
         <Suspense fallback={<EsqueletoDeAbertura />}>
           <Tela comunidade={comunidade} />
+        </Suspense>
+      </ErrorBoundary>
+    </StrictMode>,
+  )
+}
+
+/* A FICHA POR LINK (2026-12-02, docs/fichas-por-link.md): a página de quem recebeu o link, fora do App e sem a nuvem
+   pessoal. Não há conta, mudança de endereço nem limpeza de órfãos. ⚠ E nada de `armazemPronto()`: a página não lê ficha
+   nenhuma do aparelho, e ligar o armazém migraria para o IndexedDB as chaves de quem só abriu um link. */
+function abrirFichaPorLink() {
+  const Tela = telaSobDemanda(pedirFichaPorLink)
+  createRoot(document.getElementById('root')).render(
+    <StrictMode>
+      <ErrorBoundary>
+        <Suspense fallback={<EsqueletoDeAbertura />}>
+          <Tela token={tokenDoCaminho(location.pathname)} />
         </Suspense>
       </ErrorBoundary>
     </StrictMode>,

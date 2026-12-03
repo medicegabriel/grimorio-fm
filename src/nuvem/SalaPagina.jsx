@@ -6,6 +6,7 @@
      sem conta              Login (Google ou Discord, a volta do login cai neste mesmo endereço)
      com conta, de fora     FormularioDeEntrada (senha e papel)
      Mestre que criou       o Encontro dele (as telas da 6a) com o botão Sala, os controles e a aba Sala do Registro
+     criador sem Encontro   a leitura da Sala com o estado da sincronização e os controles da Sala
      jogador e espectador   TelaDoJogador (a Ficha G2 com a faixa da luta e o painel da Sala)
      Sala fechada           o Encontro Finalizado, com o Registro (o Mestre e quem estava presente já o têm na lista)
 
@@ -85,6 +86,26 @@ function MestreNaSala({ cliente, lista, encontroId, onVoltar }) {
   );
 }
 
+function MestreSemEncontro({ carregando, ...props }) {
+  const { cliente, retrato } = props;
+  const [controles, setControles] = useState(false);
+  const aviso = carregando ? (
+    <Aviso tom="info">Carregando o Encontro</Aviso>
+  ) : (
+    <Aviso acao={<button type="button" className="afty-botao" aria-haspopup="dialog" onClick={() => setControles(true)}><Users aria-hidden="true" />Controles da Sala</button>}>
+      Encontro Indisponível Neste Aparelho
+    </Aviso>
+  );
+  return (
+    <>
+      <TelaDoJogador {...props} avisoEncontroDoMestre={aviso} />
+      {!carregando && controles && (
+        <ControlesDaSala retrato={retrato} cliente={cliente} onFechar={() => setControles(false)} onFecharSala={cliente.fecharSala} />
+      )}
+    </>
+  );
+}
+
 /* ---------- a Sala fechada ---------- */
 
 function SalaFechada({ retrato, lista, onVoltar }) {
@@ -120,7 +141,7 @@ function SalaFechadaDeFora({ salaId, grupo, codigo, onVoltar }) {
 
 /* ---------- dentro da Sala ---------- */
 
-function DentroDaSala({ salaId, grupo, onVoltar }) {
+function DentroDaSala({ salaId, grupo, carregandoEncontro, onVoltar }) {
   const aoFecharRef = useRef(null);
   /* O cliente nasce no efeito (e não num useMemo): o StrictMode do dev monta, desmonta e monta de novo, e o desligar do
      meio fecharia o cliente que a tela segue usando. */
@@ -145,10 +166,10 @@ function DentroDaSala({ salaId, grupo, onVoltar }) {
   });
 
   if (!cliente) return <Casca titulo="Sala" onVoltar={onVoltar}><Vazio titulo="Conectando" /></Casca>;
-  return <DentroDoCliente cliente={cliente} encontroDoMestre={encontroDoMestre} lista={lista} grupo={grupo} onVoltar={onVoltar} />;
+  return <DentroDoCliente cliente={cliente} encontroDoMestre={encontroDoMestre} lista={lista} grupo={grupo} carregandoEncontro={carregandoEncontro} onVoltar={onVoltar} />;
 }
 
-function DentroDoCliente({ cliente, encontroDoMestre, lista, grupo, onVoltar }) {
+function DentroDoCliente({ cliente, encontroDoMestre, lista, grupo, carregandoEncontro, onVoltar }) {
   const retrato = useRetrato(cliente);
   // As fichas do aparelho, relidas quando outra aba as grava (a Ficha editada sobe pelo espelho).
   const [versaoInv, setVersaoInv] = useState(0);
@@ -167,7 +188,11 @@ function DentroDoCliente({ cliente, encontroDoMestre, lista, grupo, onVoltar }) 
   if (retrato.eu.papel === "mestre" && encontroDoMestre) {
     return <MestreNaSala cliente={cliente} lista={lista} encontroId={encontroDoMestre.id} onVoltar={onVoltar} />;
   }
-  return <TelaDoJogador cliente={cliente} retrato={retrato} grupo={grupo} personagens={personagens} onVoltar={onVoltar} />;
+  const props = { cliente, retrato, grupo, personagens, onVoltar };
+  if (retrato.eu.papel === "mestre" && retrato.sala?.dono === retrato.eu.conta) {
+    return <MestreSemEncontro {...props} carregando={carregandoEncontro} />;
+  }
+  return <TelaDoJogador {...props} />;
 }
 
 /* ---------- a rota ---------- */
@@ -223,5 +248,5 @@ export default function SalaPagina({ codigo: codigoBruto, onVoltar }) {
   if (!info.salaId) {
     return <FormularioDeEntrada codigo={codigo} nome={info.nome} trancada={info.trancada} onVoltar={voltar} onEntrou={(salaId) => setInfo({ ...info, salaId })} />;
   }
-  return <DentroDaSala salaId={info.salaId} grupo={info.grupo} onVoltar={voltar} />;
+  return <DentroDaSala salaId={info.salaId} grupo={info.grupo} carregandoEncontro={nuvem.leituraInicial === "carregando"} onVoltar={voltar} />;
 }

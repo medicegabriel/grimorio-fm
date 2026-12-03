@@ -1253,8 +1253,8 @@ export function calcularFeiticoDano(feitico, ctx = {}) {
   // 4) Condições anexadas: cada uma GASTA dado pela força (débito no saldo
   // unificado, aplicado no fim, não aqui).
   // Com "Somente Condição" o Feitiço conta como um NÍVEL ACIMA para a escolha,
-  // mas só pode ter UMA condição desse nível superior (e a duração ganha +1
-  // rodada, ainda não modelada aqui). O teto de quantidade continua valendo.
+  // mas só pode ter UMA condição desse nível superior. O teto de quantidade
+  // continua valendo. O resumo aplica a duração prevista para cada condição.
   const forcasNormais = CONDICAO_FORCAS_POR_NIVEL[nivel] || [];
   const forcasPermitidas = f.focoCondicao
     ? (CONDICAO_FORCAS_POR_NIVEL[Math.min(nNum + 1, 5)] || [])
@@ -5158,17 +5158,20 @@ function condicoesResumoFeitico(f, calc) {
   // ⚠ No CURATIVO estas condições são as que ele REMOVE (autor, 2026-08-09), e
   // removida não tem duração: só a força faz sentido ali.
   const aplica = f.tipo !== "curativo";
+  const somenteCondicao = f.tipo === "dano" && f.focoCondicao;
   const textos = condicoes.map((condicao) => {
     const nome = condicao?.nome || "Condição";
-    const forca = FORCA_CONDICAO_RESUMO_LABEL[condicao?.forca];
+    const forcaId = condicao?.forca;
+    const forca = FORCA_CONDICAO_RESUMO_LABEL[forcaId];
     if (!aplica) return forca ? `${nome} (${forca})` : nome;
-    // A duração da condição APLICADA, com as rodadas que a Duração Prolongada
-    // (Liberação Máxima) somou. "cena" não é número e não recebe soma: já dura
-    // até o alvo passar na CD.
-    const base = CONDICAO_DURACAO[f.nivel]?.[condicao?.forca];
-    const rodadas = (typeof base === "number" && calc?.rodadasExtras)
-      ? base + calc.rodadasExtras
-      : base;
+    let rodadas = CONDICAO_DURACAO[f.nivel]?.[forcaId];
+    // Livro p. 209: a condição liberada pelo nível acima sempre dura uma rodada.
+    if (somenteCondicao && rodadas == null && CONDICAO_DURACAO[Number(f.nivel) + 1]?.[forcaId] != null) {
+      rodadas = 1;
+    } else if (typeof rodadas === "number") {
+      if (somenteCondicao && forcaId !== "extrema") rodadas += 1;
+      rodadas += calc?.rodadasExtras ?? 0;
+    }
     const dur = rodadas === "cena" ? "cena"
       : typeof rodadas === "number" ? `${rodadas} rodada${rodadas === 1 ? "" : "s"}`
       : null;

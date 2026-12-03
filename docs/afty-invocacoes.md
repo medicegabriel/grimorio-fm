@@ -222,8 +222,10 @@ Vínculo incompleto ou sem volta conta cada horda separadamente.
 ```
 
 A cópia é congelada (a sombra está morta). O que ela concede não ocupa vaga nem custa (PV-14),
-e o +2 de atributo passa do limite do grau até 30. Ela abre para quem tem uma Invocação de
-Técnica, ou pela primitiva `heranca`. O exemplo antigo por marcador com `fontes` continua.
+e o +2 de atributo passa do limite do grau até 30. A aba abre para os Shikigamis de uma ficha
+com Dez Sombras identificada pelo Funcionamento Básico ou pelo addon `dez-sombras`.
+Uma Invocação de Técnica e a primitiva `heranca` também liberam a aba. O exemplo antigo por
+marcador com `fontes` continua.
 
 ---
 

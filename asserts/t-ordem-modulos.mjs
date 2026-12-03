@@ -133,6 +133,10 @@ const FOLHAS = [
   ["../eradeouro/identidade-da-era-de-ouro.js", "o App lê a identidade da Guilda sem trazer as regras da mesa para a abertura"],
   // Entrou em 2026-11-28: o main.jsx o importa PRIMEIRO para interceptar o localStorage antes de todo mundo.
   ["../../armazem/armazem.js", "intercepta o localStorage antes de qualquer outro módulo avaliar"],
+  // Entraram em 2026-12-02 (Fichas por Link, etapa 0): o contrato e a projeção, lidos pela página do visitante
+  // (que não puxa o motor antes da ficha chegar), pelo diálogo do dono e pelos asserts.
+  ["../../nuvem/link-contrato.js", "a página do visitante e o diálogo do dono o leem sem trazer o motor"],
+  ["../../nuvem/link-projecao.js", "espelho do corte do banco, lido pela página do visitante e pelos asserts sem o motor"],
 ];
 
 /* 1. NENHUM IMPORT, lido do próprio texto do arquivo. É a garantia estrutural:

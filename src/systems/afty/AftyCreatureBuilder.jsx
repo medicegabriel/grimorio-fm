@@ -134,7 +134,7 @@ import {
   // Os compostos (2026-10-01, Etapa 9): as duas regras de Quimera e os núcleos.
   QUIMERA_REGRAS, regraDaQuimera, createBlankNucleos,
   // A Herança das Sombras persistente (2026-10-01, Etapa 10).
-  criaHeranca, HERANCA_BONUS,
+  criaHeranca, tecnicaLiberaHeranca, HERANCA_BONUS,
 } from "./afty-invocacoes";
 import { periciasParaInvocacao, DANO_ADICIONAL_ARMA } from "./afty-pericias";
 import {
@@ -8699,7 +8699,7 @@ function FeiticoAuxMultiplos({ feitico, calc, onPatch, vetos = null }) {
               // O Feitiço inteiro, para a trava de "atributos diferentes"
               // enxergar os outros Aumentos de Atributo do mesmo Feitiço.
               feitico={f}
-              nivelFeitico={f.nivel}
+              nivelFeitico={nivelPE}
               opcoesEfeito={efeitosDisponiveisMult(entries, en.efeito, eventoUnico, { nivel: en.nivel, duracao: duracaoMult, ...(vetos ?? {}) })}
               onChange={(partial) => setEfeito(en.id, partial)}
               onRemove={() => removeEfeito(en.id)}
@@ -18681,8 +18681,7 @@ function InvocacaoCard({ inv, resolvida, grausOk, marcadores, outrasInvocacoes, 
     { id: "caracteristicas", label: "Caract.", n: (inv.caracteristicas || []).length },
     { id: "perfil", label: "Perfil", aviso: perfilAviso },
     /* A Herança das Sombras (2026-10-01, Etapa 10): só nos Shikigamis, e só com
-       ela liberada (uma Invocação de Técnica, ou a primitiva de addon), ou com
-       Herança já gravada. */
+       ela liberada pelo contexto da ficha, ou com Herança já gravada. */
     ...((herancaLiberada || (inv.herancas ?? []).length > 0) && r.familia === "shikigami"
       ? [{ id: "herancas", label: "Heranças", n: (inv.herancas ?? []).length, aviso: (r.herancas ?? []).length > 0 && (r.warnings ?? []).some((w) => w.startsWith("Herança de")) }]
       : []),
@@ -19940,7 +19939,7 @@ function TabInvocacoes({ draft, derived, addInvocacao, removeInvocacao, duplicar
   // Com a aba própria (addon Quimera de Maldições), o card sai daqui.
   const quimerasEmAbaPropria = usePrimitiva("abaQuimeras");
   /* A Herança das Sombras é "para os Usuários de Dez Sombras e técnicas
-     semelhantes": abre com uma Invocação de Técnica, ou pela primitiva de addon. */
+     semelhantes". Dez Sombras pode usar apenas Shikigamis comuns. */
   const temHerancaAddon = usePrimitiva("heranca");
   /* OS COMPOSTOS PELO NÍVEL REAL (DA-13, 2026-10-01): a Quimera do Mecânicas e o
      Corpo de Múltiplos Núcleos pedem "5 níveis em Controlador". A Quimera do addon
@@ -19958,6 +19957,8 @@ function TabInvocacoes({ draft, derived, addInvocacao, removeInvocacao, duplicar
   const brutasHordas = Array.isArray(draft.hordas) ? draft.hordas : [];
   const temHordas = !!controle.criarHorda || brutasHordas.length > 0;
   const lista = Array.isArray(draft.invocacoes) ? draft.invocacoes : [];
+  const herancaLiberada = temHerancaAddon || tecnicaLiberaHeranca(draft)
+    || lista.some((i) => tipoMecanicoDaInvocacao(i) === "tecnica");
   const resolvidas = derived.invocacoes.lista;
   const resolvidaDe = (id) => resolvidas.find((r) => r.id === id);
   /* ⚠ ACESSO A GRAUS TAMBÉM SAI DO ND (autor, 2026-09-04: *"Nível do Controlador
@@ -20068,7 +20069,7 @@ function TabInvocacoes({ draft, derived, addInvocacao, removeInvocacao, duplicar
               resolvida={resolvidaDe(escolhida.id)}
               grausOk={grausOk}
               marcadores={derived.invocacoes.marcadores}
-              herancaLiberada={temHerancaAddon || lista.some((i) => tipoMecanicoDaInvocacao(i) === "tecnica")}
+              herancaLiberada={herancaLiberada}
               origensDeHeranca={lista.filter((i) => i.id !== escolhida.id && regraDeFamilia(i) === "shikigami")}
               resolvidaDe={resolvidaDe}
               outrasInvocacoes={lista

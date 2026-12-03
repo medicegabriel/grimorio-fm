@@ -29,13 +29,18 @@ const lePainelAberto = () => { try { return localStorage.getItem(CHAVE_PAINEL) =
 const guardaPainelAberto = (v) => { try { localStorage.setItem(CHAVE_PAINEL, v ? "1" : "0"); } catch { /* sem armazenamento: só não lembra */ } };
 const posicaoPropria = (rolavel) => rolavel === "ativos" || rolavel === "compacta";
 
-export function useEfeitosG2({ tab, setTab, m, g, raiz }) {
+export function useEfeitosG2({ tab, setTab, m, g, raiz, lembrarPainel = true }) {
   const aba = tab;
   const [voltarPara, setVoltarPara] = useState("habilidades");
   /* O painel nasce FECHADO (as outras abas seguem como sempre foram) e quem o abre o encontra aberto da próxima vez: é conveniência de quem vê, e
-     não da ficha, então fica no navegador, com tudo dentro de try (bloqueado, sem espaço ou modo privado não derrubam nada). */
+     não da ficha, então fica no navegador, com tudo dentro de try (bloqueado, sem espaço ou modo privado não derrubam nada).
+     `lembrarPainel: false` (a Ficha por Link, 2026-12-02) troca só em memória: a página de um link não grava no aparelho de quem abriu. */
   const [painel, setPainelBruto] = useState(lePainelAberto);
-  const setPainel = useCallback((fn) => setPainelBruto((p) => { const v = typeof fn === "function" ? fn(p) : fn; guardaPainelAberto(v); return v; }), []);
+  const setPainel = useCallback((fn) => setPainelBruto((p) => {
+    const v = typeof fn === "function" ? fn(p) : fn;
+    if (lembrarPainel) guardaPainelAberto(v);
+    return v;
+  }), [lembrarPainel]);
   const [focoBusca, setFocoBusca] = useState(0);
   /* O catálogo aberto pelo Adicionar da compacta volta para ela, e não para os Ativos da completa. */
   const [catalogoDaCompacta, setCatalogoDaCompacta] = useState(false);

@@ -1,0 +1,1353 @@
+{
+  "_sobre": "Casos de Fichas por Link (etapa 0, 2026-12-02). Os MESMOS casos provam o JavaScript (src/nuvem/link-projecao.js, pelo asserts/t-link-projecao.mjs) e o SQL (ler_ficha_por_link e criar_link_ficha, pela prova supabase/prova-links-pglite.mjs). Cada caso: a linha de public.fichas (do dono abaixo), o estado do link dessa ficha (ativo, revogado ou ausente, com o token gravado), o token pedido na URL, a elegibilidade esperada, a recusa de criar_link_ficha (null quando cria) e a saída esperada de ler_ficha_por_link. Comparar sem ordem de chaves (jsonb reordena). Fichas sintéticas, sem pacote privado. Formato e regras em docs/fichas-por-link.md.",
+  "versaoContrato": 1,
+  "dono": "00000000-0000-4000-8000-0000000000d1",
+  "tokens": {
+    "ativo": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+    "outro": "Outro-Token-9876543210-zyxwvutsrqponmlkjihg"
+  },
+  "casos": [
+    {
+      "nome": "jogador com todos os campos que saem",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_player_v1",
+        "id": "f-jog",
+        "dados": {
+          "id": "f-jog",
+          "folderId": "pasta-1",
+          "createdAt": "2026-11-01T10:00:00.000Z",
+          "updatedAt": "2026-11-30T10:00:00.000Z",
+          "editLog": [
+            "2026-11-30T10:00:00.000Z"
+          ],
+          "isBuiltIn": false,
+          "isTemplate": false,
+          "narratorNotes": "Nota do Narrador",
+          "combatState": {
+            "hpCurrent": 3,
+            "peCurrent": 1
+          },
+          "combate": {
+            "ativo": true,
+            "estados": {
+              "furia": true
+            }
+          },
+          "buffsSessao": [
+            {
+              "id": "b1",
+              "canal": "defesa",
+              "valor": 2
+            }
+          ],
+          "imitacaoAtivarAoSalvar": "hab_x",
+          "pacotesRecebidos": [
+            {
+              "chave": "p1",
+              "emissor": {
+                "id": "emi-1",
+                "nome": "Lia",
+                "sistema": "player"
+              },
+              "opcoes": []
+            }
+          ],
+          "system": "afty",
+          "rulesVersion": "player",
+          "name": "Rui",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": true
+      },
+      "aoCriar": null,
+      "esperado": {
+        "versao": 1,
+        "atualizadoEm": "2026-12-01T12:00:00.000Z",
+        "ficha": {
+          "system": "afty",
+          "rulesVersion": "player",
+          "name": "Rui",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        }
+      }
+    },
+    {
+      "nome": "criatura do Afty com retrato, tema e addon neutro",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_afty_v1",
+        "id": "f-cri",
+        "dados": {
+          "id": "f-cri",
+          "folderId": null,
+          "system": "afty",
+          "rulesVersion": "afty",
+          "name": "Ogro",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          },
+          "portraitUrl": "https://exemplo.invalid/ogro.png",
+          "portraitFocus": {
+            "x": 50,
+            "y": 20
+          },
+          "aparencia": {
+            "preset": "padrao",
+            "cores": {
+              "fundo": "#101010"
+            }
+          },
+          "addons": [
+            {
+              "id": "pacote-neutro",
+              "nome": "Pacote Neutro",
+              "versao": 1,
+              "permite": []
+            }
+          ],
+          "addonAjustes": {
+            "pacote-neutro": {
+              "nivel": 2
+            }
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": true
+      },
+      "aoCriar": null,
+      "esperado": {
+        "versao": 1,
+        "atualizadoEm": "2026-12-01T12:00:00.000Z",
+        "ficha": {
+          "system": "afty",
+          "rulesVersion": "afty",
+          "name": "Ogro",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          },
+          "portraitUrl": "https://exemplo.invalid/ogro.png",
+          "portraitFocus": {
+            "x": 50,
+            "y": 20
+          },
+          "aparencia": {
+            "preset": "padrao",
+            "cores": {
+              "fundo": "#101010"
+            }
+          },
+          "addons": [
+            {
+              "id": "pacote-neutro",
+              "nome": "Pacote Neutro",
+              "versao": 1,
+              "permite": []
+            }
+          ],
+          "addonAjustes": {
+            "pacote-neutro": {
+              "nivel": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "nome": "ficha da Era de Ouro com mesa",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_eradeouro_v1",
+        "id": "f-era",
+        "dados": {
+          "id": "f-era",
+          "mesa": "eradeouro",
+          "system": "afty",
+          "rulesVersion": "player",
+          "name": "Guildeira",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": true
+      },
+      "aoCriar": null,
+      "esperado": {
+        "versao": 1,
+        "atualizadoEm": "2026-12-01T12:00:00.000Z",
+        "ficha": {
+          "mesa": "eradeouro",
+          "system": "afty",
+          "rulesVersion": "player",
+          "name": "Guildeira",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        }
+      }
+    },
+    {
+      "nome": "ficha do Eclesiastes com edicaoDeRegras",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_eclesiastes_v1",
+        "id": "f-ecl",
+        "dados": {
+          "id": "f-ecl",
+          "edicaoDeRegras": "eclesiastes",
+          "feiticosEcl": [],
+          "system": "afty",
+          "rulesVersion": "afty",
+          "name": "Monge",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": true
+      },
+      "aoCriar": null,
+      "esperado": {
+        "versao": 1,
+        "atualizadoEm": "2026-12-01T12:00:00.000Z",
+        "ficha": {
+          "edicaoDeRegras": "eclesiastes",
+          "feiticosEcl": [],
+          "system": "afty",
+          "rulesVersion": "afty",
+          "name": "Monge",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        }
+      }
+    },
+    {
+      "nome": "sem rulesVersion em fm_creatures_player_v1 sai com \"player\"",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_player_v1",
+        "id": "f-sem-player",
+        "dados": {
+          "id": "f-sem-player",
+          "system": "afty",
+          "name": "Sem Versão",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": true
+      },
+      "aoCriar": null,
+      "esperado": {
+        "versao": 1,
+        "atualizadoEm": "2026-12-01T12:00:00.000Z",
+        "ficha": {
+          "system": "afty",
+          "rulesVersion": "player",
+          "name": "Sem Versão",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        }
+      }
+    },
+    {
+      "nome": "sem rulesVersion em fm_creatures_afty_v1 sai com \"afty\"",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_afty_v1",
+        "id": "f-sem-afty",
+        "dados": {
+          "id": "f-sem-afty",
+          "system": "afty",
+          "name": "Sem Versão",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": true
+      },
+      "aoCriar": null,
+      "esperado": {
+        "versao": 1,
+        "atualizadoEm": "2026-12-01T12:00:00.000Z",
+        "ficha": {
+          "system": "afty",
+          "rulesVersion": "afty",
+          "name": "Sem Versão",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        }
+      }
+    },
+    {
+      "nome": "sem rulesVersion em fm_creatures_eradeouro_v1 sai com \"afty\"",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_eradeouro_v1",
+        "id": "f-sem-afty",
+        "dados": {
+          "id": "f-sem-afty",
+          "system": "afty",
+          "name": "Sem Versão",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": true
+      },
+      "aoCriar": null,
+      "esperado": {
+        "versao": 1,
+        "atualizadoEm": "2026-12-01T12:00:00.000Z",
+        "ficha": {
+          "system": "afty",
+          "rulesVersion": "afty",
+          "name": "Sem Versão",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        }
+      }
+    },
+    {
+      "nome": "sem rulesVersion em fm_creatures_eclesiastes_v1 sai com \"afty\"",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_eclesiastes_v1",
+        "id": "f-sem-afty",
+        "dados": {
+          "id": "f-sem-afty",
+          "system": "afty",
+          "name": "Sem Versão",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": true
+      },
+      "aoCriar": null,
+      "esperado": {
+        "versao": 1,
+        "atualizadoEm": "2026-12-01T12:00:00.000Z",
+        "ficha": {
+          "system": "afty",
+          "rulesVersion": "afty",
+          "name": "Sem Versão",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        }
+      }
+    },
+    {
+      "nome": "rulesVersion null vale o padrão do inventário",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_player_v1",
+        "id": "f-nulo",
+        "dados": {
+          "id": "f-nulo",
+          "system": "afty",
+          "rulesVersion": null,
+          "name": "Nula",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": true
+      },
+      "aoCriar": null,
+      "esperado": {
+        "versao": 1,
+        "atualizadoEm": "2026-12-01T12:00:00.000Z",
+        "ficha": {
+          "system": "afty",
+          "rulesVersion": "player",
+          "name": "Nula",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        }
+      }
+    },
+    {
+      "nome": "ficha que grava 2.5.2 dentro de fm_creatures_afty_v1 não é elegível",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_afty_v1",
+        "id": "f-252",
+        "dados": {
+          "id": "f-252",
+          "system": "afty",
+          "rulesVersion": "2.5.2",
+          "name": "Antiga",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": false,
+        "motivo": "link_tipo_nao_suportado"
+      },
+      "aoCriar": "link_tipo_nao_suportado",
+      "esperado": null
+    },
+    {
+      "nome": "2.5.2 em fm_creatures_v1 não é elegível",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_v1",
+        "id": "f-grim",
+        "dados": {
+          "id": "f-grim",
+          "system": "afty",
+          "rulesVersion": "2.5.2",
+          "name": "Do Grimório",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": false,
+        "motivo": "link_tipo_nao_suportado"
+      },
+      "aoCriar": "link_tipo_nao_suportado",
+      "esperado": null
+    },
+    {
+      "nome": "fm_creatures_v1 sem rulesVersion também não",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_v1",
+        "id": "f-grim2",
+        "dados": {
+          "id": "f-grim2",
+          "system": "afty",
+          "name": "Do Grimório",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": false,
+        "motivo": "link_tipo_nao_suportado"
+      },
+      "aoCriar": "link_tipo_nao_suportado",
+      "esperado": null
+    },
+    {
+      "nome": "isTemplate verdadeiro não é elegível",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_afty_v1",
+        "id": "f-mod",
+        "dados": {
+          "id": "f-mod",
+          "isTemplate": true,
+          "system": "afty",
+          "rulesVersion": "afty",
+          "name": "Modelo",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": false,
+        "motivo": "link_tipo_nao_suportado"
+      },
+      "aoCriar": "link_tipo_nao_suportado",
+      "esperado": null
+    },
+    {
+      "nome": "isBuiltIn verdadeiro não é elegível",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_afty_v1",
+        "id": "f-emb",
+        "dados": {
+          "id": "f-emb",
+          "isBuiltIn": true,
+          "system": "afty",
+          "rulesVersion": "afty",
+          "name": "Embutida",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": false,
+        "motivo": "link_tipo_nao_suportado"
+      },
+      "aoCriar": "link_tipo_nao_suportado",
+      "esperado": null
+    },
+    {
+      "nome": "isTemplate em texto barra (na dúvida, não sai)",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_player_v1",
+        "id": "f-modtxt",
+        "dados": {
+          "id": "f-modtxt",
+          "isTemplate": "true",
+          "system": "afty",
+          "rulesVersion": "player",
+          "name": "Modelo em Texto",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": false,
+        "motivo": "link_tipo_nao_suportado"
+      },
+      "aoCriar": "link_tipo_nao_suportado",
+      "esperado": null
+    },
+    {
+      "nome": "isTemplate e isBuiltIn null passam",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_player_v1",
+        "id": "f-marcanula",
+        "dados": {
+          "id": "f-marcanula",
+          "isTemplate": null,
+          "isBuiltIn": null,
+          "system": "afty",
+          "rulesVersion": "player",
+          "name": "Marcas Nulas",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": true
+      },
+      "aoCriar": null,
+      "esperado": {
+        "versao": 1,
+        "atualizadoEm": "2026-12-01T12:00:00.000Z",
+        "ficha": {
+          "system": "afty",
+          "rulesVersion": "player",
+          "name": "Marcas Nulas",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        }
+      }
+    },
+    {
+      "nome": "rulesVersion vazio vale como está e barra",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_player_v1",
+        "id": "f-vazio",
+        "dados": {
+          "id": "f-vazio",
+          "system": "afty",
+          "rulesVersion": "",
+          "name": "Vazia",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": false,
+        "motivo": "link_tipo_nao_suportado"
+      },
+      "aoCriar": "link_tipo_nao_suportado",
+      "esperado": null
+    },
+    {
+      "nome": "cofre trancado viaja com o blob intacto",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_player_v1",
+        "id": "f-cofre",
+        "dados": {
+          "id": "f-cofre",
+          "system": "afty",
+          "rulesVersion": "player",
+          "name": "Trancada",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          },
+          "habilidades": [
+            {
+              "id": "h1",
+              "nome": "",
+              "descricao": ""
+            }
+          ],
+          "cofre": {
+            "versao": 1,
+            "sal": "c2FsLWRlLXRlc3Rl",
+            "iv": "aXYtZGUtdGVzdGU",
+            "blob": "YmxvYi1jaWZyYWRvLWRlLXRlc3Rl",
+            "pecas": 2
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": true
+      },
+      "aoCriar": null,
+      "esperado": {
+        "versao": 1,
+        "atualizadoEm": "2026-12-01T12:00:00.000Z",
+        "ficha": {
+          "system": "afty",
+          "rulesVersion": "player",
+          "name": "Trancada",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          },
+          "habilidades": [
+            {
+              "id": "h1",
+              "nome": "",
+              "descricao": ""
+            }
+          ],
+          "cofre": {
+            "versao": 1,
+            "sal": "c2FsLWRlLXRlc3Rl",
+            "iv": "aXYtZGUtdGVzdGU",
+            "blob": "YmxvYi1jaWZyYWRvLWRlLXRlc3Rl",
+            "pecas": 2
+          }
+        }
+      }
+    },
+    {
+      "nome": "pacotes do suporte e campo desconhecido viajam (a projeção remove, não filtra)",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_player_v1",
+        "id": "f-sup",
+        "dados": {
+          "id": "f-sup",
+          "system": "afty",
+          "rulesVersion": "player",
+          "name": "Suporte",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          },
+          "pacotesAliados": {
+            "emissorId": "emi-9",
+            "pacotes": [
+              {
+                "id": "pk1",
+                "nome": "Bênção",
+                "itens": []
+              }
+            ]
+          },
+          "campoDoFuturo": 7
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": true
+      },
+      "aoCriar": null,
+      "esperado": {
+        "versao": 1,
+        "atualizadoEm": "2026-12-01T12:00:00.000Z",
+        "ficha": {
+          "system": "afty",
+          "rulesVersion": "player",
+          "name": "Suporte",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          },
+          "pacotesAliados": {
+            "emissorId": "emi-9",
+            "pacotes": [
+              {
+                "id": "pk1",
+                "nome": "Bênção",
+                "itens": []
+              }
+            ]
+          },
+          "campoDoFuturo": 7
+        }
+      }
+    },
+    {
+      "nome": "hora com microssegundos e fuso corta para milissegundos em UTC",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_afty_v1",
+        "id": "f-hora",
+        "dados": {
+          "id": "f-hora",
+          "system": "afty",
+          "rulesVersion": "afty",
+          "name": "Relógio",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T09:30:15.123456-03:00"
+      },
+      "elegivel": {
+        "ok": true
+      },
+      "aoCriar": null,
+      "esperado": {
+        "versao": 1,
+        "atualizadoEm": "2026-12-01T12:30:15.123Z",
+        "ficha": {
+          "system": "afty",
+          "rulesVersion": "afty",
+          "name": "Relógio",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        }
+      }
+    },
+    {
+      "nome": "hora .999999 corta para .999 (arredondar daria o segundo seguinte)",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_player_v1",
+        "id": "f-hora-corte",
+        "dados": {
+          "id": "f-hora-corte",
+          "rulesVersion": "player",
+          "name": "Meia-Noite"
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T23:59:59.999999+00:00"
+      },
+      "elegivel": {
+        "ok": true
+      },
+      "aoCriar": null,
+      "esperado": {
+        "versao": 1,
+        "atualizadoEm": "2026-12-01T23:59:59.999Z",
+        "ficha": {
+          "rulesVersion": "player",
+          "name": "Meia-Noite"
+        }
+      }
+    },
+    {
+      "nome": "ficha apagada devolve null",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_player_v1",
+        "id": "f-apagada",
+        "dados": null,
+        "apagado": true,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": false,
+        "motivo": "link_ficha_ausente"
+      },
+      "aoCriar": "link_ficha_ausente",
+      "esperado": null
+    },
+    {
+      "nome": "linha ausente devolve null",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": null,
+      "elegivel": null,
+      "aoCriar": "link_ficha_ausente",
+      "esperado": null
+    },
+    {
+      "nome": "dados que não são objeto devolvem null",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_player_v1",
+        "id": "f-lista",
+        "dados": [],
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": false,
+        "motivo": "link_ficha_ausente"
+      },
+      "aoCriar": "link_ficha_ausente",
+      "esperado": null
+    },
+    {
+      "nome": "link revogado devolve null",
+      "link": {
+        "estado": "revogado",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_player_v1",
+        "id": "f-boa",
+        "dados": {
+          "id": "f-boa",
+          "system": "afty",
+          "rulesVersion": "player",
+          "name": "Boa",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": true
+      },
+      "aoCriar": null,
+      "esperado": null
+    },
+    {
+      "nome": "link ausente devolve null",
+      "link": {
+        "estado": "ausente",
+        "token": null
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_player_v1",
+        "id": "f-boa",
+        "dados": {
+          "id": "f-boa",
+          "system": "afty",
+          "rulesVersion": "player",
+          "name": "Boa",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": true
+      },
+      "aoCriar": null,
+      "esperado": null
+    },
+    {
+      "nome": "token malformado (curto) devolve null",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "curto",
+      "linha": {
+        "chave": "fm_creatures_player_v1",
+        "id": "f-boa",
+        "dados": {
+          "id": "f-boa",
+          "system": "afty",
+          "rulesVersion": "player",
+          "name": "Boa",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": true
+      },
+      "aoCriar": null,
+      "esperado": null
+    },
+    {
+      "nome": "token malformado (43 caracteres com ponto) devolve null",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrs.",
+      "linha": {
+        "chave": "fm_creatures_player_v1",
+        "id": "f-boa",
+        "dados": {
+          "id": "f-boa",
+          "system": "afty",
+          "rulesVersion": "player",
+          "name": "Boa",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": true
+      },
+      "aoCriar": null,
+      "esperado": null
+    },
+    {
+      "nome": "token bem formado de outro link devolve null",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Outro-Token-9876543210-zyxwvutsrqponmlkjihg",
+      "linha": {
+        "chave": "fm_creatures_player_v1",
+        "id": "f-boa",
+        "dados": {
+          "id": "f-boa",
+          "system": "afty",
+          "rulesVersion": "player",
+          "name": "Boa",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": true
+      },
+      "aoCriar": null,
+      "esperado": null
+    },
+    {
+      "nome": "token com outra caixa devolve null",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "ativo-token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_player_v1",
+        "id": "f-boa",
+        "dados": {
+          "id": "f-boa",
+          "system": "afty",
+          "rulesVersion": "player",
+          "name": "Boa",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": true
+      },
+      "aoCriar": null,
+      "esperado": null
+    },
+    {
+      "nome": "ficha que deixou de ser elegível devolve null",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_afty_v1",
+        "id": "f-virou",
+        "dados": {
+          "id": "f-virou",
+          "system": "afty",
+          "rulesVersion": "2.5.2",
+          "name": "Virou 2.5.2",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": false,
+        "motivo": "link_tipo_nao_suportado"
+      },
+      "aoCriar": "link_tipo_nao_suportado",
+      "esperado": null
+    },
+    {
+      "nome": "ficha boa com link ativo abre",
+      "link": {
+        "estado": "ativo",
+        "token": "Ativo-Token-0123456789-abcdefghijklmnopqrst"
+      },
+      "pedido": "Ativo-Token-0123456789-abcdefghijklmnopqrst",
+      "linha": {
+        "chave": "fm_creatures_player_v1",
+        "id": "f-boa",
+        "dados": {
+          "id": "f-boa",
+          "system": "afty",
+          "rulesVersion": "player",
+          "name": "Boa",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        },
+        "apagado": false,
+        "atualizado_em": "2026-12-01T12:00:00.000+00:00"
+      },
+      "elegivel": {
+        "ok": true
+      },
+      "aoCriar": null,
+      "esperado": {
+        "versao": 1,
+        "atualizadoEm": "2026-12-01T12:00:00.000Z",
+        "ficha": {
+          "system": "afty",
+          "rulesVersion": "player",
+          "name": "Boa",
+          "core": {
+            "nd": 3
+          },
+          "attributes": {
+            "forca": 14,
+            "destreza": 12
+          }
+        }
+      }
+    }
+  ]
+}

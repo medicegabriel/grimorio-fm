@@ -32,13 +32,14 @@ const LIMITE_LINHA = 1_900_000; // abaixo dos checks de tamanho do supabase/esqu
 const ehRecusaDeDado = (e) => /^(22|23)/.test(String(e?.code ?? "")) || e?.status === 413;
 
 // ---------------------------------------------------------------- estado visível
-let estado = { fase: "desligada", usuario: null };
+let estado = { fase: "desligada", usuario: null, leituraInicial: null };
 const ouvintes = new Set();
 function definir(parcial) {
   estado = { ...estado, ...parcial };
   ouvintes.forEach((f) => f());
 }
 export const lerEstadoNuvem = () => estado;
+export const lerLeituraInicial = () => estado.leituraInicial;
 export function ouvirNuvem(f) { ouvintes.add(f); return () => ouvintes.delete(f); }
 
 // ---------------------------------------------------------------- cliente
@@ -356,12 +357,12 @@ function limparRetornoDaUrl() {
 /* Lê a nuvem, mescla com o local e libera o envio. `tardia` é a leitura que
    chegou depois de o app montar: grava e recarrega, nunca escreve por baixo. */
 async function conectar(ehTardia) {
-  definir({ fase: "sincronizando" });
+  definir({ fase: "sincronizando", leituraInicial: "carregando", erro: null });
   const sb = await cliente();
   const { data } = await sb.auth.getSession();
   limparRetornoDaUrl();
   const user = data?.session?.user;
-  if (!user) { definir({ fase: "desligada", usuario: null }); return; }
+  if (!user) { definir({ fase: "desligada", usuario: null, leituraInicial: null }); return; }
   usuarioId = user.id;
   definir({ usuario: descreverUsuario(user) });
 
@@ -387,7 +388,7 @@ async function conectar(ehTardia) {
   // montados não regravarem o antigo por cima. O próximo carregamento envia.
   if (ehTardia() && mudou) { location.reload(); return; }
   pronta = true;
-  definir({ fase: "pronta" });
+  definir({ fase: "pronta", leituraInicial: null });
   await enviar();
 
   sb.auth.onAuthStateChange((evento) => {
@@ -401,7 +402,7 @@ function desligarLocal() {
   retrato = null;
   clearTimeout(timer);
   try { removeOriginal.call(localStorage, CHAVE_ESTADO); } catch { /* ignora */ }
-  definir({ fase: "desligada", usuario: null });
+  definir({ fase: "desligada", usuario: null, leituraInicial: null });
 }
 
 /* Chamado pelo main.jsx antes de montar o React. Quem nunca entrou sai daqui na
@@ -414,7 +415,10 @@ export async function prepararNuvem({ esperaMs = 2500 } = {}) {
   if (!temSessaoOuRetorno()) return;
   let montou = false;
   const trabalho = conectar(() => montou).catch((e) => {
-    definir({ fase: "erro", erro: String(e?.message ?? e) });
+    definir({
+      fase: "erro", erro: String(e?.message ?? e),
+      leituraInicial: estado.leituraInicial === "carregando" ? "falhou" : estado.leituraInicial,
+    });
   });
   await Promise.race([trabalho, espera(esperaMs)]);
   montou = true;

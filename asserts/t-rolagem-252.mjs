@@ -69,7 +69,7 @@ t("o CombatTracker só repassa", [TRACKER.includes("onExit, onRolar })"), TRACKE
 const APP = lê("../src/App.jsx");
 t("o / carrega a casca com rolagem", APP.includes('const CombatTracker = telaSobDemanda(() => import("./systems/afty/ui/CriaturaComRolagem252"));'), true);
 const CASCA = lê("../src/systems/afty/ui/CriaturaComRolagem252.jsx");
-t("e a casca passa o onRolar", CASCA.includes("<CombatTracker {...props} onRolar={rolar} />"), true);
+t("e a casca passa o onRolar", /<CombatTracker\b[^>]*\bonRolar=\{rolar\}/.test(CASCA), true);
 const P252 = lê("../src/systems/afty/encontros/telas/PainelCriatura252.jsx");
 t("o painel do Encontro rola no próprio painel", [P252.includes("useRolagens252()"), P252.includes('variante="embutida"')], [true, true]);
 t("e continua sem importar de src/components", /from "[./]*components\//.test(P252), false);

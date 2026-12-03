@@ -2,6 +2,22 @@
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
   {
+    versao: "0.17",
+    titulo: "Mais Espaço para Fichas",
+    notas: [
+      { data: "2026-11-28", texto: "O site agora guarda suas fichas e encontros num espaço bem maior do navegador. Quem estava perto do limite de memória ganha folga, e nada precisa ser feito: tudo muda de lugar sozinho na próxima vez que você abrir o site." },
+      { data: "2026-11-28", texto: "A barra de Uso de Memória passa a mostrar o espaço real disponível no seu navegador." },
+      { data: "2026-11-28", texto: "Rascunhos e anotações de fichas que você já apagou são limpos sozinhos, no aparelho e na sua conta." },
+    ],
+  },
+  {
+    versao: "0.16.2",
+    titulo: "Proteção das Fichas na Conta",
+    notas: [
+      { data: "2026-11-28", texto: "Proteção extra para quem usa conta: se um aparelho mostrar a lista de fichas vazia por engano, nada é apagado da sua conta, e as fichas continuam a salvo nos outros aparelhos." },
+    ],
+  },
+  {
     versao: "0.16.1",
     titulo: "Cura na Ficha do Encontro",
     notas: [

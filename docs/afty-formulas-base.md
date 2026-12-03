@@ -570,6 +570,11 @@ O que estas fórmulas revelam e que contradiz o esquema v0 (`createBlankAfty`):
 
 ## Fórmulas (verbatim + decodificadas)
 
+### Fluxo do Lutador e Somente Condição (2026-12-02)
+
+- **Fluxo do Lutador (Livro p. 55):** no início da rodada, a sessão lê a parcela de Fluxo do canal `pvTemporario` (`4 × (Empolgação − 1)`, acima de 1). A fonte conserva o maior valor entre a concessão e o saldo restante. Dano direto consome a reserva antes da Vida.
+- **Somente Condição (Livro p. 209):** a Ficha Final soma uma rodada à duração numérica padrão, exceto para as Extremas. Duração de cena permanece como cena. A condição escolhida acima do nível normal dura uma rodada. A Duração Prolongada continua somando às durações numéricas padrão.
+
 ### Fluxo Invencível (decisão de 2026-09-21)
 
 O bônus de luta usa o bônus numérico da jogada normal de Corpo a Corpo na aba Perícias,

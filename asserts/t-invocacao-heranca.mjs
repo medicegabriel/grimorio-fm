@@ -29,6 +29,19 @@ const inv = (id, nome, grau, extra = {}) => ({ ...I.createBlankInvocacao(grau, "
 const acao = (id, nome, classe = "complexa") => ({ ...I.createBlankAcao(), id, nome, classe });
 const resistencia = { ...I.createBlankCaracteristica(), id: "cr", nome: "Pele de Fogo", subtipo: "resistenciaDano", parametros: { tipoDano: "fogo" } };
 
+const comuns = ["Corvo do Norte", "Raposa do Sul"].map((nome, id) => inv(id, nome, "quarto", { tipoMecanico: "shikigami" }));
+const dezSombras = (core, addons = []) => ({ core, addons, invocacoes: comuns });
+t("Dez Sombras abre a Herança com Shikigamis comuns",
+  I.tecnicaLiberaHeranca(dezSombras({ tecnicaDescricao: "**Técnica das Dez Sombras**\nInvoca sombras." })), true);
+t("Funcionamento adicional nomeado também abre",
+  I.tecnicaLiberaHeranca(dezSombras({ funcionamentosAdicionais: [{ nome: "Dez Sombras" }] })), true);
+t("o pacote de Dez Sombras já gravado identifica a técnica",
+  I.tecnicaLiberaHeranca(dezSombras({}, [{ id: "dez-sombras" }])), true);
+t("outra técnica com os mesmos Shikigamis e uma menção a Dez Sombras não abre",
+  I.tecnicaLiberaHeranca(dezSombras({ tecnicaDescricao: "Técnica dos Ventos. Aprendida com uma usuária de Dez Sombras." })), false);
+t("ficha sem contexto de técnica não abre só por ter Shikigamis",
+  I.tecnicaLiberaHeranca(dezSombras({})), false);
+
 /* A sombra: Força 14 (o maior), uma Ação, uma Característica e uma resistência. */
 const sombra = inv("S", "Grande Serpente", "terceiro", {
   atributos: { forca: 14, destreza: 10, constituicao: 10, inteligencia: 10, sabedoria: 10, presenca: 10 },

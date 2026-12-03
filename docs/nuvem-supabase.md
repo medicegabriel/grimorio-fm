@@ -27,6 +27,10 @@ site é o de sempre, só com localStorage, e a biblioteca do Supabase nem é bai
   modelos, addons, temas, pastas) vai inteiro na tabela `chaves`.
 - Ao abrir o site com conta, o `main.jsx` lê a nuvem antes de montar o React (no máximo 2,5 s). Se
   a rede atrasar, o site abre com o local e a leitura tardia recarrega a página uma vez.
+- A biblioteca indica Carregando Fichas da Nuvem enquanto a leitura inicial está em curso.
+  Se a leitura falha, Fichas da Nuvem Não Carregaram oferece Tentar de Novo, que repete a abertura.
+  As fichas locais continuam disponíveis, e Continuar no Aparelho abre a biblioteca local mesmo sem fichas.
+  O aviso de leitura tem estado próprio, separado dos erros posteriores de envio.
 - Desde 2026-11-26 a tela (o App ou a Central) é baixada junto com a nuvem, mas só MONTA depois dela. Por isso nenhum módulo
   do grafo estático do App pode ler fichas no topo: o módulo pode ser avaliado antes de a leitura gravar.
 - Nada sobe antes da primeira leitura da sessão.
@@ -129,6 +133,8 @@ projeto Supabase (o pedaço antes de `.supabase.co` na Project URL).
    (`sb_publishable_...`). **Nunca** use a `secret` nem a `service_role`.
 7. Authentication, Sign In / Providers, abra Google: ali aparece a **Callback URL**
    (`https://<ref>.supabase.co/auth/v1/callback`). Copie, ela serve para o Google e o Discord.
+8. Para habilitar o compartilhamento de fichas, aplique a migração depois de `esquema.sql`, conforme
+   [Fichas por Link](#fichas-por-link).
 
 ### 4. Login com Google
 
@@ -199,8 +205,9 @@ Quem tiver conta também pode só entrar nos dois endereços: o antigo sobe, o n
 
 ## Custos a acompanhar
 
-O banco só pesa para quem entra. Meça o tamanho de uma ficha real em Supabase, Table Editor, e
-confira o limite do plano grátis (banco e usuários ativos por mês) na página de preços atual.
+Meça o tamanho de uma ficha real no Table Editor do Supabase e acompanhe o espaço dos links ativos e
+revogados em [Fichas por Link](#manutenção-dos-links). Confira o limite do plano grátis (banco e usuários
+ativos por mês) na página de preços atual.
 
 ## Comunidade
 
@@ -211,6 +218,153 @@ O Supabase de produção do fichafm já recebeu [publicações e comentários](.
 O catálogo lista até 24 publicações por página e só lê o conteúdo completo ao abrir uma publicação. Os comentários têm paginação independente. A publicação de uma ficha usa uma cópia de até 240 KB sem o retrato principal. CSS tem limite de 32 KB e é exibido em uma amostra isolada de nível 10. Cada conta pode manter até 50 publicações e 200 comentários. O autor pode editar e retirar publicações próprias ou excluir comentários próprios. A edição grava na publicação original e preserva a discussão. Retirar uma publicação apaga todos os comentários dela.
 
 Para verificar o SQL localmente, instale `@electric-sql/pglite@0.5.15` fora do repositório e execute `node supabase/prova-comunidade-pglite.mjs <pasta dist do pglite>`. No ambiente escolhido para publicação, confira a leitura sem login e, com duas contas, publique um tópico, comente na segunda conta e verifique se só a primeira conta consegue editar o tópico.
+
+## Fichas por Link
+
+### Como funciona o compartilhamento
+
+- Entre com Google ou Discord, abra uma ficha elegível e sincronizada, e toque em **Compartilhar** no menu da ficha.
+- Se a ficha ainda estiver só no aparelho, o diálogo tenta sincronizá-la antes de oferecer o link.
+- O recurso aceita fichas de Jogador ou Afty dos inventários de Jogador, Afty, Era de Ouro e Eclesiastes, exceto modelos e fichas nativas. Fichas da 2.5.2 ficam de fora.
+- Toque em **Criar Link** e em **Copiar Link** para enviar o endereço. **Enviar Link** aparece quando o aparelho oferece esse recurso.
+- Qualquer pessoa com o endereço `/Ficha/<token>` pode abrir a ficha em modo **Só Leitura**, sem conta.
+- Cada abertura ou recarga lê a última versão sincronizada. Uma página já aberta mantém a versão que recebeu.
+- O acesso inclui o retrato, o tema e os addons que a ficha carrega, inclusive cópias de pacotes privados.
+- O acesso deixa de fora as anotações do narrador, o estado de jogo, a biblioteca de pacotes recebidos de aliados e os dados da conta.
+- O site não lista o link e pede aos buscadores que não indexem a página.
+- Cada ficha tem um link ativo por vez, sem expiração. Reabrir o diálogo mostra o mesmo endereço.
+- **Revogar Link** corta novas leituras do endereço. **Trocar Link** invalida o anterior e cria outro.
+
+### O que a migração cria
+
+- O esquema `link_interno`, fora da Data API, com 12 funções de apoio sem execução por `PUBLIC`, `anon` ou `authenticated`.
+- A tabela `link_interno.links`, com RLS ligada e sem políticas, guarda uma linha por código. A ficha é identificada por
+  `user_id`, `chave` e `ficha_id`. `criado_em` registra a criação e `revogado_em`, quando preenchido, registra a revogação.
+- O índice parcial `links_um_ativo` garante um link ativo por ficha. `links_por_ficha` indexa a referência à ficha, e a chave
+  primária indexa o código. A remoção física da ficha ou da conta apaga os links por cascata.
+- Cinco funções em `public`, todas `security definer` com `search_path` vazio e sem permissão de execução para `PUBLIC`.
+
+| Função | Quem executa | O que faz |
+|---|---|---|
+| `ler_ficha_por_link(p_token text)` | `anon`, `authenticated` | Devolve `versao`, `atualizadoEm` e a ficha filtrada. Código inválido, inexistente, revogado ou ligado a ficha apagada ou inelegível devolve `null` |
+| `link_da_ficha(p_chave text, p_id text)` | `authenticated` | Consulta o código ativo da própria ficha, com a data de criação e a última sincronização |
+| `criar_link_ficha(p_chave text, p_id text)` | `authenticated` | Cria o link da própria ficha ou devolve o que já está ativo |
+| `trocar_link_ficha(p_chave text, p_id text)` | `authenticated` | Revoga o link ativo da própria ficha, se houver, e cria outro |
+| `revogar_link_ficha(p_chave text, p_id text)` | `authenticated` | Revoga o link da própria ficha mesmo se ela estiver apagada ou inelegível. Devolve `false` se não houver link ativo |
+
+As quatro funções do dono usam a conta da sessão e recusam contas anônimas com `link_conta_anonima`. A leitura pública usa
+o código do endereço para buscar uma única ficha. A migração preserva as políticas de acesso direto de `public.fichas`.
+
+### Aplicar a migração (o autor)
+
+1. Comece no projeto Supabase de teste com [`esquema.sql`](../supabase/esquema.sql) já aplicado. Use uma versão do site com
+   o recurso, configurada com a URL e a chave publicável desse projeto.
+2. No **SQL Editor**, abra **New query**, cole o arquivo inteiro
+   [`20261202191424_fichas_por_link.sql`](../supabase/migrations/20261202191424_fichas_por_link.sql) e clique em **Run** como
+   `postgres`. A migração roda em uma transação e pode ser aplicada novamente. Na primeira execução, é esperado o aviso
+   `constraint "links_chave" of relation "links" does not exist, skipping`. Se houver erro, resolva antes de prosseguir.
+3. Execute `notify pgrst, 'reload schema';` para recarregar o catálogo da Data API. Sem isso, a interface pode mostrar
+   **Compartilhamento Indisponível** ou **Link Indisponível** enquanto a API responde `PGRST202`.
+4. Em **Data API**, confira que `link_interno` está fora de **Exposed schemas**. Rode as conferências abaixo como `postgres`
+   e siga o roteiro por papel.
+5. Com o teste aprovado, repita a aplicação e as conferências no projeto de produção antes do push do recurso. Se a
+   migração já estiver aplicada, confira a estrutura e as permissões. O registro da E5 em [afty-status.md](afty-status.md)
+   confirma que o autor aplicou a migração no `fichafm` e que a leitura, a troca e a revogação passaram no banco real.
+
+### Conferências de estrutura
+
+```sql
+select p.oid::regprocedure as funcao, pg_get_userbyid(p.proowner) as dono,
+       p.prosecdef as definer, p.proconfig,
+       exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+               where a.grantee = 0 and a.privilege_type = 'EXECUTE') as public_executa,
+       has_function_privilege('anon', p.oid, 'EXECUTE') as anon_executa,
+       has_function_privilege('authenticated', p.oid, 'EXECUTE') as authenticated_executa
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'link_interno'
+   or (n.nspname = 'public' and p.proname in ('ler_ficha_por_link', 'link_da_ficha',
+                                            'criar_link_ficha', 'trocar_link_ficha', 'revogar_link_ficha'))
+order by 1;
+
+select has_schema_privilege('anon', 'link_interno', 'USAGE') as anon_acessa_esquema,
+       has_schema_privilege('authenticated', 'link_interno', 'USAGE') as conta_acessa_esquema,
+       has_table_privilege('anon', 'link_interno.links', 'SELECT') as anon_le_tabela,
+       has_table_privilege('authenticated', 'link_interno.links', 'SELECT') as conta_le_tabela,
+       (select relrowsecurity from pg_class where oid = 'link_interno.links'::regclass) as links_rls,
+       (select relforcerowsecurity from pg_class where oid = 'link_interno.links'::regclass) as links_rls_forcada,
+       (select relforcerowsecurity from pg_class where oid = 'public.fichas'::regclass) as fichas_rls_forcada,
+       (select count(*) from pg_policies where schemaname = 'link_interno') as politicas_internas;
+```
+
+Espere 17 funções de `postgres`, todas com `search_path` vazio. Só as cinco de `public` têm `definer` verdadeiro.
+`public_executa` deve ser falso em todas. A leitura pública permite `anon` e `authenticated`, as quatro do dono permitem
+só `authenticated`, e as internas não permitem nenhum dos dois. Na segunda consulta, só `links_rls` deve ser verdadeiro,
+com `politicas_internas` igual a zero.
+
+### Roteiro por papel
+
+Use uma ficha de teste, duas contas Google ou Discord em perfis separados e uma janela sem login. Mantenha os links de
+teste fora de registros públicos.
+
+1. **Dono (conta A).** Abra uma ficha de Jogador com retrato, tema, anotações do narrador e recursos de jogo gastos. Em
+   **Compartilhar**, crie e copie o link. Feche e reabra o diálogo. O endereço deve ser o mesmo. Se você começou sem conta,
+   volte à ficha e abra **Compartilhar** de novo após o login.
+2. **Visitante (`anon`).** Abra o link copiado sem login, também no celular. A ficha deve mostrar **Só Leitura**, o retrato e
+   o tema, sem anotações do narrador nem o estado de jogo do dono. Na aba **Rede** do navegador, confira o `POST` para
+   `/rest/v1/rpc/ler_ficha_por_link`, com `apikey` publicável e corpo `{"p_token":"<token>"}`. A página envia o pedido sem
+   `Authorization`. Confira que a resposta tem `versao`, `atualizadoEm` e `ficha`, sem o token, o ID da ficha ou dados da conta.
+3. **Visitante (`anon`), permissões.** No cliente HTTP de teste, envie o mesmo `POST` com um código curto e outro de 43
+   caracteres inexistente. Ambos devem devolver `null`. Usando só o `apikey`, chame as quatro funções do dono por `POST`
+   em `/rest/v1/rpc/<função>` com `{"p_chave":"fm_creatures_player_v1","p_id":"<id da ficha de teste>"}`. As quatro devem
+   recusar por falta de permissão. A tabela interna deve ficar inacessível pela Data API.
+4. **Outra conta (conta B).** Abra o mesmo endereço. A leitura deve ser igual à do visitante. No mesmo cliente HTTP, repita
+   as quatro chamadas do dono com `apikey` e `Authorization: Bearer <token de sessão da conta B>`, mantendo a chave e o ID da
+   ficha de A. Use uma conta B sem cópia dessa ficha. Consultar, criar e trocar devem retornar `link_ficha_ausente`, e revogar
+   deve retornar `false`. Confira com A que o código ativo continua igual.
+5. **Dono e visitante, atualização e acesso.** Salve uma mudança de nome com A e aguarde a sincronização. Recarregue o mesmo
+   endereço sem login e confira o novo nome. Use **Trocar Link** e confirme que o novo endereço abre e o antigo mostra
+   **Link Indisponível**. Use **Revogar Link** e confira que o novo também fica indisponível. Crie um último link, apague a
+   ficha na biblioteca e confirme que ele também deixa de abrir.
+6. **Após o deploy.** Abra um link de teste sem barra final, confira na resposta do documento `X-Robots-Tag: noindex, nofollow`
+   e `Referrer-Policy: no-referrer` e revogue o link ao terminar. A E5 confirmou as metas da página, inclusive com barra final,
+   no `vite preview`. Esse servidor não aplica os cabeçalhos configurados na Vercel.
+
+### Manutenção dos links
+
+Revogar ou trocar mantém o registro do código antigo. Quando a sincronização só marca a ficha como apagada, a leitura
+devolve `null`, mas o registro do link permanece. Se a mesma ficha voltar a ser gravada como ativa, um link que nunca foi
+revogado pode voltar a abrir. Para cortar o acesso de forma permanente, revogue o link.
+
+**Revogar todos os links de uma conta.** No Supabase, localize o UID em **Authentication**, **Users** e confira o projeto
+e a conta. No SQL Editor, como `postgres`, substitua `<uid-da-conta>` pelo UID e execute o bloco inteiro. A trava bloqueia
+escritas na tabela durante a operação e libera a criação de novos links após o `commit`. O resultado é a quantidade de
+links revogados. Confira um endereço antigo em uma janela sem login.
+
+```sql
+begin;
+lock table link_interno.links in share row exclusive mode;
+with revogados as (
+  update link_interno.links
+     set revogado_em = greatest(clock_timestamp(), criado_em)
+   where user_id = '<uid-da-conta>'::uuid and revogado_em is null
+   returning 1
+)
+select count(*) as links_revogados from revogados;
+commit;
+```
+
+**Medir o tamanho.** No SQL Editor, consulte o espaço total ocupado, incluindo os índices, e a quantidade de links ativos
+e revogados. Guarde o histórico de revogações, pois a chave primária impede a reutilização de códigos antigos.
+
+```sql
+select pg_size_pretty(pg_total_relation_size('link_interno.links')) as tamanho_total,
+       count(*) filter (where revogado_em is null) as ativos,
+       count(*) filter (where revogado_em is not null) as revogados
+from link_interno.links;
+```
+
+O contrato entre banco e telas, a lista dos campos retirados e as decisões da frente estão em
+[fichas-por-link.md](fichas-por-link.md).
 
 ## Sala Online (2026-11-17 e 2026-11-18)
 
@@ -558,6 +712,9 @@ completas que o aparelho recebeu ao vivo ou que a própria conta escreveu, nunca
 
 As telas moram em `src/nuvem/sala-ui/` (guia delas em `docs/afty-encontros.md`, "As telas da Sala").
 
+- **Volta pelo link:** para o criador da Sala sem o Encontro vinculado no aparelho, a tela indica que o Encontro está
+  carregando ou indisponível. Se a leitura termina sem o vínculo, Controles da Sala permite fechar a Sala pelo banco.
+  Reforços ficam na tela da luta quando o Encontro com o vínculo completo está disponível.
 - **Sinais do jogador ao Mestre** como linha de `rolagem` (sem SQL novo): `dados.iniciativa` e `dados.fimDeTurno`. O banco confere que o jogador é dono do combatente que
   rola. O Mestre trata uma vez por linha, e o tratado fica em `encontro.sala.sinais` (`sala-telas.js`, `sinaisDoJogador`).
 - **Rolagens da Ficha** viram linha de `rolagem` (id `rol:<id da rolagem>`): o espelho do jogador publica o que o `log` da sessão ganhou, e a ligação do Mestre o que o `log`

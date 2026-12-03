@@ -3122,6 +3122,18 @@ export function resolveTestesInvocacao(inv, dono = {}, caract = null) {
    ⚠ Convive com o exemplo antigo por marcador com `fontes`: os dois mecanismos
    são independentes, e um addon próprio de Herança segue funcionando. */
 
+/** O Funcionamento principal só tem descrição. Os adicionais têm nome. */
+export function tecnicaLiberaHeranca(creature) {
+  if (Array.isArray(creature?.addons) && creature.addons.some((addon) => addon?.id === "dez-sombras")) {
+    return true;
+  }
+  const dezSombras = /^(?:(?:t[eé]cnica(?: inata)?)(?: das)?[\s:]+|as\s+)?dez\s+sombras\b/i;
+  return funcionamentosDaFicha(creature).some((funcionamento) => {
+    const titulo = funcionamento.principal ? funcionamento.descricao : funcionamento.nome;
+    return dezSombras.test(titulo.trim().replace(/^(?:#{1,6}\s+|\*{1,2})/, ""));
+  });
+}
+
 /** Os bônus que a Herança deixa escolher, um por entrada. */
 export const HERANCA_BONUS = [
   { value: "pericias", label: "Todas as Perícias" },

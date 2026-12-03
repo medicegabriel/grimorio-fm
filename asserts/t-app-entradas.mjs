@@ -186,5 +186,22 @@ console.log("PORTA OK");`;
   t(`o ciclo abre por ${entrada} (porta de ${portas.length > 2 ? `${portas.slice(0, 2).join(", ")} e mais ${portas.length - 2}` : portas.join(", ")})`,
     r.status === 0 && saida.includes("PORTA OK") ? "ok" : erro.trim() || `saída ${r.status}`, "ok");
 }
+/* ---------- Fichas por Link (2026-12-02, docs/fichas-por-link.md): os dois import() novos ----------
+   A página do visitante (`/Ficha/<token>`) é um ramo do main.jsx que sai antes do App e da nuvem pessoal, e o diálogo do dono
+   chega sob demanda pelo App. Nenhum dos dois pode entrar no ciclo do motor pelo grafo estático: a página o pede pelo
+   `afty-derive`, sozinho e primeiro (`carregarMotor`), e o diálogo não precisa dele. As portas de dentro de `carregarMotor`
+   já passam pelo laço de cima, cada uma num processo limpo. */
+const PAGINA_LINK = path.join(raizSrc, "nuvem", "link-ui", "FichaPorLink.jsx");
+const DIALOGO_LINK = path.join(raizSrc, "nuvem", "link-ui", "CompartilharFicha.jsx");
+t("a Ficha por Link é entrada própria do main.jsx", MAIN.includes("const pedirFichaPorLink = () => import('./nuvem/link-ui/FichaPorLink.jsx')"), true);
+t("o diálogo Compartilhar é sob demanda no App",
+  /const CompartilharFicha = telaSobDemanda\(\(\) => import\("\.\/nuvem\/link-ui\/CompartilharFicha"\)\);/.test(APP), true);
+t("as duas são portas sob demanda", [portasSobDemanda.has(PAGINA_LINK), portasSobDemanda.has(DIALOGO_LINK)], [true, true]);
+t("a abertura não alcança a página do link nem o diálogo", naAbertura.filter((x) => /nuvem\/link-ui\/|link-dono|link-leitura/.test(x)), []);
+t("nenhuma das duas entra no ciclo pelo grafo estático", [entradaNoCiclo(PAGINA_LINK), entradaNoCiclo(DIALOGO_LINK)], [null, null]);
+const DERIVE = path.join(raizSrc, "systems", "afty", "afty-derive.js");
+t("a página pede o motor pelo afty-derive, e ele é porta testada acima",
+  [portasSobDemanda.has(DERIVE), [...entradas.values()].flat().includes("systems/afty/afty-derive.js")], [true, true]);
+
 console.log(bad.length ? `FALHAS (${bad.length}):\n` + bad.join("\n") : `TODOS OS ${ok} ASSERTS PASSARAM`);
 process.exitCode = bad.length ? 1 : 0;

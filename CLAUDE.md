@@ -176,6 +176,7 @@ resto segue no `localStorage`. Leia "Armazém local" em `docs/nuvem-supabase.md`
 | `/Player` | personagem do jogador, o MESMO código com uma chave de sistema | `fm_*_player_v1` |
 | `/EraDeOuro` | a Guilda: `mesa` na ficha, storage isolado (`docs/afty-status.md`). É também o app instalável Era de Ouro (manifesto e convite só aqui, `docs/app-celular.md`) | `fm_*_eradeouro_v1` |
 | `/Sala/<código>` | a Sala online de um Encontro (login, senha, tela do jogador) | `sala_cache_v1:<id>` (fora da nuvem pessoal) |
+| `/Ficha/<token>` | leitura pública de ficha compartilhada | sem chave no aparelho |
 
 A lei está em caixa alta no cabeçalho de `afty-sistema.js`: **o sistema vem da FICHA, não da rota.**
 A rota decide só em que sistema uma ficha NOVA nasce, e daí em diante quem responde é
@@ -380,6 +381,8 @@ abaixo é só o que não segue essa regra, ou o que se lê antes de tudo.
 | `encontros/modelo.js`, `operacoes.js`, `redutor.js`, `motores/` | o Encontro: combatente, operações, redutor e os adaptadores de motor |
 | `src/nuvem/sala-cliente.js`, `sala-encontro.js`, `sala-espelho.js` | o cliente da Sala (tempo real, ligação do Mestre, espelho do jogador) |
 | `supabase/salas.sql` | o banco da Sala: tabelas, RLS e RPCs |
+
+O compartilhamento de fichas usa `src/nuvem/link-*.js` e `supabase/migrations/20261202191424_fichas_por_link.sql`, com contrato em `docs/fichas-por-link.md`.
 
 ## Documentação
 

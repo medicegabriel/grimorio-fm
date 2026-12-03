@@ -75,7 +75,7 @@ function FichaDoColega({ retrato, combatente, minhas, onFechar }) {
   );
 }
 
-export default function TelaDoJogador({ cliente, retrato, grupo, personagens, onVoltar }) {
+export default function TelaDoJogador({ cliente, retrato, grupo, personagens, onVoltar, avisoEncontroDoMestre = null }) {
   const papel = retrato.eu?.papel;
   const ehJogador = papel === "jogador";
   const storage = useCreatureStorage(ARMAZEM_DO_GRUPO[grupo] ?? ARMAZEM_DO_GRUPO.site);
@@ -245,9 +245,10 @@ export default function TelaDoJogador({ cliente, retrato, grupo, personagens, on
 
   return (
     <div className="ec-com-faixa sl-jogador">
-      <FaixaDaLuta dados={faixa} onEncerrar={encerrar} enviando={enviando} acoes={botaoPainel} />
-      {(erro || reenvio || retrato.fase === FASE.SEM_CONEXAO) && (
+      <FaixaDaLuta dados={avisoEncontroDoMestre ? { ...faixa, minhas: [] } : faixa} onEncerrar={encerrar} enviando={enviando} acoes={botaoPainel} />
+      {(avisoEncontroDoMestre || erro || reenvio || retrato.fase === FASE.SEM_CONEXAO) && (
         <div className="afty-ficha ec-raiz sl-avisos">
+          {avisoEncontroDoMestre}
           {retrato.fase === FASE.SEM_CONEXAO && <Aviso>Sem Conexão com a Sala</Aviso>}
           {reenvio ? (
             <Aviso acao={<button type="button" className="afty-botao" onClick={() => enviarPedidosAliados(reenvio)}>Tentar de Novo</button>}>

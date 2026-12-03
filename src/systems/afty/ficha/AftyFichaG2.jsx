@@ -164,6 +164,13 @@ export default function AftyFicha({
      Encerrar Meu Turno de quem joga mora na faixa da luta (`FaixaDaLuta`). */
   naSala = false,
   alvos: alvosAliados, onOperacaoAlvo, onOperacaoGrupo, voceId, turnoEmCurso,
+  /* Fichas por Link (2026-12-02): abre o diálogo de compartilhar. Quem decide se a ficha pode é o App. */
+  onCompartilhar,
+  /* A FICHA DE OUTRA PESSOA, POR LINK (2026-12-02, etapa 4, docs/fichas-por-link.md). Só com o modo embutido, na página
+     `/Ficha/<token>`. Três coisas mudam: o tema do dono aparece (D3, o embutido do Encontro sai no padrão), a densidade e
+     o painel Efeitos trocam só em memória (as duas chaves são do aparelho de quem abriu e valem para as fichas dele, e a
+     densidade sobe na nuvem dele), e o Cofre não é oferecido. */
+  soLeitura = false,
 }) {
   const alvoId = creature?.id ?? null;
   const embutida = sessaoDeFora != null;
@@ -248,10 +255,10 @@ export default function AftyFicha({
   const trocaDensidade = useCallback(() => {
     setDensidade((d) => {
       const proxima = d === "compacta" ? "confortavel" : "compacta";
-      salvarDensidade(proxima);
+      if (!soLeitura) salvarDensidade(proxima);
       return proxima;
     });
-  }, []);
+  }, [soLeitura]);
 
   // ⚠ O `combate` que a Ficha deriva é o DA SESSÃO, e não o da ficha: o da ficha
   // é a bancada de balanceamento do criador, e misturar os dois faria cada
@@ -348,7 +355,7 @@ export default function AftyFicha({
   } : null), [onSalvarPacotesAliados]);
   const modelo = useModeloG2({ alvoId, ficha, sessao, derived, calculo, atualiza, gravarRecebidos, gravarPacotesAliados });
   const g = useGestor(modelo);
-  const ui = useEfeitosG2({ tab, setTab, m: modelo, g, raiz: raizRef });
+  const ui = useEfeitosG2({ tab, setTab, m: modelo, g, raiz: raizRef, lembrarPainel: !soLeitura });
   /* Toda troca de aba (clique, teclas 1 a 6) passa por `ui.irPara`: ele guarda a posição de leitura de quem sai e lembra de onde se veio. A aba Efeitos
      mantém o id `buffs`, e o `irPara` a conhece por "efeitos". O ref é para o atalho de teclado, que nasce uma vez só. */
   /* PRÉVIA DAS TRÊS ABAS: quem SAI de uma aba retida guarda a posição da janela, e o foco que estiver dentro dela sai ANTES de ocultar
@@ -1037,7 +1044,7 @@ export default function AftyFicha({
      ao abrir um card ou cruzar o limiar da rolagem. */
   /* EMBUTIDA, A FICHA SAI NO TEMA PADRÃO (autor, 2026-11-17, "Padrão para Todos"): na tela do Mestre a cara não troca a cada clique na
      iniciativa. Tema, CSS livre e fontes da internet ficam desligados. A ficha sozinha segue com o tema dela. */
-  const semTema = SEM_CSS || embutida;
+  const semTema = SEM_CSS || (embutida && !soLeitura);
   const varsCss = useMemo(() => (semTema ? "" : cssDasVars(tema)), [tema, semTema]);
   /* A família da lista fechada que o tema pede, baixada por um `<link>` no `<head>` (2026-11-10). O `?semcss=1` desliga junto. */
   useFontesWeb(tema, semTema);
@@ -1157,11 +1164,12 @@ export default function AftyFicha({
                 onVoltar: embutida ? null : onVoltar, onBusca: () => setBuscaAberta(true),
                 onAparencia: embutida ? null : () => setAparenciaAberta(true),
                 onEditar: embutida ? null : () => { descarregarDaLoja(alvoId); onEditar(); },
+                onCompartilhar: (embutida || naSala) ? null : onCompartilhar ?? null,
                 densidade, onDensidade: trocaDensidade,
                 face: duasFaces ? { atual: tema.face, alterna: alternaFace } : null,
                 /* O recurso próprio grava na criatura, como as preferências. Sem o gravador (ficha aberta fora da rota), o item do menu não existe. */
                 onSalvarRecursoProprio: onSalvarRecursoProprio ?? null,
-                cofre: cofreTrancado(ficha) ? { aberto: !!cofreAberto, onAbrir: () => setCofrePainel(true) } : null,
+                cofre: !soLeitura && cofreTrancado(ficha) ? { aberto: !!cofreAberto, onAbrir: () => setCofrePainel(true) } : null,
                 apresentacaoAnterior: tab === ABA_EFEITOS ? { ativa: apresentacaoAnterior, alterna: () => setApresentacaoAnterior((a) => !a) } : null,
               }}
             />

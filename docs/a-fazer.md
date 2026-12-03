@@ -7,6 +7,60 @@ arquivo md. Para outros colaboradores usarem ele também e ir anotando oq for pr
 
 ---
 
+## Quimera: gatilho herdado (triagem de 2026-12-03)
+
+Na Quimera de Mecânicas testada, o bônus de Forma de Arma ligou apenas na forma da própria Quimera.
+A característica com gatilho de uma componente adicional apareceu apenas quando escolhida.
+Para reproduzir o relato, obter a regra usada (Mecânicas ou Addon), a componente e a Ação,
+Característica ou marcador exato do gatilho, as escolhas da Quimera e o estado da sessão
+imediatamente antes do disparo. [Relato no Discord](https://discord.com/channels/1049884632033808525/1505245226422374500/1575934316029026526)
+
+## Fichas por Link: o que sobrou depois do ponta a ponta (etapa 5, 2026-12-02)
+
+Guia: [fichas-por-link.md](fichas-por-link.md). Registro da prova: [afty-status.md](afty-status.md), sessão "FICHAS POR LINK".
+
+### Conferir os cabeçalhos de `/Ficha/<token>` depois do deploy
+
+**Onde:** `vercel.json`, a regra `/:ficha(Ficha|ficha)/:token`
+**Situação:** o `vite preview` não aplica o `vercel.json`, então só as metas da página (`noindex, nofollow` e `no-referrer`) foram
+vistas. A regra casa o endereço sem barra final. Com barra final (`/Ficha/<token>/`) a página abre e valem só as metas.
+**Precisa:** depois do push, o autor criar um link de uma ficha de teste em `fichafm.com.br` e conferir, nas Ferramentas do
+Desenvolvedor (aba Rede, o documento `/Ficha/<token>`), `X-Robots-Tag: noindex, nofollow` e `Referrer-Policy: no-referrer`. Depois,
+abrir o mesmo link no celular dele, fora da conta, e revogar no fim.
+**Anotado:** 2026-12-02, etapa 5 de Fichas por Link
+
+### O guia diz que a chave publicável é recusada como Bearer, e o banco real aceita com o `apikey` junto
+
+**Onde:** `docs/fichas-por-link.md`, seção 10 (item 2) e decisão E4-1, e o comentário do topo de `src/nuvem/link-leitura.js`
+**Situação:** no `fichafm`, em 2026-12-02, o pedido com `apikey` mais `Authorization: Bearer <sb_publishable_...>` respondeu 200, e só
+o Bearer, sem `apikey`, respondeu 401 ("No API key found"). A página manda só o `apikey`, o que foi confirmado, e não depende da frase.
+**Precisa:** a E4 (dona desses arquivos) trocar a frase por "o `apikey` basta, e sem ele o pedido é recusado".
+**Anotado:** 2026-12-02, etapa 5 de Fichas por Link
+
+### Um jogador entrando numa Sala de verdade depois da frente
+
+**Onde:** `/Sala/<código>`, `src/nuvem/sala-ui/TelaDoJogador.jsx`
+**Situação:** a etapa 5 conferiu a Sala só até a tela "Abrir Sala" (sem abrir), porque abrir cria dados na conta do autor e pede
+uma segunda conta. A Ficha na Sala (`naSala`) não oferece Compartilhar pelo código.
+**Precisa:** na próxima mesa com Sala, o autor confirmar que o jogador entra e vê a ficha do colega em Só Leitura, como antes.
+**Anotado:** 2026-12-02, etapa 5 de Fichas por Link
+
+### PERGUNTA AO AUTOR: `pacotesRecebidos` no link
+
+**Onde:** `CAMPOS_SAEM` de `src/nuvem/link-projecao.js` e a lista do SQL da migração
+**Situação:** provisório, sai. É a pergunta 1 da seção 13 do guia: vai inteiro, vai sem o `emissor` ou sai (recomendado).
+**Precisa:** a resposta do autor. Mudar a lista mexe no JS e no SQL no mesmo lote, e o SQL é colado de novo pelo autor.
+**Anotado:** 2026-12-02, etapa 4 de Fichas por Link (trazido para a fila na etapa 5)
+
+### PERGUNTA AO AUTOR: reabrir o diálogo depois do login
+
+**Onde:** `src/App.jsx` e `src/nuvem/link-ui/CompartilharFicha.jsx`
+**Situação:** a volta do Google cai na mesma página (conferido na etapa 5: `redirect_to` era `/Jogador`), e a pessoa reabre a ficha e
+toca em Compartilhar de novo. É a pergunta 2 da seção 13 do guia: deixar assim (recomendado) ou reabrir sozinho por uma marca no
+`sessionStorage`.
+**Precisa:** a resposta do autor.
+**Anotado:** 2026-12-02, etapa 4 de Fichas por Link (trazido para a fila na etapa 5)
+
 ## Conjurador do Eclesiastes: fase 2 e pendências
 
 - **Ritual e melhorias.** Ligar a conjuração em Ritual e suas melhorias. A Litúrgica já registra os usos e mostra os verbetes.
@@ -2771,26 +2825,15 @@ implementado com a Guarda PRIMEIRO, por dois motivos: ela é a camada de fora (a
 toda rodada, e as outras cascas não voltam sozinhas), e ela precisa ser alcançável para a regra
 funcionar como está escrita, senão uma casca comprada a blindaria e a Guarda ficaria praticamente
 inquebrável.
-**Onde isso ainda não morde:** a Guarda é hoje a ÚNICA fonte deste pote, então a ordem não muda
-número nenhum. Ela passa a valer no dia em que uma segunda fonte de PV temporário existir, e a
-primeira candidata é a entrada logo abaixo.
+**Onde isso se aplica:** quando a ficha reúne a Guarda com outra fonte de PV temporário, como Fluxo.
 **Precisa:** o autor confirmar a ordem, ou dizer que a casca comprada some antes.
 **Anotado:** 2026-08-26, ao construir a Guarda Inabalável
 
-### O `pvTemporario` da bancada nunca chegou à sessão
+### PV temporário de Brutalidade Aprimorada e Eliminar e Continuar
 
 **Onde:** `src/systems/afty/afty-derive.js` (`pvTemporario`) e `ficha/ficha-sessao.js`
-**Situação:** achado ao converter o `pvTempAtual` em mapa por fonte. O canal `pvTemporario` existe,
-é somado, aparece no Preview do criador com hover de fontes, e **nunca chegava à Ficha**: na sessão o
-campo nascia em zero, só o `aplicaDano` o tocava (para baixo) e nada o subia. Quem emite hoje são
-Fluxo, Brutalidade Aprimorada e Eliminar e Continuar, todos pela bancada de Simulação de Combate.
-
-É o irmão exato do buraco que a Guarda acabou de tapar, e a mesma classe do efeito morto do Potencial
-Físico 2ª: número calculado, mostrado, e jogado fora do outro lado.
-**Precisa:** decidir QUANDO ele entra, porque a resposta muda o desenho. Se ele é casca de efeito
-temporário ligado na bancada, ele não é da mesa e a Ficha não deveria mostrá-lo. Se ele é casca de
-começo de cena, é uma linha no `iniciaCombate`, no molde do `peTemporario` do gatilho `combate`. Com
-o mapa por fonte já pronto, o segundo caminho custa uma linha.
+**Situação:** a bancada calcula essas duas concessões.
+**Precisa:** decidir em que evento a sessão concede a reserva de cada uma.
 **Anotado:** 2026-08-26, ao construir a Guarda Inabalável
 
 ### As duas metades da Guarda não têm fonte no catálogo

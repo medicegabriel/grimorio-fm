@@ -540,7 +540,7 @@ export function beneficiosPvTemp(m) {
       const pelaFicha = chave === "terra" && invencivel;
       const fonte = pelaFicha ? FONTE_TERRA_INVENCIVEL : regra.fonte;
       const reg = concessoes[chave] ?? null;
-      const podeRegistrar = !pelaFicha && (regra.regra === "rodada" ? !reg || reg.rodada < m.sessao.rodada : !reg);
+      const podeRegistrar = !pelaFicha && regra.regra !== "ficha" && (regra.regra === "rodada" ? !reg || reg.rodada < m.sessao.rodada : !reg);
       /* O que resta é o do BENEFÍCIO, em qualquer das fontes dele. */
       const resta = (FONTES_DO_BENEFICIO[chave] ?? [fonte]).reduce((s, f) => s + (pote[f] ?? 0), 0);
       out.set(chave, {

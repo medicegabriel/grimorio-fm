@@ -1,0 +1,32 @@
+/* ============================================================
+   A FICHA POR LINK, A PÁGINA DO VISITANTE (etapa 2, 2026-12-02)
+   ============================================================
+   Prefixo `fl-`, tudo preso à `.fl-pagina`. Só a faixa do topo e os avisos: a ficha em si é a G2 embutida. Cor pelos
+   tokens `--afty-*` (a faixa e os avisos são `.afty-ficha.ec-raiz`, que é onde eles e os `--ec-*` nascem).
+   ============================================================ */
+
+.fl-pagina { min-height: 100dvh; display: flex; flex-direction: column; background: var(--afty-fundo, #060910); }
+
+/* `.afty-ficha` traz a altura da tela e a camada de brilho, que são da ficha inteira. Na faixa as duas saem. */
+.fl-pagina .fl-faixa { min-height: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 16px; border-bottom: 1px solid var(--afty-borda); background: var(--ec-sel); }
+.fl-pagina .fl-faixa::before { display: none; }
+.fl-pagina .fl-nome { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.fl-pagina .fl-nome b { font-family: var(--ec-display); }
+.fl-pagina .fl-selo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.fl-pagina .fl-data { font-size: 12px; color: var(--afty-texto-suave); }
+.fl-pagina .fl-sair { margin-left: auto; text-decoration: none; }
+
+.fl-pagina .fl-ficha { min-width: 0; }
+
+.fl-pagina .fl-estado { flex: 1; display: grid; place-items: center; padding: 24px 16px; }
+.fl-pagina .fl-aviso { display: grid; justify-items: center; gap: 14px; max-width: 28rem; text-align: center; }
+.fl-pagina .fl-aviso .fl-aviso-icone { width: 32px; height: 32px; color: var(--afty-aviso); }
+.fl-pagina .fl-aviso-titulo { margin: 0; font: 700 20px/1.3 var(--ec-display); letter-spacing: normal; color: var(--afty-texto); }
+.fl-pagina .fl-botao { min-height: 44px; padding-inline: 18px; text-decoration: none; }
+
+/* No celular: o nome ao lado da saída, e o selo com a data na linha de baixo. A faixa não come a primeira dobra. */
+@media (max-width: 640px) {
+  .fl-pagina .fl-faixa { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 8px 12px; }
+  .fl-pagina .fl-sair { grid-column: 2; grid-row: 1; min-height: 44px; }
+  .fl-pagina .fl-selo { grid-column: 1 / -1; grid-row: 2; }
+}

@@ -1572,12 +1572,8 @@ export function limparSessao(id) {
    para o de PE, cujas fontes também somam entre si mas cuja regra de reposição
    ("a mesma fonte topa") é o que mais aparece no dia a dia.
 
-   ⚠ NENHUMA FONTE ALIMENTAVA ESTE POTE até hoje. O `derived.pvTemporario` é
-   calculado, aparece no Preview do criador e NUNCA chegava à sessão: só o
-   `aplicaDano` mexia no campo, para baixo, a partir de um zero que ninguém
-   subia. A Guarda é a primeira fonte de verdade. Ligar o `pvTemporario` da
-   bancada é uma linha e está anotado em docs/a-fazer.md, mas é mudança de
-   comportamento que o autor não pediu, então não entrou junto. */
+   O canal `pvTemporario` calcula valores para a bancada. Cada efeito com
+   concessão na sessão tem seu próprio gatilho, como a virada para o Fluxo. */
 
 /** Sanea o mapa de fontes. Aceita o `pvTempAtual` velho, que era um número. */
 function normalizaPvTemp(bruto, legado) {
@@ -1596,6 +1592,16 @@ function normalizaPvTemp(bruto, legado) {
 /** O total de PV temporário disponível agora. */
 export const pvTempTotal = (sessao) =>
   Object.values(sessao?.pvTempFontes ?? {}).reduce((soma, n) => soma + n, 0);
+
+/* Fluxo (Livro p.55): concede no começo de cada rodada. A mesma fonte
+   conserva o maior valor entre a concessão nova e o saldo restante. */
+function renovaFluxo(sessao, derived) {
+  const fluxo = derived?.efeitos?.detalhes?.find((e) =>
+    e.origem === "lut_fluxo" && e.canal === "pvTemporario" && !e.suplantado);
+  const valor = fluxo?.valor ?? 0;
+  if (valor <= (sessao.pvTempFontes?.Fluxo ?? 0)) return sessao;
+  return { ...sessao, pvTempFontes: { ...sessao.pvTempFontes, Fluxo: valor } };
+}
 
 /* O PV TEMPORÁRIO DADO À MÃO (2026-11-27), pelo controle de Vida Temporária do jogador e da criatura. É uma fonte própria
    do pote, e por isso SOMA com a Guarda, os itens e as habilidades, como todas. Contra ela mesma fica o MAIOR (decisão do
@@ -2856,7 +2862,8 @@ export function proximaRodada(sessao, derived = null, { preservarTurnoArmas = fa
     renova(comCena, derived?.peTemporario?.rodada ?? []),
     derived,
   );
-  const comDharma = sessao.rodada > 0 ? avancarRodadaDharma(comGuarda, derived) : comGuarda;
+  const comFluxo = renovaFluxo(comGuarda, derived);
+  const comDharma = sessao.rodada > 0 ? avancarRodadaDharma(comFluxo, derived) : comFluxo;
   const comAdaptacao = avancarAdaptacoesNaRodada(comDharma, derived, comDharma.rodada);
   const comArmas = avancaArmasTransformaveis(comAdaptacao, sessao.rodada === 0);
   // A casca de Preparo da Postura do Céu topa no começo de cada rodada.
@@ -2993,11 +3000,12 @@ export function iniciaCombate(sessao, derived = null) {
   if (!derived) return sessao;
   sessao = semSurpresaDoFamiliar(sessao, derived);
   const comCena = aplicaPeTemporario(sessao, derived.peTemporario?.combate ?? []);
+  const comFluxo = renovaFluxo(comCena, derived);
   // A Guarda entra junto: a primeira rodada já é rodada, e sem isto o mestre
   // abriria o combate com o chefe sem casca nenhuma até virar a rodada 2. A casca
   // de Preparo da Postura do Céu também, pelo mesmo motivo.
   return iniciaInvocacoesNoCombate(topaPreparoTemp(
-    renovaGuarda(aplicaPeTemporario(comCena, derived.peTemporario?.rodada ?? []), derived),
+    renovaGuarda(aplicaPeTemporario(comFluxo, derived.peTemporario?.rodada ?? []), derived),
     derived,
   ), derived);
 }

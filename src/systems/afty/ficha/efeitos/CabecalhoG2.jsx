@@ -90,7 +90,7 @@ function RecursoProprioConfig({ ancora, atual, onSalvar, onFechar }) {
   );
 }
 
-function Menu({ densidade, onDensidade, cofre, apresentacaoAnterior, onHistorico, onConfigurar, onAparencia, onEditar, onRecursoProprio, controleMesa }) {
+function Menu({ densidade, onDensidade, cofre, apresentacaoAnterior, onHistorico, onConfigurar, onAparencia, onEditar, onRecursoProprio, controleMesa, onCompartilhar }) {
   const [menu, setMenu] = useState(null);
   const fecha = () => setMenu(null);
   const item = (rotulo, aoClicar, extra = {}) => (
@@ -113,6 +113,7 @@ function Menu({ densidade, onDensidade, cofre, apresentacaoAnterior, onHistorico
             {/* A antiga aba Buffs, mantida enquanto os Efeitos novos não cobrem tudo que ela fazia (Imitação, Concessão do mestre, Exaustão, Sangramento e o buff de mesa). */}
             {apresentacaoAnterior && item(apresentacaoAnterior.ativa ? "Usar os Efeitos Novos" : "Usar a Apresentação Anterior", apresentacaoAnterior.alterna, { "data-menu-apresentacao": "" })}
             {cofre && item(cofre.aberto ? "Cofre Aberto Nesta Aba" : "Texto Protegido por Senha", cofre.onAbrir, { "data-menu-cofre": "" })}
+            {onCompartilhar && item("Compartilhar", onCompartilhar, { "data-menu-compartilhar": "" })}
             {onEditar && item("Editar no Criador", onEditar, { "data-menu-editar": "" })}
           </div>
         </Flutuante>
@@ -158,7 +159,7 @@ export default function Cabecalho({
   m, acesso, total, atencao, onHistorico = () => {}, preferencia = null, onPreferencia = () => {}, acoesDaFicha, pedidoVital = null, atalhoEfeito = null, controleMesa = null,
 }) {
   const { ficha, derived } = m;
-  const { onVoltar, onBusca, onEditar, onAparencia, densidade, onDensidade, cofre, apresentacaoAnterior, face = null, onSalvarRecursoProprio = null, embutida = false } = acoesDaFicha;
+  const { onVoltar, onBusca, onEditar, onAparencia, densidade, onDensidade, cofre, apresentacaoAnterior, face = null, onSalvarRecursoProprio = null, embutida = false, onCompartilhar = null } = acoesDaFicha;
   const [proprioConfig, setProprioConfig] = useState(null);
   const fechaProprio = useCallback(() => setProprioConfig(null), []);
   const [vital, setVital] = useState(null);
@@ -212,7 +213,7 @@ export default function Cabecalho({
             <button type="button" className="afty-botao e-icone" onClick={onBusca} title="Buscar na ficha (Ctrl+K)" aria-label="Buscar na ficha"><Search aria-hidden="true" /></button>
             <BotaoDeDescanso sessao={m.sessao} derived={derived} onDescansar={(marioneteId, tipo) => m.acoes.descansar({ marioneteId, tipo })} />
             <Menu densidade={densidade} onDensidade={onDensidade} cofre={cofre} apresentacaoAnterior={apresentacaoAnterior} onHistorico={onHistorico} onConfigurar={setConfig} controleMesa={controleMesa}
-              onAparencia={onAparencia} onEditar={onEditar} onRecursoProprio={onSalvarRecursoProprio ? setProprioConfig : null} />
+              onAparencia={onAparencia} onEditar={onEditar} onRecursoProprio={onSalvarRecursoProprio ? setProprioConfig : null} onCompartilhar={onCompartilhar} />
           </div>
         </div>
         <div className="e-faixa">

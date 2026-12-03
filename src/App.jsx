@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo, useEffect, useRef } from "react";
+import React, { useState, useCallback, useMemo, useEffect, useRef, useSyncExternalStore } from "react";
 import { AlertTriangle } from "lucide-react";
 import Dashboard from "./components/Dashboard";
 import AftyFicha from "./systems/afty/ficha/AftyFicha";
@@ -14,9 +14,12 @@ import { MESA_ERA_DE_OURO, NAMESPACE_ERA_DE_OURO, ERA_DE_OURO } from "./systems/
 import { ECLESIASTES, aceitaFichaEclesiastes, ehFichaEclesiastes } from "./systems/eclesiastes/regras";
 import { Analytics } from '@vercel/analytics/react';
 import ContaNuvem from "./nuvem/ContaNuvem";
+import EstadoDaBiblioteca from "./nuvem/EstadoDaBiblioteca";
 import AvisoMudanca from "./nuvem/AvisoMudanca";
-import { enviar as enviarNuvem, lerEstadoNuvem, ouvirNuvem } from "./nuvem/nuvem-sync";
+import { enviar as enviarNuvem, lerEstadoNuvem, lerLeituraInicial, ouvirNuvem } from "./nuvem/nuvem-sync";
 import { ehHostAntigo, nuvemAtiva, ORIGEM_NOVA } from "./nuvem/nuvem-config";
+/* Fichas por Link (2026-12-02, docs/fichas-por-link.md): FOLHA, só diz se a ficha pode ter link. O diálogo vem sob demanda. */
+import { fichaCompartilhavel } from "./nuvem/link-projecao";
 import BarraLateralSite from "./home/BarraLateralSite";
 import "./home/biblioteca-publica.css";
 import { rotaDoGrupo } from "./nuvem/sala-ui/sala-ui-dados";
@@ -75,6 +78,9 @@ const AbaSala = telaSobDemanda(() => import("./systems/eradeouro/app/AbaSala"));
 /* O botão Abrir Sala do cabeçalho do Encontro (etapa 7c) também entra por `lazy`: ele puxa o cliente da Sala, e só aparece com a Sala
    liberada e a nuvem ligada. */
 const BotaoAbrirSala = React.lazy(() => import("./nuvem/sala-ui/AbrirSala"));
+/* O diálogo Compartilhar Ficha: só quem toca no item do menu da Ficha o baixa. Pelo `telaSobDemanda` e não pelo
+   `React.lazy` cru (etapa 4): o pedaço que sumiu num deploy vira a "Nova Versão" em vez de derrubar o App inteiro. */
+const CompartilharFicha = telaSobDemanda(() => import("./nuvem/link-ui/CompartilharFicha"));
 
 /* A chave de aparelho do visual novo dos Encontros (rework, etapas 3 a 7): marca o `<html>` antes do primeiro render. */
 ligarMolduraDoAparelho();
@@ -150,6 +156,8 @@ function GrimorioApp() {
   // A biblioteca relida pelo Encontro também atualiza esta aba inteira.
   // Atualizar só o dono faria o hook regravar as demais fichas desatualizadas.
   const fichasDaRota = storageDaRota.creatures;
+  const leituraInicial = useSyncExternalStore(ouvirNuvem, lerLeituraInicial, lerLeituraInicial);
+  const [verFichasLocais, setVerFichasLocais] = useState(false);
   const criarDaRota = storageDaRota.create;
   const atualizarDaRota = storageDaRota.update;
   const removerDaRota = storageDaRota.removeMany;
@@ -234,7 +242,7 @@ function GrimorioApp() {
     if (rotaSala) return false;
     const ficha = t.creatureId ? storageDaRota.creatures.find((c) => c.id === t.creatureId) : null;
     if (t.name === "aftyFicha") return !!ficha && !!sistemaGravado(ficha);
-    if (t.name === "tracker") return !!ficha && !sistemaGravado(ficha);
+    if (t.name === "tracker") return ficha ? !sistemaGravado(ficha) : precisaCompendio && ehIdDoCompendio(t.creatureId);
     if (t.name === "builder") return t.creatureId ? !!ficha && !!sistemaGravado(ficha) : aftyMode;
     // Na abertura a lista ainda não chegou: o Encontro reabre, e a própria tela dele diz se ele sumiu.
     if (t.name === "encounter") return !listaEncontros.pronto || listaEncontros.encontros.some((e) => e.id === t.encounterId);
@@ -435,10 +443,7 @@ function GrimorioApp() {
      165), e o clone nasceria uma ficha da 2.5.2 com marca de Afty. */
   const abrirFicha = useCallback((id) => {
     if (ehIdDoCompendio(id)) {
-      const builtIn = getCompendiumById(id);
-      if (!builtIn) return;
-      const clone = storage.cloneFromBuiltIn(builtIn, { folderId: null });
-      ir({ name: "tracker", creatureId: clone.id });
+      if (getCompendiumById(id)) ir({ name: "tracker", creatureId: id });
       return;
     }
     const ficha = storage.creatures.find((c) => c.id === id);
@@ -529,6 +534,12 @@ function GrimorioApp() {
     ? findCreatureAnywhere(view.creatureId, storage.creatures, COMPENDIUM)
     : null;
 
+  /* O Compartilhar da Ficha (2026-12-02): guarda o id de quem está com o diálogo aberto. A chave é a do inventário da
+     rota, montada como no `buildKeys` do useCreatureStorage. É ela, e não o sistema da ficha, que diz onde a linha mora
+     na nuvem, e a 2.5.2 (`fm_creatures_v1`) fica fora. */
+  const [compartilhando, setCompartilhando] = useState(null);
+  const chaveDoInventario = aftyMode ? `fm_creatures_${rotaId}_v1` : "fm_creatures_v1";
+
   /* Qual criador abre. Editando, quem responde é a FICHA, porque o criador da
      2.5.2 e o do Afty leem shapes diferentes. A rota entra só na ficha NOVA,
      que ainda não tem `rulesVersion` de onde ler. É a mesma escolha que o
@@ -580,10 +591,10 @@ function GrimorioApp() {
     else if (view.name !== "encounters") goToEncounters();
   }
 
-  const views = {
-    sala: () => (cascaNoCelular && nuvemAtiva ? <AbaSala /> : views.dashboard()),
-    mais: () => (cascaNoCelular ? <MaisDaGuilda fichas={storage.creatures} pastas={storage.folders} importar={storage.importMany} /> : views.dashboard()),
-    dashboard: () => cascaNoCelular ? (
+  const leituraDaBiblioteca = folderView.type === "builtins" ? null : leituraInicial;
+  const esperarListaDaNuvem = leituraDaBiblioteca && !fichasDaRota.length && !verFichasLocais;
+
+  const dashboardLocal = () => cascaNoCelular ? (
       <ListaDeFichas
         fichas={storage.creatures}
         pastas={storage.folders}
@@ -626,6 +637,20 @@ function GrimorioApp() {
         onGoToTemplates={goToTemplates}
         cabecalhoAcoes={bibliotecaPublica ? null : <>{mesa && nuvemAtiva && <BotaoEntrarNaSala />}<ContaNuvem /></>}
       />
+    );
+
+  const views = {
+    sala: () => (cascaNoCelular && nuvemAtiva ? <AbaSala /> : views.dashboard()),
+    mais: () => (cascaNoCelular ? <MaisDaGuilda fichas={storage.creatures} pastas={storage.folders} importar={storage.importMany} /> : views.dashboard()),
+    dashboard: () => (
+      <>
+        {leituraDaBiblioteca && (
+          <EstadoDaBiblioteca leitura={leituraDaBiblioteca}
+            onContinuar={esperarListaDaNuvem ? () => setVerFichasLocais(true) : undefined}
+            conta={esperarListaDaNuvem && !bibliotecaPublica && !cascaNoCelular ? <ContaNuvem /> : null} />
+        )}
+        {!esperarListaDaNuvem && dashboardLocal()}
+      </>
     ),
     tracker: () => {
       // A ficha sumiu (apagada em outra aba ou na nuvem): troca pela lista, sem mexer no histórico de trás.
@@ -635,8 +660,9 @@ function GrimorioApp() {
       }
       return (
         <CombatTracker
+          key={activeCreature.id}
           creature={activeCreature}
-          onUpdate={(patch) => storage.update(activeCreature.id, patch)}
+          onUpdate={activeCreature.isBuiltIn ? undefined : (patch) => storage.update(activeCreature.id, patch)}
           onExit={goToDashboard}
         />
       );
@@ -646,9 +672,12 @@ function GrimorioApp() {
         substituir(TELA_LISTA);
         return null;
       }
+      const podeCompartilhar = nuvemAtiva && fichaCompartilhavel(chaveDoInventario, activeCreature).ok;
       return (
+        <>
         <AftyFicha
           creature={activeCreature}
+          onCompartilhar={podeCompartilhar ? () => setCompartilhando(activeCreature.id) : null}
           onVoltar={goToDashboard}
           onEditar={() => goToBuilder(activeCreature.id)}
           // O tema da ficha é gravado na própria criatura, para viajar no
@@ -673,6 +702,12 @@ function GrimorioApp() {
           onSalvarPacotesAliados={(pacotesAliados) => storage.update(activeCreature.id, { pacotesAliados })}
           onSalvarRecebidos={(pacotesRecebidos) => storage.update(activeCreature.id, { pacotesRecebidos })}
         />
+        {podeCompartilhar && compartilhando === activeCreature.id && (
+          <React.Suspense fallback={null}>
+            <CompartilharFicha chave={chaveDoInventario} ficha={activeCreature} onFechar={() => setCompartilhando(null)} />
+          </React.Suspense>
+        )}
+        </>
       );
     },
     builder: () => (
