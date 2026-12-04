@@ -228,6 +228,8 @@ export function normalizaGastoCarteira(bruto) {
     // Ver o cabeçalho: gasto negativo é entrada, e a lista de entradas existe.
     valor: Math.max(0, centavos(bruto.valor)),
     ...(GASTO_TIPO_IDS.has(tipoCru) ? {} : { tipoCru }),
+    // A marca da compra do Mercado da Guilda (src/systems/eradeouro/mercado.js). Etiqueta, não entra em soma.
+    ...(bruto.mercado && typeof bruto.mercado === "object" ? { mercado: bruto.mercado } : {}),
   };
 }
 

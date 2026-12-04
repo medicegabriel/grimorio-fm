@@ -1394,13 +1394,6 @@ Pendências de código que o rework abre (não bloqueiam a aba):
   Técnica do Domínio, Criação de Itens e de Shikigami, Liberações do Ápice e Rituais.
 - A Aptidão Técnica Máxima mantém o texto de 25 PE e o atalho do nível de Conjurador no requisito.
 
-### Era de Ouro: o conteúdo da aba Propriedades
-**Onde:** `src/systems/eradeouro/era-de-ouro.js` (regra `abaPropriedades`), `AftyCreatureBuilder.jsx` (`TABS`)
-**Situação:** o personagem da Guilda tem a aba Propriedades só com o título, porque as informações dela
-"serão denominadas depois". Ela e a Carteira embutida ficam no menu Outros (decisão do autor, 2026-11-09).
-**Precisa:** o autor mandar o que vai em Propriedades.
-**Anotado:** 2026-11-09, ao embutir a Carteira na Guilda
-
 ### Era de Ouro: o que dos Clãs Uchiha e Hyuuga ainda é texto
 **Onde:** `src/systems/eradeouro/era-de-ouro.js` (`CLA_UCHIHA`, `CLA_HYUUGA`, pacote nativo Regras da Era de Ouro)
 **Situação:** os dois clãs entraram no Herdado da Guilda (2026-11-11). Têm número de verdade o bônus de

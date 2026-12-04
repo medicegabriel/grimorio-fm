@@ -62,6 +62,8 @@ import { estadoParaTema, transformacaoLigada } from "./ficha-estado-tema";
 import PainelDeRolagens from "./PainelDeRolagens";
 import BuscaGlobal from "./BuscaGlobal";
 import PainelDeAparencia from "./PainelDeAparencia";
+import { MODELOS_JJK } from "./temas-modelo-jjk";
+import { MESA_ERA_DE_OURO } from "../../eradeouro/identidade-da-era-de-ouro.js";
 import { useFontesWeb } from "./useFontesWeb";
 import { useGravacaoTema } from "./usar-gravacao-tema";
 import PainelBloodfeast, { ConjuracaoBloodfeast } from "./PainelBloodfeast";
@@ -1324,6 +1326,8 @@ export default function AftyFicha({
           onTema={setTema}
           onFechar={() => setAparenciaAberta(false)}
           onGlobal={() => salvarTemaGlobal(tema, sistemaDaFicha(ficha))}
+          /* Os modelos de Jujutsu Kaisen só na Guilda por enquanto (autor, 2026-12-04). */
+          modelos={ficha?.mesa === MESA_ERA_DE_OURO ? MODELOS_JJK : null}
         />
       )}
 

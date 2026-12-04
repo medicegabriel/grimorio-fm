@@ -242,6 +242,9 @@ import TextoRico from "./ui/TextoRico";
 import CabecalhoCelular from "./criador-celular/CabecalhoCelular";
 import ResumoDoCriador from "./criador-celular/ResumoDoCriador";
 import { listaDeSecoes } from "./criador-celular/secoes";
+/* A aba Propriedades da Guilda (o Mercado, 2026-12-04). ⚠ FICA POR ÚLTIMO: ela puxa o `afty-equipamentos`, e
+   importada antes dos outros ela inverteria a ordem do ciclo escrito em asserts/t-ordem-modulos.mjs. */
+import TabPropriedades from "../eradeouro/MercadoDaGuilda";
 
 /**
  * ============================================================
@@ -1900,8 +1903,8 @@ export default function AftyCreatureBuilder({ existingCreature, onSave, onCancel
           {tabAtiva === "interludios" && <TabInterludios draft={draft} derived={derived} setTreinoProgresso={setTreinoProgresso} setTreinoInstance={setTreinoInstance} setTreinoAlvo={setTreinoAlvo} setTreinoEscolha={setTreinoEscolha} setTreinoEspecialVezes={setTreinoEspecialVezes} setTreinoEspecialProgresso={setTreinoEspecialProgresso} sistema={sistema} setFocosLivres={setFocosLivres} addForja={addForja} patchForja={patchForja} removeForja={removeForja} />}
           {tabAtiva === "defesas" && <TabDefesas derived={derived} setDefesaEstado={setDefesaEstado} setDefesaRd={setDefesaRd} />}
           {tabAtiva === "carteira" && <TabCarteira draft={draft} derived={derived} patchCarteira={patchCarteira} />}
-          {/* A aba Propriedades da Guilda: só o título até o autor definir o que vai nela. */}
-          {tabAtiva === "propriedades" && <Card title="Propriedades" recolhido />}
+          {/* A aba Propriedades da Guilda: o Mercado e o Registro de Compras (2026-12-04). */}
+          {tabAtiva === "propriedades" && <TabPropriedades draft={draft} derived={derived} trocarFicha={(ficha) => setDraft(ficha)} />}
           {tabAtiva === "votos" && (
             <TabVotos
               draft={draft}

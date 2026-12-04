@@ -28,7 +28,8 @@
  * defeito. A tabela nasceu vazia, e desde 2026-11-09 tem as três regras do
  * PERSONAGEM da Guilda (a Carteira embutida, o Grau Especial no 17 e a aba
  * Propriedades) e as três da Guilda inteira (o limite de Acessórios, o teto do
- * Treino de TR e a troca da Maldição no seletor).
+ * Treino de TR e a troca da Maldição no seletor). Em 2026-12-04, com o Mercado,
+ * entrou a sétima, só do personagem: o limite de Acessórios pelo BT.
  *
  * ------------------------------------------------------------
  * OS PACOTES NATIVOS
@@ -454,7 +455,7 @@ export const REGRAS_DA_MESA = [
     sistemas: ["player"],
     fonte: "Além deste input adicional também terá, uma aba diferente denominada propriedades que as informações serão denominadas depois",
     base: "Sem a aba",
-    eradeouro: "A aba Propriedades, ainda vazia",
+    eradeouro: "A aba Propriedades, com o Mercado (compra de itens e de Grau de Item Amaldiçoado, pela Carteira) e o Registro de Compras. Ver mercado.js",
     ativa: true,
   },
   /* As três de baixo valem na Guilda INTEIRA, criatura e personagem (autor, 2026-11-09). */
@@ -480,6 +481,16 @@ export const REGRAS_DA_MESA = [
     fonte: "Adicionar como nativo estas origens substituindo as maldiçoes existentes",
     base: "A Maldição do livro no seletor de Origem",
     eradeouro: "Só a Maldição Era de Ouro no seletor. A ficha que já é Maldição do livro continua sendo",
+    ativa: true,
+  },
+  /* Do Mercado (autor, 2026-12-04): no PERSONAGEM o limite deixa de ser 4 e vira o BT. A criatura segue com 4. */
+  {
+    id: "acessoriosPeloBt",
+    tipo: "regra",
+    sistemas: ["player"],
+    fonte: "Só pode carregar uma quantidade de acessórios igual ao seu Bônus de Treinamento",
+    base: "A regra de cima: 4 Acessórios equipados na Guilda, sem limite fora dela",
+    eradeouro: "O limite de Acessórios equipados é o Bônus de Treinamento, no lugar dos 4. O que os Talentos somam (Costas Largas, +2) continua por cima",
     ativa: true,
   },
 ];
@@ -621,8 +632,14 @@ export const grauComNomeDaMesa = (ficha, grau) =>
  * mesmo que o bônus delas já não some (livro p.365).
  */
 export const LIMITE_DE_ACESSORIOS_DA_GUILDA = 4;
-export const limiteBaseDeAcessorios = (ficha) =>
-  (regraDaMesa(ficha, "limiteDeAcessorios") !== "base" ? LIMITE_DE_ACESSORIOS_DA_GUILDA : null);
+/* ⚠ NO PERSONAGEM DA GUILDA O LIMITE É O BT (`acessoriosPeloBt`, autor, 2026-12-04), e o `bt` vem de quem
+   chama: este módulo é FOLHA e não sabe a Maestria. O Costas Largas segue somando por cima, porque o Talento
+   diz "aumenta em 2 o limite", e não "o limite é 4 + 2". Sem `bt` válido vale o 4. */
+export const limiteBaseDeAcessorios = (ficha, bt = null) => {
+  if (regraDaMesa(ficha, "limiteDeAcessorios") === "base") return null;
+  if (regraDaMesa(ficha, "acessoriosPeloBt") !== "base" && Number.isFinite(bt)) return Math.max(0, Math.trunc(bt));
+  return LIMITE_DE_ACESSORIOS_DA_GUILDA;
+};
 
 /**
  * O teto de instâncias de uma Linha de Treinamento repetível na Guilda, pelo id que a

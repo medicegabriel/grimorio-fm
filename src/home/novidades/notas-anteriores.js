@@ -2,6 +2,13 @@
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
   {
+    versao: "0.18",
+    titulo: "Fichas por Link",
+    notas: [
+      { data: "2026-12-03", texto: "Abra uma ficha sincronizada, toque em Compartilhar no menu e copie o link para enviar. Quem recebe pode ver a ficha no navegador, sem conta. Você pode revogar o link quando quiser.", onde: { rotulo: "Menu da ficha, Compartilhar" } },
+    ],
+  },
+  {
     versao: "0.17",
     titulo: "Mais Espaço para Fichas",
     notas: [

@@ -44,12 +44,13 @@ t("comMesa sem mesa não mexe", G.comMesa({ rulesVersion: "afty" }, null), { rul
 /* A tabela de regras: três do personagem da Guilda e três da Guilda inteira (2026-11-09). */
 t("as regras da mesa", G.REGRAS_DA_MESA.map((r) => r.id), [
   "carteiraDaGuilda", "grauEspecialNo17", "abaPropriedades", "limiteDeAcessorios", "treinoDeTrDuasVezes", "maldicaoDaGuilda",
+  "acessoriosPeloBt",
 ]);
 t("tabela válida", G.validarRegrasDaMesa(), []);
 t("as três primeiras são só do personagem, e as outras valem nos dois",
-  G.REGRAS_DA_MESA.map((r) => r.sistemas ?? null), [["player"], ["player"], ["player"], null, null, null]);
+  G.REGRAS_DA_MESA.map((r) => r.sistemas ?? null), [["player"], ["player"], ["player"], null, null, null, ["player"]]);
 t("regra desconhecida é base", G.regraDaMesa({ mesa: "eradeouro" }, "qualquer"), "base");
-for (const id of ["carteiraDaGuilda", "grauEspecialNo17", "abaPropriedades"]) {
+for (const id of ["carteiraDaGuilda", "grauEspecialNo17", "abaPropriedades", "acessoriosPeloBt"]) {
   t(`${id}: personagem da Guilda`, G.regraDaMesa({ mesa: "eradeouro", rulesVersion: "player" }, id), "eradeouro");
   t(`${id}: criatura da Guilda é base`, G.regraDaMesa({ mesa: "eradeouro", rulesVersion: "afty" }, id), "base");
   t(`${id}: personagem sem mesa é base`, G.regraDaMesa({ rulesVersion: "player" }, id), "base");
@@ -396,7 +397,13 @@ t("com Costas Largas o limite é 6", d5c.equip.acessorios, { vestidos: 5, limite
 t("e o Bracelete do Vigor vale", d5c.hp > d5.hp && !d5c.equip.entradas.some((e) => e.acimaDoLimite), true);
 const dFora = derivarNoMundo(comAcessorios(foraDaMesa));
 t("fora da Guilda não há limite", [dFora.equip.acessorios.limite, dFora.equip.entradas.some((e) => e.acimaDoLimite)], [null, false]);
-t("o personagem da Guilda também tem o limite", derivarNoMundo(comAcessorios(guildaP)).equip.acessorios.limite, 4);
+/* No personagem da Guilda o limite é o BT (Mercado, 2026-12-04), e o Costas Largas soma por cima. */
+t("o personagem da Guilda no Nível 1 tem o limite do BT, 2", derivarNoMundo(comAcessorios(guildaP)).equip.acessorios.limite, 2);
+t("e o Costas Largas soma 2 no BT", derivarNoMundo(comAcessorios(guildaP, 5, [ID_COSTAS])).equip.acessorios.limite, 4);
+t("limite pelo BT: personagem da Guilda", G.limiteBaseDeAcessorios({ mesa: "eradeouro", rulesVersion: "player" }, 3), 3);
+t("limite pelo BT: criatura da Guilda segue 4", G.limiteBaseDeAcessorios({ mesa: "eradeouro", rulesVersion: "afty" }, 3), 4);
+t("limite pelo BT: sem bt vale 4", G.limiteBaseDeAcessorios({ mesa: "eradeouro", rulesVersion: "player" }), 4);
+t("limite pelo BT: fora da Guilda não há limite", G.limiteBaseDeAcessorios({ rulesVersion: "player" }, 3), null);
 const guardado = comAcessorios(guildaC);
 guardado.equipamentos.itens[4].equipado = false;
 t("o Acessório guardado não conta", derivarNoMundo(guardado).equip.acessorios.vestidos, 4);

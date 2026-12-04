@@ -7,6 +7,7 @@ import {
   atributosDaEstrutura, promptParaIA, auditaCss,
 } from "./ficha-tema";
 import { useFontesDaPrevia } from "./useFontesWeb";
+import { temaDoModelo } from "./temas-modelo-jjk";
 
 /* Agrupado na ordem em que os grupos aparecem no contrato. Uma lista corrida de
    45 seletores não se lê. */
@@ -55,7 +56,9 @@ function Secao({ titulo, children, direita }) {
  */
 /* ⚠ `escopo` E `nome` SÓ CHEGAM NO TEMA DE UMA INVOCAÇÃO. Sem eles o prompt
    descreve a ficha inteira, que é o caso normal. Ver `promptParaIA`. */
-export default function PainelDeAparencia({ tema, onTema, onFechar, onGlobal, titulo = "Aparência", escopo, nome, estrutura = "classica" }) {
+/* `modelos` (2026-12-04): os modelos prontos de tema, que o dono decide se entrega. Hoje só a Ficha G2 da Guilda entrega os de
+   Jujutsu Kaisen (`temas-modelo-jjk.js`). Sem a lista a seção não existe. */
+export default function PainelDeAparencia({ tema, onTema, onFechar, onGlobal, titulo = "Aparência", escopo, nome, estrutura = "classica", modelos = null }) {
   const [abaCss, setAbaCss] = useState("css");
   const [salvouGlobal, setSalvouGlobal] = useState(false);
   const [copiado, setCopiado] = useState(false);
@@ -207,6 +210,27 @@ export default function PainelDeAparencia({ tema, onTema, onFechar, onGlobal, ti
               ))}
             </div>
           </Secao>
+
+          {/* ---------- modelos ---------- */}
+          {modelos?.length > 0 && (
+            <Secao titulo="Modelos Jujutsu Kaisen">
+              <div className="flex flex-wrap gap-1.5">
+                {modelos.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className="afty-botao"
+                    data-afty-tom={tema.modelo === m.id && tema.css === m.css ? "destaque" : undefined}
+                    style={{ fontFamily: m.fonte, borderColor: m.vars["--afty-destaque"] }}
+                    /* O modelo troca cores, fonte e CSS livre de uma vez, então o tema anterior fica no Restaurar. */
+                    onClick={() => { setRestauravel(tema); onTema(temaDoModelo(m, tema, temaEmBranco())); }}
+                  >
+                    {m.nome}
+                  </button>
+                ))}
+              </div>
+            </Secao>
+          )}
 
           {/* ---------- cores ---------- */}
           {GRUPOS_DE_TOKEN.map((g) => (

@@ -391,3 +391,27 @@ O Fim de Semana é estado de tela, como o filtro: vale para as linhas lançadas 
 linha guarda a marca (o `×1,5` na coluna Tipo). O filtro da lista da Guilda é pela marca (Missões
 e Eventos), pelo `tipoDe` do `filtraLinhasCarteira`. A tabela do `nivelPorXp` virou parâmetro, com
 a antiga como padrão, e o addon não mudou em nada.
+
+## O Mercado da Guilda (2026-12-04)
+
+A aba Propriedades do personagem da Guilda (regra `abaPropriedades`) tem a aba **Mercado**, e embaixo dela o card **Registro de
+Compras**. O verbo mora em `src/systems/eradeouro/mercado.js` e a tela em `MercadoDaGuilda.jsx`.
+
+| O quê | Como ficou |
+|---|---|
+| O que vende | a tabela do autor, por categoria: Armas Simples (20), Armas Complexas (27), Uniformes (5), Escudos (4), Kits de Ferramenta (1 preço, 600, com a escolha entre os 7 kits) e Itens de Custo (47, com o Custo do catálogo ao lado) |
+| Nome mostrado | o do catálogo. A tabela escreve "Sem Revestimento" (é o Uniforme Comum), "Brinco de Comunicação", "Cinturão Inabalável", "Símbolo da Vida Absoluta" e "Símbolo da Vida Florescente" |
+| Fora da venda | o que o catálogo tem e a tabela não: Martelo Grande, Bazuca, Escopeta, Metralhadora, Rifle de Precisão, Talismã do Ápice e Pingente de Amaterasu. O Domínio Simples Contido aparece com o texto da tabela, sem botão |
+| Comprar | pede confirmação na linha. Sem dinheiro na Carteira o botão trava. O item especial empilha na entrada que já existe, e arma, escudo, uniforme e kit entram como entrada nova |
+| Grau de Item | arma, escudo e uniforme do inventário. O item comum vira Ferramenta Amaldiçoada. O preço é cumulativo e pode pular: 4° 2500, 3° 3500, 2° 6000, 1° 8000, Especial 12000, e ir do comum ao 3° custa 6000 |
+| Desfazer | a última ação tem Desfazer embaixo da faixa, e o Registro desfaz qualquer compra, com confirmação. Devolve o dinheiro (o gasto sai), tira o item ou volta o grau |
+| Registro | os Gastos com a marca `mercado`. Busca (sem acento), filtro por categoria e ordem por data e valor, com o total do que está à vista |
+| Acessórios | a faixa mostra os equipados contra o limite, que no personagem da Guilda é o Bônus de Treinamento (regra `acessoriosPeloBt`), mais o que os Talentos somam |
+
+⚠ **O REGISTRO É A PRÓPRIA LISTA DE GASTOS.** Cada compra é um Gasto do tipo Compra, Fonte Mercado, com a marca
+`mercado: { tipo, categoria, refTipo, refId, uid, data, grauDe?, grauPara?, empilhou? }`, que o saneador carrega. Não existe
+segunda lista: apagar o gasto na Carteira tira a linha do Registro e devolve o dinheiro, e o item fica (quem apagou foi a pessoa).
+O preço fica gravado no gasto, como a recompensa da Missão.
+
+⚠ **O GRAU SE DESFAZ DE CIMA PARA BAIXO.** A arma com grau comprado depois, ou um grau que não é o último dela, recusa o desfazer
+com "Desfaça o Grau Mais Recente Primeiro". Se a pessoa já tirou o item na aba Equipamentos, o desfazer só devolve o dinheiro.

@@ -809,6 +809,10 @@
       "modo": "INTERFACE",
       "justificativa": "Tema da Ficha G2 (2026-11-26): traduz a sessão e o derive em atributos data-afty e variáveis na raiz para o CSS do tema, e lê o interruptor gravado da Transformação; sem catálogo de regra do Livro"
     },
+    "ficha/temas-modelo-jjk.js": {
+      "modo": "INTERFACE",
+      "justificativa": "Tema da Ficha G2 (2026-12-04): oito modelos prontos de cores, fonte e CSS livre inspirados em Jujutsu Kaisen, só na Guilda por enquanto; sem catálogo de regra do Livro"
+    },
     "ficha/ficha-vital.js": {
       "modo": "INTERFACE",
       "justificativa": "CL2 (2026-10-30): estado vital da sessão (saldo negativo, Portas da Morte, Ferimentos Complexos, p.313 e 314) como funções puras; a tabela de ferimentos é a do Livro, sem catálogo próprio de regra"

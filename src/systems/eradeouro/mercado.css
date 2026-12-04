@@ -1,0 +1,209 @@
+/* O Mercado e o Registro de Compras da aba Propriedades (MercadoDaGuilda.jsx). Medem pela largura do próprio card
+   (`@container`), e não da janela, como a Carteira: no desktop a coluna do formulário tem perto de 700 px. */
+.mercado,
+.registro {
+  container: mercado / inline-size;
+}
+
+.mercado-faixa {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.mercado-ir-registro {
+  grid-column: 1 / -1;
+}
+@container mercado (min-width: 36rem) {
+  .mercado-faixa {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    align-items: stretch;
+  }
+  .mercado-ir-registro {
+    grid-column: auto;
+    height: auto;
+  }
+}
+
+.mercado-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 2rem;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: rgb(203 213 225);
+}
+.mercado-status:empty {
+  display: none;
+}
+.mercado-erro {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: rgb(252 211 77);
+}
+
+.mercado-lista,
+.registro-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Uma linha à venda: nome (com o Custo), preço e o botão. No card estreito o nome fica em cima, sozinho. */
+.mercado-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5rem auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid rgb(30 41 59);
+  border-radius: 8px;
+  background: rgb(2 6 23 / 0.5);
+}
+.mercado-linha--grau {
+  grid-template-columns: minmax(0, 1fr) 9rem 5rem auto;
+}
+.mercado-nome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-width: 0;
+  font-size: 13px;
+  color: rgb(226 232 240);
+}
+/* Sem `min-width: 0` de propósito: o nome não encolhe abaixo da palavra mais longa, e quem desce é o Custo. */
+.mercado-nome-texto {
+  overflow-wrap: break-word;
+}
+.mercado-custo {
+  flex-shrink: 0;
+}
+.mercado-preco {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  text-align: right;
+  color: rgb(216 180 254);
+}
+.mercado-fabricado {
+  grid-column: span 2;
+  font-size: 11px;
+  color: rgb(100 116 139);
+  text-align: right;
+}
+.mercado-confirmar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* No card estreito a linha de item continua uma só (o nome quebra), com o preço mais justo. A de Grau, que tem o
+   seletor, vira duas: nome e grau em cima, o seletor, o preço e o botão embaixo. A confirmação ocupa a linha inteira. */
+@container mercado (max-width: 30rem) {
+  .mercado-linha {
+    grid-template-columns: minmax(0, 1fr) 3.5rem auto;
+    gap: 6px;
+  }
+  .mercado-linha--grau {
+    grid-template-columns: minmax(0, 1fr) 3.5rem auto;
+  }
+  .mercado-linha--grau .mercado-nome {
+    grid-column: 1 / -1;
+  }
+  .mercado-linha .mercado-confirmar {
+    grid-column: 1 / -1;
+  }
+  .mercado-fabricado {
+    grid-column: 2 / -1;
+  }
+}
+
+/* O Registro: Data, Compra, Categoria, Valor e o Desfazer. No card estreito vira duas linhas por compra. */
+.registro-controles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 10rem;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.registro-linha {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1.6fr) minmax(0, 1fr) 5rem auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: rgb(203 213 225);
+}
+.registro-lista .registro-linha {
+  border: 1px solid rgb(30 41 59);
+  background: rgb(2 6 23 / 0.5);
+}
+.registro-linha--cabecalho {
+  padding-top: 0;
+  padding-bottom: 2px;
+}
+.registro-data {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  color: rgb(148 163 184);
+  white-space: nowrap;
+}
+.registro-nome {
+  color: rgb(226 232 240);
+  overflow-wrap: anywhere;
+}
+.registro-categoria {
+  color: rgb(148 163 184);
+}
+.registro-valor {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: white;
+}
+.registro-acao {
+  display: flex;
+  justify-content: flex-end;
+}
+.registro-total {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+
+@container mercado (max-width: 34rem) {
+  .registro-controles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .registro-linha--cabecalho {
+    display: none;
+  }
+  .registro-linha {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "nome valor"
+      "data acao"
+      "categoria acao";
+    row-gap: 2px;
+  }
+  .registro-nome { grid-area: nome; }
+  .registro-valor { grid-area: valor; }
+  .registro-data { grid-area: data; }
+  .registro-categoria { grid-area: categoria; }
+  .registro-acao { grid-area: acao; align-self: center; }
+  .registro-acao-rotulo { display: none; }
+}

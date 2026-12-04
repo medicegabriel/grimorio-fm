@@ -28,7 +28,8 @@ do Motor: o limite de Acessórios decide quais itens dão bônus, e o equipament
 `limiteAcessoriosDosTalentos` (`afty-talentos.js`). O `validarPacote` passou a contar `pericias` como conteúdo (as
 Perícias da Era de Ouro eram recusadas como pacote vazio).
 
-As regras de mesa que vieram junto (o limite de 4 Acessórios, o teto de 2 instâncias no Treino de Testes de
+As regras de mesa que vieram junto (o limite de 4 Acessórios, que no personagem da Guilda virou o Bônus de
+Treinamento em 2026-12-04, o teto de 2 instâncias no Treino de Testes de
 Resistência e a troca da Maldição no seletor de Origem) moram em `REGRAS_DA_MESA`, e não em pacote. Provas em
 `asserts/t-era-de-ouro.mjs`.
 

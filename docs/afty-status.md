@@ -2373,7 +2373,7 @@ Pedidos do autor, em sequência: a lista de "Fazeres" da Guilda (a 4ª etapa do 
 - **Pacotes nativos:** oito pacotes entram em toda ficha da Guilda pela hidratação (`hidratarNativos`, chamada pela `hidratarFicha`), sempre em dia com o app, fora da aba Addons e da marca de addons da Ficha. Substituem os addons oficiais (cópia congelada, ligada e travada), que saíram com o `pacotes-oficiais.js`, o `addonTravado` e o chip Oficial. A régua do criador nasce hidratada, então a ficha da Guilda não abre como alterada. Detalhes em `docs/afty-addons.md`, primeira seção.
 - **Maldição:** a 2.1.1 do repositório (a colada era a 2.1.0) é nativa na Guilda, e o seletor de Origem tira a Maldição do livro (`maldicaoDaGuilda`, regra de tela). A ficha que já gravou a do livro a mantém. A aba de Características Amaldiçoadas, que a primitiva do pacote abriria em toda ficha da Guilda, só aparece lá com vaga ou com Característica escolhida.
 - **Treino de Perícia:** o pacote nativo Regras da Era de Ouro remenda a Linha (`substitui`) e troca o sucesso garantido da 4ª etapa por `piso(bt / 2)` na perícia escolhida. As três primeiras etapas e o Completo seguem os do livro.
-- **Itens:** no máximo 4 Acessórios equipados (`limiteDeAcessorios`), mais o `limiteAcessorios` dos Talentos (Costas Largas, +2), lido da ficha crua porque o equipamento é o primeiro passo do derive. O botão de equipar trava no limite, e numa ficha antiga o que passa dele fica sem efeito e a bancada avisa. Arma, escudo e uniforme não contam.
+- **Itens:** no máximo 4 Acessórios equipados (`limiteDeAcessorios`, e desde 2026-12-04 o personagem da Guilda usa o Bônus de Treinamento no lugar dos 4, regra `acessoriosPeloBt`), mais o `limiteAcessorios` dos Talentos (Costas Largas, +2), lido da ficha crua porque o equipamento é o primeiro passo do derive. O botão de equipar trava no limite, e numa ficha antiga o que passa dele fica sem efeito e a bancada avisa. Arma, escudo e uniforme não contam.
 - **Treino de TR:** o Treino de Testes de Resistência vale em no máximo 2 TRs na Guilda (`treinoDeTrDuasVezes`). A instância além do teto não rende efeito nem cobra Foco, e o criador não a deixa nascer.
 - **De passagem:** o `validarPacote` passou a contar `pericias` como conteúdo (as Perícias da Era de Ouro eram recusadas como pacote vazio). E o teste das perícias de `t-era-de-ouro.mjs` comparava `total`, um campo que não existe, então comparava vazio com vazio. Agora compara `bonus`.
 - Verificado: `t-era-de-ouro.mjs` (286), suíte inteira (315 de 317 arquivos, e as duas falhas, `t-reconciliacao-g00` e `t-revisao-g00`, são as mesmas de antes, de inventário de revisão), eslint, build (o Vite aceita o JSON com atributo) e navegador (o quinto Acessório travado e liberado pelo Costas Largas, "Limite de 2 treinos nesta linha.", a 4ª etapa nova, a aba Addons vazia, só a Maldição Era de Ouro no seletor e nenhum erro no console). Nada em `src/components/`.
@@ -23117,3 +23117,49 @@ Revisão do que foi escrito de madrugada, com prova no navegador num build isola
 ## 2026-11-10: órbitas do retrato
 
 Verbo novo, genérico: `orbitas: { marca, maximo, pele }` no pacote, uma gema circulando o retrato da Ficha Final G2 por entrada da marca. Régua em `afty-orbitas.js` (FOLHA, registrada em `t-ordem-modulos.mjs`), `orbitasDaFicha` e validação em `afty-addons.js`, `derived.orbitas`, tela em `ui/OrbitasDoRetrato.jsx`. De brinde, `marcasFicha` passou a contar cada pega de Talento repetível. Assert `t-orbitas.mjs` (16). Ficha Clássica e card do Encontro NÃO ganharam as órbitas (decisão do autor). Detalhes em `docs/afty-addons.md`.
+
+## 2026-12-04: o Mercado da Guilda na aba Propriedades
+
+Pedido do autor: a aba Propriedades do personagem da Guilda ganha a aba Mercado. Ela vende os itens da tabela dele (Armas
+Simples e Complexas, Uniformes, Escudos, Kits e Itens de Custo), sobe o Grau de um Item Amaldiçoado e mostra o Registro de
+Compras embaixo. Guia em `docs/afty-carteira.md`, seção "O Mercado da Guilda".
+
+**Decisões do autor (2026-12-04).** O registro é por ficha (a compra sai da Carteira do personagem aberto, vira Gasto do tipo
+Compra e o item entra no inventário dele, sem filtro de quem comprou). O grau é cumulativo e pode pular. Os cinco nomes da
+tabela que diferem do catálogo mostram o nome do catálogo. Sem dinheiro o Comprar trava, e Desfazer devolve o dinheiro, tira o
+item e apaga o gasto. O limite de Acessórios equipados do personagem da Guilda passa a ser o Bônus de Treinamento, no lugar dos 4.
+
+**Onde.** `src/systems/eradeouro/mercado.js` (tabela, `comprar`, `subirGrau`, `desfazerCompra`, `filtrarRegistro`),
+`MercadoDaGuilda.jsx` e `mercado.css` (a tela), importada por último no `AftyCreatureBuilder.jsx`. O saneador de gasto da
+Carteira (`normalizaGastoCarteira`) carrega a marca `mercado`. A regra nova `acessoriosPeloBt` (só personagem) entrou em
+`REGRAS_DA_MESA`, e `limiteBaseDeAcessorios(ficha, bt)` recebe o BT do derive. O Costas Largas segue somando 2 por cima: o
+Talento diz que "aumenta em 2 o limite", e a criatura da Guilda continua com 4.
+
+**Provas.** Assert novo `t-mercado.mjs` (53) e `t-era-de-ouro.mjs` atualizado (327).
+
+## 2026-12-04: modelos de tema de Jujutsu Kaisen, só na Guilda
+
+Pedido do autor: "novos modelos de personalização de ficha baseados no design dos principais personagens de Jujutsu Kaisen,
+apenas no da guilda temporariamente". O painel Aparência da Ficha G2 ganhou a seção Modelos Jujutsu Kaisen, com oito modelos:
+Gojo Satoru, Ryomen Sukuna, Yuji Itadori, Megumi Fushiguro, Nobara Kugisaki, Kento Nanami (o único claro), Suguru Geto e Yuta
+Okkotsu.
+
+**Como é feito.** Um modelo não é preset: ele preenche as camadas que o tema já tem (as cores em `vars`, a fonte da lista
+fechada em `fonte`, os efeitos no CSS livre) e guarda `modelo` com o id, então viaja no export e pode ser editado depois. A imagem
+de fundo da pessoa fica, e o tema anterior vai para o Restaurar. Os efeitos usam os ganchos de estado de 2026-11-26 e a camada
+`.afty-camada-efeito`: o Vazio Infinito do Gojo e o Santuário Malevolente do Sukuna com `data-afty-dominio`, a borda que segue
+`--afty-pv-fracao` no Sukuna e no Megumi, o Kokusen do Itadori e a Ressonância da Nobara em combate, o Sangramento na Nobara, a
+Hora Extra do Nanami, as Maldições girando do Geto (e a Alma instável), e a Rika do Yuta com a Transformação ligada. O Itadori tem
+duas faces e segue a Transformação: a face 2 é o Sukuna tomando a frente, com a virada de 1,8 segundo. Sem imagem, tudo é
+gradiente. As paletas partem das cores de cada personagem (schemecolor.com), ajustadas para leitura.
+
+**Só na Guilda.** O `AftyFichaG2` entrega `MODELOS_JJK` ao `PainelDeAparencia` só quando `ficha.mesa` é a Era de Ouro. Tirar a
+restrição é tirar essa condição. O painel ganhou a prop opcional `modelos`, e sem ela a seção não existe.
+
+**Onde.** `ficha/temas-modelo-jjk.js` (puro, sem import, classificado em `docs/revisao-automacao/escopo.json`), a prop no
+`PainelDeAparencia.jsx` e a condição no `AftyFichaG2.jsx`.
+
+**Provas.** Assert novo `t-temas-jjk.mjs` (93), `t-tema-estado.mjs` (44), `t-ordem-modulos` e `t-app-entradas`, eslint da pasta
+`ficha/`, e navegador numa ficha da Guilda: os oito aplicados pelo painel, fonte baixada, cada efeito conferido com o estado
+ligado à mão (Domínio, combate, Transformação, Sangramento, Alma instável, Vida baixa), a virada do Itadori e a volta, o botão de
+face sumindo ao trocar de modelo, o painel em 375 px e nenhum erro no console.

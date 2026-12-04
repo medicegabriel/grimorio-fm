@@ -842,8 +842,9 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
      passo do derive. Sem o pacote a configuração é vazia e nada é marcado. */
   const configEspinho = espinhoDaFicha(creature);
   /* O limite de Acessórios equipados da Guilda (2026-11-09): o da mesa mais o que os
-     Talentos somam. Fora da Guilda é `null`, e não há limite. Ficha crua, pela ordem. */
-  const limiteBaseAcessorios = limiteBaseDeAcessorios(creature);
+     Talentos somam. Fora da Guilda é `null`, e não há limite. Ficha crua, pela ordem.
+     No personagem da Guilda a base é o BT (2026-12-04, regra `acessoriosPeloBt`). */
+  const limiteBaseAcessorios = limiteBaseDeAcessorios(creature, bt);
   const limiteAcessorios = limiteBaseAcessorios == null
     ? null : limiteBaseAcessorios + limiteAcessoriosDosTalentos(creature);
   const equip = resolveEquipamentos(creature, bt, {
