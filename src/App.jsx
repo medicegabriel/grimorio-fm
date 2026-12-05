@@ -562,7 +562,12 @@ function GrimorioApp() {
 
   const bibliotecaPublica = rotaPublica && !rotaSala && view.name === "dashboard";
   const encontrosPublicos = rotaPublica && !rotaSala && (view.name === "encounters" || view.name === "encounter");
-  const molduraPublica = bibliotecaPublica || encontrosPublicos;
+  /* A GUILDA NO COMPUTADOR USA A MESMA MOLDURA (autor, 2026-12-05): barra lateral, cores e painel da lista e dos Encontros
+     iguais aos de /Jogador e /Criatura. No celular quem manda é a casca da Guilda, que fica como está. */
+  const molduraDaGuilda = !!mesa && !cascaNoCelular && !rotaSala;
+  const bibliotecaComMoldura = bibliotecaPublica || (molduraDaGuilda && view.name === "dashboard");
+  const encontrosComMoldura = encontrosPublicos || (molduraDaGuilda && view.name === "encounters");
+  const molduraPublica = bibliotecaComMoldura || encontrosComMoldura;
   const enderecoInicio = ehHostAntigo() ? ORIGEM_NOVA : "/";
 
   /* A FICHA DESCE ANTES DO TOQUE (2026-11-26, fila "Carregamento"). Com a lista na tela e o navegador ocioso, os arquivos da Ficha
@@ -635,7 +640,7 @@ function GrimorioApp() {
         onCreateNew={() => (bibliotecaMista ? setEscolhendoTipo(true) : goToBuilder(null))}
         onGoToEncounters={goToEncounters}
         onGoToTemplates={goToTemplates}
-        cabecalhoAcoes={bibliotecaPublica ? null : <>{mesa && nuvemAtiva && <BotaoEntrarNaSala />}<ContaNuvem /></>}
+        cabecalhoAcoes={bibliotecaPublica ? null : <>{mesa && nuvemAtiva && <BotaoEntrarNaSala />}{!bibliotecaComMoldura && <ContaNuvem />}</>}
       />
     );
 
@@ -647,7 +652,7 @@ function GrimorioApp() {
         {leituraDaBiblioteca && (
           <EstadoDaBiblioteca leitura={leituraDaBiblioteca}
             onContinuar={esperarListaDaNuvem ? () => setVerFichasLocais(true) : undefined}
-            conta={esperarListaDaNuvem && !bibliotecaPublica && !cascaNoCelular ? <ContaNuvem /> : null} />
+            conta={esperarListaDaNuvem && !bibliotecaComMoldura && !cascaNoCelular ? <ContaNuvem /> : null} />
         )}
         {!esperarListaDaNuvem && dashboardLocal()}
       </>
@@ -758,7 +763,7 @@ function GrimorioApp() {
     },
     encounters: () => (!listaPronta ? <Carregando /> :
       <ListaDeEncontros lista={listaEncontros} onAbrir={goToEncounter} onVoltar={goToDashboard} semVoltar={cascaNoCelular}
-        trilha={cascaNoCelular ? null : [trilhaInicio]} publica={encontrosPublicos} />
+        trilha={cascaNoCelular ? null : [trilhaInicio]} publica={encontrosComMoldura} />
     ),
     templates: () => (
       <TemplateLibrary
@@ -779,10 +784,11 @@ function GrimorioApp() {
           componente continua em `components/FeedbackPrompt.jsx`, sem uso. */}
       <div className={`min-h-screen flex flex-col${molduraPublica ? " fichafm-tema biblioteca-publica" : ""}`}>
         {molduraPublica && (
-          <BarraLateralSite atual={encontrosPublicos ? "encontros" : rotaId === "player" ? "player" : "criatura"}
-            inicio={enderecoInicio} encontros={trilhaLista.href} onEncontros={irAosEncontrosPeloMenu} />
+          <BarraLateralSite atual={encontrosComMoldura ? "encontros" : mesa ? "eradeouro" : rotaId === "player" ? "player" : "criatura"}
+            inicio={enderecoInicio} encontros={trilhaLista.href} onEncontros={irAosEncontrosPeloMenu}
+            guilda={mesa ? { href: trilhaInicio.href, onIr: goToDashboard } : null} />
         )}
-        <div className={`flex-1${bibliotecaPublica ? " biblioteca-painel" : ""}${encontrosPublicos ? " biblioteca-painel-encontros" : ""}`}>
+        <div className={`flex-1${bibliotecaComMoldura ? " biblioteca-painel" : ""}${encontrosComMoldura ? " biblioteca-painel-encontros" : ""}`}>
           {rotaSala ? (
             <React.Suspense fallback={null}>
               {/* O Voltar da Sala volta para a rota e o Encontro de onde ela foi aberta (rework, etapa 1). Quem entrou por um

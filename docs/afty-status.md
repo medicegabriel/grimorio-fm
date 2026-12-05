@@ -23163,3 +23163,13 @@ restrição é tirar essa condição. O painel ganhou a prop opcional `modelos`,
 `ficha/`, e navegador numa ficha da Guilda: os oito aplicados pelo painel, fonte baixada, cada efeito conferido com o estado
 ligado à mão (Domínio, combate, Transformação, Sangramento, Alma instável, Vida baixa), a virada do Itadori e a volta, o botão de
 face sumindo ao trocar de modelo, o painel em 375 px e nenhum erro no console.
+
+## 2026-12-05: a Era de Ouro no computador com a moldura do site
+
+O autor pediu que a lista da Guilda no computador ficasse igual à de `/Jogador` e `/Criatura`, que já usavam a moldura nova (barra lateral, cores `--central-*`, painel da lista).
+
+- `App.jsx`: `molduraDaGuilda` liga a mesma moldura em `/EraDeOuro` na lista de fichas e na lista de Encontros, só quando a casca do celular (`cascaNoCelular`) não está na tela e fora da Sala. No celular nada muda.
+- Só o visual muda. A biblioteca mista, a escolha Criatura ou Personagem do Nova Ficha, o vocabulário de fichas, o Entrar na Sala no cabeçalho e os pacotes nativos seguem os da Guilda. A conta sai do cabeçalho e fica na barra lateral, como nas rotas públicas.
+- `BarraLateralSite.jsx`: prop opcional `guilda` (`href`, `onIr`). Com ela a barra mostra Era de Ouro no lugar de Jogador e Criatura, que são outros produtos, e Encontros abre os Encontros da Guilda.
+- O Encontro aberto (`encounter`) continua sem a moldura na Guilda, como antes.
+- Conferido no navegador a 1366 px (lista, Nova Ficha, Encontros pela barra, volta pela barra) e a 375 px (casca intacta), sem erro no console.
