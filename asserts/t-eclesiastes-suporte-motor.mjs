@@ -21,6 +21,7 @@ const { prepararFichaEclesiastes } = await import(E + "regras.js");
 const S = await import(R + "ficha/ficha-sessao.js");
 const A = await import(R + "ficha/ficha-acoes.js");
 const D = await import(R + "ficha/ficha-dano-recebido.js");
+const { registraAtaqueRecebido } = await import(R + "ficha/ficha-combate-eventos.js");
 const X = await import(R + "ficha/ficha-conteudo-suporte-ecl.js");
 const P = await import(R + "ficha/pacotes-aliados.js");
 const { fontesParaAliados } = await import(R + "ficha/pacotes-familias.js");
@@ -281,8 +282,24 @@ t("pipeline: o passo leva o nome, nada muda e não há teste de concentração",
   [peloPipeline.calculo.final, peloPipeline.calculo.passos.at(-1), peloPipeline.mudou.vida, peloPipeline.abateu, !!peloPipeline.teste],
   [0, { id: "primeiro-dano", label: "Fonte de Teste", de: 30, para: 0 }, 0, false, false]);
 t("e gasta a marca", D.aplicaDanoRecebido(peloPipeline.sessao, dMarca, { total: 30 }, pedido()).calculo.final, 30);
-t("a RD que zera antes não gasta", D.aplicaDanoRecebido(cheia, { ...dMarca, defesasDano: { porTipo: { ct: { estados: [], rd: 99 } } } },
-  { total: 30, tipo: "ct" }, pedido()).sessao.usos?.[S.CHAVE_PRIMEIRO_DANO], undefined);
+const rdAlta = { ...dMarca, eclesiastes: true, defesasDano: { porTipo: { ct: { estados: [], rd: 99 } } } };
+t("dano avulso zerado pela RD não comprova acerto", D.aplicaDanoRecebido(cheia, rdAlta, { total: 30, tipo: "ct" },
+  pedido()).sessao.usos?.[S.CHAVE_PRIMEIRO_DANO], undefined);
+for (const defesa of [{ estados: [], rd: 99 }, { estados: ["imune"], rd: 0 }, { estados: ["resistente"], rd: 0 }]) {
+  const d = { ...rdAlta, defesasDano: { porTipo: { ct: defesa } } };
+  const r = D.aplicaDanoRecebido(cheia, d, { total: 1, tipo: "ct", ataqueId: "acerto-zero" }, pedido());
+  t("acerto com zero por RD, imunidade ou resistência gasta a proteção",
+    [r.calculo.final, r.sessao.pvTempFontes.Casca, r.sessao.usos[S.CHAVE_PRIMEIRO_DANO]], [0, 5, 1]);
+  t("continua protegendo o mesmo golpe de vários tipos",
+    D.aplicaDanoRecebido(r.sessao, d, { total: 30, ataqueId: "acerto-zero" }, pedido()).calculo.final, 0);
+  t("um acerto seguinte passa", D.aplicaDanoRecebido(r.sessao, d, { total: 30, ataqueId: "novo-acerto" }, pedido()).calculo.final, 30);
+}
+const erro = registraAtaqueRecebido(cheia, dMarca, { acertou: false }, pedido());
+const acertoSemDano = registraAtaqueRecebido(erro.sessao, dMarca, { acertou: true }, { ...pedido(), ataqueId: "acerto-sem-dano" });
+t("erro não gasta, acerto sem rolagem de dano gasta",
+  [erro.sessao.usos?.[S.CHAVE_PRIMEIRO_DANO], acertoSemDano.sessao.usos[S.CHAVE_PRIMEIRO_DANO]], [undefined, 1]);
+t("Encontro gasta quando um acerto tem o dano zerado pela RD",
+  motorAfty.aplicarDano(cheia, rdAlta, 30, { tipoDano: "ct", ataqueId: "acerto-encontro" }).usos[S.CHAVE_PRIMEIRO_DANO], 1);
 t("pelo motor do Encontro também", motorAfty.aplicarDano(cheia, dMarca, 30).hpAtual, cheia.hpAtual);
 const parte = (s, ataqueId) => D.aplicaDanoRecebido(s, dMarca, { total: 30, ataqueId }, pedido());
 const um = parte(cheia, "golpe-1");

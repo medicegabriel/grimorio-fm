@@ -4,63 +4,42 @@
     "nome": "Briga",
     "tipo": "base",
     "nivel": 1,
-    "descricao": "Seus ataques desarmados causam 1d8 de dano, letal ou não letal à sua escolha, sem penalidades. Você pode utilizar Força ou Destreza nos testes de ataque desarmado e com armas marciais, conforme as regras de dano do sistema. O dano desarmado de Briga evolui pelos níveis de Lutador: 1d10 no 5º, 1d12 no 9º, 2d8 no 13º e 2d12 no 17º. O dano indicado corresponde a criaturas Pequenas e Médias. Criaturas Minúsculas diminuem o dano em um passo, Grandes e Enormes aumentam em um passo e Colossais aumentam em dois passos."
-  },
-  {
-    "id": "ecl_lut_golpe_relampago",
-    "nome": "Golpe Relâmpago",
-    "tipo": "base",
-    "nivel": 1,
-    "descricao": "Quando utiliza a ação Atacar para realizar um ataque desarmado, você pode gastar 1 PE para realizar um ataque desarmado adicional. Uma vez por ação Atacar."
+    "descricao": "Seus ataques desarmados causam 1d8 de dano, letal ou não letal à sua escolha, sem penalidades. Você pode utilizar Força ou Destreza nos testes de ataque desarmado e com armas marciais, conforme as regras de dano do sistema. O dano desarmado de Briga evolui pelos níveis de Lutador: 1d10 no 5º, 1d12 no 9º, 2d8 no 13º e 2d12 no 17º. A partir do 21º nível, aumente o dano em um degrau a cada quatro níveis de Lutador. Antes do bônus de Lutador Superior e dos ajustes de tamanho, isso dá 2d12 + 1d4 no 21º e 2d12 + 1d6 no 25º. O dano indicado corresponde a criaturas Pequenas e Médias. Criaturas Minúsculas diminuem o dano em um passo, Grandes e Enormes aumentam em um passo e Colossais aumentam em dois passos.\n\nQuando utiliza a ação Atacar para realizar um ataque desarmado, você pode gastar 3 PE para realizar um ataque desarmado adicional. Uma vez por ação Atacar.\n\nPoderes de Combinação são utilizados exclusivamente em ataques desarmados (incluindo armas que contem como desarmadas, salvo exceção expressa). Apenas uma Combinação pode ser utilizada por ataque, e cada poder de Combinação pode ser utilizado uma vez por rodada. Após acertar um ataque usando uma Combinação, aumente em 1 sua contagem contra aquele inimigo; use a contagem anterior ao ataque para calcular seu benefício. O Contador de Combinações começa em zero e é individual por adversário. Seu máximo é 1 nos níveis 1–4 de Lutador, 2 nos níveis 5–8, 3 nos níveis 9–12, 4 nos níveis 13–16 e 5 a partir do nível 17. Por Alma Livre, o máximo é 2; se possuir Lutador também, utilize o maior limite, sem somar contadores. Ela zera ao fim de uma rodada em que você não acertar uma Combinação contra aquele alvo. A contagem não é gasta ao realizar uma Combinação."
   },
   {
     "id": "ecl_lut_desenvolvimento_corporal",
     "nome": "Desenvolvimento Corporal",
-    "tipo": "base",
-    "nivel": 1,
+    "tipo": "nivel",
+    "nivel": 2,
     "descricao": "Seu treinamento fortalece permanentemente seu organismo. Você recebe PV máximos adicionais a cada nível de Lutador: +1 por nível do 1º ao 5º; +2 por nível do 6º ao 13º; +3 por nível do 14º ao 26º. Os aumentos são cumulativos e não retroativos entre faixas. Esses PV se somam à progressão natural do personagem e a outros poderes de Lutador."
   },
   {
     "id": "ecl_lut_reflexo_evasivo",
     "nome": "Reflexo Evasivo",
     "tipo": "base",
-    "nivel": 2,
+    "nivel": 5,
     "descricao": "Você recebe RD contra todos os tipos de dano, exceto dano de alma, igual à metade de seu nível de Lutador, arredondada para baixo. A partir do nível 14, acrescente 1 ponto de RD para cada nível de Lutador acima do 13º. Essa RD é cumulativa com Corpo Supremo e Rigidez Selvagem, respeitando a natureza dos danos cobertos por cada fonte."
   },
   {
     "id": "ecl_lut_gosto_pela_luta",
     "nome": "Gosto pela Luta",
     "tipo": "base",
-    "nivel": 2,
-    "descricao": "Você recebe +1 nas rolagens de dano de ataques desarmados ou com armas marciais e em testes de Fortitude. Esses bônus aumentam em +1 nos níveis 9, 13, 17, 21 e 26. A partir do nível 6, você também recebe +1 nos testes de ataque desarmado ou com armas marciais se possuir modificador de Técnica de pelo menos +2. Esse bônus de acerto aumenta em +1 nos níveis 10, 14, 18 e 26."
+    "nivel": 13,
+    "descricao": "Você recebe +15 nas rolagens de dano de ataques desarmados ou com armas marciais. Esse bônus aumenta em +5 a cada quatro níveis após a aquisição. Você também recebe +1 nos testes de ataque desarmado ou com armas marciais se possuir modificador de Técnica de pelo menos +5. Esse bônus de Acerto aumenta em +1 a cada quatro níveis após a aquisição. Em testes de Fortitude, recebe +3 no nível 13 e +1 adicional nos níveis 17, 21 e 26."
   },
   {
     "id": "ecl_lut_golpe_cruel",
     "nome": "Golpe Cruel",
-    "tipo": "base",
+    "tipo": "nivel",
     "nivel": 5,
     "descricao": "Sua margem de ameaça com ataques desarmados aumenta em +1."
-  },
-  {
-    "id": "ecl_lut_ataque_extra",
-    "nome": "Ataque Extra",
-    "tipo": "base",
-    "nivel": 6,
-    "descricao": "Ao realizar a ação Atacar, você pode gastar 2 PE para realizar um ataque adicional como parte da ação, uma vez por ação Atacar. Ataque Extra e Golpe Relâmpago podem ser utilizados na mesma ação, pagando separadamente seus custos. Ataques adicionais não criam uma nova ação Atacar e não reativam esses poderes por si próprios."
-  },
-  {
-    "id": "ecl_lut_combinacoes_desarmadas",
-    "nome": "Combinações Desarmadas",
-    "tipo": "base",
-    "nivel": 1,
-    "descricao": "Poderes de Combinação são utilizados exclusivamente em ataques desarmados (incluindo armas que contem como desarmadas, salvo exceção expressa). Apenas uma Combinação pode ser utilizada por ataque, e cada poder de Combinação pode ser utilizado uma vez por rodada. Após acertar um ataque usando uma Combinação, aumente em 1 sua contagem contra aquele inimigo; use a contagem anterior ao ataque para calcular seu benefício. O Contador de Combinações começa em zero e é individual por adversário. Seu máximo é 1 nos níveis 1–4 de Lutador, 2 nos níveis 5–8, 3 nos níveis 9–12, 4 nos níveis 13–16 e 5 a partir do nível 17. Por Alma Livre, o máximo é 2; se possuir Lutador também, utilize o maior limite, sem somar contadores. Ela zera ao fim de uma rodada em que você não acertar uma Combinação contra aquele alvo. A contagem não é gasta ao realizar uma Combinação."
   },
   {
     "id": "ecl_lut_lutador_superior",
     "nome": "Lutador Superior",
     "tipo": "base",
     "nivel": 20,
-    "descricao": "Seus ataques desarmados recebem +1d12 de dano-base (3d12 para criaturas Pequenas e Médias, antes dos ajustes de tamanho). Uma vez por rodada, você pode gastar 2 PE para realizar um ataque desarmado como ação livre."
+    "descricao": "Seus ataques desarmados recebem +1d12 de dano-base e +1 de Margem de Crítico. Uma vez por rodada, você pode gastar 2 PE para realizar um ataque desarmado como ação livre."
   },
   {
     "id": "ecl_lut_acrobata",
@@ -86,7 +65,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Lutador - fundamentos",
-    "descricao": "Enquanto não estiver utilizando armadura, você recebe, a partir do nível 6, um bônus na Defesa igual ao seu modificador de Força (máximo +5). Nos níveis 2–5, o treinamento permite que você utilize Força no lugar de Destreza nos testes de Acrobacia destinados a manter o equilíbrio, mas não concede bônus numérico na Defesa. Pré-requisito: não possuir Corpo Calejado ou Sentidos do Tigre.\n\nAlma Livre: Não permitido."
+    "descricao": "Enquanto não estiver utilizando armadura, você recebe, a partir do nível 6, um bônus na Defesa igual ao seu modificador de Força (máximo +5). Nos níveis 2–5, o treinamento permite que você utilize Força no lugar de Destreza nos testes de Acrobacia destinados a manter o equilíbrio, mas não concede bônus numérico na Defesa.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_finta_melhorada",
@@ -285,7 +264,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Bárbaro - poderes livres",
-    "descricao": "Como ação livre durante seu turno, gaste 2 PE para entrar em Fúria. Pode investir PE adicionais conforme a tabela; o bônus fixo de dano corpo a corpo é igual ao dobro da quantidade de PE investida. O bônus de acerto corpo a corpo é igual ao valor investido, limitado pelo máximo de acerto da tabela. Não é possível pagar mais do que o limite geral de gasto de PE do sistema.\n\n| Nível de Lutador | PE máximos | Dano máximo | Acerto máximo |\n|---|---:|---:|---:|\n| 2–4 | 2 | +4 | 0 |\n| 5 | 3 | +6 | 0 |\n| 6–8 | 3 | +6 | +2 |\n| 9 | 4 | +8 | +2 |\n| 10–12 | 4 | +8 | +3 |\n| 13 | 5 | +10 | +3 |\n| 14–16 | 5 | +10 | +4 |\n| 17 | 6 | +12 | +4 |\n| 18–20 | 6 | +12 | +5 |\n| 21–25 | 7 | +14 | +5 |\n| 26 | 8 | +16 | +5 |\n\nVocê não pode realizar ações que exijam calma ou concentração, como Furtividade ou conjurar Feitiços, salvo se possuir Fúria Fria. A Fúria termina ao fim da rodada em que você não atacar nem for alvo de um efeito hostil. Não é possível iniciar outra Fúria para acumular os benefícios.\n\nAlma Livre: Permitido com restrições. Por 2 PE, concede +4 de dano corpo a corpo e nenhum bônus de acerto. Mantém as restrições e duração normais da Fúria, sem escalonamento, e não habilita seus aprimoramentos exclusivos de Lutador.",
+    "descricao": "Você é capaz de canalizar sua agressividade e instintos de sobrevivência em um estado de combate no qual sua força e precisão são intensificadas.\n\nComo ação livre durante seu turno, você pode entrar em Fúria, recebendo +6 nas rolagens de dano de seus ataques corpo a corpo. Esse bônus aumenta em +3 a cada quatro níveis de Lutador, contados a partir do nível 2.\n\nAo entrar em Fúria, você pode investir PE adicionais para receber +1 nos testes de ataque corpo a corpo por PE investido. Inicialmente, pode investir 1 PE dessa forma, aumentando a intensidade disponível em 1 a cada quatro níveis de Lutador, contados a partir do nível 2.\n\nDurante a Fúria, você não pode realizar ações que exijam calma ou concentração, como testes de Furtividade ou conjuração de Feitiços. Sua Fúria termina ao final de uma rodada em que você não tenha atacado nem sido alvo de um efeito hostil, ou ao término da cena.\n\nNão é possível entrar novamente em Fúria enquanto ela estiver ativa.\n\nAlma Livre: Por 2 PE, concede +6 de dano corpo a corpo e nenhum bônus de acerto. Mantém as restrições e duração normais da Fúria, sem escalonamento, e não habilita seus aprimoramentos exclusivos de Lutador.",
     "almaLivre": "adaptada"
   },
   {
@@ -294,7 +273,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Bárbaro - poderes livres",
-    "descricao": "Quando entra em Fúria, recebe PV temporários conforme seu nível de Lutador: 10 nos níveis 2–4, 15 nos níveis 5–8, 20 nos níveis 9–12, 25 nos níveis 13–16 e 30 a partir do nível 17. Some seu modificador de Constituição (mínimo 0, máximo +5). Esses PV temporários desaparecem ao fim da Fúria; reativá-la substitui os PV remanescentes dessa mesma fonte. Pré-requisito: Fúria.\n\nAlma Livre: Não permitido."
+    "descricao": "Sua capacidade de suportar a dor permite que seu corpo continue lutando mesmo diante de ferimentos que normalmente comprometeriam seus movimentos.\n\nAo entrar em Fúria, você pode receber 10 PV temporários mais seu modificador de Constituição. A quantidade de PV temporários concedida aumenta em 5 a cada quatro níveis de Lutador, contados a partir do nível 2.\n\nEsses PV temporários desaparecem ao término da Fúria e não se acumulam com uma nova ativação da mesma habilidade."
   },
   {
     "id": "ecl_lut_furia_da_savana",
@@ -302,7 +281,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Bárbaro - poderes livres",
-    "descricao": "Seu deslocamento aumenta em 3 m. Durante Fúria, seus bônus de ataque e dano também se aplicam às armas de arremesso. Pré-requisito: Fúria.\n\nAlma Livre: Não permitido."
+    "descricao": "Seus instintos de caça permitem que você persiga adversários e canalize a força de seus golpes mesmo contra criaturas distantes.\n\nSeu deslocamento aumenta permanentemente em 3 metros. Ao entrar em Fúria, você pode estender seus bônus de Acerto e Dano aos ataques realizados com armas de arremesso."
   },
   {
     "id": "ecl_lut_furia_raivosa",
@@ -310,7 +289,7 @@
     "tipo": "nivel",
     "nivel": 2,
     "grupo": "Bárbaro - poderes livres",
-    "descricao": "Quando sua Fúria terminaria por você não atacar nem ser alvo de efeito hostil, pode gastar 1 PE para mantê-la por mais uma rodada. Pré-requisito: Fúria. Se possuir Fúria Fria, esse gasto deixa de ser necessário.\n\nAlma Livre: Não permitido."
+    "descricao": "Sua determinação em continuar lutando permite prolongar sua Fúria mesmo quando não existem oportunidades imediatas de atacar.\n\nSempre que sua Fúria fosse encerrada exclusivamente por você não ter atacado nem sido alvo de um efeito hostil durante a rodada, você pode gastar 1 PE para mantê-la ativa por mais uma rodada."
   },
   {
     "id": "ecl_lut_impeto",
@@ -401,7 +380,7 @@
     "tipo": "nivel",
     "nivel": 5,
     "grupo": "Bárbaro",
-    "descricao": "Durante a Fúria, suas armas de arremesso causam +1d8 de dano e seu alcance aumenta de curto para médio ou de médio para longo. A penalidade por arremessar armas sem alcance passa a −2. Pré-requisito: Fúria da Savana.\n\nAlma Livre: Não permitido."
+    "descricao": "Você aprende a transferir toda a força de seus movimentos para as armas que arremessa, transformando-as em projéteis capazes de atingir adversários a grandes distâncias.\n\nEnquanto estiver em Fúria e utilizando os benefícios de Fúria da Savana, seus ataques com armas de arremesso causam +1d8 de dano. Esse dano adicional aumenta em +1d8 a cada oito níveis de Lutador, contados a partir do nível 5.\n\nO alcance dessas armas aumenta de curto para médio ou de médio para longo. Além disso, a penalidade por arremessar armas que normalmente não possuem alcance de arremesso passa a ser −2."
   },
   {
     "id": "ecl_lut_esquiva_sobrenatural",
@@ -550,7 +529,7 @@
     "tipo": "nivel",
     "nivel": 9,
     "grupo": "Bárbaro",
-    "descricao": "Durante a Fúria, você não fica Inconsciente exclusivamente por estar com 0 PV ou menos. Continua sujeito à regra geral de morte ao alcançar PV negativos iguais à metade de seus PV máximos. Pré-requisito: Alma de Bronze.\n\nAlma Livre: Não permitido."
+    "descricao": "Sua resistência já não depende exclusivamente da integridade de seu corpo. Mesmo quando suas forças estão prestes a se esgotar, sua determinação permite que continue lutando.\n\nDurante a Fúria, você não fica Inconsciente exclusivamente por estar com 0 PV ou menos. Você continua sujeito às demais condições aplicáveis e à regra geral de morte do sistema."
   },
   {
     "id": "ecl_lut_furia_bestial",
@@ -558,7 +537,7 @@
     "tipo": "nivel",
     "nivel": 9,
     "grupo": "Bárbaro",
-    "descricao": "Durante a Fúria, suas armas naturais causam +2d8 de dano. Seus acertos críticos com essas armas causam +1d8 de dano adicional além desse bônus. Pré-requisito: Fúria.\n\nAlma Livre: Não permitido."
+    "descricao": "Ao abandonar as limitações de seus movimentos habituais, você passa a lutar de maneira instintiva, utilizando suas armas naturais com ferocidade ainda maior.\n\nDurante a Fúria, seus ataques com armas naturais causam +2d8 de dano adicional. Esse bônus aumenta em +1d8 a cada oito níveis de Lutador, contados a partir do nível 9.\n\nQuando obtém um acerto crítico com uma dessas armas, causa +1d8 de dano adicional além desse benefício."
   },
   {
     "id": "ecl_lut_furia_elemental",
@@ -566,7 +545,7 @@
     "tipo": "nivel",
     "nivel": 9,
     "grupo": "Bárbaro",
-    "descricao": "Escolha ácido, eletricidade, fogo ou frio ao adquirir este poder. A escolha é permanente. Durante a Fúria, cada ataque que se beneficie de seu bônus de dano causa +1d12 de dano do tipo escolhido. Pré-requisito: Fúria.\n\nAlma Livre: Não permitido."
+    "descricao": "Sua agressividade manifesta-se através da Energia Amaldiçoada que percorre seu corpo, revestindo seus golpes com uma natureza destrutiva.\n\nAo adquirir este poder, escolha ácido, eletricidade, fogo ou frio.\n\nDurante a Fúria, seus ataques beneficiados pelo bônus de Dano Fixo da habilidade causam +1d12 de dano adicional do tipo escolhido."
   },
   {
     "id": "ecl_lut_furia_fria",
@@ -574,7 +553,7 @@
     "tipo": "nivel",
     "nivel": 9,
     "grupo": "Bárbaro",
-    "descricao": "Durante a Fúria, você pode realizar ações que exijam calma ou concentração, incluindo testes de Furtividade e a conjuração de Feitiços. Sua Fúria não termina apenas por não atacar nem sofrer efeito hostil. Além disso, seus ataques têm a margem de ameaça aumentada em +1 enquanto estiver em Fúria. Pré-requisitos: Fúria Raivosa e treinamento em Atletismo, Sobrevivência e Vontade.\n\nAlma Livre: Não permitido."
+    "descricao": "Você não é mais dominado por sua agressividade. Em vez disso, aprende a manter sua mente consciente enquanto utiliza seus instintos de combate, transformando sua Fúria em um estado de concentração absoluta.\n\nDurante a Fúria, você pode realizar ações que exijam calma ou concentração, incluindo testes de Furtividade e conjuração de Feitiços.\n\nSua Fúria não termina exclusivamente por você deixar de atacar ou de ser alvo de efeitos hostis, dispensando o gasto de Fúria Raivosa nessas circunstâncias.\n\nAlém disso, seus ataques beneficiados pela Fúria recebem +1 de Margem de Crítico."
   },
   {
     "id": "ecl_lut_sede_sanguinaria",
@@ -582,7 +561,7 @@
     "tipo": "nivel",
     "nivel": 9,
     "grupo": "Bárbaro",
-    "descricao": "Durante a Fúria, quando obtém um acerto crítico ou reduz um inimigo a 0 PV ou menos com um ataque, recupera 10 PV e 2 PE, no máximo uma vez por rodada. Não é ativada contra aliados, criaturas sob seu controle ou alvos sem ameaça real. Pré-requisitos: Fúria e Alma de Bronze.\n\nAlma Livre: Não permitido."
+    "descricao": "A intensidade do combate alimenta sua disposição para continuar lutando. Cada golpe decisivo renova suas forças e permite que sustente seu estado de Fúria.\n\nDurante a Fúria, sempre que obtiver um acerto crítico contra um inimigo hostil relevante ou reduzi-lo a 0 PV ou menos com um ataque, você recupera 10 PV e 2 PE. A recuperação de PV aumenta em 5 a cada quatro níveis de Lutador, contados a partir do nível 9.\n\nEsse efeito pode ocorrer uma vez por rodada, não sendo ativado duas vezes pelo mesmo ataque. Não é ativado contra aliados, criaturas sob seu controle ou alvos sem ameaça real."
   },
   {
     "id": "ecl_lut_corpo_calejado",
@@ -590,7 +569,7 @@
     "tipo": "nivel",
     "nivel": 13,
     "grupo": "Lutador - fundamentos",
-    "descricao": "Você recebe um bônus na Defesa igual à metade do seu modificador de Constituição. Além disso, aumenta seus PV máximos em 20. Pré-requisito: não possuir Braços Calejados ou Sentidos do Tigre.\n\nAlma Livre: Não permitido."
+    "descricao": "Você recebe um bônus na Defesa igual à metade do seu modificador de Constituição. Além disso, aumenta seus PV máximos em 20.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_impacto_demolidor",
@@ -655,7 +634,7 @@
     "tipo": "nivel",
     "nivel": 13,
     "grupo": "Bárbaro",
-    "descricao": "Durante a Fúria, enquanto seus PV atuais estiverem abaixo da metade dos PV máximos, você possui Cura Acelerada 5. Esse valor aumenta para 6 no nível 17, 8 no nível 21 e 10 no nível 26 de Lutador. Pré-requisitos: Constituição 20, Vigor Primal e Fúria.\n\nAlma Livre: Não permitido."
+    "descricao": "O domínio sobre seu próprio corpo permite que sua Energia Amaldiçoada mantenha suas funções vitais e acelere sua recuperação durante situações de extremo desgaste.\n\nEnquanto estiver em Fúria e possuir menos da metade de seus PV máximos, você recebe Cura Acelerada 5. Esse valor aumenta em 5 a cada quatro níveis de Lutador, contados a partir do nível 13."
   },
   {
     "id": "ecl_lut_revide",
@@ -663,7 +642,7 @@
     "tipo": "nivel",
     "nivel": 13,
     "grupo": "Bárbaro",
-    "descricao": "Uma vez por rodada, ao sofrer dano de um ataque corpo a corpo durante a Fúria, pode gastar 2 PE para realizar um ataque corpo a corpo contra o agressor, se ele estiver em seu alcance. Este ataque não gera outro Revide. Pré-requisitos: Fúria e Espírito Inquebrável.\n\nAlma Livre: Não permitido."
+    "descricao": "Você aprende a transformar a própria dor em uma oportunidade ofensiva, respondendo aos golpes de seus adversários antes que consigam se afastar.\n\nUma vez por rodada, enquanto estiver em Fúria, ao sofrer dano de um ataque corpo a corpo, você pode gastar 2 PE para realizar um ataque corpo a corpo contra o agressor, caso esteja ao seu alcance.\n\nEsse ataque adicional não constitui uma nova ação Atacar e não pode gerar outro Revide.\n\nO ataque consome uma Reação."
   },
   {
     "id": "ecl_lut_rigidez_selvagem",
@@ -671,7 +650,7 @@
     "tipo": "nivel",
     "nivel": 13,
     "grupo": "Bárbaro",
-    "descricao": "Enquanto estiver em Fúria, você soma o valor de PE investido na Fúria na Defesa, nos testes de Fortitude e na RD contra todos os tipos de dano, exceto alma. A RD soma-se a Reflexo Evasivo e Corpo Supremo. Pré-requisito: Fúria.\n\nAlma Livre: Não permitido."
+    "descricao": "Você aprende a tensionar e fortalecer seu corpo instintivamente, utilizando o estado de Fúria para resistir a impactos e manter sua posição diante de adversários mais poderosos.\n\nDurante a Fúria, você recebe 6 de RD contra todos os tipos de dano, exceto dano de alma, +2 de Defesa e +2 em testes de Fortitude.\n\nA cada quatro níveis de Lutador, contados a partir do nível 13, sua RD aumenta em 4 e seus bônus de Defesa e Fortitude aumentam em 1.\n\nA RD concedida por Rigidez Selvagem é cumulativa com Reflexo Evasivo e Corpo Supremo, respeitando os tipos de dano cobertos por cada habilidade."
   },
   {
     "id": "ecl_lut_corpo_supremo",
@@ -711,7 +690,7 @@
     "tipo": "nivel",
     "nivel": 13,
     "grupo": "Campeão do Dojo",
-    "descricao": "Enquanto tiver liberdade de movimentos e não estiver usando armadura pesada ou Imóvel, soma seu modificador de Sabedoria na Defesa e em testes de Reflexos, limitado a +5. Pré-requisitos: Golpe Concentrado e não possuir Braços Calejados ou Corpo Calejado.\n\nAlma Livre: Não permitido."
+    "descricao": "Enquanto tiver liberdade de movimentos e não estiver usando armadura pesada ou Imóvel, soma seu modificador de Sabedoria na Defesa e em testes de Reflexos, limitado a +5. Pré-requisito: Golpe Concentrado.\n\nAlma Livre: Não permitido."
   },
   {
     "id": "ecl_lut_enigma_do_aco",
@@ -727,7 +706,7 @@
     "tipo": "nivel",
     "nivel": 17,
     "grupo": "Bárbaro",
-    "descricao": "Durante a Fúria, o bônus fixo de dano que ela concede é dobrado. O bônus de acerto continua seguindo a progressão da própria Fúria. A duplicação não aumenta os benefícios defensivos de Rigidez Selvagem nem altera os custos da Fúria. Pré-requisito: Fúria.\n\nAlma Livre: Não permitido."
+    "descricao": "Sua capacidade destrutiva alcança um estágio no qual a força de seus golpes supera os limites habituais de seu corpo.\n\nDurante a Fúria, dobre o bônus de Dano Fixo concedido pela habilidade Fúria.\n\nEssa duplicação não se aplica aos dados adicionais de dano, aos bônus de Acerto, aos efeitos defensivos de Rigidez Selvagem ou aos benefícios concedidos por outras habilidades."
   },
   {
     "id": "ecl_lut_pressao_implacavel",
@@ -819,7 +798,7 @@
     "tipo": "nivel",
     "nivel": 17,
     "grupo": "Maestrias dos perfis",
-    "descricao": "Quando entra em Fúria, pode gastar 2 PE adicionais para que os PV temporários concedidos por Alma de Bronze persistam até o fim da cena, mesmo que a Fúria termine. Esses PV não se acumulam com uma nova ativação de Alma de Bronze nem com Aquecimento. Pré-requisito: Alma de Bronze.\n\nAlma Livre: Não permitido."
+    "descricao": "Seu corpo se fortalece conforme a intensidade do combate, permitindo que sua ferocidade renove continuamente sua resistência.\n\nDurante a Fúria, dobre a quantidade de PV temporários concedidos por Alma de Bronze. Sempre que obtiver um acerto crítico contra um inimigo hostil relevante ou reduzi-lo a 0 PV, recupere metade do valor máximo desses PV temporários, uma vez por rodada.\n\nEssa recuperação não ultrapassa o valor máximo de PV temporários de Alma de Bronze já ampliado por Fúria Implacável."
   },
   {
     "id": "ecl_lut_dominio_do_clinche_controle_duplo",
@@ -933,7 +912,7 @@
     "tipo": "nivel",
     "nivel": 17,
     "grupo": "Ápices dos perfis",
-    "descricao": "Uma vez por cena, quando a Fúria estiver ativa e seus PV atuais forem reduzidos a metade ou menos dos máximos por dano hostil, você pode gastar 3 PE para recuperar 25 PV. Até o fim da cena, seus ataques beneficiados pela Fúria causam +10 de dano fixo adicional. Essa recuperação não ativa se você já estiver morto e não se repete por reativação da Fúria. Pré-requisito: Fúria Implacável.\n\nAlma Livre: Não permitido."
+    "descricao": "Sua determinação supera os limites de seu próprio corpo. Quanto mais próximo da morte, mais intensamente você manifesta sua Fúria.\n\nEnquanto estiver em Fúria e possuir metade ou menos de seus PV máximos, seus ataques beneficiados pela Fúria causam +15 de Dano Fixo adicional. Esse bônus aumenta em +5 a cada quatro níveis de Lutador, contados a partir do nível 17.\n\nAlém disso, uma vez por cena, caso sofra dano hostil que o reduziria ao limite de PV negativos necessário para causar sua morte, você pode gastar 3 PE para permanecer com 1 PV, em vez de morrer.\n\nEsse Dano Fixo adicional é independente e não é duplicado por Fúria Titânica. A sobrevivência deve ser resolvida antes da morte definitiva, não funcionando como ressurreição. Reativar a Fúria não renova o uso por cena."
   },
   {
     "id": "ecl_lut_o_peso_do_mundo",

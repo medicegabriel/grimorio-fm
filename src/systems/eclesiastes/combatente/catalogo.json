@@ -5,15 +5,15 @@
     "tipo": "base",
     "linhagem": "Duelista",
     "requisitosTexto": "-.",
-    "descricao": "A partir do 2º nível, gaste 2 PE para escolher um oponente em alcance curto. Até o fim da cena, recebe +2 nas rolagens de dano contra ele. A cada cinco níveis de Combatente, pode gastar +1 PE na ativação para aumentar o dano em +1. Atacar outro oponente encerra o efeito. No 9º nível, recebe também T de Acerto contra o alvo, independentemente do PE adicional gasto."
+    "descricao": "A partir do 5º nível, gaste 2 PE para escolher um oponente em alcance curto. Até o fim da cena, recebe +15 nas rolagens de dano contra ele. A cada 4 níveis de Combatente, pode gastar +1 PE na ativação para aumentar o dano em +2. Sempre que acertar um golpe no alvo do duelo recebe 1 PP, se atacar alguém que não está em duelo contra você, perde 1 PP."
   },
   {
     "id": "ecl_cmb_c005",
     "nome": "Durão",
     "tipo": "base",
     "linhagem": "Resiliência",
-    "requisitosTexto": "3º nível.",
-    "descricao": "Ao sofrer dano, pode gastar 4 PE para reduzir à metade o dano restante após as reduções fixas. Não pode aplicar Durão mais de uma vez à mesma instância."
+    "requisitosTexto": "13º nível.",
+    "descricao": "Ao sofrer dano, pode gastar 6 PE para reduzir à metade o dano integral recebido, antes da aplicação da RD. Não pode aplicar Durão mais de uma vez à mesma instância. Depois de Durão, aplique a Redução de Dano e, em seguida, a Resistência, quando aplicável."
   },
   {
     "id": "ecl_cmb_c006",
@@ -29,7 +29,7 @@
     "tipo": "base",
     "linhagem": "Mestre de Posturas",
     "requisitosTexto": "-.",
-    "descricao": "Seus PP máximos são N + mod. de Sabedoria (mínimo 0). Recupera 1 PP ao eliminar um inimigo hostil relevante, 2 PP ao analisar o campo com ação comum, metade do máximo em descanso curto e todos em descanso longo. Recuperação não ultrapassa o máximo. Conhece as cinco Artes: Arremesso Ágil: ao atacar corpo a corpo, gaste 1 PP para atacar um segundo alvo com arma de arremesso como ação livre, uma vez por rodada. Distração Letal: ao atacar, gaste 1 PP, no 9º nível, se acertar, reduz a Defesa do alvo em até T por uma rodada. Reduções dessa arte não se somam entre si. Execução Silenciosa: ao atacar criatura desprevenida, gaste 1 PP para adicionar 1d6 de dano, +1d6 a cada dois pontos completos de mod. de Sabedoria. Golpe Descendente: gaste 1 PP ao atacar corpo a corpo, no 9º nível, ao acertar, recebe T de Defesa até o início do próximo turno. Investida Imediata: ao usar Atacar, gaste 2 PP para aproximar-se até mod. de Sabedoria × 1,5 m sem provocar ataques de oportunidade e executar a investida. Distração Letal e Golpe Descendente são conhecidas desde a aquisição das Artes, mas seus efeitos mecânicos e custos só ficam disponíveis no 9º nível."
+    "descricao": "Seus PP máximos são o nível de Combatente + BT. Recupera 1 PP ao eliminar um inimigo hostil relevante, 2 PP ao analisar o campo com ação comum, metade do máximo em descanso curto e todos em descanso longo. Recuperação não ultrapassa o máximo. Quando faz um ataque, você pode desferir seu Golpe Pessoal, uma técnica única, com efeitos determinados por você. Você constrói seu Golpe Pessoal escolhendo efeitos da lista a seguir. Cada efeito possui um custo, e a soma deles será o custo do Golpe Pessoal (mínimo 1 PP). O Golpe Pessoal só pode ser usado com uma arma específica. Quando sobe de nível, você pode reconstruir seu Golpe Pessoal e alterar a arma que ele usa (ou gastar um interlúdio para isso). Só pode ser usado uma vez por rodada. Conhece as cinco Artes: Arremesso Ágil: ao atacar corpo a corpo, gaste 1 PP para atacar um segundo alvo com arma de arremesso como ação livre, uma vez por rodada. Distração Letal: ao atacar, gaste 1 PP, no 9º nível, se acertar, reduz a Defesa do alvo em até T por uma rodada. Reduções dessa arte não se somam entre si. Execução Silenciosa: ao atacar criatura desprevenida, gaste 1 PP para adicionar 1d6 de dano, +1d6 a cada dois pontos completos de mod. de Sabedoria. Golpe Descendente: gaste 1 PP ao atacar corpo a corpo, no 9º nível, ao acertar, recebe T de Defesa até o início do próximo turno. Investida Imediata: ao usar Atacar, gaste 2 PP para aproximar-se até mod. de Sabedoria × 1,5 m sem provocar ataques de oportunidade e executar a investida. Distração Letal e Golpe Descendente são conhecidas desde a aquisição das Artes, mas seus efeitos mecânicos e custos só ficam disponíveis no 9º nível."
   },
   {
     "id": "ecl_cmb_c008",
@@ -68,12 +68,21 @@
   },
   {
     "id": "ecl_cmb_c016",
-    "nome": "Fluxo Perfeito",
+    "nome": "Fluxo",
     "tipo": "nivel",
     "nivel": 2,
     "linhagem": "Gerais",
     "requisitosTexto": "-.",
-    "descricao": "Se realizar pelo menos um ataque em seu turno e acertar todos, recebe 1 PE temporário no início do próximo turno, a partir de N12, recebe 2. Expiram ao fim desse turno."
+    "descricao": "Se realizar pelo menos um ataque em seu turno, recebe 1 PP temporário no início do próximo turno, a partir de nível 13, recebe 2. Expiram ao fim desse turno."
+  },
+  {
+    "id": "ecl_cmb_fluxo_perfeito",
+    "nome": "Fluxo Perfeito",
+    "tipo": "nivel",
+    "nivel": 13,
+    "linhagem": "Gerais",
+    "requisitosTexto": "Fluxo.",
+    "descricao": "Se acertar todos os ataques realizados em seu turno, recebe 3 PP temporários no início do próximo turno, cumulativos com os PP de Fluxo. Expiram ao fim desse turno."
   },
   {
     "id": "ecl_cmb_c019",
@@ -100,7 +109,7 @@
     "nivel": 2,
     "linhagem": "Gerais",
     "requisitosTexto": "-.",
-    "descricao": "Ao obter crítico contra inimigo hostil ou reduzi-lo a 0 PV, recupera 1 PE, no máximo uma vez por rodada. Não recupera duas vezes pelo mesmo ataque."
+    "descricao": "Ao obter crítico contra inimigo hostil ou reduzi-lo a 0 PV, recupera +1 PP, no máximo uma vez por rodada. Não recupera duas vezes pelo mesmo ataque."
   },
   {
     "id": "ecl_cmb_c048",
@@ -1194,11 +1203,11 @@
   {
     "id": "ecl_cmb_c190",
     "nome": "Autossuficiente",
-    "tipo": "nivel",
-    "nivel": 17,
+    "tipo": "base",
+    "nivel": 20,
     "linhagem": "Mestre de Armas",
-    "requisitosTexto": "Golpe Especial; Romper Resistências; mais três poderes de Mestre de Armas.",
-    "descricao": "Ao realizar Golpe Especial, recebe até 3 PE temporários utilizáveis apenas nesse ataque, uma vez por cena pode receber até 6. A redução efetiva não supera o custo total e não gera saldo ou recuperação real. O custo final em PE próprio é no mínimo 1. Seus ataques com armas causam +1 dado de dano."
+    "requisitosTexto": "-.",
+    "descricao": "Tornando-se um mestre das técnicas armadas, você consegue ser autossuficiente na energia para usar seu Golpe Pessoal. Sempre que realizar um Golpe Pessoal, recebe 6 PP temporários para serem usados no ataque. Uma vez por cena, você pode escolher transformar esse valor em 12. Além disso, todos seus ataques causam um dado de dano adicional, do mesmo tipo da arma manuseada."
   },
   {
     "id": "ecl_cmb_c034",

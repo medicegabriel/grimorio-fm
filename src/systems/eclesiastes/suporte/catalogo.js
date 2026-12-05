@@ -6,7 +6,7 @@
  * 7e2330786df45e605bdc241ba9a524030b02b9ac0345157be974d14dd104e118. Plano aprovado
  * pelo autor em `C:/Projetos/Grimorio/PLANO-APROVADO-SUPORTE-ECLESIASTES.md`.
  *
- * São 64 verbetes: as 4 bases (níveis 1, 5, 13 e 20) e 60 escolhas (11 no nível 1,
+ * São 64 verbetes: as 4 bases (níveis 1, 5, 13 e 20) e 60 escolhas (11 no nível 2,
  * 14 no 5, 14 no 9, 13 no 13 e 8 no 17). A Intervenção saiu por decisão do autor e
  * volta pela fila (docs/a-fazer.md). As Paixões ficam fora.
  *
@@ -227,8 +227,8 @@ export const SUPORTE_ECLESIASTES = [
     nome: "Inspiração Invencível",
     nivel: 17,
     descricao:
-      "Enquanto estiver sob efeito da sua Inspiração, cada criatura ignora o primeiro dano que sofrer " +
-      "na cena.",
+      "Enquanto estiver sob efeito da sua Inspiração, cada criatura ignora o dano do primeiro golpe " +
+      "que a acertar na cena. O acerto consome a proteção mesmo se o dano final for zero.",
     requisitos: [inspiracao],
   }),
   sup({
@@ -246,7 +246,7 @@ export const SUPORTE_ECLESIASTES = [
   sup({
     id: "sup_ecl_inspirar_confianca",
     nome: "Inspirar Confiança",
-    nivel: 1,
+    nivel: 2,
     descricao:
       "Sua presença faz as pessoas darem o melhor de si. Quando um aliado no alcance da sua " +
       "Inspiração faz um teste, você pode gastar 3 PE para fazer com que ele possa rolar esse teste " +
@@ -292,7 +292,7 @@ export const SUPORTE_ECLESIASTES = [
   sup({
     id: "sup_ecl_expandir_repertorio",
     nome: "Expandir Repertório",
-    nivel: 1,
+    nivel: 2,
     descricao:
       "Concede treinamento em um número de perícias igual à metade do BT e +2 em testes de uma " +
       "perícia escolhida.\n\n" +
@@ -304,7 +304,7 @@ export const SUPORTE_ECLESIASTES = [
     escolha: {
       id: "ecl_expandir_repertorio",
       label: "Perícia",
-      niveis: [1],
+      niveis: [2],
       opcoes: REPERTORIO_PERICIAS.map(([id, nome]) => ({
         id: `sup_ecl_repertorio_${id}`,
         nome,
@@ -318,7 +318,7 @@ export const SUPORTE_ECLESIASTES = [
   sup({
     id: "sup_ecl_xadrez_de_batalha",
     nome: "Xadrez de Batalha",
-    nivel: 1,
+    nivel: 2,
     descricao:
       "Você pode gastar uma ação de movimento e 3 PE para analisar um oponente no alcance da sua " +
       "Inspiração. Ele fica sob efeito do seu Xadrez de Batalha até o fim da cena. Se você analisar " +
@@ -370,7 +370,7 @@ export const SUPORTE_ECLESIASTES = [
   sup({
     id: "sup_ecl_estrategista",
     nome: "Estrategista",
-    nivel: 1,
+    nivel: 2,
     descricao:
       "Você pode direcionar aliados no alcance da sua Inspiração. Gaste uma ação comum e 2 PE por " +
       "aliado que quiser direcionar (limitado pelo seu modificador de Inteligência). No próximo turno " +
@@ -437,7 +437,7 @@ export const SUPORTE_ECLESIASTES = [
   sup({
     id: "sup_ecl_estrategista_inspirador",
     nome: "Estrategista Inspirador",
-    nivel: 1,
+    nivel: 2,
     descricao:
       "Em seu primeiro turno de um combate, você pode gastar uma ação comum e fazer um teste de " +
       "Guerra. Se fizer isso, para cada 10 pontos no resultado do teste, você e seus aliados no " +
@@ -564,7 +564,7 @@ export const SUPORTE_ECLESIASTES = [
   sup({
     id: "sup_ecl_mente_disciplinada",
     nome: "Mente Disciplinada",
-    nivel: 1,
+    nivel: 2,
     descricao:
       "Sempre que você é afetado por uma habilidade de um aliado que fornece um bônus numérico em " +
       "testes de perícia, rolagens de dano ou na Defesa, para você esse bônus aumenta em +1.",
@@ -582,7 +582,7 @@ export const SUPORTE_ECLESIASTES = [
   sup({
     id: "sup_ecl_mobilidade_avancada",
     nome: "Mobilidade Avançada",
-    nivel: 1,
+    nivel: 2,
     descricao:
       "Aumenta o deslocamento em 3 metros. Quando um aliado entra nas portas da morte, você pode usar " +
       "uma reação para se deslocar até metade do seu movimento na direção dele.",
@@ -591,7 +591,7 @@ export const SUPORTE_ECLESIASTES = [
   sup({
     id: "sup_ecl_resoluto",
     nome: "Resoluto",
-    nivel: 1,
+    nivel: 2,
     descricao:
       "Você pode gastar 2 PE para refazer um teste de resistência contra uma condição (como abalado, " +
       "paralisado etc.) que esteja o afetando. O segundo teste recebe um bônus igual à metade do seu " +
@@ -600,7 +600,7 @@ export const SUPORTE_ECLESIASTES = [
   sup({
     id: "sup_ecl_comunhao_vital",
     nome: "Comunhão Vital",
-    nivel: 1,
+    nivel: 2,
     amaldicoada: true,
     descricao:
       "Quando lança um Feitiço que cure uma criatura, você pode pagar +3 PE para que outra criatura no " +
@@ -678,7 +678,7 @@ export const SUPORTE_ECLESIASTES = [
   sup({
     id: "sup_ecl_conhecimento_de_feiticaria",
     nome: "Conhecimento de Feitiçaria",
-    nivel: 1,
+    nivel: 2,
     amaldicoada: true,
     // "Você pode escolher este poder mais de uma vez": sem teto escrito.
     maxVezes: "livre",
@@ -690,7 +690,7 @@ export const SUPORTE_ECLESIASTES = [
   sup({
     id: "sup_ecl_esgrima_amaldicoada",
     nome: "Esgrima Amaldiçoada",
-    nivel: 1,
+    nivel: 2,
     descricao:
       "Sua arte mescla esgrima e feitiçaria, transformando dança em golpe. Você pode usar seu atributo " +
       "de técnica no lugar do atributo-base nas suas jogadas de ataque corpo a corpo e a distância com " +

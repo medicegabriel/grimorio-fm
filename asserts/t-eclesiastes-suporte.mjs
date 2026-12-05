@@ -57,8 +57,22 @@ t("as quatro Bases nos níveis 1, 5, 13 e 20, automáticas",
   ECL.filter((h) => h.tipo === "base").map((h) => [h.id, h.nivel, !!h.automatica]),
   [["sup_ecl_suporte_em_combate", 1, true], ["sup_ecl_inspiracao", 5, true],
     ["sup_ecl_inspiracao_de_batalha", 13, true], ["sup_ecl_inspiracao_poderosa", 20, true]]);
-t("11, 14, 14, 13 e 8 escolhas nas faixas 1, 5, 9, 13 e 17",
-  [1, 5, 9, 13, 17].map((n) => ECL.filter((h) => h.tipo === "nivel" && h.nivel === n).length), [11, 14, 14, 13, 8]);
+t("Nenhuma escolha no nível 1, 11 na faixa 2 e 14, 14, 13 e 8 nas demais",
+  [1, 2, 5, 9, 13, 17].map((n) => ECL.filter((h) => h.tipo === "nivel" && h.nivel === n).length), [0, 11, 14, 14, 13, 8]);
+for (const sistema of ["player", "afty"]) {
+  const habilidade = "sup_ecl_expandir_repertorio";
+  const escolha = "sup_ecl_repertorio_medicina";
+  const fichaSalva = (nivel) => {
+    const f = ficha(sistema, nivel, { habilidades: [habilidade] });
+    f.escolhasHabilidade = { [habilidade]: [escolha] };
+    return f;
+  };
+  const antes = deriveAfty(fichaSalva(1));
+  const depois = deriveAfty(fichaSalva(2));
+  t(`[${sistema}] Poder gravado pede nível 2 e volta com a opção de Perícia original`,
+    [antes.habilidades.inacessiveis.includes(habilidade), depois.habilidades.efetivas.includes(habilidade),
+      depois.habilidades.escolhas.mapa[habilidade]], [true, true, [escolha]]);
+}
 t("a Intervenção ficou fora", ECL.some((h) => /intervencao/.test(h.id)), false);
 t("nove com a marca ✦, a Inspiração Poderosa sem ela",
   [ECL.filter((h) => h.amaldicoada).length, !!H.getHabilidade("sup_ecl_inspiracao_poderosa").amaldicoada], [9, false]);

@@ -23,7 +23,6 @@ const tr = (nome) => ({ tipo: "resistencia", resistencia: nome });
 const hab = (chave) => ({ tipo: "habilidade", id: id(chave) });
 const qualquer = (label, ...opcoes) => ({ tipo: "lutadorQualquer", label, opcoes });
 const combinacoes = (quantidade) => ({ tipo: "lutadorCombinacoes", quantidade });
-const couro = ["bracos_calejados", "corpo_calejado", "sentidos_do_tigre"];
 const brigaOuEstilo = qualquer("Briga ou Estilo Desarmado", hab("briga"),
   { tipo: "escolha", habId: "cmb_repertorio_do_especialista", opcaoId: "desarmado", label: "Estilo Desarmado" });
 
@@ -70,14 +69,14 @@ const requisitos = {
   duro_na_queda: [tr("vontade")],
   invencivel: [hab("confianca_dos_ringues")],
   sentidos_do_tigre: [hab("golpe_concentrado")],
-  furia_titanica: [hab("furia")],
+  furia_titanica: [hab("furia"), { tipo: "lutadorAprimoramentosFuria" }],
   maestria_do_punho: [hab("caminho_da_mao_vazia")],
   ritmo_ininterrupto: [hab("mestre_das_combinacoes")],
   corpo_inabalavel: [qualquer("Corpo Calejado ou Braços Calejados", hab("corpo_calejado"), hab("bracos_calejados"))],
   harmonia_do_dojo: [hab("controlar_a_respiracao")],
   embriaguez_perfeita: [hab("logica_alcoolica")],
   confluencia_marcial: [hab("punho_dos_feiticos")],
-  furia_implacavel: [hab("alma_de_bronze")],
+  furia_implacavel: [hab("alma_de_bronze"), hab("espirito_inquebravel")],
   dominio_do_clinche_controle_duplo: [hab("dominio_do_clinche")],
   punhos_da_ruina: [hab("punhos_de_demolicao")],
   o_corpo_e_a_arma: [hab("maestria_do_punho")],
@@ -86,7 +85,8 @@ const requisitos = {
   o_ultimo_ensinamento: [hab("harmonia_do_dojo")],
   brinde_ao_impossivel: [hab("embriaguez_perfeita")],
   unidade_entre_punho_e_feitico: [hab("confluencia_marcial")],
-  furia_indomavel: [hab("furia_implacavel")],
+  furia_indomavel: [hab("espirito_inquebravel"),
+    qualquer("Rigidez Selvagem ou Regeneração Sobrenatural", hab("rigidez_selvagem"), hab("regeneracao_sobrenatural"))],
 };
 
 const efeitos = {
@@ -98,13 +98,14 @@ const efeitos = {
   gosto_pela_luta: [
     {
       canal: "danoBonus", alvo: "basico|prop:marcial|arma:mao_armada",
-      expr: "1 + (nivel_lutador >= 9) + (nivel_lutador >= 13) + (nivel_lutador >= 17) + (nivel_lutador >= 21) + (nivel_lutador >= 26)",
+      expr: "15 + 5 * piso(max(0, nivel_lutador - 13) / 4)",
     },
     { canal: "bonusTR", alvo: "fortitude", expr: "1 + (nivel_lutador >= 9) + (nivel_lutador >= 13) + (nivel_lutador >= 17) + (nivel_lutador >= 21) + (nivel_lutador >= 26)" },
-    { canal: "acertoArma", alvo: "basico|prop:marcial|arma:mao_armada", quando: "nivel_lutador >= 6 e mod_tecnica >= 2",
-      expr: "1 + (nivel_lutador >= 10) + (nivel_lutador >= 14) + (nivel_lutador >= 18) + (nivel_lutador >= 26)" },
+    { canal: "acertoArma", alvo: "basico|prop:marcial|arma:mao_armada", quando: "mod_tecnica >= 5",
+      expr: "1 + piso(max(0, nivel_lutador - 13) / 4)" },
   ],
   golpe_cruel: [{ canal: "margemCritico", alvo: "basico|arma:mao_armada", expr: "1" }],
+  lutador_superior: [{ canal: "margemCritico", alvo: "basico", expr: "1" }],
   lutador_de_chao: ["agarrar", "derrubar"].map((alvo) => ({
     canal: "bonusManobra", alvo, expr: "2", quando: "nivel_lutador >= 6",
   })),
@@ -148,17 +149,16 @@ const efeitos = {
     { canal: "acertoArma", alvo: "cat:arremesso", quando: "ecl_lut_furia_arremesso", expr: "ecl_lut_furia_acerto", duracao: "temporaria" },
   ],
   furia_da_savana: [{ canal: "movimento", expr: "3" }],
-  furia_fria: [{ canal: "margemCritico", quando: "ecl_lut_furia > 0", expr: "1", duracao: "temporaria" }],
-  furia_bestial: [{ canal: "dadosNomeados", alvo: "d8", escopoLinha: "arma:natural", quando: "ecl_lut_furia > 0", expr: "2", duracao: "temporaria" }],
-  furia_indomavel: [
-    { canal: "danoBonus", alvo: "basico|atq:corpo", quando: "ecl_lut_furia e ecl_lut_furia_indomavel", expr: "10", duracao: "temporaria" },
-    { canal: "danoBonus", alvo: "cat:arremesso", quando: "ecl_lut_furia e ecl_lut_furia_indomavel e ecl_lut_furia_arremesso", expr: "10", duracao: "temporaria" },
+  furia_fria: [
+    { canal: "margemCritico", alvo: "basico|atq:corpo", expr: "ecl_lut_furia_fria", duracao: "temporaria" },
+    { canal: "margemCritico", alvo: "cat:arremesso", quando: "ecl_lut_furia_arremesso", expr: "ecl_lut_furia_fria", duracao: "temporaria" },
   ],
-  arremesso_violento: [{ canal: "dadosNomeados", alvo: "d8", escopoLinha: "cat:arremesso", quando: "ecl_lut_furia", expr: "1", duracao: "temporaria" }],
+  furia_bestial: [{ canal: "dadosNomeados", alvo: "d8", escopoLinha: "arma:natural", expr: "ecl_lut_furia_bestial_dados", duracao: "temporaria" }],
+  arremesso_violento: [{ canal: "dadosNomeados", alvo: "d8", escopoLinha: "cat:arremesso", expr: "ecl_lut_furia_arremesso_dados", duracao: "temporaria" }],
   rigidez_selvagem: [
-    { canal: "defesa", expr: "ecl_lut_furia", duracao: "temporaria" },
-    { canal: "bonusTR", alvo: "fortitude", expr: "ecl_lut_furia", duracao: "temporaria" },
-    { canal: "rdGeral", expr: "ecl_lut_furia", duracao: "temporaria" },
+    { canal: "defesa", expr: "ecl_lut_furia_rigidez_bonus", duracao: "temporaria" },
+    { canal: "bonusTR", alvo: "fortitude", expr: "ecl_lut_furia_rigidez_bonus", duracao: "temporaria" },
+    { canal: "rdGeral", expr: "ecl_lut_furia_rigidez_rd", duracao: "temporaria" },
   ],
   aquecimento: [{ canal: "acertoArma", alvo: "basico|arma:mao_armada", expr: "3 * ecl_lut_aquecimento", duracao: "temporaria" }],
   logica_alcoolica: [
@@ -202,12 +202,11 @@ export const HABILIDADES_LUTADOR_ECL = dados.map((entrada) => {
       ...requisitosDoPoder,
       ...(poderDeEntrada && poderDeEntrada !== chave && !requisitosDoPoder.some((r) => r.id === id(poderDeEntrada))
         ? [hab(poderDeEntrada)] : []),
-      ...(couro.includes(chave) ? [{ tipo: "lutadorCouro", ids: couro.filter((outro) => outro !== chave).map(id) }] : []),
     ],
     efeitos: efeitos[chave] ?? [],
     ...(chave === "aptidoes_de_luta" ? { escolha: aptidoes } : {}),
     ...(chave === "furia_elemental" ? { escolha: {
-      id: id("elemento_da_furia"), label: "Elemento", permanente: true,
+      id: id("elemento_da_furia"), label: "Elemento", niveis: [entrada.nivel], permanente: true,
       opcoes: Object.entries(ELEMENTOS_FURIA).map(([tipo, nome]) => ({ id: id("elemento_" + tipo), nome })),
     } } : {}),
   };

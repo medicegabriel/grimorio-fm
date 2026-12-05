@@ -77,9 +77,10 @@ import {
   AFINIDADES_CONJURADOR_ECL, CONJURADOR_ECLESIASTES, ehHabilidadeConjuradorEcl,
 } from "../eclesiastes/conjurador/catalogo";
 import {
-  HABILIDADES_LUTADOR_ECL, ehHabilidadeLutadorAntiga,
-  ehHabilidadeLutadorEcl, habilidadeLutadorEcl, vagasDasBasesDeLutador,
+  HABILIDADES_LUTADOR_ECL, ID_LUTADOR_ECL, LUTADOR_ECL_POR_ID, ehHabilidadeLutadorAntiga,
+  ehHabilidadeLutadorEcl, vagasDasBasesDeLutador,
 } from "../eclesiastes/lutador/catalogo";
+import { APRIMORAMENTOS_FURIA } from "../eclesiastes/lutador/furia-v2";
 import {
   COMBATENTE_ECL_POR_ID, HABILIDADES_COMBATENTE_ECL, ehHabilidadeCombatenteAntiga, ehHabilidadeCombatenteEcl,
 } from "../eclesiastes/combatente/catalogo";
@@ -6634,6 +6635,7 @@ export function gruposDeHabilidade(espId, creature = null) {
     : daEdicao;
   const grupos = [];
   const bases = lista.filter((h) => h.tipo === "base");
+  if (eclesiastes && espId === "combatente") bases.sort((a, b) => a.nivel - b.nivel);
   if (bases.length) grupos.push({ id: "base", titulo: "Habilidades Base", habilidades: bases });
 
   const porNivel = lista.filter((h) => h.tipo === "nivel");
@@ -6767,12 +6769,13 @@ export function avaliarRequisitoHabilidade(requisito, ctx = {}) {
     const quantidade = (ctx.escolhidas ?? []).filter((id) => id !== ctx.habilidadeId && id.startsWith("ecl_lut_combinacao_")).length;
     return { ok: quantidade >= requisito.quantidade, verificavel: true, label: `${requisito.quantidade} poder(es) de Combinação` };
   }
-  if (requisito?.tipo === "lutadorCouro") {
-    const salvas = ctx.ficha?.habilidades;
-    const conflito = requisito.ids.some((id) => ctx.escolhidas?.includes(id)
-      || (Array.isArray(salvas) && salvas.includes(id)));
-    const nomes = requisito.ids.map((id) => habilidadeLutadorEcl(id)?.nome).join(" ou ");
-    return { ok: !conflito, verificavel: true, label: `Não possuir ${nomes}` };
+  if (requisito?.tipo === "lutadorAprimoramentosFuria") {
+    const escolhidos = APRIMORAMENTOS_FURIA.map(({ id }) => LUTADOR_ECL_POR_ID[ID_LUTADOR_ECL + id])
+      .filter(({ id }) => id !== ctx.habilidadeId && ctx.escolhidas?.includes(id));
+    return {
+      ok: escolhidos.length >= 2 && escolhidos.some(({ nivel }) => nivel >= 9),
+      verificavel: true, label: "Dois aprimoramentos de Fúria, um de nível 9 ou superior",
+    };
   }
   if (requisito?.tipo === "lutadorBt") {
     return { ok: ctx.bt >= requisito.minimo, verificavel: true, label: `BT ${requisito.minimo}` };

@@ -1,5 +1,39 @@
 # Addons do Afty (plano)
 
+## Origem Extra Slime (2026-11-06)
+
+`addons/slime.json` 2.0.0: sistema híbrido optativo com Coleção Biológica,
+Alteração Parcial, forma completa e orçamento de incorporações. Nove talentos
+preservados, sete Condições Corporais, três Feitiços Biológicos e uma Técnica
+Corporal no painel da origem. Exige os módulos Afty desta entrega, sem suporte
+somente por importação de JSON em deploy antigo. Guia atual em `docs/afty-slime.md`.
+
+Histórico 1.2.0: origem com quatro características, nove Talentos
+de Origem e Funcionamento Básico Assimilação. Transformação Monstruosa reúne
+11 adaptações internas selecionáveis, sem vagas adicionais de talento e sem
+o antigo limite de quantidade por nível. Exige Forma Monstruosa e nível 4.
+PE adicionais de adaptações limitados ao número de Talentos Slime possuídos,
+com soma e cobrança de mesa. Homebrew do texto enviado e adendo de correção,
+preservado nas descrições. Recuperação de 1 PE por turno permanece sugestão
+por decisão do autor. Atributos, proteção Venenosa, voo e requisitos usam
+recursos existentes. Custos, adaptações e demais gatilhos têm resolução
+de mesa discriminada em `docs/afty-slime.md`. Não modifica motor ou DSL.
+Validação específica em `asserts/t-slime.mjs`.
+
+## Salomão, Rei dos Magos (2026-10-27)
+
+`addons/salomao-rei-dos-magos.json` 1.2.0 e ficha pronta em
+`src/systems/afty/exports/salomao-rei-dos-magos.json`, ND 40 e BT 10.
+66 modelos, incluindo 15 reforços sustentados de passivas, olhos Clairvoyance EX, Restrição Celestial, Anéis equipáveis,
+Ars Paulina e duas invocações de Grau Especial. Uso, adaptações e limites
+manuais em `docs/afty-salomao.md`, seleção por página em
+`docs/afty-salomao-auditoria.md`.
+
+Usa somente recursos existentes. Os Anéis são Acessório Único da própria
+ficha, com a liberação existente `acessoriosUnicos` e efeitos em
+`habilidadeEfeitos`. Não acrescenta família de itens, canal ou primitiva.
+A tentativa inicial de extensão foi retirada por orientação do autor.
+
 ## Pacotes nativos de mesa, a Guilda (2026-11-09)
 
 O autor pediu que os addons pré-definidos da rota /EraDeOuro virassem nativos ("sem aparecer em addon"). Toda ficha

@@ -2,6 +2,36 @@
 
 Arquivo ÚNICO de coisas a fazer. Vale para o Grimório 2.5.2, para o Afty e para o que for geral.
 
+## Eclesiastes V6: decisões restantes
+
+- Definir Alma Livre para dependências não numéricas, aquisição no nível
+  seguinte e migração. Conferir afinidades e elegibilidade de Restringidos,
+  incluindo a revisão das permissões dos aprimoramentos da Fúria.
+- Conferir Aquecimento e Alma de Bronze na revisão geral de PV temporários
+  e validar o balanceamento da Fúria V2 em mesa.
+- Revisar Fortitude de Gosto pela Luta e os demais TR do Lutador.
+- Resolver destino das Artes antigas, Impactante e Sanguinário.
+  Conferir resolução por alvo de Elemental, Golpe Pessoal com efeitos
+  persistentes de Feitiço e lançamento de interlúdio na própria ficha.
+- Reescrever Posturas, revisar os poderes dependentes de Duelo e conferir
+  o preço e a execução dos seis poderes de Guerreiro Amaldiçoado. A cadeia
+  já invalida sucessores quando falta o treino de Feitiçaria de Estilo.
+- Fechar auras de Amparo e Ruptura, Inspirar Glória, Intervenção e Maré da
+  Vida.
+- Auditar as bases, Acerto e Defesa por poder e poderes de nível 17.
+  Revisar TR e CD na etapa indicada no planejamento.
+- Revisar os mínimos reais acima de 17 de Maestria Marcial e Domínio
+  Absoluto, Ascensão da Liberação, Precisão Magistral, Apogeu
+  Amaldiçoado e Precisão Absoluta. O criador exibe essas oito escolhas
+  no grupo 17, mas ainda exige nível 21 ou 26.
+
+## Slime híbrido 2.0: validação visual e inventário
+
+**Precisa:** reconciliar os novos módulos e addon no inventário sem incorporar
+pendências alheias. Conferir a Coleção Biológica no navegador.
+Integração funcional e limites manuais descritos em docs/afty-slime.md.
+Não há autorização para publicar ou mudar a 2.5.2. Registro: 19/11/2026.
+
 Criado em 2026-08-09 a pedido do autor: *"padronize as anotações de COISAS A FAZER em um único
 arquivo md. Para outros colaboradores usarem ele também e ir anotando oq for preciso."*
 
@@ -1337,6 +1367,57 @@ aprovada com esses limites, o teste real do autor continua pendente.
 ```
 
 ---
+
+## Pendências da sessão de 2026-11-08
+
+### Reconciliar inventário após os trabalhos paralelos de addons
+**Nota de 2026-11-11:** main atualizada para 373e242 e trabalho local reaplicado.
+A suíte combinada aprova 319 de 321 arquivos. As falhas t-reconciliacao-g00 e
+t-revisao-g00 também ocorrem na main remota limpa: módulos novos sem proprietário
+de controle ou classificação. Não houve aprovação nem reconciliação geral.
+Logs e evidências na sessão de 2026-11-11 em docs/afty-status.md.
+
+**Onde:** `docs/revisao-automacao/` e `asserts/t-reconciliacao-g00.mjs`.
+**Situação:** coleta sem erro de classificação. O teste ainda compara 14.121
+fontes registradas com 14.638 itens vivos. A proposta local encontrou 517
+adições, sendo 164 da Liturgia e do guia de Fundamentos e 353 de Oda Nobunaga
+e Slime, além de uma atualização. Não foi aplicada uma reconciliação conjunta.
+**Precisa:** reconciliar os conteúdos com seus responsáveis, preservar estados
+anteriores e registrar itens novos sem considerá-los automaticamente revisados.
+**Anotado:** 2026-11-08, suíte completa após confirmação das regras do guia.
+
+### Completar execução das opções narrativas do guia de Fundamentos
+**Onde:** `src/systems/afty/afty-fundamentos-guia.js` e `FundamentoGuiaEditor.jsx`.
+**Situação:** criação com orçamento e parâmetros disponível. Bônus numéricos e
+crítico integrados. Outras escolhas exibem aviso de execução não automatizada.
+**Precisa:** integrar concessões parciais de aptidões, itens e recursos vinculados
+aos subsistemas nativos e validar suas restrições específicas. Conferir a tela
+no navegador quando a ferramenta conseguir identificar a URL com segurança.
+Não há dúvida aberta sobre itens ou progressão: o autor confirmou 5 × BT e 1/5/9/13.
+**Anotado:** 2026-11-08, atualização pelo PDF fornecido pelo autor.
+
+### Fechar a automação local da Liturgia da Ressonância
+**Onde:** `src/systems/afty/encontros/liturgia-encontro.js`, painel e addon da Liturgia.
+**Situação:** implementação local e asserts específicos presentes, ainda sem fechamento visual e documental.
+**Precisa:** concluir revisão dos eventos e da interface, registrar a cobertura e limitações da entrega.
+O painel e os disparos em Encontro estão ligados ao encontro anterior. Desde
+`0889ed5`, as rotas abrem o Encontro Unificado. Falta portar a Liturgia para
+as sessões e operações do fluxo novo.
+Após a atualização do Funcionamento Básico em 2026-11-09, adaptar os modos
+ofensivos ao suporte e criar o Pêndulo no sistema nativo de equipamentos.
+Definir seu grau e propriedades, substituir um Feitiço inicial pela passiva de
+nível 0 prevista no guia e implementar a exigência de equipamento em campo.
+O texto está em `docs/afty-liturgia-funcionamento.md`, os 3 pontos restantes
+do fundamento ainda não foram distribuídos.
+**Anotado:** 2026-11-08, preservação do trabalho anterior durante a atualização do criador.
+
+## Correção identificada em 2026-10-25: alcance de Mestre do Arremesso
+
+Na exportação de Vespa Crabro, deriveAfty aplica os bônus de acerto e dano
+dos talentos no manejo Arremesso, mas mantém alcance 27/36 m com e sem
+Mestre do Arremesso. Conferir e implementar os 6 m adicionais descritos
+no catálogo nativo, incluindo regressão para as armas de arremesso.
+Diagnóstico registrado em afty-status.md. Motor ainda não alterado.
 
 ## PERGUNTAS AO AUTOR
 

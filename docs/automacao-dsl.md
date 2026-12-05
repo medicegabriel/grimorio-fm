@@ -15,6 +15,25 @@ Onde se usa:
 - **Valor de um efeito** — ex.: um buff de Defesa igual a `metade(nd)`.
 - **Pré-requisito de uma regra** — ex.: só vale com `dom >= 3`. Passivas que não atendem são ignoradas; ativadas ficam bloqueadas.
 
+## Slime híbrido 2.0 (2026-11-19)
+
+Sem nova variável ou canal DSL. afty-slime.js lê coleção e talentos somente
+com origem Slime e addon 2.x. ficha/slime-sessao.js controla orçamento, custos,
+usos e regeneração. Pagamento usa gastaPe e cura usa aplicaCura. sessao.slime
+termina no fim do combate ou descanso. Escolhas antigas ficam pendentes.
+Efeitos ofensivos e alvos são de mesa. Contrato em docs/afty-slime.md.
+
+Na revisão da 2.0.1, encerrar Arma Natural Extra passou a encerrar as
+adaptações ligadas àquela arma, liberando seu espaço no orçamento e mantendo
+o PE gasto. A leitura de sessão também desconsidera vínculos com a arma
+extra já encerrada.
+
+No Slime 2.0.2, Pequeno Slime usa `bonusPericia` com alvo `atr:presenca`,
+valor 2 e condição `nao slime_aparencia_alterada`. A variável do contador
+de origem é substituída pelo estado de Metamorfose da sessão quando foi
+definido. Forma Monstruosa completa também suprime o bônus. Alteração
+Parcial, por confirmação do autor, conserva o bônus sem Metamorfose.
+
 ## Variáveis
 
 ### Lutador de Eclesiastes
@@ -28,18 +47,32 @@ Condições adicionadas pela ficha passam pelo controle manual nesse modo.
 O requisito de Luta dos poderes de Eclesiastes usa a proficiência em
 Ataques Desarmados do jogador. Criaturas usam treinamento em Corpo a Corpo.
 
-A incompatibilidade entre Braços Calejados, Corpo Calejado e Sentidos do
-Tigre considera também as escolhas salvas ao verificar acesso a poderes.
+Braços Calejados, Corpo Calejado e Sentidos do Tigre podem coexistir.
+Sentidos do Tigre continua exigindo Golpe Concentrado.
+
+Na V6, Gosto pela Luta entra no nível 13. Os canais de dano e Acerto
+somam suas parcelas a cada quatro níveis de Lutador após a aquisição.
+A parcela de Acerto exige modificador de Técnica 5. A expressão de
+Fortitude foi preservada para a revisão de TR.
 
 As entradas do catálogo `ecl_lut_*` usam `nivel_lutador` para o nível real
-da classe, mesmo em multiclasse. A Fúria lê `ecl_lut_furia` para o
-investimento já aparado pela tabela, `ecl_lut_furia_dano` para o bônus
-fixo de dano e `ecl_lut_furia_acerto` para a parcela limitada de acerto.
+da classe, mesmo em multiclasse. A sessão guarda custo, intensidade e
+aprimoramentos ativos da Fúria V2. Ao ativar, entram os aprimoramentos
+conhecidos de 0 PE e os aprimoramentos pagos selecionados, com os
+antecedentes exigidos. `ecl_lut_furia` vale o custo em PE
+enquanto ativa, `ecl_lut_furia_dano` vale o dano fixo por nível, com a
+dobra de Titânica se selecionada, e `ecl_lut_furia_acerto` vale a
+intensidade limitada pelo nível. `ecl_lut_furia_rigidez_rd` e
+`ecl_lut_furia_rigidez_bonus` alimentam separadamente `rdGeral`,
+`defesa` e `bonusTR` de Fortitude.
 Rolagens de ataque e ataques recebidos preservam Fúria até a rodada
 seguinte, inclusive em caso de erro. Dano hostil registrado conta mesmo
 quando as defesas o anulam. A virada cobra Fúria Raivosa somente quando
-foi escolhida e a Fúria terminaria. A sessão também fornece as marcas de Dança Marcial,
-Aquecimento, Fúria Indomável e o resultado de Lógica Alcoólica. Sentidos
+foi escolhida e a Fúria terminaria. Indomável verifica os PV finais
+para o bônus de dano e a morte por PV negativos no fluxo de dano
+hostil. O uso de sobrevivência fica registrado até o fim da cena.
+A sessão também fornece as marcas de Dança Marcial, Aquecimento e o
+resultado de Lógica Alcoólica. Sentidos
 do Tigre usa `ecl_lut_movimento_livre` para as restrições de armadura e
 movimento. `ecl_lut_alma` vale zero no contexto geral. Para o efeito do
 poder escolhido via Alma Livre, vale 1 e o nível de Lutador nesse efeito
@@ -47,14 +80,17 @@ poder escolhido via Alma Livre, vale 1 e o nível de Lutador nesse efeito
 
 Dança Marcial usa `ecl_lut_danca` no canal `bonusManobra` com alvo
 `fintar`, além do bônus em Acrobacia e da Defesa por nível. Fúria Fria
-soma 1 em `margemCritico` enquanto `ecl_lut_furia > 0`. Potência Superior
+soma 1 em `margemCritico` nos ataques elegíveis quando
+`ecl_lut_furia_fria` está ativo. Potência Superior
 soma 3 metros no canal `distanciaEmpurrao`, sobre a base de 1,5 metro.
 
 Lutador de Chão usa `bonusManobra` para executar Agarrar e Derrubar,
 com nível real mínimo 6. As linhas de arma da edição podem responder a `arma:mundana`,
 `arma:natural`, `arma:mao_armada` ou `arma:improvisada`. Enigma do Aço
-usa `acertoArma` e `dadosNomeados`. Fúria Bestial e Quebrando Tudo usam
-`dadosNomeados` no recorte correspondente. O grupo crítico da Fúria
+usa `acertoArma` e `dadosNomeados`. Fúria Bestial, Arremesso Violento
+e Quebrando Tudo usam `dadosNomeados` no recorte correspondente.
+`ecl_lut_furia_bestial_dados` e `ecl_lut_furia_arremesso_dados`
+carregam o número escalado de d8 dos aprimoramentos. O grupo crítico da Fúria
 Bestial e o grupo tipado da Fúria Elemental são montados na própria
 linha de dano. O elemento é uma escolha permanente da habilidade.
 
@@ -67,9 +103,10 @@ usam a mesma faixa. T e B usam as metades arredondadas para baixo da
 Técnica e do BT. Cada aprimoramento E, M ou A soma sua própria parcela
 enquanto a fonte escolhida estiver ativa e válida. Acerto, Defesa, Dano e
 perícias também somam as parcelas das demais especializações, sem teto
-acumulado. As marcas de Artes e Posturas vêm da sessão nesta edição. Golpe
-Especial reutiliza a lista de propriedades e a sessão de custo do
-sistema compartilhado.
+acumulado. As marcas de Artes e Posturas vêm da sessão nesta edição.
+O canal `pontosPreparo` soma o nível real de Combatente e o BT da ficha.
+Fluxo, Duelo, Durão e Golpe Pessoal usam rotinas da ficha e do Encontro.
+Duelo concede dano registrado contra o alvo, sem parcela de Acerto T.
 
 ### Ofícios concedidos por Talento (2026-11-14)
 
@@ -79,6 +116,64 @@ quando `periciaOficios` ou `pericias` guardam esses ids após uma edição.
 Não são extras manuais e contam para manter a grade par. As concessões de
 `proficienciaPericia` e suas escolhas permanecem iguais, sem canal ou fórmula
 DSL novos. A canetinha continua salvando as escolhas no mapa da ficha.
+
+### Compatibilidade da integração de 2026-11-11
+
+Na integração da main 373e242 com o trabalho local, efeitosDaTecnica mantém
+o parâmetro nomePrincipal e acrescenta os efeitos do Fundamento do Guia à
+linha principal. O consumo de eventos da Liturgia acompanha as rolagens na
+ficha clássica, na G2 e no Encontro. Pedidos de Teste de Resistência da aba
+Perícias G2 preservam resistenciaId, usado pelo consumidor de eventos local.
+Sem canal, variável DSL ou regra numérica nova nesta integração.
+
+
+### Salomão 1.2.0: reforços das passivas (2026-10-27)
+
+Escolha explícita do autor: usar efeitos sustentados nativos. As 19 passivas
+permanecem idênticas e 15 reforços temáticos são Auxiliares Sustentados com
+Múltiplos Efeitos e requisito Difícil, editável para Impossível. O campo
+requisito alimenta somente o orçamento nativo desses Auxiliares. Os reforços
+não escrevem bônus em efeitosPassivo nem escalam a Restrição Celestial.
+As vagas sustentacaoFeitico selecionam o reforço ligado, com seus custos.
+
+Os três reforços para invocações calculam valores para aplicação manual no
+alvo. O resolvedor de Auxiliares ligado na ficha aplica os efeitos ao dono,
+sem transferência automática para a invocação. Guia e auditoria explicitam
+esse limite. Nenhum canal, tipo de estado ou fórmula de Passivo foi criado.
+
+### Salomão 1.1.0: requisitos manuais (2026-10-27)
+
+Os 24 modelos de Dano, Curativo e Auxiliar começam em requisito Difícil,
+editável pelo criador existente. Dano e Cura recebem crédito de três dados,
+Impossível cinco. Nos modelos Somente Condição o crédito é saldo a distribuir,
+sem inventar dano. Os dez Auxiliares usam Múltiplos Efeitos, com dois efeitos
+nativos e orçamento de requisito +6 PE, ou +10 ao selecionar Impossível.
+Nenhum ganho é inserido pelo Motor em paralelo ao campo requisito.
+
+A ação e a duração obedecem ao resolvedor nativo. Impossível não converte
+Reação em efeito constante. Passivos e Personalizados não ganham campos sem
+consumidor. Comparação dos reforços e custos em docs/afty-salomao-auditoria.md.
+Nenhuma fórmula, canal ou regra de acúmulo foi alterada.
+
+### Salomão: reservas e Acessório Único nativo (2026-10-27)
+
+O autor determinou utilizar somente o motor existente. A extensão inicial
+de Itens Especiais foi retirada. Os Anéis usam `acessoriosUnicos` da ficha,
+liberação existente de mesmo nome e `habilidadeEfeitos`, com `bonusAcerto`
+e `cd`. Nenhuma família, canal, variável ou primitiva foi criada.
+
+O Salomão usa Passivos com Motor para Clairvoyance EX, Territory Creation,
+Previsão Aprimorada, Poder Divino e Divindade. `peMult` multiplica o PE após
+`pe`. A reserva total de 72 PE fica na ação passiva Reservas das Passivas, `-72 / 1.5`,
+para abater 72 após o multiplicador 1,5. Reduções separadas de Passivos
+iguais não acumulam, e não foram alteradas as regras gerais de acúmulo.
+A restrição mantém apenas peMult e limiteAtributo +10 para INT e SAB.
+O limite natural mental fica em 30, sem limiteFixo, permitindo a exceção
+nativa de Aperfeiçoamento de Atributo até 32. Os físicos mantêm limiteFixo 6.
+Reservas exige ajuste manual se o repertório mudar, pois a DSL não consulta
+Feitiços adquiridos. O autor confirmou multiplicar antes de abater as reservas.
+Os Anéis usam o Motor de item equipado, não uma passiva sempre ligada.
+Limites manuais e comparação com a fonte em `docs/afty-salomao.md`.
 
 ### CX3: clientes de conteúdo sobre CL1/CL2 (2026-11-03)
 
@@ -1331,6 +1426,20 @@ Vieram com o Golem de Sangue 1.1.0. Detalhes do pacote em `docs/afty-addons.md`.
   Voto pode dá-los. Hoje só a Transformação lê os dois.
 - `regrasAfty.energiaEmVida` e os `contadoresSessao` não são DSL: o primeiro é regra numérica do
   pacote, e os contadores são números de mesa que nenhuma expressão lê.
+# Integração do guia de Fundamentos (2026-11-08)
+
+`core.fundamentoGuia.escolhas` é compilado por `resolverFundamentoGuia` e
+acrescentado à fonte principal em `efeitosDaTecnica`. Usa os canais nativos
+de perícia, RD por tipo, movimento, dano fixo, acerto, CD de Feitiço, TR,
+Defesa e margem de crítico. Expressões: `bt` e `piso(bt / 2)`.
+Não há nova sintaxe DSL. Mantém o pool exclusivo `funcionamentoBasico` e
+não grava efeitos calculados no editor livre. Acima de 4 pontos, os efeitos
+do guia são suspensos, preservando efeitos livres anteriores.
+
+Decisões do autor: itens usam 5 × BT e aptidões seguem 1/5/9/13. São
+parâmetros de criação, não concessões ou consumo automáticos. Detalhes e
+limites: `docs/afty-fundamentos-guia.md`.
+
 
 ## Repetição pessoal do Estilo das Sombras (2026-10-12)
 
@@ -1664,7 +1773,7 @@ numa ficha de fora continua calculando.
 | Canal | O que faz | Quem lê |
 |---|---|---|
 | `curaFeiticoPorDado` | Soma uma vez por dado nos Feitiços de Cura, os do livro (`calcularFeiticoCurativo`, parcelas em `partesCura`) e os por pontos do Eclesiastes (a linha que apenas cura, com Cura por Rodada). Não vale nas linhas de cura, e o `curaPorDado` delas não alcança Feitiço | `afty-feiticos.js` e `afty-derive.js` |
-| `ignoraPrimeiroDano` | Sinalizador. Zera o primeiro dano na Vida da cena e se gasta | `aplicaDano` (`ficha-sessao.js`), que é o dano da Ficha, do pipeline `aplicaDanoRecebido` e do Encontro pelo motor Afty |
+| `ignoraPrimeiroDano` | Sinalizador. Zera o dano na Vida do primeiro golpe que acerta na cena, mesmo com dano final zero | `aplicaDano`, `registraPrimeiroAcertoProtegido` e o registro de ataque recebido |
 | `bonusAliadoPericia`, `bonusAliadoDano`, `bonusAliadoDefesa` | Somam em cada bônus positivo de `bonusPericia`, `danoBonus` e `defesa` recebido de um aliado | `ficha-recebidos.js`, com o canal lido no derive de QUEM RECEBE |
 | `acoesComuns` | Ações comuns a mais no turno | `ficha-acoes.js` |
 | `acoesMovimento` (já existia) | Passa a valer também no contador de ações de qualquer ficha. O do Servo da Guerra segue no contador próprio dele | `ficha-acoes.js` |
@@ -1691,12 +1800,13 @@ sem registro. O bônus aumentado é o que disputa (contra o mesmo efeito de outr
 Feitiços), e na conta ele sai em duas parcelas: a do registro e a de quem aumentou, com o nome da habilidade. A conta é
 refeita e derivada de novo só na ficha que tem um dos canais e um bônus de aliado, e as outras não pagam derive a mais.
 
-### O primeiro dano da cena
+### O primeiro acerto da cena
 
 O gasto mora em `sessao.usos["cena:ignora_primeiro_dano"]`: o começo do combate e o Descanso o devolvem, e a mesma criatura
 não o ganha de novo na cena se a fonte sair e voltar. O dano é zerado antes da Guarda e do PV Temporário. Vale só para o dano na
-Vida: Dano na Alma e perda de vida passam e não gastam (autor, 2026-11-28), e o dano que a RD já zerou também não gasta. As
-instâncias de um mesmo `ataqueId` zeram juntas. O histórico anota "Primeiro Dano Ignorado" com a fonte, e no
+Vida: Dano na Alma e perda de vida passam sem gastar a proteção por si sós. Um acerto registrado consome a proteção mesmo
+quando as defesas já zeraram o dano. As instâncias de um mesmo `ataqueId` zeram juntas. O histórico anota
+"Primeiro Dano Ignorado" ou "Primeiro Acerto Protegido" com a fonte, e no
 `aplicaDanoRecebido` o passo `primeiro-dano` leva o nome dela, sem teste de concentração. Como canal de Pacote
 (`ignoraPrimeiroDano`, marca) ele viaja na Inspiração do Suporte.
 

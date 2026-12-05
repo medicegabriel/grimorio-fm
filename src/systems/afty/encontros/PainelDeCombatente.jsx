@@ -1,3 +1,4 @@
+import { consumirEventoLiturgia } from "../afty-liturgia-modelos";
 import React, { useCallback, useMemo, useState } from "react";
 import { ArmasTransformaveis } from "../ui/armas-transformaveis";
 import { Heart, Zap, Sparkles, Skull, EyeOff, Swords, Shield, BookOpen, Backpack, Wand2, AlertTriangle, Crosshair } from "lucide-react";
@@ -193,7 +194,7 @@ export default function PainelDeCombatente({
       // O Encontro despacha snapshots. O uso e sua rolagem no mesmo clique
       // precisam partir da sessão já paga, sem sobrescrever custo ou ação.
       const registrada = aplicarCuraRoladaEspecializacao(
-        registrarAtaqueEspecializacao(registraRolagemArma(registraRolagem(sessaoDoUso ?? s, r), pronta, r), desc, derived), desc, r, derived);
+        registrarAtaqueEspecializacao(registraRolagemArma(consumirEventoLiturgia(registraRolagem(sessaoDoUso ?? s, r), desc), pronta, r), desc, derived), desc, r, derived);
       // A Amplificadora (2026-10-27): rolar o primeiro ataque a descarrega, como na Ficha.
       const comEstado = desc.consomeEstado ? consomeEstadoCombate(registrada, desc.consomeEstado) : registrada;
       return pagaCustoServo(consumirAcoesAddon(comEstado, desc.consomeAcoesAddon), pronta);

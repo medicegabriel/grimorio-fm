@@ -1,0 +1,263 @@
+/* Ain · Ressonância Celeste
+   O seletor de Sol e Lua da ficha G2 alterna azul e verde-escuro.
+   Intensidade das partículas nas duas faces: --ain-particulas (0 a 1).
+   As artes são servidas pelo site a partir de public/temas/ain. */
+
+:is(:scope#afty-ficha, #afty-ficha#afty-ficha) {
+  color-scheme: dark;
+  --afty-fundo: #071324;
+  --afty-fundo-brilho: none;
+  --afty-imagem: none;
+  --afty-card: #102542;
+  --afty-poco: #08182c;
+  --afty-borda: #304c72;
+  --afty-borda-forte: #577ca8;
+  --afty-texto: #edf5ff;
+  --afty-texto-suave: #ccdff6;
+  --afty-texto-fraco: #a2bad8;
+  --afty-destaque: #79bafd;
+  --afty-destaque-texto: #c5e5ff;
+  --afty-destaque-fundo: #254a73;
+  --afty-pv: #ff8197;
+  --afty-pe: #8bdffd;
+  --afty-pvtemp: #ffe092;
+  --afty-alma: #cab0fa;
+  --afty-cura: #a2e6c5;
+  --afty-aviso: #ffd288;
+  --afty-fonte-titulo: Georgia, serif;
+  --afty-fundo-grudado: var(--afty-fundo);
+  --afty-peca-grudada: var(--afty-card);
+  --afty-face-virada: 1440ms;
+
+  --ain-metal: #82bcff;
+  --ain-luz: #e5f6ff;
+  --ain-ceu: #164678;
+  --ain-onda: #358fde;
+  --ain-mut: #ff849a;
+  --ain-rein: #ffe197;
+  --ain-wille: #8ccff6;
+  --ain-particulas: 0.79;
+  --ain-cubo-filtro: hue-rotate(0deg) brightness(1) saturate(1) drop-shadow(0 0 17px #2b96de73);
+}
+
+:is(:scope#afty-ficha, #afty-ficha#afty-ficha)[data-afty-face="2"] {
+  --afty-fundo: #071811;
+  --afty-card: #102a21;
+  --afty-poco: #081c15;
+  --afty-borda: #2f5243;
+  --afty-borda-forte: #4e7c68;
+  --afty-texto: #ecf9f0;
+  --afty-texto-suave: #cce7d8;
+  --afty-texto-fraco: #9fbeae;
+  --afty-destaque: #69d6a2;
+  --afty-destaque-texto: #b9f5d3;
+  --afty-destaque-fundo: #225741;
+
+  --ain-metal: #77d8a9;
+  --ain-luz: #dcffed;
+  --ain-ceu: #174c36;
+  --ain-onda: #2a9e70;
+  --ain-mut: #ea9cb1;
+  --ain-rein: #d3ef9d;
+  --ain-wille: #5ad9bd;
+  --ain-cubo-filtro: hue-rotate(-60deg) brightness(0.77) saturate(1.13) drop-shadow(0 0 17px #26c88070);
+}
+
+@media screen {
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha)::before {
+    background:
+      radial-gradient(ellipse at 57% 63%, var(--ain-ceu), transparent 69%),
+      radial-gradient(ellipse at 8% 88%, color-mix(in srgb, var(--ain-onda) 16%, transparent), transparent 53%);
+  }
+
+  /* Os ciclos de 120, 160 e 240 px são divisores da subida de 480 px. */
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha)::after {
+    content: "";
+    position: fixed;
+    inset: 0 -36px auto;
+    height: calc(100dvh + 480px);
+    z-index: 0;
+    pointer-events: none;
+    opacity: var(--ain-particulas);
+    background-image:
+      radial-gradient(circle, var(--ain-rein) 0 1.4px, color-mix(in srgb, var(--ain-rein) 35%, transparent) 3px, transparent 6px),
+      radial-gradient(circle, var(--ain-wille) 0 1.2px, color-mix(in srgb, var(--ain-wille) 44%, transparent) 2.7px, transparent 5px),
+      radial-gradient(circle, var(--ain-mut) 0 1.4px, color-mix(in srgb, var(--ain-mut) 35%, transparent) 3px, transparent 6px),
+      radial-gradient(circle, var(--ain-luz) 0 0.8px, transparent 2.2px),
+      radial-gradient(ellipse 1.3px 3.4px, var(--ain-rein) 0 50%, transparent 100%),
+      radial-gradient(circle, var(--ain-wille) 0 0.8px, transparent 2.2px),
+      radial-gradient(circle, var(--ain-mut) 0 0.7px, transparent 2px);
+    background-size: 293px 240px, 347px 160px, 269px 240px, 193px 120px, 457px 240px, 241px 160px, 317px 120px;
+    background-position: 23px 19px, 105px 81px, 171px 114px, 72px 13px, 252px 192px, 5px 121px, 208px 62px;
+    animation: ain-eids-flutuam 42s linear infinite;
+  }
+
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha)[data-afty-face="2"]::after {
+    animation-duration: 58s;
+  }
+
+  .afty-cabecalho {
+    background-color: var(--afty-fundo);
+    background-image: none;
+  }
+
+  .afty-cabecalho::after {
+    background: linear-gradient(90deg, transparent, var(--ain-mut), var(--ain-rein) 50%, var(--ain-wille), transparent);
+    opacity: 0.7;
+  }
+
+  .afty-placa {
+    background-color: var(--afty-card);
+    background-image:
+      radial-gradient(ellipse at 8% 18%, color-mix(in srgb, var(--ain-onda) 25%, transparent), transparent 50%),
+      linear-gradient(120deg, var(--afty-card), var(--afty-poco));
+    border-color: color-mix(in srgb, var(--ain-metal) 46%, var(--afty-borda));
+  }
+
+  .afty-retrato {
+    box-shadow: 0 0 0 1px var(--ain-metal), 0 0 17px color-mix(in srgb, var(--ain-onda) 55%, transparent);
+  }
+
+  .afty-nome {
+    color: var(--ain-luz);
+    font-family: var(--afty-fonte-titulo);
+    letter-spacing: 0.045em;
+  }
+
+  .afty-face-botao {
+    color: var(--ain-metal);
+    border-color: color-mix(in srgb, var(--ain-metal) 56%, var(--afty-borda));
+    box-shadow: 0 0 12px color-mix(in srgb, var(--ain-onda) 25%, transparent);
+  }
+
+  .afty-card {
+    background-color: color-mix(in srgb, var(--afty-card) 91%, transparent);
+  }
+
+  /* O cubo assume a cor da face e fica por trás dos controles. */
+  :is(:scope, #afty-ficha)[data-afty-face] .afty-ficha-corpo::after {
+    content: "";
+    position: fixed;
+    inset: 63% auto auto 57%;
+    z-index: 0;
+    width: clamp(120px, 17vmin, 176px);
+    height: auto;
+    aspect-ratio: 1312 / 1199;
+    translate: -50% -50%;
+    opacity: 0.93;
+    pointer-events: none;
+    background: url("/temas/ain/cubo-neon.webp") center / contain no-repeat;
+    filter: var(--ain-cubo-filtro);
+    transition: filter 520ms ease;
+    animation: ain-cubo-flutua 7.2s ease-in-out infinite;
+  }
+
+  /* O pêndulo mantém a mesma animação enquanto a face muda no meio do arco. */
+  .afty-virada {
+    overflow: hidden;
+    --ain-sentido-pendulo: normal;
+    --ain-cor-partida: #164b88;
+    --ain-cor-chegada: #0b5636;
+    --ain-angulo-pendulo: 64deg;
+    --ain-largura-pendulo: clamp(76px, 12vmin, 112px);
+    --ain-comprimento-pendulo: min(67dvh, 660px);
+  }
+
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha):is([data-afty-face="2"][data-afty-virando="saindo"], [data-afty-face="1"][data-afty-virando="chegando"]) > .afty-virada {
+    --ain-sentido-pendulo: reverse;
+    --ain-cor-partida: #0b5636;
+    --ain-cor-chegada: #164b88;
+  }
+
+  .afty-virada::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(ellipse at 50% 60%, rgb(187 243 237 / 0.18), transparent 51%);
+    animation: ain-veu-pendulo var(--afty-face-virada) ease-in-out both;
+  }
+
+  .afty-virada::after {
+    content: "";
+    position: absolute;
+    top: -4dvh;
+    left: calc(50% - var(--ain-largura-pendulo) / 2);
+    width: var(--ain-largura-pendulo);
+    height: var(--ain-comprimento-pendulo);
+    transform-origin: center top;
+    background:
+      url("/temas/ain/pendulo-ornamentado.webp") center bottom / 100% auto no-repeat,
+      linear-gradient(90deg, #685438, #f4d690 54%, #8b6c3a) center top / 2px calc(100% - var(--ain-largura-pendulo) * 237 / 116 + 3px) no-repeat;
+    filter: drop-shadow(0 0 13px rgb(83 212 255 / 0.48));
+    animation:
+      ain-pendulo-passa var(--afty-face-virada) cubic-bezier(0.39, 0, 0.61, 1) var(--ain-sentido-pendulo) both,
+      ain-pendulo-presenca var(--afty-face-virada) linear both;
+  }
+}
+
+@keyframes ain-eids-flutuam {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(20px, -120px); }
+  50% { transform: translate(-9px, -240px); }
+  75% { transform: translate(14px, -360px); }
+  100% { transform: translate(0, -480px); }
+}
+
+@keyframes ain-cubo-flutua {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-14px) rotate(3deg); }
+}
+
+@keyframes ain-veu-pendulo {
+  0% { background-color: var(--ain-cor-partida); opacity: 0; }
+  40%, 55% { opacity: 0.68; }
+  100% { background-color: var(--ain-cor-chegada); opacity: 0; }
+}
+
+@keyframes ain-pendulo-passa {
+  from { transform: rotate(var(--ain-angulo-pendulo)); }
+  to { transform: rotate(calc(-1 * var(--ain-angulo-pendulo))); }
+}
+
+@keyframes ain-pendulo-presenca {
+  0%, 100% { opacity: 0; }
+  15%, 85% { opacity: 1; }
+}
+
+@media screen and (max-width: 640px) {
+  /* Espaço para o cubo logo abaixo da navegação. */
+  .afty-ficha-corpo::before {
+    display: block;
+    position: relative;
+    min-height: 0;
+    height: 58px;
+  }
+
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha)::after {
+    background-size: 219px 240px, 277px 160px, 197px 240px, 133px 120px, 311px 240px, 157px 160px, 239px 120px;
+  }
+
+  :is(:scope, #afty-ficha)[data-afty-face] .afty-ficha-corpo::after {
+    position: absolute;
+    inset: 10px auto auto 57%;
+    width: clamp(46px, 13vw, 55px);
+    translate: -50% 0;
+  }
+
+  .afty-virada {
+    --ain-angulo-pendulo: 44deg;
+    --ain-comprimento-pendulo: 58dvh;
+  }
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha)[data-afty-face]::after,
+  :is(:scope, #afty-ficha)[data-afty-face] .afty-ficha-corpo::after {
+    animation: none;
+    transition: none;
+  }
+
+  .afty-virada {
+    display: none;
+  }
+}

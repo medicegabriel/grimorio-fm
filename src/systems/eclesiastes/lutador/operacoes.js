@@ -1,4 +1,4 @@
-import { COMBINACOES_LUTADOR, custoMaximoFuria, FONTES_CD_MAHOU, lerCombateLutador } from "./combate";
+import { aprimoramentoFuriaAtivo, COMBINACOES_LUTADOR, configuraFuria, FONTES_CD_MAHOU, lerCombateLutador } from "./combate";
 import { ID_LUTADOR_ECL } from "./catalogo";
 import { bloqueioDeAcao } from "../../afty/ficha/ficha-acoes";
 import { saldoParaUso, usandoEmMesa } from "../../afty/ficha/ficha-modo-mesa";
@@ -18,12 +18,13 @@ export const CONTEXTOS_LUTADOR = [
   ["quebrando_tudo", "Atacar com objeto improvisado"],
   ["arremesso_violento", "Arremessar em Fúria"],
   ["sede_sanguinaria", "Registrar crítico ou abate hostil"],
+  ["revide", "Revidar ataque corpo a corpo"],
   ["golpe_concentrado", "Primeiro acerto desarmado do turno"],
   ["controlar_a_respiracao", "Controlar a Respiração"],
   ["seja_agua", "Mover em terreno difícil físico"],
 ];
 
-export const ATAQUES_ADICIONAIS = [["golpe_relampago", 1], ["ataque_extra", 2], ["lutador_superior", 2]];
+export const ATAQUES_ADICIONAIS = [["lutador_superior", 2]];
 const emCombate = [
   ...ATAQUES_ADICIONAIS.map(([id]) => id), ...Object.keys(COMBINACOES_LUTADOR), ...FONTES_CD_MAHOU,
   "confluencia_marcial", "potencia_superior", "logica_alcoolica", "confianca_dos_ringues",
@@ -60,15 +61,13 @@ export function bloqueioOperacaoLutador(id, sessao, derived) {
   const emMesa = usandoEmMesa(sessao);
   if (operacao.combate && !emCombateNaSessao(sessao)) return "Pede Em Combate";
   if (poder === "aquecimento" && !emMesa && sessao.rodada > 1) return "Pede o Primeiro Turno";
-  if (["arremesso_violento", "sede_sanguinaria", "furia_raivosa", "furia_indomavel"].includes(poder)
-    && !(estado.furia >= 2)) return "Requer Fúria Ativa";
+  if (["arremesso_violento", "sede_sanguinaria", "revide"].includes(poder)
+    && !aprimoramentoFuriaAtivo(estado, poder)) return "Requer Aprimoramento Ativo";
   const acao = poder === "furia" ? "livre" : poder === "aquecimento" ? "completa"
     : ["danca_marcial", "golpe_concentrado", "controlar_a_respiracao", "felicidade_engarrafada"].includes(poder) ? "movimento" : null;
   const acaoBloqueada = acao && bloqueioDeAcao(sessao, derived, acao, { id });
   if (acaoBloqueada) return acaoBloqueada;
-  const peFuria = Math.min(custoMaximoFuria(derived), Math.max(2, Number(estado.configFuria?.pe) || 2));
-  const custo = poder === "furia" ? peFuria + (estado.configFuria?.bronzePersistente
-    && derived.habilidades.efetivas.includes(ID_LUTADOR_ECL + "furia_implacavel") ? 2 : 0)
+  const custo = poder === "furia" ? configuraFuria(derived, estado.configFuria).custo
     : COMBINACOES_LUTADOR[poder] ?? ATAQUES_ADICIONAIS.find(([chave]) => chave === poder)?.[1]
       ?? (["danca_marcial", "golpe_concentrado"].includes(poder) ? 2 : 0);
   return saldoParaUso(sessao, (sessao.peAtual ?? 0) + peTempTotal(sessao)) < custo ? "PE Insuficiente" : null;

@@ -1,3 +1,4 @@
+import { consumirEventoLiturgia } from "../afty-liturgia-modelos";
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { ArmasTransformaveis } from "../ui/armas-transformaveis";
 import {
@@ -78,8 +79,11 @@ import PainelLutador from "../../eclesiastes/lutador/PainelLutador";
 import FuriaLutador from "../../eclesiastes/lutador/FuriaLutador";
 import { FURIA_LUTADOR_CHAVE } from "../../eclesiastes/lutador/combate";
 import PainelCombatente from "../../eclesiastes/combatente/PainelCombatente";
+import PainelAtaquesEcl from "../../eclesiastes/PainelAtaquesEcl";
+import PainelGolpePessoal from "../../eclesiastes/combatente/PainelGolpePessoal";
 import PainelContadoresSessao from "./PainelContadoresSessao";
 import PainelOrigens from "./PainelOrigens";
+import { opcoesSlimeDaSessao } from "./ficha-opcoes-derive";
 import PainelConteudo, { OperacaoConteudoDoItem } from "./PainelConteudo";
 import { consumirAcoesAddon } from "../afty-acoes-addon";
 import PainelOlhosAgulha from "./PainelOlhosAgulha";
@@ -237,6 +241,7 @@ export default function AftyFicha({
      nenhuma, aparecia dando +5. Uma lista só, e a diferença cancela sozinha. */
   const opcoesDerive = useMemo(
     () => ({
+      ...opcoesSlimeDaSessao(sessaoBruta),
       propriedadesArmas: sessaoBruta.propriedadesArmas,
       ataqueBasicoId: sessaoBruta.ataqueBasicoId,
       bloodfeast: sessaoBruta.bloodfeast,
@@ -586,7 +591,8 @@ export default function AftyFicha({
   /* Rola e registra. DEVOLVE a rolagem, porque quem chamou às vezes precisa do
      resultado: a linha de dano usa o crítico do Acerto para dobrar os dados do
      Dano seguinte. O modo (vantagem, desvantagem) vale só para o d20. */
-  const rolar = useCallback((desc) => {
+  const rolar = useCallback((desc, transicao) => {
+    if (typeof transicao === "function" && transicao(sessao) === sessao) return null;
     desc = prepararRolagemEspecializacao({ ...desc, modo: desc.modo ?? modo }, sessao, derived);
     if (!desc) return null;
     const ativacao = preparaAtivacaoComCustoVida(desc, sessao.hpAtual);
@@ -598,7 +604,12 @@ export default function AftyFicha({
       ? rolarDano(descResolvida)
       : rolarTeste(descResolvida);
     atualiza((s) => {
-      let proxima = consumirAcoesAddon(registraRolagemArma(registraRolagem(s, r), descResolvida, r), desc.consomeAcoesAddon);
+      if (typeof transicao === "function") {
+        const proxima = transicao(s);
+        if (proxima === s) return s;
+        s = proxima;
+      }
+      let proxima = consumirAcoesAddon(registraRolagemArma(consumirEventoLiturgia(registraRolagem(s, r), desc), descResolvida, r), desc.consomeAcoesAddon);
       proxima = pagaCustoServo(proxima, descResolvida);
       if (custoVida.pago > 0) proxima = pagaCustoVida(proxima, custoVida.pago).sessao;
       if (desc.consomeEstado) proxima = consomeEstadoCombate(proxima, desc.consomeEstado);
@@ -752,6 +763,8 @@ export default function AftyFicha({
           <PainelAcoesAddon derived={derived} sessao={sessao} onSessao={atualiza} />
           <PainelLutador derived={derived} sessao={sessao} onSessao={atualiza} rolar={rolar} />
           <PainelCombatente derived={derived} sessao={sessao} onSessao={atualiza} rolar={rolar} />
+          <PainelAtaquesEcl derived={derived} sessao={sessao} rolar={rolar} />
+          <PainelGolpePessoal derived={derived} sessao={sessao} onSessao={atualiza} rolar={rolar} />
           <PainelServos derived={derived} sessao={sessao} onSessao={atualiza} />
           <PainelContadoresSessao derived={derived} sessao={sessao} onSessao={atualiza} /></>}
         olhosAgulha={<PainelOlhosAgulha derived={derived} sessao={sessao} onSessao={atualiza} />}

@@ -1,0 +1,2734 @@
+{
+  "versao": 1,
+  "shaInventario": "3e22a465831058c25b448500e66690f16d76ac6d6b5704c4838c4f747412f883",
+  "shaVivo": "470ea8714434fd39179a64ecacc7002647c7a1f02055149d1098d2006eb7ec35",
+  "shaEscopo": "29cf458cc2afc0ae862a686f05c5bc34ee5d3f43eb5e5ae99efd97fac05fc56d",
+  "adicionados": [
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote",
+        "id": "salomao-rei-dos-magos",
+        "nome": "Salomão, Rei dos Magos",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "proprietario": null,
+        "tipo": "pacote",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "salomao-rei-dos-magos",
+        "hashDado": "b6aa9a016ad03d274bd22e8a0ebadf48d7854d60edc9e5309045b9bd6266e859"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor",
+        "id": "acoesMotor",
+        "nome": "acoesMotor",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "proprietario": null,
+        "tipo": "chave de pacote",
+        "addon": "salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote",
+        "hashDado": "b34d9f8d57243637f22f10e9860d84a7cf40feff7c156b50277fd61e956a628d"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::energia_preparada",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::energia_preparada",
+        "id": "energia_preparada",
+        "nome": "Energia Preparada para Ars Almadel Salomonis",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor",
+        "caminho": "energia_preparada",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "energia_preparada",
+        "hashDado": "d494e0cc9007bbbbf40a676adca9996d54a1aca43e3cd9c8ccd6fe0dbdb58a33"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::orientacao",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::orientacao",
+        "id": "orientacao",
+        "nome": "Orientação Divina",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor",
+        "caminho": "orientacao",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "orientacao",
+        "hashDado": "107493784d249b8e0616878f04a071fe1a97e964baab8bb0e2b92237878b484d"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades",
+        "id": "propriedades",
+        "nome": "Poder das Técnicas Supremas",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor",
+        "caminho": "propriedades",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "propriedades",
+        "hashDado": "5d89e0a71ca00b161095ccae69f83dc9c3655ca8574f3b63a415d659d22acac8"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades/efeitos",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades/efeitos",
+        "id": "propriedades/efeitos",
+        "nome": "propriedades/efeitos",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor",
+        "caminho": "propriedades/efeitos",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "c46c0cd6d5a291b29d03b5588fea22966bd2536a01c2628b1a1e3c5a64b895cf"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades/efeitos/@0",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades/efeitos/@0",
+        "id": "propriedades/efeitos/@0",
+        "nome": "propriedades/efeitos/@0",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor",
+        "caminho": "propriedades/efeitos/@0",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "c89d3cb8cf60e1b79991b15d58bc7f3b94862cc3406ec81166fe26a922bb64bf"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades/efeitos/@1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades/efeitos/@1",
+        "id": "propriedades/efeitos/@1",
+        "nome": "propriedades/efeitos/@1",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor",
+        "caminho": "propriedades/efeitos/@1",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "1aa28a19bec00864e6118b9b3dbf708e52922e1a28d6025cd550d2bf149a94ba"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades/efeitos/@2",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades/efeitos/@2",
+        "id": "propriedades/efeitos/@2",
+        "nome": "propriedades/efeitos/@2",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor",
+        "caminho": "propriedades/efeitos/@2",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "09a62bbd16d9f993f7a11324ca879a1ad8a172bebab1b1dccb0a92dcdd7d5c00"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades/efeitos/@3",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades/efeitos/@3",
+        "id": "propriedades/efeitos/@3",
+        "nome": "propriedades/efeitos/@3",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor",
+        "caminho": "propriedades/efeitos/@3",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "47943e16cc58911aae1e7358c5a3b196d662dccd5f914af1811c2786f6b2ec39"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::repertorio",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::repertorio",
+        "id": "repertorio",
+        "nome": "Repertório do Rei dos Magos",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor",
+        "caminho": "repertorio",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "repertorio",
+        "hashDado": "2628b59a8867f4e3f7f80a59669433f4a0221c4e1da9c464de1744ec7c66eea9"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::repertorio/efeitos",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::repertorio/efeitos",
+        "id": "repertorio/efeitos",
+        "nome": "repertorio/efeitos",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor",
+        "caminho": "repertorio/efeitos",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "a8c446c89b557690cdb6efb78ad229e2a4f7d916493c3402ab9bb7a6b0493b31"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::repertorio/efeitos/@0",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::repertorio/efeitos/@0",
+        "id": "repertorio/efeitos/@0",
+        "nome": "repertorio/efeitos/@0",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor",
+        "caminho": "repertorio/efeitos/@0",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "3455e6652da02049bf05c21eb6cda3fe1bd04f6fce981c7e424d51c6e1d96ef0"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::selos",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::selos",
+        "id": "selos",
+        "nome": "Selos de Comando",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor",
+        "caminho": "selos",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "selos",
+        "hashDado": "fed1ca5637467a52d2acdf5c5966e4bdc876346cf353fd4dcf633222032378b0"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acrescenta",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::acrescenta",
+        "id": "acrescenta",
+        "nome": "acrescenta",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "proprietario": null,
+        "tipo": "chave de pacote",
+        "addon": "salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote",
+        "hashDado": "82e4cfcd56dc3954485ac68195dc6e46b1e92bfc3587db5e0869a0b01e0a7ca3"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::atributos",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::atributos",
+        "id": "atributos",
+        "nome": "atributos",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "proprietario": null,
+        "tipo": "chave de pacote",
+        "addon": "salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote",
+        "hashDado": "54953a70d8a4e84c912c6b429908e95e6669278523970a84a94f646cafedc425"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::atributos::constituicao",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::atributos::constituicao",
+        "id": "constituicao",
+        "nome": "O Observador Onipotente",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::atributos",
+        "caminho": "constituicao",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "5fac67512f5879e0717d861b63237fe19087e4193550144801af7dd9712a50c6"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::atributos::destreza",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::atributos::destreza",
+        "id": "destreza",
+        "nome": "O Observador Onipotente",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::atributos",
+        "caminho": "destreza",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "5fac67512f5879e0717d861b63237fe19087e4193550144801af7dd9712a50c6"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::atributos::forca",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::atributos::forca",
+        "id": "forca",
+        "nome": "O Observador Onipotente",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::atributos",
+        "caminho": "forca",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "5fac67512f5879e0717d861b63237fe19087e4193550144801af7dd9712a50c6"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::atributos::inteligencia",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::atributos::inteligencia",
+        "id": "inteligencia",
+        "nome": "O Observador Onipotente",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::atributos",
+        "caminho": "inteligencia",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "8930481730e6b19bde3bd1de559ee800e7236806352f009ece8f1051582848a7"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::atributos::sabedoria",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::atributos::sabedoria",
+        "id": "sabedoria",
+        "nome": "O Observador Onipotente",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::atributos",
+        "caminho": "sabedoria",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "8930481730e6b19bde3bd1de559ee800e7236806352f009ece8f1051582848a7"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::descricao",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::descricao",
+        "id": "descricao",
+        "nome": "descricao",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "proprietario": null,
+        "tipo": "chave de pacote",
+        "addon": "salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote",
+        "hashDado": "440fe217d350280d095a22eb80f68059d7778af7d85d1f387de740ec50099480"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "id": "feiticos",
+        "nome": "feiticos",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "proprietario": null,
+        "tipo": "chave de pacote",
+        "addon": "salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote",
+        "hashDado": "8f2501123b96cb3153a6d39d7d90345789aee08844dd6f9b4ddec781ab02599c"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::amplificacao_de_energia",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::amplificacao_de_energia",
+        "id": "amplificacao_de_energia",
+        "nome": "Amplificação de Energia",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "amplificacao_de_energia",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "amplificacao_de_energia",
+        "hashDado": "e2456e66ee4455e715b2ed0db9568139532b52070705a37e5f894870dfafe35e",
+        "nivel": 5
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::amplificar_impacto",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::amplificar_impacto",
+        "id": "amplificar_impacto",
+        "nome": "Amplificar Impacto",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "amplificar_impacto",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "amplificar_impacto",
+        "hashDado": "b370ca20060a48789e84824b1137733ee48ffba2ae65345cb1170638822db1a7",
+        "nivel": 4
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::aneis_de_contencao",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::aneis_de_contencao",
+        "id": "aneis_de_contencao",
+        "nome": "Anéis de Contenção",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "aneis_de_contencao",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "aneis_de_contencao",
+        "hashDado": "6976db9e5b07b113aaed0a6561f3c44257d242d3e805c42f08fa4d0fcadb4598",
+        "nivel": 3
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::aneis_de_contencao/condicoes",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::aneis_de_contencao/condicoes",
+        "id": "aneis_de_contencao/condicoes",
+        "nome": "aneis_de_contencao/condicoes",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "aneis_de_contencao/condicoes",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "6bf32abb9e7f7816a39fb7ad03c38901b3224c6751838a868c1528a8e24306d7"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::aneis_de_contencao/condicoes/@0",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::aneis_de_contencao/condicoes/@0",
+        "id": "aneis_de_contencao/condicoes/@0",
+        "nome": "Incapacitado",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "aneis_de_contencao/condicoes/@0",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "e13b50c390e6e7c79444956c13bc530e81db5fe1df2eb709b15a34b0450264d7"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::aneis_de_contencao/trocas",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::aneis_de_contencao/trocas",
+        "id": "aneis_de_contencao/trocas",
+        "nome": "aneis_de_contencao/trocas",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "aneis_de_contencao/trocas",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ars_almadel_salomonis",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ars_almadel_salomonis",
+        "id": "ars_almadel_salomonis",
+        "nome": "Ars Almadel Salomonis",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "ars_almadel_salomonis",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "ars_almadel_salomonis",
+        "hashDado": "7f886bb84a714a776150c908ae958314b1a2919c072c6801721c6fd0a02f85d4",
+        "nivel": "max"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ars_almadel_salomonis/trocas",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ars_almadel_salomonis/trocas",
+        "id": "ars_almadel_salomonis/trocas",
+        "nome": "ars_almadel_salomonis/trocas",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "ars_almadel_salomonis/trocas",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ars_nova",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ars_nova",
+        "id": "ars_nova",
+        "nome": "Ars Nova",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "ars_nova",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "ars_nova",
+        "hashDado": "784575cbcda5cb8f937a119008de1c712e04f1feda41b32fe380d8d92867a2af",
+        "nivel": "max"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ars_nova/rolagens",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ars_nova/rolagens",
+        "id": "ars_nova/rolagens",
+        "nome": "ars_nova/rolagens",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "ars_nova/rolagens",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::auxilio_evasivo",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::auxilio_evasivo",
+        "id": "auxilio_evasivo",
+        "nome": "Auxílio Evasivo",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "auxilio_evasivo",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "auxilio_evasivo",
+        "hashDado": "28fc65e6c203535a3079de8db74b83f92a9896c93da9f600391c2c8bf938b265",
+        "nivel": 4
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::barreira_de_luz",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::barreira_de_luz",
+        "id": "barreira_de_luz",
+        "nome": "Barreira de Luz",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "barreira_de_luz",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "barreira_de_luz",
+        "hashDado": "5fb2d0f2a1dd024e96c843996b138b90427a8634086a19f128f799f6eed08525",
+        "nivel": 5
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::brilho_ofuscante",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::brilho_ofuscante",
+        "id": "brilho_ofuscante",
+        "nome": "Brilho Ofuscante",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "brilho_ofuscante",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "brilho_ofuscante",
+        "hashDado": "5c6c2d4faa83e49c090a24e9ed2cc66fcd90b3d468503630bcbd107f363b7234",
+        "nivel": 3
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::brilho_ofuscante/condicoes",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::brilho_ofuscante/condicoes",
+        "id": "brilho_ofuscante/condicoes",
+        "nome": "brilho_ofuscante/condicoes",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "brilho_ofuscante/condicoes",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "1b1aa2fd2b2753d4c9db2a6d6d58fc362fd6da19d40c77edb8accfb4dbba692b"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::brilho_ofuscante/condicoes/@0",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::brilho_ofuscante/condicoes/@0",
+        "id": "brilho_ofuscante/condicoes/@0",
+        "nome": "Cego",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "brilho_ofuscante/condicoes/@0",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "627b1b906758cf03184aac14878aedd630b24bc8c3e519bfa146f607ef00e935"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::brilho_ofuscante/condicoes/@1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::brilho_ofuscante/condicoes/@1",
+        "id": "brilho_ofuscante/condicoes/@1",
+        "nome": "Exposto",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "brilho_ofuscante/condicoes/@1",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "6b9f766bf9347fb001d5514d1c56197e9645c1281a50ca797b8f51ae0ab7b6fb"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::brilho_ofuscante/trocas",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::brilho_ofuscante/trocas",
+        "id": "brilho_ofuscante/trocas",
+        "nome": "brilho_ofuscante/trocas",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "brilho_ofuscante/trocas",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "21a9309d9b436dd7a2f3ebffeb1e3cde89dfe3f8251830e7628ddf20e4e8fc6b"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::condicao_corporal_clairvoyance_ex",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::condicao_corporal_clairvoyance_ex",
+        "id": "condicao_corporal_clairvoyance_ex",
+        "nome": "Condição Corporal: Clairvoyance EX",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "condicao_corporal_clairvoyance_ex",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "condicao_corporal_clairvoyance_ex",
+        "hashDado": "c2612de437095a0d9aa4ddcf3bdb960a0125654f7aca508b8a6b766b5e0000bb",
+        "nivel": 0
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::condicao_corporal_clairvoyance_ex/efeitosPassivo",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::condicao_corporal_clairvoyance_ex/efeitosPassivo",
+        "id": "condicao_corporal_clairvoyance_ex/efeitosPassivo",
+        "nome": "condicao_corporal_clairvoyance_ex/efeitosPassivo",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "condicao_corporal_clairvoyance_ex/efeitosPassivo",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "3086ee2a11ca899fa68b0f6747d844846f9df6b11a9abd27a3862057490ad49d"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::condicao_corporal_clairvoyance_ex/efeitosPassivo/@0",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::condicao_corporal_clairvoyance_ex/efeitosPassivo/@0",
+        "id": "condicao_corporal_clairvoyance_ex/efeitosPassivo/@0",
+        "nome": "condicao_corporal_clairvoyance_ex/efeitosPassivo/@0",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "condicao_corporal_clairvoyance_ex/efeitosPassivo/@0",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "82a52fd06a782bfd10a0b7c18c2788b7d04cac53575d5ee7211800937eed2cdf"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::condicao_corporal_clairvoyance_ex/efeitosPassivo/@1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::condicao_corporal_clairvoyance_ex/efeitosPassivo/@1",
+        "id": "condicao_corporal_clairvoyance_ex/efeitosPassivo/@1",
+        "nome": "condicao_corporal_clairvoyance_ex/efeitosPassivo/@1",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "condicao_corporal_clairvoyance_ex/efeitosPassivo/@1",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "e5566b887dc24d56b312fffc9ff4c7e33921e74855a7523d68774a648e691ca8"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::conjuracao_impecavel",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::conjuracao_impecavel",
+        "id": "conjuracao_impecavel",
+        "nome": "Conjuração Impecável",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "conjuracao_impecavel",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "conjuracao_impecavel",
+        "hashDado": "72cd0eefb805ae40e95946cd9d4512c62a6888d8d9944ecc820211c498692854",
+        "nivel": 3
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::conjuracao_impecavel/efeitosPassivo",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::conjuracao_impecavel/efeitosPassivo",
+        "id": "conjuracao_impecavel/efeitosPassivo",
+        "nome": "conjuracao_impecavel/efeitosPassivo",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "conjuracao_impecavel/efeitosPassivo",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::conjuracao_perfeita",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::conjuracao_perfeita",
+        "id": "conjuracao_perfeita",
+        "nome": "Conjuração Perfeita",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "conjuracao_perfeita",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "conjuracao_perfeita",
+        "hashDado": "d52e711a5df9b221371e9ef830269bc341fd3da47929ca6b1b53537900dd3aca",
+        "nivel": 3
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::conjuracao_perfeita/efeitosPassivo",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::conjuracao_perfeita/efeitosPassivo",
+        "id": "conjuracao_perfeita/efeitosPassivo",
+        "nome": "conjuracao_perfeita/efeitosPassivo",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "conjuracao_perfeita/efeitosPassivo",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::corrupted_saint_graph",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::corrupted_saint_graph",
+        "id": "corrupted_saint_graph",
+        "nome": "Corrupted Saint Graph",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "corrupted_saint_graph",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "corrupted_saint_graph",
+        "hashDado": "e7656049ffc53481733c14d8c6dfab35f3d9152a2c3ea16aa06fd3b96073ee3b",
+        "nivel": 4
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::corrupted_saint_graph/rolagens",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::corrupted_saint_graph/rolagens",
+        "id": "corrupted_saint_graph/rolagens",
+        "nome": "corrupted_saint_graph/rolagens",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "corrupted_saint_graph/rolagens",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::demonic_saint_graph",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::demonic_saint_graph",
+        "id": "demonic_saint_graph",
+        "nome": "Demonic Saint Graph",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "demonic_saint_graph",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "demonic_saint_graph",
+        "hashDado": "e2d3e2da970b9c7f4c63c8ef5dab6db99e42a70b94a07078ee06444892418d39",
+        "nivel": 3
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::demonic_saint_graph/efeitosPassivo",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::demonic_saint_graph/efeitosPassivo",
+        "id": "demonic_saint_graph/efeitosPassivo",
+        "nome": "demonic_saint_graph/efeitosPassivo",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "demonic_saint_graph/efeitosPassivo",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::desestabilizar_maldicao",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::desestabilizar_maldicao",
+        "id": "desestabilizar_maldicao",
+        "nome": "Desestabilizar Maldição",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "desestabilizar_maldicao",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "desestabilizar_maldicao",
+        "hashDado": "07d310562ddae8e37e078a76c66ec6b576c5faedd83d25bc8037820cbc15323a",
+        "nivel": 2
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::desestabilizar_maldicao/condicoes",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::desestabilizar_maldicao/condicoes",
+        "id": "desestabilizar_maldicao/condicoes",
+        "nome": "desestabilizar_maldicao/condicoes",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "desestabilizar_maldicao/condicoes",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "59c64ad0cb060d699825116c9f96ec41fdcf578b178c4a5924b3cc0fd0309cbb"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::desestabilizar_maldicao/condicoes/@0",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::desestabilizar_maldicao/condicoes/@0",
+        "id": "desestabilizar_maldicao/condicoes/@0",
+        "nome": "Condenado",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "desestabilizar_maldicao/condicoes/@0",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "1ed2cc2b386898d56afd693ba8cc0b48737ae8dc197c0ad5e312be8f2672c8a5"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::desestabilizar_maldicao/condicoes/@1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::desestabilizar_maldicao/condicoes/@1",
+        "id": "desestabilizar_maldicao/condicoes/@1",
+        "nome": "Enredado",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "desestabilizar_maldicao/condicoes/@1",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "b31cf60e3468ed2738d42b802af41d57d4482727d28e6e6be17e2306122d839a"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::desestabilizar_maldicao/trocas",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::desestabilizar_maldicao/trocas",
+        "id": "desestabilizar_maldicao/trocas",
+        "nome": "desestabilizar_maldicao/trocas",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "desestabilizar_maldicao/trocas",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::dez_aneis_da_onipotencia",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::dez_aneis_da_onipotencia",
+        "id": "dez_aneis_da_onipotencia",
+        "nome": "Dez Anéis da Onipotência",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "dez_aneis_da_onipotencia",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "dez_aneis_da_onipotencia",
+        "hashDado": "00dd92956904409fa7f469cf39ca8186593f76cd292a55a55dd8ed5c8415a69e",
+        "nivel": 0
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::dez_aneis_da_onipotencia/efeitosPassivo",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::dez_aneis_da_onipotencia/efeitosPassivo",
+        "id": "dez_aneis_da_onipotencia/efeitosPassivo",
+        "nome": "dez_aneis_da_onipotencia/efeitosPassivo",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "dez_aneis_da_onipotencia/efeitosPassivo",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::disparo_radiante",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::disparo_radiante",
+        "id": "disparo_radiante",
+        "nome": "Disparo Radiante",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "disparo_radiante",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "disparo_radiante",
+        "hashDado": "eb3ba82d169ef90cf2f6cd412597ede79b2e4dc0efb6ff86d9cc1c203c77c651",
+        "nivel": 4
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::disparo_radiante/trocas",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::disparo_radiante/trocas",
+        "id": "disparo_radiante/trocas",
+        "nome": "disparo_radiante/trocas",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "disparo_radiante/trocas",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::distortion",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::distortion",
+        "id": "distortion",
+        "nome": "Distortion",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "distortion",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "distortion",
+        "hashDado": "76f81a865cbfe61f5fb3cfb63c3e4eadc02a3d1c91389c4e65fb0794611f5ab5",
+        "nivel": 1
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::distortion/rolagens",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::distortion/rolagens",
+        "id": "distortion/rolagens",
+        "nome": "distortion/rolagens",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "distortion/rolagens",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade",
+        "id": "divindade",
+        "nome": "Divindade",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "divindade",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "divindade",
+        "hashDado": "fc643143f0e286ae2864261edf3908904e8bdd30df172582572a2d8b1176cbcb",
+        "nivel": 5
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo",
+        "id": "divindade/efeitosPassivo",
+        "nome": "divindade/efeitosPassivo",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "divindade/efeitosPassivo",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "914c6b0cd693ab682b12c90137f4f753e49f76874ee373fd6ca150c3d65b57c1"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@0",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@0",
+        "id": "divindade/efeitosPassivo/@0",
+        "nome": "divindade/efeitosPassivo/@0",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "divindade/efeitosPassivo/@0",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "20534712faf4efe3c8b0b029a00b33b8d696c9321a4bdd4410a520059239471d"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@1",
+        "id": "divindade/efeitosPassivo/@1",
+        "nome": "divindade/efeitosPassivo/@1",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "divindade/efeitosPassivo/@1",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "e54ca5a9594ade6f9b5e75060fff3b0fa56a14f9384e799882cb80d9e3a4979d"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@2",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@2",
+        "id": "divindade/efeitosPassivo/@2",
+        "nome": "divindade/efeitosPassivo/@2",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "divindade/efeitosPassivo/@2",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "e6b16d5237147177ed51325afdc2627990b55998025ccf512a15269f3e1c0487"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@3",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@3",
+        "id": "divindade/efeitosPassivo/@3",
+        "nome": "divindade/efeitosPassivo/@3",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "divindade/efeitosPassivo/@3",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "3de110f379cf46c1ac655ab09f37d9ed0d50fb298fe8a1a89cf7cbf725c2d3ef"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@4",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@4",
+        "id": "divindade/efeitosPassivo/@4",
+        "nome": "divindade/efeitosPassivo/@4",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "divindade/efeitosPassivo/@4",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "b530de0d6bf78cdc2caecd63108dea49f2b02435854e026432f03890b3efd8a0"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@5",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@5",
+        "id": "divindade/efeitosPassivo/@5",
+        "nome": "divindade/efeitosPassivo/@5",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "divindade/efeitosPassivo/@5",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "042343df0f4a5e16f5c6f4e21d970901c5bbe4dafce1b8568586d997914c777f"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@6",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@6",
+        "id": "divindade/efeitosPassivo/@6",
+        "nome": "divindade/efeitosPassivo/@6",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "divindade/efeitosPassivo/@6",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "2a60475f891d0c0865e50ca9f15b0c74d506b4d712d96e20fdadf3e9e4c3bf31"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divine_enhancement",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divine_enhancement",
+        "id": "divine_enhancement",
+        "nome": "Divine Enhancement",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "divine_enhancement",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "divine_enhancement",
+        "hashDado": "1d09dfc49c18c1db5fb8b6c897722a670c8bd6af979a790b979b501bcbffbd06",
+        "nivel": 2
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divine_enhancement/efeitosPassivo",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divine_enhancement/efeitosPassivo",
+        "id": "divine_enhancement/efeitosPassivo",
+        "nome": "divine_enhancement/efeitosPassivo",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "divine_enhancement/efeitosPassivo",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divine_smite",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divine_smite",
+        "id": "divine_smite",
+        "nome": "Divine Smite",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "divine_smite",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "divine_smite",
+        "hashDado": "d1f9a0874e9e1628934dab1d8443cc232c7c758fa3544da1bf3ba5edf7e74e1e",
+        "nivel": 3
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divine_smite/trocas",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divine_smite/trocas",
+        "id": "divine_smite/trocas",
+        "nome": "divine_smite/trocas",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "divine_smite/trocas",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::envolver_em_luz",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::envolver_em_luz",
+        "id": "envolver_em_luz",
+        "nome": "Envolver em Luz",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "envolver_em_luz",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "envolver_em_luz",
+        "hashDado": "b7d66287ed0a42c2e00547f55e10b9e2780566165c766f3dbdff08f8a9055265",
+        "nivel": 3
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::enxergar_intencoes",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::enxergar_intencoes",
+        "id": "enxergar_intencoes",
+        "nome": "Enxergar Intenções",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "enxergar_intencoes",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "enxergar_intencoes",
+        "hashDado": "20ebf4030f27b4841da8c301fed76a513110d83e62155531e30feb4085351714",
+        "nivel": 0
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::enxergar_intencoes/efeitosPassivo",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::enxergar_intencoes/efeitosPassivo",
+        "id": "enxergar_intencoes/efeitosPassivo",
+        "nome": "enxergar_intencoes/efeitosPassivo",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "enxergar_intencoes/efeitosPassivo",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::evasao",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::evasao",
+        "id": "evasao",
+        "nome": "Evasão",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "evasao",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "evasao",
+        "hashDado": "f7907223eb58da614116b906573aa2794de86a8fde05822a6628a40980fa2f6f",
+        "nivel": 5
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::exercer_divindade",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::exercer_divindade",
+        "id": "exercer_divindade",
+        "nome": "Exercer Divindade",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "exercer_divindade",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "exercer_divindade",
+        "hashDado": "5c7d1c54e0556b2b064d7ab383a1e4f699bbd7df6f2848e8740fcd3b15c7c4d9",
+        "nivel": 3
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::exercer_divindade/trocas",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::exercer_divindade/trocas",
+        "id": "exercer_divindade/trocas",
+        "nome": "exercer_divindade/trocas",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "exercer_divindade/trocas",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::goetia",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::goetia",
+        "id": "goetia",
+        "nome": "Goetia",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "goetia",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "goetia",
+        "hashDado": "c371ad701dfcac927c9f0be3b9f23d80845a3294b898b155e867292a8f97d818",
+        "nivel": 0
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::goetia/efeitosPassivo",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::goetia/efeitosPassivo",
+        "id": "goetia/efeitosPassivo",
+        "nome": "goetia/efeitosPassivo",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "goetia/efeitosPassivo",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::graca",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::graca",
+        "id": "graca",
+        "nome": "Graça",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "graca",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "graca",
+        "hashDado": "dd7932ffebb13467cf38b1ecc234075471315accdee31172d5c295437811ecde",
+        "nivel": 5
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::independent_action",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::independent_action",
+        "id": "independent_action",
+        "nome": "Independent Action",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "independent_action",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "independent_action",
+        "hashDado": "3c1e2e778b5d91aabe4a42c97ea11f6a71e26d104865498c744ef402a311a302",
+        "nivel": 3
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::independent_action/efeitosPassivo",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::independent_action/efeitosPassivo",
+        "id": "independent_action/efeitosPassivo",
+        "nome": "independent_action/efeitosPassivo",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "independent_action/efeitosPassivo",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::independent_manifestation",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::independent_manifestation",
+        "id": "independent_manifestation",
+        "nome": "Independent Manifestation",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "independent_manifestation",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "independent_manifestation",
+        "hashDado": "967842a62c6d50d5d4abc56f617b392a358f48592e481e54b8bac9b30115f816",
+        "nivel": 3
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::independent_manifestation/rolagens",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::independent_manifestation/rolagens",
+        "id": "independent_manifestation/rolagens",
+        "nome": "independent_manifestation/rolagens",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "independent_manifestation/rolagens",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::intrespassavel",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::intrespassavel",
+        "id": "intrespassavel",
+        "nome": "Intrespassável",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "intrespassavel",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "intrespassavel",
+        "hashDado": "d5e3ae6cee323b3c2f8aa11a8b5b3d1d42059ddc1341a28846854afdd7f98a56",
+        "nivel": 4
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::intrespassavel/rolagens",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::intrespassavel/rolagens",
+        "id": "intrespassavel/rolagens",
+        "nome": "intrespassavel/rolagens",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "intrespassavel/rolagens",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::mad_enhancement",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::mad_enhancement",
+        "id": "mad_enhancement",
+        "nome": "Mad Enhancement",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "mad_enhancement",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "mad_enhancement",
+        "hashDado": "5df2fd04b8d14ca894bcdf8cd90340812e1acbcdd2a35ac81daed13592946c4b",
+        "nivel": 3
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::mad_enhancement/rolagens",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::mad_enhancement/rolagens",
+        "id": "mad_enhancement/rolagens",
+        "nome": "mad_enhancement/rolagens",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "mad_enhancement/rolagens",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::o_espirito_indomavel_do_ser_humano",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::o_espirito_indomavel_do_ser_humano",
+        "id": "o_espirito_indomavel_do_ser_humano",
+        "nome": "O Espírito Indomável do Ser Humano",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "o_espirito_indomavel_do_ser_humano",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "o_espirito_indomavel_do_ser_humano",
+        "hashDado": "6f45004caea102be756b6df714d5dc4eb1389cfa942676e2d9c6d2feb72edfa1",
+        "nivel": 2
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::o_espirito_indomavel_do_ser_humano/rolagens",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::o_espirito_indomavel_do_ser_humano/rolagens",
+        "id": "o_espirito_indomavel_do_ser_humano/rolagens",
+        "nome": "o_espirito_indomavel_do_ser_humano/rolagens",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "o_espirito_indomavel_do_ser_humano/rolagens",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "c2147848a242ca78d3e54283024982cc580dcd85b5d36eafadcb91b607055cf2"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::o_espirito_indomavel_do_ser_humano/rolagens/@0",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::o_espirito_indomavel_do_ser_humano/rolagens/@0",
+        "id": "o_espirito_indomavel_do_ser_humano/rolagens/@0",
+        "nome": "o_espirito_indomavel_do_ser_humano/rolagens/@0",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "o_espirito_indomavel_do_ser_humano/rolagens/@0",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "58d6400c5e0dbebdfef8260c556b6a1acee51093a2a2bdf5baa98a8e9b409695"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::onda_de_cura",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::onda_de_cura",
+        "id": "onda_de_cura",
+        "nome": "Onda de Cura",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "onda_de_cura",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "onda_de_cura",
+        "hashDado": "7ccabd98e1e5b6ae9f3d524aec6bbbbfd31a5e5d8cc84758fd348baabe51b440",
+        "nivel": 4
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::onda_de_cura/trocas",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::onda_de_cura/trocas",
+        "id": "onda_de_cura/trocas",
+        "nome": "onda_de_cura/trocas",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "onda_de_cura/trocas",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ordem_angelical",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ordem_angelical",
+        "id": "ordem_angelical",
+        "nome": "Ordem Angelical",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "ordem_angelical",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "ordem_angelical",
+        "hashDado": "be1b71d26ae6facd4d3e8228c59b46723d86ac9c4796fba87a0c55ae9274b635",
+        "nivel": 5
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ordem_angelical/trocas",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ordem_angelical/trocas",
+        "id": "ordem_angelical/trocas",
+        "nome": "ordem_angelical/trocas",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "ordem_angelical/trocas",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "49cbbdc4140d06ca16a51155967d526d2a53b80bbedad1322f9f333c7defa904"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::orientacao_divina",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::orientacao_divina",
+        "id": "orientacao_divina",
+        "nome": "Orientação Divina",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "orientacao_divina",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "orientacao_divina",
+        "hashDado": "bb6f8a92c954cce3db906aad968a3bac6390fcc68df867567f1dc7e10742b39d",
+        "nivel": 4
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::orientacao_divina/efeitosPassivo",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::orientacao_divina/efeitosPassivo",
+        "id": "orientacao_divina/efeitosPassivo",
+        "nome": "orientacao_divina/efeitosPassivo",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "orientacao_divina/efeitosPassivo",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::poder_divino",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::poder_divino",
+        "id": "poder_divino",
+        "nome": "Poder Divino",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "poder_divino",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "poder_divino",
+        "hashDado": "354d4263a4b83b7ede63043b0a92b0d35eea782194eb86be5aae9b424f306326",
+        "nivel": 2
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::poder_divino/efeitosPassivo",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::poder_divino/efeitosPassivo",
+        "id": "poder_divino/efeitosPassivo",
+        "nome": "poder_divino/efeitosPassivo",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "poder_divino/efeitosPassivo",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "a6ef01f89b53c2da00f4b634cb1eba81802b62b7f07b137910a286611ab853b5"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::poder_divino/efeitosPassivo/@0",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::poder_divino/efeitosPassivo/@0",
+        "id": "poder_divino/efeitosPassivo/@0",
+        "nome": "poder_divino/efeitosPassivo/@0",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "poder_divino/efeitosPassivo/@0",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "3fc27f7214d0fc68d3c90c65057b03d01237e3bccf7c9a257c52748631af0c64"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::precisao_divina",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::precisao_divina",
+        "id": "precisao_divina",
+        "nome": "Precisão Divina",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "precisao_divina",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "precisao_divina",
+        "hashDado": "e7aed18358c7ca343185754b6a2a0447093e5291bee39213fd12c1ec086b814e",
+        "nivel": 1
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::precisao_divina/efeitosPassivo",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::precisao_divina/efeitosPassivo",
+        "id": "precisao_divina/efeitosPassivo",
+        "nome": "precisao_divina/efeitosPassivo",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "precisao_divina/efeitosPassivo",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::previsao_aprimorada",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::previsao_aprimorada",
+        "id": "previsao_aprimorada",
+        "nome": "Previsão Aprimorada",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "previsao_aprimorada",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "previsao_aprimorada",
+        "hashDado": "f50d62dc953c56a153ae956a975daccedcd209395ee20cc5fdf3ccb1537382e7",
+        "nivel": 3
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::previsao_aprimorada/efeitosPassivo",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::previsao_aprimorada/efeitosPassivo",
+        "id": "previsao_aprimorada/efeitosPassivo",
+        "nome": "previsao_aprimorada/efeitosPassivo",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "previsao_aprimorada/efeitosPassivo",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "9107886a45ca848f16a9c33b7760c97b81bd6bf60ee230fd82f1e5a66022d27e"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::previsao_aprimorada/efeitosPassivo/@0",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::previsao_aprimorada/efeitosPassivo/@0",
+        "id": "previsao_aprimorada/efeitosPassivo/@0",
+        "nome": "previsao_aprimorada/efeitosPassivo/@0",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "previsao_aprimorada/efeitosPassivo/@0",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "763039820fafcbab70554f8ed22c04b8131d72da8bc3076403c9f4187af9b068"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::previsao_aprimorada/efeitosPassivo/@1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::previsao_aprimorada/efeitosPassivo/@1",
+        "id": "previsao_aprimorada/efeitosPassivo/@1",
+        "nome": "previsao_aprimorada/efeitosPassivo/@1",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "previsao_aprimorada/efeitosPassivo/@1",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "dec4914779b132eb6559164934abd04c5ec229f166c19d28afa77cb7b0e4a983"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::protecao_divina",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::protecao_divina",
+        "id": "protecao_divina",
+        "nome": "Proteção Divina",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "protecao_divina",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "protecao_divina",
+        "hashDado": "5afb4bf34677e2fe65ddcf3efa92fbfcd56967875d45b7ee8e20546fa789d5d5",
+        "nivel": 5
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::protecao_estatica",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::protecao_estatica",
+        "id": "protecao_estatica",
+        "nome": "Proteção Estática",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "protecao_estatica",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "protecao_estatica",
+        "hashDado": "e0e2df2a50c91004abd93963cd5c4f8286da6983f54f280488ae6ac9822e4db5",
+        "nivel": 5
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::punicao_divina",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::punicao_divina",
+        "id": "punicao_divina",
+        "nome": "Punição Divina",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "punicao_divina",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "punicao_divina",
+        "hashDado": "e743d58a686b9363817545dce7f0faa9375a2606820e02d0768185a9a53a9650",
+        "nivel": 4
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::punicao_divina/trocas",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::punicao_divina/trocas",
+        "id": "punicao_divina/trocas",
+        "nome": "punicao_divina/trocas",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "punicao_divina/trocas",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::purificar",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::purificar",
+        "id": "purificar",
+        "nome": "Purificar",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "purificar",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "purificar",
+        "hashDado": "c8af4bd35587e4bed358aa3c0e203b8cfaa3f6ba2d4368966a2114debd472183",
+        "nivel": 5
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::purificar/trocas",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::purificar/trocas",
+        "id": "purificar/trocas",
+        "nome": "purificar/trocas",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "purificar/trocas",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "ca4c71c7062577c4c3ef36603b515ea8eff64df373c09a641d41bbd5dca1ba42"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::quick_summoning",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::quick_summoning",
+        "id": "quick_summoning",
+        "nome": "Quick Summoning",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "quick_summoning",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "quick_summoning",
+        "hashDado": "ef2361f0534d27266eb914379b3bab930a986828c5a41761765d77a15b90f2b0",
+        "nivel": 0
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::quick_summoning/rolagens",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::quick_summoning/rolagens",
+        "id": "quick_summoning/rolagens",
+        "nome": "quick_summoning/rolagens",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "quick_summoning/rolagens",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_ofensivo",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_ofensivo",
+        "id": "reforco_ofensivo",
+        "nome": "Reforço Ofensivo",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_ofensivo",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_ofensivo",
+        "hashDado": "3f5e56fc15d70f64b0824a2890174f14deee7006144bdf4018d3511b230634af",
+        "nivel": 5
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente",
+        "id": "restricao_congenita_o_observador_onipotente",
+        "nome": "Restrição Congênita: O Observador Onipotente",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "restricao_congenita_o_observador_onipotente",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "restricao_congenita_o_observador_onipotente",
+        "hashDado": "f4dc065369189afbeb4d0eaea655dcfea66a91c1d66faa642e9a3f92f352a247",
+        "nivel": 0
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente/efeitosPassivo",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente/efeitosPassivo",
+        "id": "restricao_congenita_o_observador_onipotente/efeitosPassivo",
+        "nome": "restricao_congenita_o_observador_onipotente/efeitosPassivo",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "restricao_congenita_o_observador_onipotente/efeitosPassivo",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "daf7066099fa0255ac0c5b6493925c7b3856af86d1eea8b0e899f2db9a54bb40"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente/efeitosPassivo/@0",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente/efeitosPassivo/@0",
+        "id": "restricao_congenita_o_observador_onipotente/efeitosPassivo/@0",
+        "nome": "restricao_congenita_o_observador_onipotente/efeitosPassivo/@0",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "restricao_congenita_o_observador_onipotente/efeitosPassivo/@0",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "fce62b0cc70a95a365a33e8f5ea6d170e690c4c0a172e11bdbcb2900c1dd37f4"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente/efeitosPassivo/@1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente/efeitosPassivo/@1",
+        "id": "restricao_congenita_o_observador_onipotente/efeitosPassivo/@1",
+        "nome": "restricao_congenita_o_observador_onipotente/efeitosPassivo/@1",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "restricao_congenita_o_observador_onipotente/efeitosPassivo/@1",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "76303cfbc35b09dd1ece6bce72217726c19dbfcc8407e7dc52835ce9be1fae83"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restringir",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restringir",
+        "id": "restringir",
+        "nome": "Restringir",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "restringir",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "restringir",
+        "hashDado": "485d24beba3a4e9e4401d7605872c5c40a283002f5926d42459aff665c588208",
+        "nivel": 4
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restringir/condicoes",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restringir/condicoes",
+        "id": "restringir/condicoes",
+        "nome": "restringir/condicoes",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "restringir/condicoes",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "6bf32abb9e7f7816a39fb7ad03c38901b3224c6751838a868c1528a8e24306d7"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restringir/condicoes/@0",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restringir/condicoes/@0",
+        "id": "restringir/condicoes/@0",
+        "nome": "Incapacitado",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "restringir/condicoes/@0",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "e13b50c390e6e7c79444956c13bc530e81db5fe1df2eb709b15a34b0450264d7"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restringir/trocas",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restringir/trocas",
+        "id": "restringir/trocas",
+        "nome": "restringir/trocas",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "restringir/trocas",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::revelacao",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::revelacao",
+        "id": "revelacao",
+        "nome": "Revelação",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "revelacao",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "revelacao",
+        "hashDado": "df5ff2f31df803bfab60907a62f0442bf6ca2e244207d9b030a8d885d9fccccb",
+        "nivel": 3
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::revelacao/efeitosPassivo",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::revelacao/efeitosPassivo",
+        "id": "revelacao/efeitosPassivo",
+        "nome": "revelacao/efeitosPassivo",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "revelacao/efeitosPassivo",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::subjugar",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::subjugar",
+        "id": "subjugar",
+        "nome": "Subjugar",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "subjugar",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "subjugar",
+        "hashDado": "98b6b0f16f159b5ce50d4054888c812d1dffdf5a5bd88ff95aaa90e18eb3e69c",
+        "nivel": 5
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::subjugar/condicoes",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::subjugar/condicoes",
+        "id": "subjugar/condicoes",
+        "nome": "subjugar/condicoes",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "subjugar/condicoes",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "0a85d0e8682082bf0ad9316cc246a1449499e2c6a067e8292ef3a35a08a4789d"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::subjugar/condicoes/@0",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::subjugar/condicoes/@0",
+        "id": "subjugar/condicoes/@0",
+        "nome": "Paralisado",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "subjugar/condicoes/@0",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "919bbcf6f07d0233a46a8ab9985a4482c199bb027f1b0de6bb4f74f56d64f872"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::subjugar/trocas",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::subjugar/trocas",
+        "id": "subjugar/trocas",
+        "nome": "subjugar/trocas",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "subjugar/trocas",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "ddb3586e5ae5dbd8ffcf3cfb9bb843b3c6f7463e16bd684b8579a2400a664bec"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::summoning_ex",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::summoning_ex",
+        "id": "summoning_ex",
+        "nome": "Summoning EX",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "summoning_ex",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "summoning_ex",
+        "hashDado": "f7342f00bdd7c8f1c25e50640526b8cf11d63f859bca0fb5fcd600b915835645",
+        "nivel": 0
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::summoning_ex/efeitosPassivo",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::summoning_ex/efeitosPassivo",
+        "id": "summoning_ex/efeitosPassivo",
+        "nome": "summoning_ex/efeitosPassivo",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "summoning_ex/efeitosPassivo",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::territory_creation",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::territory_creation",
+        "id": "territory_creation",
+        "nome": "Territory Creation",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "territory_creation",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "territory_creation",
+        "hashDado": "a91c1dca201ec80326fe75837558de8a3cfb32a2ff76ad985e8958658ac28e3c",
+        "nivel": 3
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::territory_creation/efeitosPassivo",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::territory_creation/efeitosPassivo",
+        "id": "territory_creation/efeitosPassivo",
+        "nome": "territory_creation/efeitosPassivo",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "territory_creation/efeitosPassivo",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "0653682ecaa07855a6dc6bd664861bb4d0a2ec44bf23b17642cd16f9a9955343"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::territory_creation/efeitosPassivo/@0",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::territory_creation/efeitosPassivo/@0",
+        "id": "territory_creation/efeitosPassivo/@0",
+        "nome": "territory_creation/efeitosPassivo/@0",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "territory_creation/efeitosPassivo/@0",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "bc657947d6adca475190811097106907732404a9603c1b7bd929e8e1172c34ad"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::toque_de_cura",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::toque_de_cura",
+        "id": "toque_de_cura",
+        "nome": "Toque de Cura",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "toque_de_cura",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "toque_de_cura",
+        "hashDado": "5097a0ccc25eb3808adf9b574c14a8ba1903676fe30189458f4e490508f18406",
+        "nivel": 3
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::toque_de_cura/trocas",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::toque_de_cura/trocas",
+        "id": "toque_de_cura/trocas",
+        "nome": "toque_de_cura/trocas",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "toque_de_cura/trocas",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "3ce7bfcaa9b889956854ad030722c2ffb041728302f6cebfb8e54a03d665261d"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::visao_verdadeira",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::visao_verdadeira",
+        "id": "visao_verdadeira",
+        "nome": "Visão Verdadeira",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "visao_verdadeira",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "visao_verdadeira",
+        "hashDado": "a541866763db964b23554adb9a20e3ba8135c746683885794ebafe3704b0cb06",
+        "nivel": 1
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::visao_verdadeira/efeitosPassivo",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::visao_verdadeira/efeitosPassivo",
+        "id": "visao_verdadeira/efeitosPassivo",
+        "nome": "visao_verdadeira/efeitosPassivo",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "visao_verdadeira/efeitosPassivo",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::funcionamentos",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::funcionamentos",
+        "id": "funcionamentos",
+        "nome": "funcionamentos",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "proprietario": null,
+        "tipo": "chave de pacote",
+        "addon": "salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote",
+        "hashDado": "a0b84b178a14b5b4d0b309db73854e0588e97081b83d453506bcebea970359b8"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::funcionamentos::rei_dos_magos",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::funcionamentos::rei_dos_magos",
+        "id": "rei_dos_magos",
+        "nome": "Rei dos Magos",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::funcionamentos",
+        "caminho": "rei_dos_magos",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "rei_dos_magos",
+        "hashDado": "c9ec4de6876f4cc7f1e7338a91c99500e5f85db885e2d2891e90d2b9b1d33dfb"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::id",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::id",
+        "id": "id",
+        "nome": "id",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "proprietario": null,
+        "tipo": "chave de pacote",
+        "addon": "salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote",
+        "hashDado": "5d594eb1a0aae540906e5b5158c5731dfd82a9dcc9ab9f1208c9682436861ae0"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::nome",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::nome",
+        "id": "nome",
+        "nome": "nome",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "proprietario": null,
+        "tipo": "chave de pacote",
+        "addon": "salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote",
+        "hashDado": "b5f7722e9d4b3cc09798afb1134f1a0edd8687d7e84eb3a16ba2346176e9c92f"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::paraRaw",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::paraRaw",
+        "id": "paraRaw",
+        "nome": "paraRaw",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "proprietario": null,
+        "tipo": "chave de pacote",
+        "addon": "salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote",
+        "hashDado": "0289ece8033b573da3841cd5eea4bc968504b022915c4bb5174cab838f4f7c02"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::versao",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::versao",
+        "id": "versao",
+        "nome": "versao",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "proprietario": null,
+        "tipo": "chave de pacote",
+        "addon": "salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote",
+        "hashDado": "39fe4a40977d0585fd5704359e3685b0ada5cf5ee061e5d97385601d120cd0ec"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis",
+        "id": "dez_aneis",
+        "nome": "Dez Anéis da Onipotência",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "proprietario": null,
+        "tipo": "conteúdo de addon",
+        "addon": "salomao-rei-dos-magos.json",
+        "familia": "itens",
+        "operacao": "acrescenta",
+        "idLocal": "dez_aneis",
+        "hashDado": "a655d8dc432cd9337c1f414093ddb6fafe21b7abfa2a11dbf428a75528fe038c"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis::efeito",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis::efeito",
+        "id": "efeito",
+        "nome": "efeito",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis",
+        "caminho": "efeito",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "2dc2c273c118ca77226df982d7750ce07a16ca622abdccc41aca25b55d476cb5"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis::efeito/motor",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis::efeito/motor",
+        "id": "efeito/motor",
+        "nome": "efeito/motor",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis",
+        "caminho": "efeito/motor",
+        "proprietario": null,
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "769f7d7a409a713c96ff25f40c1e99e40c6e1ddb0496facbe9cdb62354b0b950"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis::efeito/motor/@0",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis::efeito/motor/@0",
+        "id": "efeito/motor/@0",
+        "nome": "efeito/motor/@0",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis",
+        "caminho": "efeito/motor/@0",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "e57f49c0922e1d30ec70608107bdc90000a92b0a594b2f3f08fff7d83b412c5e"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis::efeito/motor/@1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis::efeito/motor/@1",
+        "id": "efeito/motor/@1",
+        "nome": "efeito/motor/@1",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis",
+        "caminho": "efeito/motor/@1",
+        "proprietario": null,
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "0ad482f8a01b731cbc86485789ed0214c80735af77dd602c4404005c091e2c1a"
+      },
+      "proprietarioSugerido": null
+    }
+  ],
+  "removidos": [],
+  "alterados": [],
+  "assinatura": "1e78f5e8b9a281f6a6975e57288081e97b049b49510495bc15932a9ed4bb2392",
+  "decisoes": {
+    "adicoes": {
+      "addon::salomao-rei-dos-magos.json::@pacote": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::energia_preparada": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::orientacao": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades/efeitos": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades/efeitos/@0": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades/efeitos/@1": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades/efeitos/@2": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades/efeitos/@3": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::repertorio": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::repertorio/efeitos": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::repertorio/efeitos/@0": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::selos": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::acrescenta": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::atributos": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::atributos::constituicao": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::atributos::destreza": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::atributos::forca": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::atributos::inteligencia": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::atributos::sabedoria": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::descricao": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::amplificacao_de_energia": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::amplificar_impacto": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::aneis_de_contencao": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::aneis_de_contencao/condicoes": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::aneis_de_contencao/condicoes/@0": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::aneis_de_contencao/trocas": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ars_almadel_salomonis": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ars_almadel_salomonis/trocas": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ars_nova": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ars_nova/rolagens": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::auxilio_evasivo": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::barreira_de_luz": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::brilho_ofuscante": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::brilho_ofuscante/condicoes": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::brilho_ofuscante/condicoes/@0": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::brilho_ofuscante/condicoes/@1": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::brilho_ofuscante/trocas": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::condicao_corporal_clairvoyance_ex": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::condicao_corporal_clairvoyance_ex/efeitosPassivo": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::condicao_corporal_clairvoyance_ex/efeitosPassivo/@0": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::condicao_corporal_clairvoyance_ex/efeitosPassivo/@1": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::conjuracao_impecavel": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::conjuracao_impecavel/efeitosPassivo": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::conjuracao_perfeita": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::conjuracao_perfeita/efeitosPassivo": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::corrupted_saint_graph": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::corrupted_saint_graph/rolagens": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::demonic_saint_graph": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::demonic_saint_graph/efeitosPassivo": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::desestabilizar_maldicao": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::desestabilizar_maldicao/condicoes": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::desestabilizar_maldicao/condicoes/@0": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::desestabilizar_maldicao/condicoes/@1": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::desestabilizar_maldicao/trocas": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::dez_aneis_da_onipotencia": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::dez_aneis_da_onipotencia/efeitosPassivo": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::disparo_radiante": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::disparo_radiante/trocas": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::distortion": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::distortion/rolagens": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@0": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@1": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@2": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@3": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@4": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@5": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@6": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divine_enhancement": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divine_enhancement/efeitosPassivo": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divine_smite": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divine_smite/trocas": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::envolver_em_luz": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::enxergar_intencoes": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::enxergar_intencoes/efeitosPassivo": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::evasao": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::exercer_divindade": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::exercer_divindade/trocas": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::goetia": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::goetia/efeitosPassivo": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::graca": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::independent_action": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::independent_action/efeitosPassivo": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::independent_manifestation": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::independent_manifestation/rolagens": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::intrespassavel": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::intrespassavel/rolagens": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::mad_enhancement": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::mad_enhancement/rolagens": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::o_espirito_indomavel_do_ser_humano": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::o_espirito_indomavel_do_ser_humano/rolagens": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::o_espirito_indomavel_do_ser_humano/rolagens/@0": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::onda_de_cura": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::onda_de_cura/trocas": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ordem_angelical": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ordem_angelical/trocas": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::orientacao_divina": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::orientacao_divina/efeitosPassivo": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::poder_divino": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::poder_divino/efeitosPassivo": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::poder_divino/efeitosPassivo/@0": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::precisao_divina": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::precisao_divina/efeitosPassivo": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::previsao_aprimorada": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::previsao_aprimorada/efeitosPassivo": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::previsao_aprimorada/efeitosPassivo/@0": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::previsao_aprimorada/efeitosPassivo/@1": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::protecao_divina": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::protecao_estatica": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::punicao_divina": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::punicao_divina/trocas": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::purificar": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::purificar/trocas": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::quick_summoning": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::quick_summoning/rolagens": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_ofensivo": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente/efeitosPassivo": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente/efeitosPassivo/@0": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente/efeitosPassivo/@1": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restringir": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restringir/condicoes": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restringir/condicoes/@0": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restringir/trocas": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::revelacao": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::revelacao/efeitosPassivo": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::subjugar": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::subjugar/condicoes": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::subjugar/condicoes/@0": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::subjugar/trocas": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::summoning_ex": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::summoning_ex/efeitosPassivo": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::territory_creation": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::territory_creation/efeitosPassivo": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::territory_creation/efeitosPassivo/@0": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::toque_de_cura": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::toque_de_cura/trocas": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::visao_verdadeira": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::visao_verdadeira/efeitosPassivo": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::funcionamentos": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::funcionamentos::rei_dos_magos": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::id": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::nome": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::paraRaw": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::versao": "AD-75",
+      "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis": "AD-75",
+      "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis::efeito": "AD-75",
+      "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis::efeito/motor": "AD-75",
+      "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis::efeito/motor/@0": "AD-75",
+      "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis::efeito/motor/@1": "AD-75"
+    },
+    "remocoes": {},
+    "justificativaAtualizacao": "Registrar somente o addon Salomão, Rei dos Magos, como AD-75, sem aprovar regras. As adições privadas preexistentes de outra tarefa permanecem fora desta reconciliação parcial."
+  },
+  "errosColeta": []
+}

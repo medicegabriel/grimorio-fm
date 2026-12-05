@@ -1,29 +1,28 @@
 import { AlertTriangle, Flame, Star } from "lucide-react";
 import { bloqueioDeAcao, gastaAcao } from "../../afty/ficha/ficha-acoes";
-import { saldoParaUso, usandoEmMesa } from "../../afty/ficha/ficha-modo-mesa";
-import { aplicaCura, emCombateNaSessao, gastaPe, peTempTotal, proximaRodada } from "../../afty/ficha/ficha-sessao";
-import { ID_LUTADOR_ECL } from "./catalogo";
+import { saldoParaUso } from "../../afty/ficha/ficha-modo-mesa";
+import { emCombateNaSessao, fontesPeElegiveis, gastaPe, peTempTotal, proximaRodada } from "../../afty/ficha/ficha-sessao";
+import { habilidadeLutadorEcl, ID_LUTADOR_ECL } from "./catalogo";
 import {
-  bonusDanoFuria, custoMaximoFuria, encerrarFuriaLutador, FURIA_LUTADOR_CHAVE,
-  lerCombateLutador, pvAlmaDeBronze, pvTemporarioLutador, registrarGatilhoFuria,
+  aprimoramentoFuriaAtivo, bonusDanoFuria, CHAVE_INDOMAVEL, configuraFuria, conheceFuria, encerrarFuriaLutador,
+  FURIA_LUTADOR_CHAVE, lerCombateLutador, nivelFuriaDoLutador, pvTemporarioLutador, recuperaBronzeImplacavel,
+  registrarGatilhoFuria, temFuriaAtiva,
 } from "./combate";
+import { APRIMORAMENTOS_FURIA, pvAlmaDeBronze } from "./furia-v2";
 
 const acaoFuria = { id: ID_LUTADOR_ECL + "furia" };
-const saldo = (sessao) => saldoParaUso(sessao, Number(sessao.peAtual ?? 0) + peTempTotal(sessao));
+const saldo = (sessao) => saldoParaUso(sessao, Number(sessao.peAtual ?? 0) + peTempTotal({ peTempFontes: fontesPeElegiveis(sessao) }));
 const tem = (derived, chave) => derived.habilidades?.efetivas?.includes(ID_LUTADOR_ECL + chave)
   && !derived.habilidades.inacessiveis?.includes(ID_LUTADOR_ECL + chave);
 
 export default function FuriaLutador({ derived, sessao, onSessao, onFavorito, onAbrirEfeitos, atalho = false, noCatalogo = false }) {
-  const maximo = custoMaximoFuria(derived);
   const favorito = sessao.favoritos?.includes(FURIA_LUTADOR_CHAVE);
-  if (!maximo || (atalho && !favorito)) return null;
+  if (!conheceFuria(derived) || (atalho && !favorito)) return null;
 
   const estado = lerCombateLutador(sessao);
-  const ativa = estado.furia >= 2;
-  const implacavel = tem(derived, "furia_implacavel");
-  const custo = Math.min(maximo, Math.max(2, Number(estado.configFuria?.pe) || 2));
-  const bronzePersistente = implacavel && !!estado.configFuria?.bronzePersistente;
-  const total = custo + (bronzePersistente ? 2 : 0);
+  const ativa = temFuriaAtiva(estado);
+  const { intensidade, maxima, custo: total, ativos } = configuraFuria(derived, estado.configFuria);
+  const opcionais = APRIMORAMENTOS_FURIA.filter(({ id, custo }) => custo > 0 && tem(derived, id));
   const bloqueio = ativa ? null : bloqueioDeAcao(sessao, derived, "livre", acaoFuria);
   const semPe = !ativa && saldo(sessao) < total;
   const impedimento = bloqueio || (semPe ? "PE Insuficiente" : "");
@@ -31,17 +30,28 @@ export default function FuriaLutador({ derived, sessao, onSessao, onFavorito, on
 
   const atualizar = (muda) => onSessao((atual) => ({ ...atual, lutadorEcl: muda(lerCombateLutador(atual)) }));
   const configurar = (parcial) => atualizar((s) => ({ ...s, configFuria: { ...s.configFuria, ...parcial } }));
+  const alternar = (id, selecionado) => atualizar((s) => {
+    const ativosAtuais = configuraFuria(derived, s.configFuria).ativos;
+    const atuais = opcionais.filter(({ id }) => ativosAtuais.includes(id)).map(({ id }) => id);
+    const aprimoramentos = selecionado ? [...atuais, id] : atuais.filter((chave) => chave !== id);
+    const configFuria = { ...s.configFuria, aprimoramentos };
+    return { ...s, configFuria };
+  });
   const ativar = () => onSessao((atual) => {
-    if (lerCombateLutador(atual).furia || saldo(atual) < total) return atual;
+    const anterior = lerCombateLutador(atual);
+    const config = configuraFuria(derived, anterior.configFuria);
+    if (temFuriaAtiva(anterior) || saldo(atual) < config.custo) return atual;
     const combate = emCombateNaSessao(atual) ? atual : proximaRodada(atual, derived).sessao;
     const acao = gastaAcao(combate, derived, "livre", acaoFuria);
-    if (acao.erro || saldo(acao.sessao) < total) return atual;
-    const paga = gastaPe(acao.sessao, total);
-    const nivel = derived.habilidades?.lutadorEcl?.nivel ?? 0;
-    const pv = tem(derived, "alma_de_bronze") ? pvAlmaDeBronze(nivel, derived.mods.constituicao) : 0;
+    if (acao.erro || saldo(acao.sessao) < config.custo) return atual;
+    const paga = gastaPe(acao.sessao, config.custo);
+    const pv = config.ativos.includes("alma_de_bronze")
+      ? pvAlmaDeBronze(nivelFuriaDoLutador(derived), derived.mods.constituicao) * (config.ativos.includes("furia_implacavel") ? 2 : 1)
+      : 0;
     return {
       ...paga,
-      lutadorEcl: { ...lerCombateLutador(paga), furia: custo, bronzeNaCena: bronzePersistente },
+      lutadorEcl: { ...lerCombateLutador(paga), furia: config.custo, furiaIntensidade: config.intensidade,
+        furiaAprimoramentos: config.ativos, bronzeMaximo: pv },
       ...(pv ? { pvTempFontes: pvTemporarioLutador(paga.pvTempFontes, "Alma de Bronze", pv) } : {}),
     };
   });
@@ -78,7 +88,7 @@ export default function FuriaLutador({ derived, sessao, onSessao, onFavorito, on
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <button className="afty-botao" type="button" disabled={estado.manteveFuria}
             onClick={() => onSessao((s) => registrarGatilhoFuria(s, derived))}>Registrar Ataque ou Efeito Hostil</button>
-          {!usandoEmMesa(sessao) && tem(derived, "furia_raivosa") && !tem(derived, "furia_fria") && (
+          {aprimoramentoFuriaAtivo(estado, "furia_raivosa") && !aprimoramentoFuriaAtivo(estado, "furia_fria") && (
             <label className="afty-rotulo flex min-h-8 items-center gap-2">
               <input className="scheme-dark accent-[var(--afty-destaque)]" type="checkbox"
                 checked={!!estado.manterFuriaRaivosa} disabled={estado.manteveFuria}
@@ -89,40 +99,53 @@ export default function FuriaLutador({ derived, sessao, onSessao, onFavorito, on
               Fúria Raivosa <span className="afty-valor" data-afty-tom="custo">1 PE</span>
             </label>
           )}
-          {tem(derived, "furia_indomavel") && !estado.furiaIndomavel && (
-            <button className="afty-botao" type="button" disabled={sessao.hpAtual > derived.hp / 2 || saldo(sessao) < 3 || sessao.vital?.estado === "morto"}
-              onClick={() => onSessao((atual) => {
-                const s = lerCombateLutador(atual);
-                if (!s.furia || s.furiaIndomavel || atual.hpAtual > derived.hp / 2
-                  || saldo(atual) < 3 || atual.vital?.estado === "morto") return atual;
-                const paga = gastaPe(atual, 3);
-                return aplicaCura({ ...paga, lutadorEcl: { ...s, furiaIndomavel: true } }, 25, derived.hp);
-              })}>Fúria Indomável · 3 PE</button>
+          {aprimoramentoFuriaAtivo(estado, "furia_implacavel") && (
+            <button className="afty-botao" type="button"
+              disabled={estado.implacavelRodada === sessao.rodada || (sessao.pvTempFontes?.["Alma de Bronze"] ?? 0) >= estado.bronzeMaximo}
+              title="Recuperar PV temporários de Alma de Bronze"
+              onClick={() => onSessao((s) => recuperaBronzeImplacavel(s, derived))}>Registrar Crítico ou Abate Hostil</button>
+          )}
+          {aprimoramentoFuriaAtivo(estado, "furia_indomavel") && (
+            <label className="afty-rotulo flex min-h-8 items-center gap-2" title="Sobreviver a um ataque fatal">
+              <input className="scheme-dark accent-[var(--afty-destaque)]" type="checkbox"
+                checked={!!estado.usarIndomavel && !sessao.usos?.[CHAVE_INDOMAVEL]} disabled={!!sessao.usos?.[CHAVE_INDOMAVEL]}
+                onChange={(e) => {
+                  const usarIndomavel = e.target.checked;
+                  atualizar((s) => ({ ...s, usarIndomavel }));
+                }} />
+              Fúria Indomável <span className="afty-valor" data-afty-tom="custo">3 PE</span>
+            </label>
           )}
         </div>
       </> : <>
         <div className="flex flex-wrap items-center gap-2">
           <button className="afty-botao" data-afty-tom="destaque" type="button" disabled={!!bloqueio || semPe}
             title={impedimento || undefined} onClick={ativar}>{noCatalogo ? "Ativar Fúria" : "Furia!!"}</button>
-          <div className="inline-flex items-center gap-1.5" role="group" aria-label="PE da Fúria">
-            {maximo > 2 && (
-              <button className="afty-passo disabled:opacity-40" type="button" aria-label="Diminuir PE da Fúria"
-                title="Diminuir PE da Fúria" disabled={custo <= 2} onClick={() => configurar({ pe: custo - 1 })}>−</button>
+          <div className="inline-flex items-center gap-1.5" role="group" aria-label="Intensidade da Fúria">
+            {maxima > 0 && (
+              <button className="afty-passo disabled:opacity-40" type="button" aria-label="Diminuir Intensidade"
+                title="Diminuir Intensidade" disabled={intensidade === 0} onClick={() => configurar({ intensidade: intensidade - 1 })}>−</button>
             )}
-            <span className="afty-valor min-w-10 text-center text-sm" data-afty-tom="custo" aria-live="polite">{custo} PE</span>
-            {maximo > 2 && (
-              <button className="afty-passo disabled:opacity-40" type="button" aria-label="Aumentar PE da Fúria"
-                title="Aumentar PE da Fúria" disabled={custo >= maximo} onClick={() => configurar({ pe: custo + 1 })}>+</button>
+            <span className="afty-rotulo" aria-live="polite">Acerto +{intensidade}</span>
+            {maxima > 0 && (
+              <button className="afty-passo disabled:opacity-40" type="button" aria-label="Aumentar Intensidade"
+                title="Aumentar Intensidade" disabled={intensidade >= maxima} onClick={() => configurar({ intensidade: intensidade + 1 })}>+</button>
             )}
           </div>
+          <span className="afty-valor" data-afty-tom="custo" aria-live="polite">{total} PE</span>
         </div>
-        {implacavel && (
-          <label className="afty-rotulo flex min-h-8 items-center gap-2">
-            <input className="scheme-dark accent-[var(--afty-destaque)]" type="checkbox"
-              checked={bronzePersistente} onChange={(e) => configurar({ bronzePersistente: e.target.checked })} />
-            Fúria Implacável <span className="afty-valor" data-afty-tom="custo">+2 PE</span>
-          </label>
-        )}
+        {opcionais.length > 0 && <div className="grid gap-x-3 sm:grid-cols-2">
+          {opcionais.map(({ id, custo, depende }) => (
+            <label key={id} className="afty-rotulo flex min-h-8 items-center gap-2"
+              title={depende && !ativos.includes(depende) ? `Requer ${habilidadeLutadorEcl(ID_LUTADOR_ECL + depende).nome}` : undefined}>
+              <input className="scheme-dark accent-[var(--afty-destaque)]" type="checkbox"
+                checked={ativos.includes(id)} disabled={!!depende && !ativos.includes(depende)}
+                onChange={(e) => alternar(id, e.target.checked)} />
+              {habilidadeLutadorEcl(ID_LUTADOR_ECL + id).nome}
+              <span className="afty-valor whitespace-nowrap" data-afty-tom="custo">{custo} PE</span>
+            </label>
+          ))}
+        </div>}
         {impedimento && <p className="afty-rotulo m-0 flex items-center gap-1" role="status">
           <AlertTriangle size={14} aria-hidden="true" />{impedimento}
         </p>}

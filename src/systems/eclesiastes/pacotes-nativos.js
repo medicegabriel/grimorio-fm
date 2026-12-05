@@ -9,6 +9,17 @@ const ajustesDaEdicao = {
   talentosIniciais: { padrao: TALENTOS_INICIAIS_PADRAO },
 };
 export const ID_TREINO_TR_ECLESIASTES = `${guerra.id}:tr`;
+const ATAQUE_EXTRA = "tal_ataque_extra_ecl";
+export const ID_TALENTO_ATAQUE_EXTRA_ECL = `${guerra.id}:${ATAQUE_EXTRA}`;
+export const CUSTO_ATAQUE_EXTRA_ECL = 3;
+
+const TALENTO_ATAQUE_EXTRA = {
+  id: ATAQUE_EXTRA,
+  nome: "Ataque Extra",
+  grupo: "geral",
+  descricao: "Após realizar a ação Atacar, você pode gastar 3 PE para realizar um ataque adicional, uma vez por ação Atacar.",
+  requisitos: [{ tipo: "nd", valor: 5 }],
+};
 
 /* O Feitiço Rápido vira Talento só no Eclesiastes (decisão 7 do plano do Suporte,
    2026-11-28), com o texto aprovado e custo fixo de 10 PE. É o requisito da Punição
@@ -51,7 +62,7 @@ export const GUERRA_NATIVA = {
   ajustes: guerra.ajustes.map((ajuste) => ({ ...ajuste, ...ajustesDaEdicao[ajuste.id] })),
   acrescenta: {
     ...guerra.acrescenta,
-    talentos: [...guerra.acrescenta.talentos, TALENTO_FEITICO_RAPIDO, TALENTO_SENTIDOS_AGUCADOS],
+    talentos: [...guerra.acrescenta.talentos, TALENTO_FEITICO_RAPIDO, TALENTO_SENTIDOS_AGUCADOS, TALENTO_ATAQUE_EXTRA],
     treinamentos: guerra.acrescenta.treinamentos.map((treino) => treino.id === "tr" ? {
       ...treino,
       etapas: treino.etapas.map((etapa) => etapa.n === 4 ? { ...etapa, beneficio: treino.completo.beneficio } : etapa),

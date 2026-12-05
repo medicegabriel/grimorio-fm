@@ -127,12 +127,6 @@ export default function PainelLutador({ derived, sessao, onSessao, rolar, poderI
   return (
     <div className="space-y-2">
       {golpe && emCombate && ataquesExtras.length > 0 && <div className="flex flex-wrap gap-2">
-        {!emMesa && (estado.passos ?? []).some((chave) => chave !== "lutador_superior" && mostra(chave)) && (
-          <button className="afty-botao" type="button"
-            onClick={() => atualizar((s) => ({ ...s, passos: s.passos?.filter((chave) => chave === "lutador_superior") }))}>
-            Nova ação Atacar
-          </button>
-        )}
         {ataquesExtras.map(([id, custo]) => {
           const poder = habilidadeLutadorEcl(ID_LUTADOR_ECL + id);
           return <button key={id} className="afty-botao" type="button" title={poder.descricao}

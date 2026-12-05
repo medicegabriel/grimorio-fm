@@ -1,4 +1,6 @@
 import React, { useState, useMemo, useRef, useCallback, useEffect, useLayoutEffect, createContext, useContext } from "react";
+import SlimeColecao from "./SlimeColecao";
+import { ajustarTalentoLegadoSlime } from "./afty-slime";
 import {
   Save, ChevronLeft, ChevronDown, Wand2, Sparkles, FlaskConical,
   Dumbbell, GraduationCap, BookOpen, Check, ArrowRight, Lock, Plus, X, Zap, GripVertical,
@@ -11,6 +13,7 @@ import { FieldLabel, TextInput, TextArea, Select, NumberInput, StatField, Expand
 import TabAddons from "./AftyTabAddons";
 import ControlesDeAjustes from "./ui/ControlesDeAjustes";
 import { ResistenciasDaFicha, useOpcoesTR } from "./ui/usar-resistencias";
+import FundamentoGuiaEditor from "./FundamentoGuiaEditor";
 import { aplicarAddons, modelosPendentesDeAddon, nivelDaFicha, nivelMaximoDaFicha } from "./afty-addons";
 import { hidratarFicha, hidratarNativos, addonsDaFicha, definirAjuste } from "./afty-addons-compostos";
 import {
@@ -378,7 +381,7 @@ function IndicadorRascunho({ rascunho }) {
    Descartar. O merge em si mora no schema desde 2026-08-05, porque a Ficha Final
    precisa exatamente do mesmo saneamento antes de derivar. */
 const fichaGravada = (creature) => {
-  const ficha = sincronizarVotosAutomaticos(mesclaFichaAfty(creature));
+  const ficha = sincronizarVotosAutomaticos(ajustarTalentoLegadoSlime(mesclaFichaAfty(creature)));
   const imitacao = creature?.id ? carregarSessao(creature.id).combate?.imitacao : null;
   if (Array.isArray(imitacao?.aprendidas)) {
     ficha.imitacaoAprendidas = imitacao.aprendidas;
@@ -531,7 +534,7 @@ export default function AftyCreatureBuilder({ existingCreature, onSave, onCancel
   const setFocosLivres = (v) => patch({ focosLivres: Math.max(0, Math.trunc(Number(v) || 0)) });
   const patchCore = (partial) => setDraft((d) => ({ ...d, core: { ...d.core, ...partial } }));
   // Os addons desta criatura, como CÓPIA congelada. Ver AftyTabAddons.jsx.
-  const setAddons = (lista) => setDraft((d) => sincronizarVotosAutomaticos({ ...d, addons: lista }));
+  const setAddons = (lista) => setDraft((d) => sincronizarVotosAutomaticos(ajustarTalentoLegadoSlime({ ...d, addons: lista })));
   const patchAttr = (key, val) =>
     setDraft((d) => ({ ...d, attributes: { ...d.attributes, [key]: val } }));
   const patchNivel = (key, val) =>
@@ -5165,6 +5168,14 @@ function PerfilAmaldicoadoCard({
           : "Descreva o núcleo da técnica: o que ela faz, seus limites e o que ela concede (equipamentos, elemento, mecânicas próprias...)."}
         formatacao
       />
+      <FundamentoGuiaEditor
+        value={draft.core.fundamentoGuia}
+        onChange={(fundamentoGuia) => patchCore({ fundamentoGuia })}
+        nivel={nivelDaFicha(draft)}
+        bt={derived.maestria}
+        fontesDano={fontesDano}
+        tiposDano={TIPOS_DANO}
+      />
       <TecnicaMotorEditor
         efeitos={derived.tecnicaEfeitos}
         onChange={(v) => patchCore({ tecnicaEfeitos: v })}
@@ -9586,6 +9597,7 @@ function OrigemCard({ draft, derived, patch, patchCore, setOrigemId, setOrigemBo
           Descanso nem "Em Combate" — ver afty-contadores-origem.js). São
           diferentes das características acima porque o número é digitado pelo
           jogador, não calculado pelo motor. */}
+      <SlimeColecao creature={draft} patch={patch} />
       {contadoresOrigemDeAddon(draft).length > 0 && (
         <div className="mt-4 space-y-2">
           <div className="text-[10px] uppercase tracking-wider text-slate-400">Recursos de Origem</div>

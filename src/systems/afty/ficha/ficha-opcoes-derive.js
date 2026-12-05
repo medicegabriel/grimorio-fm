@@ -21,8 +21,13 @@
  */
 import { entradaDaGuarda, ritualEmAndamento, usosRitualista } from "./ficha-sessao";
 
+export function opcoesSlimeDaSessao(sessao) {
+  return { slimeModo: sessao.slime?.modo, slimeAparenciaAlterada: sessao.slimeAparenciaAlterada };
+}
+
 export function opcoesDeriveDaSessao(sessao) {
   return {
+    ...opcoesSlimeDaSessao(sessao),
     propriedadesArmas: sessao.propriedadesArmas,
     ataqueBasicoId: sessao.ataqueBasicoId,
     bloodfeast: sessao.bloodfeast,

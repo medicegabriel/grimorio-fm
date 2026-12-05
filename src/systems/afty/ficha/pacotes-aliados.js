@@ -100,8 +100,8 @@ export const CANAIS_PACOTE = Object.freeze([
   { id: "margemCritico", rotulo: "Margem de Crítico", alvo: "fonteDano", opcional: true },
   { id: "ignoraRD", rotulo: "Ignora RD", alvo: "fonteDano", opcional: true },
   { id: "alcanceArma", rotulo: "Alcance", alvo: "fonteDano", metros: true },
-  // O primeiro dano da cena (P7, Inspiração Invencível): quem consome é o `aplicaDano`.
-  { id: "ignoraPrimeiroDano", rotulo: "Ignora o Primeiro Dano da Cena", alvo: null, marca: true },
+  // A proteção de Inspiração Invencível é consumida pelo primeiro acerto da cena.
+  { id: "ignoraPrimeiroDano", rotulo: "Protege do Primeiro Acerto da Cena", alvo: null, marca: true },
   { id: "rdGeral", rotulo: "RD Geral", alvo: null },
   { id: "rdFisico", rotulo: "RD Física", alvo: null },
   { id: "rdTipo", rotulo: "RD", alvo: "tipoDano" },

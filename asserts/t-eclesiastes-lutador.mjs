@@ -8,9 +8,9 @@ register(
 
 const { deriveAfty } = await import("../src/systems/afty/afty-derive.js");
 const { createBlankAfty } = await import("../src/systems/afty/afty-schema.js");
-const { avaliarAcessoHabilidade, getHabilidade, gruposDeHabilidade, resolveHabilidades } = await import("../src/systems/afty/afty-habilidades.js");
+const { avaliarAcessoHabilidade, escolhasMaximas, getHabilidade, gruposDeHabilidade, resolveHabilidades } = await import("../src/systems/afty/afty-habilidades.js");
 const { HABILIDADES_LUTADOR_ECL, migrarLutadorEcl } = await import("../src/systems/eclesiastes/lutador/catalogo.js");
-const { limiteCombinacoesDoLutador } = await import("../src/systems/eclesiastes/lutador/progressao.js");
+const { dadoBrigaEcl, limiteCombinacoesDoLutador } = await import("../src/systems/eclesiastes/lutador/progressao.js");
 const { ALMA_LIVRE_TALENTO_ID, resolveEscolhasTalento } = await import("../src/systems/afty/afty-talentos.js");
 const { prepararFichaEclesiastes } = await import("../src/systems/eclesiastes/regras.js");
 const { alcancePular, iniciaPulo, concluiPulo } = await import("../src/systems/afty/ficha/ficha-conteudo-salto.js");
@@ -23,9 +23,11 @@ const { usa, encerraUso } = await import("../src/systems/afty/ficha/ficha-uso.js
 const { montarOpcoes } = await import("../src/systems/afty/ficha/efeitos/efeitos-dados.js");
 const { acaoDaLinha, ativarOpcao } = await import("../src/systems/afty/ficha/efeitos/catalogo-logica.js");
 const { gastaAcao } = await import("../src/systems/afty/ficha/ficha-acoes.js");
-const { bonusCdMahou, custoMaximoFuria, encerrarCenaLutador, encerrarFuriaLutador, iniciarCombinacao,
-  limiteCombinacoesDaFicha, pvAlmaDeBronze, pvTemporarioLutador, resultadoDaCombinacao,
+const { bonusCdMahou, CHAVE_INDOMAVEL, configuraFuria, encerrarCenaLutador, encerrarFuriaLutador, iniciarCombinacao,
+  limiteCombinacoesDaFicha, pvTemporarioLutador, recuperaBronzeImplacavel, resultadoDaCombinacao,
   variaveisCombateLutador, virarRodadaLutador } = await import("../src/systems/eclesiastes/lutador/combate.js");
+const { pvAlmaDeBronze } = await import("../src/systems/eclesiastes/lutador/furia-v2.js");
+const { executaRevideEcl } = await import("../src/systems/eclesiastes/ataques.js");
 const id = (chave) => "ecl_lut_" + chave;
 let total = 0;
 
@@ -53,17 +55,17 @@ const opcoesLutador = montarOpcoes({ rep: { todas: [
   { id: id("danca_marcial"), chave: "danca_marcial", nome: "Dança Marcial", grupo: "especializacao", aviso: "Pré-requisito não atendido" },
 ] } }, []);
 const gestorCatalogo = { ligado: () => false };
-confere(opcoesLutador.map((opcao) => acaoDaLinha(opcao, gestorCatalogo, {})), ["ativar", "usar", null, null]);
+confere(opcoesLutador.map((opcao) => acaoDaLinha(opcao, gestorCatalogo, {})), ["ativar", null, null, null]);
 let abriuFuria;
 confere(ativarOpcao(opcoesLutador[0], gestorCatalogo, {}, (opcao) => { abriuFuria = opcao.chave; }), false);
 confere(abriuFuria, "furia");
 const selecionavel = HABILIDADES_LUTADOR_ECL.filter((h) => !h.automatica);
-confere(HABILIDADES_LUTADOR_ECL.length, 115);
-confere(selecionavel.length, 106);
-confere(HABILIDADES_LUTADOR_ECL.filter((h) => h.automatica).length, 9);
+confere(HABILIDADES_LUTADOR_ECL.length, 112);
+confere(selecionavel.length, 108);
+confere(HABILIDADES_LUTADOR_ECL.filter((h) => h.automatica).map((h) => h.nivel), [1, 5, 13, 20]);
 confere([...new Set(selecionavel.map((h) => h.nivel))], [2, 5, 9, 13, 17]);
-confere(gruposDeHabilidade("lutador", ecl(1)).flatMap((g) => g.habilidades).length, 115);
-for (const [nivel, vagas] of [[1, 1], [2, 2], [4, 2], [5, 3], [6, 4], [19, 4], [20, 5], [26, 5]]) {
+confere(gruposDeHabilidade("lutador", ecl(1)).flatMap((g) => g.habilidades).length, 112);
+for (const [nivel, vagas] of [[1, 1], [2, 1], [4, 1], [5, 2], [6, 2], [13, 3], [19, 3], [20, 4], [26, 4]]) {
   const personagem = ecl(nivel);
   const orcamento = resolveHabilidades(personagem, personagem.especializacoes);
   confere(orcamento.exclusivasLutador, vagas, `Vagas das bases no nível ${nivel}`);
@@ -71,7 +73,7 @@ for (const [nivel, vagas] of [[1, 1], [2, 2], [4, 2], [5, 3], [6, 4], [19, 4], [
 }
 const comPoderes = ecl(2, ["briga", "sarado", "lutador_de_chao", "corpo_fechado"].map(id));
 const vagasOcupadas = resolveHabilidades(comPoderes, comPoderes.especializacoes, 0, 0, 1);
-confere([vagasOcupadas.exclusivasLutadorUsadas, vagasOcupadas.gastosNoComum, vagasOcupadas.excedeu], [2, 1, false]);
+confere([vagasOcupadas.exclusivasLutadorUsadas, vagasOcupadas.gastosNoComum, vagasOcupadas.excedeu], [1, 2, true]);
 const outraClasse = resolveHabilidades(ecl(4, ["ecl_cmb_c006"]), [{ id: "lutador", nivel: 2 }, { id: "combatente", nivel: 2 }]);
 confere([outraClasse.exclusivasLutadorUsadas, outraClasse.gastosNoComum, outraClasse.excedeu], [0, 1, true]);
 const umTalento = resolveHabilidades(ecl(2), [{ id: "lutador", nivel: 2 }], 1);
@@ -79,7 +81,7 @@ confere([umTalento.exclusivasLutadorUsadas, umTalento.gastosNoComum, umTalento.e
 const aptidoesPagas = ecl(9, [id("aptidoes_de_luta")]);
 aptidoesPagas.escolhasHabilidade = { [id("aptidoes_de_luta")]: [id("aptidao_au"), id("aptidao_cl")] };
 const orcamentoFinal = deriveAfty(aptidoesPagas).habilidades;
-confere([orcamentoFinal.exclusivasLutador, orcamentoFinal.exclusivasLutadorUsadas, orcamentoFinal.gastosNoComum], [4, 2, 0]);
+confere([orcamentoFinal.exclusivasLutador, orcamentoFinal.exclusivasLutadorUsadas, orcamentoFinal.gastosNoComum], [2, 2, 0]);
 confere(deriveAfty(ficha(20)).habilidades.exclusivasLutador, 0, "Vagas exclusivas só em Eclesiastes");
 const gruposLutador = gruposDeHabilidade("lutador", ecl(26));
 const grupo17 = gruposLutador.find((g) => g.id === "nivel_17");
@@ -135,7 +137,6 @@ for (const [entrada, maestria, apice, requisitos] of [
   ["golpe_concentrado", "harmonia_do_dojo", "o_ultimo_ensinamento", ["controlar_a_respiracao"]],
   ["felicidade_engarrafada", "embriaguez_perfeita", "brinde_ao_impossivel", ["logica_alcoolica"]],
   ["palma_mistica", "confluencia_marcial", "unidade_entre_punho_e_feitico", ["punho_dos_feiticos"]],
-  [null, "furia_implacavel", "furia_indomavel", ["alma_de_bronze"]],
 ]) {
   const acesso = (chave, nivel, escolhidas, comEntrada = true) => avaliarAcessoHabilidade(getHabilidade(id(chave)), {
     ficha: ecl(nivel),
@@ -161,10 +162,10 @@ for (const nivel of [9, 16, 17]) {
 confere(gruposDeHabilidade("lutador", ficha(1)).some((g) => g.habilidades.some((h) => h.id.startsWith("ecl_lut_"))), false);
 
 for (const [n, rd, deltaPV, dado] of [
-  [1, 0, 1, "1d8"], [5, 2, 5, "1d10"], [9, 4, 13, "1d12"], [13, 6, 21, "2d8"],
-  [17, 12, 33, "2d12"], [20, 17, 42, "3d12"], [26, 26, 60, "3d12"],
+  [1, 0, undefined, "1d8"], [5, 2, 5, "1d10"], [9, 4, 13, "1d12"], [13, 6, 21, "2d8"],
+  [17, 12, 33, "2d12"], [20, 17, 42, "3d12"], [21, 18, 45, "3d12 + 1d4"], [26, 26, 60, "3d12 + 1d6"],
 ]) {
-  const d = deriveAfty(ecl(n));
+  const d = deriveAfty(ecl(n, n >= 2 ? [id("desenvolvimento_corporal")] : []));
   confere(d.habilidades.efetivas.includes(id("briga")), true, "Briga automática");
   confere(d.habilidades.efetivas.includes("lut_corpo_treinado"), false, "Substitui a base anterior");
   confere(d.rdGeral, rd, `Reflexo Evasivo no nível ${n}`);
@@ -172,24 +173,23 @@ for (const [n, rd, deltaPV, dado] of [
   confere(d.dano.entradas.find((linha) => linha.id === "basico")?.partes.find((fonte) => fonte.label === "Briga")?.texto,
     dado, `Dano de Briga no nível ${n}`);
 }
+confere(dadoBrigaEcl(29, "medio").dado, "3d12 + 1d8", "Briga avança um degrau a cada quatro níveis");
+confere(dadoBrigaEcl(21, "minusculo").dado, "3d12", "O tamanho reduz um degrau depois da progressão");
 
 const corpoCalejado = id("corpo_calejado");
 const bracosCalejados = id("bracos_calejados");
 const corpoInabalavel = id("corpo_inabalavel");
-const fichaComConflito = ecl(17, [corpoCalejado, bracosCalejados, corpoInabalavel]);
-const defesas = deriveAfty(fichaComConflito).habilidades;
-confere(defesas.efetivas.includes(corpoCalejado), false, "Incompatibilidade na ficha importada");
-confere(defesas.inacessiveis.filter((poder) => fichaComConflito.habilidades.includes(poder)),
-  fichaComConflito.habilidades, "O conflito continua visível depois da filtragem das passivas");
+const fichaComDefesas = ecl(17, [corpoCalejado, bracosCalejados, id("sentidos_do_tigre"), id("golpe_concentrado"), corpoInabalavel]);
+const defesas = deriveAfty(fichaComDefesas).habilidades;
+confere(fichaComDefesas.habilidades.every((poder) => defesas.efetivas.includes(poder)), true, "As defesas podem coexistir");
+confere(defesas.inacessiveis.filter((poder) => fichaComDefesas.habilidades.includes(poder)), []);
 const semConflito = ecl(17, [corpoCalejado, corpoInabalavel]);
 confere(deriveAfty(semConflito).habilidades.efetivas.includes(corpoInabalavel), true,
   "Corpo Calejado sozinho libera Corpo Inabalável no nível 17");
 const acessoCorpoCalejado = avaliarAcessoHabilidade(getHabilidade(corpoCalejado), {
   ficha: semConflito, niveisPorEspec: { lutador: 17 }, escolhidas: [corpoCalejado],
 });
-confere(acessoCorpoCalejado.extras, [
-  { ok: true, verificavel: true, label: "Não possuir Braços Calejados ou Sentidos do Tigre" },
-]);
+confere(acessoCorpoCalejado.extras, []);
 const somenteBracos = (n) => deriveAfty(ecl(n, [id("bracos_calejados")])).defesa - deriveAfty(ecl(n)).defesa;
 confere(somenteBracos(5), 0);
 confere(somenteBracos(9), 4, "Braços Calejados concede o modificador integral dentro do próprio poder");
@@ -198,6 +198,18 @@ confere(palma.habilidades.lutadorEcl.acertoPalma, 2);
 
 const manobra = (d, chave) => d.testes.manobras.find((linha) => linha.id === chave);
 const margemDesarmada = (d) => d.dano.entradas.find((linha) => linha.id === "basico").margemCritico;
+for (const sistema of ["player", "afty"]) {
+  const fichaArmada = (nivel) => {
+    const f = ecl(nivel);
+    f.rulesVersion = sistema;
+    f.equipamentos.itens = [{ uid: "lanca", tipo: "arma", refId: "arm_lanca", equipado: true, qtd: 1 }];
+    return deriveAfty(f);
+  };
+  const antes = fichaArmada(19);
+  const depois = fichaArmada(20);
+  const margemDaLanca = (d) => d.dano.entradas.find((l) => l.chaveArma === "lanca").margemCritico;
+  confere([margemDesarmada(antes), margemDesarmada(depois), margemDaLanca(depois)], [20, 19, margemDaLanca(antes)]);
+}
 const atletica = ecl(9, [id("acrobata"), id("finta_melhorada")]);
 atletica.attributes = { ...atletica.attributes, forca: 10, destreza: 18 };
 const derivadaAtletica = deriveAfty(atletica);
@@ -232,9 +244,9 @@ confere(preparaDanoRecebido(supersticao, { ...almaDireta, fonte: "feitico" }).ca
 
 const regenerante = ecl(17, ["furia", "alma_de_bronze", "vigor_primal", "regeneracao_sobrenatural", "espirito_inquebravel"].map(id));
 regenerante.attributes.constituicao = 20;
-const emCena = { hpAtual: 10, rodada: 2, lutadorEcl: { furia: 2 }, vital: { estado: "vivo" } };
+const emCena = { hpAtual: 10, rodada: 2, lutadorEcl: { furia: 2, furiaAprimoramentos: ["regeneracao_sobrenatural", "espirito_inquebravel"] }, vital: { estado: "vivo" } };
 const regen = deriveAfty(regenerante, { vidaAtual: 10, lutadorEcl: emCena.lutadorEcl });
-confere(iniciarTurnoEspecializacao(emCena, regen).hpAtual, 16);
+confere(iniciarTurnoEspecializacao(emCena, regen).hpAtual, 20);
 confere(iniciarTurnoEspecializacao({ ...emCena, lutadorEcl: { furia: 0 } }, regen).hpAtual, 10);
 const caido = { ...emCena, hpAtual: 0, vital: { estado: "morrendo", saldo: 2 } };
 confere(gastaAcao(caido, regen, "comum").erro, undefined);
@@ -242,9 +254,13 @@ confere(gastaAcao({ ...caido, vital: { estado: "morto" } }, regen, "comum").erro
 
 const elemental = ecl(9, [id("furia"), id("furia_elemental")]);
 elemental.escolhasHabilidade = { [id("furia_elemental")]: [id("elemento_queimante")] };
+const poderElemental = getHabilidade(id("furia_elemental"));
+confere([8, 9, 26].map((nivel) => escolhasMaximas(poderElemental, nivel)), [0, 1, 1]);
+const escolhaElemental = deriveAfty(elemental).habilidades.escolhas.porHab[id("furia_elemental")];
+confere([escolhaElemental.allowance, escolhaElemental.excedeu, escolhaElemental.opcoes], [1, false, [id("elemento_queimante")]]);
 const dadosElementais = (d) => d.dano.entradas.find((linha) => linha.id === "basico").gruposDano.find((g) => g.nome === "Fúria Elemental");
 confere(dadosElementais(deriveAfty(elemental)), undefined);
-const grupoElemental = dadosElementais(deriveAfty(elemental, { lutadorEcl: { furia: 2 } }));
+const grupoElemental = dadosElementais(deriveAfty(elemental, { lutadorEcl: { furia: 2, furiaAprimoramentos: ["furia_elemental"] } }));
 confere([grupoElemental?.dados, grupoElemental?.faces, grupoElemental?.tipoDano], [1, 12, "queimante"]);
 
 const armasDoLutador = ecl(17, ["enigma_do_aco", "quebrando_tudo", "golpe_concentrado", "caminho_da_mao_armada"].map(id));
@@ -287,36 +303,42 @@ confere(comDanca.testes.pericias.find((p) => p.id === "enganacao").bonus,
 const fichaFuriaFria = ecl(9, ["furia", "furia_raivosa", "furia_fria"].map(id));
 fichaFuriaFria.pericias = { atletismo: "treinado", sobrevivencia: "treinado" };
 fichaFuriaFria.resistenciasProf = { vontade: "treinado" };
-const furiaFria = deriveAfty(fichaFuriaFria, { lutadorEcl: { furia: 2 } });
+const estadoFuriaFria = { furia: 3, furiaAprimoramentos: ["furia_raivosa", "furia_fria"] };
+const furiaFria = deriveAfty(fichaFuriaFria, { lutadorEcl: estadoFuriaFria });
 confere(margemDesarmada(furiaFria), margemDesarmada(deriveAfty(fichaFuriaFria)) - 1);
 confere(margemDesarmada(deriveAfty({ ...fichaFuriaFria,
   habilidades: fichaFuriaFria.habilidades.filter((chave) => chave !== id("furia_raivosa")),
-}, { lutadorEcl: { furia: 2 } })), margemDesarmada(deriveAfty(fichaFuriaFria)));
+}, { lutadorEcl: estadoFuriaFria })), margemDesarmada(deriveAfty(fichaFuriaFria)));
 
-const furiaAtiva = ecl(26, [id("furia"), id("furia_titanica"), id("rigidez_selvagem"), id("corpo_supremo"), id("convencido")]);
+const furiaAtiva = ecl(26, [id("furia"), id("furia_titanica"), id("rigidez_selvagem"), id("alma_de_bronze"), id("corpo_supremo"), id("convencido")]);
 const semFuria = deriveAfty(furiaAtiva);
-const emFuria = deriveAfty(furiaAtiva, { lutadorEcl: { furia: 7 } });
-confere(emFuria.rdGeral - semFuria.rdGeral, 7, "Rigidez Selvagem usa o dano antes da dobra");
+const emFuria = deriveAfty(furiaAtiva, { lutadorEcl: { furia: 7, furiaIntensidade: 1, furiaAprimoramentos: ["rigidez_selvagem", "furia_titanica"] } });
+confere(emFuria.rdGeral - semFuria.rdGeral, 18, "Rigidez Selvagem cresce independentemente de Titânica");
 confere(emFuria.rdFisico, 10, "Corpo Supremo");
-confere(emFuria.defesa - semFuria.defesa, 7, "A Defesa de Rigidez soma ao Corpo Supremo");
-confere(emFuria.dano.entradas.find((linha) => linha.id === "basico")?.partes.find((fonte) => fonte.label === "Fúria")?.valor, 28);
+confere(emFuria.defesa - semFuria.defesa, 5, "A Defesa de Rigidez soma ao Corpo Supremo");
+confere(emFuria.dano.entradas.find((linha) => linha.id === "basico")?.partes.find((fonte) => fonte.label === "Fúria")?.valor, 48);
 confere(emFuria.habilidades.lutadorEcl.trMedo, 3);
 confere(deriveAfty(ecl(5, [id("supersticao")])).habilidades.lutadorEcl.rdContraFeitico, 5);
 const fortalecido = deriveAfty(ecl(13, [id("sarado"), id("corpo_calejado")]));
 confere(fortalecido.partes.hp.find((fonte) => fonte.label === "Sarado")?.valor, 4);
 confere(fortalecido.partes.hp.find((fonte) => fonte.label === "Corpo Calejado")?.valor, 20);
 const habilidadesFuria = { efetivas: [id("furia")] };
-for (const [nivel, gasto, acerto] of [
-  [2, 2, 0], [5, 3, 0], [6, 3, 2], [9, 4, 2], [10, 4, 3], [13, 5, 3],
-  [14, 5, 4], [17, 6, 4], [18, 6, 5], [20, 6, 5], [21, 7, 5], [25, 7, 5], [26, 8, 5],
-]) {
-  confere(custoMaximoFuria({ habilidades: { ...habilidadesFuria, lutadorEcl: { nivel } } }), gasto);
-  const estado = variaveisCombateLutador({ furia: 12 }, habilidadesFuria, nivel);
-  confere([estado.ecl_lut_furia, estado.ecl_lut_furia_dano, estado.ecl_lut_furia_acerto], [gasto, 2 * gasto, acerto]);
+for (const [nivel, maxima, dano] of [[2, 1, 6], [5, 1, 6], [6, 2, 9], [13, 3, 12], [14, 4, 15], [26, 7, 24], [30, 8, 27]]) {
+  const config = configuraFuria({ habilidades: { ...habilidadesFuria, lutadorEcl: { nivel } } }, { intensidade: 99 });
+  confere([config.intensidade, config.custo], [maxima, 2 + maxima]);
+  const estado = variaveisCombateLutador({ furia: config.custo, furiaIntensidade: config.intensidade }, habilidadesFuria, nivel);
+  confere([estado.ecl_lut_furia_dano, estado.ecl_lut_furia_acerto], [dano, maxima]);
 }
+const furiaComOpcionais = deriveAfty(ecl(17, ["furia", "furia_da_savana", "arremesso_violento", "furia_bestial"].map(id)));
+confere(configuraFuria(furiaComOpcionais), { intensidade: 0, maxima: 4, custo: 2, ativos: ["furia_da_savana"] });
+confere(configuraFuria(furiaComOpcionais, { aprimoramentos: ["arremesso_violento", "furia_bestial", "rigidez_selvagem"] }),
+  { intensidade: 0, maxima: 4, custo: 6, ativos: ["furia_da_savana", "arremesso_violento", "furia_bestial"] });
+confere(configuraFuria(furiaComOpcionais, { intensidade: 2, aprimoramentos: ["arremesso_violento", "furia_da_savana"] }),
+  { intensidade: 2, maxima: 4, custo: 6, ativos: ["furia_da_savana", "arremesso_violento"] });
+confere(configuraFuria(furiaFria, { aprimoramentos: ["furia_fria"] }).ativos, ["furia_raivosa", "furia_fria"]);
 const lutaRaivosa = deriveAfty(ecl(5, ["furia", "furia_raivosa", "alma_de_bronze"].map(id)));
 const rodando = normalizaSessao({
-  rodada: 1, hpAtual: 15, peAtual: 3, pvTempFontes: { "Alma de Bronze": 5 }, lutadorEcl: { furia: 2 },
+  rodada: 1, hpAtual: 15, peAtual: 3, pvTempFontes: { "Alma de Bronze": 5 }, lutadorEcl: { furia: 2, furiaAprimoramentos: ["alma_de_bronze", "furia_raivosa"] },
 }, lutaRaivosa);
 const estadoNaVirada = (s) => proximaRodada(s, lutaRaivosa).sessao;
 const movimentoGasto = gastaAcao({ ...rodando, peAtual: 0 }, lutaRaivosa, "movimento").sessao;
@@ -381,17 +403,18 @@ confere(estadoNaVirada(auto).lutadorEcl.furia, 2);
 confere(estadoNaVirada(auto).lutadorEcl.manterFuriaRaivosa, false);
 confere(estadoNaVirada({ ...auto, peAtual: 0 }).lutadorEcl.furia, 0);
 confere(estadoNaVirada(registrarAtaqueEspecializacao(auto, { tipo: "teste", tipoTeste: "ataque" }, lutaRaivosa)).peAtual, 3);
-confere(proximaRodada(auto, furiaFria).sessao.peAtual, 3);
+const sessaoFria = { ...rodando, lutadorEcl: estadoFuriaFria };
+confere(proximaRodada(sessaoFria, furiaFria).sessao.lutadorEcl.furia, 3);
 const furtividade = { tipo: "teste", periciaId: "furtividade" };
 const conjuracao = { tipo: "dano", feiticoId: "exemplo" };
 confere(prepararRolagemEspecializacao(furtividade, rodando, lutaRaivosa), null);
 confere(prepararRolagemEspecializacao(conjuracao, rodando, lutaRaivosa), null);
-confere(prepararRolagemEspecializacao(furtividade, rodando, furiaFria), furtividade);
-confere(prepararRolagemEspecializacao(conjuracao, rodando, furiaFria), conjuracao);
+confere(prepararRolagemEspecializacao(furtividade, sessaoFria, furiaFria), furtividade);
+confere(prepararRolagemEspecializacao(conjuracao, sessaoFria, furiaFria), conjuracao);
 confere([1, 4, 5, 8, 9, 13, 17, 26].map(limiteCombinacoesDoLutador), [1, 1, 2, 2, 3, 4, 5, 5]);
-confere([2, 5, 9, 13, 17].map((n) => pvAlmaDeBronze(n, 3)), [13, 18, 23, 28, 33]);
-confere(pvAlmaDeBronze(17, 8), 35);
-confere(pvAlmaDeBronze(5, -1), 15);
+confere([2, 5, 9, 13, 17].map((n) => pvAlmaDeBronze(n, 3)), [13, 13, 18, 23, 28]);
+confere(pvAlmaDeBronze(17, 8), 33);
+confere(pvAlmaDeBronze(5, -1), 9);
 const logica = { efetivas: [id("logica_alcoolica")] };
 confere(variaveisCombateLutador({ logicaAlcoolica: 1 }, logica, 5).ecl_lut_logica_dano, 3);
 confere(variaveisCombateLutador({ logicaAlcoolica: 3 }, logica, 9).ecl_lut_logica_movimento, 4.5);
@@ -403,12 +426,47 @@ const bruto = { lutadorEcl: { furia: 3 }, pvTempFontes: { "Alma de Bronze": 5, o
 confere(encerrarFuriaLutador(bruto).pvTempFontes, { outra: 2 });
 const persistente = { ...bruto, lutadorEcl: { ...bruto.lutadorEcl, bronzeNaCena: true, golesGastos: 2 },
   peTempFontes: { "Confiança dos Ringues": 4, outra: 2 } };
-confere(encerrarFuriaLutador(persistente).pvTempFontes, bruto.pvTempFontes);
+confere(encerrarFuriaLutador(persistente).pvTempFontes, { outra: 2 });
 const novaCena = encerrarCenaLutador(persistente);
 confere(novaCena.lutadorEcl, { golesGastos: 2 });
 confere(novaCena.pvTempFontes, { outra: 2 });
 confere(novaCena.peTempFontes, { outra: 2 });
 confere(pvTemporarioLutador(bruto.pvTempFontes, "Aquecimento", 7), { Aquecimento: 7, outra: 2 });
+const poderesBarbaro = ["furia", "alma_de_bronze", "espirito_inquebravel", "rigidez_selvagem", "furia_implacavel",
+  "furia_indomavel", "revide", "furia_titanica"];
+const barbaro = ecl(17, poderesBarbaro.map(id));
+const estadoBarbaro = { furia: 6, furiaIntensidade: 0, furiaAprimoramentos: poderesBarbaro.slice(1),
+  bronzeMaximo: 50, usarIndomavel: true };
+const derivadoBarbaro = (vidaAtual) => deriveAfty(barbaro, { lutadorEcl: estadoBarbaro, vidaAtual });
+const barbaroComVidaBaixa = derivadoBarbaro(5);
+const encontraDano = (d, label) => d.dano.entradas.find((l) => l.id === "basico").partes.find((p) => p.label === label)?.valor;
+const furiaAutomatica = configuraFuria(barbaroComVidaBaixa);
+confere(furiaAutomatica, { custo: 2, intensidade: 0, maxima: 4,
+  ativos: ["alma_de_bronze", "espirito_inquebravel", "revide", "furia_titanica", "furia_implacavel", "furia_indomavel"] });
+const barbaroSemOpcionais = deriveAfty(barbaro, { vidaAtual: 5, lutadorEcl: {
+  furia: furiaAutomatica.custo, furiaIntensidade: furiaAutomatica.intensidade, furiaAprimoramentos: furiaAutomatica.ativos,
+} });
+confere([encontraDano(barbaroSemOpcionais, "Fúria"), encontraDano(barbaroSemOpcionais, "Fúria Indomável")], [30, 15]);
+confere(barbaroComVidaBaixa.habilidades.inacessiveis?.includes(id("furia_indomavel")) ?? false, false);
+confere(encontraDano(barbaroComVidaBaixa, "Fúria"), 30);
+confere(encontraDano(barbaroComVidaBaixa, "Fúria Indomável"), 15);
+confere(encontraDano(derivadoBarbaro(barbaroComVidaBaixa.hp), "Fúria Indomável"), undefined);
+const sessaoBarbaro = normalizaSessao({ hpAtual: 5, rodada: 2, peAtual: 12, lutadorEcl: estadoBarbaro }, barbaroComVidaBaixa);
+const implacavel = recuperaBronzeImplacavel({ ...sessaoBarbaro, pvTempFontes: { "Alma de Bronze": 15 } }, barbaroComVidaBaixa);
+confere(implacavel.pvTempFontes["Alma de Bronze"], 40);
+confere(recuperaBronzeImplacavel(implacavel, barbaroComVidaBaixa), implacavel);
+const golpeFatal = barbaroComVidaBaixa.hp + 6;
+const indomavel = aplicaDano(sessaoBarbaro, golpeFatal, barbaroComVidaBaixa);
+confere([indomavel.hpAtual, indomavel.peAtual, indomavel.vital.estado, indomavel.usos[CHAVE_INDOMAVEL]], [1, 9, "vivo", 1]);
+confere(aplicaDano(indomavel, golpeFatal, barbaroComVidaBaixa).vital.estado, "morto");
+confere(aplicaDano(sessaoBarbaro, golpeFatal, barbaroComVidaBaixa, { hostil: false }).vital.estado, "morto");
+confere(aplicaDano({ ...sessaoBarbaro, peAtual: 2 }, golpeFatal, barbaroComVidaBaixa).vital.estado, "morto");
+confere(encerrarCenaLutador(indomavel).usos[CHAVE_INDOMAVEL], undefined);
+const ataqueRevide = barbaroComVidaBaixa.dano.entradas.find((l) => l.id === "basico");
+confere(executaRevideEcl(sessaoBarbaro, barbaroComVidaBaixa, ataqueRevide, false), sessaoBarbaro);
+const revide = executaRevideEcl(sessaoBarbaro, barbaroComVidaBaixa, ataqueRevide, true);
+confere([revide.peAtual, revide.especializacaoSessao.reacoesGastas, revide.combatenteEcl?.acaoAtacar], [10, 1, undefined]);
+confere(executaRevideEcl(revide, barbaroComVidaBaixa, ataqueRevide, true), revide);
 const fora = deriveAfty(ficha(10, [id("furia"), "lut_aparar_ataque"]));
 confere(fora.habilidades.efetivas.includes(id("furia")), false, "Poder de Eclesiastes fora da edição");
 confere(fora.habilidades.efetivas.includes("lut_aparar_ataque"), true, "Poder antigo preservado fora da edição");
@@ -425,7 +483,7 @@ confere(deriveAfty(velhaDistincao).habilidades.efetivas.includes(id("felicidade_
 for (const nivel of [1, 2]) {
   const lutador = deriveAfty(ecl(nivel, entradasDistincao.slice(1))).habilidades;
   confere(lutador.efetivas.filter((chave) => entradasDistincao.includes(chave)), nivel === 2 ? entradasDistincao.slice(1) : []);
-  if (nivel === 2) confere(lutador.exclusivasLutadorUsadas, 2);
+  if (nivel === 2) confere(lutador.exclusivasLutadorUsadas, 1);
 }
 const idLogica = id("logica_alcoolica");
 const fichaLogica = { ...ecl(2, [id("felicidade_engarrafada"), idLogica]), trDaClasse: ["fortitude"] };
@@ -487,7 +545,7 @@ const furiaDeAlma = resolveHabilidades({ ...lote, habilidades: [id("alma_de_bron
   especializacaoConfig: { lutadorAlmaLivrePoder: id("furia") } }, classeAtual, 0, 4, 3, 0, opcoesAlma);
 confere(furiaDeAlma.efetivas.includes(id("alma_de_bronze")), false);
 confere(variaveisCombateLutador({ furia: 4 }, furiaDeAlma, 13).ecl_lut_furia, 2);
-confere(variaveisCombateLutador({ furia: 4 }, furiaDeAlma, 13).ecl_lut_furia_dano, 4);
+confere(variaveisCombateLutador({ furia: 4 }, furiaDeAlma, 13).ecl_lut_furia_dano, 6);
 confere(variaveisCombateLutador({ furia: 4 }, furiaDeAlma, 13).ecl_lut_furia_acerto, 0);
 confere(avaliarAcessoHabilidade(getHabilidade(id("sarado")), { ficha: almaFicha, bt: 4,
   niveisPorEspec: { lutador: 2 }, attrEff: { forca: 17 } }).ok, false);

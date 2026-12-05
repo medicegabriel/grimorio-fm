@@ -1,3 +1,4 @@
+import { contextoSlime } from "./afty-slime";
 /**
  * ============================================================
  * MOTOR DE CÁLCULO — GRIMÓRIO AFTY (fórmulas reais)
@@ -134,8 +135,9 @@ import {
 import { dadoDesarmado } from "./afty-niveis-dano";
 import { ELEMENTOS_FURIA } from "../eclesiastes/lutador/catalogo";
 import { dadoBrigaEcl } from "../eclesiastes/lutador/progressao";
-import { variaveisCombateLutador } from "../eclesiastes/lutador/combate";
-import { COMBATENTE_ECL_POR_ID, idCombatenteEcl } from "../eclesiastes/combatente/catalogo";
+import { aprimoramentoFuriaAtivo, variaveisCombateLutador } from "../eclesiastes/lutador/combate";
+import { curaRegeneracaoSobrenatural, danoIndomavel } from "../eclesiastes/lutador/furia-v2";
+import { COMBATENTE_ECL_POR_ID } from "../eclesiastes/combatente/catalogo";
 import { faixasCombatente, fonteDeAprimoramentoValida } from "../eclesiastes/combatente/progressao";
 import { variaveisCombatenteEcl } from "../eclesiastes/combatente/combate";
 import { tipoDaArmaNatural } from "./afty-anatomias";
@@ -674,8 +676,9 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   // Bases automáticas dependem do nível da classe, duas Bases do Suporte
   // concedem Aptidões e Adiantar a Evolução antecipa o acesso de Conjurador.
   const especializacoes = resolveEspecializacoes(creature);
-  const nivelLutadorEcl = ehFichaEclesiastes(creature)
-    ? Math.min(26, especializacoes.escolhidas.find((e) => e.id === "lutador")?.nivel ?? 0) : 0;
+  const nivelRealLutadorEcl = ehFichaEclesiastes(creature)
+    ? especializacoes.escolhidas.find((e) => e.id === "lutador")?.nivel ?? 0 : 0;
+  const nivelLutadorEcl = Math.min(26, nivelRealLutadorEcl);
   const nivelCombatenteEcl = ehFichaEclesiastes(creature)
     ? Math.min(26, especializacoes.escolhidas.find((e) => e.id === "combatente")?.nivel ?? 0) : 0;
   // No Eclesiastes o Conjurador vai até o 26, como o Lutador e o Combatente (P1 do Conjurador, 2026-11-29).
@@ -798,6 +801,11 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   // `combate.ativo` — é o que diferencia de um estado de bancada. Ver
   // afty-contadores-origem.js.
   const origemContadoresVars = origemContadoresDslVars(creature);
+  const aparenciaAlteradaSlime = Object.hasOwn(origemContadoresVars, "slime_aparencia_alterada")
+    ? !!(opcoes.slimeAparenciaAlterada ?? origemContadoresVars.slime_aparencia_alterada) : null;
+  if (aparenciaAlteradaSlime !== null) {
+    origemContadoresVars.slime_aparencia_alterada = Number(aparenciaAlteradaSlime || opcoes.slimeModo === "completo");
+  }
   const qntPE = creature?.qntPE || "normal";
 
   const attrBonus = resolveOrigemAttrBonus(creature);
@@ -2413,7 +2421,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       ecl_lut_alma: 0,
       ecl_lut_movimento_livre: Number(!condicoesEcl?.imovel && !condicoesEcl?.incapacitado && !condicoesEcl?.armaduraPesada),
       armadura_equipada: Number(equip.entradas.some((e) => e.equipado && ["armadura", "uniforme"].includes(e.tipo))),
-      ...variaveisCombateLutador(opcoes.lutadorEcl, habilidades, nivelLutadorEcl),
+      ...variaveisCombateLutador(opcoes.lutadorEcl, habilidades, nivelLutadorEcl, nivelRealLutadorEcl),
     } : {}),
     ...(nivelCombatenteEcl ? variaveisCombatenteEcl({
       estado: opcoes.combatenteEcl, habilidades, nivel: nivelCombatenteEcl, bt,
@@ -2595,11 +2603,13 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   } : null;
   const lutadorEcl = nivelLutadorEcl ? {
     nivel: nivelLutadorEcl,
+    nivelFuria: nivelRealLutadorEcl,
     acertoPalma: nivelLutadorEcl >= 6 && habilidades.efetivas.includes("ecl_lut_palma_mistica") ? 2 : 0,
     rdContraFeitico: habilidades.efetivas.includes("ecl_lut_supersticao") ? 5 : 0,
     trMedo: habilidades.efetivas.includes("ecl_lut_convencido") ? 3 : 0,
     gingado: habilidades.efetivas.includes("ecl_lut_gingado_elusivo") ? 4 : 0,
-    espiritoInquebravel: opcoes.lutadorEcl?.furia >= 2 && habilidades.efetivas.includes("ecl_lut_espirito_inquebravel"),
+    espiritoInquebravel: aprimoramentoFuriaAtivo(opcoes.lutadorEcl, "espirito_inquebravel")
+      && habilidades.efetivas.includes("ecl_lut_espirito_inquebravel"),
   } : null;
   const maxForDex = Math.max(modFor, modDes);                       // Z8:Z9
   const maxAllMods = Math.max(modFor, modDes, modCon, modInt, modSab, modPre); // Z8:Z13
@@ -2855,11 +2865,10 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
      pagamento são da sessão (afty-golpe-especial.js e ficha-sessao.js). */
   const comHerdadas = expandeHerdadas(habilidades.efetivas ?? []);
   const golpeEspecial = {
-    disponivel: comHerdadas.includes("cmb_golpe_especial") || comHerdadas.includes(idCombatenteEcl("c008")),
+    disponivel: comHerdadas.includes("cmb_golpe_especial"),
     // "recebe 3 PE temporários para serem usados no ataque. Uma vez por cena,
     // você pode escolher transformar esse valor em 6."
-    autossuficiente: comHerdadas.includes("cmb_autossuficiente") || comHerdadas.includes(idCombatenteEcl("c190")),
-    ...(comHerdadas.includes(idCombatenteEcl("c008")) ? { minimoProprio: 1 } : {}),
+    autossuficiente: comHerdadas.includes("cmb_autossuficiente"),
   };
   // Resultados de mesa são números consultáveis, sem inventar canais de stat.
   for (const t of estilo.conhecidas) {
@@ -3282,15 +3291,24 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
      efeitos que consultam o PV máximo. Eles alteram somente o PV resultante. */
   let hp = Math.round(hpAntesMultiplicador * regrasAddon.multiplicadorPvFinal);
   let curaAceleradaLutador = 0;
-  if (lutadorEcl && ctxTecnica.ecl_lut_furia && attrEff.constituicao >= 20
-    && opcoes.vidaAtual > 0 && opcoes.vidaAtual < hp / 2
+  if (lutadorEcl && aprimoramentoFuriaAtivo(opcoes.lutadorEcl, "regeneracao_sobrenatural") && attrEff.constituicao >= 20
+    && Number.isFinite(opcoes.vidaAtual) && opcoes.vidaAtual < hp / 2
     && habilidades.efetivas.includes("ecl_lut_regeneracao_sobrenatural")) {
-    const valor = lutadorEcl.nivel >= 26 ? 10 : lutadorEcl.nivel >= 21 ? 8 : lutadorEcl.nivel >= 17 ? 6 : 5;
+    const valor = curaRegeneracaoSobrenatural(nivelRealLutadorEcl);
     curaAceleradaLutador = valor;
     ef = mesclarEfeitos(ef, aplicarEfeitos([{
       canal: "regeneracaoFixa", expr: String(valor), duracao: "temporaria",
       origem: "ecl_lut_regeneracao_sobrenatural", nome: "Regeneração Sobrenatural",
     }], ctxTecnica));
+  }
+  if (lutadorEcl && aprimoramentoFuriaAtivo(opcoes.lutadorEcl, "furia_indomavel")
+    && habilidades.efetivas.includes("ecl_lut_furia_indomavel") && Number.isFinite(opcoes.vidaAtual) && opcoes.vidaAtual <= hp / 2) {
+    const efeito = { canal: "danoBonus", expr: String(danoIndomavel(nivelRealLutadorEcl)), duracao: "temporaria",
+      origem: "ecl_lut_furia_indomavel", nome: "Fúria Indomável" };
+    ef = mesclarEfeitos(ef, aplicarEfeitos([
+      { ...efeito, alvo: "basico|atq:corpo" },
+      ...(ctxTecnica.ecl_lut_furia_arremesso ? [{ ...efeito, alvo: "cat:arremesso" }] : []),
+    ], ctxTecnica));
   }
   const danoNaAlma = hpCheio - hpAntesMultiplicador;
   // O total da Alma só é conhecido depois do PV. O Estado usa a fração corrente desse total, e quem o IMPÕE é a
@@ -3991,11 +4009,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     if (!fonteDeAprimoramentoValida(poder.aprimoramento, fonte, poderesCombatenteEcl, combatenteEcl.nivel)) return [];
     return [{ fonte: fonte.id, efeito: { ...poder.aprimoramento.efeito, origem: poder.id, nome: poder.nome } }];
   });
-  const duelo = poderesCombatenteEcl.find((poder) => poder.id === idCombatenteEcl("c004"));
-  // O Acerto de Duelo só é aplicado na rolagem contra o alvo registrado.
-  const efeitosDoDuelo = aprimoramentosCombatente.filter(({ fonte }) => fonte === duelo?.id).map(({ efeito }) => efeito);
   const efeitosDosAprimoramentos = aprimoramentosCombatente.flatMap(({ fonte, efeito }) => {
-    if (fonte === duelo?.id) return [];
     const parcelas = ef.detalhes.filter((d) => d.origem === fonte && d.valor > 0 && !d.suplantado
       && (d.faixaCombatente === "T" || d.faixaCombatente === "B")
       && (d.canal === efeito.canal || (efeito.canal === "bonusAcerto" && d.canal === "acertoArma")));
@@ -4003,10 +4017,6 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     return [...new Map(parcelas.map(({ canal, alvo }) => [`${canal}:${alvo ?? ""}`, { ...efeito, canal, alvo }])).values()];
   });
   if (efeitosDosAprimoramentos.length) ef = mesclarEfeitos(ef, aplicarEfeitos(efeitosDosAprimoramentos, ctxTecnica));
-  const partesAcertoDuelo = duelo && combatenteEcl.faixas.T ? [
-    { label: duelo.nome, valor: combatenteEcl.faixas.T },
-    ...aplicarEfeitos(efeitosDoDuelo, ctxTecnica).detalhes.map((d) => ({ label: d.nome, valor: d.valor })),
-  ] : [];
   const defesa = (aparar?.valor ?? 0) + 10 + defEscala + modDefesa + defBt + equip.uniformeDefesa + carga.defesa + canal("defesa");
   if (lutadorEcl && nivelLutadorEcl >= 6 && habilidades.efetivas.includes("ecl_lut_sequencia_defensiva")) {
     lutadorEcl.defesasPorAlvo = Object.fromEntries(Object.entries(opcoes.lutadorEcl?.defensiva ?? {}).flatMap(([alvo, acertos]) => {
@@ -4443,12 +4453,12 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     eclMaoArmada: habilidades.efetivas.includes("ecl_lut_caminho_da_mao_armada")
       && Array.isArray(creature.especializacaoConfig?.lutadorMaoArmada)
       ? [...new Set(creature.especializacaoConfig.lutadorMaoArmada.filter(Boolean))].slice(0, 3) : [],
-    eclFuriaBestial: ctxTecnica.ecl_lut_furia > 0 && habilidades.efetivas.includes("ecl_lut_furia_bestial"),
-    eclFuriaElemental: ctxTecnica.ecl_lut_furia > 0 && habilidades.efetivas.includes("ecl_lut_furia_elemental")
+    eclFuriaBestial: ctxTecnica.ecl_lut_furia_bestial_dados > 0,
+    eclFuriaElemental: aprimoramentoFuriaAtivo(opcoes.lutadorEcl, "furia_elemental")
+      && habilidades.efetivas.includes("ecl_lut_furia_elemental")
       ? Object.keys(ELEMENTOS_FURIA).find((tipo) => habilidades.escolhas?.mapa?.ecl_lut_furia_elemental?.includes(`ecl_lut_elemento_${tipo}`)) : null,
     eclFuriaArremesso: !!ctxTecnica.ecl_lut_furia_arremesso,
     efeitos: ef, armas: armasDoDano.armas, grauBasico, acertoGrauBasico,
-    partesAcertoDuelo,
     fontesAcertoBasico, escoposBasicoExtra, finezaBasico, ataqueIdBasico,
     propriedadesBasico, criticoExtraDadosBasico,
     chaveArmaBasico: pugilato?.uid ?? "basico",
@@ -4475,7 +4485,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     ...(() => {
       // A criatura conserva sua fórmula de dano. O dado base é lido pelo
       // Player, e a melhoria da Anatomia usa nivelDano nos dois sistemas.
-      const briga = lutadorEcl ? dadoBrigaEcl(lutadorEcl.nivel, tamanho.value) : null;
+      const briga = lutadorEcl ? dadoBrigaEcl(nivelRealLutadorEcl, tamanho.value) : null;
       const d = briga ?? (anatomiaArmaNatural && desarmadoBase.max < 8
         ? { dado: "1d8", fonte: "Arma Natural" } : desarmadoBase);
       return { dadoBasico: d.dado, fonteDadoBasico: d.fonte ?? "Golpe Desarmado" };
@@ -5588,6 +5598,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       inventariada: temGungnir(creature) && equip.entradas.some((e) => e.def?.id === GUNGNIR_ID && !e.semAddon),
       zumbido: temGungnir(creature) && (feiticos.lista ?? []).some((f) => f.id === "vespa-crabro:zumbido" && !f.bloqueado),
     },
+    slime: contextoSlime(creature, talentos, nd, aparenciaAlteradaSlime),
     acoesAddon: acoesDoAddon(creature),
     recursosAmpliados,
     beneficiosTreinamento: beneficiosDeTreinoNaFicha(creature, { atencao: stats.atencao }),

@@ -13,11 +13,14 @@ Revisão de regras: `Lutador_Eclesiastes_Atualizado.md`, recebido em
 2026-11-28, SHA-256
 `622053ffccca24d1fd14603110ff8cf3e6bcbda3404e248df00dcf9ccaa53d53`.
 
-- O catálogo da edição contém 106 poderes escolhíveis e 9 características ou
-  regras-base. As bases não gastam vagas.
+- O catálogo da edição contém 108 poderes escolhíveis e quatro bases
+  automáticas. Briga no nível 1 inclui Golpe Relâmpago e as regras de
+  Combinações. Reflexo Evasivo entra no 5, Gosto pela Luta no 13 e Lutador
+  Superior no 20. Desenvolvimento Corporal e Golpe Cruel viraram escolhas
+  nos níveis 2 e 5, respectivamente.
 - Cada marco de habilidade-base concede uma vaga extra para um poder de
-  Lutador. As vagas entram nos níveis 1, 2, 5, 6 e 20, uma por marco,
-  mesmo quando há várias bases no mesmo nível. Uma vaga ainda livre pode
+  Lutador. As vagas entram nos níveis 1, 5, 13 e 20, uma por marco.
+  Uma vaga ainda livre pode
   ser usada ao alcançar os requisitos do poder.
 - Um requisito numérico de BT indica o mínimo. Esplendor Vitorioso
   Inigualável aceita BT 4 ou superior e também exige Punho dos Feitiços.
@@ -65,14 +68,22 @@ Fúria Indomável passou a ser Fúria Implacável.
 
 ## Cálculo e combate
 
-O motor usa o nível real de Lutador até 26, incluindo os cálculos de Briga,
-Desenvolvimento Corporal, Reflexo Evasivo e Gosto pela Luta.
+Briga usa o nível real de Lutador. A partir do 21, o dano sobe um degrau
+da escada a cada quatro níveis. Para tamanho Médio, o dano com o d12 de
+Lutador Superior fica em 3d12 no 20, 3d12 + 1d4 no 21 e 3d12 + 1d6 no 25.
+Lutador Superior também antecipa o crítico desarmado em 1 no d20.
+Desenvolvimento Corporal, Reflexo Evasivo e Gosto pela Luta usam os níveis
+da progressão de classe até 26.
 O Contador de Combinações vai de 1 a 5 nos níveis 1, 5, 9, 13 e 17. Uma
 Combinação de Alma Livre dá limite 2. Se as duas fontes estiverem presentes,
 vale o maior limite. O contador aparece em Ações, junto do alvo. A Defesa e
 o Acerto somam as fontes ativas, inclusive em fichas multiclasse.
 
-A aba Ações da ficha permite usar ataques adicionais e registrar as
+A aba Ações da ficha registra a ação Atacar. Depois de um ataque desarmado
+nessa ação, Golpe Relâmpago custa 3 PE uma vez por ação. Ataque Extra
+é um Talento da edição no nível 5, também custa 3 PE e tem um uso por
+ação Atacar. Uma rolagem adicional mantém o identificador da ação atual.
+A ficha também permite registrar as
 Combinações por alvo. A contagem usa o valor anterior
 ao ataque, incrementa com acerto confirmado e expira por inimigo ao fim de
 uma rodada sem acerto, salvo ao registrar Ritmo Ininterrupto. Boca do
@@ -83,18 +94,30 @@ A Fúria pode ser ativada pelo botão **Furia!!** em Efeitos na ficha final
 ou por **Ativar** em **Efeitos → Adicionar**,
 abrindo a primeira rodada se necessário. A estrela fixa no cabeçalho um
 atalho com o custo configurado. Durante a Fúria, o atalho mostra o bônus
-de dano e abre Efeitos. O dano fixo é o dobro dos PE investidos. Fúria
-Titânica dobra esse bônus novamente. A ficha mantém a Fúria ao registrar
-um ataque ou dano hostil. O botão de registro manual cobre efeitos que
-aconteceram fora da ficha. Fúria Raivosa cobra 1 PE na virada se estiver
-selecionada e fizer falta. Sem Fúria Fria, a ficha bloqueia a rolagem de
-Furtividade e as rolagens e ativações de Feitiço no catálogo. Alma de Bronze usa o
-modificador de Constituição e o valor por faixa. Aquecimento concede 20
-PV temporários e acerto +3. Essas duas
-fontes de PV temporários são exclusivas entre si. Fúria Implacável pode
-manter a fonte de Alma de Bronze após a Fúria, até o fim da cena. Ao
-declarar Fúria Indomável após o dano hostil, a ficha cobra 3 PE, recupera
-25 PV e aplica +10 de dano aos ataques beneficiados pela Fúria na cena.
+de dano e abre Efeitos. Na V2, parta de 2 PE, escolha a intensidade do
+Acerto e marque os aprimoramentos que têm custo de ativação. A ficha
+ativa automaticamente os aprimoramentos conhecidos de 0 PE e cobra os
+acréscimos escolhidos. Custos próprios são pagos no gatilho do poder.
+Arremesso Violento exige Savana ativa, Fúria Fria exige
+Raivosa ativa e Implacável exige Alma de Bronze ativa. O dano fixo
+começa em +6. A cada quatro níveis desde o nível 2, o dano sobe em 3
+e a intensidade máxima sobe em 1. Titânica dobra o dano fixo da base.
+
+A ficha mantém a Fúria ao registrar um ataque ou efeito hostil. O
+registro manual cobre efeitos fora da ficha. Raivosa cobra 1 PE na
+virada se a manutenção estiver marcada e fizer falta. Fria permite
+Furtividade e Feitiços, dispensa essa manutenção e dá +1 na margem de
+crítico dos ataques elegíveis. Rigidez Selvagem fornece a RD Geral
+da Fúria, além de Defesa e Fortitude.
+
+Alma de Bronze concede 10 PV temporários, mais o modificador de
+Constituição e 5 a cada quatro níveis desde o 2. A reserva some com a
+Fúria. Entre Aquecimento e Alma de Bronze, vale a maior fonte. Implacável
+dobra a reserva e recupera metade do máximo ampliado, até o máximo,
+quando a mesa registra o primeiro crítico ou abate hostil da rodada.
+Indomável soma dano com metade dos PV ou menos e pode deixar o
+personagem com 1 PV após um golpe fatal. Com a opção marcada, a ficha
+cobra 3 PE ao resolver o dano hostil, uma vez por cena.
 
 No catálogo de Efeitos, os poderes de Lutador com uma operação na ficha
 oferecem **Ativar** ou **Usar**. A ação abre os controles do próprio
@@ -136,11 +159,9 @@ bem-sucedida. O resultado vai para o registro de rolagens.
 Em Ações, Efeitos situacionais aceita as declarações que dependem da mesa,
 como a origem de um dano, o objeto atingido e o motivo de um teste. As
 rerrolagens de Embriaguez Perfeita, Brinde ao Impossível e os efeitos de
-investida continuam disponíveis para resolução pela mesa. A troca
-entre Braços Calejados, Corpo Calejado e Sentidos do Tigre é registrada
-na edição da ficha durante o descanso longo, com o mesmo orçamento de vagas.
-Se uma ficha importar escolhas incompatíveis, a edição sinaliza o conflito
-até que o jogador mantenha apenas uma delas.
+investida continuam disponíveis para resolução pela mesa. Braços
+Calejados, Corpo Calejado e Sentidos do Tigre podem coexistir quando seus
+requisitos forem atendidos.
 O limite geral de gasto de PE e as regras de alcance e manobras seguem o
 sistema da mesa.
 
@@ -160,11 +181,12 @@ Revisão das 115 entradas do catálogo local em 2026-11-28.
 | Quebrando Tudo | Tratar o objeto improvisado como arma marcial e somar `1d6` do mesmo tipo. | O objeto usado para atacar precisa estar identificado na rolagem. Apanhar o objeto depende de tamanho e adjacência. |
 | Superstição e Convencido | Aplicar RD 5 contra Feitiços e +3 no TR contra medo, respectivamente. | Use Receber dano direto de Feitiço ou Resistir a medo. Superstição usa a maior RD específica aplicável e soma com Reflexo Evasivo. A RD psíquica de Convencido entra nas Defesas. |
 | Palma Mística | Aplicar +2 à CD e, desde o nível 6, +2 ao Acerto do ataque do Feitiço. | Marque a fonte com uma mão livre e alvo em alcance corpo a corpo. A ficha calcula a CD e oferece a rolagem de Acerto do Feitiço escolhido. |
-| Arremesso Violento | Subir o alcance em uma faixa e usar penalidade −2 ao arremessar uma arma sem alcance próprio. | Durante Fúria. O `1d8` das armas de arremesso já entra pelo motor. |
-| Fúria Bestial e Fúria Elemental | Somar `2d8` às armas naturais com `1d8` adicional no crítico, ou `1d12` do elemento escolhido. | Durante Fúria. Fúria Elemental exige escolha permanente de elemento e só afeta ataques beneficiados pelo dano da Fúria. |
-| Regeneração Sobrenatural | Aplicar e registrar a cura fixa de 5, 6, 8 ou 10 PV pelas faixas do poder. | No início do turno, durante Fúria e abaixo de metade dos PV. |
+| Arremesso Violento | Subir o alcance em uma faixa e usar penalidade −2 ao arremessar uma arma sem alcance próprio. | O alcance é selecionado no controle do poder. O Motor soma 1d8 aos arremessos, mais 1d8 a cada oito níveis desde o 5. |
+| Fúria Bestial e Fúria Elemental | Somar 2d8 às armas naturais, mais 1d8 a cada oito níveis desde o 9 e mais 1d8 no crítico, ou 1d12 do elemento escolhido. | Com o aprimoramento ativo. Fúria Elemental exige escolha permanente de elemento e afeta os ataques beneficiados pelo dano da Fúria. |
+| Regeneração Sobrenatural | Aplicar e registrar a cura fixa de 5 PV, mais 5 a cada quatro níveis desde o 13. | No início do turno, com o aprimoramento ativo e abaixo de metade dos PV. |
 | Espírito Inquebrável | Evitar ficar Inconsciente por queda a 0 PV. | Durante Fúria. O limiar de morte e outras causas de Inconsciente continuam valendo. |
-| Sede Sanguinária | Recuperar 10 PV e 2 PE. | Durante Fúria, no primeiro crítico ou abate válido da rodada contra inimigo hostil. |
+| Sede Sanguinária | Recuperar 10 PV, mais 5 a cada quatro níveis desde o 9, e 2 PE. | A mesa confirma o primeiro crítico ou abate válido da rodada contra inimigo hostil. |
+| Revide | Gastar 2 PE e uma Reação para rolar ataque corpo a corpo, uma vez por rodada. | A mesa confirma o dano corpo a corpo, o alcance até o agressor e que o gatilho veio de outro tipo de ataque. |
 | Sequência Defensiva | Somar +2 de Defesa por acerto desarmado, até +4 por alvo. | A partir do nível 6, só contra o alvo atingido e até o início do próximo turno. Após dois acertos, o benefício de deslocamento exige registrar o alvo. |
 | A Arte da Alavanca | Considerar uma categoria a mais para elegibilidade de manobra. | Ao Agarrar, Derrubar ou Empurrar um alvo. O tamanho real e os demais cálculos da ficha seguem próprios. |
 | Domínio do Clinche e Controle Duplo | Acompanhar deslocamento com um alvo ou até metade do deslocamento com dois. | Informe a quantidade de alvos já agarrados e o tamanho do maior. A ficha calcula o deslocamento a partir do tamanho real do Lutador. |

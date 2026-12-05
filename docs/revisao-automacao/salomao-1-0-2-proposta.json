@@ -1,0 +1,179 @@
+{
+  "versao": 1,
+  "shaInventario": "f5745939c8760afe6344fb1318c64a7eb5c20ee73f1485cad0cddc8d39dad24e",
+  "shaVivo": "918a312f1f37230326d4922c1e831008ab50e2bf29b5a70aab0d7c882798a8e2",
+  "shaEscopo": "32e6dfddb13999615e3d3bf46a4347b790def8cfad19308a6495237baf24211a",
+  "adicionados": [
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::reservas_passivas",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::reservas_passivas",
+        "id": "reservas_passivas",
+        "nome": "Reservas das Passivas",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor",
+        "caminho": "reservas_passivas",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reservas_passivas",
+        "hashDado": "6a43967fbb4ac6148cd525e25e9a09475a335da7f907ef462625f9f85cad23b6"
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::reservas_passivas/efeitos",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::reservas_passivas/efeitos",
+        "id": "reservas_passivas/efeitos",
+        "nome": "reservas_passivas/efeitos",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor",
+        "caminho": "reservas_passivas/efeitos",
+        "proprietario": "AD-75",
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "c59e3cb482f2ee757aba7717d5cc201819c652e5ac32debfffd4e22641355ab5"
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::reservas_passivas/efeitos/@0",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::reservas_passivas/efeitos/@0",
+        "id": "reservas_passivas/efeitos/@0",
+        "nome": "reservas_passivas/efeitos/@0",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor",
+        "caminho": "reservas_passivas/efeitos/@0",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "76303cfbc35b09dd1ece6bce72217726c19dbfcc8407e7dc52835ce9be1fae83"
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente/efeitosPassivo/@2",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente/efeitosPassivo/@2",
+        "id": "restricao_congenita_o_observador_onipotente/efeitosPassivo/@2",
+        "nome": "restricao_congenita_o_observador_onipotente/efeitosPassivo/@2",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "restricao_congenita_o_observador_onipotente/efeitosPassivo/@2",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "29184d2bc6ba76274411fde898eee59af957a28262596e6b4bd0495797196fcf"
+      },
+      "proprietarioSugerido": "AD-75"
+    }
+  ],
+  "removidos": [
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::atributos::inteligencia",
+      "proprietario": "AD-75",
+      "hashAnterior": "8930481730e6b19bde3bd1de559ee800e7236806352f009ece8f1051582848a7"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::atributos::sabedoria",
+      "proprietario": "AD-75",
+      "hashAnterior": "8930481730e6b19bde3bd1de559ee800e7236806352f009ece8f1051582848a7"
+    }
+  ],
+  "alterados": [
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote",
+      "proprietarioMantido": "AD-75",
+      "hashAnterior": "2c7aefc950bf0a9d1dcc2c1d158d42a42a04f9e4442dd5c1fd6523cc992c1886",
+      "hashNovo": "457b29525f293d563117f6094d5de0db5570c5abd77214a19e500b71d39d08b5",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor",
+      "proprietarioMantido": "AD-75",
+      "hashAnterior": "b34d9f8d57243637f22f10e9860d84a7cf40feff7c156b50277fd61e956a628d",
+      "hashNovo": "6923cb7c7a1dd614b8a1baeaadbcc9a3d5fd84f71736fe7c773fa5ce8cf4fce2",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::atributos",
+      "proprietarioMantido": "AD-75",
+      "hashAnterior": "54953a70d8a4e84c912c6b429908e95e6669278523970a84a94f646cafedc425",
+      "hashNovo": "f83501fc30d203db81592b9762c08053a63169ca59f99aa02ce0d42271ae5180",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+      "proprietarioMantido": "AD-75",
+      "hashAnterior": "8f2501123b96cb3153a6d39d7d90345789aee08844dd6f9b4ddec781ab02599c",
+      "hashNovo": "8114936d632844613f134507a0746fffcfe877d6bfcdc6834d9ade32fc8d8952",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente",
+      "proprietarioMantido": "AD-75",
+      "hashAnterior": "f4dc065369189afbeb4d0eaea655dcfea66a91c1d66faa642e9a3f92f352a247",
+      "hashNovo": "56ab2b821191cccbff82985e9bb5e900a500ec75c0f2d34db5920451d0bcedce",
+      "campos": [
+        "nome",
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente/efeitosPassivo",
+      "proprietarioMantido": "AD-75",
+      "hashAnterior": "daf7066099fa0255ac0c5b6493925c7b3856af86d1eea8b0e899f2db9a54bb40",
+      "hashNovo": "72f073902a38182d36ed67590bfe3a0effedcb57a3651fe99e7509a7ec0c7295",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente/efeitosPassivo/@1",
+      "proprietarioMantido": "AD-75",
+      "hashAnterior": "76303cfbc35b09dd1ece6bce72217726c19dbfcc8407e7dc52835ce9be1fae83",
+      "hashNovo": "9c2c93d7bb024dd5d64f0281f34010c6ebfe4c1a7bcec6ea6743f37c6aa60fe5",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::versao",
+      "proprietarioMantido": "AD-75",
+      "hashAnterior": "7880ed586dd70a4229ac2eb8dfa0e3d09cd66c6c688fac0699f48923e8cccf09",
+      "hashNovo": "a36636638297f3a3f5deec13aacd109c0494a5e322d27953c82ba35c588b3aaf",
+      "campos": [
+        "hashDado"
+      ]
+    }
+  ],
+  "assinatura": "2c0783e8094153e97c936551fc6c196e04c132291caa4fa6902483f6f9408e9f",
+  "decisoes": {
+    "adicoes": {
+      "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::reservas_passivas": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::reservas_passivas/efeitos": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::reservas_passivas/efeitos/@0": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente/efeitosPassivo/@2": "AD-75"
+    },
+    "remocoes": {
+      "addon::salomao-rei-dos-magos.json::@pacote::atributos::inteligencia": {
+        "justificativa": "Teto absoluto mental retirado ou efeito transferido para Reservas das Passivas, conforme revisão 1.0.2."
+      },
+      "addon::salomao-rei-dos-magos.json::@pacote::atributos::sabedoria": {
+        "justificativa": "Teto absoluto mental retirado ou efeito transferido para Reservas das Passivas, conforme revisão 1.0.2."
+      }
+    },
+    "justificativaAtualizacao": "Salomão 1.0.2: limite natural mental corrigido e reservas separadas da Restrição Celestial. Autor confirmou multiplicar antes de descontar 72 PE, total 303. Somente mecanismos existentes, sem aprovação independente de regras."
+  },
+  "errosColeta": []
+}

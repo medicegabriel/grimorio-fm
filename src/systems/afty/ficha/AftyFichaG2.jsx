@@ -1,3 +1,5 @@
+import { consumirEventoLiturgia } from "../afty-liturgia-modelos";
+import PainelSlime from "./PainelSlime";
 import React, { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArmasTransformaveis } from "../ui/armas-transformaveis";
 import { AlertTriangle, Lock } from "lucide-react";
@@ -40,8 +42,10 @@ import AcoesG2 from "./abas-g2/AcoesG2";
 import PericiasG2 from "./abas-g2/PericiasG2";
 import FuriaLutador from "../../eclesiastes/lutador/FuriaLutador";
 import { operacaoLutadorAtiva } from "../../eclesiastes/lutador/operacoes";
-import { custoMaximoFuria, FURIA_LUTADOR_CHAVE } from "../../eclesiastes/lutador/combate";
+import { conheceFuria, FURIA_LUTADOR_CHAVE } from "../../eclesiastes/lutador/combate";
 import PainelCombatente from "../../eclesiastes/combatente/PainelCombatente";
+import PainelAtaquesEcl from "../../eclesiastes/PainelAtaquesEcl";
+import PainelGolpePessoal from "../../eclesiastes/combatente/PainelGolpePessoal";
 import EquipamentosG2, { LinhaDeItem } from "./abas-g2/EquipamentosG2";
 import AbaCongelada from "./abas-g2/aba-congelada";
 import { BotaoGolpe } from "./abas-g2/MesaG2";
@@ -655,7 +659,8 @@ export default function AftyFicha({
   /* A etapa sem sorteio é a de `prepararRolagem` (abas-g2/rolagem-g2.js), a MESMA sequência de sempre (Especialização, Custo de Vida,
      arma, cura). As abas da prévia perguntam a ela a disponibilidade de cada operação, e por isso a resposta nunca diverge daqui. */
   const prova = useCallback((pedido) => prepararRolagem(pedido, { sessao, derived, modo }), [sessao, derived, modo]);
-  const rolar = useCallback((pedido) => {
+  const rolar = useCallback((pedido, transicao) => {
+    if (typeof transicao === "function" && transicao(sessao) === sessao) return null;
     const preparada = prepararRolagem(pedido, { sessao, derived, modo });
     if (!preparada.ok) return null;
     const { desc, pronta: descResolvida, custoVida } = preparada;
@@ -663,7 +668,12 @@ export default function AftyFicha({
       ? rolarDano(descResolvida)
       : rolarTeste(descResolvida);
     atualiza((s) => {
-      let proxima = registraRolagemArma(registraRolagem(s, r), descResolvida, r);
+      if (typeof transicao === "function") {
+        const proxima = transicao(s);
+        if (proxima === s) return s;
+        s = proxima;
+      }
+      let proxima = registraRolagemArma(consumirEventoLiturgia(registraRolagem(s, r), desc), descResolvida, r);
       proxima = pagaCustoServo(proxima, descResolvida);
       if (custoVida.pago > 0) proxima = pagaCustoVida(proxima, custoVida.pago).sessao;
       if (desc.consomeEstado) proxima = consomeEstadoCombate(proxima, desc.consomeEstado);
@@ -778,7 +788,7 @@ export default function AftyFicha({
   }), [sessao, atualiza]);
   const mesaAliada = onOperacaoAlvo ? { alvos: alvosAliados, onOperacaoAlvo, onOperacaoGrupo, voceId, turnoEmCurso,
     emSeuTurno: turnoEmCurso?.id === voceId, alvosSaoAliados: true } : null;
-  const furiaDisponivel = custoMaximoFuria(derived) > 0;
+  const furiaDisponivel = conheceFuria(derived);
   const furiaAtiva = furiaDisponivel && sessao.lutadorEcl?.furia >= 2;
   const furiaPainel = furiaDisponivel
     ? <FuriaLutador derived={derived} sessao={sessao} onSessao={atualiza} onFavorito={alternaFavorito} /> : null;
@@ -798,6 +808,7 @@ export default function AftyFicha({
     roda: () => <PainelDharma derived={derived} sessao={sessao} onSessao={atualiza} />,
     acoes: () => (
       <>
+      <PainelSlime derived={derived} sessao={sessao} onSessao={atualiza} />
       <PainelConteudo derived={derived} sessao={sessao} onSessao={atualiza} />
       <AbaAcoes
         bloodfeast={<PainelBloodfeast derived={derived} sessao={sessao} onSessao={atualiza} />}
@@ -973,6 +984,9 @@ export default function AftyFicha({
     acoes: () => (
       <>
       <PainelCombatente derived={derived} sessao={sessao} onSessao={atualiza} rolar={rolar} />
+      <PainelAtaquesEcl derived={derived} sessao={sessao} rolar={rolar} />
+      <PainelGolpePessoal derived={derived} sessao={sessao} onSessao={atualiza} rolar={rolar} />
+      <PainelSlime derived={derived} sessao={sessao} onSessao={atualiza} />
       <AcoesG2
         mesaAliada={mesaAliada}
         painelConteudo={<PainelConteudo g2 parte="resto" derived={derived} sessao={sessao} onSessao={atualiza} />}

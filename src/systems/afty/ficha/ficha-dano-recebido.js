@@ -32,10 +32,13 @@
  * registram sozinhos (`ficha-vital.js`). Este módulo continua EXPONDO o `excessoSobreZero`, o quanto passou do que havia de PV.
  * ============================================================
  */
-import { aplicaDano, aplicaPerdaDeVida, aplicaDanoNaAlma, pvTempTotal, marcaDoPrimeiroDano } from "./ficha-sessao";
+import { aplicaDano, aplicaPerdaDeVida, aplicaDanoNaAlma, fontesPeElegiveis,
+  gastaPe, peTempTotal, pvTempTotal, marcaDoPrimeiroDano, registraPrimeiroAcertoProtegido } from "./ficha-sessao";
 import { abreTesteDeConcentracao } from "./ficha-concentracao";
 import { jaAplicada, comOperacao } from "./ficha-uso-estado";
 import { registrarGatilhoFuria } from "../../eclesiastes/lutador/combate";
+import { custoDurao, temPoderCombatente } from "../../eclesiastes/combatente/combate";
+import { saldoParaUso } from "./ficha-modo-mesa";
 
 const inteiro = (v, padrao = 0) => {
   const n = Math.trunc(Number(v));
@@ -58,7 +61,7 @@ const passo = (passos, id, label, de, para) => { if (de !== para) passos.push({ 
  *   rdIgnorada quanto de RD este ataque ignora (Penetrante, p.65), sem passar de zero
  * Devolve `{ ok, final, passos, avisos }`, ou `{ ok: false, erro, codigo }`.
  */
-export function calculaDanoRecebido({ total, defesa = null, tr = null, desempate = null, rdIgnorada = 0 } = {}) {
+export function calculaDanoRecebido({ total, defesa = null, tr = null, desempate = null, rdIgnorada = 0, durao = false } = {}) {
   let valor = naoNegativo(total);
   const passos = [];
   const avisos = [];
@@ -75,14 +78,17 @@ export function calculaDanoRecebido({ total, defesa = null, tr = null, desempate
     valor = passo(passos, "imunidade", "Imunidade", valor, 0);
     return { ok: true, base, final: valor, passos, avisos };
   }
+  if (durao) valor = passo(passos, "durao", "Durão", valor, Math.floor(valor / 2));
   if (tr && tr.resultado === "sucesso") {
     if (tr.efeito === "anula") valor = passo(passos, "tr", "TR Anula", valor, 0);
     else if (tr.efeito === "metade") valor = passo(passos, "tr", "TR Reduz à Metade", valor, Math.floor(valor / 2));
   }
-  if (estados.includes("resistente")) valor = passo(passos, "resistencia", "Resistência", valor, Math.floor(valor / 2));
+  const resistente = estados.includes("resistente");
+  if (resistente && !durao) valor = passo(passos, "resistencia", "Resistência", valor, Math.floor(valor / 2));
   if (estados.includes("vulneravel")) valor = passo(passos, "vulnerabilidade", "Vulnerabilidade", valor, valor + Math.floor(valor / 2));
   const rd = Math.max(0, naoNegativo(defesa?.rd) - naoNegativo(rdIgnorada));
   if (rd > 0) valor = passo(passos, "reducao", "Redução de Dano", valor, Math.max(0, valor - rd));
+  if (resistente && durao) valor = passo(passos, "resistencia", "Resistência", valor, Math.floor(valor / 2));
   return { ok: true, base, final: valor, passos, avisos };
 }
 
@@ -127,6 +133,9 @@ const almaEhPilha = (derived) => derived?.almaPilha ?? derived?.sistema === "pla
 export function preparaDanoRecebido(derived, entrada = {}) {
   const modo = entrada.tipo === "alma" ? "alma" : (entrada.modo ?? "dano");
   if (!MODOS_DE_DANO.includes(modo)) return { ok: false, erro: "Modo de Dano Desconhecido", codigo: "modo-desconhecido" };
+  if (entrada.durao && (modo !== "dano" || !temPoderCombatente(derived, "c005"))) {
+    return { ok: false, erro: "Durão Indisponível", codigo: "durao-indisponivel" };
+  }
   const porTipo = derived?.defesasDano?.porTipo;
   if (modo === "dano" && entrada.tipo != null && porTipo && !(entrada.tipo in porTipo)) {
     return { ok: false, erro: "Tipo de Dano Desconhecido", codigo: "tipo-desconhecido" };
@@ -171,14 +180,24 @@ export function aplicaDanoRecebido(sessao, derived, entrada = {}, pedido = {}) {
   const hpAntes = Math.max(0, inteiro(antes.hpAtual));
   const cascaAntes = pvTempTotal(antes);
   let s = antes;
-  /* A marca do primeiro dano da cena (P7, Inspiração Invencível) é o último passo da conta: zera o que sobrou depois das defesas
-     e se gasta, e por isso não há casca, queda nem teste de concentração. O corpo morto não gasta. */
+  if (calculo.passos.some((p) => p.id === "durao")) {
+    const custo = custoDurao(antes, derived);
+    if (saldoParaUso(antes, antes.peAtual + peTempTotal({ peTempFontes: fontesPeElegiveis(antes) })) < custo) {
+      return { sessao, aplicado: false, erro: "PE insuficiente", codigo: "durao-sem-pe" };
+    }
+    s = gastaPe(s, custo);
+  }
+  /* A proteção do primeiro acerto (Inspiração Invencível) zera o dano da Vida após as defesas.
+     Um acerto confirmado também gasta a proteção quando as defesas já zeraram seu dano. */
   const ataqueId = entrada.ataqueId ?? null;
   const marca = modo === "dano" && calculo.final > 0 && antes.vital?.estado !== "morto"
     ? marcaDoPrimeiroDano(antes, derived, ataqueId) : null;
   if (marca) {
-    s = aplicaDano(antes, calculo.final, derived, { ataqueId });
+    s = aplicaDano(s, calculo.final, derived, { ataqueId });
     calculo.final = passo(calculo.passos, "primeiro-dano", marca.nome, calculo.final, 0);
+  }
+  if (modo === "dano" && calculo.final === 0 && (entrada.acertou === true || (entrada.acertou == null && ataqueId && calculo.base > 0))) {
+    s = registraPrimeiroAcertoProtegido(s, derived, ataqueId);
   }
   const final = calculo.final;
   if (final > 0) {

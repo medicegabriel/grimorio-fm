@@ -2,12 +2,13 @@ import React from "react";
 import { definirAcaoAddon } from "../afty-acoes-addon";
 import { usarAcaoAddon, sustentarAcaoAddon, bloqueioAcaoAddon } from "./ficha-sessao";
 import PainelGungnir from "./PainelGungnir";
+import PainelSlime from "./PainelSlime";
 
 export default function PainelAcoesAddon({ derived, sessao, onSessao }) {
   const acoes = (derived.acoesAddon ?? []).filter((a) => a.tipo !== "passivo");
-  if (!acoes.length && !derived.gungnir?.ativo) return null;
+  if (!acoes.length && !derived.gungnir?.ativo && !derived.slime) return null;
   const botao = "afty-botao px-2 py-1 text-xs disabled:opacity-40";
-  return <><PainelGungnir derived={derived} sessao={sessao} onSessao={onSessao} />
+  return <><PainelSlime derived={derived} sessao={sessao} onSessao={onSessao} /><PainelGungnir derived={derived} sessao={sessao} onSessao={onSessao} />
   {acoes.length > 0 && <section className="afty-card p-3 space-y-2">
     {acoes.map((a) => {
       const bloqueio = a.valor ? null : bloqueioAcaoAddon(sessao, a, derived);

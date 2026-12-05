@@ -1,19 +1,24 @@
 import { useState } from "react";
-import { alteraPreparo, aplicaDano, emCombateNaSessao, gastaPe, peTempTotal, preparoDe, preparoTempDe } from "../../afty/ficha/ficha-sessao";
+import { alteraPreparo, emCombateNaSessao, gastaPe, peTempTotal, preparoDe, preparoTempDe } from "../../afty/ficha/ficha-sessao";
+import { aplicaDanoRecebido } from "../../afty/ficha/ficha-dano-recebido";
+import { gastaAcao } from "../../afty/ficha/ficha-acoes";
+import { TIPOS_DANO } from "../../afty/afty-equipamentos";
 import { pedidoAcerto, pedidoDano } from "../../afty/ficha/abas-g2/rolagens-acoes";
-import { saldoParaUso, usandoEmMesa } from "../../afty/ficha/ficha-modo-mesa";
+import { saldoParaUso } from "../../afty/ficha/ficha-modo-mesa";
 import { NumeroComFontes } from "../../afty/ui/fontes";
 import { sinalDe } from "../../afty/ui/formato";
 import { COMBATENTE_ECL_POR_ID } from "./catalogo";
 import {
-  ARTES_COMBATENTE, combateCombatente, maximoDuelo, posturasDisponiveis,
-  proximasPosturas, temPoderCombatente,
+  ARTES_COMBATENTE, combateCombatente, confirmaAcertosCombatente, custoDurao, danoDuelo, maximoDuelo, posturasDisponiveis,
+  proximasPosturas, registraAtaqueCombatente, temPoderCombatente,
 } from "./combate";
 
 export default function PainelCombatente({ derived, sessao, onSessao, rolar }) {
   const [alvo, setAlvo] = useState("");
   const [custoDuelo, setCustoDuelo] = useState(2);
-  const [danoRestante, setDanoRestante] = useState("");
+  const [danoRecebido, setDanoRecebido] = useState("");
+  const [tipoDano, setTipoDano] = useState("im");
+  const [desempateDano, setDesempateDano] = useState("");
   const [armaId, setArmaId] = useState("");
   const [localArmadilha, setLocalArmadilha] = useState("");
   const [armadilhaId, setArmadilhaId] = useState("");
@@ -32,7 +37,10 @@ export default function PainelCombatente({ derived, sessao, onSessao, rolar }) {
   const mudaEstado = (atual, campos) => ({ ...atual, combatenteEcl: { ...combateCombatente(atual), ...campos } });
   const editaEstado = (campos) => onSessao((atual) => mudaEstado(atual, campos));
   const custoNormal = Math.min(custoDuelo, maximoDuelo(status.nivel));
-  const custoDurao = Math.max(1, 4 - Number(tem("c151") && sessao.hpAtual <= derived.hp / 2));
+  const podeAtivarDuelo = (s) => gastaAcao(s, derived, "comum");
+  const pendenteDuelo = (estado.ataques ?? 0) > (estado.ultimaDeclaracaoDuelo ?? 0);
+  const peDurao = custoDurao(sessao, derived);
+  const conflitoDurao = derived.defesasDano?.porTipo?.[tipoDano]?.conflito;
   const armadilhas = (derived.habilidades.efetivas ?? []).map((id) => COMBATENTE_ECL_POR_ID[id])
     .filter((p) => p?.nome.startsWith("Armadilha:") && !derived.habilidades.inacessiveis.includes(p.id));
 
@@ -56,21 +64,41 @@ export default function PainelCombatente({ derived, sessao, onSessao, rolar }) {
 
   const iniciarDuelo = () => onSessao((atual) => {
     if (!alvo.trim() || saldoPE(atual) < custoNormal || combateCombatente(atual).duelo) return atual;
-    return mudaEstado(gastaPe(atual, custoNormal), { duelo: { alvo: alvo.trim(), pe: custoNormal } });
+    const acao = podeAtivarDuelo(atual);
+    if (acao.erro) return atual;
+    return mudaEstado(gastaPe(acao.sessao, custoNormal), { duelo: { alvo: alvo.trim(), pe: custoNormal },
+      ultimaDeclaracaoDuelo: combateCombatente(atual).ataques ?? 0 });
   });
 
-  const rolarAtaque = (nome, duelo = false) => {
+  const rolarAtaque = (nome) => {
     if (!arma) return;
-    const evento = pedidoAcerto(arma);
-    rolar({ ...evento, rotulo: nome, bonus: evento.bonus + (duelo ? arma.bonusDueloEcl ?? 0 : 0) });
+    rolar({ ...pedidoAcerto(arma), rotulo: nome });
   };
 
   const rolarDanoDuelo = () => {
     if (!arma || !estado.duelo) return;
     const evento = pedidoDano(arma, "normal");
-    const grupo = { nome: "Duelo", dados: 0, faces: 0, fixo: estado.duelo.pe };
+    const grupo = { nome: "Duelo", dados: 0, faces: 0, fixo: danoDuelo(estado.duelo.pe) };
     rolar({ ...evento, rotulo: `Duelo · ${estado.duelo.alvo}`, grupos: [...(evento.grupos ?? []), grupo] });
   };
+  const declararDuelo = (delta) => onSessao((s) => {
+    const atual = combateCombatente(s);
+    const declarados = atual.ultimaDeclaracaoDuelo ?? 0;
+    if (!atual.duelo || (atual.ataques ?? 0) <= declarados) return s;
+    return mudaEstado(alteraPreparo(s, delta, preparo), { ultimaDeclaracaoDuelo: declarados + 1 });
+  });
+  const recuperarPorHostil = (abateu) => onSessao((s) => {
+    const renovou = tem("c046") && combateCombatente(s).renovacaoRodada !== s.rodada;
+    const ganho = Number(abateu) + Number(renovou);
+    if (!ganho) return s;
+    const proxima = alteraPreparo(s, ganho, preparo);
+    return renovou ? mudaEstado(proxima, { renovacaoRodada: s.rodada }) : proxima;
+  });
+  const analisarCampo = () => onSessao((s) => {
+    if (preparoDe(s, preparo) >= preparo) return s;
+    const acao = gastaAcao(s, derived, "comum");
+    return acao.erro ? s : alteraPreparo(acao.sessao, 2, preparo);
+  });
 
   return (
     <section className="afty-card mb-3 space-y-3 p-3" aria-label="Combatente unificado">
@@ -78,9 +106,9 @@ export default function PainelCombatente({ derived, sessao, onSessao, rolar }) {
       {tem("c007") && <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm">Preparo {preparoDe(sessao, preparo)} / {preparo}</span>
         {preparoTempDe(sessao) > 0 && <span className="text-xs">+{preparoTempDe(sessao)} temporários</span>}
-        <button className="afty-botao" type="button" onClick={() => onSessao((s) => alteraPreparo(s, 2, preparo))}
-          disabled={preparoDe(sessao, preparo) >= preparo}>Analisar campo · +2 PP</button>
-        <button className="afty-botao" type="button" onClick={() => onSessao((s) => alteraPreparo(s, 1, preparo))}
+        <button className="afty-botao" type="button" onClick={analisarCampo}
+          disabled={preparoDe(sessao, preparo) >= preparo || !!gastaAcao(sessao, derived, "comum").erro}>Analisar campo · +2 PP</button>
+        <button className="afty-botao" type="button" onClick={() => recuperarPorHostil(true)}
           disabled={preparoDe(sessao, preparo) >= preparo}>Abate hostil · +1 PP</button>
         <button className="afty-botao" type="button" onClick={() => onSessao((s) => alteraPreparo(s, Math.floor(preparo / 2), preparo))}
           disabled={emCombate || preparoDe(sessao, preparo) >= preparo || preparo < 2}>Descanso curto · PP</button>
@@ -118,7 +146,19 @@ export default function PainelCombatente({ derived, sessao, onSessao, rolar }) {
         </div>
       )}
 
-      {emCombate && (tem("c004") || tem("ataque_extra")) && <div className="space-y-2">
+      {emCombate && (tem("c016") || tem("c046")) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {tem("c016") && <button className="afty-botao" type="button"
+            onClick={() => onSessao((s) => registraAtaqueCombatente(s, derived))}>Registrar ataque de mesa</button>}
+          {tem("fluxo_perfeito") && <button className="afty-botao" type="button"
+            disabled={!estado.ataques || estado.ataques === estado.acertosConfirmados}
+            onClick={() => onSessao(confirmaAcertosCombatente)}>Confirmar todos os acertos</button>}
+          {tem("c046") && <button className="afty-botao" type="button"
+            disabled={estado.renovacaoRodada === sessao.rodada}
+            onClick={() => recuperarPorHostil(false)}>Crítico hostil · +1 PP</button>}
+        </div>
+      )}
+      {emCombate && tem("c004") && <div className="space-y-2">
         {armas.length > 1 && <label className="flex items-center gap-2 text-sm">Arma
           <select className="afty-input" value={arma?.id ?? ""} onChange={(e) => setArmaId(e.target.value)}>
             {armas.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}
@@ -128,12 +168,15 @@ export default function PainelCombatente({ derived, sessao, onSessao, rolar }) {
           {estado.duelo ? <>
             <span className="text-sm">Duelo · {estado.duelo.alvo}</span>
             {arma ? <NumeroComFontes valor="Acerto" className="afty-botao"
-              partes={[...arma.partesAcerto, ...(arma.partesAcertoDuelo ?? [])]}
-              total={[sinalDe(arma.acerto + (arma.bonusDueloEcl ?? 0)),
+              partes={arma.partesAcerto}
+              total={[sinalDe(arma.acerto),
                 ...arma.acertoDados.map((d) => `${d.qtd}d${d.faces}`)].join(" + ")}
-              onRolar={() => rolarAtaque(`Duelo · ${estado.duelo.alvo}`, true)} />
+              onRolar={() => rolarAtaque(`Duelo · ${estado.duelo.alvo}`)} />
               : <button type="button" className="afty-botao" disabled>Acerto</button>}
-            <button type="button" className="afty-botao" disabled={!arma} onClick={rolarDanoDuelo}>Dano</button>
+            <button type="button" className="afty-botao" disabled={!arma} onClick={rolarDanoDuelo}>Dano · +{danoDuelo(estado.duelo.pe)}</button>
+            <button type="button" className="afty-botao" disabled={!pendenteDuelo} onClick={() => declararDuelo(1)}>Acertou o alvo · +1 PP</button>
+            <button type="button" className="afty-botao" disabled={!pendenteDuelo} onClick={() => declararDuelo(-1)}>Outro alvo · −1 PP</button>
+            <button type="button" className="afty-botao" disabled={!pendenteDuelo} onClick={() => declararDuelo(0)}>Errou o alvo</button>
             <button type="button" className="afty-botao" onClick={() => editaEstado({ duelo: null })}>Encerrar Duelo</button>
           </> : <>
             <label className="flex items-center gap-2 text-sm">Alvo de Duelo
@@ -145,32 +188,42 @@ export default function PainelCombatente({ derived, sessao, onSessao, rolar }) {
                   .map((valor) => <option key={valor} value={valor}>{valor}</option>)}
               </select>
             </label>
-            <button type="button" className="afty-botao" disabled={!alvo.trim() || saldoPE(sessao) < custoNormal}
+            <button type="button" className="afty-botao" disabled={!alvo.trim() || saldoPE(sessao) < custoNormal || !!podeAtivarDuelo(sessao).erro}
               onClick={iniciarDuelo}>Iniciar Duelo</button>
           </>}
         </div>}
-        {tem("ataque_extra") && <div className="flex flex-wrap gap-2">
-          <button type="button" className="afty-botao" disabled={(!usandoEmMesa(sessao) && !!estado.ataqueExtra) || !arma || saldoPE(sessao) < 2}
-            onClick={() => {
-              onSessao((s) => (!usandoEmMesa(s) && combateCombatente(s).ataqueExtra) || saldoPE(s) < 2 ? s
-                : mudaEstado(gastaPe(s, 2), { ...(!usandoEmMesa(s) ? { ataqueExtra: true } : {}), atacou: true }));
-              rolarAtaque("Ataque Extra");
-            }}>Ataque Extra · 2 PE</button>
-          {estado.ataqueExtra && <button type="button" className="afty-botao"
-            onClick={() => editaEstado({ ataqueExtra: false })}>Nova ação Atacar</button>}
-        </div>}
       </div>}
       {emCombate && tem("c005") && <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-2 text-sm">Dano restante
-          <input type="number" min="1" className="afty-input" value={danoRestante}
-            onChange={(e) => setDanoRestante(e.target.value)} />
+        <label className="flex items-center gap-2 text-sm">Dano total
+          <input type="number" min="1" className="afty-input" value={danoRecebido}
+            onChange={(e) => setDanoRecebido(e.target.value)} />
         </label>
-        <button type="button" className="afty-botao" disabled={Number(danoRestante) <= 0 || saldoPE(sessao) < custoDurao}
+        <label className="flex items-center gap-2 text-sm">Tipo
+          <select className="afty-input" value={tipoDano} onChange={(e) => {
+            setTipoDano(e.target.value);
+            setDesempateDano("");
+          }}>
+            {Object.entries(TIPOS_DANO).filter(([id]) => id !== "alma")
+              .map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
+          </select>
+        </label>
+        {conflitoDurao && <label className="flex items-center gap-2 text-sm">Defesa
+          <select className="afty-input" value={desempateDano} onChange={(e) => setDesempateDano(e.target.value)}>
+            <option value="">Selecionar</option>
+            <option value="nenhum">Nenhuma</option>
+            {derived.defesasDano.porTipo[tipoDano].estados
+              .map((id) => <option key={id} value={id}>{id}</option>)}
+          </select>
+        </label>}
+        <button type="button" className="afty-botao"
+          disabled={Number(danoRecebido) <= 0 || saldoPE(sessao) < peDurao || (conflitoDurao && !desempateDano)}
           onClick={() => {
-            onSessao((s) => saldoPE(s) < custoDurao ? s
-              : aplicaDano(gastaPe(s, custoDurao), Math.floor(Number(danoRestante) / 2), derived));
-            setDanoRestante("");
-          }}>Durão · {custoDurao} PE</button>
+            const entrada = { total: Number(danoRecebido), tipo: tipoDano,
+              desempate: conflitoDurao ? desempateDano : null, durao: true };
+            const pedido = { opId: globalThis.crypto.randomUUID() };
+            onSessao((s) => aplicaDanoRecebido(s, derived, entrada, pedido).sessao);
+            setDanoRecebido("");
+          }}>Durão · {peDurao} PE</button>
       </div>}
       {tem("c006") && <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">

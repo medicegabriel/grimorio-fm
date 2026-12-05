@@ -4,6 +4,7 @@ import { vitalEmBranco, estabilizado, comFalhas, curaNaSessao } from "./ficha-vi
 import { avaliarAcessoAltoNivel, getHabilidadeApice } from "../afty-alto-nivel";
 import { modoCombinado } from "../afty-propriedades-armas";
 import { furiaImpedeConcentracao, registrarGatilhoFuria } from "../../eclesiastes/lutador/combate";
+import { registraAtaqueCombatente } from "../../eclesiastes/combatente/combate";
 import { usandoEmMesa } from "./ficha-modo-mesa";
 
 const inteiro = (n) => Math.max(0, Math.trunc(Number(n) || 0));
@@ -140,7 +141,7 @@ export function iniciarTurnoEspecializacao(s, d, rng = Math.random) {
     const r = rolarDano(sobrevivente.pedido, rng);
     proxima = curaNaSessao(log(proxima, r), r.total, d.hp);
   }
-  if (d.curaAceleradaLutador > 0 && s.lutadorEcl?.furia > 0 && s.hpAtual > 0 && s.hpAtual < d.hp / 2 && !estaMorta(s)) {
+  if (d.curaAceleradaLutador > 0 && s.lutadorEcl?.furia > 0 && s.hpAtual < d.hp / 2 && !estaMorta(s)) {
     const r = rolarDano({ rotulo: "Regeneração Sobrenatural", tom: "cura", dados: 0, fixo: d.curaAceleradaLutador });
     proxima = curaNaSessao(log(proxima, r), r.total, d.hp);
   }
@@ -182,7 +183,7 @@ export function novaRodadaEspecializacao(s, { expirarSurto = true } = {}) {
 
 export function registrarAtaqueEspecializacao(s, desc, d) {
   if (desc.tipo === "teste" && (desc.tipoTeste === "ataque" || desc.linhaArma || desc.ataqueId)) {
-    return registrarGatilhoFuria(s, d);
+    return registraAtaqueCombatente(registrarGatilhoFuria(s, d), d);
   }
   if (desc.tipo !== "dano" || !desc.linhaArma) return s;
   if (desc.golpeConcentradoLutador) {

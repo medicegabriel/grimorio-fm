@@ -20,6 +20,8 @@ import {
   proximoTurno, validarInicio, podeTransicionar, entradaDeLog, LOG_TIPOS, LOG_MAX,
 } from "./afty-encontro";
 import { juntarFundamentosPerdidos, sincronizarFundamentosNaBiblioteca } from "./fundamento-biblioteca";
+import { executarLiturgia, sincronizarLiturgia, manterLiturgia } from "./liturgia-encontro";
+import { opcoesSlimeDaSessao } from "../ficha/ficha-opcoes-derive";
 
 /**
  * ============================================================
@@ -52,6 +54,7 @@ import { juntarFundamentosPerdidos, sincronizarFundamentosNaBiblioteca } from ".
    diferença entre elas sai carimbada como bônus do estado medido. O painel
    passava só a Alma, e toda linha ligada de um Calamidade mostrava a Guarda. */
 const opcoesDoCombatente = (sessao) => (!sessao ? {} : {
+  ...opcoesSlimeDaSessao(sessao),
   propriedadesArmas: sessao.propriedadesArmas,
   ataqueBasicoId: sessao.ataqueBasicoId,
   bloodfeast: sessao.bloodfeast,
@@ -158,6 +161,7 @@ const CACHE_DERIVE = new WeakMap();
  * disso para bloquear a Técnica Inata na mesma hora.
  */
 const chaveDoDerive = (sessao, epoca) => ({
+  ...opcoesSlimeDaSessao(sessao),
   propriedadesArmas: sessao.propriedadesArmas,
   ataqueBasicoId: sessao.ataqueBasicoId,
   combate: sessao.combate,
@@ -435,9 +439,16 @@ const HANDLERS = {
    a ordem dos turnos e a expiração por rodada são a parte que mais dói errada, e
    testá-las pela tela seria testar o React junto. */
 export const redutorDeEncontro = (state, acao) => {
+  if (acao.tipo === "LITURGIA") return executarLiturgia(state, acao.pedido, derivarCombatente);
   const h = HANDLERS[acao.tipo];
   if (!h) return state;
-  return h(state, acao);
+  let proximo = h(state, acao);
+  if (!proximo.combatentes.some((c) => c.ficha?.addons?.some((p) => p.permite?.includes("liturgiaRessonancia"))
+    || c.sessao?.buffs?.some((b) => b.liturgia) || c.sessao?.liturgiaAura)) return proximo;
+  const limpar = ["COMECAR", "ENCERRAR", "DESCANSAR_TODOS"].includes(acao.tipo);
+  const inicioTurno = ["COMECAR", "PROXIMO_TURNO"].includes(acao.tipo) ? proximo.ativoId : null;
+  proximo = sincronizarLiturgia(proximo, { limpar, inicioTurno });
+  return proximo.rodada > state.rodada && !limpar ? manterLiturgia(proximo, derivarCombatente) : proximo;
 };
 
 export default function useEncontroAfty(encontroId, gerenciador, onAtualizarBiblioteca, namespaceDaBiblioteca) {
@@ -526,6 +537,7 @@ export default function useEncontroAfty(encontroId, gerenciador, onAtualizarBibl
 
   const acoes = useMemo(() => ({
     sincronizarFundamentos,
+    liturgia: (pedido) => despachar({ tipo: "LITURGIA", pedido }),
     renomear: (nome) => despachar({ tipo: "RENOMEAR", nome }),
     adicionar: (creature, opcoes = {}) => despachar({
       tipo: "ADICIONAR", creature,

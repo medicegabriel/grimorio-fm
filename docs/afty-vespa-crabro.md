@@ -27,8 +27,10 @@ encantamento, sem pré-inclusão no dado base. Os bônus e a redução de grau d
 encantamentos seguem a divergência nativa entre Criatura e Player. A Hwando
 não recebe poderes de lança ou teletransporte.
 
-Gungnir tem Corpo a Corpo como categoria principal e manejo padrão. O seletor
-Manejo de Gungnir alterna para Arremesso durante o combate. A categoria escolhida
+Gungnir tem Corpo a Corpo como categoria principal e manejo padrão. Os botões
+Corpo a corpo e Arremesso ficam no painel superior de Gungnir na aba Ações,
+com o modo escolhido destacado, na ficha final e nos Encontros.
+Ative Buffs > Em Combate para alternar para Arremesso. A categoria escolhida
 é resolvida antes dos requisitos e encantamentos do equipamento e acompanha
 o treinamento, os escopos do Motor e a linha de ataque. Arremesso usa efetivamente
 o teste nativo de Distância e os alcances da arma. Retornar a Corpo a Corpo

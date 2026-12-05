@@ -27,7 +27,7 @@
  * alvo no `derived` dele já a traz, e não há canal nem variável nova no cálculo.
  * ============================================================
  */
-import { consomeEstadoCombate } from "./ficha-sessao";
+import { consomeEstadoCombate, registraPrimeiroAcertoProtegido } from "./ficha-sessao";
 import { registrarGatilhoFuria } from "../../eclesiastes/lutador/combate";
 import {
   usoDe, comUso, jaAplicada, comOperacao, comSequencia, encerraAtivoNaSessao, penalidadeDaSequencia, TETO_PENDENCIAS,
@@ -109,11 +109,12 @@ export function registraAtaqueRealizado(sessao, derived, ataque, { opId } = {}) 
  * O ataque foi recebido, na sessão do alvo. Conta na Sequência de Ataques e atualiza a penalidade de Defesa.
  * Retorno: `{ sessao, aplicado, sequencia: { ataques, penalidade }, eventos }`.
  */
-export function registraAtaqueRecebido(sessao, derived, ataque, { opId } = {}) {
+export function registraAtaqueRecebido(sessao, derived, ataque, { opId, ataqueId = null } = {}) {
   if (typeof opId !== "string" || !opId) return semIdentidade(sessao);
   if (jaAplicada(sessao, opId)) return { sessao, aplicado: false, repetida: true };
   const ataques = usoDe(sessao).sequencia.ataques + 1;
-  const s = comOperacao(comSequencia(registrarGatilhoFuria(sessao, derived), ataques), { id: opId, tipo: "ataque-recebido" });
+  const alvo = ataque?.acertou === true ? registraPrimeiroAcertoProtegido(sessao, derived, ataqueId) : sessao;
+  const s = comOperacao(comSequencia(registrarGatilhoFuria(alvo, derived), ataques), { id: opId, tipo: "ataque-recebido" });
   return { sessao: s, aplicado: true, sequencia: { ataques, penalidade: penalidadeDaSequencia(ataques) }, eventos: eventosDoAtaque(ataque).map((e) => ({ ...e, recebido: true })) };
 }
 

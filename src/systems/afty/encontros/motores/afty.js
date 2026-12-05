@@ -4,7 +4,7 @@ import { derivarComCache } from "../usar-encontro-afty";
 import {
   sessaoEmBranco, normalizaSessao, aparaSessao, aplicaDano, aplicaCura, aplicaDanoNaAlma, curaAlma, defineAlma,
   gastaPe, descansar, defineCondicoes, iniciaCombate, aplicaPatchCombate, iniciaTurnoFicha, encerraTurnoFicha,
-  proximaRodada, pvTempTotal, peTempTotal, desceDuracoesDe, marcaAplicador, repassaAplicador,
+  proximaRodada, pvTempTotal, peTempTotal, desceDuracoesDe, marcaAplicador, repassaAplicador, registraPrimeiroAcertoProtegido,
 } from "../../ficha/ficha-sessao";
 import { encerraTurnoArmas } from "../../afty-propriedades-armas";
 import { maximosRecursosNaSessao } from "../../afty-addons";
@@ -75,7 +75,10 @@ export const motorAfty = {
 
   aplicarDano: (sessao, derived, valor, { ataqueId = null, tipoDano = null, ignoraRD = 0 } = {}) => {
     const rd = rdDoDanoNoEncontro(derived, { tipoDano, ignoraRD });
-    return aplicaDano(sessao, Math.max(0, inteiroPositivo(valor) - (rd?.aplicada ?? 0)), derived, { ataqueId });
+    const bruto = inteiroPositivo(valor);
+    const dano = Math.max(0, bruto - (rd?.aplicada ?? 0));
+    if (ataqueId && bruto && !dano) return registraPrimeiroAcertoProtegido(sessao, derived, ataqueId);
+    return aplicaDano(sessao, dano, derived, { ataqueId });
   },
   // Opcional na interface: quem abate RD diz quanto, para o Registro (ver `prepararOperacao`).
   rdDoDano: rdDoDanoNoEncontro,
