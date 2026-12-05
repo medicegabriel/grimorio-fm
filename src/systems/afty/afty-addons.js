@@ -1827,6 +1827,16 @@ export function validarPacote(cru, { idsEmUso = new Set() } = {}) {
     if (!String(ciclo.nome ?? "").trim()) problemas.push(`${onde}: falta o campo "nome".`);
     if (ciclo.ganho !== "habilidades_bonus_acerto") problemas.push(`${onde}: ganho desconhecido.`);
     if (ciclo.mecanica !== "auxiliar_acerto_progressivo") problemas.push(`${onde}: mecânica desconhecida.`);
+    if (ciclo.generalDivino != null && typeof ciclo.generalDivino !== "boolean") {
+      problemas.push(`${onde}: "generalDivino" deve ser verdadeiro ou falso.`);
+    }
+    if (ciclo.ndAdaptativo != null && typeof ciclo.ndAdaptativo !== "boolean") {
+      problemas.push(`${onde}: "ndAdaptativo" deve ser verdadeiro ou falso.`);
+    }
+    if (ciclo.vetaHabilidades != null && (!Array.isArray(ciclo.vetaHabilidades)
+      || ciclo.vetaHabilidades.some((h) => typeof h !== "string" || !h.trim()))) {
+      problemas.push(`${onde}: "vetaHabilidades" deve listar IDs de habilidades.`);
+    }
     if (Math.trunc(Number(ciclo.intervalo)) < 1) problemas.push(`${onde}: intervalo inválido.`);
   }
 

@@ -10,6 +10,7 @@ import "./ficha.css";
 import { mesclaFichaAfty, AFTY_TIPOS, AFTY_PATAMARES } from "../afty-schema";
 import { deriveAfty } from "../afty-derive";
 import { ehFichaEclesiastes } from "../../eclesiastes/regras";
+import { ajustarLiaLegada } from "../../eclesiastes/mahoraga";
 // A Herança criada pela mesa (2026-10-01, Etapa 11). O derive já carregou o módulo.
 import { criaHeranca } from "../afty-invocacoes";
 import { preparaAtivacaoComCustoVida } from "../afty-feiticos";
@@ -156,7 +157,7 @@ function Chip({ children, tom, title }) {
 
 export default function AftyFicha({
   creature, onVoltar, onEditar, onSalvarTema, onSalvarInvocacoes, onSalvarEspinho,
-  onSalvarFundamentosPerdidos, onSalvarPrimeiroKokusen,
+  onSalvarFundamentosPerdidos, onSalvarPrimeiroKokusen, onGuardarAdaptacao,
 }) {
   const alvoId = creature?.id ?? null;
 
@@ -171,7 +172,7 @@ export default function AftyFicha({
      segundo lugar para alguém esquecer de aplicar. */
   const [cofreAberto, setCofreAberto] = useState(() => lerAberto(creature?.id));
   const ficha = useMemo(
-    () => mesclaFichaAfty(cofreAberto ? comTextoAberto(creature, cofreAberto) : creature),
+    () => mesclaFichaAfty(ajustarLiaLegada(cofreAberto ? comTextoAberto(creature, cofreAberto) : creature)),
     [creature, cofreAberto],
   );
   const semAbaInvocacoes = ehFichaEclesiastes(ficha);
@@ -262,6 +263,7 @@ export default function AftyFicha({
       /* O Ciclo de Adaptação também é estado de mesa. Viaja na mesma lista
          única para o derivado principal e para os deltas dos estados. */
       adaptacoes: sessaoBruta.adaptacoes,
+      estagiosMahoraga: sessaoBruta.estagiosMahoraga,
       dharma: sessaoBruta.dharma,
       gungnir: sessaoBruta.gungnir,
       dominioInato: sessaoBruta.dominioInato ?? {},
@@ -755,7 +757,7 @@ export default function AftyFicha({
         onArmaDaTecnica={(feiticoId, linhaId) => atualiza((s) => ({
           ...s, armasDaTecnica: { ...(s.armasDaTecnica ?? {}), [feiticoId]: linhaId },
         }))}
-        adaptacao={<PainelDeAdaptacao derived={derived} onSessao={atualiza} />}
+        adaptacao={<PainelDeAdaptacao derived={derived} sessao={sessao} onSessao={atualiza} onGuardar={onGuardarAdaptacao} feiticos={ficha.feiticosEcl} rolar={rolar} />}
         vislumbre={<PainelDoVislumbre derived={derived} sessao={sessao} onSessao={atualiza} />}
         olhinhosLu={<><PainelOlhinhosLu derived={derived} onSessao={atualiza} />
           <PainelOrigens derived={derived} sessao={sessao} onSessao={atualiza} />
@@ -877,7 +879,7 @@ export default function AftyFicha({
         derived={derived}
         sessao={sessao}
         deltaPorEstado={deltaPorEstado}
-        onPatchCombate={(parcial) => atualiza((s) => aplicaPatchCombate(s, parcial))}
+        onPatchCombate={(parcial) => atualiza((s) => aplicaPatchCombate(s, parcial, derived))}
         onEstado={alteraEstado}
         onBuffs={(buffs) => atualiza((s) => ({ ...s, buffs }))}
         /* ⚠ PASSA PELO `defineCondicoes`, e não escreve o campo cru: oito

@@ -187,6 +187,68 @@ const legado = structuredClone(sessaoReset);
 for (const ganho of legado.adaptacoes[chave].ganhos) delete ganho.concessaoUid;
 const legadoResetado = resetarAdaptacao(legado, chave);
 t("reset reconhece giros antigos", legadoResetado.concedido.map((c) => c.uid), ["manual"]);
+const ganhoAntesDoReset = sessaoReset.adaptacoes[chave].ganhos[0];
+const outraFonte = { ...sessaoReset, concedido: [{ uid: "outro", familia: "habilidades", id: ganhoAntesDoReset.habilidadeId }] };
+t("Reset não toma concessão independente quando a concessão da Roda já saiu", resetarAdaptacao(outraFonte, chave).concedido.map((c) => c.uid), ["outro"]);
+
+/* A edição seleciona o catálogo e o orçamento da roda, em fichas de jogador e criatura. */
+const fichaEcl = { ...criatura, edicaoDeRegras: "eclesiastes" };
+const derivarEcl = (s) => deriveAfty(fichaEcl, { concedido: s.concedido, adaptacoes: s.adaptacoes });
+let sessaoEcl = sessaoEmBranco();
+let dEcl = derivarEcl(sessaoEcl);
+const semGiro = proximaRodada(sessaoEcl, dEcl).sessao;
+t("Eclesiastes não gira antes de iniciar", semGiro.adaptacoes[chave], undefined);
+t("Primeiro giro registra a rodada em andamento", girarAdaptacao(semGiro, dEcl, chave)
+  .adaptacoes[chave].primeiraRodada, semGiro.rodada);
+sessaoEcl = girarAdaptacao(sessaoEcl, dEcl, chave);
+for (let giro = 2; giro <= 15; giro += 1) {
+  dEcl = derivarEcl(sessaoEcl);
+  sessaoEcl = proximaRodada(sessaoEcl, dEcl).sessao;
+}
+dEcl = derivarEcl(sessaoEcl);
+t("Eclesiastes mantém marcos a cada cinco giros", sessaoEcl.adaptacoes[chave].pendentes, 3);
+t("Eclesiastes concede doze habilidades nos primeiros quinze giros", sessaoEcl.concedido.length, 12);
+t("Eclesiastes troca os catálogos antigos de Lutador e Combatente", sessaoEcl.concedido.every((c) => !/^(lut|cmb)_/.test(c.id)), true);
+t("Eclesiastes começa pelas Passivas de Acerto que já podem ser adquiridas", sessaoEcl.concedido.slice(0, 2).map((c) => c.id),
+  ["ecl_lut_caminho_da_mao_vazia", "ecl_cmb_c104"]);
+t("Eclesiastes aplica a parcela passiva do Caminho da Mão Vazia", dEcl.efeitos.detalhes.some((e) =>
+  e.origem === "ecl_lut_caminho_da_mao_vazia" && e.canal === "danoBonus" && e.valor === 4), true);
+t("O Acerto do Caminho da Mão Vazia exige nível 6", dEcl.efeitos.detalhes.some((e) =>
+  e.origem === "ecl_lut_caminho_da_mao_vazia" && e.canal === "acertoArma"), false);
+t("Postura do Sol não ativa gratuitamente no giro", dEcl.efeitos.detalhes.some((e) => e.origem === "ecl_cmb_c129"), false);
+const comPostura = deriveAfty({ ...fichaEcl, attributes: Object.fromEntries(Object.keys(fichaEcl.attributes).map((id) => [id, 20])) }, {
+  concedido: sessaoEcl.concedido, adaptacoes: sessaoEcl.adaptacoes, combatenteEcl: { posturas: ["ecl_cmb_c129"] },
+});
+t("Postura do Sol ativa usa nível-base e preserva bônus e penalidade", comPostura.efeitos.detalhes
+  .filter((e) => e.origem === "ecl_cmb_c129").map((e) => [e.canal, e.valor]), [["bonusAcerto", 2], ["defesa", -4], ["dadosDano", 1]]);
+t("Eclesiastes aplica faixa de Combatente sem exigir níveis investidos na classe", dEcl.efeitos.detalhes.some((e) =>
+  e.origem === "ecl_cmb_c104" && e.canal === "acertoArma" && e.valor === Math.floor(dEcl.maestria / 2)), true);
+t("Concessão comum continua sem liberar poder de Combatente", derivarEcl({
+  ...sessaoEmBranco(), concedido: [{ familia: "habilidades", id: "ecl_cmb_c104" }],
+}).habilidades.efetivas.includes("ecl_cmb_c104"), false);
+t("Eclesiastes remove as concessões da roda no reset", derivarEcl(resetarAdaptacao(sessaoEcl, chave))
+  .habilidades.efetivas.includes("ecl_cmb_c104"), false);
+
+const passivaEcl = escolherAdaptacaoMecanica(sessaoEcl, dEcl, chave);
+t("Fácil compra Acerto no orçamento novo até o teto do BT", passivaEcl.adaptacoes[chave].mecanica.bonusAcerto, dEcl.maestria);
+t("Adaptação de Eclesiastes aparece no Motor", derivarEcl(passivaEcl).efeitos.detalhes.some((e) =>
+  e.nome === "Adaptação Mecânica" && e.canal === "bonusAcerto"), true);
+const impossivelEcl = escolherAdaptacaoMecanica({ ...impossivel, adaptacoes: {
+  [chave]: { ...impossivel.adaptacoes[chave], pendentes: 1 },
+} }, dEcl, chave).adaptacoes[chave].mecanica;
+t("Eclesiastes usa Liberação Máxima no marco Impossível", impossivelEcl.melhorias, ["Ação Completa", "Liberação Máxima"]);
+t("Eclesiastes respeita o teto nativo de Acerto", impossivelEcl.bonusAcerto, dEcl.maestria);
+t("Eclesiastes respeita o teto nativo de Negação de RD", impossivelEcl.ignoraRD, 2 * dEcl.maestria);
+const poucoBt = escolherAdaptacaoMecanica({ ...impossivel, adaptacoes: {
+  [chave]: { ...impossivel.adaptacoes[chave], pendentes: 1 },
+} }, { ...dEcl, nd: 5, maestria: 3 }, chave).adaptacoes[chave].mecanica;
+t("Liberação Máxima exige BT 4", poucoBt.melhorias, ["Ação Completa"]);
+t("Liberação Máxima ainda permite a Negação de RD do efeito-base", poucoBt.ignoraRD, 6);
+t("Jogador de Eclesiastes recebe a mesma adaptação", deriveAfty({ ...fichaEcl, rulesVersion: "player" }, {
+  concedido: passivaEcl.concedido, adaptacoes: passivaEcl.adaptacoes,
+}).adaptacoes[0].estado.mecanica.bonusAcerto, dEcl.maestria);
+t("Sessão antiga do Eclesiastes lê o marco com a regra atual", derivarEcl(impossivel).adaptacoes[0].estado.mecanica.melhorias,
+  ["Ação Completa", "Liberação Máxima"]);
 
 if (bad.length) {
   console.error(`FALHOU t-adaptacao (${bad.length})`);

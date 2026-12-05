@@ -1164,6 +1164,37 @@ cura. Rolagens de PV Temporário e curas feitas por invocações conservam suas
 próprias regras. O bônus por dado não conta a tentativa adicional como outro
 dado de cura. O histórico conserva as duas tentativas e risca a descartada.
 
+## Ciclo de Adaptação do Mahoraga em Eclesiastes (2026-12-05)
+
+O mesmo verbo `adaptacao` usa a edição da ficha para escolher o cálculo da
+Mecânica. Os Auxiliares de Eclesiastes entram nos canais `bonusAcerto` e
+`ignoraRD` com a família de Feitiço Auxiliar Passivo ou Ativo. A Liberação
+Máxima reforça os mesmos canais dentro dos tetos. Nas concessões da roda, as
+faixas de Combatente usam o nível-base do poder no contexto particular do
+efeito. As condições e os gatilhos nativos continuam sendo avaliados.
+O ND Adaptativo do Lia limita a concessão e alimenta os cálculos de ND e BT
+da sessão. Para efeitos que leem o nível da Especialização concedida, o DSL
+recebe o nível-base do próprio poder. A prioridade usa a duração e os gatilhos dos efeitos de
+Acerto. O veto de aquisição acompanha os pré-requisitos obrigatórios de habilidade.
+As fórmulas estão em [Ciclo de Adaptação](afty-formulas-base.md#ciclo-de-adaptação-do-mahoraga-em-eclesiastes).
+
+O mesmo pacote Lia usa `curaPorDado` nas fontes nativas de cura e
+`curaFeiticoPorDado` nas rolagens de cura dos Feitiços. O segundo exige Energia
+Reversa para alcançar cura de Vida em Eclesiastes. Cura Perfeita usa o mesmo
+grupo não cumulativo da origem, com valor 2, e concede `nivelAptidao` para `er`. Os Estágios e a
+conjuração de Forçar Giro são operações da sessão de combate.
+
+Na Lia, uma adaptação guardada é um Passivo de Eclesiastes identificado por
+`adaptacaoDaRoda`. Seus efeitos de Especialização usam `nivel_<classe>` e
+`esc_<classe>` no contexto particular da habilidade. As faixas de Combatente
+usam a mesma regra de faixa, calculada para esse nível. A compra entra nas
+aquisições de Feitiços mesmo quando o Passivo só guarda texto narrativo.
+O ganho temporário é vinculado pelo UID da concessão. Se o mesmo poder for
+guardado, a memória e suas escolhas ocupam seu lugar no agregado de efeitos.
+Uma Narrativa que tenha um Passivo configurado usa os canais, o orçamento e o
+interruptor nativos de Eclesiastes. Ao guardar a Narrativa, seu Passivo mantém
+a mesma identidade e substitui o que estava na sessão.
+
 ## Grande Roda do Dharma (2026-10-07)
 
 A primitiva optativa `rodaDharma` usa `opcoes.dharma` no derive, sem criar

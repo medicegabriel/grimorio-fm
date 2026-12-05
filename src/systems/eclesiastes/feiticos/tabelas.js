@@ -127,6 +127,7 @@ export const TIPOS_FEITICO_ECL = Object.freeze([
 export const TECNICA_MAXIMA_ECL = Object.freeze({ btMin: 5, ndMin: 12 });
 export const LIBERACAO_BT_MIN = 4;
 export const LIBERACAO_PONTOS_FIXOS = 4;
+export const peExtraLiberacaoEcl = (nd) => Math.floor(nd / 2);
 export const MORTE_DIRETA_ND_MIN = 20;
 export const MORTE_DIRETA_CUSTO = 2;
 

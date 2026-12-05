@@ -189,10 +189,10 @@ import { efeitoDeAtaqueConcentrado, aplicarAtaqueConcentradoNoDano } from "./aft
 import { aplicarPropriedadesNoDano, defesaDeAparar, tipoDanoDaArma, aplicarOscilanteNosTestes } from "./afty-propriedades-armas";
 import {
   problemasDeAddon, marcasDeclaradas, primitivasDaCriatura, liberacoesDaCriatura, precosDeCatarse, espinhoDaFicha,
-  corrupcaoDaFicha, orbitasDaFicha, nivelDaFicha, aptidoesConcedidasPorAddon, substituicaoEnergiaReversaPorAddon,
+  corrupcaoDaFicha, orbitasDaFicha, nivelDaFicha, nivelMaximoDaFicha, aptidoesConcedidasPorAddon, substituicaoEnergiaReversaPorAddon,
   estadosCombateDeAddon, ampliarMaximosRecursos, epocaAddons, comEscopoDaFicha, pacotesDaFicha,
 } from "./afty-addons";
-import { agrupaConcedido, concessoesDaSessao, escolhasDoConcedido } from "./afty-concessao";
+import { agrupaConcedido, concessoesDaSessao, escolhasDoConcedido, normalizaConcedido } from "./afty-concessao";
 import { estadosNativosExtras, ESCOPO_PRIMEIRO_ATAQUE } from "./afty-extras-nativos";
 import {
   estadoDaAlma, estadoDaAlmaImpoe, entradasDeCondicaoDaAlma, efeitosDoEstadoDaAlma,
@@ -202,8 +202,10 @@ import { efeitosCombateEmAlcateia, tetosDaPosicaoDoControlador } from "./afty-co
 import { origemContadoresDslVars } from "./afty-contadores-origem";
 import { estadoOlhinhosLu, estadosDosOlhinhosLu, efeitosDosOlhinhosLu, resolveOlhinhosLu } from "./afty-olhinhos-lu";
 import {
-  efeitosDasAdaptacoes, origensDiretasDasAdaptacoes, resumoAdaptacoes,
+  adaptacoesGuardadasDaFicha, ciclosDaCriatura, concessoesDaRodaEcl, efeitosDasAdaptacoes,
+  mecanicasDasAdaptacoes, narrativasTemporariasDaFicha, nivelDaRodaNaSessao, origensDiretasDasAdaptacoes, prepararPoderesDaRoda, resumoAdaptacoes,
 } from "./afty-adaptacao";
+import { normalizaEstagiosMahoraga, pvMaxEstagioMahoraga } from "../eclesiastes/mahoraga";
 import {
   buildCriaturaDslContext, marcasDeEntradas,
   coletarEfeitos, coletarEfeitosCriatura, coletarEfeitosMontante, coletarEfeitosOrigem,
@@ -424,18 +426,32 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   creature = comGungnirNaSessao(creature, opcoes.gungnir);
   creature = comArmaBloodfeast(creature, opcoes.bloodfeast);
   const core = creature?.core ?? {};
+  const ndGravado = nivelDaFicha(creature);
+  const tetoDaOrigem = nivelMaximoDaOrigem(creature);
+  const ndBase = tetoDaOrigem ? Math.min(tetoDaOrigem, ndGravado) : ndGravado;
+  const ndDaRoda = nivelDaRodaNaSessao(creature, opcoes.adaptacoes);
+  const tetoDaFicha = nivelMaximoDaFicha(creature);
+  const ndMaximo = Math.min(tetoDaOrigem ?? Infinity, tetoDaFicha ?? Infinity);
+  const nd = Math.min(ndMaximo, Math.max(ndBase, ndDaRoda));
   /* CONCESSÃO VINDA DA SESSÃO (Addons 8.3). Chega pelo `opcoes`, e não pela
      criatura, porque ela é estado de SESSÃO e nunca ficha: o mestre dá no meio
      do combate, ela vale para tudo, não gasta vaga nenhuma e morre quando a
      sessão acaba (decisões do autor, 2026-08-20). Cada família recebe a parte
      dela pelo CANAL DE CONCESSÃO do resolvedor. Ver `afty-concessao.js`. */
   // Com as herdadas: a Imitação da herdeira do Restringido mora sob o id clonado.
+  const concessoesDaRodada = normalizaConcedido(opcoes.concedido);
+  const guardadas = adaptacoesGuardadasDaFicha(creature);
+  const narrativasTemporarias = narrativasTemporariasDaFicha(creature, opcoes.adaptacoes, guardadas);
+  const { lista: concessoes, niveis: niveisDaRoda } = concessoesDaRodaEcl(creature, opcoes.adaptacoes, concessoesDaRodada, guardadas);
+  const habilidadesDaRodada = agrupaConcedido(concessoes).habilidades;
   const imitacao = resolveImitacao(creature, expandeHerdadas([
     ...(creature?.habilidades ?? []),
-    ...agrupaConcedido(opcoes.concedido).habilidades,
-  ]), { nd: nivelDaFicha(creature), bt: maestria(nivelDaFicha(creature)), copiaParaConfigurar: opcoes.imitacaoParaConfigurar });
-  const concessoesComImitacao = [...(opcoes.concedido ?? []), ...concessaoImitada(imitacao)];
-  const concedido = agrupaConcedido(opcoes.concedido);
+    ...habilidadesDaRodada,
+  ]), { nd, bt: maestria(nd), copiaParaConfigurar: opcoes.imitacaoParaConfigurar });
+  const origensDiretasDaAdaptacao = new Set(origensDiretasDasAdaptacoes(creature, opcoes.adaptacoes));
+  const idsConcedidosPelaRoda = new Set(Object.keys(niveisDaRoda));
+  const concessoesComImitacao = [...concessoes, ...concessaoImitada(imitacao)];
+  const concedido = agrupaConcedido(concessoes);
   if (temBloodfeast(creature) && !concedido.talentos.includes("tal_robustez_aprimorada")) concedido.talentos.push("tal_robustez_aprimorada");
   // Os Talentos que uma etapa de treino concede (2026-10-09). Ver `talentosDeTreino`.
   for (const id of talentosDeTreino(creature)) if (!concedido.talentos.includes(id)) concedido.talentos.push(id);
@@ -475,9 +491,8 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   })();
   const doFeitico = (e) => /^(feitico|feiticoAuxiliar):/.test(String(e?.origem ?? ""));
   const semFeiticoExausto = (lista) => (exaustaoTecnica ? lista.filter((e) => !doFeitico(e)) : lista);
-  const origensDiretasDaAdaptacao = new Set(origensDiretasDasAdaptacoes(creature, opcoes.adaptacoes));
   const aplicarDiretoDaAdaptacao = (efeito) => {
-    if (!efeito?.quando || !origensDiretasDaAdaptacao.has(efeito.origem)) return efeito;
+    if (ehFichaEclesiastes(creature) || !origensDiretasDaAdaptacao.has(efeito?.origem)) return efeito;
     const direto = { ...efeito };
     delete direto.quando;
     return direto;
@@ -657,13 +672,9 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
      lugares foi exatamente o defeito de 2026-09-08: a regra morava só aqui, e
      os catálogos, que leem a ficha direto, continuavam no campo cru. Um leitor
      só para a regra, e o derive é mais um cliente dele. */
-  const ndBruto = nivelDaFicha(creature);
   /* O TETO DA ORIGEM (2026-10-09, `nivelMaximo`): "um Não-Feiticeiro não pode
      elevar seu nível acima do nível 10". Entra no mesmo `nd` que todo o resto
      lê, pela mesma razão do teto de 30 do jogador. */
-  const tetoDaOrigem = nivelMaximoDaOrigem(creature);
-  const ndSemOrigem = ndBruto;
-  const nd = tetoDaOrigem ? Math.min(tetoDaOrigem, ndSemOrigem) : ndSemOrigem;
   const usaEscalaDeNivel = !ehFichaEclesiastes(creature);
   const metadeDoNivel = usaEscalaDeNivel ? Math.floor(nd / 2) : 0;
   /* As Habilidades que a origem CONCEDE (`concedeHabilidades`, 2026-10-09): entram
@@ -675,7 +686,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   // Especializações precisam existir antes das Aptidões e dos Feitiços: as
   // Bases automáticas dependem do nível da classe, duas Bases do Suporte
   // concedem Aptidões e Adiantar a Evolução antecipa o acesso de Conjurador.
-  const especializacoes = resolveEspecializacoes(creature);
+  const especializacoes = resolveEspecializacoes(creature, ndDaRoda > ndBase ? nd : undefined);
   const nivelRealLutadorEcl = ehFichaEclesiastes(creature)
     ? especializacoes.escolhidas.find((e) => e.id === "lutador")?.nivel ?? 0 : 0;
   const nivelLutadorEcl = Math.min(26, nivelRealLutadorEcl);
@@ -826,13 +837,14 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   // efetivo. A CARGA não sai daqui, porque depende do mod de Força final.
   // BT antecipado só para as Cargas de Encantamento das Ferramentas (= BT).
   const bt = maestria(nd);                                          // Maestria == Treinamento
+  const mecanicasDaRoda = mecanicasDasAdaptacoes(creature, opcoes.adaptacoes, { nd, bt }, guardadas);
   /* Os Feitiços de Eclesiastes (2026-11-23), calculados uma vez com o BT acima.
      O teto do ND é o nível do personagem ou o ND da criatura (autor, 2026-11-22). */
   const feiticosEcl = edicaoEcl ? calcularFeiticosEcl(creature, {
     bt, ndMax: nd, rotuloNivel: creature?.rulesVersion === "player" ? "nível" : "ND",
     temTecnicaMaxima: aptidoesIds.includes("tecnica_maxima"),
     temEnergiaReversa: aptidoesIds.includes("energia_reversa"),
-  }) : [];
+  }, narrativasTemporarias) : [];
   const regrasAddon = regrasAftyDaCriatura(creature);
   const regrasVotos = regrasAftyDeVotosAtivos(creature, bt);
   const passivasSemCustoPeMaximo = regrasAddon.passivasSemCustoPeMaximo
@@ -1205,6 +1217,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       almaLivreEspecializacao: talentosPre.almaLivreEspecializacao,
       almaLivreNivelAjuste: getTalento("tal_alma_livre")?.nivelAlmaLivreAjuste ?? 0,
       concedidasSessao: concedido.habilidades,
+      concedidasAdaptacao: idsConcedidosPelaRoda,
       concedidasTreino: habilidadesConcedidasPorTreino(creature),
       concedidasTalento: habilidadesDasOpcoesTalento(talentosPre, getTalento),
       concedidasCatarse: habilidadesCatarse.ids,
@@ -1212,7 +1225,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       escolhasConcedidasSessao: escolhasConcedidas,
       imitadas: concessaoImitada(imitacao).map((c) => c.id),
       escolhasPorHabilidade,
-      niveisHabilidadesConcedidas: imitacao.copia ? Object.fromEntries(concessaoImitada(imitacao).map((c) => [c.id, nd])) : {},
+      niveisHabilidadesConcedidas: { ...niveisDaRoda, ...Object.fromEntries(concessaoImitada(imitacao).map((c) => [c.id, nd])) },
       vagasEscolha: efMontante.porAlvo.vagasEscolha || {},
     });
     contextoTalentos.habilidadesEfetivas = referencia.canonicas;
@@ -1278,6 +1291,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       almaLivreEspecializacao: talentosPre.almaLivreEspecializacao,
       almaLivreNivelAjuste: getTalento("tal_alma_livre")?.nivelAlmaLivreAjuste ?? 0,
       concedidasSessao: concedido.habilidades,
+      concedidasAdaptacao: idsConcedidosPelaRoda,
       concedidasTreino: habilidadesConcedidasPorTreino(creature),
       concedidasTalento: habilidadesDasOpcoesTalento(talentosPre, getTalento),
       concedidasCatarse: habilidadesCatarse.ids,
@@ -1285,7 +1299,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       escolhasConcedidasSessao: escolhasConcedidas,
       imitadas: concessaoImitada(imitacao).map((c) => c.id),
       escolhasPorHabilidade,
-      niveisHabilidadesConcedidas: imitacao.copia ? Object.fromEntries(concessaoImitada(imitacao).map((c) => [c.id, nd])) : {},
+      niveisHabilidadesConcedidas: { ...niveisDaRoda, ...Object.fromEntries(concessaoImitada(imitacao).map((c) => [c.id, nd])) },
       // Vaga a mais numa escolha aninhada (Potencial Físico 4ª). Refecha no fim.
       vagasEscolha: efMontante.porAlvo.vagasEscolha || {},
       sistema,
@@ -1607,7 +1621,14 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
         // Com o sistema, o hover diz "Melhoria de Classe de Armadura" no jogador.
         altoNivel: (id) => getMelhoriaSuperior(id, sistema, creature) || getHabilidadeLendaria(id, creature) || getHabilidadeApice(id),
       },
-    }).map(aplicarDiretoDaAdaptacao).map((e) => efeitoDaImitacao(e, imitacao, nd))
+    }).map(aplicarDiretoDaAdaptacao).map((e) => {
+      const origem = e.origemPai ?? e.origem;
+      const nivel = habilidades.concedidasNaRoda?.includes(origem) ? niveisDaRoda[origem] : null;
+      const classe = nivel != null && getHabilidade(origem)?.especializacaoId;
+      if (!classe) return e;
+      return { ...e, contextoDsl: { ...e.contextoDsl, [`nivel_${classe}`]: nivel, [`esc_${classe}`]: nivel },
+        ...(e.faixaCombatente ? { expr: `ecl_roda_${origem}_faixa_${e.faixaCombatente.toLowerCase()}` } : {}) };
+    }).map((e) => efeitoDaImitacao(e, imitacao, nd))
       .map((e) => expandeHerdadas([e.origem]).includes("res_restrito_pelos_ceus") && configuracaoEspecializacao.defesaAtributo
         ? { ...e, expr: `min(mod_${configuracaoEspecializacao.defesaAtributo}, nd)` } : e),
     // Direcionados por uma escolha que mora FORA do card da habilidade (a
@@ -1641,7 +1662,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     ...efeitosDaExaustao(nivelExaustao),
     // O Estado da Alma: -3, -6 ou -8 nas rolagens e o custo extra de energia/estamina (+2, +3 ou +5).
     ...efeitosDoEstadoDaAlma(chaveEstadoAlma),
-    ...efeitosDasAdaptacoes(creature, opcoes.adaptacoes),
+    ...efeitosDasAdaptacoes(mecanicasDaRoda),
     ...efeitosDharma(creature, opcoes.dharma),
     // Habilidade Única da Ferramenta equipada, a primeira das cinco fontes do
     // pool exclusivo a chegar no Motor. Já vem com o valor resolvido no contexto
@@ -2355,7 +2376,8 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
 
   const resistenciasProf = Object.fromEntries(Object.entries(creature?.resistenciasProf ?? {})
     .filter(([id]) => !vetaTREclesiastes(creature, id)));
-  const condicoesEcl = nivelLutadorEcl || nivelCombatenteEcl ? {
+  const temCombatenteDaRoda = habilidades.concedidasNaRoda?.some((id) => COMBATENTE_ECL_POR_ID[id]);
+  const condicoesEcl = nivelLutadorEcl || nivelCombatenteEcl || temCombatenteDaRoda ? {
     imovel: condicoes.movimento(9).valor === 0,
     incapacitado: condicoes.ativas.some((c) => ["Atordoado", "Inconsciente", "Incapacitado", "Indefeso"].includes(c.nome)),
     armaduraPesada: equip.entradas.some((e) => e.equipado && e.tipo === "uniforme"
@@ -2423,10 +2445,13 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       armadura_equipada: Number(equip.entradas.some((e) => e.equipado && ["armadura", "uniforme"].includes(e.tipo))),
       ...variaveisCombateLutador(opcoes.lutadorEcl, habilidades, nivelLutadorEcl, nivelRealLutadorEcl),
     } : {}),
-    ...(nivelCombatenteEcl ? variaveisCombatenteEcl({
+    ...(nivelCombatenteEcl || temCombatenteDaRoda ? variaveisCombatenteEcl({
       estado: opcoes.combatenteEcl, habilidades, nivel: nivelCombatenteEcl, bt,
       modTecnica: mods[tecnicaAttr] ?? 0, ...condicoesEcl,
     }) : {}),
+    ...Object.fromEntries((habilidades.concedidasNaRoda ?? []).filter((id) => COMBATENTE_ECL_POR_ID[id]).flatMap((id) =>
+      Object.entries(faixasCombatente(niveisDaRoda[id], bt, mods[tecnicaAttr] ?? 0))
+        .map(([faixa, valor]) => [`ecl_roda_${id}_faixa_${faixa.toLowerCase()}`, valor]))),
   });
   // Soma um canal de atributo sobre uma base, aparando nos TRÊS tetos do sistema
   // (ver o topo de afty-atributos.js).
@@ -2596,7 +2621,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   const modPre = mod(attrEff.presenca);
   const modByAttr = { forca: modFor, destreza: modDes, constituicao: modCon, inteligencia: modInt, sabedoria: modSab, presenca: modPre };
   const modTecnica = modByAttr[tecnicaAttr] ?? 0;
-  const combatenteEcl = nivelCombatenteEcl ? {
+  const combatenteEcl = nivelCombatenteEcl || temCombatenteDaRoda ? {
     nivel: nivelCombatenteEcl,
     faixas: faixasCombatente(nivelCombatenteEcl, bt, modTecnica),
     ...condicoesEcl,
@@ -4264,13 +4289,13 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   /* ⚠ O FEITIÇO DE CURA DO ECLESIASTES É POR PONTOS (P7, 2026-11-28, Feiticeiro Branco) e não passa pelo
      `aplicaReducoesCustoFeitico` nem pelo `calcularFeiticoCurativo`. O Motor entra aqui, na linha pronta, só pelos dois
      verbos do Feitiço de Cura: a redução de PE com o alvo `feiticoCura` (as outras reduções de `custoPE` seguem sem alcançar o
-     Feitiço por pontos, como antes) e o `curaFeiticoPorDado`. O piso é o de 1 PE. Só a linha que apenas cura. */
+     Feitiço por pontos, como antes) e o `curaFeiticoPorDado`. O piso é o de 1 PE. */
   const comCuraDoMotor = (f) => {
-    if (f.edicao !== "eclesiastes" || f.tipo !== "curativo") return f;
+    if (f.edicao !== "eclesiastes" || !f.rolagens.some((r) => r.tom === "cura")) return f;
     let saida = f;
     const custos = detalhesDoCanal(ef, "custoPE", CUSTO_PE_FEITICO_DE_CURA)
       .filter((d) => d.alvo === CUSTO_PE_FEITICO_DE_CURA && Math.trunc(Number(d.valor) || 0) !== 0);
-    if (custos.length && f.custoPE > 0) {
+    if (f.tipo === "curativo" && custos.length && f.custoPE > 0) {
       const reducao = custos.reduce((n, d) => n + Math.max(0, Math.trunc(d.valor)), 0);
       const aumento = custos.reduce((n, d) => n - Math.min(0, Math.trunc(d.valor)), 0);
       const custoPE = Math.max(1, f.custoPE - reducao) + aumento;
@@ -4288,7 +4313,9 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
         const partes = porDado.map((d) => ({ label: d.nome, valor: Math.trunc(d.valor) * r.dados }));
         return { ...r, fixo: (r.fixo ?? 0) + partes.reduce((n, p) => n + p.valor, 0), partes: [...(r.partes ?? []), ...partes] };
       });
-      const fixo = rolagens.find((r) => r.tom === "cura" && !r.continuacao)?.fixo ?? 0;
+      // A linha principal de um feitiço misto continua mostrando o dano.
+      const fixo = f.tipo === "curativo" ? rolagens.filter((r) => r.tom === "cura" && !r.continuacao && !r.curaLiberada)
+        .reduce((total, r) => total + (r.fixo ?? 0) * (r.vezes ?? 1), 0) : 0;
       const valor = fixo ? `${saida.valor}${fixo > 0 ? "+" : ""}${fixo}` : saida.valor;
       saida = { ...saida, rolagens, valor, propriedades: saida.propriedades.map((p) => (p.id === "valor" ? { ...p, valor } : p)) };
     }
@@ -4353,7 +4380,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       temTecnicaMaxima: aptidoesIds.includes("tecnica_maxima"),
       temEnergiaReversa: aptidoesIds.includes("energia_reversa"),
       classe,
-    });
+    }, narrativasTemporarias);
   })() : [];
   if (edicaoEcl) {
     const trs = resistenciasDaFicha(creature);
@@ -5531,7 +5558,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     // A pega da outra edição também, como no `resolveHabilidades` (2026-11-28).
     inacessiveis: [...new Set([...(habilidades.efetivas ?? []), ...habilidades.inacessiveis])]
       .filter((id) => !habilidadeValeNaFicha(getHabilidade(id), creature)
-        || !avaliarAcessoHabilidade(getHabilidade(id), ctxRequisitos).ok),
+        || (!habilidades.concedidasNaRoda?.includes(id) && !avaliarAcessoHabilidade(getHabilidade(id), ctxRequisitos).ok)),
     // A vaga de escolha aninhada também só conta, e refecha pelo mesmo motivo.
     escolhas: refecharVagasEscolha(habilidades.escolhas, ef.porAlvo?.vagasEscolha || {}),
   };
@@ -5583,9 +5610,17 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     partes.hp.push(...ampliados.fontesHp);
     partes.pe.push(...ampliados.fontesPe);
   }
+  const cicloGeneralDivino = edicaoEcl ? ciclosDaCriatura(creature).find((ciclo) => ciclo.generalDivino === true) : null;
+  const estagios = normalizaEstagiosMahoraga(opcoes.estagiosMahoraga);
+  const mahoraga = cicloGeneralDivino ? { chave: cicloGeneralDivino.chave, pvBase: stats.hp, ...estagios } : null;
+  if (mahoraga && estagios.estagio > 1) {
+    stats.hp = pvMaxEstagioMahoraga(mahoraga.pvBase, estagios.estagio);
+    partes.hp.push({ label: `Estágio de Vida ${estagios.estagio}`, valor: stats.hp - mahoraga.pvBase });
+  }
 
   return {
     ...stats,
+    ...(mahoraga ? { mahoraga } : {}),
     dominioInato: dominioInato ? { ...dominioInato,
       nivel: aptidao.efetivo?.dom ?? 0,
       tiposDano: Object.entries(TIPOS_DANO).map(([id, label]) => ({ id, label })),
@@ -5643,7 +5678,12 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     // os totais. A aba lê daqui, e o `alimentaFocos` diz se os Interlúdios dela
     // são o orçamento de Focos da aba Interlúdios.
     carteira,
-    adaptacoes: resumoAdaptacoes(creature, opcoes.adaptacoes),
+    ndBase,
+    ndMaximo: Number.isFinite(ndMaximo) ? ndMaximo : null,
+    adaptacoes: resumoAdaptacoes(creature, opcoes.adaptacoes, { nd, bt, ndBase, ndMaximo }),
+    poderesDaRoda: prepararPoderesDaRoda(creature),
+    adaptacoesGuardadas: guardadas,
+    mecanicasDaRoda,
     dharma: { ativo: temDharma(creature) },
     /* Os da ORIGEM entram na mesma lista (2026-09-29, Forma de Raposa): as três
        telas que desenham o interruptor leem só daqui, e o estado é o mesmo

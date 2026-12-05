@@ -13,6 +13,42 @@ import {
   proximasPosturas, registraAtaqueCombatente, temPoderCombatente,
 } from "./combate";
 
+export function PosturasCombatente({ derived, sessao, onSessao, daRoda = false, ids }) {
+  const status = derived.habilidades?.combatenteEcl;
+  const emCombate = emCombateNaSessao(sessao);
+  if (!status || (!emCombate && !daRoda)) return null;
+  const estado = combateCombatente(sessao);
+  const ativas = estado.posturas ?? [];
+  const daAdaptacao = new Set(derived.habilidades?.concedidasNaRoda ?? []);
+  const posturas = [...new Map([...posturasDisponiveis(derived), ...ativas.map((id) => COMBATENTE_ECL_POR_ID[id]).filter(Boolean)]
+    .map((p) => [p.id, p])).values()].filter((p) => daAdaptacao.has(p.id) === daRoda && (!ids || ids.includes(p.id)));
+  if (!posturas.length) return null;
+  const preparo = derived.pontosPreparo;
+  const saldo = (s) => preparoDe(s, preparo) + preparoTempDe(s);
+  const trocouPostura = (s) => temPoderCombatente(derived, "c134") && s.trocouPostura;
+  const muda = (id) => onSessao((atual) => {
+    if (!emCombateNaSessao(atual)) return atual;
+    const anterior = combateCombatente(atual);
+    const desligando = anterior.posturas?.includes(id);
+    const proximas = proximasPosturas(anterior, derived, id);
+    if (!proximas || (!desligando && (saldo(atual) < 1 || trocouPostura(anterior)))) return atual;
+    const paga = desligando ? atual : alteraPreparo(atual, -1, preparo);
+    return { ...paga, combatenteEcl: { ...anterior, posturas: proximas, trocouPostura: anterior.trocouPostura || !desligando } };
+  });
+  return <div className="flex flex-wrap gap-2" role="group" aria-label="Posturas de Combatente">
+    {posturas.map((p) => {
+      const ativa = ativas.includes(p.id);
+      return <button key={p.id} className="afty-botao" type="button" aria-pressed={ativa} title={p.descricao}
+        disabled={!emCombate || (!ativa && (status.incapacitado || saldo(sessao) < 1 || !proximasPosturas(estado, derived, p.id)
+          || trocouPostura(estado)))} onClick={() => muda(p.id)}>{p.nome}{ativa ? " · ativa" : " · 1 PP"}</button>;
+    })}
+    {emCombate && ativas.includes("ecl_cmb_c039") && posturas.some((p) => p.id === "ecl_cmb_c039") && (
+      <button type="button" className="afty-botao" disabled={estado.moveu}
+        onClick={() => onSessao((s) => ({ ...s, combatenteEcl: { ...combateCombatente(s), moveu: true } }))}>Registrar deslocamento</button>
+    )}
+  </div>;
+}
+
 export default function PainelCombatente({ derived, sessao, onSessao, rolar }) {
   const [alvo, setAlvo] = useState("");
   const [custoDuelo, setCustoDuelo] = useState(2);
@@ -27,11 +63,11 @@ export default function PainelCombatente({ derived, sessao, onSessao, rolar }) {
   const estado = combateCombatente(sessao);
   const emCombate = emCombateNaSessao(sessao);
   const tem = (ref) => temPoderCombatente(derived, ref);
+  if (!status.nivel && !tem("c007") && !tem("c006")
+    && !(emCombate && ["c016", "c046", "c004", "c005"].some(tem))) return null;
   const preparo = derived.pontosPreparo;
   const saldoPP = (s) => preparoDe(s, preparo) + preparoTempDe(s);
   const saldoPE = (s) => saldoParaUso(s, s.peAtual + peTempTotal(s));
-  const posturas = posturasDisponiveis(derived);
-  const ativas = estado.posturas ?? [];
   const armas = derived.dano?.entradas ?? [];
   const arma = armas.find((a) => a.id === armaId) ?? armas[0];
   const mudaEstado = (atual, campos) => ({ ...atual, combatenteEcl: { ...combateCombatente(atual), ...campos } });
@@ -51,15 +87,6 @@ export default function PainelCombatente({ derived, sessao, onSessao, rolar }) {
       arte: arte.id,
       ...(arte.id === "arremesso" ? { arremessoUsado: true } : {}),
     });
-  });
-
-  const mudarPostura = (id) => onSessao((atual) => {
-    const anterior = combateCombatente(atual);
-    const desligando = anterior.posturas?.includes(id);
-    const proximas = proximasPosturas(anterior, derived, id);
-    if (!proximas || (!desligando && (saldoPP(atual) < 1 || (tem("c134") && anterior.trocouPostura)))) return atual;
-    const paga = desligando ? atual : alteraPreparo(atual, -1, preparo);
-    return mudaEstado(paga, { posturas: proximas, trocouPostura: anterior.trocouPostura || !desligando });
   });
 
   const iniciarDuelo = () => onSessao((atual) => {
@@ -131,20 +158,7 @@ export default function PainelCombatente({ derived, sessao, onSessao, rolar }) {
         </div>}
       </div>}
 
-      {emCombate && !!(posturas.length || ativas.length) && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Posturas de Combatente">
-          {[...new Map([...posturas, ...ativas.map((id) => COMBATENTE_ECL_POR_ID[id]).filter(Boolean)]
-            .map((p) => [p.id, p])).values()].map((p) => {
-            const ativa = ativas.includes(p.id);
-            return <button key={p.id} className="afty-botao" type="button" aria-pressed={ativa} title={p.descricao}
-              disabled={!ativa && (status.incapacitado || saldoPP(sessao) < 1 || !proximasPosturas(estado, derived, p.id)
-                || (tem("c134") && estado.trocouPostura))}
-              onClick={() => mudarPostura(p.id)}>{p.nome}{ativa ? " · ativa" : " · 1 PP"}</button>;
-          })}
-          {ativas.includes("ecl_cmb_c039") && <button type="button" className="afty-botao"
-            disabled={estado.moveu} onClick={() => editaEstado({ moveu: true })}>Registrar deslocamento</button>}
-        </div>
-      )}
+      <PosturasCombatente derived={derived} sessao={sessao} onSessao={onSessao} />
 
       {emCombate && (tem("c016") || tem("c046")) && (
         <div className="flex flex-wrap items-center gap-2">

@@ -327,6 +327,8 @@ export function conteudoDaFicha(creature, derived) {
   /* ---------- Habilidades de Especialização ---------- */
   const mapaHab = derived?.habilidades?.escolhas?.mapa ?? {};
   const inacessiveisHab = new Set(derived?.habilidades?.inacessiveis ?? []);
+  const guardadas = new Map((derived?.adaptacoesGuardadas ?? []).map((f) => [f.adaptacaoDaRoda.habilidadeId, f.adaptacaoDaRoda.nivel]));
+  const daRoda = new Set(derived?.habilidades?.concedidasNaRoda ?? []);
   for (const id of derived?.habilidades?.efetivas ?? derived?.habilidades?.escolhidas ?? []) {
     const h = getHabilidade(id);
     if (!h) continue;
@@ -341,7 +343,9 @@ export function conteudoDaFicha(creature, derived) {
       texto: h.descricao ?? "",
       grupo: "especializacao",
       sub,
-      tags: [espec?.nome, h.nivel ? { label: `Nível ${h.nivel}`, tipo: "nivel" } : null],
+      tags: [espec?.nome, daRoda.has(id)
+        ? `${guardadas.has(id) ? "Adaptação Guardada" : "Roda de Adaptação"} · Nível ${derived.habilidades.nivelPorHabilidade[id]}`
+        : h.nivel ? { label: `Nível ${h.nivel}`, tipo: "nivel" } : null],
       numeros: numerosDeMesa(`especializacao:${id}`),
       opcoes: semPromovidas(h, opcoesEscolhidas(h, mapaHab)),
       aviso: inacessiveisHab.has(id) ? "Pré-requisito não atendido" : null,
@@ -398,9 +402,18 @@ export function conteudoDaFicha(creature, derived) {
       ],
     }));
   }
-  for (const { calc } of extratoEcl ?? []) {
+  const mecanicas = new Map((derived?.eclesiastes ? derived.mecanicasDaRoda ?? [] : []).map((m) => [m.origem, m]));
+  const tagsMecanica = ({ valor: m }) => [m.requisitoNome, m.pontos != null ? `${m.pontos} PD` : null,
+    m.bonusAcerto ? `Acerto +${m.bonusAcerto}` : null, m.ignoraRD ? `Ignora RD ${m.ignoraRD}` : null];
+  for (const m of mecanicas.values()) {
+    if (m.guardada) continue;
+    itens.push(item({ id: m.origem, chave: `adaptacao:${m.origem}`, nome: m.nome, grupo: "passivo",
+      tags: ["Roda de Adaptação", ...tagsMecanica(m)] }));
+  }
+  for (const { calc, temporario } of extratoEcl ?? []) {
     const f = calc.feitico;
     if (f.natureza !== "passivo") continue;
+    if (guardadas.has(f.adaptacaoDaRoda?.habilidadeId) && derived.habilidades.efetivas.includes(f.adaptacaoDaRoda.habilidadeId)) continue;
     const linha = (derived?.feiticos?.lista ?? []).find((l) => l.id === f.id);
     const efeitos = linha?.propriedades?.find((p) => p.id === "efeitos")?.valor ?? "";
     itens.push(item({
@@ -409,7 +422,9 @@ export function conteudoDaFicha(creature, derived) {
       nome: f.nome || "Passivo Sem Nome",
       texto: [efeitos, f.descricao].filter(Boolean).join("\n\n"),
       grupo: "passivo",
-      tags: [{ permanente: "Permanente", condicional: "Condicional", semiativo: "Semiativo" }[f.passivo.modo]],
+      tags: [f.adaptacaoDaRoda ? (temporario ? "Roda de Adaptação" : "Adaptação Guardada")
+        : { permanente: "Permanente", condicional: "Condicional", semiativo: "Semiativo" }[f.passivo.modo],
+      ...(mecanicas.has(f.id) ? tagsMecanica(mecanicas.get(f.id)) : [])],
     }));
   }
 

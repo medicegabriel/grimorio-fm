@@ -112,6 +112,7 @@ export function gastaAcao(sessao, derived, tipo, { id = null } = {}) {
   /* Nas Portas da Morte o corpo é incapaz de agir (p.313), e morto ainda mais. O Restringido de pé por Mesmo Morto continua
      "realizando seus turnos normalmente" e fica de fora (CL2). */
   if (sessao?.vital?.estado === "morto") return recusa(sessao, "Corpo Morto Não Age", "morto");
+  if (sessao?.estagiosMahoraga?.aguardaTurno) return recusa(sessao, "Aguarda Despertar", "aguarda-despertar");
   if (sessao?.vital?.estado === "morrendo" && sessao.especializacaoSessao?.modoMorte !== "mesmo_morto"
     && !espiritoInquebravelAtivo(sessao, derived)) {
     return recusa(sessao, "Morrendo Impede Ações", "morrendo");

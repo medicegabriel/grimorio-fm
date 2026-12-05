@@ -101,6 +101,43 @@ Eclesiastes aplica os verbos de Guerra de Feiticeiros 1.0.4 na hidratação da f
 
 Use o ND já acrescido dos Níveis de Dano, o modificador do atributo do ataque (`MOD`) e o nível efetivo de Controle e Leitura (`CL`). Some o grau da Ferramenta Amaldiçoada e os bônus da linha ao Dano Total. A quantidade de dados base é `máximo(1, MOD + 1)` e o fixo é `teto(Dano Total − quantidade de dados base × média do dado)`. Some os dados adicionais depois da conversão.
 
+### Ciclo de Adaptação do Mahoraga em Eclesiastes
+
+- O orçamento começa em `ND atual + 2 × BT atual`. Acrescente 2, 4, 6 ou 10 PD, conforme a dificuldade Fácil, Média, Difícil ou Impossível. A dificuldade depende de 0, 1, 2 ou pelo menos 3 Narrativas desde a última Mecânica.
+- A Roda compra Acerto primeiro. Cada `+1` de Acerto custa 2 PD, até `BT`. A partir de Médio, a sobra compra 2 de Negação de RD por ponto, até `2 × BT`.
+- No Impossível, BT 4 libera uma camada de `piso(ND / 2) + 4` pontos. A roda reserva compras para a Liberação, prioriza Negação de RD e usa a sobra para Acerto. Os tetos continuam valendo no total.
+
+A Mecânica reinicia a contagem de Narrativas para a próxima escolha. O texto
+das Narrativas permanece na sessão. Cada adaptação guardada usa uma aquisição
+de Habilidade de Técnica no caixa de Feitiços. Uma Mecânica guardada conserva
+a dificuldade e acompanha o ND e BT atuais. Um poder concedido pela Roda usa
+o nível-base do catálogo para seus próprios efeitos. Uma aquisição normal
+do mesmo poder tem prioridade quando disponível.
+
+O ND Adaptativo do Lia começa no ND real e é reiniciado com a Roda. Um poder
+só é elegível quando seu nível-base é igual ou menor que o ND Adaptativo.
+Sempre que faltam poderes elegíveis e os ataques continuam sem acertar, cada
+Giro comum acrescenta 1 ao ND Adaptativo. O quinto Giro segue reservado à
+Adaptação Completa. Durante o ciclo, o ND Adaptativo vale como nível efetivo
+para BT, recursos, orçamentos e os demais cálculos por nível, dentro do teto
+da ficha. Reiniciar a Roda devolve o nível efetivo ao valor de base. O valor
+gravado da ficha é preservado.
+
+Uma Narrativa estruturada usa um Passivo de ND igual ao ND atual da ficha,
+com orçamento base de `ND + 2 × BT`. Os Auxiliares conservam compras, alvos,
+tetos e condições do Passivo. Um orçamento inválido deixa os efeitos da
+Narrativa indisponíveis até corrigir as compras. Uma Narrativa de sessão
+começa a contar como aquisição de Técnica quando é guardada.
+
+Os Estágios de Vida usam `piso(PV original / 2^(Estágio − 1))` como máximo.
+Quando o dano zera os PV, compare o excedente, após Vida Temporária, ao menor
+entre metade do máximo do Estágio e `BT × ND`. Ao atingir o limiar com um
+fenômeno ainda elegível, avanço nos Estágios 1 e 2 e despertar no próximo turno
+com o novo máximo. A finalização válida no Estágio 3 destrói o General Divino.
+A falha, inclusive por fenômeno já adaptado, causa um giro, regressão até o
+mínimo do Estágio 1 e cura imediata de `ND + Constituição total`, até o máximo.
+Morte Direta também passa pela verificação dos Estágios.
+
 ## Correções estruturais ao que estava assumido
 
 ### Eclesiastes V6 (2026-12-04)

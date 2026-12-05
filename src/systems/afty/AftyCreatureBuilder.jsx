@@ -53,7 +53,7 @@ import {
 import { regraDaMesa, mesaDaFicha } from "../eradeouro/era-de-ouro";
 import {
   origensDoSistema, getOrigem, origemTemDesenvolvimento, origemPoolLimite,
-  clasDaOrigem, getCla, caracteristicasEfetivas, totalDaAlocacao, usoDaAlocacao,
+  clasDaOrigem, getCla, caracteristicasEfetivas, totalDaAlocacao, usoDaAlocacao, resolveOrigemAttrBonus,
   origensQualificadas,
   origemMae,
   nivelMaximoDaOrigem,
@@ -162,6 +162,7 @@ import { MARCA_AMALDICOADA } from "../eclesiastes/suporte/catalogo";
 import { ECLESIASTES, canaisDaFicha, ehFichaEclesiastes, habilidadeValeNaFicha, periciasDaFicha, prepararFichaEclesiastes, resistenciasDaFicha, vetaEspecializacaoEclesiastes, vetaOpcaoEclesiastes, variaveisEscondidas } from "../eclesiastes/regras";
 // A aba de Feitiços por pontos de Eclesiastes (2026-11-23). Só importa folhas e `ui/`.
 import { EditorFeiticoEcl, LinhaListaEcl } from "../eclesiastes/feiticos/AbaFeiticosEcl";
+import { ajustarLiaLegada, FORCAR_GIRO } from "../eclesiastes/mahoraga";
 import { criarFeiticoEcl } from "../eclesiastes/feiticos/modelo";
 import { MARCAS_FEITICO_ECL } from "../eclesiastes/feiticos/classe";
 import { GUERRA_NATIVA, guerraNativaNaFicha } from "../eclesiastes/pacotes-nativos";
@@ -534,7 +535,7 @@ export default function AftyCreatureBuilder({ existingCreature, onSave, onCancel
   const setFocosLivres = (v) => patch({ focosLivres: Math.max(0, Math.trunc(Number(v) || 0)) });
   const patchCore = (partial) => setDraft((d) => ({ ...d, core: { ...d.core, ...partial } }));
   // Os addons desta criatura, como CÓPIA congelada. Ver AftyTabAddons.jsx.
-  const setAddons = (lista) => setDraft((d) => sincronizarVotosAutomaticos(ajustarTalentoLegadoSlime({ ...d, addons: lista })));
+  const setAddons = (lista) => setDraft((d) => sincronizarVotosAutomaticos(ajustarTalentoLegadoSlime(ajustarLiaLegada({ ...d, addons: lista }))));
   const patchAttr = (key, val) =>
     setDraft((d) => ({ ...d, attributes: { ...d.attributes, [key]: val } }));
   const patchNivel = (key, val) =>
@@ -5575,6 +5576,18 @@ function FeiticosCard({ draft, derived, addFeitico, updateFeitico, removeFeitico
 
   return (
     <Card title="Feitiços" headerRight={soExpansoes ? null : <ContadorHabilidades derived={derived} proprio />}>
+      {!soExpansoes && derived.mahoraga && (
+        <div className="afty-linha mb-3 flex flex-wrap items-center gap-2 px-3 py-2" title={FORCAR_GIRO.descricao}>
+          <span className="text-xs font-semibold">{FORCAR_GIRO.nome}</span>
+          <span className="afty-chip">Especial</span>
+          <span className="afty-chip">ND {FORCAR_GIRO.nd}</span>
+          <span className="afty-chip">{FORCAR_GIRO.pe} PE</span>
+          <span className="afty-chip">Ação Bônus</span>
+          <span className="afty-chip">Próprio</span>
+          <span className="afty-chip">Imediato</span>
+          <span className="afty-chip">Recarga {FORCAR_GIRO.recarga} rodadas</span>
+        </div>
+      )}
       {/* ⚠ O excesso do caixa próprio tem aviso PRÓPRIO, e não o do contador
           comum: no jogador o Feitiço não transborda para lá, então o `excedeu`
           fica falso e a pessoa passaria do orçamento sem nada na tela. */}
@@ -5767,7 +5780,19 @@ function FeiticosCard({ draft, derived, addFeitico, updateFeitico, removeFeitico
               onAbrirExpansao={() => abrirExpansao(escolhido)}
             />
           )}
-          {escolhidoEcl && (
+          {escolhidoEcl?.adaptacaoDaRoda ? (
+            <div className="afty-linha space-y-2 p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="flex-1 text-sm font-semibold">{escolhidoEcl.nome}</h3>
+                <span className="afty-chip">Adaptação Guardada</span>
+                <button type="button" className="afty-botao" aria-label={`Remover ${escolhidoEcl.nome}`} onClick={() => {
+                  mudarFeiticosEcl((l) => l.filter((x) => x.id !== escolhidoEcl.id));
+                  setEscolhidoId(listaEcl.find((x) => x.id !== escolhidoEcl.id)?.id ?? null);
+                }}>Remover</button>
+              </div>
+              <p className="whitespace-pre-wrap text-xs">{escolhidoEcl.descricao}</p>
+            </div>
+          ) : escolhidoEcl && (
             <EditorFeiticoEcl
               key={escolhidoEcl.id}
               feitico={escolhidoEcl}
@@ -9220,7 +9245,7 @@ function OrigemCard({ draft, derived, patch, patchCore, setOrigemId, setOrigemBo
 
   if (!origem) return <Card title="Origem" headerRight={seletor}>{null}</Card>;
 
-  const fixedBonus = Object.entries(origem.bonusAtributos || {});
+  const fixedBonus = Object.entries(resolveOrigemAttrBonus(draft, { soFixos: true }));
   const faltaCla = !!clas && !cla;
 
   return (

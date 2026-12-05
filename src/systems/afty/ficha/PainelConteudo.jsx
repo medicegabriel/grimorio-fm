@@ -1375,7 +1375,8 @@ function useOperacaoConjurador(sessao, onSessao) {
 }
 
 function ConjuradorEclAcoes({ derived, sessao, onSessao, alvos, onOperacaoAlvo }) {
-  const poderes = Object.keys(USOS_CONJURADOR_ECL).filter((id) => temPoderConjuradorEcl(derived, id));
+  const daRoda = new Set(derived.habilidades?.concedidasNaRoda ?? []);
+  const poderes = Object.keys(USOS_CONJURADOR_ECL).filter((id) => !daRoda.has(id) && temPoderConjuradorEcl(derived, id));
   const tem = (n) => temPoderConjuradorEcl(derived, idCj(n));
   const props = { derived, sessao, onSessao };
   const inscricoes = tem(63) || !!sessao.conjuradorEcl?.inscricoes?.length;

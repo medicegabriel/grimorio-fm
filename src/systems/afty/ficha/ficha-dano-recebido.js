@@ -190,6 +190,7 @@ export function aplicaDanoRecebido(sessao, derived, entrada = {}, pedido = {}) {
   /* A proteção do primeiro acerto (Inspiração Invencível) zera o dano da Vida após as defesas.
      Um acerto confirmado também gasta a proteção quando as defesas já zeraram seu dano. */
   const ataqueId = entrada.ataqueId ?? null;
+  const opcoesDano = { ataqueId, fenomenoAdaptado: entrada.fenomenoAdaptado, morteDireta: entrada.morteDireta };
   const marca = modo === "dano" && calculo.final > 0 && antes.vital?.estado !== "morto"
     ? marcaDoPrimeiroDano(antes, derived, ataqueId) : null;
   if (marca) {
@@ -200,10 +201,10 @@ export function aplicaDanoRecebido(sessao, derived, entrada = {}, pedido = {}) {
     s = registraPrimeiroAcertoProtegido(s, derived, ataqueId);
   }
   const final = calculo.final;
-  if (final > 0) {
+  if (final > 0 || (modo === "dano" && entrada.morteDireta === true && derived?.mahoraga && !marca)) {
     /* `entrada.ataqueId` agrupa as instâncias tipadas de UM ataque: o estado vital conta uma falha por dano e um Ferimento
        Complexo por ataque, e não por tipo de dano (CL2, p.313). */
-    if (modo === "dano") s = aplicaDano(s, final, derived, { ataqueId: entrada.ataqueId ?? null });
+    if (modo === "dano") s = aplicaDano(s, final, derived, opcoesDano);
     else if (modo === "perdaDeVida") s = aplicaPerdaDeVida(s, final, derived);
     else s = aplicaDanoNaAlma(s, final, derived);
   }

@@ -6617,16 +6617,23 @@ export function refecharVagasEscolha(escolhas, vagasMotor = {}) {
  * que a tem continua vendo o card dela em vez de perder a escolha na próxima
  * edição.
  */
+export function habilidadesDaEdicaoDaClasse(espId, creature = null) {
+  if (ehFichaEclesiastes(creature)) {
+    if (espId === "combatente") return HABILIDADES_COMBATENTE_ECL;
+    if (espId === "lutador") return HABILIDADES_LUTADOR_ECL;
+  }
+  return habilidadesDaEspecializacao(espId).filter((h) => habilidadeValeNaFicha(h, creature));
+}
+
 export function gruposDeHabilidade(espId, creature = null) {
   /* A EDIÇÃO filtra antes de tudo (2026-11-28), e sem a porta da habilidade já
      escolhida: o Suporte do livro some da ficha do Eclesiastes mesmo gravado, e o
      `resolveHabilidades` o reporta como inacessível. Sem ficha, a lista é a de fora
      da edição. O Lutador e o Combatente do Eclesiastes têm as listas nativas deles. */
   const eclesiastes = ehFichaEclesiastes(creature);
-  const daEdicao = habilidadesDaEspecializacao(espId).filter((h) => habilidadeValeNaFicha(h, creature));
-  const lista = eclesiastes && espId === "combatente" ? HABILIDADES_COMBATENTE_ECL
-    : eclesiastes && espId === "lutador" ? HABILIDADES_LUTADOR_ECL
-    : creature
+  const daEdicao = habilidadesDaEdicaoDaClasse(espId, creature);
+  const lutaNativa = eclesiastes && (espId === "combatente" || espId === "lutador");
+  const lista = creature && !lutaNativa
     ? filtraForaDoJogador(
       daEdicao,
       creature,
@@ -7743,7 +7750,7 @@ export function resolveHabilidades(
     nd = 1, almaLivreEspecializacao = null, almaLivreNivelAjuste = 0, concedidasSessao = [],
     escolhasConcedidasSessao = {}, sistema = undefined, niveisHabilidadesConcedidas = {}, imitadas = [], escolhasPorHabilidade = {},
     concedidasTreino = [], concedidasTalento = [], concedidasCatarse = [], vetadas = [], vagasEscolha = {},
-    talentosSemVaga = 0, semEnergia = false,
+    talentosSemVaga = 0, semEnergia = false, concedidasAdaptacao = new Set(),
   } = {},
 ) {
   const niveisPorEspec = niveisPorEspecializacao(escolhidasEspec);
@@ -7760,15 +7767,27 @@ export function resolveHabilidades(
   const nativaEclesiastes = (id) => ehHabilidadeLutadorEcl(id) || ehHabilidadeCombatenteEcl(id);
   const permitidaNaEdicao = (id) => nativaEclesiastes(id) ? eclesiastes
     : !eclesiastes || !(ehHabilidadeLutadorAntiga(id) || ehHabilidadeCombatenteAntiga(id));
+  const gravadas = Array.isArray(creature?.habilidades) ? creature.habilidades : [];
+  const basesNormais = habilidadesConcedidasPelasEspecializacoes(escolhidasEspec, sistema, pacotesDaFicha(creature), creature, { semEnergia });
+  const escolhaNormalDaRoda = (id) => {
+    const h = BY_ID[id];
+    return concedidasAdaptacao.has(id) && !h.automatica && gravadas.includes(id)
+      && (niveisPorEspec[h.especializacaoId] ?? 0) >= (h.nivelMin ?? h.nivel);
+  };
+  const concedidasNaRoda = new Set();
   const concedidas = [...new Set([
-    ...habilidadesConcedidasPelasEspecializacoes(escolhidasEspec, sistema, pacotesDaFicha(creature), creature, { semEnergia }),
-    ...(Array.isArray(concedidasSessao) ? concedidasSessao.filter((id) => BY_ID[id]) : []),
+    ...basesNormais,
+    ...(Array.isArray(concedidasSessao) ? concedidasSessao.filter((id) => BY_ID[id] && !escolhaNormalDaRoda(id)) : []),
     ...(Array.isArray(concedidasTreino) ? concedidasTreino.filter((id) => BY_ID[id]) : []),
     ...(Array.isArray(concedidasTalento) ? concedidasTalento.filter((id) => BY_ID[id]) : []),
     ...(Array.isArray(concedidasCatarse) ? concedidasCatarse.filter((id) => BY_ID[id]) : []),
   ])].filter((id) => !vetadasSet.has(id) && permitidaNaEdicao(id)
-    && (!nativaEclesiastes(id) || BY_ID[id]?.automatica));
+    && (!nativaEclesiastes(id) || BY_ID[id]?.automatica || concedidasAdaptacao.has(id)));
+  if (eclesiastes) for (const id of concedidas) {
+    if (concedidasAdaptacao.has(id) && !basesNormais.includes(id)) concedidasNaRoda.add(id);
+  }
   const concedidasSet = new Set(concedidas);
+  const daRoda = (id) => concedidasNaRoda.has(id);
   const vistos = new Set();
   const selecionadas = [];
   /* ⚠ A LISTA DA FICHA ACEITA REPETIÇÃO desde 2026-08-31, e `selecionadas`
@@ -7781,7 +7800,6 @@ export function resolveHabilidades(
      de apagá-la da ficha. */
   const vezes = {};
   const ctxVezes = { nd, maestria: bt };
-  const gravadas = Array.isArray(creature?.habilidades) ? creature.habilidades : [];
   const lutadorAlmaLivreId = creature?.especializacaoConfig?.lutadorAlmaLivrePoder;
   const lutadorAlmaLivre = eclesiastes && almaLivreEspecializacao === "lutador"
     && ehHabilidadeLutadorEcl(lutadorAlmaLivreId) && BY_ID[lutadorAlmaLivreId]?.almaLivre
@@ -7820,6 +7838,9 @@ export function resolveHabilidades(
     excedeu: habilidadesAlmaLivre.length > 1,
   } : null;
   const nivelPorHabilidade = { ...niveisHabilidadesConcedidas };
+  for (const id of concedidasAdaptacao) {
+    if (!daRoda(id) && !imitadas.includes(id)) delete nivelPorHabilidade[id];
+  }
   if (habilidadeAlmaLivreId) nivelPorHabilidade[habilidadeAlmaLivreId] = almaLivre.nivel;
   const habilidadesOutraClasse = concedidasCatarse.filter((id) => concedidasSet.has(id));
   for (const id of habilidadesOutraClasse) nivelPorHabilidade[id] = nd;
@@ -7884,12 +7905,12 @@ export function resolveHabilidades(
     /* O Conjurador do Eclesiastes entra na mesma poda (2026-11-29): a marca "A Técnica Atende"
        desmarcada trava o primeiro poder da rota, e a cadeia cai com ele, efeitos inclusos. */
     const podada = (id) => nativaEclesiastes(id) || ehHabilidadeConjuradorEcl(id);
-    let validas = efetivas.filter((id) => !podada(id)
-      || avaliarAcessoHabilidade(BY_ID[id], ctx).ok);
+    const mantem = (id) => !podada(id) || daRoda(id) || avaliarAcessoHabilidade(BY_ID[id], ctx).ok;
+    let validas = efetivas.filter(mantem);
     while (validas.length < efetivas.length) {
       efetivas = validas;
       ctx.escolhidas = efetivas;
-      validas = efetivas.filter((id) => !podada(id) || avaliarAcessoHabilidade(BY_ID[id], ctx).ok);
+      validas = efetivas.filter(mantem);
     }
   }
   // Habilidades escolhidas que a criatura deixou de alcançar (ex.: a
@@ -7897,7 +7918,7 @@ export function resolveHabilidades(
   // A pega da OUTRA EDIÇÃO também (o Suporte do livro numa ficha do Eclesiastes, e o
   // contrário), e a marcada ✦ quando a ficha é sem energia.
   const inacessiveis = escolhidas.filter((id) => !habilidadeValeNaFicha(BY_ID[id], creature)
-    || !avaliarAcessoHabilidade(BY_ID[id], ctx).ok);
+    || (!daRoda(id) && !avaliarAcessoHabilidade(BY_ID[id], ctx).ok));
 
   // Cada Melhoria de Controlador (repetível) além da 1ª consome uma vaga
   // extra. Talentos entram no MESMO orçamento ("obtidos no lugar de
@@ -7941,6 +7962,7 @@ export function resolveHabilidades(
     nivelPorHabilidade,
     contextosPorHabilidade,
     concedidas,
+    ...(concedidasNaRoda.size ? { concedidasNaRoda: [...concedidasNaRoda] } : {}),
     // O que a origem proíbe, para a aba trancar a escolha. Ver `vetadasSet`.
     vetadas: [...vetadasSet],
     // Quantas pegas de cada id. Alimenta o `coletarEfeitos`, que multiplica o

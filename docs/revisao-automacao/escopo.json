@@ -435,6 +435,10 @@
       "modo": "INTERFACE",
       "justificativa": "CX3 (2026-11-06): clientes de conteúdo de Talentos, cura, crítico, Energia Reversa, Intervenção e Incitar Vigor sobre os contratos CL1/CL2, sem motor ou catálogo paralelo. Dados de Vida pertencem ao destinatário e a cura usa o núcleo existente. Livro p.102, 107, 108, 163 a 168, 190, 210, 308 e 342."
     },
+    "ficha/ficha-mahoraga.js": {
+      "modo": "INTERFACE",
+      "justificativa": "Lia (2026-12-05): conecta a conjuração de Forçar Giro ao uso, ao custo e à roda da sessão. A regra de Eclesiastes fica fora do catálogo 2.5.2."
+    },
     "ficha/ficha-conteudo-combate.js": {
       "modo": "INTERFACE",
       "justificativa": "CX3 (2026-11-06): clientes de canalização e confirmação das rolagens nativas com alvo, sobre uso, pendência, ataque, dano e sequência de CL1. Conserva eventos de queda de CL2 para Mobilidade Avançada. Sentinela identifica oportunidade e aplica Movimento pelo prazo nativo no alvo. Técnicas de Mobilidade recusa oportunidade contra participante protegido e preserva o turno real do recibo. Livro p.105, 168, 178, 191 e 307."

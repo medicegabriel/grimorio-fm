@@ -47,6 +47,7 @@ export function opcoesDeriveDaSessao(sessao) {
     concedido: sessao.concedido,
     /* O Ciclo de Adaptação também é estado de mesa. */
     adaptacoes: sessao.adaptacoes,
+    estagiosMahoraga: sessao.estagiosMahoraga,
     dharma: sessao.dharma,
     ...(sessao.lutadorEcl ? { lutadorEcl: sessao.lutadorEcl } : {}),
     ...(sessao.combatenteEcl ? { combatenteEcl: sessao.combatenteEcl } : {}),

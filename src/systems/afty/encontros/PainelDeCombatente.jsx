@@ -514,7 +514,7 @@ export default function PainelDeCombatente({
             gastosDe: (chave) => usosGastosDe(sessao, chave),
             onUso: (usos, delta) => onSessao((s) => marcaUso(s, usos, delta)),
           }}
-          adaptacao={<PainelDeAdaptacao derived={derived} onSessao={onSessao} />}
+          adaptacao={<PainelDeAdaptacao derived={derived} sessao={sessao} onSessao={onSessao} rolar={rolar} />}
           olhosAgulha={<PainelOlhosAgulha derived={derived} sessao={sessao} onSessao={onSessao} />}
           operacaoProvocar={sessao.combate?.ativo && onOperacaoOrigem && <ProvocarDoItem sessao={sessao} derived={derived} alvos={alvosOrigens}
             onOperacaoAlvo={onOperacaoOrigem} emSeuTurno={ativo} voceId={combatente.id} />}

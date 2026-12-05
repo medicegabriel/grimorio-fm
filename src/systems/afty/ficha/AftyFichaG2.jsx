@@ -9,6 +9,7 @@ import "./efeitos/efeitos-g2.css";
 import { mesclaFichaAfty } from "../afty-schema";
 import { deriveAfty } from "../afty-derive";
 import { ehFichaEclesiastes } from "../../eclesiastes/regras";
+import { ajustarLiaLegada } from "../../eclesiastes/mahoraga";
 import { comModoMesa, condicoesSemAplicacaoAutomatica, lerModoMesa, salvarModoMesa, semModoMesa } from "./ficha-modo-mesa";
 // A Herança criada pela mesa (2026-10-01, Etapa 11). O derive já carregou o módulo.
 import { criaHeranca } from "../afty-invocacoes";
@@ -155,7 +156,7 @@ const ABAS_RETIDAS = ["acoes", "pericias", "equipamentos"];
 
 export default function AftyFicha({
   creature, onVoltar, onEditar, onSalvarTema, onSalvarInvocacoes, onSalvarEspinho,
-  onSalvarFundamentosPerdidos, onSalvarPreferencias, onSalvarPacotesAliados, onSalvarRecebidos, onSalvarRecursoProprio, onSalvarPrimeiroKokusen,
+  onSalvarFundamentosPerdidos, onSalvarPreferencias, onSalvarPacotesAliados, onSalvarRecebidos, onSalvarRecursoProprio, onSalvarPrimeiroKokusen, onGuardarAdaptacao,
   /* As três abas novas (Ações, Perícias e Equipamentos). LIGADAS por padrão desde 2026-11-09, em /Afty e /Player. O executor da prévia
      em `.audit/` ainda pode desligar passando `false`. */
   previaAbasG2 = true,
@@ -192,7 +193,7 @@ export default function AftyFicha({
      segundo lugar para alguém esquecer de aplicar. */
   const [cofreAberto, setCofreAberto] = useState(() => lerAberto(creature?.id));
   const ficha = useMemo(
-    () => mesclaFichaAfty(cofreAberto ? comTextoAberto(creature, cofreAberto) : creature),
+    () => mesclaFichaAfty(ajustarLiaLegada(cofreAberto ? comTextoAberto(creature, cofreAberto) : creature)),
     [creature, cofreAberto],
   );
   const semAbaInvocacoes = ehFichaEclesiastes(ficha);
@@ -818,7 +819,7 @@ export default function AftyFicha({
         exaustaoTecnica={<PainelExaustaoTecnica sessao={sessao} onSessao={atualiza} />}
         derived={derived}
         onAtaqueBasico={(ataqueBasicoId) => atualiza((s) => ({ ...s, ataqueBasicoId }))}
-        adaptacao={<PainelDeAdaptacao derived={derived} onSessao={atualiza} />}
+        adaptacao={<PainelDeAdaptacao derived={derived} sessao={sessao} onSessao={atualiza} onGuardar={onGuardarAdaptacao} feiticos={ficha.feiticosEcl} rolar={rolar} />}
         vislumbre={<PainelDoVislumbre derived={derived} sessao={sessao} onSessao={atualiza} />}
         olhinhosLu={<PainelOlhinhosLu derived={derived} onSessao={atualiza} />}
         olhosAgulha={<PainelOlhosAgulha derived={derived} sessao={sessao} onSessao={atualiza} />}
@@ -927,7 +928,7 @@ export default function AftyFicha({
         derived={derived}
         sessao={sessao}
         deltaPorEstado={deltaPorEstado}
-        onPatchCombate={(parcial) => atualiza((s) => aplicaPatchCombate(s, parcial))}
+        onPatchCombate={(parcial) => atualiza((s) => aplicaPatchCombate(s, parcial, derived))}
         onEstado={alteraEstado}
         onBuffs={(buffs) => atualiza((s) => ({ ...s, buffs }))}
         /* ⚠ PASSA PELO `defineCondicoes`, e não escreve o campo cru: oito
@@ -1010,7 +1011,7 @@ export default function AftyFicha({
         controleExpansao={(d) => <ControleExpansao d={d} sessao={sessao} onSessao={atualiza} rolar={rolar} feiticaria={derived.testes?.pericias?.find((p) => p.id === "feiticaria")?.bonus ?? null} />}
         exaustaoTecnica={sessao.exaustaoTecnica ? <PainelExaustaoTecnica sessao={sessao} onSessao={atualiza} /> : null}
         nosDaMesa={{
-          adaptacao: <PainelDeAdaptacao derived={derived} onSessao={atualiza} />,
+          adaptacao: <PainelDeAdaptacao derived={derived} sessao={sessao} onSessao={atualiza} onGuardar={onGuardarAdaptacao} feiticos={ficha.feiticosEcl} rolar={rolar} />,
           bloodfeast: <PainelBloodfeast derived={derived} sessao={sessao} onSessao={atualiza} />,
           vislumbre: <PainelDoVislumbre derived={derived} sessao={sessao} onSessao={atualiza} />,
           olhinhosLu: <PainelOlhinhosLu derived={derived} onSessao={atualiza} />,

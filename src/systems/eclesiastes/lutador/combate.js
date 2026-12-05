@@ -24,7 +24,8 @@ export const FONTES_CD_MAHOU = ["palma_mistica", "punho_dos_feiticos", "esplendo
 export const bonusCdMahou = (derived, fontes) =>
   Math.min(5, 2 * FONTES_CD_MAHOU.filter((chave) => fontes.includes(chave) && tem(derived, chave)).length);
 export const conheceFuria = (derived) => tem(derived, "furia");
-export const nivelFuriaDoLutador = (derived) => derived?.habilidades?.lutadorEcl?.nivelFuria ?? derived?.habilidades?.lutadorEcl?.nivel ?? 0;
+export const nivelFuriaDoLutador = (derived) => derived?.habilidades?.nivelPorHabilidade?.ecl_lut_furia
+  ?? derived?.habilidades?.lutadorEcl?.nivelFuria ?? derived?.habilidades?.lutadorEcl?.nivel ?? 0;
 export const temFuriaAtiva = (estado) => Number(estado?.furia) >= 2;
 export const aprimoramentoFuriaAtivo = (estado, id) => temFuriaAtiva(estado) && estado.furiaAprimoramentos?.includes(id) === true;
 
@@ -210,6 +211,8 @@ export function resultadoDaCombinacao(estado, derived, acertou, aprimoramento = 
 
 export function variaveisCombateLutador(estado, habilidades, nivel, nivelFuria = nivel) {
   const lista = habilidades.efetivas;
+  nivelFuria = habilidades.nivelPorHabilidade?.ecl_lut_furia ?? nivelFuria;
+  const nivelLogica = habilidades.nivelPorHabilidade?.ecl_lut_logica_alcoolica ?? nivel;
   const furia = lista.includes(prefixo + "furia") ? Math.trunc(Number(estado?.furia) || 0) : 0;
   const ativo = (id) => furia >= 2 && lista.includes(prefixo + id) && aprimoramentoFuriaAtivo(estado, id);
   const titanica = ativo("furia_titanica");
@@ -217,7 +220,7 @@ export function variaveisCombateLutador(estado, habilidades, nivel, nivelFuria =
   const maximo = porAlmaLivre ? 0 : intensidadeMaximaFuria(nivelFuria);
   const acerto = Math.max(0, Math.min(maximo, Math.trunc(Number(estado?.furiaIntensidade ?? (furia - 2)) || 0)));
   const logica = lista.includes(prefixo + "logica_alcoolica") ? estado?.logicaAlcoolica : 0;
-  const faixaLogica = nivel >= 17 ? 3 : nivel >= 9 ? 2 : nivel >= 6 ? 1 : 0;
+  const faixaLogica = nivelLogica >= 17 ? 3 : nivelLogica >= 9 ? 2 : nivelLogica >= 6 ? 1 : 0;
   return {
     ecl_lut_furia: furia >= 2 ? (porAlmaLivre ? 2 : furia) : 0,
     ecl_lut_furia_dano: furia >= 2 ? danoFixoFuria(porAlmaLivre ? 2 : nivelFuria) * (titanica && !porAlmaLivre ? 2 : 1) : 0,

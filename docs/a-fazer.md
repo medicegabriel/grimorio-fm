@@ -160,8 +160,7 @@ Plano em `C:/Projetos/Grimorio/PLANO-APROVADO-SUPORTE-ECLESIASTES.md`, fonte em 
    decisão 9.
 4. **Texto da perícia Guerra.** A perícia entrou no P6 com `descricao` e `exemplos` vazios (`PERICIA_GUERRA`,
    `afty-pericias-catalogo.js`). O autor ainda vai mandar o texto, que entra VERBATIM.
-5. **Listas que ainda não leem a edição.** A Concessão do Mestre (`afty-concessao.js:66`) e a Adaptação (`afty-adaptacao.js:112`)
-   listam o `AFTY_HABILIDADES` inteiro, com os dois Suportes, em qualquer ficha. Ficaram fora dos arquivos do P1.
+5. **Concessão do Mestre.** A lista de `afty-concessao.js` ainda oferece os dois catálogos de Suporte em qualquer ficha.
 6. **Sobras do P6.**
    - Listas escritas à mão ou lidas de `AFTY_PERICIAS` não oferecem a Guerra na ficha do Eclesiastes: o editor de Pacote
      (`ParaAliadosG2.jsx` e `pacotes-familias.js`) e o Aliado Auxiliar (`afty-extras-nativos.js`).

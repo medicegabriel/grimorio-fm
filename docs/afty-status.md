@@ -1,5 +1,107 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-05: NÍVEL DE SESSÃO E ATIVAÇÕES DO LIA 1.4.1
+
+O autor confirmou que o ND Adaptativo vale como nível efetivo durante o
+ciclo. O Motor recalcula BT, recursos e orçamentos com esse nível e o reset
+volta ao nível-base. O nível gravado é preservado. A Roda concentra controles
+de Conjurador, Lutador e posturas que ela concedeu em Ações, reaproveitando os
+mesmos controles e custos. Habilidades adquiridas fora da Roda conservam seus
+controles nos painéis da Especialização.
+
+## SESSÃO DE 2026-12-05: ND ADAPTATIVO DO LIA 1.4.0
+
+O ND Adaptativo abre no ND real, limita a aquisição e é reiniciado com a Roda.
+A busca passa por Passivas elegíveis antes das Ativas. O veto de Felicidade
+Engarrafada se propaga para os poderes que a exigem. Giros comuns sem poderes
+elegíveis aumentam o ND Adaptativo se o último ataque confirmado desde o
+início do ciclo errou, ou se a dificuldade foi indicada no painel. Um acerto
+confirmado posterior interrompe esse aumento. O quinto Giro continua reservado
+à Adaptação Completa. Memórias e cálculos da ficha preservam suas bases reais.
+
+## SESSÃO DE 2026-12-05: CONCESSÕES E FEITIÇOS DA RODA EM ECLESIASTES
+
+A Roda usa o catálogo da edição no escopo da ficha para escolher os poderes
+com Acerto e seus pré-requisitos. A concessão da sessão e a memória de um
+mesmo poder chegam uma vez ao motor, com prioridade para as escolhas da
+memória. A aba Habilidades usa a mesma lista efetiva e identifica a Roda.
+
+Mecânicas e Narrativas vigentes também entram em Habilidades. Uma Narrativa
+estruturada usa o Passivo nativo, ND e BT atuais, compras e condição do
+fenômeno. A vaga de Habilidade de Técnica é debitada quando a adaptação é
+guardada. As Narrativas iniciais em texto mantêm sua resolução de mesa.
+
+## SESSÃO DE 2026-12-05: ATUALIZAÇÃO DE FICHAS EXISTENTES COM LIA
+
+Lia 1.3.1 atualiza a cópia do pacote guardada na ficha de Eclesiastes. A
+migração troca referências antigas a Vaticano pelo clã do Lia, incluindo
+uma escolha de Cura Perfeita feita com o pacote avulso. Constituição +1 e
+Sabedoria +2 passam a compor os totais e as fontes de Atributos.
+
+As quatro memórias da sessão anterior entram como aquisições de Técnica, uma
+vaga por adaptação. A atualização preserva o que já estava guardado e roda
+uma vez, de modo que uma adaptação removida depois de salvar não reaparece.
+
+## SESSÃO DE 2026-12-05: LIA 1.3 E REVISÃO 2 DA RODA
+
+Aplicadas as seções 10 e 11 de `Lia_Addons_Especificacao_Revisao_2.md`.
+O autor confirmou o novo orçamento, a compra automática de Acerto e Negação
+de RD e o comportamento vigente da Liberação Máxima. A Mecânica reaplica sua
+dificuldade sobre o ND e BT da ficha, inclusive guardada. Escolher uma Mecânica
+reinicia o contador de Narrativas da progressão e preserva os textos.
+
+Os giros usam o catálogo e os efeitos canônicos de Eclesiastes. As concessões
+usam o nível-base por poder, preservam gatilhos, condições e custos nativos e
+respeitam a aquisição independente do mesmo poder. Forçar Giro e Estágios de
+Vida seguem o mesmo caminho de concessão dos giros naturais.
+
+## SESSÃO DE 2026-12-05: BÔNUS DE VATICANO NO CARTÃO DE ORIGEM
+
+O cartão de Origem mostrava apenas os bônus fixos da origem. A partir de agora
+ele usa o mesmo resolvedor de atributos da ficha em modo de bônus fixos. Assim
+Constituição +1 e Sabedoria +2 aparecem no cabeçalho de Herdado > Vaticano.
+
+## SESSÃO DE 2026-12-05: HERDADO VATICANO E ADAPTAÇÕES GUARDADAS DA LIA
+
+O autor corrigiu a classificação de Vaticano para clã da origem Herdado.
+A Lia usa Constituição +1 e Sabedoria +2. A atualização do pacote reconhece a
+origem Santa do Vaticano gravada pela versão anterior e troca a referência para
+Herdado e seu clã. A descrição do Ciclo aparece em Habilidades.
+
+O autor confirmou uma vaga de Habilidade de Técnica para cada adaptação
+guardada. A habilidade emprestada preserva seu próprio nível para os efeitos.
+A memória de Gosto pela Luta usa a versão de Eclesiastes no nível 13. As
+memórias de Aprisionamento Reológico, Resistência Adaptativa à Tração e
+Policial registram o texto do autor para resolução de mesa. A escolha de
+guardar é feita na Roda e pode usar memórias da sessão anterior ou ganhos do
+ciclo atual.
+
+Build e ESLint passaram. A verificação final cobriu 261 asserts. Em 1440 e
+390 px, a ficha mostrou a descrição, gastou as vagas e manteve as quatro
+adaptações após resetar a Roda. O criador mostrou o clã Vaticano ao abrir
+uma ficha com a referência antiga.
+
+## SESSÃO DE 2026-12-05: ADDON LIA EM ECLESIASTES
+
+O mesmo addon seleciona o catálogo e a Adaptação Mecânica pela edição da ficha.
+Em Eclesiastes, a roda concede habilidades do catálogo da edição e usa pontos
+dos Auxiliares para Acerto e Negação de RD. O autor confirmou a Liberação Máxima
+da edição no marco Impossível. O painel de Ações, os giros por rodada, a escolha
+a cada cinco giros e o reset usam a sessão existente. As regras e a instalação
+estão em [Ciclo de Adaptação](afty-addons.md#831-ciclo-de-adaptação-do-mahoraga).
+
+O pacote passou a se chamar Lia e ganhou a Origem Santa do Vaticano, com
+Constituição +1, Sabedoria +2, Religião, Ocultismo e Aprimorar Cura. Cura Perfeita
+é uma aquisição de nível 8 da origem. O General Divino tem três Estágios de
+Vida ativos com a roda. O narrador indica o fenômeno adaptado no dano recebido.
+Forçar Giro custa 12 PE e Ação Bônus, exige ND 12 e uma roda já iniciada, e tem
+recarga de duas rodadas. As decisões vieram da confirmação do autor
+sobre `Mahoraga_e_Santa_Vaticano_Addons.md`.
+
+Build, ESLint dos arquivos alterados e 38 suítes afetadas passaram. A ficha
+foi testada no navegador em 1440 e 390 px. O G00 aponta três módulos
+preexistentes pendentes de classificação (Slime, Modo Mesa e sessão do Slime).
+
 ## SESSÃO DE 2026-12-04: ATUALIZAÇÃO DA MAIN
 
 A `main` local avançou de `9f4c9c3` para `f637a6c` por fast-forward,
