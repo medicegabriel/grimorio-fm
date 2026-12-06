@@ -14,6 +14,20 @@ A Ficha Final da Era de Ouro podia exibir Alma 22/22 e calcular o Estado e a Vid
 
 O assert de regressão cobre o avanço de 14/14 para 22/22 com Vida máxima 44, a Alma ferida de 7/14 que sobe para 15/22 e a invalidação do cache do Encontro. Conferidos no navegador local o caso íntegro no G2 e na Clássica e o caso ferido no G2. Fonte do Livro 2.5.2, páginas 311 e 312, SHA-256 `1d0713d52c818a9ab9f47b883d9887a0d227d174d30ffcce358874669a7a733a`.
 
+## SESSÃO DE 2026-12-05 · PERDA DO CSS PERSONALIZADO
+
+Dois casos reproduzidos na Ficha Final de `/EraDeOuro`, `/Player` (`/Jogador`), `/Afty` e `/Eclesiastes` no Chrome local com fichas fictícias. Uma aba antiga regrava a biblioteca inteira ao salvar, inclusive se a edição for de outra ficha. A ficha já aberta pode continuar com a aparência em memória até reabrir. No mesmo aparelho, salvar um rascunho do Criador anterior ao tema também grava a aparência antiga junto com a edição. Os dois casos foram conferidos na Era de Ouro no G2 a 1380 e 390 px e na Clássica a 1380 px.
+
+A mesclagem da nuvem foi testada com dados simulados. Ela escolhe a ficha inteira pela data de edição, então uma cópia mais nova sem a aparência substitui a versão com tema. A Ficha por Link inclui a aparência recebida. A ficha embutida do Mestre e a consulta ao colega na Sala usam o tema padrão pelo código. O botão de desligar, conferido a 390 px, mantém o texto no editor e permite reativá-lo. Passaram 432 asserts de nuvem, leitura e projeção por link. Diagnóstico local, sem mudanças na implementação.
+
+## SESSÃO DE 2026-12-05 · AUTOMAÇÃO DO LUTADOR EM ECLESIASTES
+
+Revisadas quatro bases, 32 escolhas de nível 2 e 17 de nível 5 na `main` remota (`d94d53f`). A revisão usou o catálogo e os fluxos da ficha, sem alterar a implementação. A progressão das bases funciona, e a automação dos poderes escolhíveis varia conforme o efeito.
+
+Os fluxos de Aparar Ataque, Resistir e Voadora ainda procuram os identificadores da edição anterior. Dança Marcial continua ativa após Atordoado. Das seis Combinações, Boca do Estômago calcula e rola seu dano adicional e Chute no Joelho exibe a penalidade. Os quatro outros poderes executam a rolagem genérica e o contador, com seus efeitos específicos a cargo da mesa. No nível 5, Mahou-jutsu aparece no registro de Confluência Marcial. A conjuração pelo próprio poder é manual.
+
+Na revisão remota isolada, passaram 613 verificações nas quatro suítes direcionadas e 13 cenários avulsos de motor e sessão. A auditoria não incluiu navegação na versão publicada.
+
 ## SESSÃO DE 2026-12-05: NÍVEL DE SESSÃO E ATIVAÇÕES DO LIA 1.4.1
 
 O autor confirmou que o ND Adaptativo vale como nível efetivo durante o
