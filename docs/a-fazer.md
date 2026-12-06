@@ -1186,6 +1186,16 @@ da criatura. A conta final é do motor. Visto em 2026-11-28 no export de um Pers
 **Precisa:** trocar pelas chamadas com `rulesVersion` (ou `sistemaDaFicha`) e conferir o texto da disputa nos dois sistemas.
 **Anotado:** 2026-11-28.
 
+### Cliques da Ficha G2: o que sobrou depois de 2026-12-05
+**Onde:** `ficha/AftyFichaG2.jsx` (`prepararCalculo` a cada mudança de sessão) e `ficha/efeitos/HabilidadesG2.jsx`.
+**Situação:** a volta a Habilidades e a reaplicação dos Addons foram corrigidas (números em `docs/afty-ficha-final.md`, seção
+"Desempenho nos cliques e na volta a Habilidades"). Sobram dois custos medidos no celular com CPU 4x: o derive de cada mudança de
+sessão (cerca de 60 ms, o maior custo dos cliques fora de Habilidades) e cerca de 55 ms de JS para montar as linhas ao voltar à aba.
+**Precisa:** confirmar com o autor, numa ficha real e com login, se a travada que ele sente mudou. Se ainda incomodar, medir antes de
+escolher entre pintar antes de derivar (`useDeferredValue` na sessão, como na aba Buffs) e montar em duas levas as linhas fora da tela
+(com todas montadas quando houver destaque da busca global).
+**Anotado:** 2026-12-05.
+
 ### Pacotes para Aliados: revisão, aceite e o que ficou de fora
 **Onde:** `ficha/pacotes-aliados.js`, `ficha/pacotes-familias.js`,
 `ficha/ficha-recebidos.js`, `ficha/efeitos/ParaAliadosG2.jsx` e

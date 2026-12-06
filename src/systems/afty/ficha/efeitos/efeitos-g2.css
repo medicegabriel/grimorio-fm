@@ -265,6 +265,18 @@
 .e-g2 .e-linha > .e-linha-corpo { flex: 1 1 0; min-width: min-content; }
 :where(.e-g2 .e-grupo-lista .e-linha:first-child):is(.e-linha) { border-top: 0;
   }
+/* A linha de Habilidades fora da tela não entra no estilo, no layout nem na pintura (2026-12-05, lentidão ao voltar à aba). Voltar com 120
+   linhas custava 216 ms no celular com a CPU 4x mais lenta, e mais da metade era estilo e layout de linha que não aparece. `auto` guarda a
+   altura medida de cada linha depois que ela aparece uma vez, e 45 px mais o fio de cima dá os 46 px da linha. A margem de recorte deixa o
+   anel de foco (2 px, a 2 px da borda) inteiro, como antes: sem ela a contenção de pintura cortava o topo e a base do anel.
+   ⚠ Nada pode sair da linha. A contenção corta o que passa de 6 px da borda e faz da linha a referência de `position: fixed`, então painel, menu
+   ou dica nova dentro de uma linha vai por portal, como o painel de fontes (`pecas.jsx`). Hoje a linha só tem controles que ficam dentro dela. */
+.e-g2 .e-habilidades .e-grupo-lista > .e-linha { content-visibility: auto; contain-intrinsic-size: auto 45px; overflow-clip-margin: 6px; }
+/* No telefone a linha com controles quebra (ver o bloco de 720 px abaixo) e mede de 55 a 76 px, quase sempre 62: a estimativa dela é outra, para
+   a barra de rolagem não encolher enquanto a pessoa desce a lista. */
+@media (max-width: 720px) {
+  .e-g2 .e-habilidades .e-grupo-lista > .e-linha:has(> .e-linha-ctrl) { contain-intrinsic-size: auto 61px; }
+}
 :where(.e-g2 .e-linha:hover):is(.e-linha) { background: var(--e-hover);
   }
 :where(.e-g2 .e-linha[data-consultada]):is(.e-linha) { background: var(--e-sel);

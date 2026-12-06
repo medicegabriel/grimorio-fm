@@ -744,6 +744,73 @@ classificação e foi corrigido em `escopo.json` (35 ok). Lint de
 `src/systems/afty` e `src/App.jsx` limpo, `vite build` ok. Hashes em
 `.audit/integracao-g2/hashes-finais.txt`.
 
+### Desempenho nos cliques e na volta a Habilidades (2026-12-05)
+
+**Sintoma.** Uma pequena travada ao clicar em botões de `/EraDeOuro`, reproduzida na produção `d94d53f`.
+
+**Bancada.** Build de produção isolado (`--outDir` fora do repositório, `VITE_SUPABASE_*` vazias), Chrome com GPU (Playwright,
+`channel: "chrome"`, `headless: false`), perfil Pixel 7 e desktop 1440x900, CPU estrangulada pelo CDP. Ficha sintética da Guilda
+com 120 Habilidades de Conjurador (123 linhas na aba), sem login. Cada clique mede a duração do Event Timing (até o quadro pintado)
+e o `Performance.getMetrics` do CDP (JS, estilo e layout) até dois quadros depois. Antes e depois foram alternados corrida a corrida,
+três corridas por perfil. Os scripts ficaram no scratchpad da sessão, fora do repositório.
+
+**Causa 1: a volta a Habilidades.** A aba não fica montada entre visitas (`ABAS_RETIDAS` guarda só Ações, Perícias e Equipamentos),
+então cada volta monta as 123 linhas de novo. No celular com CPU 4x a volta era uma tarefa só: cerca de 70 ms de render do React
+(componentes e nós), cerca de 105 ms de estilo e layout, que o `useLayoutEffect` de rolagem do `useEfeitosG2.js` adianta ao escrever
+`scrollTop`, e cerca de 25 ms de pintura. A maior parte do estilo e do layout era de linhas fora da tela.
+
+**Correção 1.** `efeitos/efeitos-g2.css`: `content-visibility: auto` na linha de Habilidades (`.e-habilidades .e-grupo-lista > .e-linha`),
+com `contain-intrinsic-size: auto 45px` (61 px para a linha com controles no telefone, que quebra) e `overflow-clip-margin: 6px`, que
+mantém o anel de foco inteiro (sem a margem, a contenção de pintura cortava o topo e a base). Manter a aba montada foi descartado:
+mostrar de novo uma aba oculta paga estilo e layout outra vez, e a aba usa `data-lista` e `data-rolavel`, que o `aba-congelada.jsx`
+proíbe nas abas retidas.
+
+**Causa 2: todo clique que muda a sessão.** O `comAddons` (`efeitos/ponte.js`) chamava o `aplicarAddons` duas vezes por mudança (o
+pacote do repertório no `useModeloG2` e o derive que não estava guardado), sempre com a mesma lista. Cada chamada reconstrói os
+catálogos e roda os validadores: cerca de 28 ms por clique no celular 4x numa ficha da Guilda (oito pacotes nativos), e mais com
+Addons de fora.
+
+**Correção 2.** O `comAddons` guarda a lista aplicada e a `epocaAddons()` logo depois dela. A mesma lista (o `hidratarFicha` a guarda
+por ficha, então ela chega com a mesma identidade) não é aplicada de novo. Qualquer outra aplicação (criador, outra ficha no
+Encontro, escopo de ficha que troca os ids) sobe a época e volta ao caminho de sempre.
+
+**Medida: mediana do INP em ms, antes / depois.**
+
+| Ação | Celular 4x | Desktop 4x |
+|---|---|---|
+| Primeira entrada em Habilidades | 496 / 432 | 464 / 360 |
+| Voltar a Habilidades (de Ações, 15 voltas) | 192 / 128 | 192 / 112 |
+| Voltar a Habilidades (de Perícias) | 160 / 128 | 176 / 112 |
+| Filtro Todos em Habilidades | 128 / 96 | 128 / 96 |
+| Em Combate com Habilidades aberta | 144 / 112 | 128 / 112 |
+| Em Combate com Ações aberta | 96 / 80 | 96 / 80 |
+| Encerrar Meu Turno com Ações aberta | 112 / 96 | 112 / 96 |
+| Trocar entre Ações, Perícias e Equipamentos | sem mudança (32 a 64) | sem mudança (32 a 64) |
+
+Na volta pelo celular 4x, o estilo caiu de 60 para 27 ms e o layout de 40 para 13 ms, e o JS ficou em cerca de 54 ms. No Em Combate
+com Habilidades aberta, o JS caiu de 160 para 120 ms. No desktop sem estrangulamento o INP fica no degrau de 32 ms nos dois builds, e o
+trabalho da volta caiu de 34 para 21 ms. Numa ficha de Lutador de 72 linhas, a volta no celular 4x foi de 128 para 96 ms.
+
+Com quatro Addons públicos de `addons/` na ficha (`stark`, `vampiro-mascara-de-pedra`, `sem-tecnica-liberto`, `flugel`), uma corrida no
+celular 4x: o JS do Em Combate subiu para 184 ms antes da correção e ficou em 136 depois, e o do Fora de Combate foi de 98 para 63 ms
+(na ficha sem esses pacotes, 76 e 69). Antes da correção o custo por clique crescia com os Addons da ficha.
+
+**Primeira entrada.** Num perfil novo do navegador, cerca de 100 ms da primeira entrada são compilação de shader da GPU (uma tarefa
+de 183 ms no `CrGpuMain`, no flush da rasterização, com o renderer parado esperando o quadro). Com um perfil persistente, a mesma
+primeira entrada foi de 216 ms na primeira abertura para 112 ms na segunda (desktop 1x). Bancada em perfil novo superestima a
+primeira entrada.
+
+**Busca global e teclado.** A busca global continuou levando à linha, marcada e na tela, em desktop e celular, inclusive numa linha de
+116 px que quebra no telefone. A navegação por setas mantém o anel de foco igual ao de antes.
+
+**O que segue em aberto.**
+- O derive em si (cerca de 60 ms por mudança de sessão no celular 4x) é o maior custo dos cliques fora de Habilidades e não mudou.
+- A volta ainda paga cerca de 55 ms de JS para montar as linhas.
+- No telefone, a estimativa erra nas linhas muito altas (110 a 154 px): a barra de rolagem cresce um pouco na primeira descida (3930
+  contra 4065 px na ficha de Lutador). As linhas visíveis sempre aparecem.
+- CSS do usuário que desenhe sombra ou contorno mais de 6 px fora da linha de Habilidades fica recortado.
+- Login, nuvem e fichas reais não foram medidos.
+
 ## Interface diária e prévia do G2 (2026-10-17)
 
 Por pedido do autor, a interface anterior voltou a ser o padrão em `/Afty`

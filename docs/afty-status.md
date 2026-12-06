@@ -1,5 +1,13 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-05 · LENTIDÃO NOS CLIQUES DA FICHA G2
+
+A pequena travada ao clicar em `/EraDeOuro` foi reproduzida num build de produção da `d94d53f`, no Chrome com perfil de celular e CPU 4x, com uma ficha sintética de 123 linhas em Habilidades e sem login. Duas causas confirmadas. Voltar a Habilidades remontava todas as linhas, e mais da metade do custo era estilo e layout de linhas fora da tela. Todo clique que muda a sessão reaplicava duas vezes a mesma lista de Addons (`aplicarAddons`, cerca de 28 ms no celular 4x, e mais com Addons de fora).
+
+Correções: `content-visibility` na linha de Habilidades (`ficha/efeitos/efeitos-g2.css`, com margem de recorte para o anel de foco) e uma guarda no `comAddons` (`ficha/efeitos/ponte.js`) que não reaplica a mesma lista enquanto a `epocaAddons()` não mudar. Mediana antes e depois no celular 4x: voltar a Habilidades de 192 para 128 ms, Em Combate com Habilidades aberta de 144 para 112, Encerrar Meu Turno de 112 para 96. Tabela completa, desktop, a primeira entrada (inflada por compilação de shader em perfil novo do navegador) e o que ficou em aberto estão em `docs/afty-ficha-final.md`, seção "Desempenho nos cliques e na volta a Habilidades". A pendência do que sobrou foi para `docs/a-fazer.md`.
+
+Verificação: `npm run asserts` com 380 de 384 arquivos ok. As quatro falhas também falham no `origin/main` sem esta mudança (`t-especialista-estilo`, `t-guarda`, `t-reconciliacao-g00`, `t-revisao-g00`). `npx eslint src/systems/afty` limpo e `vite build` isolado ok. A base local não foi movida (árvore com trabalho de outra sessão). Os arquivos de código alterados e o `afty-ficha-final.md` são iguais no `HEAD` e no `origin/main`. O `a-fazer.md` e este arquivo mudaram no remoto: a entrada da fila fica longe dos trechos alterados lá, e esta seção, no topo, vai pedir junção manual como as outras de hoje.
+
 ## SESSÃO DE 2026-12-05 · ESTADO DA ALMA AO SUBIR O MÁXIMO
 
 A Ficha Final da Era de Ouro podia exibir Alma 22/22 e calcular o Estado e a Vida máxima com os 14 pontos da sessão anterior. A Ficha G2, a Clássica e o Encontro passaram a enviar o último máximo da sessão ao cálculo. A corrente recebe o mesmo ajuste no cálculo e na barra, preservando o dano já sofrido.
