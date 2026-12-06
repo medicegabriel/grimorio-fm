@@ -197,7 +197,7 @@ import { estadosNativosExtras, ESCOPO_PRIMEIRO_ATAQUE } from "./afty-extras-nati
 import {
   estadoDaAlma, estadoDaAlmaImpoe, entradasDeCondicaoDaAlma, efeitosDoEstadoDaAlma,
 } from "./afty-alma-estados";
-import { comAlmaLegada } from "./afty-alma-regime";
+import { ajustarAlmaAtual, comAlmaLegada } from "./afty-alma-regime";
 import { efeitosCombateEmAlcateia, tetosDaPosicaoDoControlador } from "./afty-controlador-posicao";
 import { origemContadoresDslVars } from "./afty-contadores-origem";
 import { estadoOlhinhosLu, estadosDosOlhinhosLu, efeitosDosOlhinhosLu, resolveOlhinhosLu } from "./afty-olhinhos-lu";
@@ -3309,9 +3309,10 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
 
      Sem `opcoes.almaAtual` nada muda, que é a mesma promessa do `almaMult`: o
      criador monta a ficha com a alma íntegra e nunca vê este ramo. */
-  const hpAntesMultiplicador = almaPilha && opcoes.almaAtual != null
-    ? Math.min(almaAtualDsl, hpCheio)
-    : hpCheio;
+  // A Vida e o Estado usam a mesma Alma ajustada que a sessão exibe ao subir o máximo.
+  const almaAtualFinal = opcoes.almaAtual == null ? almaMaxFinal
+    : almaPilha ? ajustarAlmaAtual(almaAtualDsl, almaMaxFinal, opcoes.almaMaxVisto) : almaAtualDsl;
+  const hpAntesMultiplicador = almaPilha ? almaAtualFinal : hpCheio;
   /* Multiplicadores finais de Addon não mudam a Integridade nem viram base para
      efeitos que consultam o PV máximo. Eles alteram somente o PV resultante. */
   let hp = Math.round(hpAntesMultiplicador * regrasAddon.multiplicadorPvFinal);
@@ -3338,7 +3339,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   const danoNaAlma = hpCheio - hpAntesMultiplicador;
   // O total da Alma só é conhecido depois do PV. O Estado usa a fração corrente desse total, e quem o IMPÕE é a
   // segunda passada do derive (ver `deriveAftyNoEscopo`).
-  const estadoAlma = estadoDaAlma(opcoes.almaAtual == null ? almaMaxFinal : almaAtualDsl, almaMaxFinal);
+  const estadoAlma = estadoDaAlma(almaAtualFinal, almaMaxFinal);
 
   // O bônus de luta é a jogada normal de Corpo a Corpo, antes do próprio
   // Fluxo (autor, 2026-09-21). Reutilizar o resolver mantém a mesma escala,

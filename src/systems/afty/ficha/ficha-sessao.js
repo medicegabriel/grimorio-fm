@@ -33,6 +33,7 @@ import { idCj } from "../../eclesiastes/conjurador/catalogo";
 import { camposDaConjuracaoEcl } from "../../eclesiastes/feiticos/classe";
 import { definirAcaoAddon, consumirAcoesAddon, encerrarAcoesAddon } from "../afty-acoes-addon";
 import { maximosRecursosNaSessao } from "../afty-addons";
+import { ajustarAlmaAtual } from "../afty-alma-regime";
 import {
   regrasDoTipoValor, ESTADOS_INVOCACAO, ESTADOS_TERMINAIS, ESTADOS_EM_CAMPO, estadoDaLinha,
   FONTE_PV_MECHA, entradaDeMesaDaHorda,
@@ -1919,19 +1920,11 @@ export function aparaSessao(sessao, derived) {
     : Math.max(0, maximos.hp);
   const peMax = Math.max(0, maximos.pe);
   const almaMax = Math.max(0, derived?.almaMax ?? 100);
-  /* ⚠ O MÁXIMO QUE SOBE LEVA A CORRENTE JUNTO, pela frase do livro citada no
-     `almaMaxVisto` do `sessaoEmBranco`. A subida é SOMADA, e não usada para
-     encher: alma ferida continua ferida do mesmo tanto (autor, 2026-09-18). Uma
-     Alma em 400 de 500 que ganha +25 vira 425 de 525, e não 525 de 525.
-
-     ⚠ SÓ NO JOGADOR. A Alma da criatura é outra regra e ainda não foi revisada
-     pelo autor, então ela segue exatamente como estava. O campo é gravado nos
-     dois sistemas, para o dia dessa decisão chegar com o número certo em mão. */
+  // Só a Alma em pilha ganha a diferença do máximo, pela mesma conta usada no derive.
   const visto = Math.max(0, inteiro(sessao.almaMaxVisto, almaMax));
-  const ganho = almaEhPilha(derived) ? Math.max(0, almaMax - visto) : 0;
   const hpAtual = estagios?.aguardaTurno || estagios?.destruido ? 0 : entre(sessao.hpAtual, 0, hpMax);
   const peAtual = entre(sessao.peAtual, 0, peMax);
-  const almaAtual = entre(sessao.almaAtual + ganho, 0, almaMax);
+  const almaAtual = ajustarAlmaAtual(sessao.almaAtual, almaMax, almaEhPilha(derived) ? visto : almaMax);
   /* O TETO DE 6 DA EXAUSTÃO (Livro p.324) fecha AQUI, na rede de todo verbo: o Vislumbre, o Bloodfeast, os itens e o
      campo de digitar somam Níveis por caminhos que não se conhecem, e um módulo FOLHA (ficha-uso-estado) não pode
      importar o limite. Sessão montada à mão, sem o campo, continua sem ele. */

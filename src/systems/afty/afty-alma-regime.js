@@ -23,6 +23,13 @@ export const ALMA_DO_AFTY_ID = "alma-do-afty";
 export const REGIME_ALMA_LIVRO = "livro";
 export const REGIME_ALMA_MIGRADO = "migrado";
 
+/** Soma a subida do máximo da pilha à Alma corrente, preservando o dano já sofrido. */
+export function ajustarAlmaAtual(atual, maximo, maximoVisto) {
+  const visto = Math.trunc(Number(maximoVisto ?? maximo));
+  const ganho = Number.isFinite(visto) ? Math.max(0, maximo - Math.max(0, visto)) : 0;
+  return Math.min(maximo, Math.max(0, atual + ganho));
+}
+
 export const PACOTE_ALMA_DO_AFTY = Object.freeze({
   id: ALMA_DO_AFTY_ID,
   nome: "Alma do Grimório Afty",

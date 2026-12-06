@@ -35,6 +35,7 @@ export function opcoesDeriveDaSessao(sessao) {
     vidaAtual: sessao.hpAtual,
     usosOrigemAtivos: sessao.uso?.ativos,
     almaAtual: sessao.almaAtual,
+    almaMaxVisto: sessao.almaMaxVisto,
     ultimoFeiticoDanoId: sessao.conjuradorEcl ? sessao.conjuradorEcl.ultimoFeiticoDanoId : sessao.ultimoFeiticoDanoId,
     // A rodada vai junto: a Ciclagem e a Ofensiva Irrestrita do Eclesiastes valem por rodada (P6).
     ...(sessao.conjuradorEcl ? { conjuradorEcl: sessao.conjuradorEcl, rodadaEcl: sessao.rodada } : {}),

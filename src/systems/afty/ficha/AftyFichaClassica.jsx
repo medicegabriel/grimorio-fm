@@ -249,6 +249,7 @@ export default function AftyFicha({
       vidaAtual: sessaoBruta.hpAtual,
       lutadorEcl: sessaoBruta.lutadorEcl,
       almaAtual: sessaoBruta.almaAtual,
+      almaMaxVisto: sessaoBruta.almaMaxVisto,
       ultimoFeiticoDanoId: sessaoBruta.conjuradorEcl ? sessaoBruta.conjuradorEcl.ultimoFeiticoDanoId : sessaoBruta.ultimoFeiticoDanoId,
       conjuradorEcl: sessaoBruta.conjuradorEcl,
       // A rodada, para a Ciclagem e a Ofensiva Irrestrita do Eclesiastes (P6).

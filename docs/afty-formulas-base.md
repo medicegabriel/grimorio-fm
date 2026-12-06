@@ -754,6 +754,11 @@ usada tanto nas fórmulas quanto na rolagem.
 A fórmula abaixo (`Alma.Max = 100`, escala o HP) é a do Addon `alma-do-afty`, que as fichas de criatura antigas já
 carregam ligado. Os Estados da Alma (p.312) são automáticos nos dois regimes (`afty-alma-estados.js`).
 
+Na Alma em pilha, Vida máxima e Estado da Alma usam a corrente ajustada ao máximo da ficha.
+Quando o máximo sobe, somam à corrente a diferença para o máximo registrado na sessão. Uma
+Alma de 7/14 vira 15/22 e conserva os 7 pontos de dano. O ajuste vale já na abertura da
+ficha, antes da próxima gravação da sessão.
+
 `Alma.Max = 100`. `Alma.Atual` = valor corrente (0–100). Escala o HP.
 
 ### HP.Max

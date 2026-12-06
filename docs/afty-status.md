@@ -1,5 +1,11 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-05 · ESTADO DA ALMA AO SUBIR O MÁXIMO
+
+A Ficha Final da Era de Ouro podia exibir Alma 22/22 e calcular o Estado e a Vida máxima com os 14 pontos da sessão anterior. A Ficha G2, a Clássica e o Encontro passaram a enviar o último máximo da sessão ao cálculo. A corrente recebe o mesmo ajuste no cálculo e na barra, preservando o dano já sofrido.
+
+O assert de regressão cobre o avanço de 14/14 para 22/22 com Vida máxima 44, a Alma ferida de 7/14 que sobe para 15/22 e a invalidação do cache do Encontro. Conferidos no navegador local o caso íntegro no G2 e na Clássica e o caso ferido no G2. Fonte do Livro 2.5.2, páginas 311 e 312, SHA-256 `1d0713d52c818a9ab9f47b883d9887a0d227d174d30ffcce358874669a7a733a`.
+
 ## SESSÃO DE 2026-12-05: NÍVEL DE SESSÃO E ATIVAÇÕES DO LIA 1.4.1
 
 O autor confirmou que o ND Adaptativo vale como nível efetivo durante o
