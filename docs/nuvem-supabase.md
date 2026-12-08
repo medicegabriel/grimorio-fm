@@ -58,8 +58,12 @@ o Encontro antigo `fm_encounters_v1` 1,6 MB, fichas ~2,3 MB, sessões ~0,9 MB). 
 aparelho continuava guardando tudo.
 
 - `src/armazem/armazem.js` (FOLHA) leva as chaves PESADAS para o IndexedDB (banco `fichafm`, store `chaves`). A lista fica em
-  `PREFIXOS_PESADOS`: fichas, Encontros, Addons, rascunhos, sessões e temas da Ficha, caches da Sala e os modelos. O resto
-  (token do Supabase, preferências, `_aparelho_vN`, `fm_creatures_meta_*`) fica no localStorage.
+  `PREFIXOS_PESADOS`: fichas, Encontros, Addons, rascunhos, sessões e temas da Ficha, caches da Sala, os modelos e as duas
+  famílias do VTT dos Encontros (`afty_vtt_v1:` e `afty_cena_v1:`). O resto (token do Supabase, preferências,
+  `_aparelho_vN`, `fm_creatures_meta_*`) fica no localStorage.
+  - **Piso de reversão do VTT** (2026-12-08, Novidades 0.19.3, commit `4408a46`). Os dois prefixos foram publicados num push
+    só deles, antes de qualquer código que grave essas chaves. O front-end nunca volta para um build anterior a esse commit.
+    Antes da primeira gravação falta ainda a guarda da nuvem no servidor.
 - Ele intercepta `getItem`, `setItem`, `removeItem`, `clear`, `key` e `length` do `Storage.prototype`, só para o
   `localStorage`. Nenhum leitor mudou, nem os de `src/components/`. Leitura sai de um `Map` na memória; escrita vai ao `Map`
   na hora e ao banco em segundo plano. Acesso por propriedade (`localStorage[k]`, `for...in`) NÃO enxerga o armazém.

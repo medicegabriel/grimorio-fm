@@ -1,5 +1,11 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-08 · PISO DE REVERSÃO DO VTT (T-62)
+
+`afty_vtt_v1:` e `afty_cena_v1:` entraram em `PREFIXOS_PESADOS` (`src/armazem/armazem.js`), com a nota 0.19.3 nas Novidades, no commit `4408a46`, publicado num push só dele depois do conserto do cliente (`4259477`). Os deploys dos dois constam como concluídos na Vercel. O front-end nunca volta para um build anterior ao `4408a46`. Nada grava essas chaves ainda: antes disso falta a guarda da nuvem (T-63, aplicada pelo autor em T-64).
+
+O `t-armazem` passou a cobrir as duas chaves servidas pelo `Map` (88 asserts) e usa `afty_prefixo_futuro_v1:` como exemplo de prefixo desconhecido. `t-nuvem` 99. `npm run asserts` na árvore de trabalho, com outras tarefas em andamento: 6 de 394 arquivos falhavam antes e depois (`t-especialista-estilo`, `t-guarda`, `t-reconciliacao-g00`, `t-revisao-g00`, `t-sala-projecao`, `t-sistema`).
+
 ## SESSÃO DE 2026-12-05 · LENTIDÃO NOS CLIQUES DA FICHA G2
 
 A pequena travada ao clicar em `/EraDeOuro` foi reproduzida num build de produção da `d94d53f`, no Chrome com perfil de celular e CPU 4x, com uma ficha sintética de 123 linhas em Habilidades e sem login. Duas causas confirmadas. Voltar a Habilidades remontava todas as linhas, e mais da metade do custo era estilo e layout de linhas fora da tela. Todo clique que muda a sessão reaplicava duas vezes a mesma lista de Addons (`aplicarAddons`, cerca de 28 ms no celular 4x, e mais com Addons de fora).
