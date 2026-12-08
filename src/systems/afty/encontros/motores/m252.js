@@ -149,6 +149,9 @@ export const motor252 = {
   },
 
   abateAutomatico: (cs) => V.abatidoAutomatico(cs),
+
+  // VTT, C-08: aqui `ficha` é o snapshot, `estado` o combatState e `derivado` o de `derivarVivo`.
+  espacoDe: ({ ficha = null, estado = null, derivado = null } = {}) => V.espaco252(ficha ?? derivado?.snapshot ?? null, estado, derivado),
 };
 
 // Os verbos da interface ficam todos preenchidos. O assert confere, pela lista, que nenhum foi esquecido.

@@ -1,5 +1,13 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-08 · ESPAÇO DO MOTOR NO VTT (T-06)
+
+Os três adaptadores do Encontro ganharam o `espacoDe` (contrato C-08), e `motores/index.js` o `espacoDoCombatente`, que atende também o marcador sem Vida. Nada muda na tela: quem consome são as tarefas seguintes do VTT. O que cada motor responde está em `docs/afty-encontros.md`, "O espaço no mapa". A leitura da 2.5.2 mora em `espaco252`, no fim de `m252-vital.js`, porque o `t-encontro-252-porte` trava os imports do `m252.js`. `src/components/` não mudou.
+
+Decisão do autor: na 2.5.2, Caído dá voo zero, como no Afty. Em aberto (`docs/a-fazer.md`, "VTT, T-06"): o alcance corpo a corpo sem os bônus, e os sentidos e a escalada sem número.
+
+`t-vtt-espaco` 83. `npm run asserts` na árvore de trabalho, com outras tarefas em andamento: 6 de 394 arquivos falhavam antes e os mesmos 6 de 395 depois. A mudança do Caído veio depois da suíte completa e foi conferida nos 18 arquivos do Encontro e do VTT (2.468 asserts). Os motores importam `encontros/vtt/contrato-espaco.js` (T-03), que foi no mesmo commit. O resto da T-03 ficou fora dele.
+
 ## SESSÃO DE 2026-12-08 · PISO DE REVERSÃO DO VTT (T-62)
 
 `afty_vtt_v1:` e `afty_cena_v1:` entraram em `PREFIXOS_PESADOS` (`src/armazem/armazem.js`), com a nota 0.19.3 nas Novidades, no commit `4408a46`, publicado num push só dele depois do conserto do cliente (`4259477`). Os deploys dos dois constam como concluídos na Vercel. O front-end nunca volta para um build anterior ao `4408a46`. Nada grava essas chaves ainda: antes disso falta a guarda da nuvem (T-63, aplicada pelo autor em T-64).

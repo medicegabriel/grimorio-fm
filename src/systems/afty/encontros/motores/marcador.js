@@ -85,4 +85,15 @@ export const motorMarcador = {
   },
 
   limite: (caminho, e) => (caminho.length === 1 && caminho[0] === "pv" ? inteiroPositivo(e?.pvMax) : null),
+
+  /* VTT, C-08: Médio e sem deslocamento. Espaço ocupado e alcance de Médio são 1,5 m (Livro p.297). O deslocamento é
+     null e não zero: sem ficha ele é Manual, e zero prenderia o token. */
+  espacoDe: () => ({
+    tamanho: "medio",
+    metrosOcupados: 1.5,
+    alcanceCorpoM: 1.5,
+    deslocamentoM: { caminhada: null, voo: null, escalada: null },
+    sentidosM: { visaoNoEscuro: null, percepcaoAsCegas: null, sentidoSismico: null },
+    fontes: [{ campo: "tamanho", rotulo: "Sem Ficha" }],
+  }),
 };

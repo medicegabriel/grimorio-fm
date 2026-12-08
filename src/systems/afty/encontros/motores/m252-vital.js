@@ -13,7 +13,7 @@ import {
 } from "../../../../components/fm-automation-entities";
 import { collectConditionModifiers } from "../../../../components/fm-conditions";
 import { buildDslContext } from "../../../../components/fm-dsl";
-import { CONDITIONS, SANGRAMENTO_LADDER } from "../../../../components/fm-tables";
+import { CONDITIONS, SANGRAMENTO_LADDER, TAMANHO_INFO } from "../../../../components/fm-tables";
 import { resolveActionFinalText } from "../../../../components/fm-action-calc";
 // A reserva manual de PV Temporário (2026-11-27), a mesma conta do painel. FOLHA, zero imports.
 import { avisoDePvTemporario, darPvTemporario, pvTemporarioTotal, reservaDePvTemporario, vidaAposDano, zerarPvTemporario } from "../../../../fm-pv-temporario";
@@ -736,4 +736,57 @@ export function rdNoProximoDano(stats, { ignorarRdAtivo = false, ignorarRdValor 
   const geral = stats?.rdGeral ?? 0;
   const irredutivel = stats?.rdIrredutivel ?? 0;
   return ignorarRdAtivo ? irredutivel : Math.min(geral, Math.max(irredutivel, geral - ignorarRdValor));
+}
+
+/* ============================================================ */
+/* O ESPAÇO NO MAPA (VTT, C-08, T-06, 2026-12-08)                */
+/* ============================================================ */
+/* Não é porte: o painel da 2.5.2 não tem mapa. Só LÊ o snapshot e o derivado, e o que a ficha não diz volta null
+   (DR-15), sem o padrão Médio do `fm-derive.js` e sem o zero do painel. A forma é a de `vtt/contrato-espaco.js`. */
+
+const numeroOuNull = (v) => (Number.isFinite(v) ? Math.round(Math.max(0, v) * 100) / 100 : null);
+
+/* Origem: fm-caracteristicas.js, "deslocamento_aereo" (o voo é igual ao deslocamento no chão, com os bônus). A busca
+   é a de `getCaracteristicasAcaoBonus` no mesmo arquivo: a personalizada não conta. */
+const temDeslocamentoAereo = (snapshot) => (snapshot?.caracteristicas ?? []).some(
+  (c) => c && c.tipo !== "custom" && (c.key ? c.key === "deslocamento_aereo" : c.nome === "Deslocamento Aéreo"),
+);
+
+/**
+ * `d` é o derivado de `derivarVivo`, ou null. Tamanho, espaço e alcance saem do snapshot (Livro p.297: espaço ocupado e
+ * alcance são a mesma coluna). O deslocamento é o AO VIVO, com as condições: sem derivado e com estado de combate ele é
+ * desconhecido. O voo só se conhece com a Característica. Caído dá voo zero a qualquer criatura, como no Afty (autor,
+ * 2026-12-08; Livro: quem cai voando perde o deslocamento de voo até ficar de pé).
+ */
+export function espaco252(snapshot, combatState, d) {
+  const base = snapshot?.stats ?? {};
+  const vivo = d?.stats ? d : null;
+  const tamanho = Object.hasOwn(TAMANHO_INFO, snapshot?.core?.size ?? "") ? snapshot.core.size : null;
+  // O `resolveLiveStats` preenche o que falta no snapshot com o padrão da 2.5.2: só vale o que a ficha já tinha.
+  const daFicha = (chave) => (Number.isFinite(base[chave]) ? numeroOuNull(vivo?.stats[chave] ?? base[chave]) : null);
+  const espaco = daFicha("espaco") ?? (tamanho ? TAMANHO_INFO[tamanho].espaco : null);
+  const caminhada = !vivo && combatState ? null : daFicha("deslocamento");
+
+  const condicoes = [...(combatState?.activeConditions ?? []).map((c) => c?.name), ...(vivo?.almaEstado?.condicoes ?? [])];
+  const caido = condicoes.some((nome) => normCond(nome) === "caido");
+  const voo = caido ? 0 : temDeslocamentoAereo(snapshot) ? caminhada : null;
+
+  const fontes = [];
+  const fonte = (campo, rotulo) => fontes.push({ campo, rotulo });
+  if (tamanho) fonte("tamanho", "Ficha");
+  if (espaco != null) { fonte("metrosOcupados", "Ficha"); fonte("alcanceCorpoM", "Ficha"); }
+  if (caminhada != null) {
+    fonte("deslocamentoM.caminhada", snapshot?.overrides?.stats?.deslocamento != null ? "Ajuste Manual" : "Ficha");
+    if (vivo?.modified?.deslocamento) fonte("deslocamentoM.caminhada", "Modificado em Combate");
+  }
+  if (voo != null) fonte("deslocamentoM.voo", caido ? "Caído" : "Deslocamento Aéreo");
+
+  return {
+    tamanho,
+    metrosOcupados: espaco,
+    alcanceCorpoM: espaco,
+    deslocamentoM: { caminhada, voo, escalada: null },
+    sentidosM: { visaoNoEscuro: null, percepcaoAsCegas: null, sentidoSismico: null },
+    fontes,
+  };
 }

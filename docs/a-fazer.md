@@ -60,6 +60,30 @@ A migração `supabase/migrations/20261208190132_guarda_chaves_vtt.sql` (prova `
 **Registro:** incorporadas à C-22 do plano v1.3. O tratamento de tokens removidos em conflitos continua pendente em T-04 e T-58.
 **Anotado:** 2026-12-08, T-63
 
+## VTT, T-06: o que o espaço do motor não sabe dizer (2026-12-08)
+
+O `espacoDe` (C-08) mora em `encontros/motores/` (assert `t-vtt-espaco`). Quem consome usa `espacoDoCombatente`, de
+`motores/index.js`, que também atende o marcador sem Vida. O que o motor não sabe volta nulo e o item fica Manual.
+
+### Alcance corpo a corpo sai sem os bônus
+**Onde:** `alcanceCorpoM` em `motores/afty.js`
+**Situação:** é o `tamanhoEspacoAlcance`, como a C-08 e o aceite de T-06 mandam. A DR-08 define engajado por `tamanhoEspacoAlcance` e bônus, e os bônus (canal `alcanceArma` e multiplicador de postura) só existem por linha de ataque. A do desarmado é `derivado.dano.entradas.find((e) => e.id === "basico").alcance.curto`.
+**Precisa:** T-14 (Ataque de Oportunidade) e T-38 (alcance) decidirem se somam o bônus, e qual linha vale com arma na mão.
+**Anotado:** 2026-12-08, T-06
+
+### Sentidos e escalada sem número
+**Onde:** `sentidosM` e `deslocamentoM.escalada`
+**Situação:** só o Vislumbre Celeste dá alcance (Percepção às Cegas). A anatomia Olhos Sombrios dá Visão no Escuro sem metros, a Característica Sentido às Cegas da 2.5.2 também, e nenhum motor tem Sentido Sísmico ou deslocamento de escalada. Tudo isso volta nulo.
+**Precisa:** o autor dizer se algum desses tem um alcance fixo de mesa. Sem isso, T-17 trata como Manual.
+**Anotado:** 2026-12-08, T-06
+
+### Voo da criatura da 2.5.2
+**Onde:** `espaco252`, no fim de `motores/m252-vital.js`
+**Situação:** o voo só sai com a Característica Deslocamento Aéreo, igual ao deslocamento ao vivo. Sem ela é nulo (um voo por Feitiço ou texto livre não aparece). Com a condição Caído é zero, com ou sem a Característica.
+**Decisão do autor (2026-12-08):** Caído dá voo zero na 2.5.2, como no Afty. Implementado em T-06.
+**Precisa:** T-14 tratar o voo nulo como Manual.
+**Anotado:** 2026-12-08, T-06
+
 ## Nuvem pessoal: o download de uma abertura sem armazém pode voltar mais velho (achado em 2026-12-07)
 
 Inferência pela leitura do código, sem reprodução. Numa abertura em que o armazém não liga num aparelho já migrado, o

@@ -8,6 +8,7 @@ import {
 } from "../../ficha/ficha-sessao";
 import { encerraTurnoArmas } from "../../afty-propriedades-armas";
 import { maximosRecursosNaSessao } from "../../afty-addons";
+import { normalizarEspaco } from "../vtt/contrato-espaco";
 
 /**
  * ============================================================
@@ -52,6 +53,49 @@ export function rdDoDanoNoEncontro(derived, { tipoDano = null, ignoraRD = 0 } = 
   const irredutivel = Math.min(rd, inteiroPositivo(derived.rdIrredutivel));
   const ignorada = Math.min(rd - irredutivel, inteiroPositivo(ignoraRD));
   return { rd, ignorada, aplicada: rd - ignorada };
+}
+
+/* Metros do derivado. Deslocamento abaixo de zero é quem não anda, e o que não é número segue desconhecido. */
+const metrosDe = (v) => (Number.isFinite(v) ? Math.max(0, v) : null);
+
+/* Uma parcela do painel de fontes virada rótulo, para o hover do mapa. */
+const rotuloDaParte = (p) => {
+  if (p.texto) return `${p.label}: ${p.texto}`;
+  return Number.isFinite(p.valor) ? `${p.label}: ${String(p.valor).replace(".", ",")}` : p.label;
+};
+
+const fontesDe = (campo, partes) => (partes ?? [])
+  .filter((p) => p?.label && !p.suplantado)
+  .map((p) => ({ campo, rotulo: rotuloDaParte(p) }));
+
+/**
+ * O espaço no mapa (VTT, C-08, T-06), todo lido do derivado: nenhuma conta mora aqui.
+ *
+ * O alcance corpo a corpo é o do Tamanho (`tamanhoEspacoAlcance`, Livro p.297), sem o bônus de alcance de arma nem de
+ * postura, que mora na linha de cada ataque (ver docs/a-fazer.md). Voo zero é o motor dizendo que não voa. Escalada,
+ * Visão no Escuro e Sentido Sísmico não têm número no derivado e voltam null (DR-15). A Percepção às Cegas só tem
+ * alcance pelo Vislumbre Celeste.
+ */
+export function espacoAfty(derived) {
+  if (!derived) return normalizarEspaco(null);
+  const doTamanho = derived.tamanhoLabel ? [{ label: "Tamanho", texto: derived.tamanhoLabel }] : [];
+  const vislumbre = derived.vislumbre?.tem ? derived.vislumbre : null;
+  return normalizarEspaco({
+    tamanho: derived.tamanho,
+    metrosOcupados: derived.tamanhoEspacoAlcance,
+    alcanceCorpoM: derived.tamanhoEspacoAlcance,
+    deslocamentoM: { caminhada: metrosDe(derived.movimento), voo: metrosDe(derived.voo) },
+    sentidosM: { percepcaoAsCegas: vislumbre?.visao },
+    fontes: [
+      ...fontesDe("tamanho", derived.partes?.tamanho),
+      ...fontesDe("metrosOcupados", doTamanho),
+      ...fontesDe("alcanceCorpoM", doTamanho),
+      // Com o valor final fixado na aba Cálculos, as parcelas não explicam mais o número.
+      ...fontesDe("deslocamentoM.caminhada", derived.isOverridden?.("movimento") ? [{ label: "Ajuste Manual" }] : derived.partes?.movimento),
+      ...fontesDe("deslocamentoM.voo", derived.partes?.voo),
+      ...fontesDe("sentidosM.percepcaoAsCegas", vislumbre ? [{ label: "Vislumbre Celeste" }] : []),
+    ],
+  });
 }
 
 export const motorAfty = {
@@ -162,4 +206,6 @@ export const motorAfty = {
     if (caminho[0] === "almaAtual") return Math.max(0, derived.almaMax ?? 100);
     return null;
   },
+
+  espacoDe: ({ derivado = null } = {}) => espacoAfty(derivado),
 };
