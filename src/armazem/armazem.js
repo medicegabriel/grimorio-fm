@@ -19,13 +19,16 @@
    NUNCA liga e o site segue 100% no localStorage. Não existe estado "interceptando sem dados".
 
    ⚠ Chave nova que pode crescer (lista, ficha, cache) entra em `PREFIXOS_PESADOS`. Guia em docs/nuvem-supabase.md,
-   seção "Armazém local (IndexedDB)". */
+   seção "Armazém local (IndexedDB)". A chave de um prefixo que este build não conhece (veio de um build mais novo, numa
+   reversão ou por outra aba aberta) fica só no banco, anotada em `desconhecidas`, e a nuvem pessoal a deixa de fora. */
 
 export const NOME_BANCO = "fichafm";
 const STORE = "chaves";
 const CANAL = "fichafm-armazem";
 const ESPERA_ABRIR_MS = 1500;
 export const PREFIXO_DIARIO = "armazem_pendente:";
+// A cópia nativa guardada numa migração com os dois lados (ver `carregar`). Fica só no banco, fora do Map e da nuvem.
+const PREFIXO_CONFLITO = "armazem_conflito:";
 /* Este aparelho já ligou o armazém uma vez: as chaves pesadas saíram do localStorage, e desistir pelo teto curto mostraria
    o inventário VAZIO. Daí em diante o teto é longo, e só um erro do banco faz seguir sem ele. Fica no aparelho. */
 const MARCA_MIGRADO = "armazem_migrado_aparelho_v1";
@@ -87,6 +90,11 @@ export function criarArmazem(amb) {
   let canal = null;
   let listaDeChaves = null; // cache de key()/length
   let falhasDeGravacao = 0;
+  /* Chaves que o banco deste aparelho guarda e que este build não reconhece como pesadas (2026-12-07): o prefixo veio
+     de um build mais novo, numa reversão na Vercel ou por outra aba aberta com o build novo. Elas ficam fora do Map e da
+     lista do localStorage, porque este build não sabe lê-las, mas a nuvem pessoal precisa saber que existem para não
+     dá-las por apagadas. Ela lê esta lista pela ponte `globalThis.__fmArmazem` (fim do arquivo). */
+  const desconhecidas = new Set();
 
   const ligado = () => mapa !== null;
   const doMapa = (k) => ligado() && ehChavePesada(k);
@@ -135,6 +143,13 @@ export function criarArmazem(amb) {
   }
 
   function aplicar(chave, valor, { daOutraAba = false } = {}) {
+    /* Escrita de outra aba numa chave que este build não conhece: a outra aba roda um build mais novo. No Map ela ficaria
+       listada e lida como nula, e a nuvem desta aba a daria por apagada. Fica só anotada. */
+    if (daOutraAba && !ehChavePesada(chave)) {
+      if (valor == null) desconhecidas.delete(chave);
+      else desconhecidas.add(chave);
+      return;
+    }
     const antes = mapa.has(chave) ? mapa.get(chave) : nGet(chave);
     if (valor == null) mapa.delete(chave);
     else mapa.set(chave, valor);
@@ -226,7 +241,7 @@ export function criarArmazem(amb) {
       // banco, e a cópia nativa é guardada à parte no banco, fora da nuvem, para recuperação.
       const unida = ehListaDeFichas(k) ? unirListas(doBanco.get(k), v) : null;
       if (unida != null) migrar.set(k, unida);
-      else { conflitos.push([`armazem_conflito:${k}:${Date.now()}`, v]); migrar.set(k, doBanco.get(k)); }
+      else { conflitos.push([`${PREFIXO_CONFLITO}${k}:${Date.now()}`, v]); migrar.set(k, doBanco.get(k)); }
     }
     // O diário (ver `anotar`): escrita de uma aba que fechou antes de confirmar. É sempre o mais novo, então vence.
     const diario = [];
@@ -270,7 +285,13 @@ export function criarArmazem(amb) {
     // Daqui até ligar o Map não há espera, então a página vai mesmo ler do Map: a cópia nativa igual pode sair.
     for (const k of iguais) { try { nRemove(k); } catch { /* ignora */ } }
     try { nSet(MARCA_MIGRADO, "1"); } catch { /* ignora */ }
-    for (const k of [...doBanco.keys()]) if (!ehChavePesada(k)) doBanco.delete(k); // conflitos guardados ficam só no banco
+    // O que este build não reconhece como pesado fica só no banco: as cópias de conflito e a chave de um prefixo mais
+    // novo que este build, anotada em `desconhecidas`.
+    for (const k of [...doBanco.keys()]) {
+      if (ehChavePesada(k)) continue;
+      if (!k.startsWith(PREFIXO_CONFLITO)) desconhecidas.add(k);
+      doBanco.delete(k);
+    }
 
     banco = db;
     mapa = doBanco; // daqui em diante a intercepção usa o Map
@@ -312,6 +333,7 @@ export function criarArmazem(amb) {
   return {
     instalar, armazemPronto, bytes,
     ligado, falhas: () => falhasDeGravacao,
+    desconhecidas: () => new Set(desconhecidas),
     _mapa: () => mapa,
   };
 }
@@ -353,7 +375,10 @@ function pedirPersistencia() {
   } catch { /* ignora */ }
 }
 
-/* O medidor de `src/components/StorageMeter.jsx` lê isto sem importar o armazém. */
+/* O medidor de `src/components/StorageMeter.jsx` lê isto sem importar o armazém. A nuvem pessoal (`nuvem-sync.js`) lê
+   `desconhecidas` daqui pelo mesmo motivo: o grafo de imports dela fica como estava. */
 if (padrao && typeof globalThis !== "undefined") {
-  globalThis.__fmArmazem = { bytes: () => padrao.bytes(), ligado: () => padrao.ligado() };
+  globalThis.__fmArmazem = {
+    bytes: () => padrao.bytes(), ligado: () => padrao.ligado(), desconhecidas: () => padrao.desconhecidas(),
+  };
 }

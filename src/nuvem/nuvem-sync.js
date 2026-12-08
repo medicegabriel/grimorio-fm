@@ -74,6 +74,7 @@ function gravarCru(chave, valor) {
   } catch { /* cota cheia: o próximo envio tenta de novo */ }
 }
 
+// Um `null` aqui é chave listada que este build não lê (ver `foraDaSincronia`), nunca chave apagada: a apagada nem é listada.
 function lerLocal() {
   const tudo = {};
   try {
@@ -91,6 +92,47 @@ function lerRetrato() {
 }
 function gravarRetrato(r) {
   try { setOriginal.call(localStorage, CHAVE_ESTADO, JSON.stringify(r)); } catch { /* ignora */ }
+}
+
+/* A CHAVE QUE ESTE BUILD NÃO CONHECE (2026-12-07). Um prefixo pesado novo mora no IndexedDB, e um build mais velho que
+   ele não o enxerga: uma reversão na Vercel, ou uma aba antiga ainda aberta quando outra aba já roda o build novo. Sem
+   esta regra o envio desse build dava a chave por apagada. Na reversão a chave some da leitura, e família de 1 ou 2
+   chaves saía da nuvem, porque a trava 3 só segura de `MIN_LISTA_TRAVADA` para cima. Na aba antiga a escrita da outra
+   aba deixava a chave listada e lida como nula, e a família inteira saía, de qualquer tamanho.
+   Agora ela fica de fora da sincronização inteira: não sobe, não é apagada lá, o download não escreve por cima, o
+   retrato guarda o que já sabia e o cursor da leitura para antes da linha dela (`cursorDaLeitura`), para o build que a
+   conhecer baixar o que mudou nesse meio tempo. As duas fontes são as chaves que o armazém deixou só no banco (`desconhecidas`, lidas
+   pela ponte `globalThis.__fmArmazem` para não mudar o grafo de imports) e a chave listada que volta nula na leitura.
+   ⚠ Só protege um build que já tem esta regra. Aba aberta com um build anterior a ela segue exposta, e é por isso que
+   prefixo novo ainda entra sozinho num push antes do código que o grava (o piso de reversão). */
+function desconhecidasDoArmazem() {
+  try { return globalThis.__fmArmazem?.desconhecidas?.() ?? new Set(); } catch { return new Set(); }
+}
+
+/* O ARMAZÉM DESLIGADO NUM APARELHO JÁ MIGRADO (2026-12-07). Com a marca de migrado (`MARCA_MIGRADO` de
+   src/armazem/armazem.js), as chaves pesadas moram só no IndexedDB. Se o banco der erro ou passar do teto nesta abertura,
+   o armazém não liga, a leitura não enxerga essas chaves e `desconhecidas` fica vazia. As travas seguravam a lista grande
+   e a família com 3 ou mais, mas uma lista de 1 ou 2 fichas e uma família de 1 ou 2 rascunhos saíam da nuvem, e o
+   apagamento descia para os outros aparelhos.
+   Agora, nessa abertura, a nuvem lê e sobe, mas nenhum apagamento sai daqui: nem a ficha marcada como apagada nem a
+   chave apagada. O retrato segue conhecendo o que ficou retido, como na trava 1, para a próxima abertura comparar com a
+   lista inteira. Sem a ponte (o navegador sumiu com o IndexedDB depois da migração) vale o mesmo.
+   O preço: apagar algo numa abertura assim não chega aos outros aparelhos. Fica o aviso no console. */
+const MARCA_MIGRADO = "armazem_migrado_aparelho_v1";
+function armazemFaltandoNoMigrado() {
+  try {
+    if (localStorage.getItem(MARCA_MIGRADO) !== "1") return false;
+    return globalThis.__fmArmazem?.ligado?.() !== true;
+  } catch { return true; }
+}
+/* O teste de "fica de fora": a chave anotada pelo armazém, a listada que volta nula e toda chave por item (com ":") da
+   mesma família de uma delas. Este build não entende a família, então não mexe em nenhuma: sem isso, uma irmã ausente
+   sairia da nuvem porque a nula deixava a família parecer viva aqui (trava 3). */
+function foraDaSincronia(local, desconhecidas) {
+  const nulas = Object.keys(local).filter((k) => local[k] === null);
+  const familias = new Set([...desconhecidas, ...nulas].filter((k) => k.includes(":")).map(familiaDaChave));
+  return (chave) => desconhecidas.has(chave) || (Object.hasOwn(local, chave) && local[chave] === null)
+    || (chave.includes(":") && familias.has(familiaDaChave(chave)));
 }
 
 // ---------------------------------------------------------------- mesclagem
@@ -113,8 +155,12 @@ const listaDeIds = (v) => Array.isArray(v) && v.every((x) => x && typeof x === "
 
    Com `retratoAntigo` do mesmo usuário a leitura é INCREMENTAL: as linhas são só
    as mudadas desde o último cursor, e o que não veio é o que o retrato já diz.
-   Sem ele (primeiro login do aparelho) as linhas são a nuvem inteira. */
-function mesclar(local, linhasFichas, linhasChaves, retratoAntigo) {
+   Sem ele (primeiro login do aparelho) as linhas são a nuvem inteira.
+   A chave que este build não conhece fica como está, aqui e no retrato (ver `foraDaSincronia`). */
+function mesclar(local, todasFichas, todasChaves, retratoAntigo, desconhecidas = new Set()) {
+  const fora = foraDaSincronia(local, desconhecidas);
+  const linhasFichas = todasFichas.filter((l) => !fora(l.chave));
+  const linhasChaves = todasChaves.filter((l) => !fora(l.chave));
   const gravar = {};
   const retrato = retratoAntigo
     ? { fichas: structuredClone(retratoAntigo.fichas ?? {}), chaves: { ...(retratoAntigo.chaves ?? {}) } }
@@ -130,6 +176,7 @@ function mesclar(local, linhasFichas, linhasChaves, retratoAntigo) {
   }
   const chavesDeFichas = new Set([...Object.keys(remotoPorChave), ...Object.keys(local).filter(ehChaveDeFichas)]);
   for (const chave of chavesDeFichas) {
+    if (fora(chave)) continue;
     const linhas = remotoPorChave[chave] ?? [];
     const lista = parse(local[chave] ?? "[]");
     const atual = Array.isArray(lista) ? lista : [];
@@ -153,6 +200,7 @@ function mesclar(local, linhasFichas, linhasChaves, retratoAntigo) {
   for (const [chave, valor] of Object.entries(remotoChaves)) retrato.chaves[chave] = hash(valor);
   const todas = new Set([...Object.keys(remotoChaves), ...Object.keys(local).filter((k) => !ehChaveDeFichas(k))]);
   for (const chave of todas) {
+    if (fora(chave)) continue;
     const r = remotoChaves[chave];
     const l = local[chave];
     const antes = retratoAntigo?.chaves?.[chave];
@@ -183,6 +231,27 @@ async function lerTabela(sb, tabela, colunas, desde) {
   }
 }
 
+/* O cursor da próxima leitura incremental: a hora da linha mais nova lida. A linha de uma chave que ficou de fora
+   (`foraDaSincronia`) não conta, e o cursor para antes da mais antiga delas. Assim o build que conhecer a chave lê essa linha
+   de novo e a mescla, em vez de seguir com a cópia velha do aparelho. Até lá cada leitura repete essas linhas, o que é
+   inofensivo. A comparação de texto vale entre horas do servidor, que vêm no mesmo formato, e o cursor recuado (que vem
+   de `toISOString`) só erra para o lado de ler de novo. */
+function cursorDaLeitura(cursorAntigo, linhas, fora) {
+  let cursor = cursorAntigo;
+  let antesDe = null;
+  for (const l of linhas) {
+    if (fora(l.chave)) {
+      if (!antesDe || Date.parse(l.atualizado_em) < Date.parse(antesDe)) antesDe = l.atualizado_em;
+      continue;
+    }
+    if (!cursor || l.atualizado_em > cursor) cursor = l.atualizado_em;
+  }
+  if (antesDe && (!cursor || Date.parse(cursor) >= Date.parse(antesDe))) {
+    cursor = new Date(Date.parse(antesDe) - 1).toISOString();
+  }
+  return cursor ?? new Date(0).toISOString();
+}
+
 // ---------------------------------------------------------------- envio
 let pronta = false;
 let usuarioId = null;
@@ -211,13 +280,16 @@ function agendar() {
 const MIN_LISTA_TRAVADA = 3;
 const familiaDaChave = (chave) => chave.slice(0, chave.indexOf(":"));
 
-/* O que o envio faria, sem rede. Pura, para os asserts. */
-function planejarEnvio(local, retratoAtual, usuario, agora) {
+/* O que o envio faria, sem rede. Pura, para os asserts. `semApagar` é o armazém desligado num aparelho já migrado
+   (`armazemFaltandoNoMigrado`): todo apagamento fica retido, e o resto sobe. */
+function planejarEnvio(local, retratoAtual, usuario, agora, desconhecidas = new Set(), semApagar = false) {
   const novo = { usuario, fichas: structuredClone(retratoAtual.fichas ?? {}), chaves: { ...(retratoAtual.chaves ?? {}) } };
   const subirFichas = [];
   const subirChaves = [];
   const apagarChaves = [];
   const travadas = [];
+  const deFora = [];
+  const fora = foraDaSincronia(local, desconhecidas);
 
   const chaves = new Set([...Object.keys(local), ...Object.keys(novo.fichas), ...Object.keys(novo.chaves)]);
   // Famílias de chave por item que ainda têm alguém aqui (trava 3).
@@ -226,6 +298,8 @@ function planejarEnvio(local, retratoAtual, usuario, agora) {
   for (const k of Object.keys(novo.chaves)) if (k.includes(":")) porFamilia[familiaDaChave(k)] = (porFamilia[familiaDaChave(k)] ?? 0) + 1;
 
   for (const chave of chaves) {
+    // Chave que este build não conhece: o retrato segue como estava, nada sobe e nada é apagado.
+    if (fora(chave)) { deFora.push(chave); continue; }
     if (ehChaveDeFichas(chave)) {
       const lista = parse(local[chave] ?? "[]");
       const atual = Array.isArray(lista) ? lista : [];
@@ -239,8 +313,9 @@ function planejarEnvio(local, retratoAtual, usuario, agora) {
       }
       const sairam = Object.keys(antes).filter((id) => !(id in depois));
       /* Trava 1: sumiram MIN_LISTA_TRAVADA ou mais E mais da metade da lista (a lista ausente seguida de uma ficha nova
-         criada também cai aqui). O retrato guarda as antigas e as novas, para a nova não subir de novo a cada envio. */
-      if (sairam.length >= MIN_LISTA_TRAVADA && sairam.length > Object.keys(antes).length / 2) {
+         criada também cai aqui). O retrato guarda as antigas e as novas, para a nova não subir de novo a cada envio.
+         Com o armazém desligado num aparelho já migrado (`semApagar`), qualquer ficha que saiu fica retida do mesmo jeito. */
+      if ((semApagar && sairam.length) || (sairam.length >= MIN_LISTA_TRAVADA && sairam.length > Object.keys(antes).length / 2)) {
         travadas.push(chave);
         novo.fichas[chave] = { ...antes, ...depois };
         continue;
@@ -251,6 +326,7 @@ function planejarEnvio(local, retratoAtual, usuario, agora) {
       const v = local[chave];
       if (v == null) {
         if (!novo.chaves[chave]) continue;
+        if (semApagar) { travadas.push(chave); continue; } // armazém desligado num aparelho já migrado
         const porItem = chave.includes(":");
         const familiaSumiu = porItem && !familiasVivas.has(familiaDaChave(chave)) && porFamilia[familiaDaChave(chave)] >= MIN_LISTA_TRAVADA;
         if (!porItem || familiaSumiu) { travadas.push(chave); continue; } // travas 2 e 3
@@ -262,8 +338,10 @@ function planejarEnvio(local, retratoAtual, usuario, agora) {
       }
     }
   }
-  return { novo, subirFichas, subirChaves, apagarChaves, travadas };
+  return { novo, subirFichas, subirChaves, apagarChaves, travadas, deFora };
 }
+let avisouDeFora = false;
+let avisouSemArmazem = false;
 
 export async function enviar() {
   clearTimeout(timer);
@@ -273,9 +351,18 @@ export async function enviar() {
   definir({ fase: "enviando" });
   try {
     const sb = await cliente();
-    const { novo, subirFichas, subirChaves, apagarChaves, travadas } =
-      planejarEnvio(lerLocal(), retrato, usuarioId, new Date().toISOString());
+    const semApagar = armazemFaltandoNoMigrado();
+    const { novo, subirFichas, subirChaves, apagarChaves, travadas, deFora } =
+      planejarEnvio(lerLocal(), retrato, usuarioId, new Date().toISOString(), desconhecidasDoArmazem(), semApagar);
+    if (semApagar && !avisouSemArmazem) {
+      avisouSemArmazem = true;
+      console.warn("[nuvem] armazém desligado num aparelho já migrado: nenhum apagamento sai desta abertura");
+    }
     if (travadas.length) console.warn("[nuvem] apagamento retido pela trava", travadas);
+    if (deFora.length && !avisouDeFora) {
+      avisouDeFora = true;
+      console.warn("[nuvem] chaves que este build não conhece ficaram de fora", deFora);
+    }
 
     /* Uma linha recusada (grande demais, ou outra recusa do banco) não pode
        travar a fila inteira. O lote cai para linha a linha, a recusada fica
@@ -376,13 +463,15 @@ async function conectar(ehTardia) {
     lerTabela(sb, "fichas", "chave,id,dados,apagado,atualizado_em", desde),
     lerTabela(sb, "chaves", "chave,valor,atualizado_em", desde),
   ]);
-  const { gravar, retrato: daNuvem } = mesclar(lerLocal(), linhasFichas, linhasChaves, retratoAntigo);
+  const local = lerLocal();
+  const desconhecidas = desconhecidasDoArmazem();
+  const { gravar, retrato: daNuvem } = mesclar(local, linhasFichas, linhasChaves, retratoAntigo, desconhecidas);
   const mudou = Object.keys(gravar).length > 0;
   for (const [chave, valor] of Object.entries(gravar)) gravarCru(chave, valor);
 
-  let cursor = retratoAntigo?.cursor ?? null;
-  for (const l of [...linhasFichas, ...linhasChaves]) if (!cursor || l.atualizado_em > cursor) cursor = l.atualizado_em;
-  retrato = { usuario: user.id, cursor: cursor ?? new Date(0).toISOString(), ...daNuvem };
+  const cursor = cursorDaLeitura(retratoAntigo?.cursor ?? null, [...linhasFichas, ...linhasChaves],
+    foraDaSincronia(local, desconhecidas));
+  retrato = { usuario: user.id, cursor, ...daNuvem };
   gravarRetrato(retrato);
   // Leitura tardia: recarrega JÁ, antes de qualquer espera de rede, para os hooks
   // montados não regravarem o antigo por cima. O próximo carregamento envia.
@@ -446,4 +535,6 @@ export async function sair() {
 // Exportado só para os asserts.
 export const _mesclar = mesclar;
 export const _planejarEnvio = planejarEnvio;
+export const _cursorDaLeitura = cursorDaLeitura;
+export const _armazemFaltandoNoMigrado = armazemFaltandoNoMigrado;
 export { unirPorId, listaDeIds, lerLocal, gravarCru };

@@ -4,22 +4,19 @@
    nova para a mais antiga. */
 export const NOVIDADES_RECENTES = [
   {
+    versao: "0.19.2",
+    titulo: "Mais Proteção para a Conta",
+    notas: [
+      { data: "2026-12-07", texto: "Mais uma proteção para quem usa conta, pensada para as próximas versões do site: uma aba que já abriu nesta versão, se ficar esquecida aberta quando o site for atualizado de novo, não apaga da sua conta o que só a versão mais nova sabe ler. Quando essa aba é atualizada, ela baixa o que mudou nesse meio tempo. Abas abertas antes desta versão ainda não têm essa proteção." },
+      { data: "2026-12-07", texto: "Se numa visita o navegador não conseguir abrir o que o site guarda no aparelho, o que você mudar ainda vai para a sua conta, mas os pedidos para apagar ficam retidos nessa visita e nada some da conta. Antes, uma lista com uma ou duas fichas podia sumir da conta e dos seus outros aparelhos." },
+    ],
+  },
+  {
     versao: "0.19.1",
     titulo: "Ficha Mais Rápida e Alma ao Subir de Nível",
     notas: [
       { data: "2026-12-05", texto: "A ficha responde mais rápido ao voltar para a aba Habilidades e ao tocar em botões que mudam o combate, como Em Combate e Encerrar Meu Turno. A diferença aparece mais no celular e em fichas com muitas habilidades." },
       { data: "2026-12-05", texto: "Quando a Alma máxima sobe, como ao ganhar um nível, a Vida máxima e o Estado da Alma já usam o valor novo assim que a ficha abre. Antes a barra mostrava a Alma cheia, mas a Vida e o Estado ainda seguiam o máximo anterior." },
-    ],
-  },
-  {
-    versao: "0.19",
-    titulo: "Mercado da Guilda e Temas de Jujutsu Kaisen",
-    notas: [
-      { data: "2026-12-04", texto: "Na Era de Ouro, a aba Propriedades do personagem ganhou o Mercado. Compre armas, uniformes, escudos, kits de ferramenta e itens pelo preço da Guilda. O valor sai da Carteira e o item vai direto para o inventário.", onde: { rotulo: "Era de Ouro, Propriedades", href: "/EraDeOuro" } },
-      { data: "2026-12-04", texto: "No Mercado também dá para subir o Grau de uma arma, escudo ou uniforme que você já tem, inclusive pulando graus. Você paga a soma dos graus do caminho." },
-      { data: "2026-12-04", texto: "Embaixo do Mercado fica o Registro de Compras, com busca, filtro por categoria e ordem por data ou valor. Cada compra também aparece nos Gastos da Carteira, e o botão Desfazer devolve o dinheiro e tira o item." },
-      { data: "2026-12-04", texto: "Na Era de Ouro, o personagem pode equipar uma quantidade de acessórios igual ao seu Bônus de Treinamento. O Talento Costas Largas continua somando 2." },
-      { data: "2026-12-04", texto: "Na Era de Ouro, o painel Aparência da ficha ganhou oito modelos inspirados em Jujutsu Kaisen: Gojo, Sukuna, Itadori, Megumi, Nobara, Nanami, Geto e Yuta. Cada um muda as cores e a fonte e traz efeitos que reagem à ficha, como o Vazio Infinito do Gojo durante a Expansão de Domínio e a borda que avermelha com a Vida baixa. O Itadori vira Sukuna quando a Transformação liga.", onde: { rotulo: "Menu da ficha, Aparência", href: "/EraDeOuro" } },
     ],
   },
 ];

@@ -2,6 +2,16 @@
 
 Arquivo ÚNICO de coisas a fazer. Vale para o Grimório 2.5.2, para o Afty e para o que for geral.
 
+## Nuvem pessoal: o download de uma abertura sem armazém pode voltar mais velho (achado em 2026-12-07)
+
+Inferência pela leitura do código, sem reprodução. Numa abertura em que o armazém não liga num aparelho já migrado, o
+`mesclar` grava no localStorage nativo as chaves pesadas que baixou da nuvem, e o retrato fica com o hash da versão da
+nuvem. Na abertura seguinte, com o armazém ligado, a lista de fichas se une por id, mas uma chave que não é lista de
+fichas (os Encontros, por exemplo) fica com a cópia do banco, mais velha, e a nativa vai para `armazem_conflito:`. O
+hash difere do retrato, e o envio seguinte pode subir a cópia velha por cima da mais nova da nuvem. O apagamento dessa
+abertura já fica retido (`semApagar`, 2026-12-07), mas este caminho é anterior e segue aberto. Falta conferir com uma
+reprodução e decidir com o autor o que o armazém faz com a cópia nativa que a nuvem gravou num aparelho já migrado.
+
 ## Eclesiastes V6: decisões restantes
 
 - Definir Alma Livre para dependências não numéricas, aquisição no nível

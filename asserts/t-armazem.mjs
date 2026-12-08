@@ -248,6 +248,50 @@ t("preferencia leve", A.ehChavePesada("fm_dashboard_view_v1"), false);
   t("outra aba dispara storage", eventosB.map((e) => [e.type, e.key, e.newValue]), [["storage", LISTA, fichas("z")]]);
 }
 
+/* A chave de um prefixo que este build não conhece (2026-12-07): veio de um build mais novo, por reversão ou por outra
+   aba. Fica só no banco, fora do Map e da lista, anotada em `desconhecidas` para a nuvem não a dar por apagada. */
+const listadas = (ls) => Array.from({ length: ls.length }, (_, i) => ls.key(i));
+{
+  const idb = novoIDB();
+  const VTT = "afty_vtt_v1:e1";
+  idb.store.set(LISTA, fichas("a"));
+  idb.store.set(VTT, "{}");
+  idb.store.set("armazem_conflito:afty_encontros_v1:1", "[]");
+  const { ls, arm } = montar({ idb });
+  await arm.armazemPronto();
+  t("desconhecida fora da lista", listadas(ls).includes(VTT), false);
+  t("desconhecida lida como nula", ls.getItem(VTT), null);
+  t("desconhecida fica no banco", idb.store.get(VTT), "{}");
+  t("desconhecida anotada, conflito nao", [...arm.desconhecidas()], [VTT]);
+  t("conhecida segue na lista", listadas(ls).includes(LISTA), true);
+  t("a ponte devolve uma copia", arm.desconhecidas() !== arm.desconhecidas(), true);
+}
+
+// A escrita de outra aba (build mais novo) numa chave que este build não conhece só é anotada. No Map ela ficaria
+// listada e lida como nula, e a nuvem desta aba a daria por apagada.
+{
+  const idb = novoIDB();
+  const Canal = novoCanalCompartilhado();
+  const eventos = [];
+  const { ls, arm } = montar({ idb, Canal, eventos });
+  await arm.armazemPronto();
+  const abaNova = new Canal();
+  const VTT = "afty_vtt_v1:e2";
+  abaNova.postMessage({ chave: VTT, valor: "{}" });
+  await dorme();
+  t("escrita desconhecida de outra aba fora do Map", arm._mapa().has(VTT), false);
+  t("escrita desconhecida de outra aba fora da lista", listadas(ls).includes(VTT), false);
+  t("escrita desconhecida de outra aba anotada", arm.desconhecidas().has(VTT), true);
+  t("escrita desconhecida de outra aba sem evento", eventos.length, 0);
+  abaNova.postMessage({ chave: VTT, valor: null });
+  await dorme();
+  t("remocao desconhecida de outra aba sai da nota", arm.desconhecidas().has(VTT), false);
+  abaNova.postMessage({ chave: LISTA, valor: fichas("q") });
+  await dorme();
+  t("chave conhecida de outra aba segue no Map", ls.getItem(LISTA), fichas("q"));
+  t("chave conhecida de outra aba dispara storage", eventos.map((e) => e.key), [LISTA]);
+}
+
 // Limpeza de órfãos (src/armazem/limpeza.js).
 {
   const { orfaosParaApagar, limparOrfaos } = await import(new URL("../src/armazem/limpeza.js", import.meta.url).href);
