@@ -2,6 +2,64 @@
 
 Arquivo ÚNICO de coisas a fazer. Vale para o Grimório 2.5.2, para o Afty e para o que for geral.
 
+## VTT, T-63: guarda da nuvem para as chaves do VTT (2026-12-08)
+
+A migração `supabase/migrations/20261208190132_guarda_chaves_vtt.sql` (prova `supabase/prova-chaves-pglite.mjs`) tira
+`afty_vtt_v1:` e `afty_cena_v1:` da leitura, do apagamento e da gravação genéricos e põe as RPCs `gravar_chave_vtt`,
+`apagar_chave_vtt` e `ler_chaves_vtt`. O caminho do cliente mora em `src/nuvem/nuvem-sync.js` e só faz tráfego com
+`localStorage.dev_vtt`. A migração foi aplicada no projeto `fichafm` em 08/12/2026.
+
+### Aceite da T-64
+**Evidência:** o histórico do Supabase registra `20261208190132`, e as 18 linhas do `ROTEIRO T-64` retornaram `ok = true` no projeto `fichafm`. Uma consulta posterior confirmou zero chaves e zero lápides de teste. A prova local da T-63 passou nos 268 asserts.
+
+### Apagar Encontro e Apagar Cena precisam do apagamento explícito
+**Onde:** `globalThis.__fmNuvemVtt.apagar(chave)` (`apagarChaveVtt` em `nuvem-sync.js`)
+**Situação:** o caminho do VTT só apaga na nuvem o que passou pela ponte. A chave que some do aparelho por outro caminho volta da nuvem na leitura seguinte.
+**Precisa:** T-04, T-10 e T-58 chamarem `globalThis.__fmNuvemVtt?.apagar(chave)` ao apagar um Encontro ou uma Cena, com `localStorage.removeItem` quando a ponte faltar.
+**Anotado:** 2026-12-08, T-63
+
+### Tela dos avisos de conflito do VTT
+**Onde:** `lerAvisosVtt()` e `estado.avisosVtt` em `nuvem-sync.js`
+**Situação:** o caminho guarda os últimos 20 avisos com a chave (Mudou em Outro Aparelho, Apagada em Outro Aparelho) e nada os mostra.
+**Precisa:** T-10, T-19 ou T-58 mostrarem o aviso com o ícone AlertTriangle junto do Encontro ou da Cena.
+**Anotado:** 2026-12-08, T-63
+
+### Tirar a chave de aparelho do caminho da nuvem
+**Onde:** `vttNaNuvemLigada` em `nuvem-sync.js`
+**Situação:** sem `localStorage.dev_vtt` as chaves do VTT ficam só no aparelho, porque a sincronia genérica deste build já as deixa de fora em qualquer caso.
+**Precisa:** T-52 trocar a leitura de `dev_vtt` pela liberação, com a chave sob o T-51.
+**Anotado:** 2026-12-08, T-63
+
+### Token tirado num aparelho volta pela fusão
+**Onde:** `fundirChaveVtt` em `nuvem-sync.js`
+**Situação:** no Conflito da chave do VTT, o token dos dois lados fica com a `versao` maior (empate fica com a nuvem) e o token de um lado só fica. Um token tirado num aparelho e mantido no outro volta.
+**Precisa:** T-04 e T-58 confirmarem a regra, ou a C-01 ganhar a lista dos tokens tirados com a versão.
+**Anotado:** 2026-12-08, T-63
+
+### Recriar por cima da lápide
+**Onde:** `gravar_chave_vtt`
+**Situação:** depois da lápide, gravar com base menor ou igual à última versão volta Apagada, e só a última mais um recria. Nenhum caminho do cliente recria: a cena editada aqui e apagada noutro aparelho vira Cópia de Conflito com id novo.
+**Precisa:** T-25 dar id novo ao que importa, e quem precisar recriar a mesma chave de propósito ler a versão da lápide em `ler_chaves_vtt`.
+**Anotado:** 2026-12-08, T-63
+
+### Casos das composições genéricas no t-nuvem
+**Onde:** `asserts/t-nuvem.mjs`
+**Situação:** `_mesclarGenerico` e `_planejarEnvioGenerico` tiram o VTT antes das funções puras, que seguem iguais (os casos do T-65 com `afty_vtt_v1:` como prefixo desconhecido continuam valendo). Só a prova PGlite cobre as composições.
+**Precisa:** o dono do t-nuvem (T-65 ou o autor) acrescentar os casos das composições.
+**Anotado:** 2026-12-08, T-63
+
+### Lápide no guia da nuvem e na privacidade
+**Onde:** `docs/nuvem-supabase.md` e a página de privacidade
+**Situação:** `chaves_apagadas` guarda o nome da chave apagada, a versão e a hora, sem conteúdo, até a conta sair.
+**Precisa:** T-49 e T-50 escreverem quando o VTT for liberado.
+**Anotado:** 2026-12-08, T-63
+
+### Diferenças da C-22 para a próxima revisão do plano
+**Onde:** plano `PLANO-VTT-GRIMORIO-v1.2`, C-22
+**Situação:** a lápide guarda a última versão viva e recriar pede essa mais um. O Conflito do apagar devolve o valor e a Gravada volta com `valor` nulo. `ler_chaves_vtt` pagina por bytes com `mais` e `cursor`. O gatilho descarta também o `service_role` e o `postgres` fora da RPC. As políticas novas são restritivas em vez de reescrever as do esquema. O estado do caminho mora em `nuvem_vtt_estado_v1`, fora da sincronia. O roteiro mora no fim da migração.
+**Registro:** incorporadas à C-22 do plano v1.3. O tratamento de tokens removidos em conflitos continua pendente em T-04 e T-58.
+**Anotado:** 2026-12-08, T-63
+
 ## Nuvem pessoal: o download de uma abertura sem armazém pode voltar mais velho (achado em 2026-12-07)
 
 Inferência pela leitura do código, sem reprodução. Numa abertura em que o armazém não liga num aparelho já migrado, o
