@@ -2,6 +2,14 @@
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
   {
+    versao: "0.19.1",
+    titulo: "Ficha Mais Rápida e Alma ao Subir de Nível",
+    notas: [
+      { data: "2026-12-05", texto: "A ficha responde mais rápido ao voltar para a aba Habilidades e ao tocar em botões que mudam o combate, como Em Combate e Encerrar Meu Turno. A diferença aparece mais no celular e em fichas com muitas habilidades." },
+      { data: "2026-12-05", texto: "Quando a Alma máxima sobe, como ao ganhar um nível, a Vida máxima e o Estado da Alma já usam o valor novo assim que a ficha abre. Antes a barra mostrava a Alma cheia, mas a Vida e o Estado ainda seguiam o máximo anterior." },
+    ],
+  },
+  {
     versao: "0.19",
     titulo: "Mercado da Guilda e Temas de Jujutsu Kaisen",
     notas: [

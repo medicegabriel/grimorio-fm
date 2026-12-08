@@ -39,6 +39,9 @@ const PREFIXOS_PESADOS = [
   "fm_creatures", "fm_encounters", "afty_encontros", "fm_addons", "fm_builder_draft", "fm_ficha_sessao",
   "fm_ficha_tema", "sala_cache_v1:", "fm_expansao_templates", "fm_action_templates", "fm_feature_templates",
   "fm_aptidao_templates", "fm_treinamento_templates", "fm_dote_templates",
+  /* VTT dos Encontros, PISO DE REVERSÃO (2026-12-08): a chave de cada Encontro e a de cada cena. Publicado antes de
+     qualquer build que as grave, e o front-end não volta para antes dele. */
+  "afty_vtt_v1:", "afty_cena_v1:",
 ];
 export function ehChavePesada(chave) {
   if (typeof chave !== "string" || chave.startsWith("fm_creatures_meta")) return false;

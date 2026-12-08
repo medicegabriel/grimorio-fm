@@ -95,6 +95,8 @@ t("encontro pesado", A.ehChavePesada("afty_encontros_v1"), true);
 t("cache da sala pesado", A.ehChavePesada("sala_cache_v1:x"), true);
 t("token leve", A.ehChavePesada("sb-abc-auth-token"), false);
 t("preferencia leve", A.ehChavePesada("fm_dashboard_view_v1"), false);
+t("chave do VTT pesada", A.ehChavePesada("afty_vtt_v1:e1"), true);
+t("cena do VTT pesada", A.ehChavePesada("afty_cena_v1:c1"), true);
 
 // Migração.
 {
@@ -248,21 +250,57 @@ t("preferencia leve", A.ehChavePesada("fm_dashboard_view_v1"), false);
   t("outra aba dispara storage", eventosB.map((e) => [e.type, e.key, e.newValue]), [["storage", LISTA, fichas("z")]]);
 }
 
-/* A chave de um prefixo que este build não conhece (2026-12-07): veio de um build mais novo, por reversão ou por outra
-   aba. Fica só no banco, fora do Map e da lista, anotada em `desconhecidas` para a nuvem não a dar por apagada. */
 const listadas = (ls) => Array.from({ length: ls.length }, (_, i) => ls.key(i));
+
+/* O piso de reversão do VTT (2026-12-08): a chave do Encontro e a da cena são servidas pelo Map, na carga, na migração,
+   na escrita e entre abas. Nunca entram em `desconhecidas`. */
 {
   const idb = novoIDB();
+  const Canal = novoCanalCompartilhado();
+  const eventos = [];
   const VTT = "afty_vtt_v1:e1";
+  const CENA = "afty_cena_v1:c1";
+  idb.store.set(VTT, "{\"v\":1}");
+  const s = novoStorage();
+  s.dados.set(CENA, "{\"v\":2}");
+  const { ls, dados, arm } = montar({ idb, Canal, eventos, s });
+  await arm.armazemPronto();
+  t("VTT do banco servido pelo Map", [arm._mapa().get(VTT), ls.getItem(VTT)], ["{\"v\":1}", "{\"v\":1}"]);
+  t("cena do nativo migra para o Map", [arm._mapa().get(CENA), ls.getItem(CENA)], ["{\"v\":2}", "{\"v\":2}"]);
+  t("cena sai do nativo e vai ao banco", [dados.has(CENA), idb.store.get(CENA)], [false, "{\"v\":2}"]);
+  t("VTT e cena na lista", [VTT, CENA].map((k) => listadas(ls).includes(k)), [true, true]);
+  t("VTT e cena nao sao desconhecidas", [...arm.desconhecidas()], []);
+  ls.setItem(VTT, "{\"v\":3}");
+  ls.setItem(CENA, "{\"v\":4}");
+  await dorme();
+  t("escrita do VTT e da cena fora do nativo", [dados.has(VTT), dados.has(CENA)], [false, false]);
+  t("escrita do VTT e da cena no banco", [idb.store.get(VTT), idb.store.get(CENA)], ["{\"v\":3}", "{\"v\":4}"]);
+  const outraAba = new Canal();
+  outraAba.postMessage({ chave: VTT, valor: "{\"v\":5}" });
+  outraAba.postMessage({ chave: CENA, valor: "{\"v\":6}" });
+  await dorme();
+  t("outra aba atualiza o Map", [ls.getItem(VTT), ls.getItem(CENA)], ["{\"v\":5}", "{\"v\":6}"]);
+  t("outra aba dispara storage do VTT e da cena", eventos.map((e) => e.key), [VTT, CENA]);
+  ls.removeItem(VTT);
+  ls.removeItem(CENA);
+  await dorme();
+  t("remocao sai do Map e do banco", [ls.getItem(VTT), ls.getItem(CENA), idb.store.has(VTT), idb.store.has(CENA)], [null, null, false, false]);
+}
+
+/* A chave de um prefixo que este build não conhece (2026-12-07): veio de um build mais novo, por reversão ou por outra
+   aba. Fica só no banco, fora do Map e da lista, anotada em `desconhecidas` para a nuvem não a dar por apagada. */
+{
+  const idb = novoIDB();
+  const NOVA = "afty_prefixo_futuro_v1:e1";
   idb.store.set(LISTA, fichas("a"));
-  idb.store.set(VTT, "{}");
+  idb.store.set(NOVA, "{}");
   idb.store.set("armazem_conflito:afty_encontros_v1:1", "[]");
   const { ls, arm } = montar({ idb });
   await arm.armazemPronto();
-  t("desconhecida fora da lista", listadas(ls).includes(VTT), false);
-  t("desconhecida lida como nula", ls.getItem(VTT), null);
-  t("desconhecida fica no banco", idb.store.get(VTT), "{}");
-  t("desconhecida anotada, conflito nao", [...arm.desconhecidas()], [VTT]);
+  t("desconhecida fora da lista", listadas(ls).includes(NOVA), false);
+  t("desconhecida lida como nula", ls.getItem(NOVA), null);
+  t("desconhecida fica no banco", idb.store.get(NOVA), "{}");
+  t("desconhecida anotada, conflito nao", [...arm.desconhecidas()], [NOVA]);
   t("conhecida segue na lista", listadas(ls).includes(LISTA), true);
   t("a ponte devolve uma copia", arm.desconhecidas() !== arm.desconhecidas(), true);
 }
@@ -276,16 +314,16 @@ const listadas = (ls) => Array.from({ length: ls.length }, (_, i) => ls.key(i));
   const { ls, arm } = montar({ idb, Canal, eventos });
   await arm.armazemPronto();
   const abaNova = new Canal();
-  const VTT = "afty_vtt_v1:e2";
-  abaNova.postMessage({ chave: VTT, valor: "{}" });
+  const NOVA = "afty_prefixo_futuro_v1:e2";
+  abaNova.postMessage({ chave: NOVA, valor: "{}" });
   await dorme();
-  t("escrita desconhecida de outra aba fora do Map", arm._mapa().has(VTT), false);
-  t("escrita desconhecida de outra aba fora da lista", listadas(ls).includes(VTT), false);
-  t("escrita desconhecida de outra aba anotada", arm.desconhecidas().has(VTT), true);
+  t("escrita desconhecida de outra aba fora do Map", arm._mapa().has(NOVA), false);
+  t("escrita desconhecida de outra aba fora da lista", listadas(ls).includes(NOVA), false);
+  t("escrita desconhecida de outra aba anotada", arm.desconhecidas().has(NOVA), true);
   t("escrita desconhecida de outra aba sem evento", eventos.length, 0);
-  abaNova.postMessage({ chave: VTT, valor: null });
+  abaNova.postMessage({ chave: NOVA, valor: null });
   await dorme();
-  t("remocao desconhecida de outra aba sai da nota", arm.desconhecidas().has(VTT), false);
+  t("remocao desconhecida de outra aba sai da nota", arm.desconhecidas().has(NOVA), false);
   abaNova.postMessage({ chave: LISTA, valor: fichas("q") });
   await dorme();
   t("chave conhecida de outra aba segue no Map", ls.getItem(LISTA), fichas("q"));
