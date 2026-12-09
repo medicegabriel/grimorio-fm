@@ -22,7 +22,8 @@
    - Dano sem tipo: só a RD Geral, com o aviso Sem Tipo de Dano (autor, 2026-12-09).
    - Raio Negro, nas duas edições a conta do Afty (autor, 2026-12-09): o gatilho de ficha-conteudo-combate.js:245-247 (corpo a
      corpo, a Aptidão, o natural 20, ou 19 com Abençoado pelas Faíscas Negras), os dados critáveis com mais a metade
-     (`rolarDano` no modo "raio_negro") e, no alvo, sem Resistência e sem RD (:255-260, Livro p.192).
+     (`rolarDano` no modo "raio_negro") e, no alvo, sem Resistência e sem RD (:255-260, Livro p.192). Na 2.5.2 a RD Irredutível
+     fica: o Raio Negro não a atravessa (autor, 2026-12-09).
    - Condições do uso: entram na FALHA do TR do alvo, como o veneno do Afty (ficha-itens-especiais.js:166, `aoFalhar`), pelo
      item TR do Alvo (autor, 2026-12-09: "mesma coisa que Afty e Player"). Uso com condição e sem TR fica com o aviso Condição
      Sem TR. O nome cruza as edições pela tabela explícita `CONDICAO_252_PARA_AFTY`, e a Imunidade a Condições do alvo da

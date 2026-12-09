@@ -340,7 +340,8 @@ const DEF = ogro.derivado.defesa;
   const semGatilho = passo("danoECura", { atacante: gob, alvo: ogro, uso: { ...usoQ, raioNegro: null }, rolagens: { ataque: d20(20, 50), dano: raio100 } });
   t("Raio Negro sem o gatilho: Manual também no dano", [semGatilho.acao, semGatilho.aviso], ["nada", "Raio Negro Sem a Aptidão"]);
 
-  // Afty no Goblin: o verbo do m252 ignora a RD Geral só neste dano, e a Irredutível segue de piso como no painel.
+  // Afty no Goblin: o verbo do m252 ignora a RD Geral só neste dano, e a Irredutível segue de piso como no painel (o Raio
+  // Negro não atravessa a Irredutível, autor 2026-12-09).
   const usoSoco = { motor: "afty", id: "u_soco2", rotulo: "Soco", ataque: { bonus: 5, margem: 20, categoria: "corpo" }, tr: null, dano: { grupos: [{ dados: 2, faces: 6 }], tipo: "ct" }, custoPe: 0, raioNegro: { limiar: 20 } };
   const noGob = passo("danoECura", { atacante: lia, alvo: gob, uso: usoSoco, rolagens: { ataque: d20(20, 50), dano: { tipo: "dano", total: 20, dados: [], critico: true, raioNegro: true } } });
   t("Raio Negro na 2.5.2: a operação leva o ignoraRD, a RD informada é a Irredutível", [noGob.passo.resultado.operacoes[0].entrada, noGob.passo.resultado.rdAplicada], [{ valor: 20, ignoraRD: Number.MAX_SAFE_INTEGER }, 2]);

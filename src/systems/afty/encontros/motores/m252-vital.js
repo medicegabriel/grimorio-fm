@@ -892,7 +892,7 @@ const inteiroNaoNegativo = (v) => Math.max(0, Math.trunc(Number(v) || 0));
  * O dano de um ataque que ignora RD (`ignoraRD` da operação, T-40, 2026-12-09). O Raio Negro "ignora qualquer tipo de
  * resistência ou redução de danos" (Livro p.192) e chega aqui com o máximo. É o mesmo desconto do Ignorar RD do painel
  * (`ignorarRdValor`, CombatantPanel.jsx:1582-1594), o maior entre o do painel e o do ataque, só durante este dano: o campo
- * volta como estava. A RD Irredutível segue de piso, como no painel (pergunta em docs/a-fazer.md).
+ * volta como estava. A RD Irredutível segue de piso, como no painel: o Raio Negro não a atravessa (autor, 2026-12-09).
  */
 export function emDanoIgnorandoRd(combatState, d, valor, ignoraRD = 0) {
   const n = inteiroNaoNegativo(valor);
