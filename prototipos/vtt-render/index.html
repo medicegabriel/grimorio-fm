@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bancada do Mapa</title>
+  <link rel="icon" href="data:," />
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; color: #eee; font: 13px/1.4 system-ui, sans-serif; overflow: hidden; }
+    #mesa { position: fixed; inset: 0; touch-action: none; }
+    #painel { position: fixed; top: 8px; left: 8px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; background: #161022ee; border: 1px solid #4c3a78; border-radius: 8px; padding: 8px 10px; }
+    #painel[hidden] { display: none; }
+    .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, button, a { font: inherit; min-height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid #6d54a8; background: #2a1f45; color: #fff; }
+    a { display: inline-flex; align-items: center; text-decoration: none; }
+    a[hidden], #aviso[hidden] { display: none; }
+    #aviso { display: flex; gap: 6px; align-items: center; color: #fbbf24; margin-top: 6px; }
+    table { border-collapse: collapse; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    td { padding: 2px 8px 2px 0; }
+  </style>
+</head>
+<body>
+  <div id="mesa"></div>
+  <div id="painel">
+    <div class="linha">
+      <label for="desenhista">Desenhista</label>
+      <select id="desenhista"></select>
+      <span id="em-uso"></span>
+      <button id="medir" type="button" disabled>Medir Tudo</button>
+      <a id="baixar" download="bancada-vtt.json" hidden>Baixar JSON</a>
+    </div>
+    <div id="aviso" role="status" hidden></div>
+    <table id="resultados"></table>
+  </div>
+  <script type="module" src="./src/principal.js"></script>
+</body>
+</html>
