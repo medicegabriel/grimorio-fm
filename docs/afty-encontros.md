@@ -213,6 +213,17 @@ exemplo "Dano: 20 em Lia.") com `operacaoId`.
 `operar(mundo, intencao, ctx)` junta as duas fases com a autoridade e devolve `{ mundo, ok,
 operacao?, pedido?, pendente?, erro? }`.
 
+**O passo da automação do VTT** (T-40, 2026-12-09). `operarPassoDeAutomacao(mundo, passo, { autor }, ctx)` aplica um
+passo da C-19 (`vtt/contrato-automacao.js`) que os itens de `vtt/automacao/` devolvem. Cada operação do
+`resultado.operacoes` é uma intenção (`{ tipo, alvo, entrada }`) e passa pelo `operar` de sempre, com a autoridade, o
+pedido e o Desfazer. As operações de um passo saem num grupo só, e cada `entrada` leva
+`automacao: { chave, origem, motorDoAtacante, motorDoAlvo }` para o Registro. A `sessao` (Buffs em Aliados) só vale no alvo do
+Afty e reduz o `aplicarEfeitoEmAliado` da Ficha. Passo sem operação devolve "Nada a Aplicar", e passo Desligado com operação
+devolve "Automação Desligada". O retorno é `{ mundo, grupo, resultados, operacoes, pedidos }`. O `aplicarDano` do `m252` lê o
+`ignoraRD` da operação (o Raio Negro chega com o máximo) pelo desconto do Ignorar RD do painel, só naquele dano. As regras de
+cada item (defesas da ficha da 2.5.2, Raio Negro, dano sem tipo, condições na falha do TR) estão no cabeçalho de
+`vtt/automacao/ataque.js`.
+
 ## Pedidos
 
 `autoridade(autor, combatente)`:

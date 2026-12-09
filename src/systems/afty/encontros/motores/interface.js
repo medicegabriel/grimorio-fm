@@ -23,6 +23,12 @@
  * argumentos: ele recebe um objeto só, `{ ficha, estado, derivado }` (C-08), só
  * lê e não devolve estado.
  *
+ * Leituras OPCIONAIS, fora de VERBOS_DO_MOTOR (como o `rdDoDano` do Afty): a automação do VTT (T-40, 2026-12-09) lê do
+ * `m252` as Ações ao vivo (`acoesAoVivo`), a margem de crítico (`margemDeAtaque`), os Testes de Resistência
+ * (`testeDeResistencia`), a RD que o próximo dano vai encontrar (`rdAntesDoDano`) e a Imunidade a Condições
+ * (`condicaoImune`). Nenhuma sorteia nem devolve estado. O `aplicarDano` do `m252` lê o `ignoraRD` que a operação já
+ * passava (o Raio Negro chega com o máximo).
+ *
  * FOLHA: zero imports. Os dois adaptadores e o índice importam daqui.
  * ============================================================
  */

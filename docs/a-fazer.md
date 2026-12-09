@@ -84,6 +84,46 @@ O `espacoDe` (C-08) mora em `encontros/motores/` (assert `t-vtt-espaco`). Quem c
 **Precisa:** T-14 tratar o voo nulo como Manual.
 **Anotado:** 2026-12-08, T-06
 
+## VTT, T-40: o que a automação de ataque, dano e custos deixou em aberto (2026-12-09)
+
+Os oito itens (ataque, crítico, TR, dano por tipo, tipo entre motores, dano e cura, custos de PE e buffs em aliados) moram em `src/systems/afty/encontros/vtt/automacao/ataque.js` e entram pelo carregador `itens.js`. O adaptador que aplica o passo pelos verbos de cada motor é o `operarPassoDeAutomacao` de `encontros/operacoes.js` (assert `t-vtt-ataque`). Ataque, crítico e TR da 2.5.2 saíram do `semVerboEm` do catálogo, e Buffs em Aliados ganhou a dona T-40 (a linha da T-37 acima que pedia isso já pode sair).
+
+### A C-19 não tem onde dizer se acertou
+**Onde:** `vtt/contrato-automacao.js` (C-19, de T-03) e `ataque.js`
+**Situação:** o passo não tem campo de acerto, erro, desastre nem do resultado do TR. O item os devolve em `avisos` (Acertou, Errou, Desastre, Sucesso no TR, Falha no TR), que o registro repassa, mas o normalizador da C-19 não os guarda no passo.
+**Precisa:** a próxima revisão do plano decidir se a C-19 ganha `resultado.acertou` e `resultado.tr`, e T-19 ler os avisos enquanto isso.
+**Anotado:** 2026-12-09, T-40
+
+### Quem monta o uso do Afty
+**Onde:** `contexto.uso` dos itens de `ataque.js`
+**Situação:** para a 2.5.2 o uso sai pronto da Ação (`usoDaAcao252`, com Acerto e CD ao vivo, custo, notação e tipo). Para o Afty a forma é a mesma, mas quem preenche (bônus, margem, categoria "corpo" ou "distancia", grupos de dano, tipo, CD, efeito do TR, custo, `efeitosAlvo`, `condicoes` e `raioNegro: { limiar }`, 19 com Abençoado pelas Faíscas Negras) é a linha da Ficha, e o TR do alvo do Afty chega rolado pela Ficha dele. Não existe ponte da linha de ataque do derivado para o uso.
+**Precisa:** T-19 (ou T-46) escrever essa ponte junto da tela que chama os itens.
+**Anotado:** 2026-12-09, T-40
+
+### RD Irredutível contra o Raio Negro na 2.5.2
+**Onde:** `emDanoIgnorandoRd` em `encontros/motores/m252-vital.js` e `danoNoAlvo` em `ataque.js`
+**Situação:** o Raio Negro "ignora qualquer tipo de resistência ou redução de danos" (Livro p.192). No alvo da 2.5.2 ele passa pelo mesmo desconto do Ignorar RD do painel, e o painel deixa a RD Irredutível de piso: um Goblin com RD Geral 5 e Irredutível 2 ainda abate 2 de um Raio Negro.
+**Precisa:** o autor dizer se o Raio Negro também atravessa a RD Irredutível. Se sim, o `emDanoIgnorandoRd` passa a zerar a RD inteira só no Raio Negro.
+**Anotado:** 2026-12-09, T-40
+
+### Perda de Vida sem verbo no Encontro
+**Onde:** `danoNoAlvo` em `ataque.js`
+**Situação:** Perda de Vida (`dano.modo: "perdaDeVida"`) não tem verbo no Encontro, e Dano e Cura Aplicados fica Manual com Perda de Vida Sem Verbo.
+**Precisa:** T-46 decidir se Perda de Vida ganha operação própria.
+**Anotado:** 2026-12-09, T-40
+
+### Dano no alvo do Afty passa pelo verbo, não pela entrada completa do CL1
+**Onde:** `danoNoAlvo` em `ataque.js` e o `aplicarDano` de `motores/afty.js`
+**Situação:** o valor final vem do `preparaDanoRecebido` (a mesma conta do CL1), mas a operação termina no `aplicaDano`, como todo dano do Encontro de hoje. O que o `aplicaDanoRecebido` faria a mais fica de fora: o teste de Concentração pendente, o gatilho da Fúria do Lutador do Eclesiastes, a marca do primeiro dano (proteção do primeiro acerto, que pede o `ataqueId`), o Durão e o evento de dano. O `registraAtaqueRecebido` da Sequência de Ataques também não é chamado.
+**Precisa:** T-46 (ou quem ligar a prévia à tela) decidir se o passo de dano no Afty vira uma operação que chama o `aplicaDanoRecebido` inteiro, com `opId`.
+**Anotado:** 2026-12-09, T-40
+
+### Buffs em Aliados por pedido medem na hora do pedido
+**Onde:** `operarEfeitosEmAliado` em `encontros/operacoes.js`
+**Situação:** o efeito em aliado sai como operação genérica (`sessao`). Quando o autor não tem autoridade direta e o Encontro não aceita sozinho, o pedido guarda o delta medido NA HORA do pedido, e o aceite confere contra ele. O pedido em aliado da Ficha (`medirPedidoEmAliado`) mede no aceite.
+**Precisa:** T-46 ou T-55 trocar pelo pedido em aliado (`efeitosAlvo` na entrada) se o aliado puder mudar entre o pedido e o aceite.
+**Anotado:** 2026-12-09, T-40
+
 ## VTT, T-09: o que o depósito de mídia deixou para as tarefas vizinhas (2026-12-08)
 
 O depósito (`grimorio_midia_v1`, C-07) mora em `encontros/vtt/midia.js` (assert `t-vtt-midia`), e o cabeçalho dele traz o

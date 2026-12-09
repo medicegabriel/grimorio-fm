@@ -892,6 +892,10 @@
       "modo": "INTERFACE",
       "justificativa": "VTT, T-59 (2026-12-08): guarda de importação C-20, sem número de regra do Livro. Importa só as folhas contrato-limites.js e contrato-cena.js"
     },
+    "encontros/vtt/automacao/ataque.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-40 (2026-12-09): itens de ataque, crítico, TR, dano por tipo, dano e cura, custos e buffs em aliados. Chama os motores (CL1, rolarDano, rolagem-252, m252) e guarda só a tabela DR-18 de chaves de tipo, sem número de regra do Livro"
+    },
     "encontros/liturgia-encontro.js": {
       "modo": "DADOS",
       "proprietario": "M03",
