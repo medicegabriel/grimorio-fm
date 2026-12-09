@@ -137,6 +137,27 @@ const FOLHAS = [
   // (que não puxa o motor antes da ficha chegar), pelo diálogo do dono e pelos asserts.
   ["../../nuvem/link-contrato.js", "a página do visitante e o diálogo do dono o leem sem trazer o motor"],
   ["../../nuvem/link-projecao.js", "espelho do corte do banco, lido pela página do visitante e pelos asserts sem o motor"],
+  // Entraram em 2026-12-07 (VTT, T-03): os contratos C-01 a C-21. Uma folha por grupo, sem importar nem as
+  // irmãs, para qualquer módulo do VTT, do Encontro ou da Sala (e o projetor sem o motor) ler a forma.
+  ["encontros/vtt/contrato-chave.js", "a chave do VTT e a trilha, lidas pelo gancho do Encontro, pela mesa e pela Sala"],
+  ["encontros/vtt/contrato-cena.js", "a cena e seus elementos, lidos pela loja de cenas, pelo editor, pela importação e pelo projetor"],
+  ["encontros/vtt/contrato-midia.js", "o registro da mídia, lido pelo depósito de imagens e pela importação"],
+  ["encontros/vtt/contrato-espaco.js", "a forma do espaço que os adaptadores de motor devolvem"],
+  ["encontros/vtt/contrato-limites.js", "os tetos da importação, lidos pela guarda antes de abrir o arquivo"],
+  ["encontros/vtt/contrato-pacote.js", "o envelope do pacote de cena, lido na exportação e na reimportação"],
+  ["encontros/vtt/contrato-delegacao.js", "o espelho da delegação, lido pela tela e pelos asserts da Sala"],
+  ["encontros/vtt/contrato-macro.js", "macro, extensão e o id de evento, lidos pela mesa, pela Sala e pelo SQL"],
+  ["encontros/vtt/contrato-sala.js", "os nomes das RPCs, as recusas e o lance, lidos pelo cliente da Sala"],
+  ["encontros/vtt/contrato-vista.js", "a vista e o lote, lidos pelo projetor e pela tela do jogador sem o motor"],
+  ["encontros/vtt/contrato-automacao.js", "o passo da automação, lido pelo catálogo, pela prévia e pelo Registro"],
+  ["encontros/vtt/contrato-desenhista.js", "a interface do renderizador, lida pelo benchmark e pelo mapa"],
+  ["encontros/vtt/telas/camera.js", "a câmera do mapa, lida pelos dois desenhistas e pela moldura"],
+  ["encontros/vtt/telas/mapas.js", "blocos, níveis e colocação da imagem, que a importação e o depósito também vão ler"],
+  ["encontros/vtt/telas/geometria.js", "anéis, grade e acerto do token, lidos pelos dois desenhistas e pelos gestos"],
+  ["encontros/vtt/telas/primitivas.js", "o que a cena manda desenhar por papel, lido pelos dois desenhistas"],
+  ["encontros/vtt/telas/selecao.js", "a escolha do renderizador, que carrega os desenhistas só por import()"],
+  ["encontros/vtt/telas/preferencia.js", "a preferência de aparelho e a chave dev_vtt, lidas antes de qualquer tela"],
+  ["encontros/vtt/telas/encaixes.js", "o registro de painéis, ações e ferramentas, importado por quem se registra"],
 ];
 
 /* 1. NENHUM IMPORT, lido do próprio texto do arquivo. É a garantia estrutural:
@@ -244,6 +265,31 @@ try {
   saidaHab = `QUEBROU: ${String(e.stderr ?? e.message).split("\n").find((l) => /Error/.test(l))?.trim() ?? "?"}`;
 }
 t("o afty-habilidades carrega primeiro, e o afty-combate depois dele", saidaHab, "ok");
+
+/* 2.2 OS MÓDULOS DO VTT QUE IMPORTAM IRMÃOS (T-07, 2026-12-09).
+
+      Não são folha, mas só importam folhas do próprio VTT ou a cadeia do motor, e cada um tem de carregar num processo
+      limpo: o mapa, a importação e a automação entram no Encontro por import() e nunca podem depender de quem veio antes.
+      O desenhista-pixi.js fica de fora de propósito: ele importa o pixi.js e só se alcança por import() da moldura. */
+const VTT_QUE_CARREGAM_SOZINHOS = [
+  "encontros/vtt/automacao/catalogo.js", "encontros/vtt/automacao/registro.js", "encontros/vtt/automacao/itens.js",
+  "encontros/vtt/ferramentas/itens.js", "encontros/vtt/importar/limites.js", "encontros/vtt/midia.js",
+  "encontros/vtt/telas/blocos.js", "encontros/vtt/telas/desenho-comum.js", "encontros/vtt/telas/desenhista-canvas.js",
+  "encontros/vtt/telas/paineis.js", "encontros/vtt/telas/usar-gestos.js",
+];
+for (const arquivo of VTT_QUE_CARREGAM_SOZINHOS) {
+  const codigo = `import { register } from "node:module";`
+    + `register("${shim}", import.meta.url);`
+    + `await import(${JSON.stringify(R + arquivo)});`
+    + `console.log("ok");`;
+  let saida;
+  try {
+    saida = execFileSync(process.execPath, ["--input-type=module", "-e", codigo], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  } catch (e) {
+    saida = `QUEBROU: ${String(e.stderr ?? e.message).split("\n").find((l) => /Error/.test(l)) ?? "?"}`;
+  }
+  t(`${arquivo} carrega sozinho (VTT)`, saida, "ok");
+}
 
 if (bad.length) {
   console.log(`FALHAS (${bad.length}):`);

@@ -570,6 +570,134 @@
       "modo": "INTERFACE",
       "justificativa": "Encontro Unificado, etapa 3 (2026-11-17): lista de verbos do adaptador de motor e o erro de motor pendente. FOLHA"
     },
+    "encontros/vtt/contrato-chave.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-03 (2026-12-07): contratos C-01 e C-09, a chave do VTT e a trilha, sem catálogo de regra do Livro. FOLHA"
+    },
+    "encontros/vtt/contrato-cena.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-03 (2026-12-07): contratos C-02 a C-06, a cena e seus elementos, sem catálogo de regra do Livro. FOLHA"
+    },
+    "encontros/vtt/contrato-midia.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-03 (2026-12-07): contrato C-07, o registro da mídia, sem catálogo de regra do Livro. FOLHA"
+    },
+    "encontros/vtt/contrato-espaco.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-03 (2026-12-07): contrato C-08, a forma do espaço que o motor devolve, sem número de regra. FOLHA"
+    },
+    "encontros/vtt/contrato-pacote.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-03 (2026-12-07): contrato C-10, o envelope do pacote de cena, sem catálogo de regra do Livro. FOLHA"
+    },
+    "encontros/vtt/contrato-delegacao.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-03 (2026-12-07): contrato C-11, o espelho da delegação na Sala, sem catálogo de regra do Livro. FOLHA"
+    },
+    "encontros/vtt/contrato-macro.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-03 (2026-12-07): contratos C-12 a C-14, macro, extensão e id de evento, sem catálogo de regra do Livro. FOLHA"
+    },
+    "encontros/vtt/contrato-sala.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-03 (2026-12-07): contratos C-15 e C-18, nomes das RPCs e o lance, sem catálogo de regra do Livro. FOLHA"
+    },
+    "encontros/vtt/contrato-vista.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-03 (2026-12-07): contratos C-16 e C-17, a vista e o lote, sem catálogo de regra do Livro. FOLHA"
+    },
+    "encontros/vtt/contrato-automacao.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-03 (2026-12-07): contrato C-19, a forma do passo da automação, sem catálogo de regra do Livro. FOLHA"
+    },
+    "encontros/vtt/contrato-limites.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-03 (2026-12-07): contrato C-20, os tetos da importação, sem catálogo de regra do Livro. FOLHA"
+    },
+    "encontros/vtt/contrato-desenhista.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-03 (2026-12-07): contrato C-21, a interface do renderizador, sem catálogo de regra do Livro. FOLHA"
+    },
+    "encontros/vtt/automacao/catalogo.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-37 (2026-12-08): catálogo, modos e precedência da automação, sem número de regra do Livro. Importa só a folha contrato-automacao.js"
+    },
+    "encontros/vtt/automacao/registro.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-37 (2026-12-08): registro dos itens da automação, sem número de regra do Livro"
+    },
+    "encontros/vtt/automacao/itens.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-37 (2026-12-08): carregador dos itens da automação, um import por tarefa"
+    },
+    "encontros/vtt/automacao/ataque.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-40 (2026-12-09): itens de ataque, crítico, TR, dano por tipo, dano e cura, custos e buffs em aliados. Chama os motores (CL1, rolarDano, rolagem-252, m252) e guarda só a tabela DR-18 de chaves de tipo, sem número de regra do Livro"
+    },
+    "encontros/vtt/telas/camera.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-11 (2026-12-08): a câmera do mapa, sem catálogo de regra do Livro. FOLHA"
+    },
+    "encontros/vtt/telas/mapas.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-11 (2026-12-08): blocos, níveis e colocação da imagem, sem catálogo de regra do Livro. FOLHA"
+    },
+    "encontros/vtt/telas/geometria.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-11 (2026-12-08): anéis, grade, acerto do token e tracejado, só geometria de tela, sem catálogo de regra do Livro. FOLHA"
+    },
+    "encontros/vtt/telas/primitivas.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-11 (2026-12-08): o que a cena manda desenhar por papel, sem catálogo de regra do Livro. FOLHA"
+    },
+    "encontros/vtt/telas/preferencia.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-11 (2026-12-08): preferência de aparelho do desenhista e a chave dev_vtt, sem catálogo de regra do Livro. FOLHA"
+    },
+    "encontros/vtt/telas/selecao.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-11 (2026-12-08): escolha e queda do desenhista, sem catálogo de regra do Livro. FOLHA"
+    },
+    "encontros/vtt/telas/encaixes.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-11 (2026-12-08): registro de painéis, ações e ferramentas, sem catálogo de regra do Livro. FOLHA"
+    },
+    "encontros/vtt/telas/paineis.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-11 (2026-12-08): carregador de painéis e ações, sem catálogo de regra do Livro."
+    },
+    "encontros/vtt/ferramentas/itens.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-11 (2026-12-08): carregador de ferramentas, sem catálogo de regra do Livro."
+    },
+    "encontros/vtt/telas/blocos.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-11 (2026-12-08): leitura e memória dos blocos da imagem, sem catálogo de regra do Livro."
+    },
+    "encontros/vtt/telas/desenho-comum.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-11 (2026-12-08): o que os dois desenhistas dividem, sem catálogo de regra do Livro."
+    },
+    "encontros/vtt/telas/desenhista-canvas.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-11 (2026-12-08): desenhista em Canvas 2D (C-21), sem catálogo de regra do Livro."
+    },
+    "encontros/vtt/telas/desenhista-pixi.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-11 (2026-12-08): desenhista em PixiJS (C-21), sem catálogo de regra do Livro."
+    },
+    "encontros/vtt/telas/usar-gestos.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-11 (2026-12-08): mouse, toque e roda sobre o mapa, sem catálogo de regra do Livro."
+    },
+    "encontros/vtt/midia.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-09 (2026-12-08): depósito de mídia do aparelho (C-07), sem catálogo de regra do Livro. Importa folhas e importar/limites.js."
+    },
+    "encontros/vtt/importar/limites.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-59 (2026-12-08): guarda de importação C-20, sem número de regra do Livro. Importa só as folhas contrato-limites.js e contrato-cena.js"
+    },
     "encontros/motores/afty.js": {
       "modo": "INTERFACE",
       "justificativa": "Encontro Unificado, etapa 3 (2026-11-17): adaptador do motor do Afty sobre os verbos de ficha-sessao.js, sem regra própria"
@@ -883,18 +1011,6 @@
     "ficha/ficha-conteudo-posturas.js": {
       "modo": "INTERFACE",
       "justificativa": "CX3 (2026-11-06): cliente das posturas próprias sobre CL1, escolhas de Assumir/Aprender, Mestre válido, Preparação Rápida, contador derivado e dez rodadas. Decisões do autor: troca paga ação e outro uso, reinicia prazo, Empurrar encerra sem Preparação Rápida. G2 Ativar/Ajustar compartilha a transação. Preserva Imitação temporária e remendos. Livro p.72, 75, 76 e 291. Sem outro motor de ações, duração ou recursos."
-    },
-    "encontros/vtt/midia.js": {
-      "modo": "INTERFACE",
-      "justificativa": "VTT, T-09 (2026-12-08): depósito de mídia do aparelho (C-07), sem catálogo de regra do Livro. Importa folhas e importar/limites.js."
-    },
-    "encontros/vtt/importar/limites.js": {
-      "modo": "INTERFACE",
-      "justificativa": "VTT, T-59 (2026-12-08): guarda de importação C-20, sem número de regra do Livro. Importa só as folhas contrato-limites.js e contrato-cena.js"
-    },
-    "encontros/vtt/automacao/ataque.js": {
-      "modo": "INTERFACE",
-      "justificativa": "VTT, T-40 (2026-12-09): itens de ataque, crítico, TR, dano por tipo, dano e cura, custos e buffs em aliados. Chama os motores (CL1, rolarDano, rolagem-252, m252) e guarda só a tabela DR-18 de chaves de tipo, sem número de regra do Livro"
     },
     "encontros/liturgia-encontro.js": {
       "modo": "DADOS",

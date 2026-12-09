@@ -440,6 +440,30 @@ ligado como marcador. Desde a 6a quem grava nelas (`usar-lista-encontros.js` e `
 passa a opção como `true`. `CHAVES_COM_TELA_ANTIGA` e a opção ficam até o código morto do Encontro de
 antes sair (`docs/a-fazer.md`).
 
+### A chave do VTT do Encontro (T-04, 2026-12-09)
+
+A posição dos tokens e a configuração da mesa (contrato C-01, `vtt/contrato-chave.js`) moram em `afty_vtt_v1:<encontroId>`,
+FORA da lista. Nenhum caminho da lista (redutor, migração, Duplicar, Finalizado, importação) toca nela, e a lista não cresce
+com o VTT. Ao contrário das listas, esta chave não vai para a nuvem pessoal pela sincronia genérica: só pela RPC do VTT
+(`gravar_chave_vtt`, contrato C-22), pelo caminho de `nuvem-sync.js`. O gancho não importa `src/nuvem/`.
+
+- **Quem grava:** só `gravarVttDoEncontro` (`usar-encontro.js`). Ele lê o texto de agora no armazém, aplica o passo e grava no
+  mesmo passo, como a lista faz com o Encontro: duas abas que mexem em tokens diferentes ficam as duas. A tela chega nele por
+  `acoes.vtt((chave, { encontro }) => proximaChave)`. Devolver a mesma chave não grava. Nada é regravado ao abrir.
+- **O que o gancho devolve:** `vtt: { ativo, chave, futura, ilegivel, tokens, bandeja }`. Token de combatente que saiu é ignorado
+  na leitura e sai na próxima gravação. Combatente sem token vai para a bandeja. Remover não grava a chave.
+- **Versão e remoção:** todo token que muda sobe a `versao` (a do passo é ignorada). Todo token que some deixa
+  `removidos[combatenteId] = { versao, em }`, com a versão uma acima da dele, até 500 remoções. Cópia igual ou anterior não volta
+  na leitura, e só uma recolocação, que nasce com a versão seguinte, restaura o token.
+- **Recusas sem gravar:** chave de versão mais nova (Mapa de Versão Mais Nova), texto que não é chave (Mapa Ilegível) e chave acima
+  de 200.000 caracteres (Mapa no Limite). O aviso vai para o `aviso` da tela.
+- **Atrás de `dev_vtt`:** sem a chave de aparelho, nada lê, grava ou apaga. Na Sala, a opção `fonteVtt` (`ler`, `ouvir`,
+  `gravar(passo, { encontro })`) troca o armazém pelo servidor, e sem ela o VTT fica desligado.
+- **Apagar:** `apagarVttDoEncontro(id)` vai pela ponte `globalThis.__fmNuvemVtt` (lápide na nuvem) e, sem ela, só tira a chave do
+  aparelho. O Finalizado e a recuperação da Sala gravam a chave pronta por `gravarVttDoEncontro(id, () => chave)`, sem podar órfão.
+
+O que ficou em aberto está em `docs/a-fazer.md`, "VTT, T-04".
+
 ## Migração
 
 Decisão do autor: os Encontros antigos convertem sozinhos, e **nenhuma chave antiga é apagada ou
@@ -834,6 +858,7 @@ Todos em `asserts/` e rodados por `npm run asserts`. Os da Sala estão descritos
 
 - `asserts/t-sessao-loja.mjs`: a loja viva da sessão (duas abas, fila de edição, versão pelo texto, gravação sem pisar).
 - `asserts/t-vtt-espaco.mjs`: o `espacoDe` dos três motores e o `espacoDoCombatente`, na forma do contrato, com nulo no que o motor não sabe.
+- `asserts/t-vtt-preserva.mjs`: a chave do VTT no gancho do Encontro (passo puro, remoção versionada, teto, cada caminho de escrita, duas abas, build sem `dev_vtt` e nuvem só pela RPC do VTT).
 - `asserts/t-duracao-turno.mjs`: a duração por quem aplicou (Ficha sozinha igual a antes, fim do turno do aplicador, pulado, removido, Desfazer).
 - `asserts/t-encontro-atualizar-ficha.mjs`: o Atualizar da Ficha da 2.5.2 e da cópia do Afty.
 - `asserts/t-rota-encontros.mjs`: o endereço dos Encontros (rota pelo prefixo, ida e volta do caminho, caminho de fora devolve null, origem

@@ -27,6 +27,8 @@ const PORTAS = [
   "../src/systems/afty/encontros/listas.js",
   "../src/nuvem/sala-fechamento.js",
   "../src/celular/usar-compendio.js",
+  "../src/systems/afty/encontros/vtt/automacao/itens.js",
+  "../src/systems/afty/encontros/vtt/midia.js",
 ];
 for (const porta of PORTAS) {
   const url = new URL(porta, import.meta.url).href;
@@ -46,6 +48,8 @@ for (const tela of ["CombatTracker", "CreatureBuilder", "AftyCreatureBuilder", "
   t(`${tela} é sob demanda`, new RegExp(`const ${tela} = telaSobDemanda\\(`).test(APP), true);
   t(`${tela} não é import de abertura`, new RegExp(`^import ${tela} from`, "m").test(APP), false);
 }
+/* T-07 (VTT): o App não importa nada do VTT. O mapa chega pelo Encontro, por import(), atrás da chave dev_vtt. */
+t("o App não importa o VTT na abertura", /^import .*encontros\/vtt\//m.test(APP), false);
 t("o compêndio não é import de abertura", /from "\.\/fm-compendium"/.test(APP), false);
 t("o compêndio só no /", APP.includes("const precisaCompendio = rotaId === null && !rotaSala;"), true);
 t("o fechamento da Sala é sob demanda", /^import \{ recuperarSalasFechadas \}/m.test(APP), false);

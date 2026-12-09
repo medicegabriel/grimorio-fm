@@ -1,5 +1,19 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-09 · CHAVE DO VTT NO GANCHO DO ENCONTRO (T-04)
+
+O gancho do Encontro (`encontros/usar-encontro.js`) passou a ler e gravar a chave do VTT (`afty_vtt_v1:<encontroId>`, contrato C-01). Só `gravarVttDoEncontro` grava: ele lê o texto de agora no armazém, aplica o passo e grava no mesmo passo, sempre atrás de `dev_vtt`. A tela chega nele por `acoes.vtt(passo)`. As ações do Encontro não tocam na chave, e nada é regravado ao abrir. A lista de Encontros não cresce com o VTT, e a nuvem pessoal só recebe a chave pela RPC do VTT (C-22), porque o gancho não importa `src/nuvem/`. Como funciona está em `docs/afty-encontros.md`, "A chave do VTT do Encontro". Nada muda na tela.
+
+Decisões e desvios do plano: o gancho sobe a `versao` de todo token que muda (a do passo é ignorada) e grava a remoção versionada aprovada na C-01 (`removidos`, até 500). A chave de versão futura, a ilegível e a acima de 200.000 caracteres são só leitura, com os avisos Mapa de Versão Mais Nova, Mapa Ilegível e Mapa no Limite, nomes aprovados pelo autor no chat. A opção `fonteVtt` é o encaixe da Sala (T-31 e T-32), e sem ela o VTT fica desligado na Sala. As ações do VTT do redutor continuam com a T-13, que entra por `acoes.vtt`.
+
+`t-vtt-preserva` 205, mais três mutações no gancho que o reprovam. `npm run asserts` com outras tarefas em andamento: 6 de 399 arquivos falhavam antes e 5 de 400 depois, os mesmos menos o `t-vtt-ataque`, consertado por uma tarefa irmã. Build isolado verde. O autor confirmou o portão T-64 no chat. Sem commit: a T-04 só sobe depois do `8ffe362` (cliente da T-63). Em aberto (`docs/a-fazer.md`, "VTT, T-04"): a fusão da nuvem ainda perde a remoção do token, Apagar Encontro ainda não chama `apagarVttDoEncontro`, e o campo `removidos` precisa entrar no contrato da C-01.
+
+## SESSÃO DE 2026-12-09 · PORTÕES SQL DO VTT
+
+T-64 passou no projeto `fichafm`. A migração `20261208190132` foi reaplicada, o roteiro saiu com 18 verificações aprovadas e a conferência final contou zero chaves e lápides de teste.
+
+O `supabase/salas.sql` completo rodou duas vezes em `fichafm`, com modelo máximo 1, mapa desligado e zero Salas modelo 2. A política de tópicos com época e a publicação de cenas e vistas foram confirmadas no banco. O SQL deixou de criar bucket e políticas de mídia no Supabase Storage, conforme D-04. A prova local passou nos 462 asserts. Faltam a prova do Realtime com duas contas para T-29 e o aceite de autorização e exclusão no R2 por T-33.
+
 ## SESSÃO DE 2026-12-08 · ESPAÇO DO MOTOR NO VTT (T-06)
 
 Os três adaptadores do Encontro ganharam o `espacoDe` (contrato C-08), e `motores/index.js` o `espacoDoCombatente`, que atende também o marcador sem Vida. Nada muda na tela: quem consome são as tarefas seguintes do VTT. O que cada motor responde está em `docs/afty-encontros.md`, "O espaço no mapa". A leitura da 2.5.2 mora em `espaco252`, no fim de `m252-vital.js`, porque o `t-encontro-252-porte` trava os imports do `m252.js`. `src/components/` não mudou.
