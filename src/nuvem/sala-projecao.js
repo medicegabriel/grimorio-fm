@@ -57,7 +57,17 @@ export const MODOS_DA_CONDICAO = Object.freeze(["adicionar", "remover", "definir
 export const CAMINHOS_DA_VIDA = Object.freeze(["hpAtual", "hpCurrent"]);
 export const LIMITE = Object.freeze({
   inteiro: 1000000000, itens: 40, nome: 80, chat: 1000, rotulo: 120, formula: 200, dados: 100, d20: 4, evento: 20,
+  nomeDoCombatente: 120,
 });
+
+/* Modelo 2 (T-30), espelho de sala_interno.combatentes_do_documento e das
+   funcoes vtt do bloco novo de supabase/salas.sql. */
+export const TIPOS_DE_COMBATENTE = Object.freeze(["personagem", "criatura", "marcador"]);
+export const LADOS = Object.freeze(["inimigo", "jogador", "aliado"]);
+/** Lados que nascem em Só Nome quando o combatente não traz visão. O resto nasce Oculto. */
+export const LADOS_QUE_NASCEM_EM_NOME = Object.freeze(["jogador", "aliado"]);
+export const NOME_PADRAO_DO_COMBATENTE = "Combatente";
+export const ESCOPOS_DA_DELEGACAO = Object.freeze(["mover", "moverEAgir"]);
 
 const ehObjeto = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 
@@ -286,4 +296,112 @@ export function ordemVistaPeloJogador(ordem = [], vez = null, combatentes = []) 
     saida.push({ combatente: id, posicao: saida.length + 1, naVez: id === vez });
   }
   return saida;
+}
+
+/* ------------------------------------------------------------------ modelo 2 (T-30) */
+
+/**
+ * O corte do modelo 2 (`resumo_por_visao_vtt`): igual ao `resumoPorVisao`, e o
+ * marcador conta como criatura, então ganha a Vida (Aberta, o completo. Barra,
+ * só a faixa. Só Nome e Oculta, nada).
+ */
+export function resumoPorVisaoVtt(completo, { tipo, visao } = {}) {
+  return resumoPorVisao(completo, { tipo: tipo === "marcador" ? "criatura" : tipo, visao });
+}
+
+/** O escopo `tem` cobre o `pede` (`escopo_cobre`): moverEAgir cobre tudo, mover só mover. */
+export function escopoCobre(tem, pede) {
+  return tem === "moverEAgir" || (tem === "mover" && pede === "mover");
+}
+
+/**
+ * Se quem chama enxerga o combatente no modelo 2 (`visivel_vtt`): o Mestre vê
+ * todos, o personagem e o que não é Oculto qualquer um, e a criatura Oculta só o
+ * delegado a quem chama (D-12). `delegado` diz se ele tem delegação ativa que
+ * cobre Mover. Oculto e ausente dão o mesmo resultado.
+ */
+export function visivelNoModelo2(c, { papel, delegado = false } = {}) {
+  if (!c) return false;
+  if (papel === "mestre" || c.tipo === "personagem") return true;
+  if (typeof c.visao === "string" && c.visao !== VISAO.OCULTA) return true;
+  return delegado === true;
+}
+
+const VISOES = Object.values(VISAO);
+const SEM_ESPACO_NAS_PONTAS = (s) => s.replace(/^ +| +$/g, "");
+
+/**
+ * A Vida do marcador no documento (`vida` de `combatentes_do_documento`):
+ * `{ pv, pvMax }` com `pvMax` número de pelo menos 1, e `pv` preso entre 0 e
+ * `pvMax` (`null` ou ausente é cheio, e o que não é número é 0). Sem `pvMax` válido, null.
+ */
+export function vidaDoMarcador(vida) {
+  if (!ehObjeto(vida) || typeof vida.pvMax !== "number" || inteiroDoJson(vida.pvMax) < 1) return null;
+  const pvMax = inteiroDoJson(vida.pvMax);
+  const pv = vida.pv == null ? pvMax : Math.min(pvMax, Math.max(0, inteiroDoJson(vida.pv)));
+  return { pv, pvMax };
+}
+
+/**
+ * A visão de um combatente do documento, com o padrão de `modelo.js`: personagem
+ * não tem visão própria (null, vale Aberta), visão escrita vale, criatura nasce
+ * Oculta, e o resto depende do lado (jogador e aliado em Só Nome).
+ */
+export function visaoDoDocumento(c) {
+  const o = ehObjeto(c) ? c : {};
+  if (o.tipo === "personagem") return null;
+  if (VISOES.includes(o.visao)) return o.visao;
+  if (o.tipo === "criatura") return VISAO.OCULTA;
+  const lado = ehObjeto(o.flags) ? o.flags.lado : null;
+  return LADOS_QUE_NASCEM_EM_NOME.includes(lado) ? VISAO.NOME : VISAO.OCULTA;
+}
+
+/**
+ * Os campos de um combatente do documento que o banco lê
+ * (`combatentes_do_documento`): id, tipo, visão, nome (cortado em 120, sem
+ * espaço nas pontas, "Combatente" se vazio), lado, iniciativa e Vida do marcador.
+ */
+export function combatenteDoDocumento(c) {
+  const o = ehObjeto(c) ? c : {};
+  const flags = ehObjeto(o.flags) ? o.flags : {};
+  const ini = ehObjeto(o.iniciativa) ? o.iniciativa : {};
+  const nome = SEM_ESPACO_NAS_PONTAS(textoDoJson(o.nome, LIMITE.nomeDoCombatente));
+  return {
+    id: textoOuNull(o.id),
+    tipo: textoOuNull(o.tipo),
+    visao: visaoDoDocumento(o),
+    nome: nome === "" ? NOME_PADRAO_DO_COMBATENTE : nome,
+    lado: LADOS.includes(flags.lado) ? flags.lado : o.tipo === "personagem" ? "jogador" : "inimigo",
+    total: inteiroDoJson(ini.total),
+    modif: inteiroDoJson(ini.mod),
+    vida: o.tipo === "marcador" ? vidaDoMarcador(o.vida) : null,
+  };
+}
+
+/**
+ * Compara dois textos como o `collate "C"` do Postgres: por ponto de código, que
+ * é a ordem dos bytes do UTF-8. O `localeCompare` e o `<` do JavaScript (unidades
+ * de 16 bits) divergem dele em maiúscula contra minúscula e em emoji.
+ */
+export function compararComoC(a, b) {
+  const x = Array.from(a);
+  const y = Array.from(b);
+  for (let i = 0; i < Math.min(x.length, y.length); i++) {
+    const d = x[i].codePointAt(0) - y[i].codePointAt(0);
+    if (d !== 0) return d;
+  }
+  return x.length - y.length;
+}
+
+/**
+ * A ordem de iniciativa que o banco grava a cada lance (`aplicar_documento`):
+ * total maior primeiro, depois modificador maior, depois o id em `collate "C"`.
+ * Devolve os ids. Ids repetidos o banco recusa antes (`validar_documento`).
+ */
+export function ordemDoDocumento(combatentes = []) {
+  return (Array.isArray(combatentes) ? combatentes : [])
+    .map(combatenteDoDocumento)
+    .filter((c) => c.id !== null)
+    .sort((a, b) => b.total - a.total || b.modif - a.modif || compararComoC(a.id, b.id))
+    .map((c) => c.id);
 }

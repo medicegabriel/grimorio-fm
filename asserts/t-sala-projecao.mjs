@@ -77,11 +77,81 @@ for (const c of casos.ordens) t(`ordem: ${c.nome}`, P.ordemVistaPeloJogador(c.or
   t("marcador sem visão não é visível", P.ordemVistaPeloJogador(["m"], "m", [{ combatente: "m", tipo: "marcador" }]), []);
 }
 
+/* ---------------------------------------------------------------- casos do modelo 2 (T-30) */
+
+{
+  const cheio = P.resumoSaneado({ pv: 7, pvMax: 10, pe: 3, peMax: 5 });
+  t("marcador Aberta: a Vida inteira", P.resumoPorVisaoVtt(cheio, { tipo: "marcador", visao: "aberta" }), cheio);
+  t("marcador Barra: só a faixa", P.resumoPorVisaoVtt(cheio, { tipo: "marcador", visao: "barra" }), { faixa: "acima_da_metade" });
+  t("marcador Só Nome: nada", P.resumoPorVisaoVtt(cheio, { tipo: "marcador", visao: "nome" }), {});
+  t("marcador Oculta: nada", P.resumoPorVisaoVtt(cheio, { tipo: "marcador", visao: "oculta" }), {});
+  t("marcador sem Vida: nada", P.resumoPorVisaoVtt(null, { tipo: "marcador", visao: "aberta" }), {});
+  t("o modelo 1 segue sem Vida de marcador", P.resumoPorVisao(cheio, { tipo: "marcador", visao: "aberta" }), {});
+  for (const tipo of ["personagem", "criatura"]) {
+    for (const visao of Object.values(P.VISAO)) {
+      t(`${tipo} ${visao} igual ao do modelo 1`, P.resumoPorVisaoVtt(cheio, { tipo, visao }), P.resumoPorVisao(cheio, { tipo, visao }));
+    }
+  }
+  t("escopo: moverEAgir cobre mover", P.escopoCobre("moverEAgir", "mover"), true);
+  t("escopo: moverEAgir cobre agir", P.escopoCobre("moverEAgir", "agir"), true);
+  t("escopo: mover cobre mover", P.escopoCobre("mover", "mover"), true);
+  t("escopo: mover não cobre agir", P.escopoCobre("mover", "agir"), false);
+  t("escopo: nulo não cobre", P.escopoCobre(null, "mover"), false);
+  const oculta = { tipo: "criatura", visao: "oculta" };
+  t("Mestre vê Oculta", P.visivelNoModelo2(oculta, { papel: "mestre" }), true);
+  t("jogador não vê Oculta", P.visivelNoModelo2(oculta, { papel: "jogador" }), false);
+  t("delegado vê a Oculta delegada (D-12)", P.visivelNoModelo2(oculta, { papel: "jogador", delegado: true }), true);
+  t("espectador não vê Oculta", P.visivelNoModelo2(oculta, { papel: "espectador" }), false);
+  t("jogador vê Só Nome", P.visivelNoModelo2({ tipo: "criatura", visao: "nome" }, { papel: "espectador" }), true);
+  t("jogador vê personagem", P.visivelNoModelo2({ tipo: "personagem" }, { papel: "jogador" }), true);
+  t("ausente não é visível nem ao Mestre", P.visivelNoModelo2(null, { papel: "mestre" }), false);
+  t("visão do documento: personagem sem visão própria", P.visaoDoDocumento({ tipo: "personagem", visao: "aberta" }), null);
+  t("visão do documento: escrita vale", P.visaoDoDocumento({ tipo: "criatura", visao: "barra" }), "barra");
+  t("visão do documento: criatura nasce Oculta", P.visaoDoDocumento({ tipo: "criatura", flags: { lado: "aliado" } }), "oculta");
+  t("visão do documento: marcador aliado em Só Nome", P.visaoDoDocumento({ tipo: "marcador", flags: { lado: "aliado" } }), "nome");
+  t("visão do documento: marcador jogador em Só Nome", P.visaoDoDocumento({ tipo: "marcador", flags: { lado: "jogador" } }), "nome");
+  t("visão do documento: marcador inimigo Oculto", P.visaoDoDocumento({ tipo: "marcador", flags: { lado: "inimigo" } }), "oculta");
+  t("visão do documento: marcador sem lado Oculto", P.visaoDoDocumento({ tipo: "marcador" }), "oculta");
+  t("visão inválida cai no padrão", P.visaoDoDocumento({ tipo: "marcador", visao: "tudo", flags: { lado: "aliado" } }), "nome");
+  t("vida do marcador: cheia sem pv", P.vidaDoMarcador({ pvMax: 10 }), { pv: 10, pvMax: 10 });
+  t("vida do marcador: pv nulo é cheio", P.vidaDoMarcador({ pvMax: 10, pv: null }), { pv: 10, pvMax: 10 });
+  t("vida do marcador: pv preso ao máximo", P.vidaDoMarcador({ pvMax: 10, pv: 99 }), { pv: 10, pvMax: 10 });
+  t("vida do marcador: pv negativo vira 0", P.vidaDoMarcador({ pvMax: 10, pv: -3 }), { pv: 0, pvMax: 10 });
+  t("vida do marcador: pv texto vira 0", P.vidaDoMarcador({ pvMax: 10, pv: "7" }), { pv: 0, pvMax: 10 });
+  t("vida do marcador: pvMax 0 sem Vida", P.vidaDoMarcador({ pvMax: 0, pv: 0 }), null);
+  t("vida do marcador: pvMax texto sem Vida", P.vidaDoMarcador({ pvMax: "10" }), null);
+  t("vida do marcador: sem objeto", P.vidaDoMarcador(null), null);
+  t("nome do documento: cortado em 120", P.combatenteDoDocumento({ id: "a", tipo: "criatura", nome: "x".repeat(130) }).nome.length, 120);
+  t("nome do documento: só espaços vira Combatente", P.combatenteDoDocumento({ id: "a", tipo: "criatura", nome: "   " }).nome, "Combatente");
+  t("nome do documento: tira o espaço das pontas", P.combatenteDoDocumento({ id: "a", tipo: "criatura", nome: "  Orc " }).nome, "Orc");
+  t("lado do documento: personagem é jogador", P.combatenteDoDocumento({ id: "a", tipo: "personagem" }).lado, "jogador");
+  t("lado do documento: criatura é inimigo", P.combatenteDoDocumento({ id: "a", tipo: "criatura" }).lado, "inimigo");
+  t("lado do documento: o escrito vale", P.combatenteDoDocumento({ id: "a", tipo: "criatura", flags: { lado: "aliado" } }).lado, "aliado");
+  t("lado do documento: lado inválido cai no padrão", P.combatenteDoDocumento({ id: "a", tipo: "personagem", flags: { lado: "x" } }).lado, "jogador");
+  t("iniciativa do documento", [P.combatenteDoDocumento({ id: "a", iniciativa: { total: 12.9, mod: "2" } })].map((c) => [c.total, c.modif])[0], [12, 0]);
+  t("ordem: total, depois modificador, depois id", P.ordemDoDocumento([
+    { id: "b", iniciativa: { total: 10, mod: 1 } }, { id: "a", iniciativa: { total: 10, mod: 1 } },
+    { id: "c", iniciativa: { total: 10, mod: 3 } }, { id: "d", iniciativa: { total: 15, mod: 0 } },
+  ]), ["d", "c", "a", "b"]);
+  t("ordem: maiúscula antes de minúscula (collate C)", P.ordemDoDocumento([{ id: "a" }, { id: "B" }, { id: "_" }, { id: "Z" }]), ["B", "Z", "_", "a"]);
+  t("ordem: ponto de código, não unidade de 16 bits", P.ordemDoDocumento([{ id: "\u{1F600}" }, { id: "\uFF21" }]), ["\uFF21", "\u{1F600}"]);
+  t("ordem: prefixo vem antes", P.ordemDoDocumento([{ id: "ab" }, { id: "a" }]), ["a", "ab"]);
+  t("ordem: sem id fica de fora", P.ordemDoDocumento([{ tipo: "criatura" }, { id: "x" }]), ["x"]);
+  t("ordem: sem lista, vazia", P.ordemDoDocumento(null), []);
+}
+
 /* ---------------------------------------------------------------- 2. as constantes dos dois lados */
 
 // O SQL sem comentários: nenhuma string dele contém "--".
 const sql = sqlBruto.replace(/--[^\n]*/g, "");
 const lista = (texto) => [...texto.matchAll(/'([^']*)'/g)].map((m) => m[1]);
+// Todos os blocos que casam (o modelo 2 repete a lista de RPCs e a de tabelas publicadas), na ordem em que aparecem.
+const trechos = (reSemG, nome) => {
+  const todos = [...sql.matchAll(new RegExp(reSemG.source, "g"))].map((m) => m[1]);
+  if (!todos.length) bad.push(`trecho do SQL ausente: ${nome}`);
+  return todos;
+};
+const unicos = (v) => [...new Set(v)];
 const trecho = (re, nome) => {
   const m = sql.match(re);
   if (!m) bad.push(`trecho do SQL ausente: ${nome}`);
@@ -120,6 +190,26 @@ for (const trechoDoLimite of [`'texto', ${L.chat})`, `'rotulo', ${L.rotulo})`, `
   `end, ${L.itens}, ${L.nome}))`]) {
   t(`limite ${trechoDoLimite}`, sql.includes(trechoDoLimite), true);
 }
+// Modelo 2 (T-30): o que combatentes_do_documento, escopo_cobre e a ordem do lance escrevem no SQL.
+const docSql = trecho(/function sala_interno\.combatentes_do_documento[\s\S]*?\$\$([\s\S]*?)\$\$/, "combatentes_do_documento");
+t("tipos de combatente do SQL", lista(trecho(/coalesce\(v_c ->> 'tipo', ''\) not in \(([^)]*)\)/, "tipos de combatente")), P.TIPOS_DE_COMBATENTE);
+t("tipos de combatente do check de sala_resumos", lista(trecho(/sala_resumos_tipo check \(tipo in \(([^)]*)\)\)/, "check do tipo")), P.TIPOS_DE_COMBATENTE);
+t("visões do documento no SQL", lista(docSql.match(/'visao' in \(([^)]*)\)/)?.[1] ?? ""), Object.values(P.VISAO));
+t("lados do documento no SQL", lista(docSql.match(/'\{flags,lado\}' in \(('inimigo'[^)]*)\)/)?.[1] ?? ""), P.LADOS);
+t("lados que nascem em Só Nome no SQL", lista(docSql.match(/'\{flags,lado\}', ''\) in \(([^)]*)\)/)?.[1] ?? ""), P.LADOS_QUE_NASCEM_EM_NOME);
+t("nome do combatente no SQL", docSql.includes(`'nome', ${P.LIMITE.nomeDoCombatente}`) && docSql.includes(`'${P.NOME_PADRAO_DO_COMBATENTE}'`), true);
+t("o marcador nasce Oculto, a criatura também", docSql.includes("when x.c ->> 'tipo' = 'criatura' then 'oculta'"), true);
+t("personagem sem visão própria no SQL", docSql.includes("when x.c ->> 'tipo' = 'personagem' then null"), true);
+t("lado padrão no SQL", docSql.includes("when x.c ->> 'tipo' = 'personagem' then 'jogador' else 'inimigo' end"), true);
+t("vida do marcador no SQL: pvMax de 1 para cima, pv entre 0 e pvMax",
+  docSql.includes(">= 1 then") && docSql.includes("least(sala_interno.inteiro(x.c #> '{vida,pvMax}'), greatest(0, sala_interno.inteiro(x.c #> '{vida,pv}')))"), true);
+t("escopos da delegação", lista(trecho(/sala_delegacoes_escopo check \(escopo in \(([^)]*)\)\)/, "escopos")), P.ESCOPOS_DA_DELEGACAO);
+t("escopo_cobre no SQL", sql.includes("p_tem = 'moverEAgir' or (p_tem = 'mover' and p_pede = 'mover')"), true);
+t("o marcador conta como criatura no corte do modelo 2", sql.includes("when p_tipo = 'marcador' then sala_interno.resumo_por_visao(p_completo, 'criatura', p_visao)"), true);
+t("a Oculta delegada aparece só a quem tem Mover",
+  sql.includes("or sala_interno.delegado_de(p_sala, p_combatente, 'mover'))"), true);
+t("a ordem do lance no SQL: total, modificador e id em collate C",
+  sql.includes("order by d.total desc, d.modif desc, d.combatente collate \"C\""), true);
 t("teto do inteiro", sql.includes(`least(${P.LIMITE.inteiro}::numeric`), true);
 
 /* ---------------------------------------------------------------- 3. a forma do SQL */
@@ -127,7 +217,9 @@ t("teto do inteiro", sql.includes(`least(${P.LIMITE.inteiro}::numeric`), true);
 t("tudo numa transação", /^\s*begin;/m.test(sql) && /commit;\s*$/.test(sql), true);
 const tabelas = [...sql.matchAll(/create table if not exists ([a-z_]+\.[a-z_]+)/g)].map((m) => m[1]);
 t("toda tabela é if not exists", (sql.match(/create table /g) ?? []).length, tabelas.length);
-t("as nove tabelas do plano mais as quatro internas", tabelas.length, 13);
+t("nenhuma tabela criada duas vezes", unicos(tabelas).length, tabelas.length);
+// 13 do modelo 1 (as nove do plano e as quatro internas) e 25 do modelo 2 (T-28).
+t("as 13 do modelo 1 mais as 25 do modelo 2", tabelas.length, 38);
 t("RLS em toda tabela", tabelas.filter((x) => !sql.includes(`alter table ${x} enable row level security;`)), []);
 
 const politicas = [...sql.matchAll(/create policy ("[^"]+") on ([a-z_.]+)/g)];
@@ -138,10 +230,12 @@ const gatilhos = [...sql.matchAll(/create trigger ([a-z_]+) /g)].map((m) => m[1]
 t("todo gatilho é derrubado antes", gatilhos.filter((g) => !sql.includes(`drop trigger if exists ${g} `)), []);
 
 const funcoes = [...sql.matchAll(/create or replace function ([a-z_]+\.[a-z_]+)\(([\s\S]*?)\$\$/g)];
+t("nenhuma função do modelo 2 sem search_path", funcoes.length >= 134, true);
 t("toda função tem search_path vazio", funcoes.filter((m) => !m[2].includes("set search_path = ''")).map((m) => m[1]), []);
 t("nenhuma função sem create or replace", (sql.match(/create function /g) ?? []).length, 0);
-const rpcs = funcoes.map((m) => m[1]).filter((n) => n.startsWith("public.")).map((n) => n.slice(7)).sort();
-const naLista = lista(trecho(/n\.nspname = 'public'\s+and p\.proname in \(([\s\S]*?)\)\s+loop/, "lista de RPCs")).sort();
+// O modelo 2 redefine RPCs do modelo 1: cada nome conta uma vez, e a lista do revoke junta todos os blocos.
+const rpcs = unicos(funcoes.map((m) => m[1]).filter((n) => n.startsWith("public.")).map((n) => n.slice(7))).sort();
+const naLista = unicos(trechos(/n\.nspname = 'public'\s+and p\.proname in \(([\s\S]*?)\)\s+loop/, "lista de RPCs").flatMap(lista)).sort();
 t("toda RPC entra no revoke do anon e no grant do authenticated", naLista, rpcs);
 t("as RPCs pedidas existem", ["ver_sala", "criar_sala", "entrar_na_sala", "trocar_senha", "trancar", "remover_membro",
   "promover_mestre", "fechar_sala", "gravar_operacao", "responder_pedido"].filter((r) => !rpcs.includes(r)), []);
@@ -154,9 +248,9 @@ const colunasSalas = [...trecho(/create table if not exists public\.salas \(([\s
 const grantSalas = trecho(/grant select \(([^)]*)\)\s+on public\.salas to authenticated/, "grant de salas").split(",").map((s) => s.trim());
 t("salas: grant de todas as colunas menos senha_hash", grantSalas, colunasSalas.filter((c) => c !== "senha_hash"));
 t("salas: o revoke vem antes do grant por coluna", sql.indexOf("revoke all on table public.salas") < sql.indexOf("grant select (id, codigo"), true);
-const publicadas = lista(trecho(/foreach v_t in array array\[([\s\S]*?)\] loop/, "publicação"));
+const publicadas = unicos(trechos(/foreach v_t in array array\[([\s\S]*?)\] loop/, "publicação").flatMap(lista));
 t("salas fora da publicação", publicadas.includes("salas"), false);
-t("as outras tabelas da Sala na publicação", tabelas.filter((x) => x.startsWith("public.") && x !== "public.salas").map((x) => x.slice(7)), publicadas);
+t("as outras tabelas da Sala na publicação", tabelas.filter((x) => x.startsWith("public.") && x !== "public.salas").map((x) => x.slice(7)).sort(), [...publicadas].sort());
 t("publicação sem DELETE", sql.includes("alter publication supabase_realtime set (publish = 'insert, update')"), true);
 t("nada de replica identity full", /replica identity full/i.test(sql), false);
 t("não toca em fichas nem em chaves", /public\.(fichas|chaves)\b/.test(sql), false);
