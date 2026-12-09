@@ -884,6 +884,10 @@
       "modo": "INTERFACE",
       "justificativa": "CX3 (2026-11-06): cliente das posturas próprias sobre CL1, escolhas de Assumir/Aprender, Mestre válido, Preparação Rápida, contador derivado e dez rodadas. Decisões do autor: troca paga ação e outro uso, reinicia prazo, Empurrar encerra sem Preparação Rápida. G2 Ativar/Ajustar compartilha a transação. Preserva Imitação temporária e remendos. Livro p.72, 75, 76 e 291. Sem outro motor de ações, duração ou recursos."
     },
+    "encontros/vtt/midia.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-09 (2026-12-08): depósito de mídia do aparelho (C-07), sem catálogo de regra do Livro. Importa folhas e importar/limites.js."
+    },
     "encontros/liturgia-encontro.js": {
       "modo": "DADOS",
       "proprietario": "M03",

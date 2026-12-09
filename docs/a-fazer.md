@@ -84,6 +84,47 @@ O `espacoDe` (C-08) mora em `encontros/motores/` (assert `t-vtt-espaco`). Quem c
 **Precisa:** T-14 tratar o voo nulo como Manual.
 **Anotado:** 2026-12-08, T-06
 
+## VTT, T-09: o que o depósito de mídia deixou para as tarefas vizinhas (2026-12-08)
+
+O depósito (`grimorio_midia_v1`, C-07) mora em `encontros/vtt/midia.js` (assert `t-vtt-midia`), e o cabeçalho dele traz o
+formato das chaves. Nenhuma tela o usa ainda.
+
+### WEBP só nas cópias derivadas
+**Onde:** `guardar` e `cortar` em `midia.js`
+**Situação:** o original fica byte a byte, porque o SHA-256 dele é o que a cena, o pacote e Procurar Arquivo apontam, e reescrever em WEBP daria bytes diferentes em cada navegador. Blocos e miniatura saem em WEBP. A imagem que cabe num bloco só (até 2048 px de lado, o caso dos tokens) não ganha cópia.
+**Precisa:** o autor confirmar a leitura de "Converter imagens para WebP". T-33 converter para WEBP tudo o que mandar ao R2, inclusive a imagem de um bloco só.
+**Anotado:** 2026-12-08, T-09
+
+### Ligar o depósito
+**Onde:** T-10, T-19, T-20, T-23, T-24, T-25 e T-66
+**Situação:** `guardar(blob, { largura, altura, nomeOriginal, esperado })` pede as medidas de `inspecionarImagem`. Para o `gravarLote` de T-59: `temMidia` é `tem`, `gravarMidia` é `guardar` com `esperado`, e `apagarMidia` é `recolher({ apenas: [sha256], carenciaMs: 0 })` (o assert prova). Não chamar `guardar` de dentro de `comImagemDecodificada`. O mapa recebe `lerBloco` e `manifestos`. O registro de C-07 ganhou `manifesto`, `miniatura` e `tocadoEm`.
+**Precisa:** T-10 gravar `cena.miniatura` com a `miniatura` devolvida. A tela mostrar `avisoDeCota` no topo e o `aviso` de cada recusa, e Procurar Arquivo ser `guardar` com `esperado`. O plano ganhar os três campos.
+**Anotado:** 2026-12-08, T-09
+
+### Ninguém chama o recolhimento
+**Onde:** `recolher` e `PREFIXOS_DE_USO` em `midia.js`
+**Situação:** nada é apagado sozinho. Usada é a mídia citada em qualquer `afty_cena_v1:` ou `afty_vtt_v1:`. A carência é de 1 hora e o aviso de pouco espaço começa em 80% da cota, dois números que o plano não dava.
+**Precisa:** T-10 chamar depois de `armazemPronto` e da leitura da nuvem, como a limpeza de órfãos. T-33, T-45 e T-66 somarem a `PREFIXOS_DE_USO` a chave de quem guardar mídia fora desses dois prefixos, senão ela é recolhida.
+**Anotado:** 2026-12-08, T-09
+
+### Índice e memória de exploração
+**Onde:** `loja("indice")` e `loja("exploracao")`
+**Situação:** as duas lojas existem, sem formato nem teto. A cena agora pode estar em mais de um Encontro (D-10), e o plano guarda a exploração por cena e piso.
+**Precisa:** T-17 decidir se a memória é da cena ou também do Encontro e cobrar os 64 KB. T-10 apagar as entradas das duas lojas ao apagar uma cena.
+**Anotado:** 2026-12-08, T-09
+
+### O Uso de Memória não conta as imagens
+**Onde:** `src/components/StorageMeter.jsx`
+**Situação:** o medidor soma o armazém e o localStorage contra a cota do navegador, e o `grimorio_midia_v1` fica de fora. O arquivo é somente-leitura.
+**Precisa:** o autor dizer se abre uma exceção para o medidor somar as imagens, ou se basta o aviso do mapa.
+**Anotado:** 2026-12-08, T-09
+
+### Importação medida só no Chrome do computador
+**Onde:** `gerarNoNavegador`
+**Situação:** o recorte sai do `createImageBitmap` (resposta ao recado de T-59). Num Chrome com janela, um 8192 x 8192 levou de 5 a 6 s, a aba subiu uns 300 MB (a decodificação) e a placa de vídeo de 93 a 139 MB, contra 297 MB desenhando o original inteiro. Não foi rodado em Worker, Firefox, Safari nem Android.
+**Precisa:** T-20 e T-24 avisarem que a importação está andando, e T-24 abrir nos outros navegadores junto com os casos do EXIF.
+**Anotado:** 2026-12-08, T-09
+
 ## Nuvem pessoal: o download de uma abertura sem armazém pode voltar mais velho (achado em 2026-12-07)
 
 Inferência pela leitura do código, sem reprodução. Numa abertura em que o armazém não liga num aparelho já migrado, o
