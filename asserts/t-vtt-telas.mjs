@@ -1,0 +1,380 @@
+/* O renderizador, a câmera e a moldura do mapa do VTT (T-11, 2026-12-08).
+   Código em src/systems/afty/encontros/vtt/telas/ e ferramentas/. Plano: PLANO-VTT-GRIMORIO-v1.2,
+   seções 4.1, 4.4 (C-21) e 6.3. O que precisa de navegador (o desenho em si) é conferido com Playwright.
+
+   Este assert prende:
+   1. os dois desenhistas e o que troca entre eles cumprem C-21;
+   2. a escolha do renderizador (decisão D-07), a queda para o Canvas 2D e o remontar;
+   3. os encaixes de painel, de ação da barra e de ferramenta;
+   4. as contas puras: câmera, blocos da imagem, anéis de C-16, grade, camadas por papel e luz ambiente;
+   5. a fonte de blocos e a preferência de aparelho (S-37) e a chave `dev_vtt`;
+   6. no texto das fontes: o `pixi.js` só no desenhista dele, os desenhistas só por `import()`, nada do
+      motor nem das chaves do VTT, e nenhum travessão. */
+
+import { readFileSync, readdirSync } from "node:fs";
+
+const VTT = new URL("../src/systems/afty/encontros/vtt/", import.meta.url);
+const modulo = (nome) => import(new URL(`telas/${nome}`, VTT).href);
+const CAM = await modulo("camera.js");
+const MAP = await modulo("mapas.js");
+const GEO = await modulo("geometria.js");
+const PRI = await modulo("primitivas.js");
+const SEL = await modulo("selecao.js");
+const ENC = await modulo("encaixes.js");
+const PRE = await modulo("preferencia.js");
+const BLO = await modulo("blocos.js");
+const COM = await modulo("desenho-comum.js");
+const { criarDesenhistaCanvas } = await modulo("desenhista-canvas.js");
+const { criarDesenhistaPixi } = await modulo("desenhista-pixi.js");
+const { faltasDoDesenhista, normalizarMedida } = await import(new URL("contrato-desenhista.js", VTT).href);
+const { normalizarCena } = await import(new URL("contrato-cena.js", VTT).href);
+const { chaveDaPessoa } = await import("../src/nuvem/nuvem-config.js");
+
+let ok = 0;
+const bad = [];
+const t = (nome, real, esperado) => {
+  if (JSON.stringify(real) === JSON.stringify(esperado)) ok++;
+  else bad.push(`${nome}\n      esperado ${JSON.stringify(esperado)}\n      veio     ${JSON.stringify(real)}`);
+};
+const perto = (a, b) => Math.abs(a - b) < 1e-6;
+const espera = () => new Promise((r) => setTimeout(r, 0));
+
+/* ---------------------------------------------------------------- 1. C-21 */
+
+t("C-21: Canvas 2D cumpre o contrato", faltasDoDesenhista(criarDesenhistaCanvas()), []);
+t("C-21: PixiJS cumpre o contrato", faltasDoDesenhista(criarDesenhistaPixi()), []);
+t("os nomes", [criarDesenhistaCanvas().nome, criarDesenhistaPixi().nome], ["canvas2d", "pixijs"]);
+t("medir sem montar", normalizarMedida(criarDesenhistaCanvas().medir()), { quadrosPorSegundo: null, memoriaMb: 0 });
+{
+  const d = criarDesenhistaCanvas();
+  d.desenharTokens([{ id: "a", x: 10, y: 20 }]);
+  d.camera.seguir("a");
+  t("seguir prende o centro ao token", [d.camera.estado.x, d.camera.estado.y], [10, 20]);
+  d.desenharTokens([{ id: "a", x: 50, y: 60 }]);
+  t("o token andou e a câmera foi junto", [d.camera.estado.x, d.camera.estado.y], [50, 60]);
+}
+
+/* ---------------------------------------------------------------- 2. a escolha */
+
+const COM_GPU = { contexto: true, semRessalva: true, nome: "ANGLE (NVIDIA GeForce)" };
+const EM_CPU = { contexto: true, semRessalva: true, nome: "Google SwiftShader" };
+const SEM_WEBGL = { contexto: false, semRessalva: false, nome: null };
+
+t("aceleração: GPU", SEL.temAceleracao(COM_GPU), true);
+t("aceleração: nome de CPU não conta, mesmo sem ressalva", SEL.temAceleracao(EM_CPU), false);
+t("aceleração: llvmpipe e Basic Render", [
+  SEL.temAceleracao({ ...COM_GPU, nome: "llvmpipe (LLVM 15)" }),
+  SEL.temAceleracao({ ...COM_GPU, nome: "Microsoft Basic Render Driver" }),
+], [false, false]);
+t("automático com GPU", SEL.escolherDesenhista("automatico", COM_GPU, false), { nome: "pixijs", aviso: null, economico: false });
+t("automático em CPU", SEL.escolherDesenhista("automatico", EM_CPU, false), { nome: "canvas2d", aviso: null, economico: true });
+t("automático sem WebGL", SEL.escolherDesenhista("automatico", SEM_WEBGL, false), { nome: "canvas2d", aviso: null, economico: true });
+t("manual Canvas 2D com GPU", SEL.escolherDesenhista("canvas2d", COM_GPU, false).nome, "canvas2d");
+t("manual PixiJS em CPU é respeitado", SEL.escolherDesenhista("pixijs", EM_CPU, false), { nome: "pixijs", aviso: null, economico: true });
+t("manual PixiJS sem WebGL cai com aviso", SEL.escolherDesenhista("pixijs", SEM_WEBGL, false), { nome: "canvas2d", aviso: SEL.AVISO_SEM_ACELERACAO, economico: true });
+t("depois do contexto perdido, Canvas 2D", SEL.escolherDesenhista("automatico", COM_GPU, true), { nome: "canvas2d", aviso: SEL.AVISO_SEM_ACELERACAO, economico: false });
+
+function falso(nome, diario, { falhaAoMontar = false } = {}) {
+  return () => ({
+    nome,
+    aoPerder: null,
+    async montar() {
+      if (falhaAoMontar) throw new Error("não montou");
+      diario.push(`${nome}:montar`);
+    },
+    desenharCena: (d) => diario.push(`${nome}:cena:${d.n}`),
+    desenharTokens: () => diario.push(`${nome}:tokens`),
+    desenharVisao: () => diario.push(`${nome}:visao`),
+    desenharInterface: () => diario.push(`${nome}:interface`),
+    medir: () => ({ quadrosPorSegundo: 60, memoriaMb: 1 }),
+    desmontar: () => diario.push(`${nome}:desmontar`),
+  });
+}
+const elemento = () => {
+  const filhos = new Set();
+  const alvo = {
+    ownerDocument: { createElement: () => { const c = { style: {}, remove: () => filhos.delete(c) }; return c; } },
+    appendChild: (c) => filhos.add(c),
+    filhos,
+  };
+  return alvo;
+};
+const carregar = (diario, opcoes = {}) => ({
+  canvas2d: async () => falso("canvas2d", diario),
+  pixijs: async () => falso("pixijs", diario, opcoes),
+});
+
+{
+  SEL.esquecerPerda();
+  const diario = [];
+  let sondas = 0;
+  let trocas = [];
+  const d = SEL.criarDesenhistaComQueda({
+    preferencia: "automatico", sonda: () => { sondas++; return COM_GPU; }, carregar: carregar(diario),
+    camera: CAM.criarCamera(), aoTrocar: (...a) => trocas.push(a),
+  });
+  t("criar não sonda nem carrega", [sondas, diario.length, d.nome], [0, 0, null]);
+  t("C-21: o que troca de desenhista cumpre o contrato", faltasDoDesenhista(d), []);
+  d.desenharCena({ n: 1 });
+  d.desenharCena({ n: 2 });
+  const alvo = elemento();
+  await d.montar(alvo);
+  t("montar refaz só o último pedido", diario, ["pixijs:montar", "pixijs:cena:2"]);
+  t("em uso e sem aviso", [d.nome, d.aviso, alvo.filhos.size], ["pixijs", null, 1]);
+  diario.length = 0;
+  // o contexto WebGL se perde: o desenhista avisa
+  let atual;
+  const d2diario = [];
+  const d2 = SEL.criarDesenhistaComQueda({
+    preferencia: "automatico", sonda: COM_GPU, camera: CAM.criarCamera(), aoTrocar: (...a) => trocas.push(a),
+    carregar: { canvas2d: async () => falso("canvas2d", d2diario), pixijs: async () => () => (atual = falso("pixijs", d2diario)()) },
+  });
+  d2.desenharCena({ n: 7 });
+  await d2.montar(elemento());
+  d2diario.length = 0;
+  atual.aoPerder();
+  await espera();
+  await espera();
+  t("perdeu o contexto: solta o PixiJS e refaz a mesa no Canvas 2D", d2diario, ["pixijs:desmontar", "canvas2d:montar", "canvas2d:cena:7"]);
+  t("com o aviso", [d2.nome, d2.aviso], ["canvas2d", SEL.AVISO_SEM_ACELERACAO]);
+  t("e avisa quem criou", trocas.at(-1), ["canvas2d", SEL.AVISO_SEM_ACELERACAO]);
+  const d3 = SEL.criarDesenhistaComQueda({ preferencia: "automatico", sonda: COM_GPU, carregar: carregar([]), camera: CAM.criarCamera() });
+  await d3.montar(elemento());
+  t("fica no Canvas 2D até recarregar", d3.nome, "canvas2d");
+  SEL.esquecerPerda();
+}
+{
+  const diario = [];
+  const d = SEL.criarDesenhistaComQueda({
+    preferencia: "automatico", sonda: COM_GPU, carregar: carregar(diario, { falhaAoMontar: true }), camera: CAM.criarCamera(),
+  });
+  const alvo = elemento();
+  await d.montar(alvo);
+  t("PixiJS que não monta cai no Canvas 2D", [d.nome, d.aviso, alvo.filhos.size], ["canvas2d", SEL.AVISO_SEM_ACELERACAO, 1]);
+}
+{
+  const diario = [];
+  const d = SEL.criarDesenhistaComQueda({ preferencia: "canvas2d", sonda: COM_GPU, carregar: carregar(diario), camera: CAM.criarCamera() });
+  const alvo = elemento();
+  const primeiro = d.montar(alvo); // o React monta, desmonta e monta de novo na mesma passada
+  d.desmontar();
+  const segundo = d.montar(alvo);
+  await Promise.all([primeiro, segundo]);
+  t("remontar não deixa dois desenhistas", [diario.filter((x) => x === "canvas2d:montar").length, alvo.filhos.size], [1, 1]);
+  d.desmontar();
+  t("desmontar limpa a caixa", alvo.filhos.size, 0);
+}
+
+/* ---------------------------------------------------------------- 3. os encaixes */
+
+{
+  const e = ENC.criarEncaixes();
+  let avisos = 0;
+  e.assinar(() => avisos++);
+  const icone = () => null;
+  e.registrarPainel({ id: "b", titulo: "Registro", icone, ordem: 20, carregar: () => null });
+  const soltar = e.registrarPainel({ id: "a", titulo: "Ordem", icone, ordem: 10, carregar: () => null, papeis: ["mestre", "jogador", "intruso"] });
+  t("painéis em ordem", e.paineis().map((p) => p.id), ["a", "b"]);
+  t("lado e papéis por omissão", [e.paineis()[1].lado, e.paineis()[1].papeis, e.paineis()[0].papeis], ["direito", ["mestre"], ["mestre", "jogador"]]);
+  t("a lista é a mesma até alguém registrar", e.paineis() === e.paineis(), true);
+  t("do papel", ENC.doPapel(e.paineis(), "jogador").map((p) => p.id), ["a"]);
+  soltar();
+  t("desregistrar", [e.paineis().map((p) => p.id), avisos], [["b"], 3]);
+  e.registrarAcaoDaBarra({ id: "pausar", rotulo: "Pausar", icone, aoAcionar: () => {} });
+  e.registrarAcaoDaBarra({ id: "pausar", rotulo: "Pausar Automação", icone, aoAcionar: () => {} });
+  t("mesmo id troca o anterior", e.acoes().map((a) => a.rotulo), ["Pausar Automação"]);
+  e.registrarFerramenta({ id: "medir", rotulo: "Medir", icone, criar: () => ({}) });
+  t("ferramenta", [e.ferramentas().length, e.ferramentas()[0].soNoComputador], [1, false]);
+  const recusa = (f) => { try { f(); return false; } catch { return true; } };
+  t("recusa o incompleto", [
+    recusa(() => e.registrarPainel({ id: "x", titulo: "X", icone })),
+    recusa(() => e.registrarAcaoDaBarra({ id: "x", icone, aoAcionar: () => {} })),
+    recusa(() => e.registrarFerramenta({ rotulo: "X", icone, criar: () => ({}) })),
+  ], [true, true, true]);
+}
+
+/* ---------------------------------------------------------------- 4. as contas */
+
+{
+  const c = CAM.criarCamera();
+  c.medida(800, 600);
+  c.centrar(100, 100);
+  c.zoom(2);
+  t("tela e mundo são inversos", c.paraTela(...Object.values(c.paraMundo(37, 59))), { x: 37, y: 59 });
+  const antes = c.paraMundo(10, 20);
+  c.zoomEm(1.5, 10, 20);
+  const depois = c.paraMundo(10, 20);
+  t("zoom no cursor deixa o ponto parado", perto(antes.x, depois.x) && perto(antes.y, depois.y), true);
+  c.zoom(1000);
+  t("teto do zoom", c.estado.z, CAM.ZOOM_MAX);
+  c.zoom(0.000001);
+  t("piso do zoom", c.estado.z, CAM.ZOOM_MIN);
+  c.acompanhar(() => ({ x: 5, y: 6 }));
+  c.seguir("t1");
+  c.mover(10, 10);
+  t("arrastar solta o token seguido", c.estado.seguindo, null);
+  t("enquadrar", [c.enquadrar({ x0: 0, y0: 0, x1: 1600, y1: 600 }, 0), c.estado.z, c.estado.x, c.estado.y], [true, 0.5, 800, 300]);
+  t("não enquadra o vazio", c.enquadrar(null), false);
+  t("pinça", CAM.pinca({ x: 0, y: 0 }, { x: 100, y: 0 }, { x: -50, y: 10 }, { x: 150, y: 10 }), { fator: 2, centro: { x: 50, y: 10 }, dx: 0, dy: 10 });
+  t("a roda aproxima e afasta, com limite", [CAM.fatorDaRoda(-100) > 1, CAM.fatorDaRoda(100) < 1, CAM.fatorDaRoda(-99999)], [true, true, 1.5]);
+}
+
+{
+  const m = MAP.manifestoDaImagem(8192, 8192);
+  t("a imagem de referência em três níveis", m.niveis, [{ colunas: 4, linhas: 4 }, { colunas: 2, linhas: 2 }, { colunas: 1, linhas: 1 }]);
+  t("Versão para Jogadores", [MAP.nivelDosJogadores(m), MAP.nivelDosJogadores(MAP.manifestoDaImagem(4096, 3000)), MAP.nivelDosJogadores(MAP.manifestoDaImagem(16384, 100))], [1, 0, 2]);
+  const tudo = { x0: 0, y0: 0, x1: 8192, y1: 8192 };
+  t("de longe, só o nível reduzido", MAP.blocosVisiveis(m, tudo, 0.2).map((b) => b.nome), ["n2_0_0"]);
+  t("de perto, o reduzido por baixo e os finos da tela", MAP.blocosVisiveis(m, { x0: 100, y0: 100, x1: 2100, y1: 200 }, 1).map((b) => b.nome), ["n2_0_0", "n0_0_0", "n0_1_0"]);
+  t("o jogador não pede o nível cheio", MAP.blocosVisiveis(m, { x0: 0, y0: 0, x1: 10, y1: 10 }, 4, 1).map((b) => b.nivel), [2, 1]);
+  t("fora da imagem não pede nada", MAP.blocosVisiveis(m, { x0: 9000, y0: 0, x1: 9100, y1: 10 }, 1), []);
+  const torta = MAP.manifestoDaImagem(5000, 3000);
+  const borda = MAP.blocosVisiveis(torta, { x0: 4500, y0: 2500, x1: 4600, y1: 2600 }, 1).at(-1);
+  t("o bloco da borda vem recortado", [borda.nome, borda.largura, borda.altura], ["n0_2_1", 904, 952]);
+  const girado = MAP.colocacaoDoMapa({ x: 0, y: 0, largura: 200, altura: 100, rotacao: 90 }, null);
+  const lim = MAP.limitesDoMapa(girado);
+  t("girar é em torno do centro", [lim.x0, lim.y0, lim.x1, lim.y1].map((v) => Math.round(v)), [50, -50, 150, 150]);
+  const volta = MAP.retanguloNaImagem(girado, lim);
+  t("e desfaz o giro", [volta.x0, volta.y0, volta.x1, volta.y1].map((v) => Math.round(v)), [0, 0, 200, 100]);
+  t("sem tamanho e sem manifesto não há onde pôr", MAP.colocacaoDoMapa({ x: 0, y: 0, largura: null, altura: null }, null), null);
+  const cena = { pisos: [{ id: "b", ordem: 1 }, { id: "a", ordem: 0, mapas: [] }] };
+  t("piso nulo é o primeiro pela ordem", MAP.pisoDaCena(cena, null).id, "a");
+  t("cena vazia não tem limite", MAP.limitesDaCena({}, cena.pisos[1]), null);
+}
+
+const quadrado = (x, y, lado) => [[x, y], [x + lado, y], [x + lado, y + lado], [x, y + lado]];
+{
+  const fora = quadrado(0, 0, 100);
+  const buraco = quadrado(20, 20, 60);
+  const ilha = quadrado(40, 40, 20);
+  const longe = quadrado(300, 0, 30);
+  const r = GEO.classificarAneis([ilha, buraco, longe, fora]);
+  t("anel, buraco, ilha no buraco e outro anel", r.map((c) => [c.anel[0], c.buracos.length]), [[[0, 0], 1], [[300, 0], 0], [[40, 40], 0]]);
+  t("anel degenerado sai", GEO.classificarAneis([[[0, 0], [1, 1]], null]), []);
+  t("memória em retângulos", GEO.retangulosDaMemoria({ celulaPx: 10, faixas: [[2, 1, 3]] }), [[10, 20, 30, 10]]);
+  const vista = { x0: -5, y0: -5, x1: 205, y1: 105 };
+  t("grade com deslocamento, presa aos limites", GEO.linhasDaGrade({ tipo: "quadrada", celulaPx: 100, deslocX: 10, deslocY: 0 }, vista, { x0: 0, y0: 0, x1: 200, y1: 100 }, 1).verticais, [10, 110]);
+  t("grade sem fim na cena vazia", GEO.linhasDaGrade({ tipo: "quadrada", celulaPx: 100 }, vista, null, 1).verticais, [0, 100, 200]);
+  t("sem grade: hexagonal, livre, sem calibrar e longe demais", [
+    GEO.linhasDaGrade({ tipo: "hexLinhas", celulaPx: 100 }, vista, null, 1),
+    GEO.linhasDaGrade({ tipo: "livre", celulaPx: 100 }, vista, null, 1),
+    GEO.linhasDaGrade({ tipo: "quadrada", celulaPx: null }, vista, null, 1),
+    GEO.linhasDaGrade({ tipo: "quadrada", celulaPx: 100 }, vista, null, 0.01),
+  ], [null, null, null, null]);
+  const tokens = [{ id: "baixo", x: 0, y: 0, lado: 2 }, { id: "cima", x: 0, y: 0, lado: 1 }];
+  t("o token de cima ganha, e o Grande pega mais longe", [GEO.tokenNoPonto(tokens, 10, 0, 100), GEO.tokenNoPonto(tokens, 80, 0, 100), GEO.tokenNoPonto(tokens, 500, 0, 100)], ["cima", "baixo", null]);
+  t("tracejado", GEO.tracejar([[0, 0], [25, 0]], false, 10, 5), [[[0, 0], [10, 0]], [[15, 0], [25, 0]]]);
+}
+
+{
+  const cena = normalizarCena({
+    id: "c1", nome: "Cena", grade: { tipo: "quadrada", celulaPx: 100 },
+    pisos: [{
+      id: "p1", ordem: 0,
+      paredes: [{ id: "w1", a: [0, 0], b: [10, 0], tipo: "parede" }],
+      portas: [{ id: "d1", a: [0, 5], b: [10, 5], estado: "fechada" }, { id: "d2", a: [0, 9], b: [10, 9], estado: "aberta" }],
+      regioes: [{ id: "r1", forma: { tipo: "retangulo", pontos: [[0, 0], [5, 5]] }, comportamento: "terrenoDificil", visivelPara: "mestre" }],
+    }],
+    desenhos: [
+      { id: "x1", camada: "publica", forma: "traco", pontos: [[0, 0], [1, 1]], publico: "todos" },
+      { id: "x2", camada: "mestre", forma: "traco", pontos: [[0, 0], [1, 1]] },
+    ],
+    notas: [{ id: "n1", x: 1, y: 1, titulo: "Só do Mestre" }, { id: "n2", x: 2, y: 2, titulo: "De Todos", publico: "todos" }],
+  });
+  const piso = cena.pisos[0];
+  const ver = (papel) => {
+    const r = PRI.primitivasDaCena(cena, piso, { papel });
+    return [r.paredes.reduce((n, [, s]) => n + s.length, 0), r.regioes.length, r.desenhos.length, r.desenhosDoMestre.length, r.notas.length];
+  };
+  t("o Mestre vê paredes (a porta aberta não), regiões, desenhos e notas", ver("mestre"), [2, 1, 1, 1, 2]);
+  t("o jogador não recebe nada da camada do Mestre", ver("jogador"), [0, 0, 1, 0, 1]);
+  t("o espectador também não", ver("espectador"), [0, 0, 1, 0, 1]);
+}
+
+t("luz plena sem cor não muda nada", [COM.corDoAmbiente({ luz: "plena" }, true), COM.corDoAmbiente({ luz: "plena", cor: "#ffffff" }, false)], [null, null]);
+t("escuridão de quem vê é mais escura que a do Mestre", COM.corDoAmbiente({ luz: "escuridao" }, true) < COM.corDoAmbiente({ luz: "escuridao" }, false), true);
+t("a cor ambiente tinge", COM.corDoAmbiente({ luz: "plena", cor: "#8080ff" }, true), "#8080ff");
+{
+  const base = { id: "a", nome: "Ana", cor: "#123456", lado: 1, vida: 1, x: 0, y: 0 };
+  const a = COM.assinaturaDoToken(base, 100);
+  t("mover não redesenha o token", COM.assinaturaDoToken({ ...base, x: 9, y: 9 }, 100), a);
+  t("a Vida, o estado e o retrato redesenham", [{ vida: 0.5 }, { abatido: true }, { escondido: true }, { retrato: {} }, { nome: "Bia" }]
+    .every((mudanca) => COM.assinaturaDoToken({ ...base, ...mudanca }, 100) !== a), true);
+}
+
+/* ---------------------------------------------------------------- 5. blocos e aparelho */
+
+{
+  const midia = "a".repeat(64);
+  const manifestos = { [midia]: MAP.manifestoDaImagem(8192, 8192) };
+  const fechadas = [];
+  const fonte = BLO.criarFonteDeBlocos({
+    manifestos, jogadores: true, orcamento: 100,
+    ler: (_, nome) => (nome === "n0_3_3" ? null : { nome }),
+    decodificar: async ({ nome }) => ({ width: 5, height: 5, close: () => fechadas.push(nome) }),
+  });
+  const chegou = [];
+  fonte.assinar({ aoChegar: (c) => chegou.push(c.split("/")[1]) });
+  t("a Versão para Jogadores vem da fonte", [fonte.nivelMinimoDe(midia), fonte.ausente(midia), fonte.ausente("outra")], [1, false, true]);
+  t("o primeiro pedido devolve nada e lê", fonte.obter(midia, "n2_0_0"), null);
+  await espera();
+  t("chegou", [chegou, Boolean(fonte.obter(midia, "n2_0_0")), fonte.bytes()], [["n2_0_0"], true, 100]);
+  fonte.obter(midia, "n1_0_0");
+  await espera();
+  fonte.reter(new Set([`${midia}/n1_0_0`]));
+  t("acima do orçamento sai o que não está na tela", [fechadas, fonte.bytes()], [["n2_0_0"], 100]);
+  fonte.obter(midia, "n0_3_3");
+  await espera();
+  t("um bloco que falta não derruba a imagem que já apareceu", fonte.ausente(midia), false);
+  fonte.encerrar();
+  t("encerrar fecha tudo e para de ler", [fonte.bytes(), fonte.obter(midia, "n2_0_0"), fonte.pendentes()], [0, null, 0]);
+  fonte.abrir();
+  fonte.obter(midia, "n2_0_0");
+  await espera();
+  t("abrir volta a ler", fonte.bytes(), 100);
+  const vazia = BLO.criarFonteDeBlocos({ manifestos, ler: () => null });
+  vazia.obter(midia, "n2_0_0");
+  await espera();
+  t("nenhum bloco legível é Imagem Ausente", vazia.ausente(midia), true);
+}
+
+{
+  const guardado = new Map();
+  const armazem = { getItem: (k) => guardado.get(k) ?? null, setItem: (k, v) => guardado.set(k, v), removeItem: (k) => guardado.delete(k) };
+  t("sem escolha é Automático", PRE.lerPreferencia(armazem), "automatico");
+  PRE.gravarPreferencia("canvas2d", armazem);
+  t("a escolha fica", [PRE.lerPreferencia(armazem), [...guardado.keys()]], ["canvas2d", [PRE.CHAVE_DO_DESENHISTA]]);
+  PRE.gravarPreferencia("automatico", armazem);
+  t("voltar ao Automático apaga a chave", guardado.size, 0);
+  guardado.set(PRE.CHAVE_DO_DESENHISTA, "lixo");
+  t("valor estranho é Automático", PRE.lerPreferencia(armazem), "automatico");
+  t("a nuvem pessoal não sobe a escolha (S-37)", chaveDaPessoa(PRE.CHAVE_DO_DESENHISTA), false);
+  t("sem dev_vtt o mapa fica desligado", PRE.vttLigado(armazem), false);
+  guardado.set("dev_vtt", "1");
+  t("com dev_vtt, ligado", PRE.vttLigado(armazem), true);
+  t("armazenamento bloqueado não quebra", [PRE.vttLigado({ getItem: () => { throw new Error("x"); } }), PRE.lerPreferencia({ getItem: () => { throw new Error("x"); } })], [false, "automatico"]);
+}
+
+/* ---------------------------------------------------------------- 6. o texto das fontes */
+
+const fontes = ["telas", "ferramentas"].flatMap((pasta) => readdirSync(new URL(`${pasta}/`, VTT))
+  .map((nome) => [`${pasta}/${nome}`, readFileSync(new URL(`${pasta}/${nome}`, VTT), "utf8")]));
+const importsDe = (texto) => [...texto.matchAll(/^\s*(?:import|export)\b[^"'`;]*?(?:from\s*)?["']([^"']+)["']/gm)].map((m) => m[1]);
+const quem = (filtro) => fontes.filter(([nome, texto]) => filtro(texto, nome)).map(([nome]) => nome);
+
+t("só o desenhista do PixiJS importa o pixi.js", quem((x) => importsDe(x).some((i) => i === "pixi.js")), ["telas/desenhista-pixi.js"]);
+t("os desenhistas só entram por import()", quem((x) => importsDe(x).some((i) => /desenhista-(canvas|pixi)/.test(i))), []);
+t("nada do motor nem do modelo do Encontro", quem((x) => importsDe(x).some((i) => /(^|\/)(modelo|operacoes|redutor)(\.js)?$|\/motores\/|\/afty-[a-z-]+(\.js)?$/.test(i))), []);
+t("a moldura não toca nas chaves do VTT", quem((x) => /["'`]afty_(vtt|cena)_v1:/.test(x)), []);
+t("sem travessão", quem((x) => x.includes(String.fromCharCode(0x2014))), []);
+t("a porta respeita a chave de aparelho", /if \(!vttLigado\(\)/.test(fontes.find(([n]) => n === "telas/MapaDoEncontro.jsx")[1]), true);
+t("o pixi.js está travado na versão aprovada", JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).dependencies["pixi.js"], "8.23.0");
+
+/* ---------------------------------------------------------------- fim */
+
+if (bad.length) {
+  console.log(`${bad.length} FALHA(S) de ${ok + bad.length}:`);
+  for (const b of bad) console.log(`  - ${b}`);
+  process.exit(1);
+}
+console.log(`TODOS OS ${ok} ASSERTS PASSARAM`);

@@ -1,0 +1,462 @@
+/* VTT dos Encontros, o que os dois Desenhistas (C-21) dividem: o estado, o quadro sob demanda, a medida do
+   elemento, o sprite de cada token, as cores e o relógio de `medir()`. Cada desenhista só traz o PINTOR.
+   Tarefa T-11, 2026-12-08, a partir do benchmark (T-08).
+
+   O QUE CADA MÉTODO RECEBE (o contrato fixa os nomes, isto fixa os dados):
+
+     desenharCena({ cena, piso, blocos, papel, conta })
+       `cena` de C-02, `piso` o id, `blocos` a fonte de `blocos.js` (ou null), `papel` mestre, jogador ou
+       espectador (o corte de exibição), `conta` quem está olhando (para o público por conta).
+     desenharTokens([{ id, x, y, lado, nome, cor, vida, retrato, personagem, abatido, escondido }])
+       `x` e `y` no centro, em px da cena. `lado` em quadrados. `vida` de 0 a 1, ou null sem barra.
+     desenharVisao({ area, memoria })
+       `area` null é "sem névoa". Senão `{ poligono: anéis, luzes?: [{ x, y, claro, penumbra, cor,
+       intensidade, poligono? }], visaoNoEscuro?: { x, y, raio } ou lista }`, em px da cena. `memoria` é a
+       de C-16. O desenhista não clareia nada por conta própria: quem manda a luz é o chamador.
+     desenharInterface({ regua, selecao, vez, pings, formas })
+       `regua` `{ pontos }` ou `{ de, ate }`, com `texto`. `formas` são as de `primitivas.js`, com
+       `camada: "areas"` para ficar por baixo dos tokens e `larguraNaTela: true` para o traço não escalar. */
+
+import { criarCamera } from "./camera.js";
+import {
+  CELULA_DE_EXIBICAO, celulaDe, classificarAneis, ladoDoToken, retangulosDaMemoria,
+} from "./geometria.js";
+import { blocosVisiveis, colocacaoDoMapa, limitesDaCena, pisoDaCena, retanguloNaImagem } from "./mapas.js";
+import { primitivasDaCena } from "./primitivas.js";
+import { chaveDoBloco } from "./blocos.js";
+
+export const DPR_MAXIMO = 2;
+export const ESCALA_DA_VISAO = 0.5; // névoa e luz em meia resolução de tela
+export const ESCALA_DA_VISAO_ECONOMICA = 0.25; // sem aceleração gráfica
+export const OPACIDADE_GRADE = 0.14;
+export const OPACIDADE_MEMORIA = 0.6; // quanto da névoa preta a memória apaga
+export const COR_MEMORIA = "#5a5a66";
+export const COR_VISAO_NO_ESCURO = "#8f93a8";
+export const TEXTO_IMAGEM_AUSENTE = "Imagem Ausente";
+export const FONTE_DO_MAPA = "system-ui, sans-serif";
+export const DURACAO_DO_PING = 3600;
+export const PERIODO_DO_PING = 1200;
+
+/* ---- cores ---- */
+
+const RESERVA = Object.freeze({
+  fundo: "#060910", card: "#0f172a", texto: "#f1f5f9", destaque: "#a855f7", destaqueTexto: "#d8b4fe",
+  pv: "#f43f5e", aviso: "#fbbf24",
+});
+const VARIAVEL = Object.freeze({
+  fundo: "--afty-fundo", card: "--afty-card", texto: "--afty-texto", destaque: "--afty-destaque",
+  destaqueTexto: "--afty-destaque-texto", pv: "--afty-pv", aviso: "--afty-aviso",
+});
+
+/** Os tokens `--afty-*` do elemento, em `#rrggbb` (o PixiJS não lê `color-mix` nem `oklch`). */
+function lerCores(elemento) {
+  const estilo = getComputedStyle(elemento);
+  const tela = document.createElement("canvas");
+  tela.width = tela.height = 1;
+  const c = tela.getContext("2d", { willReadFrequently: true });
+  const hex = (n) => n.toString(16).padStart(2, "0");
+  return Object.fromEntries(Object.entries(VARIAVEL).map(([nome, variavel]) => {
+    const valor = estilo.getPropertyValue(variavel).trim();
+    if (!valor) return [nome, RESERVA[nome]];
+    c.fillStyle = RESERVA[nome];
+    c.fillStyle = valor;
+    c.clearRect(0, 0, 1, 1);
+    c.fillRect(0, 0, 1, 1);
+    const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
+    return [nome, `#${hex(r)}${hex(g)}${hex(b)}`];
+  }));
+}
+
+export const rgba = (hex, a) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+};
+
+const BRILHO = Object.freeze({ plena: 1, penumbra: 0.55, escuridao: 0.09 });
+const BRILHO_DO_MESTRE = Object.freeze({ plena: 1, penumbra: 0.7, escuridao: 0.42 }); // sem visão de ninguém
+
+/**
+ * A cor que multiplica o mapa, ou null quando a luz ambiente não muda nada. Quem não está olhando pelos
+ * olhos de um token (o Mestre) vê a escuridão mais clara.
+ */
+export function corDoAmbiente(ambiente, comVisao) {
+  const brilho = (comVisao ? BRILHO : BRILHO_DO_MESTRE)[ambiente?.luz] ?? 1;
+  const cor = /^#[0-9a-f]{6}$/i.test(ambiente?.cor ?? "") ? ambiente.cor : "#ffffff";
+  const n = parseInt(cor.slice(1), 16);
+  const canal = (v) => Math.round(v * brilho).toString(16).padStart(2, "0");
+  const final = `#${canal((n >> 16) & 255)}${canal((n >> 8) & 255)}${canal(n & 255)}`;
+  return final === "#ffffff" ? null : final;
+}
+
+/** Os degraus do gradiente de uma luz: claro cheio até o raio claro, meia luz até a penumbra. */
+export function degrausDaLuz(luz) {
+  const claro = Math.min(0.98, Math.max(0, luz.claro / luz.penumbra));
+  const a = luz.intensidade ?? 1;
+  return [[0, a], [claro, a * 0.85], [Math.min(0.99, claro + 0.02), a * 0.45], [1, 0]];
+}
+
+/* ---- sprite do token ---- */
+
+const LADO_MAXIMO_DO_SPRITE = 384;
+let proximoRetrato = 0;
+const idsDeRetrato = new WeakMap();
+const idDoRetrato = (r) => {
+  if (!r) return 0;
+  if (!idsDeRetrato.has(r)) idsDeRetrato.set(r, ++proximoRetrato);
+  return idsDeRetrato.get(r);
+};
+
+/** Muda quando o desenho do token muda. A posição não entra: mover não redesenha o sprite. */
+export const assinaturaDoToken = (t, celula) => JSON.stringify([
+  t.nome, t.cor, t.lado, t.vida ?? null, Boolean(t.personagem), Boolean(t.abatido), Boolean(t.escondido),
+  idDoRetrato(t.retrato), celula,
+]);
+
+/**
+ * O token pronto (retrato ou inicial, aro, barra de Vida e nome) num canvas, igual nos dois desenhistas.
+ * `{ canvas, largura, altura }` com o tamanho em px da cena. O topo do canvas é o topo do token.
+ */
+export function spriteDoToken(token, celula, cores) {
+  const mundo = ladoDoToken(token, celula);
+  const lado = Math.max(32, Math.min(LADO_MAXIMO_DO_SPRITE, Math.round(mundo)));
+  const nomeAlto = Math.round(Math.max(14, lado * 0.2));
+  const canvas = document.createElement("canvas");
+  canvas.width = lado;
+  canvas.height = lado + nomeAlto;
+  const c = canvas.getContext("2d");
+  const meio = lado / 2;
+  const borda = Math.max(2, lado * 0.045);
+  const raio = meio - borda;
+  const nome = String(token.nome ?? "");
+
+  c.save();
+  c.beginPath();
+  c.arc(meio, meio, raio, 0, Math.PI * 2);
+  c.clip();
+  if (token.abatido) c.filter = "grayscale(1) brightness(0.6)";
+  if (token.retrato) {
+    const w = token.retrato.width;
+    const h = token.retrato.height;
+    const corte = Math.min(w, h);
+    c.drawImage(token.retrato, (w - corte) / 2, (h - corte) / 2, corte, corte, meio - raio, meio - raio, raio * 2, raio * 2);
+  } else {
+    c.fillStyle = token.cor || cores.destaque;
+    c.fillRect(0, 0, lado, lado);
+    c.fillStyle = "#ffffff";
+    c.strokeStyle = "#000000";
+    c.lineWidth = lado * 0.04;
+    c.font = `700 ${Math.round(lado * 0.42)}px ${FONTE_DO_MAPA}`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    const inicial = (nome.trim()[0] ?? "?").toUpperCase();
+    c.strokeText(inicial, meio, meio);
+    c.fillText(inicial, meio, meio);
+  }
+  c.restore();
+
+  // O aro diz quem é: dobrado no personagem, simples no resto (a cor não é a única pista).
+  c.lineWidth = borda;
+  c.strokeStyle = token.personagem ? cores.destaqueTexto : cores.texto;
+  if (token.escondido) c.setLineDash([lado * 0.08, lado * 0.06]);
+  c.beginPath();
+  c.arc(meio, meio, raio, 0, Math.PI * 2);
+  c.stroke();
+  if (token.personagem) {
+    c.lineWidth = Math.max(1, borda * 0.4);
+    c.beginPath();
+    c.arc(meio, meio, raio - borda * 1.3, 0, Math.PI * 2);
+    c.stroke();
+  }
+  c.setLineDash([]);
+
+  if (typeof token.vida === "number" && !token.abatido) {
+    const alto = Math.max(4, lado * 0.08);
+    const x = lado * 0.14;
+    const y = lado - alto - borda;
+    c.fillStyle = "#000000cc";
+    c.fillRect(x - 1, y - 1, lado * 0.72 + 2, alto + 2);
+    c.fillStyle = cores.pv;
+    c.fillRect(x, y, lado * 0.72 * Math.min(1, Math.max(0, token.vida)), alto);
+  }
+  if (token.abatido) {
+    c.strokeStyle = cores.pv;
+    c.lineWidth = borda * 1.6;
+    c.lineCap = "round";
+    const d = raio * 0.55;
+    c.beginPath();
+    c.moveTo(meio - d, meio - d);
+    c.lineTo(meio + d, meio + d);
+    c.moveTo(meio + d, meio - d);
+    c.lineTo(meio - d, meio + d);
+    c.stroke();
+  }
+
+  c.font = `600 ${Math.round(nomeAlto * 0.72)}px ${FONTE_DO_MAPA}`;
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.lineJoin = "round";
+  c.lineWidth = Math.max(2, nomeAlto * 0.2);
+  c.strokeStyle = "#000000";
+  c.strokeText(nome, meio, lado + nomeAlto / 2, lado);
+  c.fillStyle = "#ffffff";
+  c.fillText(nome, meio, lado + nomeAlto / 2, lado);
+
+  const escala = mundo / lado;
+  return { canvas, largura: lado * escala, altura: (lado + nomeAlto) * escala };
+}
+
+/** Guarda o que o pintor fez de cada token enquanto o desenho dele não muda. */
+export function criarCacheDeSprites(fazer, desfazer = () => {}) {
+  const itens = new Map(); // id -> { assinatura, valor }
+  return {
+    atualizar(tokens, celula) {
+      const vivos = new Set();
+      for (const t of tokens) {
+        vivos.add(t.id);
+        const assinatura = assinaturaDoToken(t, celula);
+        const atual = itens.get(t.id);
+        if (atual?.assinatura === assinatura) continue;
+        if (atual) desfazer(atual.valor);
+        itens.set(t.id, { assinatura, valor: fazer(t) });
+      }
+      for (const [id, item] of itens) {
+        if (vivos.has(id)) continue;
+        desfazer(item.valor);
+        itens.delete(id);
+      }
+    },
+    de: (id) => itens.get(id)?.valor,
+    valores: () => [...itens.values()].map((i) => i.valor),
+    limpar() {
+      for (const item of itens.values()) desfazer(item.valor);
+      itens.clear();
+    },
+  };
+}
+
+/* ---- relógio ---- */
+
+function criarRelogio() {
+  const instantes = [];
+  const custos = [];
+  return {
+    desenhou(inicio, fim) {
+      instantes.push(inicio);
+      custos.push(fim - inicio);
+      if (instantes.length > 4000) {
+        instantes.shift();
+        custos.shift();
+      }
+    },
+    zerar() {
+      instantes.length = 0;
+      custos.length = 0;
+    },
+    quadrosPorSegundo() {
+      const ultimos = instantes.slice(-60);
+      return ultimos.length < 2 ? null : ((ultimos.length - 1) * 1000) / (ultimos[ultimos.length - 1] - ultimos[0]);
+    },
+    amostras: () => ({ instantes: [...instantes], custos: [...custos] }),
+  };
+}
+
+/* ---- o que um quadro precisa ---- */
+
+function prepararCena({ cena, piso, papel = "mestre", conta = null }, fonte) {
+  if (!cena) return null;
+  const oPiso = pisoDaCena(cena, piso);
+  const celula = celulaDe(cena);
+  const manifestoDe = (midia) => fonte?.manifestoDe(midia) ?? null;
+  const mapas = (oPiso?.mapas ?? []).map((mapa) => {
+    const manifesto = manifestoDe(mapa.midia);
+    return { midia: mapa.midia, manifesto, colocacao: colocacaoDoMapa(mapa, manifesto) };
+  }).filter((m) => m.colocacao);
+  return {
+    cena,
+    celula: celula || CELULA_DE_EXIBICAO,
+    papel,
+    mapas,
+    limites: limitesDaCena(cena, oPiso, manifestoDe),
+    ...primitivasDaCena(cena, oPiso, { papel, conta, celula }),
+  };
+}
+
+/**
+ * Os blocos que o quadro pinta, por imagem do piso: `[{ mapa, indice, ausente, blocos: [{ chave, imagem,
+ * x, y, largura, altura, nivel }] }]`, em px da imagem e na ordem de baixo para cima. Também pede à fonte o
+ * que falta e devolve ao orçamento o que saiu da tela.
+ */
+export function blocosDoQuadro(modelo, fonte, camera, dpr) {
+  const emUso = new Set();
+  const vista = camera.visiveis();
+  const lista = (modelo?.mapas ?? []).map((mapa, indice) => {
+    const ausente = !fonte || fonte.ausente(mapa.midia);
+    const blocos = [];
+    if (!ausente) {
+      const { colocacao, manifesto, midia } = mapa;
+      const escala = camera.estado.z * dpr * Math.max(colocacao.sx, colocacao.sy);
+      const r = retanguloNaImagem(colocacao, vista);
+      for (const b of blocosVisiveis(manifesto, r, escala, fonte.nivelMinimoDe(midia))) {
+        const chave = chaveDoBloco(midia, b.nome);
+        emUso.add(chave);
+        const imagem = fonte.obter(midia, b.nome);
+        if (imagem) blocos.push({ ...b, chave, imagem });
+      }
+    }
+    return { mapa, indice, ausente, blocos };
+  });
+  fonte?.reter(emUso);
+  return lista;
+}
+
+/* ---- o desenhista ---- */
+
+const SEM_INTERFACE = Object.freeze({ regua: null, selecao: [], vez: null, pings: [], formas: [] });
+
+/**
+ * O Desenhista de C-21 em cima de um pintor `{ montar(elemento, estado), ajustar(), quadro(agora),
+ * descartar(chave)?, bytes(), desmontar() }`. O pintor lê `estado` e refaz o que `estado.sujo` marcar.
+ */
+export function criarDesenhista(nome, pintor, extras = {}) {
+  const relogio = criarRelogio();
+  const estado = {
+    camera: criarCamera(),
+    economico: false,
+    cores: RESERVA,
+    elemento: null,
+    largura: 0,
+    altura: 0,
+    dpr: 1,
+    escalaDaVisao: ESCALA_DA_VISAO,
+    modelo: null,
+    fonte: null,
+    tokens: [],
+    visao: { comVisao: false, area: [], luzes: [], noEscuro: [], memoria: [] },
+    interface: SEM_INTERFACE,
+    sujo: { cena: true, tokens: true, visao: true },
+  };
+  let quadro = 0;
+  let montado = false;
+  let observador = null;
+  let desligarFonte = null;
+  let desligarCamera = null;
+  let aoMedir = null;
+  let pedidoDeCena = null;
+
+  const agendar = () => {
+    if (!quadro && montado) quadro = requestAnimationFrame(desenhar);
+  };
+
+  function desenhar(agora) {
+    quadro = 0;
+    if (!montado || !(estado.largura > 0) || !(estado.altura > 0)) return;
+    const inicio = performance.now();
+    pintor.quadro(agora);
+    // Sem cena o pintor não consumiu nada: o que está sujo continua sujo.
+    if (estado.modelo) estado.sujo.cena = estado.sujo.tokens = estado.sujo.visao = false;
+    relogio.desenhou(inicio, performance.now());
+    // O ping pulsa sozinho: enquanto houver um vivo, o quadro se repete.
+    if (estado.interface.pings.some((p) => agora - p.inicio < DURACAO_DO_PING)) agendar();
+  }
+
+  function ajustar() {
+    const { elemento } = estado;
+    if (!montado || !elemento) return;
+    estado.largura = elemento.clientWidth;
+    estado.altura = elemento.clientHeight;
+    estado.dpr = estado.economico ? 1 : Math.min(DPR_MAXIMO, globalThis.devicePixelRatio || 1);
+    estado.camera.medida(estado.largura, estado.altura);
+    if (estado.largura > 0 && estado.altura > 0) {
+      pintor.ajustar();
+      aoMedir?.();
+      // Mudar o tamanho apaga o canvas: pinta já, sem esperar o próximo quadro.
+      cancelAnimationFrame(quadro);
+      desenhar(performance.now());
+    }
+  }
+
+  const prepararDeNovo = () => {
+    estado.modelo = prepararCena(pedidoDeCena ?? {}, estado.fonte);
+    estado.sujo.cena = estado.sujo.tokens = true;
+  };
+
+  const desenhista = {
+    nome,
+    async montar(elemento, opcoes = {}) {
+      estado.elemento = elemento;
+      estado.economico = Boolean(opcoes.economico);
+      estado.escalaDaVisao = estado.economico ? ESCALA_DA_VISAO_ECONOMICA : ESCALA_DA_VISAO;
+      if (opcoes.camera) estado.camera = opcoes.camera;
+      aoMedir = opcoes.aoMedir ?? null;
+      estado.cores = lerCores(elemento);
+      await pintor.montar(elemento, estado);
+      montado = true;
+      desligarCamera = estado.camera.assinar(agendar);
+      observador = new ResizeObserver(ajustar);
+      observador.observe(elemento);
+      ajustar();
+    },
+    desenharCena(pedido) {
+      pedidoDeCena = pedido;
+      const fonte = pedido?.blocos ?? null;
+      if (fonte !== estado.fonte) {
+        desligarFonte?.();
+        estado.fonte = fonte;
+        desligarFonte = fonte?.assinar({
+          aoChegar: agendar,
+          aoDescartar: (chave) => pintor.descartar?.(chave),
+          aoFalhar: agendar,
+        }) ?? null;
+      }
+      prepararDeNovo();
+      agendar();
+    },
+    desenharTokens(lista) {
+      estado.tokens = Array.isArray(lista) ? lista : [];
+      estado.sujo.tokens = true;
+      estado.camera.acompanhar((id) => estado.tokens.find((t) => t.id === id) ?? null);
+      agendar();
+    },
+    desenharVisao({ area = null, memoria = null } = {}) {
+      const noEscuro = area?.visaoNoEscuro;
+      estado.visao = {
+        comVisao: Boolean(area || memoria),
+        area: classificarAneis(area?.poligono),
+        luzes: (area?.luzes ?? [])
+          .filter((l) => l.penumbra > 0)
+          .map((l) => ({ ...l, aneis: l.poligono ? classificarAneis(l.poligono) : null })),
+        noEscuro: (Array.isArray(noEscuro) ? noEscuro : noEscuro ? [noEscuro] : []).filter((v) => v.raio > 0),
+        memoria: retangulosDaMemoria(memoria),
+      };
+      estado.sujo.visao = true;
+      agendar();
+    },
+    desenharInterface(dados) {
+      estado.interface = { ...SEM_INTERFACE, ...dados };
+      agendar();
+    },
+    get camera() {
+      return estado.camera;
+    },
+    relogio,
+    medir() {
+      return {
+        quadrosPorSegundo: relogio.quadrosPorSegundo(),
+        memoriaMb: ((estado.fonte?.bytes() ?? 0) + (montado ? pintor.bytes() : 0)) / 1048576,
+      };
+    },
+    desmontar() {
+      montado = false;
+      cancelAnimationFrame(quadro);
+      quadro = 0;
+      observador?.disconnect();
+      desligarCamera?.();
+      desligarFonte?.();
+      desligarFonte = null;
+      estado.fonte = null;
+      pintor.desmontar();
+    },
+    ...extras,
+  };
+  return desenhista;
+}
