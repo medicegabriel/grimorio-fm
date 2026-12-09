@@ -125,6 +125,42 @@ formato das chaves. Nenhuma tela o usa ainda.
 **Precisa:** T-20 e T-24 avisarem que a importação está andando, e T-24 abrir nos outros navegadores junto com os casos do EXIF.
 **Anotado:** 2026-12-08, T-09
 
+## VTT, T-59: o que a guarda de importação deixou para as tarefas vizinhas (2026-12-08)
+
+A guarda (C-20) mora em `encontros/vtt/importar/limites.js` (assert `t-vtt-limites`), e o cabeçalho dela traz a ordem
+das chamadas. Nenhuma tela a usa ainda. As unidades e os 200 MP do lote que T-03 deixou para confirmar ficaram como
+estavam: com uma imagem por vez, três mapas no teto em seguida deram o mesmo pico de um só.
+
+### Desenhar o mapa inteiro triplica o pico de memória
+**Onde:** o `usar` de `comImagemDecodificada` (hoje `cortar` em `vtt/midia.js`)
+**Situação:** no Chrome sem janela, num mapa de 8192 x 8192, decodificar subiu a aba em uns 290 MB, e recortar blocos de 1024 ou 2048 ficou entre 270 e 300 MB. Desenhar o original inteiro, mesmo reduzido para 320 px, levou a 770 MB. Um UVTT de 44 MB importado assim chegou a 940 MB, e um pacote de 132 MB descomprimidos a 1.130 MB. Os 400 MB da seção 4.1 são o teto do Android, e a importação é do computador.
+**Precisa:** T-09 e T-33 montarem os níveis reduzidos, a miniatura e a cópia a partir de recortes ou dos blocos já cortados, nunca do original inteiro, e medirem com janela e placa de vídeo.
+**Anotado:** 2026-12-08, T-59
+
+### O depósito que `gravarLote` espera
+**Onde:** `gravarLote` em `importar/limites.js`
+**Situação:** `temMidia`, `gravarMidia`, `apagarMidia`, `lerCena`, `gravarCena` e `apagarCena` entram por parâmetro, para a guarda não depender de T-09 nem de T-10. Ao desfazer, a cena nova sai por `apagarCena`.
+**Precisa:** T-20, T-23, T-24 e T-25 ligarem os seis. No depósito de T-09, `temMidia` é `tem`, `gravarMidia` é `guardar` (a resposta com `criadas` ou `ok: false` já é lida) e `apagarMidia` é `recolher({ apenas: [sha256], carenciaMs: 0 })`. `gravarCena` e `apagarCena` vão pela loja de T-10, no caminho da guarda da nuvem (C-22).
+**Anotado:** 2026-12-08, T-59
+
+### O que o leitor do pacote ainda confere
+**Onde:** `encontros/vtt/pacote.js`
+**Situação:** o `abrirJson` entrega o pacote com um marcador de oito dígitos no lugar dos bytes de cada mídia, que passa pelo `lerPacote`. A guarda não calcula SHA-256, e o `lerPacote` descarta calado a cena que o normalizador recusa.
+**Precisa:** T-25 recalcular o SHA-256 de cada mídia, conferir largura e altura declaradas com `conferirDadosCriticos` e recusar o pacote quando uma cena sumir, antes do `gravarLote`.
+**Anotado:** 2026-12-08, T-59
+
+### Orientação do EXIF fora do Chrome
+**Onde:** `lerCabecalho`
+**Situação:** o giro do EXIF vale no JPEG e no eXIf do PNG antes dos pixels, e não no WEBP, medido só no Chrome. Outro navegador que gire diferente faria a fila recusar a imagem com Dimensão Não Confere.
+**Precisa:** T-24 abrir os mesmos casos no Firefox, e no Safari se houver um.
+**Anotado:** 2026-12-08, T-59
+
+### Aviso novo na tabela de C-20
+**Onde:** `AVISOS_IMPORTACAO` em `contrato-limites.js`
+**Situação:** o plano não tinha aviso para arquivo ilegível (JSON quebrado, gzip inválido). Entrou Arquivo Inválido, e Versão Não Suportada ficou só para versão ausente ou de cena mais nova (decisão do autor, 2026-12-09).
+**Precisa:** a próxima revisão do plano acrescentar o aviso à lista de C-20.
+**Anotado:** 2026-12-09, T-59
+
 ## Nuvem pessoal: o download de uma abertura sem armazém pode voltar mais velho (achado em 2026-12-07)
 
 Inferência pela leitura do código, sem reprodução. Numa abertura em que o armazém não liga num aparelho já migrado, o

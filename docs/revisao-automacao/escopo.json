@@ -888,6 +888,10 @@
       "modo": "INTERFACE",
       "justificativa": "VTT, T-09 (2026-12-08): depósito de mídia do aparelho (C-07), sem catálogo de regra do Livro. Importa folhas e importar/limites.js."
     },
+    "encontros/vtt/importar/limites.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-59 (2026-12-08): guarda de importação C-20, sem número de regra do Livro. Importa só as folhas contrato-limites.js e contrato-cena.js"
+    },
     "encontros/liturgia-encontro.js": {
       "modo": "DADOS",
       "proprietario": "M03",
