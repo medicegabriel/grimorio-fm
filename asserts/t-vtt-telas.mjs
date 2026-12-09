@@ -185,6 +185,8 @@ const carregar = (diario, opcoes = {}) => ({
   t("mesmo id troca o anterior", e.acoes().map((a) => a.rotulo), ["Pausar Automação"]);
   e.registrarFerramenta({ id: "medir", rotulo: "Medir", icone, criar: () => ({}) });
   t("ferramenta", [e.ferramentas().length, e.ferramentas()[0].soNoComputador], [1, false]);
+  e.registrarAcaoDaBarra({ id: "importar", rotulo: "Importar Mapa", icone, soNoComputador: true, aoAcionar: () => {} });
+  t("soNoComputador por omissão é falso em painel e ação, e vale quando dado", [e.paineis()[0].soNoComputador, e.acoes().find((a) => a.id === "pausar").soNoComputador, e.acoes().find((a) => a.id === "importar").soNoComputador], [false, false, true]);
   const recusa = (f) => { try { f(); return false; } catch { return true; } };
   t("recusa o incompleto", [
     recusa(() => e.registrarPainel({ id: "x", titulo: "X", icone })),

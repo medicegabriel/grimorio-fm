@@ -1,6 +1,7 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  AlertTriangle, ArrowLeft, Crosshair, FolderSearch, LocateFixed, Maximize2, MousePointer2, Settings, Wrench, X, ZoomIn, ZoomOut,
+  AlertTriangle, ArrowLeft, Crosshair, FolderSearch, LocateFixed, Maximize2, MousePointer2, PanelRight, Pause, Play, Settings, Swords,
+  Wrench, X, ZoomIn, ZoomOut,
 } from "lucide-react";
 import "../../../ficha/ficha.css";
 import "./vtt.css";
@@ -23,9 +24,21 @@ import { useGestos } from "./usar-gestos.js";
    Ela não lê o Encontro nem grava nada: recebe a cena, os tokens e a visão prontos e devolve intenções
    (`aoSoltarToken`, `aoSelecionar`, `aoAbrirFicha`). Quem liga os dois lados é T-19.
 
-   Painéis, ações da barra e ferramentas entram pelos encaixes (./encaixes.js), sem editar este arquivo. */
+   Painéis, ações da barra e ferramentas entram pelos encaixes (./encaixes.js), sem editar este arquivo.
+
+   LEIAUTE POR FAIXA (T-43, 2026-12-09, seção 2.3). A faixa vem da largura da própria moldura (as da luta):
+   - larga: barra de cima completa, trilho à esquerda, e UM painel à direita, fixo e recolhível, com os
+     painéis do lado direito como abas (Ordem, Ficha e Registro entram assim, e as Configurações são a
+     última aba). A biblioteca (lado esquerdo) abre numa gaveta sobre o mapa.
+   - média: o mesmo, com o trilho compacto e o painel da direita por cima do mapa.
+   - estreita (celular): mapa em tela cheia, a faixa da luta embaixo da barra (`faixaDaLuta`), o botão de
+     ferramentas no canto de baixo, e o painel das abas numa folha inferior. A biblioteca só abre para o
+     Mestre.
+   Controle `soNoComputador` fica Indisponível no toque (ponteiro de dedo, e não a largura), sem texto, nunca some do lugar. */
 
 const FAIXAS = [["estreita", 0], ["media", 760], ["larga", 1180]]; // as da luta (seção 2.3)
+/* O `soNoComputador` segue o ponteiro (celular e tablet), e não a largura da janela (decisão do autor, 2026-12-09). */
+const DE_DEDO = "(pointer: coarse)";
 const PASSO_DO_TECLADO = 64; // px de tela por seta
 const CELULA_NA_CENA_VAZIA = 56; // px de tela
 
@@ -97,9 +110,43 @@ function BotaoDeIcone({ icone: Icone, rotulo, ativo, ...resto }) {
   );
 }
 
-function BotaoDeAcao({ acao, consulta, comNome, aoAcionar }) {
+/** O motivo de um painel ou ação estar Indisponível agora, ou null. No toque o `soNoComputador` apaga sem motivo escrito. */
+const motivoDe = (item, consulta, noToque) => (item.soNoComputador && noToque ? item.rotulo ?? item.titulo : item.indisponivel?.(consulta) ?? null);
+
+/** As abas do painel da direita (e da folha do celular). Setas e Home e End trocam de aba, como em toda lista de abas. */
+function AbasDoPainel({ abas, ativa, aoEscolher }) {
+  const lista = useRef(null);
+  const teclar = (e) => {
+    const livres = abas.filter((a) => !a.motivo);
+    const i = livres.findIndex((a) => a.id === ativa);
+    const salto = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    let alvo = null;
+    if (salto) alvo = livres[(Math.max(i, 0) + salto + livres.length) % livres.length];
+    else if (e.key === "Home") alvo = livres[0];
+    else if (e.key === "End") alvo = livres.at(-1);
+    if (!alvo) return;
+    e.preventDefault();
+    aoEscolher(alvo.id);
+    lista.current?.querySelector(`[data-aba="${CSS.escape(alvo.id)}"]`)?.focus();
+  };
+  return (
+    <div ref={lista} className="vtt-abas" role="tablist" aria-label="Painéis" onKeyDown={teclar}>
+      {abas.map((a) => (
+        <button
+          key={a.id} type="button" role="tab" className="vtt-aba" data-aba={a.id} aria-selected={ativa === a.id}
+          tabIndex={ativa === a.id ? 0 : -1} disabled={Boolean(a.motivo)} title={a.motivo ?? a.titulo}
+          aria-label={a.soIcone ? a.titulo : undefined} onClick={() => aoEscolher(a.id)}
+        >
+          <a.icone size={16} aria-hidden="true" />{!a.soIcone && <span>{a.titulo}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function BotaoDeAcao({ acao, consulta, comNome, noToque, aoAcionar }) {
   if (acao.visivel && !acao.visivel(consulta)) return null;
-  const motivo = acao.indisponivel?.(consulta) ?? null;
+  const motivo = motivoDe(acao, consulta, noToque);
   return (
     <button
       type="button" className="vtt-botao" aria-label={acao.rotulo} title={motivo ?? acao.rotulo}
@@ -119,6 +166,7 @@ export default function MolduraDoMapa({
   aoAbrirFicha = null, renderMenuDoToken = null,
   pings = [], regua = null, contexto = null, bandeja = null, barraDeGrupo = null,
   aoProcurarArquivo = null,
+  rodada = null, vezNome = null, pausa = null, acoesDaSala = null, faixaDaLuta = null,
 }) {
   const [raiz, setRaiz] = useState(null);
   const raizRef = useRef(null);
@@ -128,7 +176,7 @@ export default function MolduraDoMapa({
   }, []);
   const faixa = useFaixaDeLargura(raizRef, FAIXAS);
   const estreita = faixa === "estreita";
-  const celular = useCelular();
+  const noToque = useCelular(DE_DEDO);
 
   const palco = useRef(null);
   const [camera] = useState(criarCamera);
@@ -152,7 +200,8 @@ export default function MolduraDoMapa({
   const acoes = doPapel(useSyncExternalStore(assinarEncaixes, lerAcoes), papel);
   const ferramentas = doPapel(useSyncExternalStore(assinarEncaixes, lerFerramentas), papel);
   const daDireita = paineis.filter((p) => p.lado === "direito");
-  const daEsquerda = paineis.filter((p) => p.lado === "esquerdo");
+  // A biblioteca na faixa estreita é só do Mestre (seção 2.3), seja qual for o papel que o painel declarou.
+  const daEsquerda = paineis.filter((p) => p.lado === "esquerdo" && !(estreita && papel !== "mestre"));
 
   const piso = pisoDaCena(cena, pisoId);
   const celula = celulaDe(cena);
@@ -347,7 +396,7 @@ export default function MolduraDoMapa({
     fechar,
   }), [camera, desenharFormas, porRegua]);
 
-  const ferramenta = ferramentas.find((f) => f.id === ferramentaId && !(f.soNoComputador && celular)) ?? null;
+  const ferramenta = ferramentas.find((f) => f.id === ferramentaId && !(f.soNoComputador && noToque)) ?? null;
   useEffect(() => {
     if (!ferramenta) return undefined;
     instancia.current = ferramenta.criar(apiDaFerramenta(() => setFerramentaId(null)));
@@ -370,16 +419,33 @@ export default function MolduraDoMapa({
   /* ---- painéis ---- */
 
   const colunaFixa = faixa === "larga";
-  // Na faixa larga o primeiro painel fica aberto, e `""` é a coluna recolhida de propósito.
-  const idDireito = painelAberto === null && colunaFixa ? daDireita[0]?.id ?? null : painelAberto || null;
+  /* Os painéis da direita são as abas de um painel só, e as Configurações são a última aba. Aba Indisponível
+     (soNoComputador no toque, ou `indisponivel` do painel) fica apagada no lugar e não abre. */
+  const abasDaDireita = [
+    ...daDireita.map((p) => ({ id: p.id, titulo: p.titulo, icone: p.icone, motivo: motivoDe(p, consulta, noToque) })),
+    { id: "config", titulo: "Configurações", icone: Settings, soIcone: true, motivo: null },
+  ];
+  const abaLivre = (id) => abasDaDireita.find((a) => a.id === id && !a.motivo)?.id ?? null;
+  const ultimaAba = useRef(null);
+  // Na faixa larga a primeira aba fica aberta, e `""` é o painel recolhido de propósito.
+  const idDireito = abaLivre(painelAberto === null ? (colunaFixa && daDireita.length ? abasDaDireita.find((a) => !a.motivo)?.id : null) : painelAberto);
   const painelDireito = daDireita.find((p) => p.id === idDireito) ?? null;
   const emConfiguracoes = idDireito === "config";
   const fecharDireito = () => setPainelAberto("");
+  const escolherAba = (id) => {
+    ultimaAba.current = id;
+    setPainelAberto(id);
+  };
+  const alternarPainel = () => {
+    setFolha(false);
+    if (idDireito) fecharDireito();
+    else escolherAba(abaLivre(ultimaAba.current) ?? abasDaDireita.find((a) => !a.motivo)?.id ?? "config");
+  };
   const painelEsquerdo = daEsquerda.find((p) => p.id === gaveta) ?? null;
   const abrirPainel = (p) => {
     setFolha(false);
     if (p.lado === "esquerdo") setGaveta((g) => (g === p.id ? null : p.id));
-    else setPainelAberto(idDireito === p.id ? "" : p.id);
+    else escolherAba(p.id);
   };
 
   useCamadaDeVoltar(!estreita && !colunaFixa && Boolean(idDireito), fecharDireito);
@@ -412,6 +478,13 @@ export default function MolduraDoMapa({
         setPreferencia(valor);
       }}
     />
+  );
+
+  const abaAtiva = abasDaDireita.find((a) => a.id === idDireito) ?? null;
+  const corpoDoPainel = (
+    <div className="vtt-aba-corpo" role="tabpanel" aria-label={abaAtiva?.titulo}>
+      {painelDireito ? conteudoDoPainel(painelDireito) : emConfiguracoes ? configuracoes : null}
+    </div>
   );
 
   /* ---- teclado ---- */
@@ -470,7 +543,7 @@ export default function MolduraDoMapa({
       {ferramentas.map((f) => (
         <button
           key={f.id} type="button" className="vtt-botao" aria-label={f.rotulo} title={f.rotulo}
-          aria-pressed={ferramenta?.id === f.id} disabled={f.soNoComputador && celular}
+          aria-pressed={ferramenta?.id === f.id} disabled={f.soNoComputador && noToque}
           onClick={() => { setFerramentaId(ferramentaId === f.id ? null : f.id); setFolha(false); }}
         >
           <f.icone size={18} aria-hidden="true" />{comNome && <span>{f.rotulo}</span>}
@@ -478,8 +551,8 @@ export default function MolduraDoMapa({
       ))}
       {daEsquerda.map((p) => (
         <button
-          key={p.id} type="button" className="vtt-botao" aria-label={p.titulo} title={p.titulo}
-          aria-pressed={gaveta === p.id} onClick={() => abrirPainel(p)}
+          key={p.id} type="button" className="vtt-botao" aria-label={p.titulo} title={motivoDe(p, consulta, noToque) ?? p.titulo}
+          aria-pressed={gaveta === p.id} disabled={Boolean(motivoDe(p, consulta, noToque))} onClick={() => abrirPainel(p)}
         >
           <p.icone size={18} aria-hidden="true" />{comNome && <span>{p.titulo}</span>}
         </button>
@@ -489,13 +562,35 @@ export default function MolduraDoMapa({
 
   const botoesDeAcao = (comNome) => acoes.map((a) => (
     <BotaoDeAcao
-      key={a.id} acao={a} consulta={consulta} comNome={comNome}
+      key={a.id} acao={a} consulta={consulta} comNome={comNome} noToque={noToque}
       aoAcionar={acionar}
     />
   ));
 
+  const botaoDePausa = (comNome) => pausa && (
+    <button
+      type="button" className="vtt-botao" aria-pressed={Boolean(pausa.ativa)} disabled={Boolean(pausa.indisponivel)}
+      aria-label="Pausar Automação" title={pausa.indisponivel || "Pausar Automação"} onClick={pausa.aoAlternar}
+    >
+      {pausa.ativa ? <Play size={18} aria-hidden="true" /> : <Pause size={18} aria-hidden="true" />}
+      {comNome && <span>Pausar Automação</span>}
+    </button>
+  );
+
+  // O botão da Sala chega pronto, ou como função de `comNome` (a folha do celular mostra o nome de cada botão).
+  const daSala = (comNome) => (typeof acoesDaSala === "function" ? acoesDaSala(comNome) : acoesDaSala);
+
   const IconeDaAcao = acaoPrincipal?.icone;
   const temTrilho = !estreita && (ferramentas.length > 0 || daEsquerda.length > 0);
+  // Quando a faixa da luta carrega o Encerrar Meu Turno, a barra de cima não repete a ação principal.
+  const principalNaBarra = acaoPrincipal && !(estreita && faixaDaLuta);
+  const andamento = rodada != null || vezNome ? (
+    <span className="vtt-luta" aria-live="polite">
+      {rodada != null && <span><Swords size={14} aria-hidden="true" />Rodada{" "}<b>{rodada}</b></span>}
+      {rodada != null && vezNome && " "}
+      {vezNome && <span>Vez de{" "}<b title={vezNome}>{vezNome}</b></span>}
+    </span>
+  ) : null;
 
   return (
     <div ref={guardarRaiz} className="afty-ficha vtt" data-faixa={faixa} data-papel={papel} onKeyDown={aoTeclar}>
@@ -505,8 +600,8 @@ export default function MolduraDoMapa({
           <strong>{titulo}</strong>
           {subtitulo && <span>{subtitulo}</span>}
         </div>
-        {!estreita && botoesDeAcao(false)}
-        {acaoPrincipal && (
+        {!(estreita && faixaDaLuta) && andamento}
+        {principalNaBarra && (
           <button
             type="button" className="vtt-botao vtt-principal" onClick={acaoPrincipal.onClick} disabled={acaoPrincipal.desabilitada}
           >
@@ -514,13 +609,17 @@ export default function MolduraDoMapa({
             {acaoPrincipal.rotulo}
           </button>
         )}
-        {!estreita && daDireita.map((p) => (
-          <BotaoDeIcone key={p.id} icone={p.icone} rotulo={p.titulo} ativo={idDireito === p.id} onClick={() => abrirPainel(p)} />
-        ))}
+        {!estreita && botoesDeAcao(false)}
+        {!estreita && botaoDePausa(false)}
+        {!estreita && daSala(false)}
         {!estreita && (
-          <BotaoDeIcone icone={Settings} rotulo="Configurações" ativo={emConfiguracoes} onClick={() => setPainelAberto(emConfiguracoes ? "" : "config")} />
+          <BotaoDeIcone
+            icone={PanelRight} rotulo="Painel" ativo={Boolean(idDireito)} aria-expanded={Boolean(idDireito)}
+            onClick={alternarPainel}
+          />
         )}
       </header>
+      {estreita && faixaDaLuta}
 
       <div className="vtt-corpo">
         {temTrilho && <nav className="vtt-trilho" aria-label="Ferramentas">{botoesDeFerramenta(false)}</nav>}
@@ -602,13 +701,13 @@ export default function MolduraDoMapa({
           </ul>
         </div>
 
-        {!estreita && (painelDireito || emConfiguracoes) && (
-          <aside className="vtt-painel" data-por-cima={colunaFixa ? "nao" : "sim"} aria-label={painelDireito?.titulo ?? "Configurações"}>
+        {!estreita && idDireito && (
+          <aside className="vtt-painel" data-por-cima={colunaFixa ? "nao" : "sim"} aria-label="Painel">
             <div className="vtt-painel-topo">
-              <strong>{painelDireito?.titulo ?? "Configurações"}</strong>
+              <AbasDoPainel abas={abasDaDireita} ativa={idDireito} aoEscolher={escolherAba} />
               <BotaoDeIcone icone={X} rotulo="Fechar" onClick={fecharDireito} />
             </div>
-            {painelDireito ? conteudoDoPainel(painelDireito) : configuracoes}
+            {corpoDoPainel}
           </aside>
         )}
       </div>
@@ -619,21 +718,21 @@ export default function MolduraDoMapa({
             <div className="vtt-grade-de-botoes">
               {botoesDeFerramenta(true)}
               {botoesDeAcao(true)}
-              {daDireita.map((p) => (
-                <button key={p.id} type="button" className="vtt-botao" onClick={() => abrirPainel(p)}>
-                  <p.icone size={18} aria-hidden="true" /><span>{p.titulo}</span>
+              {botaoDePausa(true)}
+              {daSala(true)}
+              {abasDaDireita.map((a) => (
+                <button
+                  key={a.id} type="button" className="vtt-botao" disabled={Boolean(a.motivo)} title={a.motivo ?? a.titulo}
+                  onClick={() => { setFolha(false); escolherAba(a.id); }}
+                >
+                  <a.icone size={18} aria-hidden="true" /><span>{a.titulo}</span>
                 </button>
               ))}
-              <button type="button" className="vtt-botao" onClick={() => { setFolha(false); setPainelAberto("config"); }}>
-                <Settings size={18} aria-hidden="true" /><span>Configurações</span>
-              </button>
             </div>
           </FolhaInferior>
-          <FolhaInferior
-            aberta={Boolean(painelDireito || emConfiguracoes)} onFechar={fecharDireito}
-            titulo={painelDireito?.titulo ?? "Configurações"} dentro={raiz} classe="vtt-folha"
-          >
-            {painelDireito ? conteudoDoPainel(painelDireito) : configuracoes}
+          <FolhaInferior aberta={Boolean(idDireito)} onFechar={fecharDireito} rotulo="Painel" dentro={raiz} classe="vtt-folha">
+            <AbasDoPainel abas={abasDaDireita} ativa={idDireito} aoEscolher={escolherAba} />
+            {corpoDoPainel}
           </FolhaInferior>
           <FolhaInferior aberta={Boolean(painelEsquerdo)} onFechar={() => setGaveta(null)} titulo={painelEsquerdo?.titulo} dentro={raiz} classe="vtt-folha">
             {painelEsquerdo && conteudoDoPainel(painelEsquerdo)}

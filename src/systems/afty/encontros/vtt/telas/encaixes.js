@@ -5,12 +5,14 @@
    sem abrir a moldura. Quem se registra faz isso ao ser avaliado, e a lista de arquivos está em
    `telas/paineis.js` (painéis e ações da barra) e `ferramentas/itens.js` (ferramentas).
 
-   PAINEL      { id, titulo, icone, lado: "direito" | "esquerdo", ordem, papeis, carregar }
+   PAINEL      { id, titulo, icone, lado: "direito" | "esquerdo", ordem, papeis, soNoComputador, indisponivel?(api),
+               carregar }
                `carregar: () => import("./MeuPainel.jsx")`, com o componente no `default`. Ele recebe
                { cena, piso, papel, camera, contexto, formas, fechar }. O `import()` mantém o painel fora
-               do pedaço da moldura.
-   AÇÃO        { id, rotulo, icone, ordem, papeis, aoAcionar(api), ativa?(api), indisponivel?(api),
-               visivel?(api) }. `indisponivel` devolve o motivo em Title Case, ou null.
+               do pedaço da moldura. Os painéis do lado direito viram abas de UM painel só (Ordem, Ficha e
+               Registro entram assim). Na faixa estreita o lado esquerdo (a biblioteca) só abre para o Mestre.
+   AÇÃO        { id, rotulo, icone, ordem, papeis, soNoComputador, aoAcionar(api), ativa?(api),
+               indisponivel?(api), visivel?(api) }. `indisponivel` devolve o motivo em Title Case, ou null.
    FERRAMENTA  { id, rotulo, icone, ordem, papeis, soNoComputador, criar(api) }. `criar` devolve
                { aoApertar(e) => bool, aoMover(e), aoSoltar(e), aoCancelar(), aoTecla(evento) => bool,
                desmontar() }, tudo opcional. `aoApertar` devolvendo true toma o gesto, senão a câmera e os
@@ -20,7 +22,8 @@
    A `api` de ação e de ferramenta é
    { cena, piso, papel, camera, contexto, desenhar(formas), regua(regua), selecao, fechar() }.
 
-   `icone` é um componente do lucide-react. `papeis` ausente é só o Mestre. */
+   `soNoComputador` apaga o controle no celular (estado Indisponível, sem texto), em ferramenta, painel e
+   ação. `icone` é um componente do lucide-react. `papeis` ausente é só o Mestre. */
 
 export const PAPEIS = Object.freeze(["mestre", "jogador", "espectador"]);
 const SO_MESTRE = Object.freeze(["mestre"]);
@@ -29,8 +32,8 @@ const funcao = (v) => typeof v === "function";
 const texto = (v) => typeof v === "string" && v.trim() !== "";
 
 const FORMAS = {
-  paineis: { campos: ["titulo"], funcoes: ["carregar"], padroes: { lado: "direito" } },
-  acoes: { campos: ["rotulo"], funcoes: ["aoAcionar"], padroes: {} },
+  paineis: { campos: ["titulo"], funcoes: ["carregar"], padroes: { lado: "direito", soNoComputador: false } },
+  acoes: { campos: ["rotulo"], funcoes: ["aoAcionar"], padroes: { soNoComputador: false } },
   ferramentas: { campos: ["rotulo"], funcoes: ["criar"], padroes: { soNoComputador: false } },
 };
 

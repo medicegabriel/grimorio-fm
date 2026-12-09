@@ -1,4 +1,4 @@
-/* VTT dos Encontros, a moldura do mapa. Tarefa T-11, 2026-12-08.
+/* VTT dos Encontros, a moldura do mapa. Tarefa T-11, 2026-12-08. Leiaute por faixa: T-43, 2026-12-09.
    Só tokens --afty-* (a raiz é uma `.afty-ficha`). T-19 define a altura por --vtt-altura. */
 
 .vtt.afty-ficha {
@@ -9,22 +9,30 @@
   overflow: hidden;
 }
 .vtt.afty-ficha::before { content: none; }
+/* A faixa da luta (`faixaDaLuta`) traz a própria raiz `.afty-ficha`, que pede 100dvh e pinta o brilho de fundo. */
+.vtt.afty-ficha > .ec-faixa-raiz { flex: none; min-height: 0; }
+.vtt.afty-ficha > .ec-faixa-raiz::before { content: none; }
 /* A folha de baixo mora dentro da raiz para herdar os tokens, sem prender o `fixed` dela. */
 .vtt.afty-ficha > .vtt-folha { position: static; z-index: auto; }
 
 .vtt-topo {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   padding: calc(6px + env(safe-area-inset-top, 0px)) calc(8px + env(safe-area-inset-right, 0px)) 6px calc(8px + env(safe-area-inset-left, 0px));
   border-bottom: 1px solid var(--afty-borda);
   background: var(--afty-card);
 }
-.vtt-titulo { display: flex; flex: 1; align-items: baseline; gap: 8px; min-width: 0; }
+.vtt-titulo { display: flex; flex: 1 1 140px; align-items: baseline; gap: 8px; min-width: 0; }
 .vtt-titulo > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .vtt-titulo strong { font-size: 0.9375rem; }
 .vtt-titulo span { color: var(--afty-texto-suave); font-size: 0.8125rem; }
 .vtt[data-faixa="estreita"] .vtt-titulo { flex-direction: column; align-items: stretch; gap: 0; }
+.vtt-luta { display: flex; flex: 0 1 auto; align-items: center; gap: 10px; min-width: 0; max-width: 100%; overflow: hidden; color: var(--afty-texto-suave); font-size: 0.8125rem; white-space: nowrap; }
+.vtt-luta > span { display: inline-flex; align-items: center; gap: 4px; }
+.vtt-luta b { display: inline-block; max-width: 14ch; overflow: hidden; vertical-align: bottom; white-space: nowrap; color: var(--afty-texto); text-overflow: ellipsis; }
+.vtt[data-faixa="estreita"] .vtt-luta { order: 5; flex-basis: 100%; }
 
 .vtt-botao {
   display: inline-flex;
@@ -58,6 +66,10 @@
   border-right: 1px solid var(--afty-borda);
   background: var(--afty-card);
 }
+
+/* Larga: trilho de botões inteiros. Média: o trilho compacto. */
+.vtt[data-faixa="media"] .vtt-trilho { gap: 4px; padding: 6px 4px 6px calc(4px + env(safe-area-inset-left, 0px)); }
+.vtt[data-faixa="media"] .vtt-trilho .vtt-botao { min-width: 30px; min-height: 30px; padding: 2px 5px; }
 
 .vtt-area { position: relative; flex: 1; min-width: 0; min-height: 0; }
 .vtt-palco {
@@ -143,6 +155,29 @@
 .vtt-painel[data-por-cima="sim"] { position: absolute; top: 0; right: 0; bottom: 0; z-index: 3; box-shadow: var(--afty-sombra); }
 .vtt-gaveta { position: absolute; top: 0; left: 0; bottom: 0; z-index: 3; border-right: 1px solid var(--afty-borda); box-shadow: var(--afty-sombra); }
 .vtt-painel-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vtt-painel-topo > .vtt-abas { flex: 1; min-width: 0; }
+.vtt-abas { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--afty-borda); }
+.vtt-abas::-webkit-scrollbar { display: none; }
+.vtt-aba {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--afty-texto-suave);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vtt-aba:hover:not(:disabled) { color: var(--afty-texto); }
+.vtt-aba[aria-selected="true"] { border-bottom-color: var(--afty-destaque); color: var(--afty-destaque-texto); }
+.vtt-aba:disabled { opacity: 0.45; cursor: default; }
+.vtt-aba-corpo { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.vtt-folha .vtt-abas { margin: 0 0 8px; }
 .vtt-carregando { color: var(--afty-texto-suave); font-size: 0.8125rem; }
 
 .vtt-avancadas summary { min-height: 34px; display: flex; align-items: center; cursor: pointer; font-size: 0.875rem; font-weight: 600; }
@@ -181,7 +216,8 @@
 }
 
 @media (pointer: coarse) {
-  .vtt-botao { min-width: 44px; min-height: 44px; }
+  .vtt-botao, .vtt[data-faixa="media"] .vtt-trilho .vtt-botao { min-width: 44px; min-height: 44px; }
+  .vtt-aba { min-height: 44px; }
   .vtt-opcao, .vtt-avancadas summary { min-height: 44px; }
   .vtt-rodape { left: 68px; right: 68px; }
 }

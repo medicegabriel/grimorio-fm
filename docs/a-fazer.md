@@ -369,6 +369,30 @@ a parte da T-11 está feita: os dois desenhistas pintam todos os anéis. Com 101
 **Precisa:** o autor passar os gestos num aparelho junto com a medida da T-08, e a T-44 decidir a seleção múltipla por toque.
 **Anotado:** 2026-12-08, T-11
 
+## VTT, T-43: o que o leiaute por faixa deixou para as tarefas vizinhas (2026-12-09)
+
+O leiaute mora em `telas/MolduraDoMapa.jsx` e `telas/vtt.css`, atrás de `dev_vtt`, e nenhuma tela do app monta o mapa
+ainda. Conferido numa bancada fora do repositório (a moldura com painéis e ferramentas de mentira), Playwright em
+1280, 900 e 375 px: 71 casos verdes. O `soNoComputador` segue o ponteiro de dedo (`pointer: coarse`), decisão do autor em 2026-12-09.
+
+### Ordem, Ficha e Registro ainda não são painéis
+**Onde:** `encontros/telas/LutaDoMestre.jsx` (`ColunaOrdem`, `PainelDoEscolhido`, `ColunaRegistro`, que não são exportados) e `telas/paineis.js`
+**Situação:** a moldura já hospeda o painel da direita com abas (qualquer painel do lado direito vira aba, e as Configurações são a última), na folha inferior no celular. `LutaDoMestre.jsx` é de T-19 (seção 6.3), então T-43 não o editou nem registrou painel nenhum.
+**Precisa:** T-19 exportar os três, registrá-los em `paineis.js` com os ids `ordem`, `ficha` e `registro` (ordem 10, 20 e 30, papéis conforme o plano) e levar o Encontro (`encontro`, `derivado`, `acoes`, `mundo`) pelo `contexto` da moldura, porque o painel só recebe `{ cena, piso, papel, camera, contexto, formas, fechar }`.
+**Anotado:** 2026-12-09, T-43
+
+### Propriedades novas da moldura que T-19 liga
+**Onde:** `MolduraDoMapa.jsx`
+**Situação:** `rodada` e `vezNome` (a barra mostra Rodada e Vez de), `pausa` (`{ ativa, aoAlternar, indisponivel }`, o Pausar Automação, e T-37 a T-42 fornecem o estado), `acoesDaSala` (o botão da Sala, um elemento ou uma função de `comNome`, e na folha do celular só a função mostra o nome do botão) e `faixaDaLuta` (a `FaixaDaLuta` da Sala, um elemento, que só aparece na faixa estreita e dispensa a ação principal da barra). Chegam como propriedade para a moldura não importar a faixa e o CSS dela.
+**Precisa:** T-19 e T-35 passarem essas propriedades. T-19 também decide Criar Cena e Importar Mapa no cabeçalho do Mestre sem cena.
+**Anotado:** 2026-12-09, T-43
+
+### Não conferido na bancada
+**Onde:** `telas/MolduraDoMapa.jsx`
+**Situação:** o Voltar do aparelho (ordem folha, painel, tela, norma D-86) só foi conferido pelo Esc, porque a bancada não tem a pilha de telas do app. Num celular de verdade a faixa e os toques de 44 px também seguem por conferir.
+**Precisa:** o roteiro do projeto real, depois que T-19 montar o mapa.
+**Anotado:** 2026-12-09, T-43
+
 ## VTT, T-59: o que a guarda de importação deixou para as tarefas vizinhas (2026-12-08)
 
 A guarda (C-20) mora em `encontros/vtt/importar/limites.js` (assert `t-vtt-limites`), e o cabeçalho dela traz a ordem
