@@ -1,0 +1,811 @@
+/* Camadas, desenho, notas e gabaritos do VTT (T-15, 2026-12-09, E-08, plano PLANO-VTT-GRIMORIO-v1.2, seções 1.7 (DR-02 a
+   DR-05), 3.3 e 4.4 (C-06), decisões D-14 e D-15 de docs/a-fazer.md), em src/systems/afty/encontros/vtt/ferramentas/.
+
+   O critério de aceite é a TABELA DE CASOS dos gabaritos, que o plano não trazia e T-15 escreveu a partir das
+   recomendações de DR-02 a DR-05 (o desenho de cada caso está no próprio assert, um # por quadrado):
+     Esfera de 3 m em Médio cobre 5 quadrados de lado sem os 4 cantos (21), a de 4,5 m dá 37, em Grande 32, e a de 1,5 m dá 9.
+     Cone de 9 m: largura final igual ao comprimento, 18 quadrados na direção reta e 20 na diagonal (a mesma conta do
+     avesso, conferida por simetria). Linha de 9 m: 6 quadrados na reta e só 4 na diagonal (a geometria é euclidiana e
+     a régua em Chebyshev diria 6, e o autor decidiu em 2026-12-09 manter euclidiano). Cilindro de 6 m: 69 quadrados, e a altura só avisa.
+   Depois: as recusas (grade que não é quadrada, sem calibração, sem direção, sem tamanho), a grade deslocada, os passos de
+   edição com os tetos, quem apaga e edita o quê, as camadas, e as ferramentas e o painel registrados nos encaixes, com
+   os gestos de cada uma contra uma cena de mentira. */
+import { register } from "node:module";
+register(
+  "data:text/javascript,export async function resolve(s,c,n){try{return await n(s,c)}catch(e){if(s.startsWith(\".\")&&!s.endsWith(\".js\"))return n(s+\".js\",c);throw e}}",
+  import.meta.url,
+);
+import { readFileSync, readdirSync } from "node:fs";
+
+const V = new URL("../src/systems/afty/encontros/vtt/", import.meta.url).href;
+const G = await import(V + "ferramentas/gabaritos.js");
+const E = await import(V + "ferramentas/edicao.js");
+const CAM = await import(V + "ferramentas/camadas.js");
+const EST = await import(V + "ferramentas/estado.js");
+const C = await import(V + "contrato-cena.js");
+const ENC = await import(V + "telas/encaixes.js");
+const PRI = await import(V + "telas/primitivas.js");
+await import(V + "ferramentas/itens.js");
+
+let ok = 0;
+const bad = [];
+const t = (nome, real, esperado) => {
+  if (JSON.stringify(real) === JSON.stringify(esperado)) ok++;
+  else bad.push(`${nome}\n      esperado ${JSON.stringify(esperado)}\n      veio     ${JSON.stringify(real)}`);
+};
+
+/* ============================================================ */
+/* 1. A TABELA DE CASOS DOS GABARITOS                            */
+/* ============================================================ */
+
+const GRADE = { tipo: "quadrada", celulaPx: 100, deslocX: 0, deslocY: 0, metrosPorCelula: 1.5 };
+const MEDIO = { c: 10, l: 10 }; // o quadrado 10,10, com centro em 1050,1050
+const CENTRO = 1050;
+const LONGE = 500;
+
+/** O desenho dos quadrados: # dentro, . fora, na caixa que os contém, de cima para baixo. */
+function arte(celulas) {
+  if (!celulas.length) return [];
+  const cs = celulas.map((q) => q.c);
+  const ls = celulas.map((q) => q.l);
+  const dentro = new Set(celulas.map((q) => `${q.c},${q.l}`));
+  const linhas = [];
+  for (let l = Math.min(...ls); l <= Math.max(...ls); l++) {
+    let s = "";
+    for (let c = Math.min(...cs); c <= Math.max(...cs); c++) s += dentro.has(`${c},${l}`) ? "#" : ".";
+    linhas.push(s);
+  }
+  return linhas;
+}
+const roda = (g, grade = GRADE) => G.celulasDoGabarito(g, grade);
+const caso = (nome, g, esperado, grade = GRADE) => {
+  const r = roda(g, grade);
+  t(`${nome}: o desenho`, arte(r.celulas), esperado);
+  t(`${nome}: a conta`, r.celulas.length, esperado.join("").replace(/\./g, "").length);
+  return r;
+};
+
+const ESFERA_3M = [".###.", "#####", "#####", "#####", ".###."];
+caso("Esfera de 3 m em Médio (DR-02)", { tipo: "esfera", origem: MEDIO, tamanhoM: 3 }, ESFERA_3M);
+t("Esfera de 3 m: cobre 5 quadrados de lado", [Math.max(...roda({ tipo: "esfera", origem: MEDIO, tamanhoM: 3 }).celulas.map((q) => q.c))
+  - Math.min(...roda({ tipo: "esfera", origem: MEDIO, tamanhoM: 3 }).celulas.map((q) => q.c)) + 1], [5]);
+caso("Esfera de 1,5 m", { tipo: "esfera", origem: MEDIO, tamanhoM: 1.5 }, ["###", "###", "###"]);
+caso("Esfera de 4,5 m", { tipo: "esfera", origem: MEDIO, tamanhoM: 4.5 },
+  ["..###..", ".#####.", "#######", "#######", "#######", ".#####.", "..###.."]);
+caso("Esfera de 3 m em Grande (o raio conta da borda do espaço)", { tipo: "esfera", origem: { ...MEDIO, lado: 2 }, tamanhoM: 3 },
+  [".####.", "######", "######", "######", "######", ".####."]);
+t("Esfera: o quadrado de origem sempre está dentro", roda({ tipo: "esfera", origem: MEDIO, tamanhoM: 1.5 }).celulas.some((q) => q.c === 10 && q.l === 10), true);
+t("Esfera: a origem vem do centro do quadrado, o ponto onde cai não muda nada", [
+  G.origemDoPonto(1010, 1090, GRADE), G.origemDoPonto(1099, 1001, GRADE), G.origemDoPonto(1000, 1000, GRADE),
+], [{ c: 10, l: 10, lado: 1 }, { c: 10, l: 10, lado: 1 }, { c: 10, l: 10, lado: 1 }]);
+t("origem de Grande: o ponto é o centro do espaço, no canto entre quatro quadrados", G.origemDoPonto(1100, 1100, GRADE, 2), { c: 10, l: 10, lado: 2 });
+t("origem de Enorme", G.origemDoPonto(1050, 1050, GRADE, 3), { c: 9, l: 9, lado: 3 });
+
+const CONE_LESTE = ["....##", "..####", "######", "..####", "....##"];
+caso("Cone de 9 m para o leste (DR-03: largura final igual ao comprimento)", { tipo: "cone", origem: MEDIO, tamanhoM: 9, ate: { x: CENTRO + LONGE, y: CENTRO } }, CONE_LESTE);
+caso("Cone de 9 m para o sul", { tipo: "cone", origem: MEDIO, tamanhoM: 9, ate: { x: CENTRO, y: CENTRO + LONGE } },
+  ["..#..", "..#..", ".###.", ".###.", "#####", "#####"]);
+const diag = caso("Cone de 9 m na diagonal", { tipo: "cone", origem: MEDIO, tamanhoM: 9, ate: { x: CENTRO + LONGE, y: CENTRO + LONGE } },
+  ["##....", "#####.", ".#####", ".####.", ".###..", "..#..."]);
+{
+  const s = new Set(diag.celulas.map((q) => `${q.c - 10},${q.l - 10}`));
+  t("Cone na diagonal: simétrico em torno da diagonal", diag.celulas.every((q) => s.has(`${q.l - 10},${q.c - 10}`)), true);
+}
+{
+  const oeste = roda({ tipo: "cone", origem: MEDIO, tamanhoM: 9, ate: { x: CENTRO - LONGE, y: CENTRO } });
+  const leste = roda({ tipo: "cone", origem: MEDIO, tamanhoM: 9, ate: { x: CENTRO + LONGE, y: CENTRO } });
+  t("Cone: o oeste é o espelho do leste", oeste.celulas.map((q) => `${20 - q.c},${q.l}`).sort(), leste.celulas.map((q) => `${q.c},${q.l}`).sort());
+  const a53 = Math.atan2(0.5, 1) * 2 * (180 / Math.PI);
+  t("Cone: a largura final igual ao comprimento é o ângulo de 53 graus", Math.round(a53), 53);
+  t("Cone: o contorno é um triângulo da borda ao fim, com a largura final igual ao comprimento", G.formaEmPx(leste), {
+    tipo: "poligono", pontos: [[1100, 1050], [1100 + 600, 1050 + 300], [1100 + 600, 1050 - 300]],
+  });
+}
+t("Cone na borda do espaço Grande: a origem sai do quadrado de 2", roda({ tipo: "cone", origem: { ...MEDIO, lado: 2 }, tamanhoM: 3, ate: { x: 3000, y: 1100 } }).celulas
+  .every((q) => q.c >= 12), true);
+
+caso("Linha de 9 m para o leste (DR-04: 1,5 m de largura)", { tipo: "linha", origem: MEDIO, tamanhoM: 9, ate: { x: CENTRO + LONGE, y: CENTRO } }, ["######"]);
+caso("Linha de 9 m para o oeste", { tipo: "linha", origem: MEDIO, tamanhoM: 9, ate: { x: CENTRO - LONGE, y: CENTRO } }, ["######"]);
+caso("Linha de 9 m para o sul", { tipo: "linha", origem: MEDIO, tamanhoM: 9, ate: { x: CENTRO, y: CENTRO + LONGE } }, ["#", "#", "#", "#", "#", "#"]);
+const linhaDiag = caso("Linha de 9 m na diagonal (geometria euclidiana: 4 quadrados, a régua em Chebyshev diria 6)",
+  { tipo: "linha", origem: MEDIO, tamanhoM: 9, ate: { x: CENTRO + LONGE, y: CENTRO + LONGE } }, ["#...", ".#..", "..#.", "...#"]);
+t("Linha na diagonal: do quadrado vizinho em diagonal ao quarto", linhaDiag.celulas.map((q) => [q.c, q.l]), [[11, 11], [12, 12], [13, 13], [14, 14]]);
+caso("Linha de 3 m para o leste", { tipo: "linha", origem: MEDIO, tamanhoM: 3, ate: { x: 5000, y: CENTRO } }, ["##"]);
+caso("Linha de 4,5 m com 3 m de largura (a meia largura de um quadrado inteiro pega as duas fileiras vizinhas)", { tipo: "linha", origem: MEDIO, tamanhoM: 4.5, larguraM: 3, ate: { x: 5000, y: CENTRO } }, ["###", "###", "###"]);
+caso("Linha de Grande para o leste (o empate no meio vai para os dois lados)", { tipo: "linha", origem: { ...MEDIO, lado: 2 }, tamanhoM: 9, ate: { x: 2000, y: 1100 } }, ["######", "######"]);
+
+const CILINDRO_6M = ["..#####..", ".#######.", "#########", "#########", "#########", "#########", "#########", ".#######.", "..#####.."];
+const cil = caso("Cilindro de 6 m (DR-05: círculo no plano)", { tipo: "cilindro", origem: MEDIO, tamanhoM: 6, alturaM: 9 }, CILINDRO_6M);
+t("Cilindro tem o mesmo círculo da Esfera", cil.celulas, roda({ tipo: "esfera", origem: MEDIO, tamanhoM: 6 }).celulas);
+t("Cilindro de 9 m de altura e alvo voando a 12 m: avisa", G.alturaDoCilindro(9, 12), { dentro: false, aviso: "Acima do Cilindro" });
+t("Cilindro: elevação igual à altura ainda é dentro", G.alturaDoCilindro(9, 9), { dentro: true, aviso: null });
+t("Cilindro: alvo no chão", G.alturaDoCilindro(9, 0), { dentro: true, aviso: null });
+t("Cilindro: elevação desconhecida não avisa", [G.alturaDoCilindro(9, null), G.alturaDoCilindro(null, 12), G.alturaDoCilindro(9, undefined)],
+  [{ dentro: true, aviso: null }, { dentro: true, aviso: null }, { dentro: true, aviso: null }]);
+
+/* A grade deslocada, os metros por célula e a saída */
+{
+  const deslocada = { ...GRADE, deslocX: 30, deslocY: 40 };
+  const a = roda({ tipo: "cone", origem: MEDIO, tamanhoM: 9, ate: { x: CENTRO + LONGE + 30, y: CENTRO + 40 } }, deslocada);
+  t("grade deslocada: os mesmos quadrados, no mesmo lugar da grade", a.celulas, roda({ tipo: "cone", origem: MEDIO, tamanhoM: 9, ate: { x: CENTRO + LONGE, y: CENTRO } }).celulas);
+  t("grade deslocada: o contorno sai em px da cena, com o deslocamento", G.formaEmPx(a).pontos[0], [1130, 1090]);
+  const curta = { ...GRADE, metrosPorCelula: 1 };
+  t("metros por célula 1: a Esfera de 3 m tem 3 quadrados de raio (a de 4,5 m com 1,5 m por célula)", arte(roda({ tipo: "esfera", origem: MEDIO, tamanhoM: 3 }, curta).celulas), arte(roda({ tipo: "esfera", origem: MEDIO, tamanhoM: 4.5 }).celulas));
+  t("metros por célula inválido volta a 1,5", roda({ tipo: "esfera", origem: MEDIO, tamanhoM: 3 }, { ...GRADE, metrosPorCelula: -2 }).celulas.length, 21);
+  t("célula de 70 px: a mesma conta", roda({ tipo: "esfera", origem: MEDIO, tamanhoM: 3 }, { ...GRADE, celulaPx: 70 }).celulas.length, 21);
+  t("o círculo da Esfera em px", G.formaEmPx(roda({ tipo: "esfera", origem: MEDIO, tamanhoM: 3 })), { tipo: "circulo", pontos: [[1050, 1050], [1300, 1050]] });
+}
+
+/* As recusas: nunca um palpite */
+const sem = (g, grade = GRADE) => {
+  const r = roda(g, grade);
+  return [r.ok, r.celulas.length, r.manual, r.aviso];
+};
+t("grade hexagonal em colunas é manual", sem({ tipo: "esfera", origem: MEDIO, tamanhoM: 3 }, { ...GRADE, tipo: "hexColunas" }), [false, 0, true, "Grade Sem Gabarito"]);
+t("grade hexagonal em linhas é manual", sem({ tipo: "cone", origem: MEDIO, tamanhoM: 3, ate: { x: 5, y: 5 } }, { ...GRADE, tipo: "hexLinhas" })[3], "Grade Sem Gabarito");
+t("grade livre é manual", sem({ tipo: "linha", origem: MEDIO, tamanhoM: 3, ate: { x: 5, y: 5 } }, { ...GRADE, tipo: "livre" })[3], "Grade Sem Gabarito");
+t("sem calibração é manual", sem({ tipo: "esfera", origem: MEDIO, tamanhoM: 3 }, { ...GRADE, celulaPx: null }), [false, 0, true, "Cena Sem Calibração"]);
+t("sem grade nenhuma", sem({ tipo: "esfera", origem: MEDIO, tamanhoM: 3 }, null)[3], "Cena Sem Calibração");
+t("Cone sem mira", sem({ tipo: "cone", origem: MEDIO, tamanhoM: 9 }), [false, 0, true, "Direção Indefinida"]);
+t("Linha com a mira no centro do espaço", sem({ tipo: "linha", origem: MEDIO, tamanhoM: 9, ate: { x: CENTRO, y: CENTRO } })[3], "Direção Indefinida");
+t("mira inválida", sem({ tipo: "cone", origem: MEDIO, tamanhoM: 9, ate: { x: NaN, y: 1 } })[3], "Direção Indefinida");
+t("tamanho zero", sem({ tipo: "esfera", origem: MEDIO, tamanhoM: 0 })[3], "Tamanho Inválido");
+t("tamanho negativo", sem({ tipo: "esfera", origem: MEDIO, tamanhoM: -3 })[3], "Tamanho Inválido");
+t("tamanho texto", sem({ tipo: "esfera", origem: MEDIO, tamanhoM: "3" })[3], "Tamanho Inválido");
+t("tipo desconhecido", sem({ tipo: "pirâmide", origem: MEDIO, tamanhoM: 3 })[3], "Gabarito Inválido");
+t("sem gabarito", sem(null)[3], "Gabarito Inválido");
+t("origem sem quadrado inteiro", sem({ tipo: "esfera", origem: { c: 1.5, l: 2 }, tamanhoM: 3 })[3], "Gabarito Inválido");
+t("origem ausente", sem({ tipo: "esfera", tamanhoM: 3 })[3], "Gabarito Inválido");
+t("área grande demais recusa em vez de travar", sem({ tipo: "esfera", origem: MEDIO, tamanhoM: 100000 }), [false, 0, true, "Área Grande Demais"]);
+t("o teto de quadrados", G.TETO_DE_CELULAS, 20000);
+t("a avaliação rápida da grade", [G.avisoDaGrade(GRADE), G.avisoDaGrade({ tipo: "livre" }), G.avisoDaGrade({ celulaPx: 0 })], [null, "Grade Sem Gabarito", "Cena Sem Calibração"]);
+t("o espaço de origem por tamanho (DR-10)", G.LADO_POR_TAMANHO, { medio: 1, grande: 2, enorme: 3 });
+t("a largura da Linha do Livro", G.LARGURA_DA_LINHA_M, 1.5);
+t("gabarito inválido não tem forma", G.formaEmPx(roda(null)), null);
+
+/* Faixas e conjunto, que T-39 e a prévia usam */
+{
+  const f = G.faixasDasCelulas(roda({ tipo: "esfera", origem: MEDIO, tamanhoM: 3 }).celulas);
+  t("faixas da Esfera de 3 m", f, [
+    { c: 9, l: 8, n: 3 }, { c: 8, l: 9, n: 5 }, { c: 8, l: 10, n: 5 }, { c: 8, l: 11, n: 5 }, { c: 9, l: 12, n: 3 },
+  ]);
+  t("faixas somam os quadrados", f.reduce((s, x) => s + x.n, 0), 21);
+  t("faixa parte quando há buraco", G.faixasDasCelulas([{ c: 1, l: 0 }, { c: 2, l: 0 }, { c: 5, l: 0 }]), [{ c: 1, l: 0, n: 2 }, { c: 5, l: 0, n: 1 }]);
+  t("faixas sem entrada", [G.faixasDasCelulas([]), G.faixasDasCelulas(null)], [[], []]);
+  const s = G.conjuntoDeCelulas(roda({ tipo: "esfera", origem: MEDIO, tamanhoM: 3 }).celulas);
+  t("conjunto: o canto fica fora, a ponta fica dentro", [s.has(G.chaveDaCelula(8, 8)), s.has(G.chaveDaCelula(8, 9)), s.has(G.chaveDaCelula(12, 10))], [false, true, true]);
+  const antes = JSON.stringify(roda({ tipo: "cone", origem: MEDIO, tamanhoM: 9, ate: { x: 1550, y: 1050 } }));
+  t("as mesmas entradas dão a mesma saída", JSON.stringify(roda({ tipo: "cone", origem: MEDIO, tamanhoM: 9, ate: { x: 1550, y: 1050 } })), antes);
+}
+
+/* ============================================================ */
+/* 2. OS PASSOS DE EDIÇÃO: DESENHO E NOTA                        */
+/* ============================================================ */
+
+const cenaVazia = () => C.normalizarCena({ id: "c1", pisos: [{ id: "p1", ordem: 0 }, { id: "p2", ordem: 1 }] });
+const congelar = (o) => JSON.stringify(o);
+{
+  const cena = cenaVazia();
+  const antes = congelar(cena);
+  const r = E.montarDesenho({ id: "d1", autor: "u1", forma: "linha", cor: "#ff0000", pontos: [[0, 0], [10, 10]], piso: "p1" });
+  t("desenho de linha monta", [r.ok, r.desenho.forma, r.desenho.publico, r.desenho.camada, r.desenho.cor], [true, "linha", "todos", "publica", "#ff0000"]);
+  const n1 = E.passoAdicionarDesenho(r.desenho)(cena);
+  t("o passo não muda a cena recebida", congelar(cena), antes);
+  t("o passo acrescenta", n1.desenhos.map((d) => d.id), ["d1"]);
+  t("o mesmo id não duplica e devolve a mesma cena", E.passoAdicionarDesenho(r.desenho)(n1) === n1, true);
+  t("apagar tira só o id", E.passoApagarDesenhos(["d1"])(n1).desenhos, []);
+  t("apagar um id que não existe devolve a mesma cena", E.passoApagarDesenhos(["x"])(n1) === n1, true);
+
+  const doMestre = E.montarDesenho({ id: "d2", camada: "mestre", forma: "retangulo", pontos: [[0, 0], [5, 5]], publico: "todos" });
+  t("camada do Mestre sempre tem o público do Mestre", doMestre.desenho.publico, "mestre");
+  t("cor inválida vira branco", E.montarDesenho({ id: "d3", forma: "linha", cor: "vermelho", pontos: [[0, 0], [1, 1]] }).desenho.cor, "#ffffff");
+  t("forma desconhecida", E.montarDesenho({ id: "d4", forma: "estrela", pontos: [[0, 0], [1, 1]] }).aviso, "Desenho Inválido");
+  t("linha com um ponto só", E.montarDesenho({ id: "d5", forma: "linha", pontos: [[0, 0]] }).aviso, "Desenho Inválido");
+  t("linha com três pontos", E.montarDesenho({ id: "d5", forma: "linha", pontos: [[0, 0], [1, 1], [2, 2]] }).aviso, "Desenho Inválido");
+  t("polígono com dois pontos", E.montarDesenho({ id: "d6", forma: "poligono", pontos: [[0, 0], [1, 1]] }).aviso, "Desenho Inválido");
+  t("polígono com três pontos", E.montarDesenho({ id: "d6", forma: "poligono", pontos: [[0, 0], [1, 1], [2, 0]] }).ok, true);
+  t("polígono com 65 pontos", E.montarDesenho({ id: "d6", forma: "poligono", pontos: Array.from({ length: 65 }, (_, i) => [i, i % 7]) }).aviso, "Desenho Inválido");
+  t("polígono com 64 pontos", E.montarDesenho({ id: "d6", forma: "poligono", pontos: Array.from({ length: 64 }, (_, i) => [i, i % 7]) }).ok, true);
+  t("ponto que não é número sai", E.montarDesenho({ id: "d7", forma: "linha", pontos: [[0, 0], [NaN, 1], [3, 3]] }).desenho.pontos, [[0, 0], [3, 3]]);
+  t("texto sem texto", E.montarDesenho({ id: "d8", forma: "texto", pontos: [[1, 1]], texto: "   " }).aviso, "Desenho Inválido");
+  t("texto aparado", E.montarDesenho({ id: "d8", forma: "texto", pontos: [[1, 1]], texto: "  Aqui  " }).desenho.texto, "Aqui");
+  t("texto de 200 passa", E.montarDesenho({ id: "d8", forma: "texto", pontos: [[1, 1]], texto: "a".repeat(200) }).ok, true);
+  t("texto de 201 recusa", E.montarDesenho({ id: "d8", forma: "texto", pontos: [[1, 1]], texto: "a".repeat(201) }).aviso, "Texto Grande Demais");
+  t("só o texto leva texto", E.montarDesenho({ id: "d9", forma: "linha", pontos: [[0, 0], [1, 1]], texto: "x" }).desenho.texto, null);
+}
+
+/* O traço é simplificado antes de gravar, e o teto nunca corta calado */
+{
+  const reta = Array.from({ length: 1000 }, (_, i) => [i, 0]);
+  const s = E.simplificarTraco(reta);
+  t("reta de mil pontos vira dois", s, [[0, 0], [999, 0]]);
+  const onda = Array.from({ length: 2000 }, (_, i) => [i, Math.sin(i / 20) * 100]);
+  const so = E.simplificarTraco(onda);
+  t("a onda cabe no teto", so.length <= 400, true);
+  t("a onda guarda as pontas", [so[0], so[so.length - 1]], [onda[0], onda[onda.length - 1]]);
+  const ruido = Array.from({ length: 3000 }, (_, i) => [i * 7 % 13, i * 11 % 17]);
+  const sr = E.simplificarTraco(ruido);
+  t("ruído também cabe", sr.length <= 400, true);
+  t("traço curto não muda", E.simplificarTraco([[0, 0], [1, 1]]), [[0, 0], [1, 1]]);
+  t("o traço longo passa por montarDesenho e cabe", E.montarDesenho({ id: "t", forma: "traco", pontos: onda }).desenho.pontos.length <= 400, true);
+  t("traço de um ponto só", E.montarDesenho({ id: "t", forma: "traco", pontos: [[1, 1]] }).aviso, "Desenho Inválido");
+}
+
+{
+  let cena = cenaVazia();
+  const base = (i) => E.montarDesenho({ id: `d${i}`, forma: "linha", pontos: [[0, 0], [1, 1]] }).desenho;
+  cena = { ...cena, desenhos: Array.from({ length: 999 }, (_, i) => base(i)) };
+  cena = E.passoAdicionarDesenho(base(999))(cena);
+  t("o desenho 1000 passa", cena.desenhos.length, 1000);
+  let erro = null;
+  try { E.passoAdicionarDesenho(base(1000))(cena); } catch (e) { erro = e.message; }
+  t("o desenho 1001 recusa com aviso", erro, "Desenhos Demais");
+  t("o limite está escrito", E.LIMITES_DE_EDICAO, {
+    desenhos: 1000, notas: 500, pontosDoTraco: 400, pontosDaForma: 64, textoDoDesenho: 200, tituloDaNota: 120, textoDaNota: 4000,
+  });
+}
+
+/* Notas */
+{
+  const cena = cenaVazia();
+  const r = E.montarNota({ id: "n1", x: 10, y: 20, titulo: "Cofre", texto: "Trancado", publico: "todos", piso: "p1", autor: "u9" });
+  t("nota monta com o autor como extra", [r.ok, r.nota.titulo, r.nota.autor, r.nota.publico], [true, "Cofre", "u9", "todos"]);
+  t("o normalizador de C-06 guarda o autor", C.normalizarNota(r.nota).autor, "u9");
+  const n1 = E.passoAdicionarNota(r.nota)(cena);
+  t("acrescentar nota", n1.notas.map((n) => n.id), ["n1"]);
+  t("o mesmo id não duplica", E.passoAdicionarNota(r.nota)(n1) === n1, true);
+  const n2 = E.passoEditarNota("n1", { titulo: "Cofre Antigo", x: 30 })(n1);
+  t("editar muda só o pedido", [n2.notas[0].titulo, n2.notas[0].x, n2.notas[0].y, n2.notas[0].texto], ["Cofre Antigo", 30, 20, "Trancado"]);
+  t("editar não muda a cena recebida", n1.notas[0].titulo, "Cofre");
+  t("editar com o mesmo valor devolve a mesma cena", E.passoEditarNota("n1", { titulo: "Cofre" })(n1) === n1, true);
+  t("editar nota que não existe", E.passoEditarNota("zz", { titulo: "x" })(n1) === n1, true);
+  t("editar não troca o id", E.passoEditarNota("n1", { id: "outro", titulo: "x" })(n1).notas[0].id, "n1");
+  let erro = null;
+  try { E.passoEditarNota("n1", { texto: "a".repeat(4001) })(n1); } catch (e) { erro = e.message; }
+  t("texto de nota de 4001 recusa", erro, "Texto Grande Demais");
+  t("texto de nota de 4000 passa", E.passoEditarNota("n1", { texto: "a".repeat(4000) })(n1).notas[0].texto.length, 4000);
+  t("título de 121 recusa", E.montarNota({ id: "x", x: 0, y: 0, titulo: "a".repeat(121) }).aviso, "Texto Grande Demais");
+  t("título de 120 passa", E.montarNota({ id: "x", x: 0, y: 0, titulo: "a".repeat(120) }).ok, true);
+  t("nota sem posição", E.montarNota({ id: "x", x: "a", y: 0 }).aviso, "Nota Inválida");
+  t("nota sem público é só do Mestre", E.montarNota({ id: "x", x: 0, y: 0 }).nota.publico, "mestre");
+  t("apagar nota", E.passoApagarNota("n1")(n1).notas, []);
+  t("apagar nota que não existe", E.passoApagarNota("zz")(n1) === n1, true);
+  let cheia = { ...cena, notas: Array.from({ length: 500 }, (_, i) => E.montarNota({ id: `n${i}`, x: i, y: 0 }).nota) };
+  erro = null;
+  try { E.passoAdicionarNota(E.montarNota({ id: "extra", x: 0, y: 0 }).nota)(cheia); } catch (e) { erro = e.message; }
+  t("a nota 501 recusa com aviso", erro, "Notas Demais");
+  cheia = null;
+}
+
+/* Quem pode o quê (D-15) */
+{
+  const dele = { id: "d", autor: "u1", camada: "publica" };
+  const mestre = { id: "d", autor: "u1", camada: "mestre" };
+  t("o Mestre apaga qualquer desenho", [E.podeApagarDesenho(dele, { papel: "mestre" }), E.podeApagarDesenho(mestre, { papel: "mestre" })], [true, true]);
+  t("o jogador apaga o próprio", E.podeApagarDesenho(dele, { papel: "jogador", conta: "u1" }), true);
+  t("o jogador não apaga o dos outros", E.podeApagarDesenho(dele, { papel: "jogador", conta: "u2" }), false);
+  t("o jogador não apaga a camada do Mestre nem a própria autoria", E.podeApagarDesenho(mestre, { papel: "jogador", conta: "u1" }), false);
+  t("o jogador sem conta não apaga", E.podeApagarDesenho({ id: "d", autor: null }, { papel: "jogador", conta: null }), false);
+  t("o espectador nunca apaga", E.podeApagarDesenho(dele, { papel: "espectador", conta: "u1" }), false);
+  const nota = { id: "n", autor: "u1", publico: "mestre" };
+  t("nota: o Mestre edita qualquer uma", E.podeEditarNota(nota, { papel: "mestre" }), true);
+  t("nota: o jogador edita a própria", E.podeEditarNota(nota, { papel: "jogador", conta: "u1" }), true);
+  t("nota: o jogador não edita a dos outros", E.podeEditarNota(nota, { papel: "jogador", conta: "u2" }), false);
+  t("nota: o espectador nunca edita", E.podeEditarNota(nota, { papel: "espectador", conta: "u1" }), false);
+  t("o jogador escolhe só ele ou todos", [E.publicoDaNotaDoJogador("todos", "u1"), E.publicoDaNotaDoJogador("mestre", "u1"), E.publicoDaNotaDoJogador("qualquer", "u1")], ["todos", ["u1"], ["u1"]]);
+  t("jogador sem conta cai no Mestre", E.publicoDaNotaDoJogador("mestre", null), "mestre");
+  t("quem vê a nota: o Mestre tudo", E.notaVisivel({ publico: "mestre", autor: "u1" }, { papel: "mestre" }), true);
+  t("quem vê a nota: público todos", E.notaVisivel({ publico: "todos" }, { papel: "jogador", conta: "u2" }), true);
+  t("quem vê a nota: a do Mestre não chega ao jogador", E.notaVisivel({ publico: "mestre", autor: "u1" }, { papel: "jogador", conta: "u2" }), false);
+  t("quem vê a nota: a própria", E.notaVisivel({ publico: "mestre", autor: "u2" }, { papel: "jogador", conta: "u2" }), true);
+  t("quem vê a nota: a lista de contas", [E.notaVisivel({ publico: ["u2"] }, { papel: "jogador", conta: "u2" }), E.notaVisivel({ publico: ["u2"] }, { papel: "jogador", conta: "u3" })], [true, false]);
+  t("quem vê a nota: o espectador sem conta só vê as públicas", [E.notaVisivel({ publico: ["u2"] }, { papel: "espectador" }), E.notaVisivel({ publico: "todos" }, { papel: "espectador" })], [false, true]);
+}
+
+/* Acerto: qual desenho está no ponto */
+{
+  const d = (id, forma, pontos, extra = {}) => ({ id, forma, pontos, camada: "publica", publico: "todos", autor: null, piso: null, ...extra });
+  const lista = [
+    d("traco", "traco", [[0, 0], [100, 0], [100, 100]]),
+    d("ret", "retangulo", [[300, 300], [400, 400]]),
+    d("cir", "circulo", [[600, 600], [700, 600]]),
+    d("pol", "poligono", [[900, 0], [1000, 0], [950, 80]]),
+    d("txt", "texto", [[1200, 100]], { texto: "Armadilha" }),
+  ];
+  const ach = (x, y, extra = {}) => E.desenhoNoPonto(lista, x, y, { tolerancia: 10, primeiroPiso: "p1", ...extra })?.id ?? null;
+  t("acerta o traço", ach(50, 4), "traco");
+  t("longe do traço", ach(50, 30), null);
+  t("a quina do traço, dentro da tolerância", ach(104, 104), "traco");
+  t("longe da quina do traço", ach(130, 130), null);
+  t("acerta a borda do retângulo", ach(300, 350), "ret");
+  t("dentro do retângulo, longe da borda, não acerta", ach(350, 350), null);
+  t("acerta a borda do círculo", ach(600, 705), "cir");
+  t("o centro do círculo não acerta", ach(600, 600), null);
+  t("acerta o polígono fechado (o lado que fecha)", ach(950, 0), "pol");
+  t("o lado que fecha o polígono", ach(925, 40), "pol");
+  t("acerta o texto pela caixa", ach(1250, 90), "txt");
+  t("fora da caixa do texto", ach(1250, 200), null);
+  t("o filtro `pode` esconde", ach(50, 4, { pode: () => false }), null);
+  t("outro piso não acerta", ach(50, 4, { piso: "p2" }), null);
+  t("o do piso certo acerta", E.desenhoNoPonto([d("x", "linha", [[0, 0], [100, 0]], { piso: "p2" })], 50, 3, { piso: "p2", primeiroPiso: "p1" })?.id, "x");
+  t("empate: o de cima, o último da lista", E.desenhoNoPonto([d("a", "linha", [[0, 0], [100, 0]]), d("b", "linha", [[0, 0], [100, 0]])], 50, 0, { primeiroPiso: "p1" })?.id, "b");
+  t("distância ao segmento parado", E.distanciaAoDesenho(d("p", "linha", [[5, 5], [5, 5]]), 8, 9), 5);
+  t("sem pontos", E.distanciaAoDesenho({ forma: "linha", pontos: [] }, 0, 0), Infinity);
+}
+
+/* ============================================================ */
+/* 3. AS CAMADAS                                                 */
+/* ============================================================ */
+{
+  t("a ordem do plano, de baixo para cima", CAM.CAMADAS.map((c) => c.id), ["mapa", "grade", "regioes", "desenhos", "areas", "tokens", "luz", "notas", "mestre", "interface"]);
+  t("os nomes de tela", CAM.CAMADAS.map((c) => c.rotulo), ["Mapa", "Grade", "Regiões", "Desenhos", "Áreas", "Tokens", "Luz e Névoa", "Notas", "Camada do Mestre", "Interface"]);
+  t("a chave é do aparelho e nunca sobe", /_aparelho_v1$/.test(CAM.CHAVE_DAS_CAMADAS), true);
+  t("o jogador não esconde a Luz e Névoa nem a Camada do Mestre, nem a Interface", CAM.camadasDoPapel("jogador").map((c) => c.id), ["mapa", "grade", "regioes", "desenhos", "areas", "tokens", "notas"]);
+  t("o espectador tem as mesmas", CAM.camadasDoPapel("espectador").length, 7);
+  t("o Mestre esconde todas menos a Interface", CAM.camadasDoPapel("mestre").map((c) => c.id), ["mapa", "grade", "regioes", "desenhos", "areas", "tokens", "luz", "notas", "mestre"]);
+
+  const mem = new Map();
+  const armazem = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+  const c = CAM.criarCamadas({ armazem });
+  t("começa tudo visível", [c.ocultas().size, c.visivel("notas"), mem.size], [0, true, 0]);
+  let avisos = 0;
+  const parar = c.assinar(() => avisos++);
+  const antes = c.ocultas();
+  c.alternar("notas");
+  t("esconder muda o conjunto e avisa", [c.visivel("notas"), c.ocultas() === antes, avisos], [false, false, 1]);
+  t("o conjunto não muda sem mudança", (() => { const a = c.ocultas(); return a === c.ocultas(); })(), true);
+  t("grava no aparelho", JSON.parse(mem.get(CAM.CHAVE_DAS_CAMADAS)), ["notas"]);
+  c.alternar("mapa");
+  t("gravado na ordem do plano", JSON.parse(mem.get(CAM.CHAVE_DAS_CAMADAS)), ["mapa", "notas"]);
+  c.alternar("interface");
+  c.alternar("camada-que-nao-existe");
+  t("a Interface e o desconhecido não se escondem", [c.ocultas().size, avisos], [2, 2]);
+  c.alternar("mapa");
+  t("mostrar de novo", JSON.parse(mem.get(CAM.CHAVE_DAS_CAMADAS)), ["notas"]);
+  c.mostrarTodas();
+  t("mostrar todas apaga a chave", [c.ocultas().size, mem.has(CAM.CHAVE_DAS_CAMADAS)], [0, false]);
+  const n = avisos;
+  c.mostrarTodas();
+  t("mostrar todas sem nada escondido não avisa", avisos, n);
+  parar();
+  c.alternar("grade");
+  t("depois de parar de ouvir não avisa", avisos, n);
+  t("lê o que o aparelho guardou", [...CAM.criarCamadas({ armazem }).ocultas()], ["grade"]);
+  mem.set(CAM.CHAVE_DAS_CAMADAS, "{ não é json");
+  t("texto ilegível volta tudo visível", CAM.lerOcultas(armazem).size, 0);
+  mem.set(CAM.CHAVE_DAS_CAMADAS, JSON.stringify(["interface", "luz", "x", 3, "__proto__"]));
+  t("só ids que existem e não são fixos", [...CAM.lerOcultas(armazem)], ["luz"]);
+  t("armazenamento que lança não derruba", (() => {
+    const ruim = { getItem() { throw new Error("x"); }, setItem() { throw new Error("x"); }, removeItem() { throw new Error("x"); } };
+    const k = CAM.criarCamadas({ armazem: ruim });
+    k.alternar("notas");
+    return k.visivel("notas");
+  })(), false);
+
+  // O corte sobre a saída de `primitivasDaCena`
+  const cena = C.normalizarCena({
+    id: "c", grade: { celulaPx: 100 },
+    pisos: [{ id: "p", paredes: [{ id: "w", a: [0, 0], b: [100, 0] }], regioes: [{ id: "r", forma: { tipo: "retangulo", pontos: [[0, 0], [50, 50]] } }] }],
+    desenhos: [{ id: "d1", forma: "linha", pontos: [[0, 0], [9, 9]] }, { id: "d2", camada: "mestre", forma: "linha", pontos: [[0, 0], [9, 9]] }],
+    notas: [{ id: "n", x: 1, y: 1, publico: "todos" }],
+  });
+  const prim = PRI.primitivasDaCena(cena, cena.pisos[0], { papel: "mestre", celula: 100 });
+  t("sem nada escondido devolve o mesmo objeto", CAM.filtrarPrimitivas(prim, new Set()) === prim, true);
+  t("as listas de cada camada", [prim.paredes.length > 0, prim.regioes.length, prim.desenhos.length, prim.desenhosDoMestre.length, prim.notas.length], [true, 1, 1, 1, 1]);
+  const f = CAM.filtrarPrimitivas(prim, new Set(["notas", "mestre"]));
+  t("esconder Notas e Camada do Mestre", [f.notas.length, f.paredes.length, f.desenhosDoMestre.length, f.desenhos.length, f.regioes.length], [0, 0, 0, 1, 1]);
+  t("filtrar não muda a entrada", [prim.notas.length, prim.paredes.length > 0], [1, true]);
+  t("Desenhos e Regiões", (() => { const g = CAM.filtrarPrimitivas(prim, new Set(["desenhos", "regioes"])); return [g.desenhos.length, g.regioes.length, g.notas.length]; })(), [0, 0, 1]);
+  t("sem primitivas", CAM.filtrarPrimitivas(null, new Set(["notas"])), null);
+}
+
+/* ============================================================ */
+/* 4. O ESTADO DAS FERRAMENTAS                                   */
+/* ============================================================ */
+{
+  const e = EST.criarEstado();
+  let avisos = 0;
+  e.assinar(() => avisos++);
+  const antes = e.ler();
+  e.mudar({ ativa: "area" });
+  t("mudar troca o objeto e avisa", [e.ler() === antes, e.ler().ativa, avisos], [false, "area", 1]);
+  e.mudar({ ativa: "area" });
+  t("mudança nenhuma não avisa", avisos, 1);
+  e.mudar({ area: { tamanhoM: 6 } });
+  t("o grupo mistura por dentro", [e.ler().area.tamanhoM, e.ler().area.tipo, e.ler().area.lado], [6, "cone", 1]);
+  t("o inicial não foi tocado", EST.ESTADO_INICIAL.area.tamanhoM, 9);
+  e.mudar({ resultadoDaArea: { celulas: [] } });
+  e.mudar({ resultadoDaArea: null });
+  t("um grupo volta a nulo", e.ler().resultadoDaArea, null);
+  t("as sete opções do Desenhar", EST.FORMAS_DA_FERRAMENTA.map((f) => f.rotulo), ["Traço", "Linha", "Retângulo", "Círculo", "Polígono", "Texto", "Apagar"]);
+  t("os espaços de origem", EST.ESPACOS_DE_ORIGEM.map((x) => [x.lado, x.rotulo]), [[1, "Médio"], [2, "Grande"], [3, "Enorme"]]);
+}
+
+/* ============================================================ */
+/* 5. OS ENCAIXES E OS GESTOS                                    */
+/* ============================================================ */
+
+const porId = (id) => ENC.ferramentas().find((f) => f.id === id);
+t("as cinco ferramentas, na ordem da barra", ENC.ferramentas().map((f) => f.id).filter((id) => ["medir", "area", "desenhar", "notas", "ping"].includes(id)), ["medir", "area", "desenhar", "notas", "ping"]);
+t("os papéis", ["medir", "area", "desenhar", "notas", "ping"].map((id) => porId(id).papeis), [
+  ["mestre", "jogador", "espectador"], ["mestre", "jogador"], ["mestre", "jogador"], ["mestre", "jogador"], ["mestre", "jogador", "espectador"],
+]);
+t("os rótulos de tela", ["medir", "area", "desenhar", "notas", "ping"].map((id) => porId(id).rotulo), ["Medir", "Área", "Desenhar", "Notas", "Ping"]);
+t("nenhuma é só do computador", ENC.ferramentas().filter((f) => ["medir", "area", "desenhar", "notas", "ping"].includes(f.id)).every((f) => !f.soNoComputador), true);
+t("o painel entra pelo encaixe e só carrega ao abrir", [ENC.paineis().find((p) => p.id === "ferramentas-do-mapa")?.titulo, typeof ENC.paineis().find((p) => p.id === "ferramentas-do-mapa")?.carregar], ["Ferramentas", "function"]);
+t("o painel é de todos os papéis", ENC.paineis().find((p) => p.id === "ferramentas-do-mapa").papeis, ["mestre", "jogador", "espectador"]);
+
+const ev = (x, y, extra = {}) => ({ mundo: { x, y }, tela: { x, y }, tokenId: null, botao: 0, shift: false, ctrl: false, alt: false, toque: false, ...extra });
+
+/** Uma `api` de mentira, com a cena na mão de quem a edita pelo contexto (o caminho da Sala). */
+function montar(id, { papel = "mestre", conta = null, grade = GRADE, extra = {}, cenaInicial = null } = {}) {
+  let cena = cenaInicial ?? C.normalizarCena({ id: "c1", grade, pisos: [{ id: "p1", ordem: 0 }] });
+  const registro = { formas: [], regua: null, edicoes: [], marcadas: [], pings: [], erro: null };
+  const api = {
+    get cena() { return cena; },
+    piso: { id: "p1" },
+    papel,
+    contexto: {
+      conta,
+      editarCena: (passo) => {
+        try {
+          const n = passo(cena);
+          registro.edicoes.push(n === cena ? "igual" : "mudou");
+          cena = n;
+          return { ok: true };
+        } catch (e) {
+          return { ok: false, erro: e.message };
+        }
+      },
+      aoMarcarArea: (r) => registro.marcadas.push(r),
+      aoPing: (p) => registro.pings.push(p),
+      ...extra,
+    },
+    camera: { estado: { z: 1 } },
+    desenhar: (f) => { registro.formas = f; },
+    regua: (r) => { registro.regua = r; },
+    fechar() {},
+    selecao: [],
+  };
+  const estado = EST.estadoDasFerramentas();
+  estado.mudar({ aviso: null, resultadoDaArea: null, nota: { selecionada: null, publico: "mestre" }, desenho: { forma: "traco", cor: "#ffffff", camada: "publica", texto: "" }, area: { tipo: "cone", tamanhoM: 9, alturaM: 9, lado: 1 } });
+  const ferramenta = porId(id).criar(api);
+  return { api, ferramenta, registro, estado, cena: () => cena };
+}
+
+/* Área */
+{
+  const m = montar("area");
+  t("a ferramenta ativa aparece no estado", m.estado.ler().ativa, "area");
+  t("apertar toma o gesto", m.ferramenta.aoApertar(ev(CENTRO, CENTRO)), true);
+  m.ferramenta.aoMover(ev(CENTRO + LONGE, CENTRO));
+  t("a prévia desenha as faixas e o contorno na camada Áreas", [m.registro.formas.length, m.registro.formas.every((f) => f.camada === "areas"), m.registro.formas.at(-1).tracejado], [6, true, true]);
+  t("as faixas são retângulos de quadrados inteiros", m.registro.formas[2].pontos, [[1100, 1000], [1700, 1100]]);
+  t("nada fixado enquanto aperta", [m.estado.ler().resultadoDaArea, m.registro.marcadas.length], [null, 0]);
+  m.ferramenta.aoSoltar(ev(CENTRO + LONGE, CENTRO));
+  const r = m.estado.ler().resultadoDaArea;
+  t("soltar fixa o gabarito", [r.tipo, r.tamanhoM, r.celulas.length, r.manual], ["cone", 9, 18, false]);
+  t("e avisa o contexto uma vez", [m.registro.marcadas.length, m.registro.marcadas[0].celulas.length], [1, 18]);
+  t("o gabarito não grava nada na cena", m.registro.edicoes, []);
+  m.estado.mudar({ area: { tipo: "linha" } });
+  t("mudar o tipo no painel refaz o gabarito no mapa", [m.estado.ler().resultadoDaArea.tipo, m.estado.ler().resultadoDaArea.celulas.length], ["linha", 6]);
+  m.estado.mudar({ area: { tamanhoM: 3 } });
+  t("mudar o tamanho refaz", m.estado.ler().resultadoDaArea.celulas.length, 2);
+  t("Esc limpa e toma a tecla", [m.ferramenta.aoTecla({ key: "Escape" }), m.estado.ler().resultadoDaArea, m.registro.formas], [true, null, []]);
+  t("Esc sem gabarito deixa a moldura fechar a ferramenta", m.ferramenta.aoTecla({ key: "Escape" }), false);
+  m.ferramenta.desmontar();
+  t("desmontar solta o estado", [m.estado.ler().ativa, m.estado.ler().resultadoDaArea], [null, null]);
+}
+{
+  const m = montar("area");
+  m.estado.mudar({ area: { tipo: "esfera", tamanhoM: 3 } });
+  m.ferramenta.aoApertar(ev(CENTRO, CENTRO));
+  m.ferramenta.aoMover(ev(CENTRO + 300, CENTRO));
+  m.ferramenta.aoSoltar(ev(CENTRO + 300, CENTRO));
+  t("a Esfera segue o ponteiro até soltar", [m.estado.ler().resultadoDaArea.celulas.length, m.estado.ler().resultadoDaArea.celulas.some((q) => q.c === 15 && q.l === 10)], [21, true]);
+  m.estado.mudar({ area: { tipo: "cilindro", tamanhoM: 6, alturaM: 9 } });
+  t("o Cilindro guarda a altura para T-39", [m.estado.ler().resultadoDaArea.celulas.length, m.estado.ler().resultadoDaArea.alturaM], [69, 9]);
+  m.estado.mudar({ area: { tipo: "esfera" } });
+  t("a Esfera não guarda altura", m.estado.ler().resultadoDaArea.alturaM, null);
+  m.ferramenta.desmontar();
+}
+{
+  const m = montar("area");
+  m.ferramenta.aoApertar(ev(CENTRO, CENTRO));
+  m.ferramenta.aoSoltar(ev(CENTRO, CENTRO));
+  t("Cone sem arrastar não fixa e avisa", [m.estado.ler().resultadoDaArea, m.estado.ler().aviso], [null, "Direção Indefinida"]);
+  m.ferramenta.desmontar();
+  const h = montar("area", { grade: { ...GRADE, tipo: "hexColunas" } });
+  t("em grade hexagonal a ferramenta avisa e não mede", [h.ferramenta.aoApertar(ev(CENTRO, CENTRO)), h.estado.ler().aviso, h.registro.formas.length], [true, "Grade Sem Gabarito", 0]);
+  h.ferramenta.desmontar();
+  const s = montar("area", { grade: { ...GRADE, celulaPx: null } });
+  s.ferramenta.aoApertar(ev(CENTRO, CENTRO));
+  t("sem calibração", s.estado.ler().aviso, "Cena Sem Calibração");
+  s.ferramenta.desmontar();
+  const j = montar("area", { papel: "jogador", conta: "u1" });
+  j.estado.mudar({ area: { tipo: "esfera", tamanhoM: 1.5 } });
+  j.ferramenta.aoApertar(ev(CENTRO, CENTRO));
+  j.ferramenta.aoSoltar(ev(CENTRO, CENTRO));
+  t("o jogador também marca área", j.estado.ler().resultadoDaArea.celulas.length, 9);
+  j.ferramenta.aoCancelar();
+  t("cancelar limpa", j.estado.ler().resultadoDaArea, null);
+  j.ferramenta.desmontar();
+}
+
+/* Desenhar */
+{
+  const m = montar("desenhar", { conta: "u1" });
+  m.ferramenta.aoApertar(ev(0, 0));
+  for (let i = 1; i <= 50; i++) m.ferramenta.aoMover(ev(i * 10, Math.sin(i / 4) * 40));
+  t("a prévia do traço aparece enquanto desenha", [m.registro.formas.length, m.registro.formas[0].tipo], [1, "linha"]);
+  m.ferramenta.aoSoltar(ev(510, 0));
+  const d = m.cena().desenhos;
+  t("soltar grava um desenho", [d.length, d[0].forma, d[0].autor, d[0].camada, d[0].publico, d[0].piso], [1, "traco", "u1", "publica", "todos", "p1"]);
+  t("e deixa a prévia até a cena chegar", m.registro.formas.length, 1);
+  m.ferramenta.aoApertar(ev(2000, 2000));
+  m.ferramenta.aoSoltar(ev(2000, 2000));
+  t("toque sem arrastar não grava", m.cena().desenhos.length, 1);
+  m.estado.mudar({ desenho: { forma: "retangulo", cor: "#f43f5e" } });
+  m.ferramenta.aoApertar(ev(100, 100));
+  m.ferramenta.aoMover(ev(300, 250));
+  m.ferramenta.aoSoltar(ev(300, 250));
+  t("retângulo de dois pontos", [m.cena().desenhos[1].forma, m.cena().desenhos[1].pontos, m.cena().desenhos[1].cor], ["retangulo", [[100, 100], [300, 250]], "#f43f5e"]);
+  m.estado.mudar({ desenho: { forma: "circulo" } });
+  m.ferramenta.aoApertar(ev(500, 500));
+  m.ferramenta.aoSoltar(ev(560, 500));
+  t("círculo: centro e ponto da borda", m.cena().desenhos[2].pontos, [[500, 500], [560, 500]]);
+  m.estado.mudar({ desenho: { forma: "linha" } });
+  m.ferramenta.aoApertar(ev(0, 0));
+  m.ferramenta.aoSoltar(ev(100, 0));
+  t("linha", m.cena().desenhos[3].forma, "linha");
+  t("o desenho da cena passa pelo desenhista do mapa", PRI.primitivasDaCena(m.cena(), m.cena().pisos[0], { papel: "jogador", conta: "u2", celula: 100 }).desenhos.length, 4);
+  m.estado.mudar({ desenho: { forma: "apagar" } });
+  m.ferramenta.aoApertar(ev(560, 440));
+  m.ferramenta.aoSoltar(ev(560, 440));
+  t("apagar longe não apaga", m.cena().desenhos.length, 4);
+  m.ferramenta.aoApertar(ev(560, 503));
+  m.ferramenta.aoSoltar(ev(560, 503));
+  t("apagar na borda do círculo apaga só ele", m.cena().desenhos.map((x) => x.forma), ["traco", "retangulo", "linha"]);
+  m.ferramenta.desmontar();
+}
+{
+  const m = montar("desenhar", { conta: "u1" });
+  m.estado.mudar({ desenho: { forma: "poligono" } });
+  m.ferramenta.aoApertar(ev(0, 0));
+  m.ferramenta.aoSoltar(ev(0, 0));
+  m.ferramenta.aoMover(ev(100, 0));
+  m.ferramenta.aoApertar(ev(100, 0));
+  m.ferramenta.aoSoltar(ev(100, 0));
+  t("o polígono mostra os vértices e a linha até o cursor", m.registro.formas.length >= 3, true);
+  m.ferramenta.aoApertar(ev(50, 80));
+  m.ferramenta.aoSoltar(ev(50, 80));
+  t("ainda aberto, nada gravado", m.cena().desenhos.length, 0);
+  t("Backspace tira o último vértice", [m.ferramenta.aoTecla({ key: "Backspace" })], [true]);
+  m.ferramenta.aoApertar(ev(50, 80));
+  m.ferramenta.aoSoltar(ev(50, 80));
+  t("Enter fecha e grava", [m.ferramenta.aoTecla({ key: "Enter" }), m.cena().desenhos[0].forma, m.cena().desenhos[0].pontos.length], [true, "poligono", 3]);
+  m.ferramenta.aoApertar(ev(0, 0));
+  m.ferramenta.aoSoltar(ev(0, 0));
+  m.ferramenta.aoApertar(ev(100, 0));
+  m.ferramenta.aoSoltar(ev(100, 0));
+  m.ferramenta.aoApertar(ev(50, 80));
+  m.ferramenta.aoSoltar(ev(50, 80));
+  m.ferramenta.aoApertar(ev(3, 2));
+  t("tocar perto do primeiro vértice fecha", [m.cena().desenhos.length, m.cena().desenhos[1].pontos.length], [2, 3]);
+  m.ferramenta.aoApertar(ev(0, 0));
+  m.ferramenta.aoSoltar(ev(0, 0));
+  t("Esc cancela o que está em curso", [m.ferramenta.aoTecla({ key: "Escape" }), m.cena().desenhos.length], [true, 2]);
+  t("Esc sem nada em curso deixa a moldura fechar a ferramenta", m.ferramenta.aoTecla({ key: "Escape" }), false);
+  m.ferramenta.desmontar();
+}
+{
+  const m = montar("desenhar", { conta: "u1" });
+  m.estado.mudar({ desenho: { forma: "texto", texto: "" } });
+  m.ferramenta.aoApertar(ev(10, 10));
+  t("texto sem texto avisa", [m.cena().desenhos.length, m.estado.ler().aviso], [0, "Desenho Inválido"]);
+  m.estado.mudar({ desenho: { texto: "Armadilha Aqui" } });
+  m.ferramenta.aoApertar(ev(10, 10));
+  t("texto grava na posição", [m.cena().desenhos[0].forma, m.cena().desenhos[0].texto, m.cena().desenhos[0].pontos, m.estado.ler().aviso], ["texto", "Armadilha Aqui", [[10, 10]], null]);
+  m.ferramenta.desmontar();
+}
+{
+  const m = montar("desenhar", { papel: "jogador", conta: "u1" });
+  m.estado.mudar({ desenho: { forma: "linha", camada: "mestre" } });
+  m.ferramenta.aoApertar(ev(0, 0));
+  m.ferramenta.aoSoltar(ev(100, 0));
+  t("o jogador não desenha na camada do Mestre, mesmo que o estado diga", [m.cena().desenhos[0].camada, m.cena().desenhos[0].publico], ["publica", "todos"]);
+  m.ferramenta.desmontar();
+  const o = montar("desenhar", { papel: "jogador", conta: "u2", cenaInicial: C.normalizarCena({ id: "c1", grade: GRADE, pisos: [{ id: "p1" }], desenhos: [{ id: "d", autor: "u1", forma: "linha", pontos: [[0, 0], [100, 0]] }] }) });
+  o.estado.mudar({ desenho: { forma: "apagar" } });
+  o.ferramenta.aoApertar(ev(50, 2));
+  t("o jogador não apaga o desenho de outro", o.cena().desenhos.length, 1);
+  o.ferramenta.desmontar();
+  const mm = montar("desenhar", { papel: "mestre", cenaInicial: C.normalizarCena({ id: "c1", grade: GRADE, pisos: [{ id: "p1" }], desenhos: [{ id: "d", autor: "u1", forma: "linha", pontos: [[0, 0], [100, 0]] }] }) });
+  mm.estado.mudar({ desenho: { forma: "apagar" } });
+  mm.ferramenta.aoApertar(ev(50, 2));
+  t("o Mestre apaga o de qualquer um", mm.cena().desenhos.length, 0);
+  mm.ferramenta.desmontar();
+  const c = montar("desenhar", { papel: "mestre" });
+  c.estado.mudar({ desenho: { forma: "linha", camada: "mestre" } });
+  c.ferramenta.aoApertar(ev(0, 0));
+  c.ferramenta.aoSoltar(ev(100, 0));
+  t("o Mestre desenha na camada dele", [c.cena().desenhos[0].camada, c.cena().desenhos[0].publico], ["mestre", "mestre"]);
+  t("e o jogador não a vê", PRI.primitivasDaCena(c.cena(), c.cena().pisos[0], { papel: "jogador", conta: "u1", celula: 100 }).desenhos.length + PRI.primitivasDaCena(c.cena(), c.cena().pisos[0], { papel: "jogador", conta: "u1", celula: 100 }).desenhosDoMestre.length, 0);
+  c.ferramenta.desmontar();
+}
+{
+  // Teto estourado: o aviso chega à tela, nada é cortado
+  const cheia = C.normalizarCena({
+    id: "c1", grade: GRADE, pisos: [{ id: "p1" }],
+    desenhos: Array.from({ length: 1000 }, (_, i) => ({ id: `d${i}`, forma: "linha", pontos: [[0, 0], [1, 1]] })),
+  });
+  const m = montar("desenhar", { cenaInicial: cheia, conta: "u1" });
+  m.estado.mudar({ desenho: { forma: "linha" } });
+  m.ferramenta.aoApertar(ev(0, 0));
+  m.ferramenta.aoSoltar(ev(100, 0));
+  t("o desenho 1001 vira aviso e a cena fica como estava", [m.cena().desenhos.length, m.estado.ler().aviso], [1000, "Desenhos Demais"]);
+  m.ferramenta.desmontar();
+  // Sem o gancho, a ferramenta cai na loja do aparelho, que sem a chave dev_vtt recusa
+  const sem = montar("desenhar", { conta: "u1", extra: { editarCena: undefined } });
+  sem.estado.mudar({ desenho: { forma: "linha" } });
+  sem.ferramenta.aoApertar(ev(0, 0));
+  sem.ferramenta.aoSoltar(ev(100, 0));
+  t("sem gancho e sem dev_vtt a loja recusa, e a tela avisa", sem.estado.ler().aviso, "VTT Desligado");
+  sem.ferramenta.desmontar();
+}
+
+/* Notas */
+{
+  const m = montar("notas", { conta: "u1" });
+  m.ferramenta.aoApertar(ev(500, 500));
+  m.ferramenta.aoSoltar(ev(500, 500));
+  const n = m.cena().notas;
+  t("um toque no vazio põe a nota e a seleciona", [n.length, n[0].x, n[0].y, n[0].publico, n[0].autor, n[0].piso, m.estado.ler().nota.selecionada === n[0].id], [1, 500, 500, "mestre", "u1", "p1", true]);
+  t("a seleção desenha o anel", m.registro.formas.length, 1);
+  m.ferramenta.aoApertar(ev(504, 498));
+  m.ferramenta.aoSoltar(ev(504, 498));
+  t("um toque em cima seleciona e não cria outra", m.cena().notas.length, 1);
+  m.ferramenta.aoApertar(ev(500, 500));
+  m.ferramenta.aoMover(ev(700, 600));
+  t("arrastar mostra o anel no destino", m.registro.formas[0].pontos[0], [700, 600]);
+  m.ferramenta.aoSoltar(ev(700, 600));
+  t("soltar leva a nota", [m.cena().notas[0].x, m.cena().notas[0].y], [700, 600]);
+  m.ferramenta.aoApertar(ev(700, 600));
+  m.ferramenta.aoMover(ev(701, 600));
+  m.ferramenta.aoSoltar(ev(701, 600));
+  t("tremer o dedo não move", [m.cena().notas[0].x, m.cena().notas[0].y], [700, 600]);
+  t("Delete apaga a selecionada", [m.ferramenta.aoTecla({ key: "Delete" }), m.cena().notas.length, m.estado.ler().nota.selecionada], [true, 0, null]);
+  m.ferramenta.aoApertar(ev(10, 10));
+  t("Esc solta a seleção", [m.ferramenta.aoTecla({ key: "Escape" }), m.estado.ler().nota.selecionada], [true, null]);
+  t("Esc sem seleção deixa a moldura fechar", m.ferramenta.aoTecla({ key: "Escape" }), false);
+  m.ferramenta.desmontar();
+  t("desmontar solta a seleção", [m.estado.ler().ativa, m.estado.ler().nota.selecionada], [null, null]);
+}
+{
+  const m = montar("notas", { papel: "mestre" });
+  m.estado.mudar({ nota: { publico: "todos" } });
+  m.ferramenta.aoApertar(ev(0, 0));
+  t("o Mestre escolhe o público da nota nova", m.cena().notas[0].publico, "todos");
+  m.ferramenta.desmontar();
+  const j = montar("notas", { papel: "jogador", conta: "u7" });
+  j.ferramenta.aoApertar(ev(0, 0));
+  t("a nota do jogador é só dele por padrão (D-15)", [j.cena().notas[0].publico, j.cena().notas[0].autor], [["u7"], "u7"]);
+  j.estado.mudar({ nota: { publico: "todos" } });
+  j.ferramenta.aoApertar(ev(900, 900));
+  t("o jogador pode abrir para todos", j.cena().notas[1].publico, "todos");
+  j.ferramenta.desmontar();
+}
+{
+  const cena = C.normalizarCena({
+    id: "c1", grade: GRADE, pisos: [{ id: "p1" }],
+    notas: [
+      { id: "do-mestre", x: 100, y: 100, publico: "mestre", autor: "gm" },
+      { id: "de-todos", x: 300, y: 300, publico: "todos", autor: "gm" },
+      { id: "do-outro", x: 500, y: 500, publico: ["u2"], autor: "u2" },
+    ],
+  });
+  const j = montar("notas", { papel: "jogador", conta: "u1", cenaInicial: cena });
+  j.ferramenta.aoApertar(ev(100, 100));
+  t("a nota do Mestre é invisível ao jogador: o toque cria uma nova no lugar, sem tocar a do Mestre", [j.cena().notas.length, j.cena().notas.find((n) => n.id === "do-mestre").texto], [4, ""]);
+  j.ferramenta.aoApertar(ev(300, 300));
+  const sel = j.estado.ler().nota.selecionada;
+  t("a nota pública seleciona", sel, "de-todos");
+  j.ferramenta.aoMover(ev(400, 400));
+  j.ferramenta.aoSoltar(ev(400, 400));
+  t("o jogador não move a nota do Mestre", [j.cena().notas.find((n) => n.id === "de-todos").x], [300]);
+  t("Delete não apaga o que não é dele", [j.ferramenta.aoTecla({ key: "Delete" }), j.cena().notas.some((n) => n.id === "de-todos")], [false, true]);
+  j.ferramenta.desmontar();
+  const u2 = montar("notas", { papel: "jogador", conta: "u2", cenaInicial: cena });
+  u2.ferramenta.aoApertar(ev(500, 500));
+  t("a nota cujo público inclui a conta é visível", u2.estado.ler().nota.selecionada, "do-outro");
+  u2.ferramenta.desmontar();
+  const e = montar("notas", { papel: "mestre", cenaInicial: cena });
+  e.ferramenta.aoApertar(ev(100, 100));
+  t("o Mestre vê e seleciona a dele", e.estado.ler().nota.selecionada, "do-mestre");
+  e.ferramenta.desmontar();
+}
+
+/* Medir */
+{
+  const m = montar("medir");
+  t("apertar toma o gesto", m.ferramenta.aoApertar(ev(CENTRO, CENTRO)), true);
+  m.ferramenta.aoMover(ev(CENTRO + 300, CENTRO + 300));
+  t("a régua mostra a diagonal da mesa (3 quadrados em Chebyshev)", m.registro.regua.texto, "4,5 m");
+  m.ferramenta.aoSoltar(ev(CENTRO + 300, CENTRO + 300));
+  t("soltar fixa o ponto", m.registro.regua.pontos.length, 2);
+  m.ferramenta.aoApertar(ev(CENTRO + 300, CENTRO + 700));
+  m.ferramenta.aoSoltar(ev(CENTRO + 300, CENTRO + 700));
+  t("o toque seguinte é ponto de passagem: 3 na diagonal e 4 em linha, 10,5 m", m.registro.regua.texto, "10,5 m");
+  t("Esc apaga a régua e toma a tecla", [m.ferramenta.aoTecla({ key: "Escape" }), m.registro.regua], [true, null]);
+  t("Esc sem régua deixa a moldura fechar", m.ferramenta.aoTecla({ key: "Escape" }), false);
+  m.ferramenta.desmontar();
+  const a = montar("medir", { extra: { diagonal: "alternada" } });
+  a.ferramenta.aoApertar(ev(CENTRO, CENTRO));
+  a.ferramenta.aoMover(ev(CENTRO + 300, CENTRO + 300));
+  t("o modo da mesa vem do contexto (Alternada: 6 m)", a.registro.regua.texto, "6 m");
+  a.ferramenta.desmontar();
+  const e = montar("medir", { extra: { diagonal: "euclidiana" } });
+  e.ferramenta.aoApertar(ev(CENTRO, CENTRO));
+  e.ferramenta.aoMover(ev(CENTRO + 300, CENTRO + 300));
+  t("Euclidiana: 6,36 m", e.registro.regua.texto, "6,36 m");
+  e.ferramenta.desmontar();
+  const s = montar("medir", { grade: { ...GRADE, celulaPx: null } });
+  s.ferramenta.aoApertar(ev(0, 0));
+  s.ferramenta.aoMover(ev(100, 100));
+  t("sem calibração a régua não escreve metros e avisa", [s.registro.regua.texto, s.estado.ler().aviso], [undefined, "Cena Sem Calibração"]);
+  s.ferramenta.desmontar();
+  t("o espectador também mede", porId("medir").papeis.includes("espectador"), true);
+}
+
+/* Ping */
+{
+  const m = montar("ping");
+  t("apertar emite o ping no ponto", [m.ferramenta.aoApertar(ev(10, 20)), m.registro.pings], [true, [{ x: 10, y: 20 }]]);
+  m.ferramenta.aoApertar(ev(30, 40));
+  t("no máximo um por meio segundo", m.registro.pings.length, 1);
+  t("o intervalo", (await import(V + "ferramentas/ping.js")).INTERVALO_DO_PING_MS, 500);
+  m.ferramenta.desmontar();
+  const s = montar("ping", { extra: { aoPing: undefined } });
+  t("sem gancho avisa em vez de fingir", [s.ferramenta.aoApertar(ev(1, 1)), s.estado.ler().aviso], [true, "Ping Indisponível"]);
+  s.ferramenta.desmontar();
+}
+
+/* ============================================================ */
+/* 6. O TEXTO DAS FONTES                                         */
+/* ============================================================ */
+{
+  const pasta = new URL("../src/systems/afty/encontros/vtt/ferramentas/", import.meta.url);
+  const arquivos = readdirSync(pasta).filter((f) => /\.(js|jsx|css)$/.test(f));
+  const proprios = ["gabaritos.js", "edicao.js", "camadas.js", "estado.js", "comum.js", "area.js", "desenhar.js", "notas.js", "medir.js", "ping.js", "painel.js", "PainelDasFerramentas.jsx", "ferramentas.css"];
+  t("todos os arquivos da tarefa estão na pasta", proprios.every((f) => arquivos.includes(f)), true);
+  const ler = (f) => readFileSync(new URL(f, pasta), "utf8");
+  t("nenhum travessão", arquivos.filter((f) => ler(f).includes(String.fromCharCode(0x2014))), []);
+  t("nenhum caractere de aviso U+26A0 (o ícone é o AlertTriangle)", arquivos.filter((f) => ler(f).includes(String.fromCharCode(0x26a0))), []);
+  const importa = (f) => [...ler(f).matchAll(/^\s*import\s[^;]*?from\s+["']([^"']+)["']|^\s*import\s+["']([^"']+)["']/gm)].map((m) => m[1] ?? m[2]);
+  t("gabaritos.js é folha: zero imports", importa("gabaritos.js"), []);
+  t("camadas.js é folha", importa("camadas.js"), []);
+  t("estado.js é folha", importa("estado.js"), []);
+  t("edicao.js só importa a folha do contrato da cena", importa("edicao.js"), ["../contrato-cena.js"]);
+  t("o painel só entra pelo import() do registro", /import\("\.\/PainelDasFerramentas\.jsx"\)/.test(ler("painel.js")) && !importa("painel.js").some((i) => i.includes("PainelDas")), true);
+  t("o painel usa o ícone de aviso, nunca o caractere", /AlertTriangle/.test(ler("PainelDasFerramentas.jsx")), true);
+  t("Esc dentro do campo da nota grava antes de a moldura soltar a nota", /key === "Escape"\) e\.currentTarget\.blur\(\)/.test(ler("PainelDasFerramentas.jsx")), true);
+  t("o texto de tela fica em Title Case: nenhuma legenda em caixa alta pelo CSS", /text-transform:\s*uppercase/.test(ler("ferramentas.css")), false);
+  t("nada do VTT entra em config nem no combatente: as ferramentas não importam o motor, o modelo nem a chave", arquivos.flatMap((f) => importa(f)).filter((i) => /modelo|operacoes|redutor|motores|contrato-chave|usar-encontro|nuvem/.test(i)), []);
+  const textos = [
+    ...Object.values(G.AVISOS_GABARITO), ...Object.values(E.AVISOS_EDICAO), "Cena Sem Calibração", "Ping Indisponível",
+    ...CAM.CAMADAS.map((c) => c.rotulo), ...EST.FORMAS_DA_FERRAMENTA.map((f) => f.rotulo), ...Object.values(G.ROTULO_GABARITO),
+    "Mostrar Todas", "Apagar Nota", "Público da Nota Nova", "Raio em Metros", "Comprimento em Metros", "Altura em Metros", "Espaço de Origem",
+  ];
+  const titulo = (s) => s.split(" ").every((p, i) => i === 0 || ["de", "do", "da", "em", "e", "sem", "ao"].includes(p) || p[0] === p[0].toUpperCase());
+  t("todo texto de tela em Title Case", textos.filter((s) => !titulo(s)), []);
+  t("nenhum texto de tela com ponto e vírgula", textos.filter((s) => s.includes(";")), []);
+  const painel = ler("PainelDasFerramentas.jsx");
+  t("o painel não escreve ponto e vírgula nem travessão em texto de tela", [...painel.matchAll(/>\s*([^<>{}\n]*[A-Za-zÀ-ú][^<>{}\n]*?)\s*</g)].map((m) => m[1]).filter((s) => s.includes(";")), []);
+}
+
+if (bad.length) {
+  console.log(bad.join("\n"));
+  console.log(`\n${bad.length} FALHA(S), ${ok} passaram`);
+  process.exit(1);
+}
+console.log(`TODOS OS ${ok} ASSERTS PASSARAM`);

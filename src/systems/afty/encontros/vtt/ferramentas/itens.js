@@ -10,3 +10,9 @@
 export { registrarFerramenta, ferramentas } from "../telas/encaixes.js";
 
 /* Ferramentas, uma por linha, em ordem de tarefa. */
+import "./medir.js"; // T-15
+import "./area.js"; // T-15
+import "./desenhar.js"; // T-15
+import "./notas.js"; // T-15
+import "./ping.js"; // T-15
+import "./painel.js"; // T-15, o painel Ferramentas

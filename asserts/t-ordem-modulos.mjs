@@ -159,6 +159,9 @@ const FOLHAS = [
   ["encontros/vtt/telas/preferencia.js", "a preferência de aparelho e a chave dev_vtt, lidas antes de qualquer tela"],
   ["encontros/vtt/telas/encaixes.js", "o registro de painéis, ações e ferramentas, importado por quem se registra"],
   ["encontros/vtt/grade.js", "a medição da grade e da diagonal da mesa, lida pelo mapa, pelo movimento e pelos gabaritos"],
+  ["encontros/vtt/ferramentas/gabaritos.js", "as células dos gabaritos de área, lidas pela ferramenta Área e pelo alvo em área (T-39)"],
+  ["encontros/vtt/ferramentas/camadas.js", "as camadas do mapa e o que o aparelho esconde, lidas pelo painel e pelos desenhistas"],
+  ["encontros/vtt/ferramentas/estado.js", "a escolha do momento das ferramentas, que o painel e as ferramentas dividem"],
   // Entrou em 2026-12-09 (VTT, T-13): o menu do token, lido pela tela e pelo encaixe de T-34 sem trazer o motor.
   ["encontros/vtt/menu/menu-do-token.js", "os itens do menu do token e o encaixe dos itens da Sala, sem o React nem o motor"],
 ];

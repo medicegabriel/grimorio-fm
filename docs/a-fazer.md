@@ -3704,6 +3704,58 @@ Sangue 1.1.0, com a remoção do `frenesi_sanguinario`). Foi apagada à mão.
 **Precisa:** quem criar uma tela de rota nova (T-31 a T-35, T-44) registrá-la por `telaSobDemanda` no `App.jsx` e abrir a frio no build isolado. O plano diz que ninguém mexe no App depois da T-07, então o autor decide quem abre a exceção.
 **Anotado:** 2026-12-09, T-07
 
+## VTT, T-15: o que as ferramentas do mapa deixaram para as tarefas vizinhas (2026-12-09)
+
+### Camadas escondidas: a moldura e os desenhistas ainda não leem a escolha
+**Onde:** `telas/MolduraDoMapa.jsx` (linha da chamada a `desenharCena`), `telas/desenho-comum.js` (`prepararCena`), `telas/desenhista-canvas.js` (`quadro`), `telas/desenhista-pixi.js` (`quadro`). Dono: T-11.
+**Situação:** o painel Ferramentas liga e desliga as dez camadas do plano 3.3 e guarda a escolha no aparelho (`afty_mapa_camadas_aparelho_v1`, em `ferramentas/camadas.js`). Hoje o botão muda o estado e a tela não muda, porque nenhum desses quatro pontos lê a escolha. A Interface é fixa e nunca se esconde. A Luz e a Camada do Mestre só existem para o Mestre.
+**Precisa:** quatro mudanças, todas em `telas/`:
+1. `MolduraDoMapa.jsx`: ler `camadasDoAparelho()` (de `../ferramentas/camadas.js`), passar `ocultas: camadas.ocultas()` no pedido de `desenharCena` e repetir o pedido quando `camadas.assinar(...)` avisar. Sem esse repetir, o botão só vale no próximo quadro de cena.
+2. `desenho-comum.js`, `prepararCena`: trocar o `...primitivasDaCena(...)` por `...filtrarPrimitivas(primitivasDaCena(...), ocultas)`. Isso cobre Regiões, Desenhos, Notas e a Camada do Mestre (paredes e desenhos do Mestre). Sem nada oculto a função devolve o mesmo objeto, então o caminho de hoje não muda.
+3. `desenhista-canvas.js`, `quadro`: pular `mapa(z)` com Mapa oculto, `grade(z)` com Grade oculta, `tokens()` com Tokens ocultos, `luzENevoa()` com Luz e Névoa ocultas e o laço das formas com `f.camada === "areas"` com Áreas ocultas.
+4. `desenhista-pixi.js`: o mesmo com `visible`: `camadaMapas` (Mapa), `grade` (Grade), `parte.areas` (Áreas), `camadaTokens` (Tokens), `spriteDeLuz` e `spriteDeNevoa` (Luz e Névoa). Regiões, Desenhos, Notas e Camada do Mestre já saem do passo 2.
+Esconder a Luz e Névoa é só de exibição no aparelho do Mestre: o corte do que cada jogador vê continua no banco e não passa por essa escolha.
+**Aceite:** com cada camada oculta, o desenhista pinta sem ela, e `Mostrar Todas` volta tudo. `t-vtt-telas` ganha um caso por desenhista. A parte pura já está provada em `t-vtt-area` (`filtrarPrimitivas` contra `primitivasDaCena`).
+**Anotado:** 2026-12-09, T-15
+
+### O contexto que a tela do Encontro precisa passar às ferramentas
+**Onde:** `EncontroTela.jsx` e `LutaDoMestre.jsx` (T-19), o `contexto` de `MapaDoEncontro`
+**Situação:** as ferramentas leem do `contexto` (todos opcionais, o cabeçalho de `ferramentas/comum.js` lista): `editarCena(passo)`, `conta`, `diagonal`, `aoMarcarArea(r)` e `aoPing({ x, y })`. Sem `editarCena` elas gravam pela loja de cenas do aparelho (`lojaDeCenasDoAparelho().editar`), que serve ao Mestre fora da Sala. Sem `aoPing` o Ping avisa Ping Indisponível. O desenho e a nota gravados só aparecem no mapa quando a `cena` que a moldura recebe se refaz (`loja.ouvir`).
+**Precisa:** T-19 ligar a `cena` da moldura ao `ouvir` da loja, e passar `conta`, `diagonal` (da chave do VTT) e os ganchos de ping. T-39 ligar o alvo em área a `aoMarcarArea` e ao `resultadoDaArea` de `ferramentas/estado.js`, com `celulasDoGabarito` e `alturaDoCilindro` de `gabaritos.js`.
+**Anotado:** 2026-12-09, T-15
+
+### Na Sala, desenhar e anotar passa pelo banco
+**Onde:** `src/nuvem/sala-vtt.js` (T-32), `src/nuvem/sala-notas.js` (T-45), `supabase/salas.sql` (T-28)
+**Situação:** fora da Sala o Mestre grava a cena direto. Na Sala o jogador desenha e anota (D-15), e essa escrita tem de passar por uma RPC que confira o papel e o piso. A ferramenta já entrega o passo puro por `contexto.editarCena`, mas a RPC dela não existe. O jogador só apaga o desenho que ele fez, e só edita a nota dele (`podeApagarDesenho` e `podeEditarNota` em `ferramentas/edicao.js`), e isso precisa valer também no servidor.
+**Precisa:** T-32 e T-45 conectarem `editarCena` à RPC, e T-28 repetir os tetos abaixo no banco. A nota do jogador leva `autor`, campo que a C-06 não tem e o normalizador guarda como extra (deve entrar na próxima revisão do plano).
+**Anotado:** 2026-12-09, T-15
+
+### Tetos de desenho e nota que a T-15 escolheu
+**Onde:** `ferramentas/edicao.js` (`LIMITES_DE_EDICAO`)
+**Situação:** a T-03 manteve só os tetos da cena inteira. T-15 fixou: 1.000 desenhos por cena, 500 notas por cena, 400 pontos num traço (simplificado antes de gravar), 64 pontos num polígono, 200 caracteres no texto de um desenho, 120 no título de uma nota e 4.000 no texto dela. Passar de qualquer um recusa com aviso e nunca corta. O assert prende cada ponta.
+**Decisão do autor (2026-12-09):** ficam como estão, para observar no uso. Se algum número incomodar, muda só `LIMITES_DE_EDICAO`.
+**Precisa:** T-45 (nota) e T-28 (SQL) usarem os mesmos números.
+**Anotado:** 2026-12-09, T-15
+
+### Regiões não têm ferramenta
+**Onde:** `encontros/vtt/ferramentas/`, plano seção 3.3
+**Situação:** a tabela de ferramentas lista Regiões (Terreno Difícil, Passagem, Escuridão) para Mestre e co-Mestre. Nenhuma linha do quadro de tarefas as entrega: T-15 fez Medir, Área, Desenhar, Notas, Ping e as Camadas, T-16 paredes e luzes, T-17 a névoa, e T-18 as passagens como dado.
+**Encaminhado (2026-12-09):** o autor passa a pergunta ao ChatGPT, que organiza os prompts e as tarefas do VTT.
+**Precisa:** o ChatGPT dizer em que tarefa a ferramenta Regiões entra, ou criar uma.
+**Anotado:** 2026-12-09, T-15
+
+### O campo autor da nota não está na C-06
+**Onde:** `contrato-cena.js` (`normalizarNota`), plano C-06, `ferramentas/edicao.js`
+**Situação:** o jogador cria a própria nota (D-15) e só edita a que é dele, então a nota guarda `autor` (a conta). A C-06 não tem esse campo. O normalizador o preserva como extra, e `podeEditarNota` o lê. Sem ele na C-06, a T-28 e a T-45 podem não repetir a regra no banco.
+**Precisa:** a próxima revisão do plano acrescentar `autor` à C-06 (texto curto, a conta de quem criou, ausente na nota do Mestre) e o dono do contrato decidir se `normalizarNota` passa a tratá-lo como campo próprio.
+**Anotado:** 2026-12-09, T-15
+
+### O espaço de origem do gabarito sai de uma lista, não do token
+**Onde:** `ferramentas/estado.js` (`ESPACOS_DE_ORIGEM`), `ferramentas/area.js`, `ferramentas/gabaritos.js` (`origemDoPonto`)
+**Situação:** o painel Área escolhe o espaço de origem (Médio, Grande, Enorme) por uma lista, e o gabarito parte do ponto em que o gesto começa. O plano pensa a origem como o token de quem conjura. A T-15 não tem acesso ao token e ao tamanho dele (`menu/` e `tokens.js` são da T-13).
+**Precisa:** a T-39, ao ligar o alvo em área, trocar a lista pelo tamanho do token escolhido (`LADO_POR_TAMANHO` de `gabaritos.js` já traduz Médio, Grande e Enorme em lado) e começar o gesto no centro dele.
+**Anotado:** 2026-12-09, T-15
+
 ## VTT, T-13: o que os tokens e o redutor do VTT deixaram para as tarefas vizinhas (2026-12-09)
 
 As ações do VTT moram no fim de `src/systems/afty/encontros/redutor.js` (`redutorDoVtt`, `aplicarAcaoDoVtt`,

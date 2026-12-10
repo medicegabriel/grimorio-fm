@@ -1,0 +1,57 @@
+/* VTT dos Encontros, o painel Ferramentas. Tarefa T-15, 2026-12-09.
+   Só tokens --afty-*. Alvo de toque de 36 px, e os cinco estados (repouso, hover, foco, ativo e desativado). Os botões
+   herdam `.vtt-botao` e o aviso `.vtt-aviso` da moldura (telas/vtt.css). */
+
+.vtt-fer { display: flex; flex-direction: column; gap: 14px; padding: 10px; overflow-y: auto; min-height: 0; }
+.vtt-fer-secao { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.vtt-fer-titulo {
+  margin: 0;
+  padding: 0;
+  color: var(--afty-texto-suave);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.vtt-fer-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+.vtt-fer .vtt-botao { min-height: 36px; justify-content: flex-start; }
+.vtt-fer .vtt-botao:focus-visible,
+.vtt-fer-campo input:focus-visible,
+.vtt-fer-campo select:focus-visible,
+.vtt-fer-campo textarea:focus-visible { outline: 2px solid var(--afty-destaque); outline-offset: 2px; }
+.vtt-fer .vtt-botao:active:not(:disabled) { transform: translateY(1px); }
+
+.vtt-fer-campo { display: flex; flex-direction: column; gap: 4px; font-size: 0.8125rem; color: var(--afty-texto-suave); }
+.vtt-fer-campo input,
+.vtt-fer-campo select,
+.vtt-fer-campo textarea {
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid var(--afty-borda-controle);
+  border-radius: var(--afty-raio-peq);
+  background: var(--afty-card);
+  color: var(--afty-texto);
+  font: inherit;
+}
+.vtt-fer-campo textarea { min-height: 96px; resize: vertical; }
+.vtt-fer-campo input:hover:not(:disabled),
+.vtt-fer-campo select:hover:not(:disabled),
+.vtt-fer-campo textarea:hover:not(:disabled) { border-color: var(--afty-destaque); }
+.vtt-fer-campo input:disabled,
+.vtt-fer-campo select:disabled,
+.vtt-fer-campo textarea:disabled { opacity: 0.45; }
+
+.vtt-fer-cores { display: flex; flex-wrap: wrap; gap: 6px; }
+.vtt-fer-cor {
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--afty-borda-controle);
+  border-radius: var(--afty-raio-peq);
+  cursor: pointer;
+}
+.vtt-fer-cor:hover { border-color: var(--afty-destaque); }
+.vtt-fer-cor:focus-visible { outline: 2px solid var(--afty-destaque); outline-offset: 2px; }
+.vtt-fer-cor[aria-pressed="true"] { border-color: var(--afty-texto); box-shadow: 0 0 0 2px var(--afty-destaque); }
+
+.vtt-fer-resultado { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 0.875rem; color: var(--afty-texto); }
+.vtt-fer-resultado b { font-variant-numeric: tabular-nums; }
