@@ -1,5 +1,15 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-09 · TOKENS LIGADOS AOS COMBATENTES E AÇÕES DO VTT NO REDUTOR (T-13)
+
+As ações do VTT moram no fim de `encontros/redutor.js` (`redutorDoVtt`, `aplicarAcaoDoVtt`, `passoDoVtt`), numa lista separada da do Encontro (`ACOES_DO_VTT`, sem nome em comum com `ACOES_DO_REDUTOR`), e a tela chega nelas por `acoes.vtt(passoDoVtt(acao))`, o caminho da T-04. São doze: `COLOCAR_TOKEN`, `MOVER_TOKEN`, `TIRAR_TOKEN`, `AJUSTAR_TOKEN`, `TROCAR_CENA`, `TROCAR_PISO`, `DESFAZER_MOVIMENTO`, as quatro dos avulsos e `CONFIGURAR_VTT`. Nenhuma escreve `versao` nem `removidos` (é o gancho), e a ação que não muda nada devolve o mesmo objeto, sem gravação. O movimento entra na trilha da C-09 com `tokenId`, `de` e `para`, e o `opId` repetido não move de novo. Pela seção 6.3, ninguém edita o redutor do VTT depois da T-13.
+
+`encontros/vtt/tokens.js` monta o token do combatente de agora (nome, cor do lado, Vida, retrato, Abatido) em ordem de iniciativa e separa mapa e bandeja: o combatente sem token e o token de cena apagada vão para a bandeja. A pegada segue a DR-10 (Médio 1, Grande 2 por 2, Enorme 3 por 3), e o Tamanho Manual vence o do motor. `removerComToken` grava a saída do token antes de tirar o combatente, e `colocarDaBandeja` pede iniciativa ao reforço com a luta ativa. Voltar Turno, Nova Rodada e o Desfazer do Mestre não tocam na chave do VTT. O menu do token mora em `encontros/vtt/menu/` (e não em `telas/`, que o `t-vtt-telas` proíbe de importar o modelo), com a folha `menu-do-token.js` e o encaixe `itens.js`, onde a T-34 acrescenta Delegar, Retomar e Devolver Controle. Nada muda na tela: quem liga mapa e menu ao Encontro é a T-19.
+
+Desvios do plano, para a próxima revisão: as ações além das seis da seção 4.2, o lugar do menu, o item Dono separado de Delegar, `TROCAR_PISO` só dentro da mesma cena e a Elevação em metros. Em aberto (`docs/a-fazer.md`, "VTT, T-13"): a pegada do Colossal (decisão do autor), a ligação da T-19 e as formas que as vizinhas usam.
+
+`t-vtt-tokens` 194, `t-vtt-preserva` 235, `t-ordem-modulos` 146, eslint limpo na pasta do Encontro. `npm run asserts` na árvore de trabalho, com outras tarefas em andamento: 5 de 403 arquivos falhavam antes e os mesmos 5 de 405 depois, nenhum do VTT.
+
 ## SESSÃO DE 2026-12-09 · CHAVE DO VTT NO GANCHO DO ENCONTRO (T-04)
 
 O gancho do Encontro (`encontros/usar-encontro.js`) passou a ler e gravar a chave do VTT (`afty_vtt_v1:<encontroId>`, contrato C-01). Só `gravarVttDoEncontro` grava: ele lê o texto de agora no armazém, aplica o passo e grava no mesmo passo, sempre atrás de `dev_vtt`. A tela chega nele por `acoes.vtt(passo)`. As ações do Encontro não tocam na chave, e nada é regravado ao abrir. A lista de Encontros não cresce com o VTT, e a nuvem pessoal só recebe a chave pela RPC do VTT (C-22), porque o gancho não importa `src/nuvem/`. Como funciona está em `docs/afty-encontros.md`, "A chave do VTT do Encontro". Nada muda na tela.

@@ -14,6 +14,11 @@ import { encerraCurasMedicinaDoTurno } from "../ficha/ficha-conteudo-medicina";
 import { encerraCobrirSe } from "../ficha/ficha-conteudo-reacoes";
 import { juntarFundamentosPerdidos } from "./fundamento-biblioteca";
 import { APLICADOR_PROPRIO } from "../ficha/ficha-uso-estado";
+/* A FOLHA da chave do VTT (C-01, zero imports), que o gancho do Encontro já traz. As ações do VTT ficam no fim. */
+import {
+  normalizarToken, normalizarPosicao, normalizarAvulso, normalizarMovimento, acrescentarNaTrilha,
+  normalizarConfMovimento, normalizarConfAutomacao, normalizarConfVisao, TAMANHOS,
+} from "./vtt/contrato-chave";
 
 /**
  * ============================================================
@@ -640,3 +645,360 @@ export function redutorDoEncontro(mundo, acao) {
   const h = HANDLERS[acao?.tipo];
   return h ? h(mundo, acao) : mundo;
 }
+
+/**
+ * ============================================================
+ * AS AÇÕES DO VTT (tarefa T-13, 2026-12-09)
+ * ============================================================
+ * Plano PLANO-VTT-GRIMORIO-v1.2, seções 1.8, 2.4, 4.2, 4.4 (C-01 e C-09), 4.5 e 4.6.
+ *
+ * As ações do VTT mudam SÓ a chave do VTT do Encontro (`afty_vtt_v1:<encontroId>`), e as ações do Encontro
+ * (lá em cima) nunca a mudam. São dois redutores com listas separadas (`ACOES_DO_REDUTOR` e `ACOES_DO_VTT`,
+ * sem nome em comum): nada do VTT entra no Encontro, em `config` ou no combatente.
+ *
+ * O CAMINHO DA GRAVAÇÃO. A tela manda `acoes.vtt(passoDoVtt(acao))`, o encaixe do gancho (T-04): ele lê a
+ * chave de agora, aplica o passo e grava no mesmo passo, sobe a `versao` de cada token que mudou e grava a
+ * remoção de cada token que saiu. Por isso nenhuma ação daqui escreve `versao` nem `removidos`, e token de
+ * combatente que saiu (o órfão) cai na gravação, pelo gancho.
+ *
+ * VOLTAR TURNO E DESFAZER NÃO MOVEM TOKEN (seções 4.5 e 4.6). Os dois são ações do Encontro e a posição não
+ * mora nele, então a chave fica igual byte a byte. O movimento tem o Desfazer próprio (`DESFAZER_MOVIMENTO`),
+ * pela trilha (C-09), com a precondição de valor: só volta se o token ainda está onde o movimento o deixou.
+ *
+ * SEM VOLTA PARA ESTE ARQUIVO (seção 6.3: depois de T-13, ninguém). Por isso estão aqui também as ações que as
+ * vizinhas vão chamar: a trilha e o Desfazer do movimento (T-14), `TROCAR_PISO` (T-18), a luz presa ao token
+ * (T-16, por `AJUSTAR_TOKEN`), `versaoEsperada` para Movido por Outra Pessoa (T-32), os avulsos e
+ * `CONFIGURAR_VTT` (as configurações da mesa, T-14, T-17, T-37 e T-44). Quem precisar de outra forma pede ao
+ * autor. A regra de quem pode mover (Livre, Só na Vez, Com Aprovação) é de T-14, nunca deste redutor.
+ *
+ * Recusa é erro com o texto do aviso: `aplicarAcaoDoVtt` devolve `{ ok: false, erro }`, e `passoDoVtt` lança o
+ * texto, que o gancho mostra no aviso. Ação que não muda nada devolve a MESMA chave, e o gancho não grava.
+ * ============================================================
+ */
+
+export const AVISOS_DO_VTT = Object.freeze({
+  COMBATENTE_AUSENTE: "Combatente Ausente",
+  FORA_DO_MAPA: "Token Fora do Mapa",
+  POSICAO_INVALIDA: "Posição Inválida",
+  /* O mesmo texto de RECUSAS_SALA.MOVIDO_POR_OUTRA_PESSOA (vtt/contrato-sala.js), que o assert confere. */
+  MOVIDO_POR_OUTRA_PESSOA: "Movido por Outra Pessoa",
+  MOVIMENTO_INVALIDO: "Movimento Inválido",
+  NADA_A_DESFAZER: "Nada a Desfazer",
+  TOKEN_MUDOU: "Token Mudou",
+  AJUSTE_INVALIDO: "Ajuste Inválido",
+  AVULSO_INVALIDO: "Avulso Inválido",
+  AVULSO_AUSENTE: "Avulso Ausente",
+  CENA_INVALIDA: "Cena Inválida",
+  CONFIGURACAO_INVALIDA: "Configuração Inválida",
+  MAPA_INDISPONIVEL: "Mapa Indisponível",
+  ACAO_DESCONHECIDA: "Ação Desconhecida",
+});
+const AV = AVISOS_DO_VTT;
+
+const recusar = (erro) => {
+  throw new Error(erro);
+};
+
+const ehObjetoVtt = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+/* O mesmo teto de id da C-01 (ID_MAX), e `__proto__` nunca vira chave. */
+const idDoVtt = (v) => typeof v === "string" && v.length > 0 && v.length <= 128 && v !== "__proto__";
+const idsDaAcao = (acao) => [...new Set((Array.isArray(acao?.ids) ? acao.ids : [acao?.id]).filter(idDoVtt))];
+const tokensDa = (k) => (ehObjetoVtt(k?.tokens) ? k.tokens : {});
+const tokenDe = (k, id) => (idDoVtt(id) && Object.hasOwn(tokensDa(k), id) ? tokensDa(k)[id] : null);
+const avulsosDa = (k) => (Array.isArray(k?.avulsos) ? k.avulsos : []);
+const trilhaDa = (k) => (Array.isArray(k?.trilha) ? k.trilha : []);
+const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/* O combatente existe no Encontro de agora? Sem o Encontro no contexto (o Finalizado, a recuperação) quem decide é
+   o gancho, pela regra do órfão. */
+const noEncontroDeAgora = (ctx, id) => !ctx?.encontro || !!combatenteDe(ctx.encontro, id);
+
+const posicaoDoToken = (t) => ({ cenaId: t.cenaId, piso: t.piso ?? null, x: t.x, y: t.y });
+const mesmaPosicao = (a, b) => a.cenaId === b.cenaId && (a.piso ?? null) === (b.piso ?? null) && a.x === b.x && a.y === b.y;
+
+/** `versaoEsperada` (a Sala, T-32): o token mudou desde que a tela o leu, e o movimento cai. */
+function conferirVersao(token, acao) {
+  if (acao?.versaoEsperada == null) return;
+  if (!Number.isInteger(acao.versaoEsperada) || (token?.versao ?? 0) !== acao.versaoEsperada) recusar(AV.MOVIDO_POR_OUTRA_PESSOA);
+}
+
+/**
+ * A posição nova em px da cena: o que a ação traz e, faltando, a cena e o piso do token de agora. Trocar de cena sem
+ * dizer o piso vai para o primeiro piso (`piso` null).
+ */
+function posicaoNova(acao, atual = null) {
+  if (acao.cenaId != null && !idDoVtt(acao.cenaId)) recusar(AV.POSICAO_INVALIDA);
+  if (acao.piso != null && !idDoVtt(acao.piso)) recusar(AV.POSICAO_INVALIDA);
+  const cenaId = acao.cenaId ?? atual?.cenaId ?? null;
+  const piso = acao.piso !== undefined ? acao.piso : cenaId === atual?.cenaId ? atual?.piso ?? null : null;
+  const p = normalizarPosicao({ cenaId, piso, x: acao.x, y: acao.y });
+  if (!p) recusar(AV.POSICAO_INVALIDA);
+  return { cenaId: p.cenaId, piso: p.piso, x: p.x, y: p.y };
+}
+
+/* Os campos que se ajustam no token sem mexer na posição. Posição só muda por COLOCAR, MOVER e TROCAR_PISO. */
+const AJUSTES_DO_TOKEN = Object.freeze({
+  escondido: (v) => typeof v === "boolean",
+  elevacao: (v) => typeof v === "number" && Number.isFinite(v), // em metros, como a régua de grade.js
+  tamanhoManual: (v) => v === null || TAMANHOS.includes(v),
+  luzId: (v) => v === null || idDoVtt(v),
+});
+export const CAMPOS_AJUSTAVEIS_DO_TOKEN = Object.freeze(Object.keys(AJUSTES_DO_TOKEN));
+
+function ajustesValidos(campos) {
+  if (!ehObjetoVtt(campos)) recusar(AV.AJUSTE_INVALIDO);
+  const out = {};
+  for (const [k, v] of Object.entries(campos)) {
+    if (!Object.hasOwn(AJUSTES_DO_TOKEN, k) || !AJUSTES_DO_TOKEN[k](v)) recusar(AV.AJUSTE_INVALIDO);
+    out[k] = v;
+  }
+  return out;
+}
+
+const comToken = (k, id, token) => ({ ...k, tokens: { ...tokensDa(k), [id]: token } });
+
+/* O movimento (C-09) entra no topo da trilha, com `tokenId`, `de` e `para` daqui: a tela manda o resto (opId,
+   caminho, custoM, autor, modo, publico, em). O mesmo `opId` de novo é o reenvio, que não move outra vez. */
+const jaNaTrilha = (k, movimento) => ehObjetoVtt(movimento) && trilhaDa(k).some((m) => m.opId === movimento.opId);
+function comMovimento(k, id, de, para, movimento) {
+  if (movimento == null) return k;
+  if (!ehObjetoVtt(movimento)) recusar(AV.MOVIMENTO_INVALIDO);
+  const n = normalizarMovimento({ ...movimento, tokenId: id, de, para, desfeito: false });
+  if (!n) recusar(AV.MOVIMENTO_INVALIDO);
+  return { ...k, trilha: acrescentarNaTrilha(trilhaDa(k), n) };
+}
+
+/** O Desfazer do movimento está disponível agora? `{ pode, erro?, movimento? }`. */
+export function podeDesfazerMovimento(chave, opId) {
+  const m = typeof opId === "string" ? trilhaDa(chave).find((x) => x.opId === opId) : null;
+  if (!m || m.desfeito) return { pode: false, erro: AV.NADA_A_DESFAZER };
+  const t = tokenDe(chave, m.tokenId);
+  if (!t) return { pode: false, erro: AV.FORA_DO_MAPA };
+  if (!mesmaPosicao(posicaoDoToken(t), m.para)) return { pode: false, erro: AV.TOKEN_MUDOU };
+  return { pode: true, movimento: m };
+}
+
+/* As configurações da mesa (C-01): cada seção com os campos simples e os mapas por id (um ou dois níveis). Valor que o
+   normalizador não aceita RECUSA, em vez de voltar ao padrão por baixo do pano. `null` num mapa tira a entrada. */
+const CONFIG_DA_MESA = Object.freeze({
+  movimento: { campos: ["modo", "limitar", "diagonal"], mapas: { excecoes: 1 }, normalizar: normalizarConfMovimento },
+  automacao: { campos: ["pausada"], mapas: { itens: 1, excecoes: 2 }, normalizar: normalizarConfAutomacao },
+  visao: { campos: ["revelarAoSerVisto", "compartilhadaEntreJogadores"], mapas: {}, normalizar: normalizarConfVisao },
+});
+export const SECOES_DA_MESA = Object.freeze(Object.keys(CONFIG_DA_MESA));
+
+function configurarSecao(atualBruto, patch, regra) {
+  if (!ehObjetoVtt(patch)) recusar(AV.CONFIGURACAO_INVALIDA);
+  const atual = regra.normalizar(atualBruto);
+  const nova = { ...atual };
+  const conferir = [];
+  for (const [campo, valor] of Object.entries(patch)) {
+    if (regra.campos.includes(campo)) {
+      nova[campo] = valor;
+      conferir.push([[campo], valor]);
+      continue;
+    }
+    const nivel = regra.mapas[campo];
+    if (!nivel || !ehObjetoVtt(valor)) recusar(AV.CONFIGURACAO_INVALIDA);
+    const mapa = { ...(ehObjetoVtt(atual[campo]) ? atual[campo] : {}) };
+    for (const [id, v] of Object.entries(valor)) {
+      if (!idDoVtt(id)) recusar(AV.CONFIGURACAO_INVALIDA);
+      if (v === null) { delete mapa[id]; conferir.push([[campo, id], undefined]); continue; }
+      if (nivel === 1) { mapa[id] = v; conferir.push([[campo, id], v]); continue; }
+      if (!ehObjetoVtt(v)) recusar(AV.CONFIGURACAO_INVALIDA);
+      const dentro = { ...(ehObjetoVtt(mapa[id]) ? mapa[id] : {}) };
+      for (const [sub, vv] of Object.entries(v)) {
+        if (!idDoVtt(sub)) recusar(AV.CONFIGURACAO_INVALIDA);
+        if (vv === null) delete dentro[sub];
+        else dentro[sub] = vv;
+        conferir.push([[campo, id, sub], vv === null ? undefined : vv]);
+      }
+      if (Object.keys(dentro).length) mapa[id] = dentro;
+      else delete mapa[id];
+    }
+    nova[campo] = mapa;
+  }
+  const normal = regra.normalizar(nova);
+  for (const [caminho, esperado] of conferir) {
+    const lido = caminho.reduce((o, k) => (ehObjetoVtt(o) && Object.hasOwn(o, k) ? o[k] : undefined), normal);
+    if (lido !== esperado) recusar(AV.CONFIGURACAO_INVALIDA);
+  }
+  return igual(normal, atual) ? atualBruto : normal;
+}
+
+const HANDLERS_DO_VTT = {
+  /* Da bandeja para o mapa (ou de volta a um lugar, se o token já está). O combatente precisa estar no Encontro.
+     Reforço com a luta ativa pede iniciativa: quem pede é a tela, pelo `colocarDaBandeja` de vtt/tokens.js. */
+  COLOCAR_TOKEN: (k, acao, ctx) => {
+    const id = idDoVtt(acao.id) ? acao.id : null;
+    if (!id || !noEncontroDeAgora(ctx, id)) recusar(AV.COMBATENTE_AUSENTE);
+    const atual = tokenDe(k, id);
+    if (atual) conferirVersao(atual, acao);
+    if (acao.cenaId == null) recusar(AV.POSICAO_INVALIDA);
+    const pos = posicaoNova({ ...acao, piso: acao.piso ?? null });
+    const ajustes = ajustesValidos(Object.fromEntries(CAMPOS_AJUSTAVEIS_DO_TOKEN
+      .filter((c) => acao[c] !== undefined).map((c) => [c, acao[c]])));
+    const token = normalizarToken({ ...(atual ?? {}), ...ajustes, ...pos });
+    return atual && igual(token, atual) ? k : comToken(k, id, token);
+  },
+
+  /* Arrastar e soltar, o teclado e a passagem para outra cena. Com `movimento`, entra na trilha (C-09). */
+  MOVER_TOKEN: (k, acao, ctx) => {
+    const id = idDoVtt(acao.id) ? acao.id : null;
+    const atual = tokenDe(k, id);
+    if (!atual) recusar(AV.FORA_DO_MAPA);
+    if (!noEncontroDeAgora(ctx, id)) recusar(AV.COMBATENTE_AUSENTE);
+    if (jaNaTrilha(k, acao.movimento)) return k;
+    conferirVersao(atual, acao);
+    const de = posicaoDoToken(atual);
+    const para = posicaoNova(acao, atual);
+    if (mesmaPosicao(de, para) && acao.movimento == null) return k;
+    return comToken(comMovimento(k, id, de, para, acao.movimento), id, normalizarToken({ ...atual, ...para }));
+  },
+
+  /* Tirar da Cena: o combatente fica no Encontro e vai para a bandeja. Remover do Encontro chama esta também. */
+  TIRAR_TOKEN: (k, acao) => {
+    const ids = idsDaAcao(acao).filter((id) => tokenDe(k, id));
+    if (!ids.length) return k;
+    if (ids.length === 1) conferirVersao(tokenDe(k, ids[0]), acao);
+    const tokens = { ...tokensDa(k) };
+    for (const id of ids) delete tokens[id];
+    return { ...k, tokens };
+  },
+
+  /* Esconder no Mapa, Elevação, Tamanho Manual e a luz presa ao token. `campos` só com CAMPOS_AJUSTAVEIS_DO_TOKEN. */
+  AJUSTAR_TOKEN: (k, acao) => {
+    const campos = ajustesValidos(acao.campos);
+    if (!Object.keys(campos).length) recusar(AV.AJUSTE_INVALIDO);
+    const ids = idsDaAcao(acao).filter((id) => tokenDe(k, id));
+    if (!ids.length) recusar(AV.FORA_DO_MAPA);
+    if (ids.length === 1) conferirVersao(tokenDe(k, ids[0]), acao);
+    let saida = k;
+    for (const id of ids) {
+      const atual = tokenDe(saida, id);
+      const novo = normalizarToken({ ...atual, ...campos });
+      if (!igual(novo, atual)) saida = comToken(saida, id, novo);
+    }
+    return saida;
+  },
+
+  /* A cena que o Encontro está usando. `null` volta à escolha da cena. Uma cena serve a vários Encontros (D-10). */
+  TROCAR_CENA: (k, { cenaId = null }) => {
+    if (cenaId !== null && !idDoVtt(cenaId)) recusar(AV.CENA_INVALIDA);
+    return (k.cenaAtiva ?? null) === cenaId ? k : { ...k, cenaAtiva: cenaId };
+  },
+
+  /* Um ou mais tokens para outro piso da MESMA cena (escada, alçapão, a passagem de T-18). Sem posição nova, cada um
+     fica no mesmo x e y. `posicoes` (por id) ou `x` e `y` (um token só) dão o lugar de chegada, e `movimentos` (por id)
+     ou `movimento` (um token só) a trilha. Trocar de cena é um MOVER_TOKEN com outra `cenaId`. */
+  TROCAR_PISO: (k, acao, ctx) => {
+    if (acao.piso === undefined || (acao.piso !== null && !idDoVtt(acao.piso))) recusar(AV.POSICAO_INVALIDA);
+    const ids = idsDaAcao(acao);
+    if (!ids.length || ids.some((id) => !tokenDe(k, id))) recusar(AV.FORA_DO_MAPA);
+    if (ids.some((id) => !noEncontroDeAgora(ctx, id))) recusar(AV.COMBATENTE_AUSENTE);
+    const um = ids.length === 1;
+    if (um) conferirVersao(tokenDe(k, ids[0]), acao);
+    let saida = k;
+    for (const id of ids) {
+      const atual = tokenDe(saida, id);
+      const lugar = ehObjetoVtt(acao.posicoes) && Object.hasOwn(acao.posicoes, id) ? acao.posicoes[id]
+        : um && acao.x !== undefined ? { x: acao.x, y: acao.y } : { x: atual.x, y: atual.y };
+      const mov = ehObjetoVtt(acao.movimentos) && Object.hasOwn(acao.movimentos, id) ? acao.movimentos[id] : um ? acao.movimento : undefined;
+      if (jaNaTrilha(saida, mov)) continue;
+      const de = posicaoDoToken(atual);
+      const para = posicaoNova({ cenaId: atual.cenaId, piso: acao.piso, x: lugar?.x, y: lugar?.y }, atual);
+      if (mesmaPosicao(de, para) && mov == null) continue;
+      saida = comToken(comMovimento(saida, id, de, para, mov), id, normalizarToken({ ...atual, ...para }));
+    }
+    return saida;
+  },
+
+  /* O Desfazer do movimento (seção 4.5): volta ao `de` só se o token está no `para`, e marca `desfeito`. */
+  DESFAZER_MOVIMENTO: (k, { opId }) => {
+    const r = podeDesfazerMovimento(k, opId);
+    if (!r.pode) recusar(r.erro);
+    const mv = r.movimento;
+    const comMarca = { ...k, trilha: trilhaDa(k).map((m) => (m.opId === opId ? { ...m, desfeito: true } : m)) };
+    return comToken(comMarca, mv.tokenId, normalizarToken({ ...tokenDe(k, mv.tokenId), ...posicaoDoToken(mv.de) }));
+  },
+
+  /* Imagem solta no mapa, sem combatente (C-01, `avulsos`). O mesmo id troca o que estava. */
+  COLOCAR_AVULSO: (k, { avulso }) => {
+    const n = normalizarAvulso(avulso);
+    if (!n || !idDoVtt(n.id)) recusar(AV.AVULSO_INVALIDO);
+    const lista = avulsosDa(k);
+    const i = lista.findIndex((a) => a.id === n.id);
+    if (i >= 0 && igual(lista[i], n)) return k;
+    return { ...k, avulsos: i >= 0 ? lista.map((a, j) => (j === i ? n : a)) : [...lista, n] };
+  },
+  MOVER_AVULSO: (k, acao) => {
+    const a = avulsosDa(k).find((x) => x.id === acao.id);
+    if (!a) recusar(AV.AVULSO_AUSENTE);
+    const para = posicaoNova(acao, a);
+    if (mesmaPosicao(posicaoDoToken(a), para)) return k;
+    return { ...k, avulsos: avulsosDa(k).map((x) => (x.id === a.id ? normalizarAvulso({ ...x, ...para }) : x)) };
+  },
+  AJUSTAR_AVULSO: (k, { id, campos }) => {
+    const a = avulsosDa(k).find((x) => x.id === id);
+    if (!a) recusar(AV.AVULSO_AUSENTE);
+    if (!ehObjetoVtt(campos) || !Object.keys(campos).length) recusar(AV.AJUSTE_INVALIDO);
+    const valido = { nome: (v) => typeof v === "string", escala: (v) => typeof v === "number" && v > 0 && Number.isFinite(v),
+      midia: (v) => v === null || (typeof v === "string" && /^[0-9a-f]{64}$/.test(v)) };
+    for (const [c, v] of Object.entries(campos)) if (!Object.hasOwn(valido, c) || !valido[c](v)) recusar(AV.AJUSTE_INVALIDO);
+    const novo = normalizarAvulso({ ...a, ...campos });
+    return igual(novo, a) ? k : { ...k, avulsos: avulsosDa(k).map((x) => (x.id === id ? novo : x)) };
+  },
+  TIRAR_AVULSO: (k, acao) => {
+    const ids = new Set(idsDaAcao(acao));
+    const lista = avulsosDa(k).filter((a) => !ids.has(a.id));
+    return lista.length === avulsosDa(k).length ? k : { ...k, avulsos: lista };
+  },
+
+  /* As configurações da mesa: `{ movimento?, automacao?, visao? }`, cada uma com só o que muda. Exemplos:
+     `{ movimento: { modo: "livre" } }`, `{ movimento: { excecoes: { [combatenteId]: "aprovacao" | null } } }`,
+     `{ automacao: { pausada: true, itens: { [chave]: "sugerir" | null }, excecoes: { [combatenteId]: { [usoId]: modo | null } } } }`
+     e `{ visao: { revelarAoSerVisto: "automatico" } }`. As funções `com*` de vtt/automacao/catalogo.js (T-37) também
+     valem como passo direto de `acoes.vtt`. */
+  CONFIGURAR_VTT: (k, acao) => {
+    const secoes = Object.keys(acao).filter((c) => c !== "tipo");
+    if (!secoes.length || secoes.some((s) => !Object.hasOwn(CONFIG_DA_MESA, s))) recusar(AV.CONFIGURACAO_INVALIDA);
+    let saida = k;
+    for (const s of secoes) {
+      const nova = configurarSecao(k[s], acao[s], CONFIG_DA_MESA[s]);
+      if (nova !== k[s]) saida = { ...saida, [s]: nova };
+    }
+    return saida;
+  },
+};
+
+/** As ações do VTT. Nenhum nome em comum com `ACOES_DO_REDUTOR`. */
+export const ACOES_DO_VTT = Object.freeze(Object.keys(HANDLERS_DO_VTT));
+
+/**
+ * Aplica uma ação do VTT na chave (já lida e normalizada pelo gancho). Puro. Devolve `{ ok, chave, mudou }` ou
+ * `{ ok: false, chave, erro }`, com a chave de entrada intacta. Sem mudança, `chave` é o MESMO objeto da entrada.
+ * `contexto.encontro` é o Encontro de agora, que o gancho manda.
+ */
+export function aplicarAcaoDoVtt(chave, acao, contexto = {}) {
+  const h = HANDLERS_DO_VTT[acao?.tipo];
+  if (!h) return { ok: false, chave, erro: AV.ACAO_DESCONHECIDA };
+  if (!ehObjetoVtt(chave)) return { ok: false, chave, erro: AV.MAPA_INDISPONIVEL };
+  try {
+    const nova = h(chave, acao, contexto ?? {});
+    return { ok: true, chave: nova, mudou: nova !== chave };
+  } catch (e) {
+    return { ok: false, chave, erro: e?.message ?? String(e) };
+  }
+}
+
+/** O redutor do VTT: `(chave, acao, contexto) -> chave`. Ação desconhecida ou recusada devolve a chave como estava. */
+export function redutorDoVtt(chave, acao, contexto = {}) {
+  return aplicarAcaoDoVtt(chave, acao, contexto).chave;
+}
+
+/** O passo para `acoes.vtt` do gancho (T-04). A recusa vira o aviso da tela. */
+export const passoDoVtt = (acao) => (chave, contexto) => {
+  const r = aplicarAcaoDoVtt(chave, acao, contexto);
+  if (!r.ok) throw new Error(r.erro);
+  return r.chave;
+};

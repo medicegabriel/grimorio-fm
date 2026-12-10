@@ -3703,3 +3703,55 @@ Sangue 1.1.0, com a remoção do `frenesi_sanguinario`). Foi apagada à mão.
 **Situação:** nenhuma tela do VTT existe que o App precise montar: o mapa entra pelo Encontro por `import()` (T-19) e a Sala já é sob demanda. O `App.jsx` ficou intacto e o `t-app-entradas` reprova import do VTT no topo dele.
 **Precisa:** quem criar uma tela de rota nova (T-31 a T-35, T-44) registrá-la por `telaSobDemanda` no `App.jsx` e abrir a frio no build isolado. O plano diz que ninguém mexe no App depois da T-07, então o autor decide quem abre a exceção.
 **Anotado:** 2026-12-09, T-07
+
+## VTT, T-13: o que os tokens e o redutor do VTT deixaram para as tarefas vizinhas (2026-12-09)
+
+As ações do VTT moram no fim de `src/systems/afty/encontros/redutor.js` (`redutorDoVtt`, `aplicarAcaoDoVtt`,
+`passoDoVtt`, `ACOES_DO_VTT`), os tokens em `encontros/vtt/tokens.js` e o menu do token em `encontros/vtt/menu/`
+(assert `t-vtt-tokens`). Nenhuma tela monta o mapa ainda, então nada disso aparece sem T-19.
+
+### Ligar o mapa e o menu ao Encontro
+**Onde:** `encontros/telas/LutaDoMestre.jsx` e `Planejamento.jsx` (donos: T-19) e os props da `MolduraDoMapa`
+**Situação:** a moldura recebe `tokens`, `bandeja`, `aoSoltarToken` e `renderMenuDoToken`, e T-13 deixou as peças prontas:
+`tokensDoMapa` (o token montado do combatente de agora, com `cores` por lado lidas do tema e `retratos` já carregados),
+`separarTokens` (a bandeja com `cenaExiste`, porque o `vtt.bandeja` do gancho não conhece as cenas e a cena apagada com
+Forçar precisa voltar para a bandeja), `espacosDoEncontro`, `operarNoMapa(acoes, acao)` para soltar o token
+(`MOVER_TOKEN`), `colocarDaBandeja` (o reforço com a luta ativa volta `precisaIniciativa` e a tela pergunta) e o
+`MenuDoToken` com `aoAbrirFicha`, `aoMarcarAlvo`, `aoAbrirAcoes`, `aoDanoECura`, `aoCondicoes` e `opcoesDeDono`. Sem cada
+um, o item fica Indisponível.
+**Precisa:** T-19 ligar essas peças e trocar o `acoes.remover(id)` dos botões de Tirar do Encontro por
+`removerComToken(acoes, id)`, que grava a remoção do token antes. Sem a troca, a lista e o mapa seguem iguais (o órfão
+some na leitura e sai na próxima gravação), mas a remoção só fica gravada nessa próxima ação do mapa. Conferir o menu no
+Playwright em 1280 e 375 px junto com o mapa.
+**Anotado:** 2026-12-09, T-13
+
+### Pegada do Colossal
+**Onde:** `PEGADA_EM_QUADRADOS` em `encontros/vtt/tokens.js`
+**Situação:** a DR-10 decidiu Médio em 1 quadrado, Grande em 4 e Enorme em 9. Minúsculo e Pequeno ficaram em 1 quadrado
+(1,5 m, Livro p.297). O Colossal não tem decisão: hoje o token usa os metros do motor (9 m no Afty, 6 por 6 quadrados) e,
+sem eles, 1 quadrado, e o Tamanho Manual Colossal fica Indisponível (Sem Pegada Definida).
+**Precisa:** o autor dizer a pegada do Colossal (6 por 6, pelos 9 m do livro, ou 4 por 4, seguindo 1, 2 e 3).
+**Anotado:** 2026-12-09, T-13
+
+### Como as vizinhas chamam o redutor do VTT
+**Onde:** `HANDLERS_DO_VTT` em `encontros/redutor.js` (ninguém edita depois de T-13, seção 6.3)
+**Situação:** T-14 manda o movimento em `MOVER_TOKEN` (`movimento: { opId, caminho, custoM, autor, modo, publico, em }`, e
+o redutor põe `tokenId`, `de` e `para`), desfaz por `DESFAZER_MOVIMENTO` e confere antes por `podeDesfazerMovimento`. O
+redutor é puro e não preenche `em`: quem chama manda a hora. A regra de quem move (Livre, Só na Vez, Com Aprovação, D-13)
+é de T-14. T-18 usa `TROCAR_PISO` (um ou mais tokens na mesma cena, com `posicoes` ou `x` e `y` e `movimentos`) e troca de
+cena por `MOVER_TOKEN` com outra `cenaId`. T-16 prende a luz por `AJUSTAR_TOKEN` (`luzId`). T-32 manda `versaoEsperada`
+para receber Movido por Outra Pessoa. As configurações da mesa vão por `CONFIGURAR_VTT` (`{ movimento?, automacao?, visao? }`,
+`null` tira a entrada de um mapa), e as funções `com*` de `automacao/catalogo.js` (T-37) também servem de passo direto.
+**Precisa:** cada uma usar essas formas, ou pedir outra ao autor antes de começar.
+**Anotado:** 2026-12-09, T-13
+
+### O que T-13 acrescentou ao plano
+**Onde:** plano `PLANO-VTT-GRIMORIO-v1.2`, seções 2.4, 4.2 e 6.3
+**Situação:** além das seis ações da seção 4.2, o redutor tem `AJUSTAR_TOKEN` (Esconder no Mapa, Elevação em metros,
+Tamanho Manual e a luz presa), `DESFAZER_MOVIMENTO` e `COLOCAR_AVULSO`, `MOVER_AVULSO`, `AJUSTAR_AVULSO` e `TIRAR_AVULSO`
+(os avulsos da C-01 não tinham ação). `TROCAR_CENA` muda `cenaAtiva` e `TROCAR_PISO` move tokens entre pisos da mesma
+cena. O menu mora em `encontros/vtt/menu/` e não em `telas/`, porque `t-vtt-telas` proíbe a moldura de importar o modelo e
+o redutor. O item Dono e Delegar da seção 2.4 virou Dono (Mestre) mais os itens de T-34 pelo encaixe de `vtt/menu/itens.js`,
+na ordem 75, junto dele.
+**Precisa:** a próxima revisão do plano escrever as ações, o lugar do menu e o encaixe.
+**Anotado:** 2026-12-09, T-13

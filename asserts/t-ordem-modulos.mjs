@@ -159,6 +159,8 @@ const FOLHAS = [
   ["encontros/vtt/telas/preferencia.js", "a preferência de aparelho e a chave dev_vtt, lidas antes de qualquer tela"],
   ["encontros/vtt/telas/encaixes.js", "o registro de painéis, ações e ferramentas, importado por quem se registra"],
   ["encontros/vtt/grade.js", "a medição da grade e da diagonal da mesa, lida pelo mapa, pelo movimento e pelos gabaritos"],
+  // Entrou em 2026-12-09 (VTT, T-13): o menu do token, lido pela tela e pelo encaixe de T-34 sem trazer o motor.
+  ["encontros/vtt/menu/menu-do-token.js", "os itens do menu do token e o encaixe dos itens da Sala, sem o React nem o motor"],
 ];
 
 /* 1. NENHUM IMPORT, lido do próprio texto do arquivo. É a garantia estrutural:
@@ -277,6 +279,8 @@ const VTT_QUE_CARREGAM_SOZINHOS = [
   "encontros/vtt/ferramentas/itens.js", "encontros/vtt/importar/limites.js", "encontros/vtt/midia.js",
   "encontros/vtt/telas/blocos.js", "encontros/vtt/telas/desenho-comum.js", "encontros/vtt/telas/desenhista-canvas.js",
   "encontros/vtt/telas/paineis.js", "encontros/vtt/telas/usar-gestos.js",
+  // T-13 (2026-12-09): os tokens ligados aos combatentes e o carregador dos itens do menu.
+  "encontros/vtt/tokens.js", "encontros/vtt/menu/itens.js",
 ];
 for (const arquivo of VTT_QUE_CARREGAM_SOZINHOS) {
   const codigo = `import { register } from "node:module";`

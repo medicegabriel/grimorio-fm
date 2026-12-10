@@ -1,0 +1,158 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  Activity, ArrowDownToLine, ArrowUpDown, Check, ChevronLeft, Crosshair, Eye, EyeOff, FileText, HeartPulse, Maximize2,
+  Swords, UserCog,
+} from "lucide-react";
+import { operarNoMapa, tamanhoTemPegada, TAMANHOS, VISAO_ORDEM, VISAO_ROTULO } from "../tokens.js";
+import { assinarItensDoMenu, itensDoEncaixe } from "./itens.js";
+import {
+  montarMenu, MOTIVOS_DO_MENU, ROTULO_APLICAR, ROTULO_AUTOMATICO, ROTULO_DO_MENU, ROTULO_METROS, ROTULO_VOLTAR,
+  ROTULOS_DE_TAMANHO,
+} from "./menu-do-token.js";
+import "./menu.css";
+
+/* VTT dos Encontros, o MENU DO TOKEN na tela. Tarefa T-13, 2026-12-09. Plano: seção 2.4.
+
+   A moldura (telas/MolduraDoMapa.jsx, T-11) abre o menu no toque longo ou no botão direito e chama
+   `renderMenuDoToken(id, fechar)`. Quem monta o mapa (T-19) devolve este componente ali, com o Encontro, o `vtt` e as
+   `acoes` do gancho. Os itens que abrem um painel do Encontro (Abrir Ficha, Ações, Dano e Cura, Condições) e o Marcar
+   Como Alvo chamam o que a tela mandar, e sem isso ficam Indisponível. Esconder, Elevação, Tamanho Manual e Tirar da
+   Cena mudam só a chave do VTT, pelas ações do redutor. Visão e Dono são ações do Encontro.
+
+   Os itens de fora (T-34) chegam pelo encaixe de ./itens.js. */
+
+const ICONES = Object.freeze({
+  abrirFicha: FileText, marcarAlvo: Crosshair, acoes: Swords, danoECura: HeartPulse, condicoes: Activity, visao: Eye,
+  dono: UserCog, esconder: EyeOff, elevacao: ArrowUpDown, tamanho: Maximize2, tirar: ArrowDownToLine,
+});
+
+function Item({ icone: Icone, rotulo, motivo = null, marcado, onClick }) {
+  const radio = marcado !== undefined;
+  return (
+    <button
+      type="button" className="vtt-menu-item" role={radio ? "menuitemradio" : "menuitem"} aria-checked={radio ? marcado : undefined}
+      disabled={Boolean(motivo)} title={motivo ?? rotulo} onClick={onClick}
+    >
+      {Icone ? <Icone size={16} aria-hidden="true" /> : <span className="vtt-menu-vazio" aria-hidden="true" />}
+      <span>{rotulo}</span>
+      {marcado && <Check className="vtt-menu-marca" size={14} aria-hidden="true" />}
+    </button>
+  );
+}
+
+/* As setas andam pelos itens livres, como num menu. */
+function teclar(e) {
+  if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Home" && e.key !== "End") return;
+  const itens = [...e.currentTarget.querySelectorAll("button:not(:disabled), input")];
+  if (!itens.length) return;
+  e.preventDefault();
+  const i = itens.indexOf(document.activeElement);
+  const alvo = e.key === "Home" ? 0 : e.key === "End" ? itens.length - 1
+    : (Math.max(i, e.key === "ArrowDown" ? -1 : 0) + (e.key === "ArrowDown" ? 1 : -1) + itens.length) % itens.length;
+  itens[alvo].focus();
+}
+
+export default function MenuDoToken({
+  id, fechar, papel = "mestre", encontro, vtt = null, acoes, ehDono = false, naVez = false,
+  aoAbrirFicha = null, aoMarcarAlvo = null, aoAbrirAcoes = null, aoDanoECura = null, aoCondicoes = null,
+  opcoesDeDono = null, contexto = null,
+}) {
+  const extras = useSyncExternalStore(assinarItensDoMenu, itensDoEncaixe);
+  const [sub, setSub] = useState(null);
+  const caixa = useRef(null);
+  const combatente = encontro?.combatentes?.find((c) => c.id === id) ?? null;
+  const token = vtt?.tokens?.[id] ?? null;
+  const [elevacao, setElevacao] = useState(() => String(token?.elevacao ?? 0));
+
+  useEffect(() => {
+    caixa.current?.querySelector("button:not(:disabled), input")?.focus();
+  }, [sub]);
+
+  if (!combatente) return null;
+
+  const chamadas = { aoAbrirFicha, aoMarcarAlvo, aoAbrirAcoes, aoDanoECura, aoCondicoes };
+  const ligados = {
+    ...Object.fromEntries(Object.entries(chamadas).map(([k, f]) => [k, typeof f === "function"])),
+    opcoesDeDono: Array.isArray(opcoesDeDono) && opcoesDeDono.length > 0,
+  };
+  const ctx = { id, papel, ehDono, naVez, combatente, token, ligados, contexto };
+  const itens = montarMenu(ctx, extras);
+
+  const mapa = (acao) => operarNoMapa(acoes, { ...acao, id });
+  const feito = (f) => () => {
+    f();
+    fechar();
+  };
+
+  const agir = (item) => {
+    if (item.motivo) return;
+    if (item.doEncaixe) return feito(() => item.doEncaixe.aoAcionar(ctx))();
+    if (item.submenu) return setSub(item.id);
+    const fazer = {
+      abrirFicha: () => aoAbrirFicha(id),
+      marcarAlvo: () => aoMarcarAlvo(id),
+      acoes: () => aoAbrirAcoes(id),
+      danoECura: () => aoDanoECura(id),
+      condicoes: () => aoCondicoes(id),
+      esconder: () => mapa({ tipo: "AJUSTAR_TOKEN", campos: { escondido: !token?.escondido } }),
+      tirar: () => mapa({ tipo: "TIRAR_TOKEN" }),
+    }[item.id];
+    if (fazer) feito(fazer)();
+  };
+
+  const voltar = <Item icone={ChevronLeft} rotulo={ROTULO_VOLTAR} onClick={() => setSub(null)} />;
+  let corpo;
+  if (sub === "visao") {
+    corpo = VISAO_ORDEM.map((v) => (
+      <Item key={v} rotulo={VISAO_ROTULO[v]} marcado={combatente.visao === v}
+        onClick={feito(() => acoes.despachar({ tipo: "DEFINIR_VISAO", id, visao: v }))} />
+    ));
+  } else if (sub === "dono") {
+    corpo = (opcoesDeDono ?? []).map((o) => (
+      <Item key={o.id ?? o.rotulo} rotulo={o.rotulo} marcado={!!o.atual}
+        onClick={feito(() => acoes.despachar({ tipo: "DEFINIR_DONO", id, dono: o.dono }))} />
+    ));
+  } else if (sub === "tamanho") {
+    corpo = [null, ...TAMANHOS].map((t) => (
+      <Item key={t ?? "automatico"} rotulo={t ? ROTULOS_DE_TAMANHO[t] : ROTULO_AUTOMATICO}
+        marcado={(token?.tamanhoManual ?? null) === t}
+        motivo={t && !tamanhoTemPegada(t) ? MOTIVOS_DO_MENU.SEM_PEGADA : null}
+        onClick={feito(() => mapa({ tipo: "AJUSTAR_TOKEN", campos: { tamanhoManual: t } }))} />
+    ));
+  } else if (sub === "elevacao") {
+    const valor = Number(elevacao.replace(",", "."));
+    const valido = elevacao.trim() !== "" && Number.isFinite(valor);
+    corpo = (
+      <form
+        className="vtt-menu-elevacao"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (valido) feito(() => mapa({ tipo: "AJUSTAR_TOKEN", campos: { elevacao: valor } }))();
+        }}
+      >
+        <label>
+          <span>{ROTULO_METROS}</span>
+          <input type="number" inputMode="decimal" step="1.5" value={elevacao} onChange={(e) => setElevacao(e.target.value)} />
+        </label>
+        <button type="submit" className="vtt-menu-item vtt-menu-aplicar" disabled={!valido}>
+          <Check size={16} aria-hidden="true" />
+          <span>{ROTULO_APLICAR}</span>
+        </button>
+      </form>
+    );
+  } else {
+    corpo = itens.map((item) => (
+      <Item key={item.id} icone={item.doEncaixe?.icone ?? ICONES[item.id]} rotulo={item.rotulo} motivo={item.motivo}
+        onClick={() => agir(item)} />
+    ));
+  }
+
+  const titulo = sub ? itens.find((i) => i.id === sub)?.rotulo : combatente.nome;
+  return (
+    <div ref={caixa} className="vtt-menu-token" aria-label={ROTULO_DO_MENU} onKeyDown={teclar}>
+      <p className="vtt-menu-titulo" title={titulo}>{titulo}</p>
+      {sub && voltar}
+      {corpo}
+    </div>
+  );
+}
