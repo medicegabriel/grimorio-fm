@@ -16,6 +16,7 @@ Arquivo ÚNICO de coisas a fazer. Vale para o Grimório 2.5.2, para o Afty e par
 - **D-11 e D-12:** arrasto ao vivo desligado por padrão. Criatura Oculta delegada aparece só ao delegado.
 - **D-13:** movimento Livre fora da luta e Só na Vez durante a luta.
 - **D-14:** aplicar as recomendações de DR-02 a DR-09 e de DR-11 a DR-16. Em **DR-10**, a grade do VTT é quadrada, com Médio em 1 quadrado, Grande em 4 e Enorme em 9, seguindo a progressão de tamanhos. Retirar a pegada hexagonal do plano e rever as referências a essa grade.
+- **DR-10, Colossal (2026-12-09, na T-13):** o Colossal ocupa 6 por 6 quadrados, pelos 9 m do livro (p.297), no tamanho automático e no Tamanho Manual.
 - **DR-17:** Cobertura Total em área segue resolvida manualmente na estreia. O Mestre acompanha o dano à estrutura em mesa.
 - **DR-18:** usar tabela explícita de equivalências de tipos de dano entre motores. Quando não houver par, exibir Tipo Sem Equivalente e deixar o dano manual.
 - **D-15 e D-16:** jogador pode criar as próprias notas, visíveis ao público autorizado que tem área no piso. Blocos do mapa com 512 px.
@@ -3777,12 +3778,10 @@ some na leitura e sai na próxima gravação), mas a remoção só fica gravada 
 Playwright em 1280 e 375 px junto com o mapa.
 **Anotado:** 2026-12-09, T-13
 
-### Pegada do Colossal
-**Onde:** `PEGADA_EM_QUADRADOS` em `encontros/vtt/tokens.js`
-**Situação:** a DR-10 decidiu Médio em 1 quadrado, Grande em 4 e Enorme em 9. Minúsculo e Pequeno ficaram em 1 quadrado
-(1,5 m, Livro p.297). O Colossal não tem decisão: hoje o token usa os metros do motor (9 m no Afty, 6 por 6 quadrados) e,
-sem eles, 1 quadrado, e o Tamanho Manual Colossal fica Indisponível (Sem Pegada Definida).
-**Precisa:** o autor dizer a pegada do Colossal (6 por 6, pelos 9 m do livro, ou 4 por 4, seguindo 1, 2 e 3).
+### O Colossal na lista de lados dos gabaritos
+**Onde:** `LADO_POR_TAMANHO` em `encontros/vtt/ferramentas/gabaritos.js` (T-15, depois T-39)
+**Situação:** o autor decidiu em 2026-12-09 o Colossal em 6 por 6 quadrados, pelos 9 m do livro, e `PEGADA_EM_QUADRADOS` de `tokens.js` já tem o 6. A lista dos gabaritos vai só até Enorme.
+**Precisa:** quem for o dono de `gabaritos.js` acrescentar `colossal: 6`, ou a T-39 passar a ler `PEGADA_EM_QUADRADOS` ao trocar a lista pelo token.
 **Anotado:** 2026-12-09, T-13
 
 ### Como as vizinhas chamam o redutor do VTT

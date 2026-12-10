@@ -305,14 +305,15 @@ const cena = { id: "c1", grade: { metrosPorCelula: 1.5 }, pisos: [{ id: "p1", or
   const P = TK.PEGADA_EM_QUADRADOS;
   t("a pegada da DR-10: Médio 1, Grande 2 por 2, Enorme 3 por 3", [P.medio, P.grande, P.enorme], [1, 2, 3]);
   t("Minúsculo e Pequeno ocupam um quadrado", [P.minusculo, P.pequeno], [1, 1]);
-  t("Colossal sem decisão não tem pegada", TK.tamanhoTemPegada("colossal"), false);
+  t("Colossal em 6 por 6, pelos 9 m do livro (autor, 2026-12-09)", P.colossal, 6);
+  t("todo tamanho do contrato tem pegada", TK.TAMANHOS.filter((x) => !TK.tamanhoTemPegada(x)), []);
   const L = TK.ladoEmQuadrados;
   t("o lado pelo tamanho do motor", L({ espaco: { tamanho: "grande", metrosOcupados: 3 } }), 2);
   t("o Tamanho Manual vence o do motor", L({ tamanhoManual: "enorme", espaco: { tamanho: "medio", metrosOcupados: 1.5 } }), 3);
-  t("Colossal do motor usa os metros dele", L({ espaco: { tamanho: "colossal", metrosOcupados: 9 } }), 6);
+  t("Colossal do motor: 6 por 6", L({ espaco: { tamanho: "colossal", metrosOcupados: 9 } }), 6);
   t("tamanho nulo com metros usa os metros", L({ espaco: { tamanho: null, metrosOcupados: 3 }, metrosPorCelula: 1.5 }), 2);
   t("nada conhecido: um quadrado, só para desenhar", [L({}), L({ espaco: { tamanho: null, metrosOcupados: null } })], [1, 1]);
-  t("Colossal manual sem metros do motor: um quadrado", L({ tamanhoManual: "colossal", espaco: { tamanho: "medio", metrosOcupados: 1.5 } }), 1);
+  t("Colossal manual vence o Médio do motor", L({ tamanhoManual: "colossal", espaco: { tamanho: "medio", metrosOcupados: 1.5 } }), 6);
 
   t("o primeiro piso vale para o token sem piso", [TK.estaNoPiso(pos(1, 1), cena, null), TK.estaNoPiso(pos(1, 1), cena, "p1"), TK.estaNoPiso(pos(1, 1), cena, "p2")], [true, true, false]);
   t("piso que a cena não tem mais vale como o primeiro", TK.estaNoPiso(pos(1, 1, { piso: "sumiu" }), cena, "p1"), true);

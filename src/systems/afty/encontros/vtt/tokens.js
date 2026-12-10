@@ -34,10 +34,10 @@ export { ACOES_DO_VTT, AVISOS_DO_VTT, VISAO_ORDEM, VISAO_ROTULO, TAMANHOS };
 
 /**
  * A PEGADA em quadrados por lado, na grade quadrada (DR-10, decisão do autor de 2026-12-08: Médio em 1 quadrado,
- * Grande em 4 e Enorme em 9). Minúsculo e Pequeno ocupam 1,5 m (Livro p.297), um quadrado. Colossal ainda não tem
- * decisão (docs/a-fazer.md, T-13): sem pegada aqui, ele usa os metros do motor quando o tamanho é o do motor.
+ * Grande em 4 e Enorme em 9). Minúsculo e Pequeno ocupam 1,5 m (Livro p.297), um quadrado. Colossal em 6 por 6,
+ * pelos 9 m do livro (decisão do autor de 2026-12-09), igual ao que os metros do motor já davam.
  */
-export const PEGADA_EM_QUADRADOS = Object.freeze({ minusculo: 1, pequeno: 1, medio: 1, grande: 2, enorme: 3 });
+export const PEGADA_EM_QUADRADOS = Object.freeze({ minusculo: 1, pequeno: 1, medio: 1, grande: 2, enorme: 3, colossal: 6 });
 
 export const tamanhoTemPegada = (tamanho) => Object.hasOwn(PEGADA_EM_QUADRADOS, tamanho);
 
