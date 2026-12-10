@@ -158,6 +158,7 @@ const FOLHAS = [
   ["encontros/vtt/telas/selecao.js", "a escolha do renderizador, que carrega os desenhistas só por import()"],
   ["encontros/vtt/telas/preferencia.js", "a preferência de aparelho e a chave dev_vtt, lidas antes de qualquer tela"],
   ["encontros/vtt/telas/encaixes.js", "o registro de painéis, ações e ferramentas, importado por quem se registra"],
+  ["encontros/vtt/grade.js", "a medição da grade e da diagonal da mesa, lida pelo mapa, pelo movimento e pelos gabaritos"],
 ];
 
 /* 1. NENHUM IMPORT, lido do próprio texto do arquivo. É a garantia estrutural:

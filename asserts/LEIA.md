@@ -270,6 +270,7 @@ assunto. As decisões que elas medem estão no topo de `docs/afty-invocacoes.md`
 | `t-vtt-telas` | o mapa do VTT (T-11): os dois desenhistas contra C-21, a escolha e a queda para o Canvas 2D, os encaixes, câmera, blocos, anéis de C-16, camadas por papel, preferência de aparelho, `dev_vtt` e o `pixi.js` só por `import()` |
 
 ⚠ O `t-exemplo` é o mais importante de manter: ele garante que o JSON que está escrito no doc
+| `t-vtt-medicao` | a grade e a medição do VTT (T-12, 2026-12-09, DR-01 e DR-09 do plano `PLANO-VTT-GRIMORIO-v1.2`), em `src/systems/afty/encontros/vtt/grade.js` (FOLHA): o exemplo de 3 quadrados na diagonal dá 4,5, 6 e 6,36 m nos três modos com Chebyshev por padrão, a distância solta, caminhos com pontos de passagem (a Alternada conta as diagonais do caminho inteiro), o custo de terreno que dobra sem mexer na distância, pixels da cena na quadrada e na livre, hex que não mede, a elevação em 3D, o texto em metros e o elo com `contrato-chave.js` e `contrato-cena.js` |
 realmente funciona. Foi ele que achou a lacuna do `efeitos` que era validado e nunca aplicado.
 
 ## Como escrever mais um
