@@ -1712,6 +1712,15 @@ export default function AftyCreatureBuilder({ existingCreature, onSave, onCancel
   })();
   /* As seções do celular são as mesmas abas da faixa (a Aptidões some no Restringido), e trocar de seção lá volta ao topo. */
   const secoesDoCelular = listaDeSecoes(abasPrincipais.filter((t) => !(t.id === "aptidoes" && semEnergia)), abasOutros);
+  /* O aviso Sem Especialização da prévia abre a Identidade e rola até o cartão da Especialização, depois de ele desenhar. */
+  const irParaEspecializacao = () => {
+    setTab("identidade");
+    setOutrosAberto(false);
+    if (typeof window === "undefined") return;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.getElementById("criador-especializacao")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
+  };
   const irParaSecao = (id) => {
     setTab(id);
     setOutrosAberto(false);
@@ -1873,13 +1882,13 @@ export default function AftyCreatureBuilder({ existingCreature, onSave, onCancel
         {/* preview: no topo até `lg`, à direita no desktop. No celular (até 720 px) ela sai do fluxo e abre pela faixa de resumo. */}
         <aside className="order-first lg:order-last lg:col-span-1 max-[720px]:hidden">
           <div className="lg:sticky" style={{ top: "var(--afty-topo, 104px)" }}>
-            <AftyPreview draft={draft} derived={derived} />
+            <AftyPreview draft={draft} derived={derived} onIrEspecializacao={irParaEspecializacao} />
           </div>
         </aside>
 
         {/* formulário (aba ativa) */}
         <div className="lg:col-span-2 space-y-4">
-          {tabAtiva === "identidade" && <TabIdentidade draft={draft} derived={derived} patch={patch} patchCore={patchCore} setOrigemBonus={setOrigemBonus} setOrigemId={setOrigemId} setOrigemCla={setOrigemCla} toggleEscolhaOrigem={toggleEscolhaOrigem} setOrigemPool={setOrigemPool} juntaInformacoes={umaAbaSo} patchAttr={patchAttr} patchNivel={patchNivel} sistema={sistema} mudarAjusteNativo={mudarAjusteNativo} />}
+          {tabAtiva === "identidade" && <TabIdentidade draft={draft} derived={derived} patch={patch} patchCore={patchCore} setOrigemBonus={setOrigemBonus} setOrigemId={setOrigemId} setOrigemCla={setOrigemCla} toggleEscolhaOrigem={toggleEscolhaOrigem} setOrigemPool={setOrigemPool} juntaInformacoes={umaAbaSo} patchAttr={patchAttr} patchNivel={patchNivel} sistema={sistema} mudarAjusteNativo={mudarAjusteNativo} setEspecializacoes={setEspecializacoes} />}
           {tabAtiva === "informacoes" && <TabInformacoes draft={draft} derived={derived} patch={patch} patchCore={patchCore} patchAttr={patchAttr} patchNivel={patchNivel} sistema={sistema} mudarAjusteNativo={mudarAjusteNativo} />}
           {tabAtiva === "pericias" && (
             <TabPericias
@@ -9047,7 +9056,7 @@ function TamanhoDerivado({ derived }) {
    move todo o resto da ficha, e deixá-lo depois do card de Origem, que é alto,
    obrigaria a rolar a tela para preencher a primeira coisa que se preenche. É
    decisão de layout, e vira uma linha se o autor preferir a ordem crua. */
-function TabIdentidade({ draft, derived, patch, patchCore, setOrigemBonus, setOrigemId, setOrigemCla, toggleEscolhaOrigem, setOrigemPool, juntaInformacoes = false, patchAttr, patchNivel, sistema, mudarAjusteNativo }) {
+function TabIdentidade({ draft, derived, patch, patchCore, setOrigemBonus, setOrigemId, setOrigemCla, toggleEscolhaOrigem, setOrigemPool, juntaInformacoes = false, patchAttr, patchNivel, sistema, mudarAjusteNativo, setEspecializacoes }) {
   return (
     <>
       <Card title="Identidade">
@@ -9078,6 +9087,17 @@ function TabIdentidade({ draft, derived, patch, patchCore, setOrigemBonus, setOr
 
       {juntaInformacoes && (
         <ValoresBasicosCard draft={draft} derived={derived} patch={patch} patchCore={patchCore} sistema={sistema} mudarAjusteNativo={mudarAjusteNativo} />
+      )}
+
+      {/* A ESPECIALIZAÇÃO À VISTA (autor, 2026-12-05): a Classe se escolhe aqui também, porque sem ela a ficha nasce com Vida e
+          Energia 0 e a escolha estava escondida na 4ª aba. As Habilidades e o resto da classe continuam na aba Especializações.
+          O /Criatura (2.5.2) tem outro criador e não passa por aqui. */}
+      {setEspecializacoes && (
+        <div id="criador-especializacao" className="scroll-mt-28">
+          <Card title="Especialização">
+            <SeletorDeEspecializacao draft={draft} derived={derived} setEspecializacoes={setEspecializacoes} contorno />
+          </Card>
+        </div>
       )}
 
       {/* A Origem saiu de dentro da Identidade e virou card próprio: ela carrega
@@ -11596,7 +11616,10 @@ function AptidaoCard({
 
    Com multiclasse, os botões transferem um nível entre classes e preservam
    a soma. A última classe recebe o restante no resolveEspecializacoes. */
-function TabEspecializacoes({ draft, derived, setEspecializacoes, toggleHabilidade, setHabilidadeVezes, toggleEscolhaHabilidade, toggleTalento, setTalentoVezes, toggleEscolhaTalento, setMelhoriaVezes, toggleLendaria, toggleEscolhaAltoNivel, patchTecnicasCombate, patchTalentosConfig, patchEspecializacaoConfig, ativarImitacao }) {
+/* O SELETOR DE ESPECIALIZAÇÃO (2026-12-05): os chips, os avisos de recusa e de requisito e o toggle da multiclasse.
+   Mora na aba Especializações e, no personagem, também na Identidade (autor: a Classe se escolhe lá, e as Habilidades
+   e o resto ficam na aba própria). `contorno` dá borda aos chips inativos, para eles terem cara de botão. */
+function SeletorDeEspecializacao({ draft, derived, setEspecializacoes, contorno = false }) {
   const { escolhidas, total, max, obrigatoria } = derived.especializacoes;
   // A origem copiada em Verdadeiras Origens ABRE o que for exclusivo dela: o
   // Físico Abençoado do Restringido diz que dá acesso à Especialização
@@ -11675,7 +11698,6 @@ function TabEspecializacoes({ draft, derived, setEspecializacoes, toggleHabilida
 
   return (
     <>
-    <Card title="Especializações">
       {/* O que a ficha trazia e a origem não permite. Fica ANTES da fileira: a
           pessoa precisa entender por que o chip que ela lembra não está lá. */}
       {recusadas.length > 0 && (
@@ -11725,7 +11747,7 @@ function TabEspecializacoes({ draft, derived, setEspecializacoes, toggleHabilida
              inválido, por isso não dá para manter o chip como um botão só. */
           if (ativa && multi) {
             return (
-              <div key={esp.id} className={`${chipBase} bg-purple-700 text-white pl-3.5 pr-1 py-1`}>
+              <div key={esp.id} className={`${chipBase} bg-purple-700 text-white pl-3.5 pr-1 py-1${contorno ? " border border-purple-500" : ""}`}>
                 <button
                   type="button"
                   onClick={() => toggle(esp.id)}
@@ -11774,11 +11796,12 @@ function TabEspecializacoes({ draft, derived, setEspecializacoes, toggleHabilida
                  uma mantém a largura do próprio rótulo, senão "Controlador"
                  e "Lutador" ficariam do mesmo tamanho e cortariam. */
               className={`${chipBase} px-3.5 py-2 focus:outline-none focus:ring-1 focus:ring-purple-500 ${
+                contorno ? `border ${ativa ? "border-purple-500" : "border-slate-700"} ` : ""}${
                 ativa
                   ? "bg-purple-700 text-white"
                   : off
                     ? "text-slate-700 cursor-not-allowed"
-                    : "text-slate-400 hover:text-white hover:bg-slate-800/60"
+                    : `${contorno ? "text-slate-200 bg-slate-950/60" : "text-slate-400"} hover:text-white hover:bg-slate-800/60`
               }`}
             >
               {esp.nome}
@@ -11793,6 +11816,17 @@ function TabEspecializacoes({ draft, derived, setEspecializacoes, toggleHabilida
           A Origem Restringido define a Especialização e o Tipo, e não permite multiclasse.
         </p>
       )}
+    </>
+  );
+}
+
+function TabEspecializacoes({ draft, derived, setEspecializacoes, toggleHabilidade, setHabilidadeVezes, toggleEscolhaHabilidade, toggleTalento, setTalentoVezes, toggleEscolhaTalento, setMelhoriaVezes, toggleLendaria, toggleEscolhaAltoNivel, patchTecnicasCombate, patchTalentosConfig, patchEspecializacaoConfig, ativarImitacao }) {
+  const { escolhidas } = derived.especializacoes;
+
+  return (
+    <>
+    <Card title="Especializações">
+      <SeletorDeEspecializacao draft={draft} derived={derived} setEspecializacoes={setEspecializacoes} />
 
       {/* O texto da CLASSE ESCOLHIDA.
 
@@ -20980,7 +21014,7 @@ function RetratoBanner({ url, focus, nome, children }) {
 /* ============================================================ */
 /* Preview lateral (prévia em tempo real)                       */
 /* ============================================================ */
-function AftyPreview({ draft, derived }) {
+function AftyPreview({ draft, derived, onIrEspecializacao = null }) {
   /* ⚠ TIPO E PATAMAR NÃO EXISTEM NA FICHA DE JOGADOR (autor, 2026-08-30), então
      os dois chips somem lá. Os campos já tinham sido escondidos do criador na
      mesma sessão, e o Preview tinha ficado para trás mostrando o valor morto. */
@@ -21073,8 +21107,25 @@ function AftyPreview({ draft, derived }) {
     .map((t) => ({ ...t, nivel: derived.aptidao?.efetivo?.[t.key] ?? 0 }))
     .filter((t) => t.nivel > 0);
 
+  /* Sem Especialização o PERSONAGEM nasce com Vida e Energia 0 (autor, 2026-12-05: aviso âmbar na prévia). A criatura não,
+     porque o Tipo já dá a Vida, e lá o aviso seria ruído. No computador o aviso leva até o cartão da Identidade. Na folha do
+     celular ele só aparece. */
+  const semEspecializacao = regraDo(sistemaDaFicha(draft), "marcaDoSistema") === "player"
+    && (derived.especializacoes?.escolhidas?.length ?? 0) === 0;
+  const avisoSemEspecializacao = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-950/50 text-amber-300 border border-amber-800";
   const chips = (
     <div className="flex flex-wrap gap-1.5">
+      {semEspecializacao && (onIrEspecializacao ? (
+        <button type="button" onClick={onIrEspecializacao} className={`${avisoSemEspecializacao} hover:bg-amber-900/50 focus:outline-none focus:ring-1 focus:ring-amber-400`}>
+          <AlertTriangle className="w-3 h-3 flex-shrink-0" aria-hidden="true" />
+          Sem Especialização
+        </button>
+      ) : (
+        <span className={avisoSemEspecializacao}>
+          <AlertTriangle className="w-3 h-3 flex-shrink-0" aria-hidden="true" />
+          Sem Especialização
+        </span>
+      ))}
       {!semTipo && (
         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-950/60 text-purple-300 border border-purple-800">
           {tipoLabel}

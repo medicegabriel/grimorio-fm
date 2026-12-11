@@ -23173,3 +23173,13 @@ O autor pediu que a lista da Guilda no computador ficasse igual à de `/Jogador`
 - `BarraLateralSite.jsx`: prop opcional `guilda` (`href`, `onIr`). Com ela a barra mostra Era de Ouro no lugar de Jogador e Criatura, que são outros produtos, e Encontros abre os Encontros da Guilda.
 - O Encontro aberto (`encounter`) continua sem a moldura na Guilda, como antes.
 - Conferido no navegador a 1366 px (lista, Nova Ficha, Encontros pela barra, volta pela barra) e a 375 px (casca intacta), sem erro no console.
+
+## 2026-12-05: a Especialização à vista na Identidade
+
+Saiu da análise de usabilidade: no personagem novo a Classe ficava na 4ª aba, com os chips sem cara de botão, e a prévia mostrava Vida 0 e Energia 0 sem dizer por quê.
+
+- `AftyCreatureBuilder.jsx`: o seletor (chips, avisos de recusa e de requisito de Multiclasse, toggle e ±) saiu de `TabEspecializacoes` para `SeletorDeEspecializacao`, sem mudar regra. A aba Especializações o usa como antes.
+- A aba Identidade ganhou o cartão Especialização (`#criador-especializacao`), depois de Valores Básicos, com `contorno` (borda nos chips inativos). Vale no personagem e na criatura do Afty e da Era de Ouro (autor, 2026-12-05). As Habilidades e o resto da classe ficam na aba própria (autor).
+- `AftyPreview`: aviso âmbar Sem Especialização só no personagem (a criatura tem Vida pelo Tipo). No computador ele abre a Identidade e rola até o cartão (`irParaEspecializacao`). Na folha do celular ele só aparece.
+- O /Criatura (criador da 2.5.2) não passa por aqui e ficou igual (autor: produto pronto, nunca mexer).
+- Conferido no navegador: personagem a 1366 px e 375 px, criatura do Afty sem o aviso, /Criatura sem mudança, console limpo.
