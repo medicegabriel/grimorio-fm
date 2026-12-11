@@ -12,10 +12,10 @@ const { aplicarAddons, limparAddons } = await import("../src/systems/afty/afty-a
 const { avaliarAcessoHabilidade, getHabilidade, gruposDeHabilidade, resolveHabilidades } = await import("../src/systems/afty/afty-habilidades.js");
 const { prepararFichaEclesiastes } = await import("../src/systems/eclesiastes/regras.js");
 const {
-  HABILIDADES_COMBATENTE_ECL, migrarCombatenteEcl, idCombatenteEcl: id,
+  HABILIDADES_COMBATENTE_ECL, migrarCombatenteEcl, nomeCombatenteRemovido, ESTILO_UNICO_ID, idCombatenteEcl: id,
 } = await import("../src/systems/eclesiastes/combatente/catalogo.js");
-const { bonusAprimoramentosCombatente, faixasCombatente, fonteDeAprimoramentoValida } = await import("../src/systems/eclesiastes/combatente/progressao.js");
-const { proximasPosturas, passarTurnoCombatente } = await import("../src/systems/eclesiastes/combatente/combate.js");
+const { bonusAprimoramentosCombatente, faixasCombatente } = await import("../src/systems/eclesiastes/combatente/progressao.js");
+const { entradaDaPostura, proximasPosturas, passarTurnoCombatente } = await import("../src/systems/eclesiastes/combatente/combate.js");
 const { custoDoGolpeDaSessao } = await import("../src/systems/afty/ficha/ficha-sessao.js");
 
 let total = 0;
@@ -37,16 +37,15 @@ function ficha(nivel, poderes = [], regras = "player") {
 const ecl = (...args) => prepararFichaEclesiastes(ficha(...args));
 const regular = HABILIDADES_COMBATENTE_ECL.filter((h) => h.tipo === "nivel" && !h.aprimoramento);
 const bases = HABILIDADES_COMBATENTE_ECL.filter((h) => h.automatica);
-confere(regular.length, 187, "186 do catálogo e Armadilhas");
+confere(regular.length, 193, "186 do catálogo e Armadilhas, sem o Dragão e com os 7 poderes da revisão de 09/12/2026");
 confere(bases.map((h) => [h.nome, h.nivel]), [
   ["Duelo", 2], ["Durão", 3], ["Artes do Combate", 1], ["Golpe Especial", 4], ["Ataque Extra", 5],
 ]);
 confere(regular.some((h) => /Alma Livre/.test(h.descricao)), false);
 confere(regular.flatMap((h) => h.requisitos.filter((r) => r.tipo === "nota").map((r) => r.texto)),
-  ["Treinado em Guerra", "Treinado em Guerra"], "Únicos requisitos manuais do catálogo");
-confere(gruposDeHabilidade("combatente", ecl(26)).filter((g) => g.id === "nivel_17").flatMap((g) =>
-  g.habilidades.filter((h) => h.aprimoramento).map((h) => [h.nivel, h.nivelMin])),
-  [[17, 17], [17, 17], [17, 21], [17, 21], [17, 26], [17, 26]]);
+  ["Treinado em Guerra", "Treinado em Guerra", "Talento Surto de Ação"], "Únicos requisitos manuais do catálogo");
+confere(HABILIDADES_COMBATENTE_ECL.some((h) => h.aprimoramento), false, "Sem Especialização Avançada, Maestria e Domínio");
+confere(HABILIDADES_COMBATENTE_ECL.some((h) => h.id === id("c132")), false, "Postura do Dragão removida");
 confere(gruposDeHabilidade("combatente", ficha(26)).flatMap((g) => g.habilidades).some((h) => h.id.startsWith("ecl_cmb_")), false);
 
 for (const sistema of ["player", "afty"]) {
@@ -100,9 +99,17 @@ const alma = resolveHabilidades(ecl(21, [id("c193")]), [{ id: "suporte", nivel: 
   { nd: 21, almaLivreEspecializacao: "combatente", sistema: "player" });
 confere(alma.almaLivre, null);
 confere(alma.efetivas.includes(id("c193")), false);
-confere(avaliarAcessoHabilidade(getHabilidade(id("aprimorar_21_acerto")), {
-  ficha: ecl(20), niveisPorEspec: { combatente: 20 },
-}).ok, false);
+
+// Fichas com poderes que a revisão tirou: a vaga volta e o criador avisa.
+const comRemovidos = ecl(21, [id("c010"), id("c132"), id("aprimorar_17_acerto")]);
+comRemovidos.escolhasHabilidade = { [id("aprimorar_17_acerto")]: [id("c129")] };
+const semRemovidos = migrarCombatenteEcl(comRemovidos);
+confere(semRemovidos.habilidades, [id("c010")]);
+confere(semRemovidos.especializacaoConfig.combatentePoderesAnteriores, [id("c132"), id("aprimorar_17_acerto")]);
+confere(semRemovidos.escolhasHabilidade, {});
+confere(nomeCombatenteRemovido(id("aprimorar_21_defesa")), "Maestria Marcial (Defesa)");
+confere(nomeCombatenteRemovido(id("c132")), "Postura do Dragão");
+confere(nomeCombatenteRemovido(id("c010")), null);
 
 const velha = ecl(13, ["cmb_extensao_do_corpo", "cmb_assumir_postura", "cmb_implemento_marcial"]);
 velha.escolhasHabilidade = { cmb_assumir_postura: ["cmb_postura_do_sol"] };
@@ -114,15 +121,58 @@ const outra = deriveAfty(ficha(13, [id("c010"), "cmb_extensao_do_corpo"]));
 confere(outra.habilidades.efetivas.includes(id("c010")), false);
 confere(outra.habilidades.efetivas.includes("cmb_extensao_do_corpo"), true);
 
-const sol = ecl(9, [id("c039"), id("c040"), id("c129")]);
+// Revisão de 09/12/2026: Sol é N13, pede Armamento Pesado ou En Garde e dá +3 fixo de Acerto.
+const golpe = (d) => d.dano.entradas.find((a) => a.id === "basico");
+confere(deriveAfty(ecl(13, [id("c039"), id("c129")])).habilidades.efetivas.includes(id("c129")), false,
+  "Sol exige Armamento Pesado ou En Garde");
+const sol = ecl(13, [id("c039"), id("c086"), id("c129")]);
 const semPostura = deriveAfty(sol);
 const naPostura = deriveAfty(sol, { combatenteEcl: { posturas: [id("c129")] } });
-const golpe = (d) => d.dano.entradas.find((a) => a.id === "basico");
 confere(naPostura.defesa - semPostura.defesa, -4);
-confere(golpe(naPostura).acerto - golpe(semPostura).acerto, 1);
-confere(golpe(naPostura).bonusDueloEcl, 1, "Duelo T soma à postura T contra o alvo registrado");
+confere(golpe(naPostura).acerto - golpe(semPostura).acerto, 3);
+confere(golpe(deriveAfty(ecl(17, [id("c039"), id("c086"), id("c129")]), { combatenteEcl: { posturas: [id("c129")] } })).acerto
+  - golpe(deriveAfty(ecl(17, [id("c039"), id("c086"), id("c129")]))).acerto, 4, "Sol sobe +1 a cada quatro níveis após o 13º");
 confere(golpe(semPostura).bonusDueloEcl, 1, "Duelo fornece T só contra o próprio alvo");
 confere(proximasPosturas({}, semPostura, id("c129")), [id("c129")]);
+
+// Entradas em PP da tabela A12.2 e o desconto de Estilo Único.
+confere(["c042", "c085", "c131", "c086", "c115", "c129", "c133", "c039", "c171", "c040", "c128", "c084", "n204", "c087", "c130", "c041", "c172"]
+  .map((ref) => HABILIDADES_COMBATENTE_ECL.find((h) => h.id === id(ref))).map((h) => [h.postura, h.entrada]),
+  [[true, 5], [true, 4], [true, 7], [true, 5], [true, 5], [true, 6], [true, 7], [true, 5], [true, 8], [true, 3],
+    [true, 8], [true, 5], [true, 5], [true, 6], [true, 4], [true, 3], [true, 9]]);
+confere(HABILIDADES_COMBATENTE_ECL.filter((h) => h.postura).length, 17, "17 posturas: 10 de nível 5 e 7 de nível 13");
+confere(HABILIDADES_COMBATENTE_ECL.filter((h) => h.postura && h.nivel === 5).length, 10);
+const estilo = ecl(9, [id("c039"), id("c040"), ESTILO_UNICO_ID]);
+estilo.escolhasHabilidade = { [ESTILO_UNICO_ID]: [id("c039")] };
+const dEstilo = deriveAfty(estilo);
+confere(dEstilo.habilidades.efetivas.includes(ESTILO_UNICO_ID), true);
+confere([entradaDaPostura(dEstilo, id("c039")), entradaDaPostura(dEstilo, id("c040"))], [3, 3], "Estilo Único: só a escolhida, 5 para 3");
+confere(entradaDaPostura(deriveAfty({ ...estilo, escolhasHabilidade: { [ESTILO_UNICO_ID]: [id("c040")] } }), id("c040")), 1);
+
+// Muralha, Terra, En Garde, Lua e Céu com os valores da revisão.
+const muralha = ecl(13, [id("c042"), id("c085"), id("c131")]);
+const dMuralha = deriveAfty(muralha);
+const muralhaAtiva = deriveAfty(muralha, { combatenteEcl: { posturas: [id("c042")] } });
+confere(muralhaAtiva.defesa - dMuralha.defesa, 2, "Muralha dá +2 de Defesa fixo");
+confere(dMuralha.habilidades.efetivas.includes(id("c131")), true, "Terra no 13º com Muralha e Torre");
+confere(deriveAfty(ecl(9, [id("c042"), id("c085"), id("c131")])).habilidades.efetivas.includes(id("c131")), false, "Terra é de nível 13");
+const enGarde = ecl(9, [id("c021"), id("c022"), id("c115")]);
+confere(deriveAfty(enGarde, { combatenteEcl: { posturas: [id("c115")] } }).defesa - deriveAfty(enGarde).defesa, 3,
+  "En Garde no 9º: +2 e mais 1");
+const lua = ecl(5, [id("c039"), id("c130")]);
+confere(deriveAfty(lua, { combatenteEcl: { posturas: [id("c130")] } }).defesa - deriveAfty(lua).defesa, 2);
+confere(golpe(deriveAfty(lua, { combatenteEcl: { posturas: [id("c130")] } })).acerto - golpe(deriveAfty(lua)).acerto, -2,
+  "Lua tira 2 de Acerto no 5º, sem perder o atributo no dano");
+confere(golpe(deriveAfty(lua, { combatenteEcl: { posturas: [id("c130")] } })).dano, golpe(deriveAfty(lua)).dano);
+
+// Perícias com progressão: Escalada, Sombra e Presença Suprimida somam.
+const furtivo = ecl(9, [id("c047"), id("c061"), id("c015")]);
+furtivo.pericias = { furtividade: "treinado" };
+const furtividade = (d) => d.testes.pericias.find((p) => p.id === "furtividade").bonus;
+const atletismoDe = (d) => d.testes.pericias.find((p) => p.id === "atletismo").bonus;
+const dFurtivo = deriveAfty(furtivo);
+confere(furtividade(dFurtivo) - furtividade(deriveAfty({ ...furtivo, habilidades: [] })), 5, "Presença +2 e Sombra +3 no 9º");
+confere(atletismoDe(dFurtivo) - atletismoDe(deriveAfty({ ...furtivo, habilidades: [] })), 3, "Escalada +2 e mais 1 no 6º");
 confere(passarTurnoCombatente({ combatenteEcl: { posturas: [id("c039"), id("c129")] } }).posturas, [id("c129")]);
 const critico = golpe(deriveAfty(ecl(9, [id("c019"), id("c020"), id("c114")])));
 confere(critico.margemCritico, 18, "Aperfeiçoado substitui Melhorado");
@@ -147,25 +197,13 @@ defesaMulticlasse.attributes.inteligencia = 18;
 const semBonus = deriveAfty({ ...defesaMulticlasse, habilidades: [] });
 const comBonus = deriveAfty(defesaMulticlasse, { combatenteEcl: { descendente: true } });
 confere(comBonus.defesa - semBonus.defesa, 5, "Duas fontes T somam entre si e à Defesa de Lutador");
-const fonte = getHabilidade(id("c129"));
-const antecedentes = ["c039", "c040", "c041", "c129"].map((ref) => getHabilidade(id(ref)));
-const marco = getHabilidade(id("aprimorar_17_acerto")).aprimoramento;
-confere(fonteDeAprimoramentoValida(marco, fonte, antecedentes, 17), true);
-confere(fonteDeAprimoramentoValida(marco, fonte, antecedentes.slice(1), 17), false);
-const ha = getHabilidade(id("aprimorar_17_acerto"));
-confere(avaliarAcessoHabilidade(ha, { ficha: ecl(17), niveisPorEspec: { combatente: 17 },
-  escolhidas: antecedentes.map((p) => p.id) }).ok, true);
-confere(avaliarAcessoHabilidade(ha, { ficha: ecl(17), niveisPorEspec: { combatente: 17 },
-  escolhidas: antecedentes.slice(1).map((p) => p.id) }).ok, false);
-const marcos = ecl(21, [...antecedentes.map((p) => p.id), id("c084"), id("aprimorar_21_acerto")]);
-marcos.escolhasHabilidade = { [id("aprimorar_21_acerto")]: [id("c129")] };
-const comMarco = deriveAfty(marcos, { combatenteEcl: { posturas: [id("c129")] } });
-const semMarco = deriveAfty({ ...marcos, escolhasHabilidade: {} }, { combatenteEcl: { posturas: [id("c129")] } });
-confere(golpe(comMarco).acerto - golpe(semMarco).acerto, 2, "Aprimoramento concede M com a fonte ativa");
-confere(golpe(comMarco).partesAcerto.find((parte) => parte.label === getHabilidade(id("aprimorar_21_acerto")).nome),
-  { label: getHabilidade(id("aprimorar_21_acerto")).nome, valor: 2 }, "O aprimoramento tem sua própria fonte");
-const marcoInativo = deriveAfty(marcos);
-confere(golpe(marcoInativo).acerto, golpe(deriveAfty({ ...marcos, escolhasHabilidade: {} })).acerto);
+// Os N17 novos exigem só o poder que desenvolvem.
+confere(deriveAfty(ecl(17, [id("c193"), id("n206")])).habilidades.efetivas.includes(id("n206")), true, "Recuo Impune");
+confere(deriveAfty(ecl(17, [id("n206")])).habilidades.efetivas.includes(id("n206")), false);
+confere(deriveAfty(ecl(17, [id("c197"), id("n207")])).habilidades.efetivas.includes(id("n207")), true, "Desvio de Lâmina");
+confere(deriveAfty(ecl(17, [id("c036"), id("n202"), id("n203")])).habilidades.efetivas.includes(id("n203")), true,
+  "Investida em Cadeia sobre Corrida em Zigue-Zague");
+confere(deriveAfty(ecl(5, [id("c036"), id("n201")])).habilidades.efetivas.includes(id("n201")), true, "Avanço Contínuo");
 
 const comPericia = ecl(17, ["teste-p2:pericia_combatente"]);
 comPericia.addons = [{

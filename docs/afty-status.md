@@ -23183,3 +23183,15 @@ Saiu da análise de usabilidade: no personagem novo a Classe ficava na 4ª aba, 
 - `AftyPreview`: aviso âmbar Sem Especialização só no personagem (a criatura tem Vida pelo Tipo). No computador ele abre a Identidade e rola até o cartão (`irParaEspecializacao`). Na folha do celular ele só aparece.
 - O /Criatura (criador da 2.5.2) não passa por aqui e ficou igual (autor: produto pronto, nunca mexer).
 - Conferido no navegador: personagem a 1366 px e 375 px, criatura do Afty sem o aviso, /Criatura sem mudança, console limpo.
+
+## 2026-12-10: a revisão de 09/12 do Combatente de Eclesiastes
+
+O autor mandou aplicar a Parte A do `Eclesiastes_Combatente_Planejamento_Unificado_09-12-2026_V2_Posturas.md` e decidir sozinho o que estivesse pendente. O resumo e cada decisão estão em `docs/eclesiastes-combatente.md`, seção "Revisão de 09/12/2026".
+
+- `combatente/catalogo.json`: textos, níveis e requisitos de cerca de 60 poderes, Postura do Dragão removida, a antiga Tempestade virou Aríete Sísmico e entraram sete poderes (`n201` a `n207`). Postura passa a ser quem tem `entrada` em PP, o que inclui En Garde. São 193 poderes regulares e 17 posturas.
+- `catalogo.js`: efeitos com progressão a cada quatro níveis (`aCada4`) para Escalada, Equilíbrio, Sombra, Muralha, Armamento, En Garde, Sol, Lua, Terra, Céu e Especialização em Armadura. Sol e Lua deixaram a faixa T. A escolha de Estilo Único lista as posturas. `migrarCombatenteEcl` tira o Dragão e os aprimoramentos e os põe no aviso do criador, com o nome por `nomeCombatenteRemovido`.
+- `progressao.js`: `APRIMORAMENTOS_COMBATENTE` vazia (Especialização Avançada, Maestria e Domínio saíram).
+- `combate.js` e `PainelCombatente.jsx`: `entradaDaPostura` cobra a entrada da tabela A12.2 com o desconto de Estilo Único, Castigo de Ferro ganhou Retaliar e Encerrar e Retaliar e Manter (1 PP), Durão com Determinação custa 2 PE a menos, e a Torre conta só Guardião para o B de Defesa.
+- `requisitos.js`: "uma postura ou poder de A ou B" aceita mais de uma linhagem (Postura da Lua).
+- Fica de fora das Novidades por ser só de Eclesiastes (AGENTS.md).
+- Provas: `t-eclesiastes-combatente.mjs` (104, com entradas, Estilo Único, Sol, Muralha, En Garde, Lua, perícias, N17 novos e a migração), a suíte inteira e o navegador numa ficha de Combatente.

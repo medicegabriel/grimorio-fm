@@ -163,7 +163,7 @@ import { criarFeiticoEcl } from "../eclesiastes/feiticos/modelo";
 import { MARCAS_FEITICO_ECL } from "../eclesiastes/feiticos/classe";
 import { GUERRA_NATIVA, guerraNativaNaFicha } from "../eclesiastes/pacotes-nativos";
 import { ehHabilidadeLutadorEcl } from "../eclesiastes/lutador/catalogo";
-import { COMBATENTE_ECL_POR_ID, ehHabilidadeCombatenteEcl } from "../eclesiastes/combatente/catalogo";
+import { COMBATENTE_ECL_POR_ID, ehHabilidadeCombatenteEcl, nomeCombatenteRemovido } from "../eclesiastes/combatente/catalogo";
 import { fonteDeAprimoramentoValida } from "../eclesiastes/combatente/progressao";
 import { trocarCopiaImitacao } from "./afty-imitacao";
 import { carregarSessao, salvarSessao } from "./ficha/ficha-sessao";
@@ -12672,7 +12672,7 @@ function HabilidadesEspecializacao({ draft, derived, toggleHabilidade, setHabili
       {combatenteEcl && !!draft.especializacaoConfig?.combatentePoderesAnteriores?.length && (
         <div className="ecl-especializacao">
           <span className="ecl-especializacao-aviso" title={draft.especializacaoConfig.combatentePoderesAnteriores
-            .map((id) => getHabilidade(id)?.nome ?? id).join(", ")}>
+            .map((id) => getHabilidade(id)?.nome ?? nomeCombatenteRemovido(id) ?? id).join(", ")}>
             <AlertTriangle size={14} aria-hidden="true" />
             Revise os poderes substituídos
           </span>

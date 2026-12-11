@@ -7,6 +7,19 @@ arquivo md. Para outros colaboradores usarem ele também e ir anotando oq for pr
 
 ---
 
+## Combatente do Eclesiastes: o que a revisão de 09/12 deixou (2026-12-10)
+
+As decisões tomadas sem o autor estão em `docs/eclesiastes-combatente.md`, seção "Revisão de 09/12/2026". Confirmar ou trocar.
+
+1. **PERGUNTA AO AUTOR: bases automáticas em 1, 5, 13 e 20.** O planejamento cita a estrutura sem dizer quais bases entram
+   em cada nível. A ficha segue Artes 1, Duelo 2, Durão 3, Golpe Especial 4 e Ataque Extra 5.
+2. **PERGUNTA AO AUTOR: economia de PP e custo do Golpe Especial.** O documento deixa em aberto. Nada mudou.
+3. **Fila A10.2 e rotas A10.4** do planejamento: 15 poderes ainda sem reformulação.
+4. **Estilo Único lista todas as posturas**, não só as conhecidas. A escolha de uma postura que a ficha não tem só não
+   desconta nada. Filtrar pelas conhecidas pede escolha dependente da ficha, que o motor de escolhas ainda não tem.
+5. **Efeitos que ficaram em texto**: Devastação (acúmulo até o BT), Aríete Sísmico, Sequência Blindada, Provocação,
+   Alicerce (RD contra Feitiços), Quebra-Técnica e Foco de Batalha. O painel cobra a entrada, a mesa aplica o resto.
+
 ## Quimera: gatilho herdado (triagem de 2026-12-03)
 
 Na Quimera de Mecânicas testada, o bônus de Forma de Arma ligou apenas na forma da própria Quimera.

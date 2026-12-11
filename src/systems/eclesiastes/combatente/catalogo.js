@@ -15,14 +15,16 @@ const ataqueExtra = {
 };
 
 const fontes = {
-  c004: { acerto: ["T"] }, c013: { acerto: ["T"] }, c039: { acerto: ["T"] },
+  // Revisão de 09/12/2026: Muralha, En Garde, Sol, Lua, Devastação, Aríete e
+  // Mestre da Infiltração deixaram as faixas e passaram a valores fixos.
+  c004: { acerto: ["T"] }, c013: { acerto: ["T"] },
   c089: { acerto: ["T"] }, c113: { acerto: ["T"] }, c125: { acerto: ["T"] },
-  c129: { acerto: ["T"] }, c133: { acerto: ["T"] }, c135: { acerto: ["T"] },
+  c135: { acerto: ["T"] },
   c142: { acerto: ["T"] }, c104: { acerto: ["B"] }, c083: { acerto: ["B"] },
   c100: { acerto: ["B"] }, c101: { acerto: ["B"] }, c159: { acerto: ["B"] },
-  c185: { acerto: ["E"] }, c007: { defesa: ["T"], acerto: ["T"] },
-  c042: { defesa: ["T", "B"] }, c073: { defesa: ["T"] }, c088: { defesa: ["T"] },
-  c092: { defesa: ["T"] }, c115: { defesa: ["T"] }, c130: { defesa: ["T"] },
+  c007: { defesa: ["T"], acerto: ["T"] },
+  c073: { defesa: ["T"] }, c088: { defesa: ["T"] },
+  c092: { defesa: ["T"] },
   c137: { defesa: ["T"] }, c141: { defesa: ["T"] }, c079: { defesa: ["B"] },
   c085: { defesa: ["B"] }, c157: { defesa: ["B"] }, c179: { defesa: ["B"] }, c180: { defesa: ["B"] },
 };
@@ -33,6 +35,9 @@ const faixa = (canal, chave, extras = {}) => ({
 });
 const armasCorpo = "atq:corpo";
 const semArmaduraPesada = "nao ecl_cmb_armadura_pesada e nao ecl_cmb_imovel";
+/** Degraus de quatro níveis depois do nível de aquisição: 0 até lá, 1 aos +4, 2 aos +8... */
+const aCada4 = (desde) => `piso(max(0, nivel_combatente - ${desde}) / 4)`;
+const naPostura = (ref, efeito) => ({ ...efeito, quando: `ecl_cmb_postura_${ref}`, duracao: "temporaria" });
 
 const efeitos = {
   c007: [
@@ -42,14 +47,18 @@ const efeitos = {
   ],
   c010: [{ canal: "alcanceArma", alvo: armasCorpo, expr: "1.5" }],
   c011: [{ canal: "movimento", quando: "ecl_cmb_impeto", expr: "5", duracao: "temporaria" }],
-  c015: [pericia("atletismo")],
-  c091: [pericia("acrobacia"), pericia("atletismo")],
+  c015: [pericia("atletismo", `2 + ${aCada4(2)}`)],
+  c091: [
+    pericia("acrobacia", `2 + ${aCada4(5)}`),
+    { canal: "resistirManobra", alvo: "agarrar", expr: "2" },
+    { canal: "resistirManobra", alvo: "derrubar", expr: "2" },
+  ],
   c019: [{ canal: "margemCritico", expr: "1", grupoNaoAcumula: "ecl_cmb_critico" }],
   c020: [{ canal: "dadosCritico", expr: "1" }],
   c114: [{ canal: "margemCritico", expr: "2", grupoNaoAcumula: "ecl_cmb_critico" }],
-  c047: [pericia("furtividade", "2", { grupoNaoAcumula: "ecl_cmb_sombra" })],
+  c047: [pericia("furtividade")],
   c060: [pericia("prestidigitacao", "max(0, mod_inteligencia)"), pericia("furtividade", "max(0, mod_inteligencia)")],
-  c061: [pericia("furtividade", "2", { grupoNaoAcumula: "ecl_cmb_sombra" })],
+  c061: [pericia("furtividade", `2 + ${aCada4(5)}`)],
   c092: [
     faixa("defesa", "T", { quando: semArmaduraPesada }),
     { canal: "bonusTR", alvo: "reflexos", quando: semArmaduraPesada, expr: "ecl_cmb_faixa_t" },
@@ -67,27 +76,38 @@ const efeitos = {
     faixa("defesa", "B", { quando: "ecl_cmb_postura_c085 e ecl_cmb_torre_antecedentes", duracao: "temporaria" }),
     { canal: "imunidadeMovimentoForcado", expr: "1", quando: "ecl_cmb_postura_c085", duracao: "temporaria" },
   ],
+  c042: [
+    naPostura("c042", { canal: "defesa", expr: "2" }),
+    naPostura("c042", { canal: "rdGeral", expr: "4" }),
+  ],
+  c086: [
+    naPostura("c086", { canal: "bonusTR", alvo: "fortitude", expr: "2" }),
+    naPostura("c086", { canal: "danoBonus", expr: `3 + 3 * ${aCada4(5)}` }),
+  ],
+  c115: [
+    naPostura("c115", { canal: "defesa", expr: `2 + ${aCada4(5)}` }),
+    naPostura("c115", { canal: "margemCritico", expr: "min(2, 1 + piso(nivel_combatente / 13))" }),
+  ],
   c129: [
-    faixa("bonusAcerto", "T", { quando: "ecl_cmb_postura_c129", duracao: "temporaria" }),
-    { canal: "defesa", quando: "ecl_cmb_postura_c129", expr: "-4", duracao: "temporaria" },
-    { canal: "dadosDano", quando: "ecl_cmb_postura_c129", expr: "1", duracao: "temporaria" },
+    naPostura("c129", { canal: "bonusAcerto", expr: `3 + ${aCada4(13)}` }),
+    naPostura("c129", { canal: "defesa", expr: "-4" }),
+    naPostura("c129", { canal: "dadosDano", expr: "1" }),
   ],
   c130: [
-    faixa("defesa", "T", { quando: "ecl_cmb_postura_c130", duracao: "temporaria" }),
-    { canal: "bonusAcerto", quando: "ecl_cmb_postura_c130", expr: "-4", duracao: "temporaria" },
-    { canal: "semAtributoDano", quando: "ecl_cmb_postura_c130", expr: "1", duracao: "temporaria" },
+    naPostura("c130", { canal: "defesa", expr: `2 + ${aCada4(5)}` }),
+    naPostura("c130", { canal: "bonusAcerto", expr: `-(2 + ${aCada4(5)})` }),
   ],
   c131: [
-    { canal: "bonusTR", alvo: "fortitude", quando: "ecl_cmb_postura_c131", expr: "bt", duracao: "temporaria" },
-    { canal: "imunidadeMovimentoForcado", quando: "ecl_cmb_postura_c131", expr: "1", duracao: "temporaria" },
+    naPostura("c131", { canal: "rdGeral", expr: `6 + 2 * ${aCada4(13)}` }),
+    naPostura("c131", { canal: "resistirManobra", alvo: "empurrar", expr: "2" }),
   ],
   c172: [
-    { canal: "alcanceArmaMult", quando: "ecl_cmb_postura_c172", expr: "2", duracao: "temporaria" },
-    { canal: "bonusPericia", quando: "ecl_cmb_postura_c172", expr: "2", duracao: "temporaria" },
-    { canal: "preparoTemporario", quando: "ecl_cmb_postura_c172", expr: "2", duracao: "temporaria" },
+    naPostura("c172", { canal: "alcanceArmaMult", expr: "2" }),
+    naPostura("c172", { canal: "bonusPericia", expr: `2 + ${aCada4(13)}` }),
+    naPostura("c172", { canal: "preparoTemporario", expr: "2" }),
   ],
   c180: [faixa("defesa", "B"), { canal: "bonusTR", expr: "2" }],
-  c146: [{ canal: "rdGeral", expr: "5", quando: "ecl_cmb_armadura_pesada" }],
+  c146: [{ canal: "rdGeral", expr: `10 + 5 * ${aCada4(13)}`, quando: "ecl_cmb_armadura_pesada" }],
   c190: [{ canal: "dadosDano", alvo: "arma", expr: "1" }],
 };
 
@@ -100,7 +120,8 @@ const entradas = [...dados, ataqueExtra].map((p) => {
     especializacaoId: "combatente", automatica: tipo === "base",
     acessoGeral: p.linhagem === "Gerais" || /acesso geral/i.test(p.requisitosTexto),
     ...(fontes[ref] ? { fontes: fontes[ref] } : {}),
-    postura: /^Postura (de Combate:|d[aoe] )/.test(p.nome),
+    // A entrada em PP marca a postura (En Garde é postura sem o nome).
+    postura: typeof p.entrada === "number" || /^Postura (de Combate:|d[aoe] )/.test(p.nome),
     efeitos: efeitos[ref] ?? [],
   };
 });
@@ -134,21 +155,52 @@ const aprimoramentos = APRIMORAMENTOS_COMBATENTE.flatMap((marco) => ["acerto", "
   },
 })));
 
+// Estilo Único: uma postura com entrada 2 PP mais barata, escolhida no 9º nível.
+export const ESTILO_UNICO_ID = idCombatenteEcl("n205");
+const estiloUnico = {
+  id: "ecl_cmb_estilo_unico", label: "Postura", niveis: [9],
+  opcoes: entradas.filter((p) => p.postura).map((p) => ({ id: p.id, nome: p.nome })),
+};
+
 export const HABILIDADES_COMBATENTE_ECL = [
   ...entradas.map((p) => ({
     ...p,
     requisitos: requisitosCombatente(p.requisitosTexto, nomes),
     ...(p.id === aptidoesId ? { escolha: aptidoes } : {}),
+    ...(p.id === ESTILO_UNICO_ID ? { escolha: estiloUnico } : {}),
   })),
   ...aprimoramentos,
 ];
 export const COMBATENTE_ECL_POR_ID = Object.fromEntries(HABILIDADES_COMBATENTE_ECL.map((p) => [p.id, p]));
 
+/**
+ * Poderes que a revisão de 09/12/2026 tirou do catálogo: a Postura do Dragão e os
+ * seis aprimoramentos de Acerto e Defesa (17, 21 e 26). A ficha que os tinha os
+ * perde, a vaga volta a ficar livre e o criador avisa pelo mesmo selo dos
+ * poderes antigos sem correspondência.
+ */
+const ehRemovidoNaRevisao = (id) => typeof id === "string"
+  && (id === idCombatenteEcl("c132") || id.startsWith(idCombatenteEcl("aprimorar_")));
+
+const NOMES_REMOVIDOS = {
+  c132: "Postura do Dragão",
+  aprimorar_17: "Especialização Avançada", aprimorar_21: "Maestria Marcial", aprimorar_26: "Domínio Absoluto",
+};
+/** Nome legível de um poder tirado pela revisão, para o aviso do criador. */
+export function nomeCombatenteRemovido(id) {
+  if (!ehRemovidoNaRevisao(id)) return null;
+  const ref = id.slice(8);
+  if (ref === "c132") return NOMES_REMOVIDOS.c132;
+  const [, nivel, estatistica] = ref.split("_");
+  return `${NOMES_REMOVIDOS[`aprimorar_${nivel}`] ?? "Aprimoramento"} (${estatistica === "defesa" ? "Defesa" : "Acerto"})`;
+}
+
 export function migrarCombatenteEcl(ficha) {
   if (!ehFichaEclesiastes(ficha) || !Array.isArray(ficha.habilidades)
-    || !ficha.habilidades.some(ehHabilidadeCombatenteAntiga)) return ficha;
-  const habilidades = new Set(ficha.habilidades.filter((id) => !ehHabilidadeCombatenteAntiga(id)));
-  const anteriores = new Set(ficha.especializacaoConfig?.combatentePoderesAnteriores ?? []);
+    || !ficha.habilidades.some((id) => ehHabilidadeCombatenteAntiga(id) || ehRemovidoNaRevisao(id))) return ficha;
+  const removidos = ficha.habilidades.filter(ehRemovidoNaRevisao);
+  const habilidades = new Set(ficha.habilidades.filter((id) => !ehHabilidadeCombatenteAntiga(id) && !ehRemovidoNaRevisao(id)));
+  const anteriores = new Set([...(ficha.especializacaoConfig?.combatentePoderesAnteriores ?? []), ...removidos]);
   const escolhasHabilidade = { ...ficha.escolhasHabilidade };
   for (const antiga of ficha.habilidades.filter(ehHabilidadeCombatenteAntiga)) {
     const nome = antiga.slice(4).replaceAll("_", " ");
@@ -168,6 +220,7 @@ export function migrarCombatenteEcl(ficha) {
     }
     delete escolhasHabilidade[antiga];
   }
+  for (const removido of removidos) delete escolhasHabilidade[removido];
   return {
     ...ficha, habilidades: [...habilidades], escolhasHabilidade,
     especializacaoConfig: { ...ficha.especializacaoConfig, combatentePoderesAnteriores: [...anteriores] },

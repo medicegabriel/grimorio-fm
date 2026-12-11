@@ -4,18 +4,21 @@ Fonte: `Combatente_Unificado_1-26_Final.md`, recebido em 2026-11-28,
 SHA-256 `20f12ab42df1badad1b6c27e2ec23299880020d49f52f75ab495dda980fc6a23`.
 Os identificadores C004 a C200 do documento foram mantidos no catálogo.
 
+Revisão aplicada em 2026-12-10: `Eclesiastes_Combatente_Planejamento_Unificado_09-12-2026_V2_Posturas.md`,
+Parte A (seções A1 a A12). A seção "Revisão de 09/12/2026" abaixo lista o que entrou e as
+decisões tomadas onde o documento deixava pendência.
+
 ## Aquisição
 
-- Há 187 poderes regulares escolhíveis: os 186 do documento e Armadilhas,
-  que passou de base a escolha de nível 2 por decisão do autor.
+- Há 193 poderes regulares escolhíveis: os 186 do documento e Armadilhas,
+  que passou de base a escolha de nível 2 por decisão do autor, menos a
+  Postura do Dragão e mais os sete poderes novos da revisão.
 - As bases são Artes do Combate no nível 1, Duelo no 2, Durão no 3, Golpe
   Especial no 4 e Ataque Extra no 5. Ataque Extra usa o texto já existente
   no catálogo compartilhado. PV naturais e vagas gerais seguem o sistema.
-- Os seis aprimoramentos são poderes de nível 17 e gastam uma vaga de
-  Habilidade de Especialização cada. A aquisição e a seleção de fonte
-  respeitam o nível real do marco, o poder T ou B e os 4, 5 ou 6
-  antecedentes. Cada bônus só entra enquanto a fonte correspondente estiver
-  ativa. Não há alteração na progressão geral de poderes.
+- Os aprimoramentos de Acerto e Defesa (Especialização Avançada no 17,
+  Maestria Marcial no 21 e Domínio Absoluto no 26) saíram na revisão. O
+  mecanismo de fonte continua em `progressao.js`, com a lista vazia.
 - Linhagens são afinidades. Antecedentes contam escolhas distintas e
   persistentes. Bases podem cumprir requisitos nominais, mas não contam
   para o total da linhagem. Arma Amaldiçoada, escolhida a partir do nível 2,
@@ -23,34 +26,146 @@ Os identificadores C004 a C200 do documento foram mantidos no catálogo.
   distinção mesmo que já tenha uma ou mais distinções de Lutador.
 - Luta reconhece o treino que todo jogador tem em Ataques Desarmados.
   Pontaria usa treinamento no ataque a distância. Iniciativa
-  reconhece a fonte existente que concede BT ao teste. Guerra fica para
-  conferência manual. Alma Livre para o Combatente da edição foi retirada
-  até definição específica do autor.
+  reconhece a fonte existente que concede BT ao teste. Guerra e o Talento
+  Surto de Ação ficam para conferência manual. Alma Livre para o Combatente
+  da edição foi retirada até definição específica do autor.
 - Na leitura de fichas antigas, equivalentes preservam a seleção e antigas
   posturas conhecidas passam a escolhas individuais. Escolhas sem
-  correspondência são sinalizadas no criador e liberam a vaga antiga.
+  correspondência são sinalizadas no criador e liberam a vaga antiga. O
+  mesmo vale para a Postura do Dragão e os aprimoramentos retirados
+  (`migrarCombatenteEcl`), com o nome legível no aviso.
 
 ## Cálculo e sessão
 
 Acerto e Defesa somam as fontes ativas, inclusive as da mesma faixa ou de
 classes diferentes. T usa metade do modificador da Técnica a partir do nível
 9 e B usa metade do BT a partir do nível 13. Ambos arredondam para baixo com
-mínimo zero. E, M e A valem +2 em seus marcos. As penalidades entram na conta.
-Os bônus de especialização também somam em Dano e perícias, sem teto
-acumulado. Cada aprimoramento soma sua própria parcela enquanto a fonte
-escolhida estiver ativa e válida, com o nome no detalhamento.
+mínimo zero. As penalidades entram na conta. Os bônus de especialização
+também somam em Dano e perícias, sem teto acumulado.
 
-Na aba Ações, use Preparo para Artes e entrada em posturas. Duelo tem
-rolagens próprias contra o alvo registrado. A ficha reaproveita o montador
-de Golpe Especial com penetração pelo nível real da classe e pagamento
-mínimo em PE próprio após Autossuficiente. Durão recebe o dano restante já
-após RD e outras reduções fixas. Armadilhas registra o local da montagem
-e cobra 3 PE. A mesa confirma quando a armadilha é acionada.
+Na aba Ações, use Preparo para Artes e entrada em posturas. Cada postura
+cobra a própria entrada em PP (tabela abaixo), e Estilo Único tira 2 PP da
+postura escolhida. Castigo de Ferro tem os botões Retaliar e Encerrar e
+Retaliar e Manter (1 PP). Duelo tem rolagens próprias contra o alvo
+registrado. A ficha reaproveita o montador de Golpe Especial com penetração
+pelo nível real da classe e pagamento mínimo em PE próprio após
+Autossuficiente. Durão recebe o dano restante já após RD e outras reduções
+fixas, e custa 2 PE a menos com Determinação Inabalável e metade dos PV ou
+menos. Armadilhas registra o local da montagem e cobra 3 PE. A mesa
+confirma quando a armadilha é acionada.
 
 Efeitos que dependem de posição, alvos, reações, condições de manutenção
 ou gatilhos da mesa conservam o texto do documento. O painel registra
 alguns desses eventos, como acertar Golpe Descendente ou declarar
 deslocamento para Aríete. A ficha ainda não confirma automaticamente
-execução de manobras, efeitos em aliados, venenos, companheiros ou todos
-os reforços e interações de postura. As provisões editoriais do documento
+execução de manobras, efeitos em aliados, venenos, companheiros ou todas
+as interações de postura. As provisões editoriais do documento
 continuam sujeitas a revisão de mesa.
+
+## Revisão de 09/12/2026
+
+### Posturas
+
+Postura é todo poder com `entrada` no catálogo (En Garde inclusive). São 17,
+10 de nível 5 e 7 de nível 13. A entrada é paga uma vez, sem manutenção.
+
+| Postura | Nível | Requisito além do nível | Entrada | Automático na ficha |
+|---|---:|---|---:|---|
+| Muralha Intransponível | 5 | nenhum | 5 PP | +2 Defesa, RD Geral 4 |
+| Torre Inabalável | 5 | uma postura ou Guardião | 4 PP | imunidade a movimento forçado, B de Defesa no 13º com três de Guardião |
+| Postura da Terra | 13 | Muralha e Torre | 7 PP | RD Geral 6 (+2 a cada 4 níveis), +2 para resistir a Empurrar |
+| Armamento Pesado | 5 | uma postura ou Mestre de Armas | 5 PP | +2 Fortitude, +3 de dano (+3 a cada 4 níveis) |
+| En Garde | 5 | Esgrimista e mais um de Esgrima | 5 PP | +2 Defesa (+1 a cada 4 níveis), +1 de margem (+2 no 13º) |
+| Postura do Sol | 13 | Armamento ou En Garde | 6 PP | +3 Acerto (+1 a cada 4 níveis), +1 dado, −4 Defesa |
+| Postura da Devastação | 13 | Armamento ou En Garde | 7 PP | texto, acúmulo até o BT |
+| Aríete Implacável | 5 | nenhum | 5 PP | texto |
+| Aríete Sísmico | 13 | Aríete e Armamento | 8 PP | texto, CD de Técnica |
+| Castigo de Ferro | 5 | nenhum | 3 PP | botões de retaliação |
+| Sequência Blindada | 13 | Muralha ou Castigo, Força 20 | 8 PP | texto |
+| Provocação Petulante | 5 | uma postura ou Guardião | 5 PP | texto, CD de Técnica |
+| Alicerce Contra-Técnica | 5 | uma postura ou Guardião | 5 PP | texto, RD 10 contra Feitiços (+4 a cada 4 níveis) |
+| Quebra-Técnica | 13 | Alicerce | 6 PP | texto |
+| Postura da Lua | 5 | uma postura, Guardião ou Esgrima | 4 PP | +2 Defesa e −2 Acerto (os dois sobem 1 a cada 4 níveis) |
+| Foco de Batalha | 5 | nenhum | 3 PP | texto |
+| Postura do Céu | 13 | Foco e Lua | 9 PP | alcance dobrado, +2 perícias (+1 a cada 4 níveis), 2 PP temporários |
+
+O equipamento exigido durante o uso (escudo, arma de duas mãos, armadura
+pesada) é condição da postura, não requisito de aquisição.
+
+### Poderes novos
+
+| Id | Poder | Nível | Requisito |
+|---|---|---:|---|
+| `ecl_cmb_n201` | Avanço Contínuo | 5 | Bater e Correr |
+| `ecl_cmb_n202` | Corrida em Zigue-Zague | 9 | Bater e Correr |
+| `ecl_cmb_n203` | Investida em Cadeia | 17 | Corrida em Zigue-Zague |
+| `ecl_cmb_n204` | Alicerce Contra-Técnica | 5 | uma postura ou Guardião |
+| `ecl_cmb_n205` | Estilo Único | 9 | uma postura conhecida |
+| `ecl_cmb_n206` | Recuo Impune | 17 | Recuo Calculado |
+| `ecl_cmb_n207` | Desvio de Lâmina | 17 | Ataque Redirecionado |
+
+Os IDs históricos C004 a C200 não foram renumerados. Quebra-Técnica e
+Aríete Sísmico reaproveitam `c087` e `c171`.
+
+### Mudanças de nível
+
+Corte Ágil 9 para 5, Passo Fluido 9 para 13, Bravura Final 17 para 13,
+Aventureiro Ávido 13 para 9, Muralha, Castigo, Foco e Aríete 2 para 5,
+En Garde e Lua 9 para 5, Sol, Terra e Devastação 9 para 13, Sequência
+Blindada e Quebra-Técnica para 13.
+
+### Decisões tomadas onde o planejamento deixava pendência
+
+O autor pediu em 2026-12-10 para aplicar tudo e decidir sozinho o que
+estivesse em aberto. Cada decisão segue a proposta de trabalho do próprio
+documento, salvo onde está dito.
+
+- Bater e Correr fica só com o deslocamento extra, e continuar depois de
+  atacar passa ao Avanço Contínuo (N5, sem custo). Corrida em Zigue-Zague
+  pede Bater e Correr e vale para a investida. Investida em Cadeia faz uma
+  rolagem por criatura, cada criatura uma vez, 1 PE por criatura além da
+  primeira, e o deslocamento segue mesmo errando.
+- Presença Paralisante dá os 3 PP temporários e o deslocamento juntos. Em
+  empate na Iniciativa não conta como primeiro.
+- Veneno Potente sobe +1 no 10º, 15º, 20º. Veneno Persistente só consome a
+  dose nos ataques que acertam. As propriedades de Mestre Envenenador são
+  pagas na preparação.
+- Entrada Triunfal vira o discurso motivador: nível de personagem mais o
+  dobro do valor de Presença, alcance curto, inclui o próprio usuário, PV
+  temporários até o fim da próxima cena, um benefício por descanso.
+- Mestre da Infiltração pede Sombra, Ataque Furtivo e mais dois de Assassino.
+  Esgrima de Duas Lâminas pede Ambidestria e mais um de Esgrima ou Duas
+  Armas. Mestre Caçador transfere a Marca em alcance curto como ação livre.
+  Sentinela segue as regras normais de ataque de oportunidade no
+  deslocamento. Ataque Amaldiçoado não combina com Conjurador no mesmo
+  ataque.
+- Bravura Final pode ser usada em uma nova queda, pagando de novo. Potência
+  Antes de Cair deixa só um nível de exaustão ao fim da cena (sem a
+  inconsciência nem as falhas de morte antigas).
+- Mira Destrutiva usa −5. Duelo Irrecusável perde o antigo −T de Acerto e
+  fica só com a progressão de dano aprovada.
+- Os N17 que substituem Especialização Avançada são Recuo Impune e Desvio de
+  Lâmina (opções A e B, a recomendação do documento).
+- Custos de ataque adicional aprovados como propostos: Investida Ricochete
+  1 PE, Chuva de Lâminas, Remise e Estocada no Flanco 0 PE.
+- Posturas: Castigo de Ferro se encerra depois de retaliar, acertando ou
+  não, salvo se pagar 1 PP. Devastação limita cada bônus ao BT (Acerto até
+  BT e RD ignorada até BT). Sequência Blindada fica em 8 PP com +1 passo no
+  13º e +2 a cada quatro níveis. O nome da antiga Tempestade é Aríete
+  Sísmico. Alicerce fica com RD 10, +4 a cada quatro níveis, 5 PP. Quebra-
+  Técnica é N13, 6 PP, uma vez por rodada, exige acertar antes do teste de
+  Concentração, e a falha perde a ação e o custo do Feitiço. Estilo Único
+  pode trocar a postura escolhida em interlúdio. Aprender Postura não foi
+  criado.
+- Determinação Inabalável reduz Durão em 2 PE. O Durão de Eclesiastes custa
+  4 PE, então com o desconto fica em 2 PE.
+
+### O que não mudou
+
+- As bases e os níveis de aquisição gerais (Artes 1, Duelo 2, Durão 3, Golpe
+  Especial 4, Ataque Extra 5). O planejamento cita bases automáticas em 1, 5,
+  13 e 20 sem dizer quais seriam, então a estrutura atual ficou.
+- A economia de PP (máximo N mais modificador de Sabedoria) e os custos do
+  Golpe Especial, que o planejamento ainda trata como pendência.
+- Os 15 poderes da fila A10.2 e as rotas de A10.4 que o documento lista como
+  ainda sem reformulação.

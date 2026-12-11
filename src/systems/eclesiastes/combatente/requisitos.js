@@ -118,7 +118,8 @@ export function avaliarRequisitoCombatente(requisito, ctx, catalogo) {
       return resposta(poderes.filter((p) => !requisito.excluir?.includes(p.id)
         && requisito.linhagens.some((l) => pertenceALinhagem(p, l))).length >= requisito.qtd);
     case "cmbEclPosturas":
-      return resposta(poderes.filter((p) => p.postura || (requisito.linhagem && pertenceALinhagem(p, requisito.linhagem))).length >= requisito.qtd);
+      return resposta(poderes.filter((p) => p.postura || (requisito.linhagem
+        && requisito.linhagem.split(/\s+ou\s+/).some((linhagem) => pertenceALinhagem(p, linhagem)))).length >= requisito.qtd);
     case "cmbEclArmadilha":
       return resposta(poderes.some((p) => /^Armadilha:/.test(p.nome)));
     case "cmbEclEquipamento":

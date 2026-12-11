@@ -1,10 +1,12 @@
 import { pertenceALinhagem } from "./requisitos";
 
-export const APRIMORAMENTOS_COMBATENTE = [
-  { faixa: "E", nivel: 17, antecedentes: 4, nome: "Especialização Avançada" },
-  { faixa: "M", nivel: 21, antecedentes: 5, nome: "Maestria Marcial" },
-  { faixa: "A", nivel: 26, antecedentes: 6, nome: "Domínio Absoluto" },
-];
+/**
+ * Vazia desde a revisão de 09/12/2026: Especialização Avançada (17), Maestria
+ * Marcial (21) e Domínio Absoluto (26) saíram. Os N17 que tomaram o lugar são
+ * poderes comuns do catálogo (Recuo Impune e Desvio de Lâmina). O mecanismo de
+ * fonte continua aqui para uma faixa nova, se o autor quiser uma.
+ */
+export const APRIMORAMENTOS_COMBATENTE = [];
 
 const metadePositiva = (valor) => Math.max(0, Math.floor(valor / 2));
 

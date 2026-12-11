@@ -6,9 +6,11 @@ import { NumeroComFontes } from "../../afty/ui/fontes";
 import { sinalDe } from "../../afty/ui/formato";
 import { COMBATENTE_ECL_POR_ID } from "./catalogo";
 import {
-  ARTES_COMBATENTE, combateCombatente, maximoDuelo, posturasDisponiveis,
+  ARTES_COMBATENTE, MANTER_CASTIGO_PP, combateCombatente, entradaDaPostura, maximoDuelo, posturasDisponiveis,
   proximasPosturas, temPoderCombatente,
 } from "./combate";
+
+const CASTIGO_DE_FERRO = "ecl_cmb_c040";
 
 export default function PainelCombatente({ derived, sessao, onSessao, rolar }) {
   const [alvo, setAlvo] = useState("");
@@ -32,7 +34,8 @@ export default function PainelCombatente({ derived, sessao, onSessao, rolar }) {
   const mudaEstado = (atual, campos) => ({ ...atual, combatenteEcl: { ...combateCombatente(atual), ...campos } });
   const editaEstado = (campos) => onSessao((atual) => mudaEstado(atual, campos));
   const custoNormal = Math.min(custoDuelo, maximoDuelo(status.nivel));
-  const custoDurao = Math.max(1, 4 - Number(tem("c151") && sessao.hpAtual <= derived.hp / 2));
+  // Determinação Inabalável tira 2 PE de Durão com metade dos PV ou menos (revisão de 09/12/2026).
+  const custoDurao = Math.max(1, 4 - 2 * Number(tem("c151") && sessao.hpAtual <= derived.hp / 2));
   const armadilhas = (derived.habilidades.efetivas ?? []).map((id) => COMBATENTE_ECL_POR_ID[id])
     .filter((p) => p?.nome.startsWith("Armadilha:") && !derived.habilidades.inacessiveis.includes(p.id));
 
@@ -49,9 +52,18 @@ export default function PainelCombatente({ derived, sessao, onSessao, rolar }) {
     const anterior = combateCombatente(atual);
     const desligando = anterior.posturas?.includes(id);
     const proximas = proximasPosturas(anterior, derived, id);
-    if (!proximas || (!desligando && (saldoPP(atual) < 1 || (tem("c134") && anterior.trocouPostura)))) return atual;
-    const paga = desligando ? atual : alteraPreparo(atual, -1, preparo);
+    const entrada = entradaDaPostura(derived, id);
+    if (!proximas || (!desligando && (saldoPP(atual) < entrada || (tem("c134") && anterior.trocouPostura)))) return atual;
+    const paga = desligando || !entrada ? atual : alteraPreparo(atual, -entrada, preparo);
     return mudaEstado(paga, { posturas: proximas, trocouPostura: anterior.trocouPostura || !desligando });
+  });
+
+  // Castigo de Ferro: a retaliação encerra a postura, a menos que pague 1 PP para mantê-la.
+  const retaliarComCastigo = (manter) => onSessao((atual) => {
+    const anterior = combateCombatente(atual);
+    if (!anterior.posturas?.includes(CASTIGO_DE_FERRO)) return atual;
+    if (manter) return saldoPP(atual) < MANTER_CASTIGO_PP ? atual : alteraPreparo(atual, -MANTER_CASTIGO_PP, preparo);
+    return mudaEstado(atual, { posturas: anterior.posturas.filter((id) => id !== CASTIGO_DE_FERRO) });
   });
 
   const iniciarDuelo = () => onSessao((atual) => {
@@ -108,11 +120,17 @@ export default function PainelCombatente({ derived, sessao, onSessao, rolar }) {
           {[...new Map([...posturas, ...ativas.map((id) => COMBATENTE_ECL_POR_ID[id]).filter(Boolean)]
             .map((p) => [p.id, p])).values()].map((p) => {
             const ativa = ativas.includes(p.id);
+            const entrada = entradaDaPostura(derived, p.id);
             return <button key={p.id} className="afty-botao" type="button" aria-pressed={ativa} title={p.descricao}
-              disabled={!ativa && (status.incapacitado || saldoPP(sessao) < 1 || !proximasPosturas(estado, derived, p.id)
+              disabled={!ativa && (status.incapacitado || saldoPP(sessao) < entrada || !proximasPosturas(estado, derived, p.id)
                 || (tem("c134") && estado.trocouPostura))}
-              onClick={() => mudarPostura(p.id)}>{p.nome}{ativa ? " · ativa" : " · 1 PP"}</button>;
+              onClick={() => mudarPostura(p.id)}>{p.nome}{ativa ? " · ativa" : ` · ${entrada} PP`}</button>;
           })}
+          {ativas.includes(CASTIGO_DE_FERRO) && <>
+            <button type="button" className="afty-botao" onClick={() => retaliarComCastigo(false)}>Retaliar e Encerrar</button>
+            <button type="button" className="afty-botao" disabled={saldoPP(sessao) < MANTER_CASTIGO_PP}
+              onClick={() => retaliarComCastigo(true)}>Retaliar e Manter · {MANTER_CASTIGO_PP} PP</button>
+          </>}
           {ativas.includes("ecl_cmb_c039") && <button type="button" className="afty-botao"
             disabled={estado.moveu} onClick={() => editaEstado({ moveu: true })}>Registrar deslocamento</button>}
         </div>
