@@ -1,0 +1,328 @@
+{
+  "id": "slime",
+  "nome": "Origem Extra: Slime",
+  "versao": "2.0.2",
+  "paraRaw": "afty",
+  "descricao": "Origem Slime, oito Talentos de Origem e Funcionamento Básico de Assimilação. Transformação Monstruosa reúne 11 adaptações internas desbloqueadas por assimilação, sem compra de talentos separados. Inspiração: Rimuru Tempest e Colecionador Monstruoso.",
+  "estadosCombate": [
+    {
+      "id": "asas",
+      "label": "Asas Funcionais",
+      "tipo": "bool",
+      "title": "Metamorfose: produzir ou recolher as asas exige uma ação bônus, a partir do nível 4"
+    }
+  ],
+  "contadoresOrigem": [
+    {
+      "id": "aparencia_alterada",
+      "label": "Metamorfose: Outra Aparência",
+      "tipo": "bool",
+      "requerOrigem": "slime",
+      "title": "Assumir outra aparência ou retornar à forma natural exige uma ação comum"
+    }
+  ],
+  "funcionamentos": [
+    {
+      "id": "assimilacao",
+      "nome": "Assimilação",
+      "descricao": "Assimilação registra criaturas derrotadas e suas características na Coleção Biológica. Capacidades exigem Transformação Monstruosa, nível mínimo e fonte biologicamente compatível validada pelo Narrador.\n\nAlteração Parcial permite uma sustentação por vez. Forma Monstruosa completa permite combinar capacidades dentro do orçamento de PE, igual aos talentos Slime adquiridos. Nenhuma adaptação é concedida automaticamente.\n\nComo uma ação completa, você pode absorver os restos de uma criatura corpórea derrotada, desde que estejam acessíveis e haja matéria suficiente. Registre sua aparência e características biológicas na Coleção Biológica.\n\nCom Transformação Monstruosa, você pode usar as adaptações assimiladas durante Forma Monstruosa, sem comprar um talento para cada uma. Assimilar desbloqueia capacidades, mas não as ativa nem concede automaticamente habilidades.\n\nA assimilação não concede automaticamente Técnicas Amaldiçoadas, Expansões de Domínio, habilidades exclusivas da alma ou capacidades que não dependam da constituição física da criatura."
+    }
+  ],
+  "acrescenta": {
+    "origens": [
+      {
+        "id": "slime",
+        "nome": "Slime",
+        "lore": "Você é um Slime, uma criatura nascida da energia do mundo, sem pertencer inteiramente à humanidade ou aos espíritos amaldiçoados. Seu corpo gelatinoso pode mudar de forma, reorganizar sua estrutura e incorporar características de outros organismos.\n\nAo consumir uma criatura, você preserva sua aparência e aspectos de sua constituição na Coleção Biológica. Cada assimilação amplia as possibilidades de transformação e torna seu organismo mais complexo.",
+        "bonusAtributos": {},
+        "caracteristicas": [
+          {
+            "id": "bonus_em_atributos",
+            "nome": "Bônus em Atributos",
+            "descricao": "Você recebe 3 pontos adicionais de atributo para distribuir livremente, respeitando os limites do sistema.",
+            "bonus": {
+              "distribuir": 3,
+              "maxPorAtributo": 3
+            }
+          },
+          {
+            "id": "corpo_sem_sangue",
+            "nome": "Corpo sem Sangue",
+            "descricao": "Seu corpo gelatinoso não possui sangue nem circulação convencional. Você é imune ao Sangramento causado por ferimentos convencionais e recebe RD 5 contra dano Venenoso.\n\nA partir do nível 10, você também se torna imune ao dano Venenoso e à condição Envenenado. Essa proteção não impede efeitos sobrenaturais que atinjam diretamente sua alma, essência ou estrutura energética.",
+            "mesa": true
+          },
+          {
+            "id": "metamorfose",
+            "nome": "Metamorfose",
+            "descricao": "Como uma ação comum, você pode assumir a aparência de uma criatura da sua Coleção Biológica ou retornar à forma natural. Você reproduz rosto, coloração, voz e estrutura corporal, mas não recebe os atributos, perícias, memórias ou habilidades da criatura.\n\nA partir do nível 4, você também pode produzir asas funcionais e voar a 9 metros enquanto as mantiver. Produzir ou recolher as asas exige uma ação bônus.",
+            "mesa": true
+          },
+          {
+            "id": "assimilacao",
+            "nome": "Assimilação",
+            "descricao": "Como uma ação completa, você pode absorver os restos de uma criatura corpórea derrotada, desde que estejam acessíveis e haja matéria suficiente. Registre sua aparência e características biológicas na Coleção Biológica.\n\nCom Transformação Monstruosa, você pode usar as adaptações assimiladas durante Forma Monstruosa, sem comprar um talento para cada uma. Assimilar desbloqueia capacidades, mas não as ativa nem concede automaticamente habilidades.\n\nA assimilação não concede automaticamente Técnicas Amaldiçoadas, Expansões de Domínio, habilidades exclusivas da alma ou capacidades que não dependam da constituição física da criatura.",
+            "mesa": true
+          },
+          {
+            "id": "pequeno_slime",
+            "nome": "Pequeno Slime",
+            "descricao": "Enquanto estiver em sua forma natural de Slime, você recebe +2 em testes de Presença. O bônus não se aplica quando Metamorfose estiver sendo usada para assumir outra aparência."
+          }
+        ],
+        "efeitos": [
+          {
+            "canal": "bonusPericia",
+            "alvo": "atr:presenca",
+            "expr": "2",
+            "quando": "nao slime_aparencia_alterada",
+            "nome": "Pequeno Slime"
+          },
+          {
+            "canal": "rdTipo",
+            "alvo": "venenoso",
+            "expr": "5",
+            "quando": "nd < 10",
+            "nome": "Corpo sem Sangue"
+          },
+          {
+            "canal": "imunidadeDano",
+            "alvo": "venenoso",
+            "expr": "1",
+            "quando": "nd >= 10",
+            "nome": "Corpo sem Sangue"
+          },
+          {
+            "canal": "voo",
+            "expr": "9",
+            "quando": "nd >= 4 e slime_asas",
+            "duracao": "temporaria",
+            "nome": "Metamorfose"
+          }
+        ]
+      }
+    ],
+    "talentos": [
+      {
+        "id": "producao_acelerada_de_energia",
+        "nome": "Produção Acelerada de Energia",
+        "grupo": "origem",
+        "descricao": "Seu organismo repõe energia amaldiçoada conforme ela é utilizada. Você recebe Regeneração de Energia, que só começa a funcionar após gastar, na mesma cena, uma quantidade acumulada de PE igual ou superior ao seu nível.\n\nRegra sugerida: após atingir esse gasto, recupere 1 PE no início de cada turno até o fim da cena. A recuperação não pode ultrapassar seu máximo de PE nem, no total, a quantidade de PE efetivamente gasta durante a cena.",
+        "requisitos": [
+          {
+            "tipo": "origem",
+            "id": "slime"
+          }
+        ],
+        "mesa": true
+      },
+      {
+        "id": "instinto_monstruoso",
+        "nome": "Instinto Monstruoso",
+        "grupo": "origem",
+        "descricao": "Durante Forma Monstruosa, o multiplicador de dano crítico das suas armas naturais aumenta em +1.\n\nPré-requisito: Forma Monstruosa.",
+        "requisitos": [
+          {
+            "tipo": "origem",
+            "id": "slime"
+          },
+          {
+            "tipo": "talento",
+            "id": "forma_monstruosa"
+          }
+        ],
+        "mesa": true
+      },
+      {
+        "id": "forma_monstruosa",
+        "nome": "Forma Monstruosa",
+        "grupo": "origem",
+        "descricao": "Como uma ação bônus, gaste 2 PE para assumir Forma Monstruosa até o fim da cena. Nessa forma, você pode desenvolver uma arma natural que causa 1d6 de dano Cortante, Perfurante ou de Impacto, à sua escolha, com multiplicador de crítico x2.\n\nSe possuir Transformação Monstruosa, você também pode incorporar adaptações da Coleção Biológica durante a ativação, pagando seus custos adicionais em PE.\n\nPré-requisito: Slime, nível 4.\n\nO total de PE adicionais gastos em adaptações por ativação não pode ultrapassar o número de Talentos de Origem Slime que você possui. Os 2 PE de Forma Monstruosa não entram nesse limite. Adaptações desbloqueadas não contam como talentos.",
+        "requisitos": [
+          {
+            "tipo": "origem",
+            "id": "slime"
+          },
+          {
+            "tipo": "nd",
+            "valor": 4
+          }
+        ],
+        "mesa": true
+      },
+      {
+        "id": "predacao_monstruosa",
+        "nome": "Predação Monstruosa",
+        "grupo": "origem",
+        "descricao": "Como uma ação completa, devore uma criatura derrotada para receber 10 PV temporários, +1 em testes de ataque e +1 nas rolagens de dano com armas naturais. Esses benefícios duram até o fim da missão.\n\nPara cada dois outros Talentos de Origem Slime que possuir, você pode acumular esses benefícios mais uma vez, até três acúmulos. Cada acúmulo exige assimilar uma criatura diferente. Os PV temporários desta habilidade se somam, até 30 PV.\n\nPré-requisitos: Forma Monstruosa, nível 6.",
+        "requisitos": [
+          {
+            "tipo": "origem",
+            "id": "slime"
+          },
+          {
+            "tipo": "talento",
+            "id": "forma_monstruosa"
+          },
+          {
+            "tipo": "nd",
+            "valor": 6
+          }
+        ],
+        "mesa": true
+      },
+      {
+        "id": "vigor_monstruoso",
+        "nome": "Vigor Monstruoso",
+        "grupo": "origem",
+        "descricao": "Ao ativar Forma Monstruosa, você pode gastar PE adicionais, até o limite do seu Bônus de Treinamento. Cada PE gasto concede 3 PV temporários. Os PV temporários de ativações diferentes não se acumulam.\n\nPré-requisito: Forma Monstruosa.",
+        "requisitos": [
+          {
+            "tipo": "origem",
+            "id": "slime"
+          },
+          {
+            "tipo": "talento",
+            "id": "forma_monstruosa"
+          }
+        ],
+        "mesa": true
+      },
+      {
+        "id": "selvageria_incontrolavel",
+        "nome": "Selvageria Incontrolável",
+        "grupo": "origem",
+        "descricao": "Durante Forma Monstruosa, chegar a 0 PV não faz você perder a consciência automaticamente. Você continua sujeito a todos os testes, limitações e consequências de Portas da Morte.\n\nEsse benefício não impede sua morte e termina imediatamente quando a transformação é encerrada.\n\nPré-requisitos: Vigor Monstruoso, nível 12.",
+        "requisitos": [
+          {
+            "tipo": "origem",
+            "id": "slime"
+          },
+          {
+            "tipo": "talento",
+            "id": "vigor_monstruoso"
+          },
+          {
+            "tipo": "nd",
+            "valor": 12
+          }
+        ],
+        "mesa": true
+      },
+      {
+        "id": "transformacao_monstruosa",
+        "nome": "Transformação Monstruosa",
+        "grupo": "origem",
+        "mesa": true,
+        "requisitos": [
+          {
+            "tipo": "origem",
+            "id": "slime"
+          }
+        ],
+        "descricao": "Você pode usar Alteração Parcial desde o nível 1: uma capacidade sustentada, com ação bônus e custo próprio, até o fim da cena. Divisão exige ação comum. Cada capacidade requer nível mínimo e Assimilação validada. Fora da Forma Monstruosa, substituir a sustentação encerra a anterior sem reembolso.\n\nNa Forma Monstruosa completa, cada sustentação ocupa seu custo base no orçamento, limitado aos talentos Slime adquiridos. Custos pontuais, Vigor e os 2 PE da forma-base são separados. Regeneração ocupa 1 PE e custa mais 1 PE ao ativar. Dilacerar custa 1 PE por uso e não ocupa orçamento.",
+        "escolha": {
+          "label": "Adaptações Assimiladas",
+          "niveis": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "opcoes": [
+            {
+              "id": "agarrar_aprimorado",
+              "nome": "Agarrar Aprimorado",
+              "descricao": "Nível mínimo: 1.\nCusto de adaptação: 1 PE.\nEscolha uma arma natural. Ela recebe +2 nos testes para agarrar. Uma vez por rodada, ao acertar um ataque com essa arma, você pode gastar 1 PE para tentar agarrar a criatura atingida como ação livre."
+            },
+            {
+              "id": "arma_natural_extra",
+              "nome": "Arma Natural Extra",
+              "descricao": "Nível mínimo: 1.\nCusto de adaptação: 1 PE.\nVocê desenvolve uma arma natural adicional, como garras, presas ou cauda. Ela causa 1d6 de dano Cortante, Perfurante ou de Impacto, com multiplicador de crítico x2.\n\nUma vez por rodada, ao realizar uma ação de ataque com outra arma, você pode gastar 1 PE para fazer um ataque corpo a corpo adicional com essa arma natural."
+            },
+            {
+              "id": "corpo_borrado",
+              "nome": "Corpo Borrado",
+              "descricao": "Nível mínimo: 4.\nCusto de adaptação: 2 PE.\nSeus contornos se tornam difíceis de acompanhar. Enquanto a adaptação estiver ativa, ataques contra você têm 25% de chance de falha. Verifique essa chance depois de confirmar que o ataque acertaria.\n\nVocê pode selecionar esta adaptação uma segunda vez para aumentar a chance de falha para 50%.\n\nA segunda seleção custa mais 2 PE e exige Forma Monstruosa completa."
+            },
+            {
+              "id": "brutalidade_assimilada",
+              "nome": "Brutalidade Assimilada",
+              "descricao": "Nível mínimo: 4.\nCusto de adaptação: 1 PE.\nQuando um dado de dano de arma natural atingir seu valor máximo, você pode rolar outro dado do mesmo tipo e somá-lo ao dano. Se o dado adicional também atingir o máximo, o processo pode se repetir.\n\nCada dado original pode gerar, no máximo, uma quantidade de dados extras igual ao seu número de faces."
+            },
+            {
+              "id": "carapaca_espinhosa",
+              "nome": "Carapaça Espinhosa",
+              "descricao": "Nível mínimo: 1.\nCusto de adaptação: 1 PE.\nVocê forma uma carapaça de espinhos ou lâminas. Ao sofrer dano de um ataque corpo a corpo, o atacante recebe 1d6 + seu modificador de Constituição de dano Perfurante.\n\nVocê pode selecionar esta adaptação outras vezes. Cada seleção adicional aumenta o dano em 1d6."
+            },
+            {
+              "id": "dilacerar",
+              "nome": "Dilacerar",
+              "descricao": "Nível mínimo: 4.\nCusto por uso: 1 PE.\nAo acertar dois ataques com garras contra a mesma criatura, gaste 1 PE para causar 2d8 de dano Cortante adicional. Esse dano só pode ser aplicado uma vez por rodada, independentemente do número de ataques."
+            },
+            {
+              "id": "divisao_gelatinosa",
+              "nome": "Divisão Gelatinosa",
+              "descricao": "Nível mínimo: 6.\nCusto de adaptação: 1 PE.\nCrie 1d4+2 pequenos Slimes em espaços desocupados dentro de alcance curto. Cada um possui Defesa 10, 1 PV e 6 metros de deslocamento terrestre e de escalada. Eles falham automaticamente em testes de resistência e testes opostos, e desaparecem ao morrer ou ao fim da cena.\n\nCom uma ação de movimento, você comanda o deslocamento de todos. Com uma ação comum, ordena que ataquem criaturas adjacentes. Cada Slime causa 1d4 de dano de Impacto e 1d4 de dano Ácido.\n\nUma vez por rodada, ao sofrer dano, você pode sacrificar um desses Slimes em alcance curto para reduzir o dano recebido à metade. Eles não possuem turnos ou PE próprios e não contam para seu limite de parceiros.\n\nApenas um grupo pode permanecer ativo. Um novo grupo substitui o anterior."
+            },
+            {
+              "id": "orgao_elemental",
+              "nome": "Órgão Elemental",
+              "descricao": "Nível mínimo: 4.\nCusto de adaptação: 1 PE.\nAo ativar a adaptação, escolha uma arma natural e um tipo de dano: Ácido, Chocante, Queimante ou Congelante. A arma passa a causar +1d6 de dano do tipo escolhido.\n\nVocê pode selecionar esta adaptação outras vezes, aplicando cada seleção a uma arma natural diferente."
+            },
+            {
+              "id": "regeneracao_monstruosa",
+              "nome": "Regeneração Monstruosa",
+              "descricao": "Nível mínimo: 10.\nCusto de adaptação: 1 PE.\nUma vez por cena, você pode gastar mais 1 PE para ativar a regeneração. No início de cada turno, recupere 5 PV. O efeito termina após recuperar 30 PV dessa maneira ou ao fim da cena, o que ocorrer primeiro.\n\nA regeneração não restaura membros perdidos nem remove Ferimentos Complexos automaticamente."
+            },
+            {
+              "id": "tentaculos",
+              "nome": "Tentáculos",
+              "descricao": "Nível mínimo: 1.\nCusto de adaptação: 1 PE.\nEscolha uma arma natural. Ela se transforma em um tentáculo, passa a causar dano de Impacto e recebe +3 metros de alcance.\n\nVocê pode selecionar esta adaptação novamente para modificar outra arma natural."
+            },
+            {
+              "id": "veneno_assimilado",
+              "nome": "Veneno Assimilado",
+              "descricao": "Nível mínimo: 6.\nCusto de adaptação: 2 PE.\nEscolha uma arma natural. Uma vez por rodada, ao acertar um ataque com ela, você pode gastar 1 PE para causar 1d12 de perda de vida adicional por veneno. Essa perda não é reduzida por RD convencional, mas pode ser impedida por imunidades apropriadas.\n\nVocê pode selecionar esta adaptação outras vezes, modificando uma arma natural diferente a cada seleção."
+            }
+          ]
+        }
+      },
+      {
+        "id": "monstro_supremo",
+        "nome": "Monstro Supremo",
+        "grupo": "origem",
+        "descricao": "Ao ativar Forma Monstruosa, você pode assumir sua forma evolutiva suprema. Nela, seus ataques com armas naturais ignoram 20 pontos de RD e você recebe as seguintes imunidades:\n\n• Amedrontado e outras condições mentais.\n• Paralisado.\n• Efeitos que tentem modificar involuntariamente sua forma física.\n• Efeitos biológicos comuns que dependam de metabolismo convencional.\n\nA transformação não concede imunidade a dano Psíquico, dano na Alma ou outros danos não contemplados expressamente.\n\nPré-requisitos: Forma Monstruosa, Predação Monstruosa, nível 18 e assimilação de uma criatura de poder extraordinário, com aprovação do Narrador.",
+        "requisitos": [
+          {
+            "tipo": "origem",
+            "id": "slime"
+          },
+          {
+            "tipo": "talento",
+            "id": "forma_monstruosa"
+          },
+          {
+            "tipo": "talento",
+            "id": "predacao_monstruosa"
+          },
+          {
+            "tipo": "nd",
+            "valor": 18
+          },
+          {
+            "tipo": "nota",
+            "texto": "Forma Monstruosa, Predação Monstruosa, nível 18 e ter assimilado uma criatura de poder extraordinário, conforme aprovação do Narrador."
+          }
+        ],
+        "mesa": true
+      }
+    ]
+  }
+}

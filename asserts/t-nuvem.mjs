@@ -179,6 +179,125 @@ t("lixo volta como veio", C.destinoDoLogin("nao e url"), "nao e url");
   t("lista pequena esvaziada ainda apaga", apagadas(p).sort(), ["a", "b"]);
 }
 
+/* A chave que este build não conhece (2026-12-07): prefixo pesado de um build mais novo, vista por um build mais velho
+   numa reversão ou numa aba antiga aberta. Nunca sai da nuvem, nunca sobe, o download não escreve por cima e o cursor
+   não passa pela linha dela. Os dois caminhos são os que o Codex reproduziu na função real. */
+{
+  const { _planejarEnvio: planejar, _cursorDaLeitura: cursorDaLeitura } = await import(N + "nuvem-sync.js");
+  const V = "afty_vtt_v1:";
+  const outra = { fm_x_v1: "x" };
+
+  // Caminho 1, reversão: o armazém deixou a família só no banco e a leitura não a lista.
+  const dois = { fichas: {}, chaves: { [V + "a"]: "h1", [V + "b"]: "h2", fm_x_v1: "h3" } };
+  let p = planejar({ ...outra }, dois, "u", "agora", new Set([V + "a", V + "b"]));
+  t("reversao: familia de 2 nao sai da nuvem", p.apagarChaves, []);
+  t("reversao: o retrato guarda as duas", [p.novo.chaves[V + "a"], p.novo.chaves[V + "b"]], ["h1", "h2"]);
+  t("reversao: as duas ficam de fora", [...p.deFora].sort(), [V + "a", V + "b"]);
+  t("reversao: a chave conhecida ainda sobe", p.subirChaves.map((l) => l.chave), ["fm_x_v1"]);
+  p = planejar({ ...outra }, dois, "u", "agora");
+  t("controle: sem a nota a familia de 2 sairia", [...p.apagarChaves].sort(), [V + "a", V + "b"]);
+  p = planejar({ ...outra }, { fichas: {}, chaves: { [V + "a"]: "h1" } }, "u", "agora", new Set([V + "a"]));
+  t("reversao: familia de 1 nao sai da nuvem", p.apagarChaves, []);
+  p = planejar({ ...outra }, dois, "u", "agora", new Set([V + "a"]));
+  t("reversao: a irma sem nota fica de fora com a familia", [p.apagarChaves, [...p.deFora].sort()], [[], [V + "a", V + "b"]]);
+
+  // Caminho 2, aba antiga: a escrita da aba nova deixou a família listada e lida como nula. Vale para qualquer tamanho.
+  const tres = { fichas: {}, chaves: { [V + "a"]: "h1", [V + "b"]: "h2", [V + "c"]: "h4", fm_x_v1: "h3" } };
+  const nulas = { [V + "a"]: null, [V + "b"]: null, [V + "c"]: null };
+  p = planejar({ ...outra, ...nulas }, tres, "u", "agora");
+  t("aba antiga: familia listada nula nao sai da nuvem", p.apagarChaves, []);
+  t("aba antiga: nada da familia sobe", p.subirChaves.map((l) => l.chave), ["fm_x_v1"]);
+  t("aba antiga: o retrato segue igual", [V + "a", V + "b", V + "c"].map((k) => p.novo.chaves[k]), ["h1", "h2", "h4"]);
+  t("aba antiga: nada travado, tudo de fora", [p.travadas, [...p.deFora].sort()], [[], [V + "a", V + "b", V + "c"]]);
+  p = planejar({ ...outra, [V + "a"]: null }, { fichas: {}, chaves: { [V + "a"]: "h1", [V + "b"]: "h2" } }, "u", "agora");
+  t("aba antiga: uma nula e uma ausente, nenhuma sai", p.apagarChaves, []);
+  p = planejar({ ...outra, [V + "a"]: "{}" }, { fichas: {}, chaves: { [V + "a"]: "h1", [V + "b"]: "h2" } }, "u", "agora");
+  t("controle: apagar uma de verdade ainda sai", p.apagarChaves, [V + "b"]);
+
+  // O download também deixa a chave como está.
+  const T0 = "2026-12-07T05:00:00.000000+00:00";
+  const T1 = "2026-12-07T05:00:01.500123+00:00";
+  const T2 = "2026-12-07T05:01:00.000000+00:00";
+  const base = mesclar({}, [], [{ chave: V + "a", valor: "velha", atualizado_em: T0 }], null).retrato;
+  const linhas = [{ chave: V + "a", valor: "nova", atualizado_em: T1 }, { chave: "fm_y_v1", valor: "y", atualizado_em: T2 }];
+  let r = mesclar({}, [], linhas, null);
+  t("controle: primeiro login sem a nota grava a chave", r.gravar[V + "a"], "nova");
+  r = mesclar({}, [], linhas, null, new Set([V + "a"]));
+  t("primeiro login: a desconhecida nao e gravada", Object.keys(r.gravar), ["fm_y_v1"]);
+  t("primeiro login: a desconhecida fica fora do retrato", V + "a" in r.retrato.chaves, false);
+  r = mesclar({ [V + "a"]: null }, [], linhas, { ...base, cursor: T0 });
+  t("listada nula: o retrato guarda o que sabia", r.retrato.chaves[V + "a"], base.chaves[V + "a"]);
+  t("listada nula: a nuvem nao escreve por cima", V + "a" in r.gravar, false);
+  r = mesclar({}, [], [{ chave: V + "z", valor: "outra", atualizado_em: T1 }], { ...base, cursor: T0 }, new Set([V + "a"]));
+  t("familia de fora: a irma nova de outro aparelho nao e gravada", r.gravar, {});
+  t("familia de fora: a irma nova fica fora do retrato", V + "z" in r.retrato.chaves, false);
+
+  // O cursor para antes da linha de fora, e o build que conhece a chave a lê de novo e a baixa.
+  const fora = (chave) => chave === V + "a";
+  const ida = mesclar({}, [], linhas, { ...base, cursor: T0 }, new Set([V + "a"]));
+  t("ida: o retrato guarda a velha", ida.retrato.chaves[V + "a"], base.chaves[V + "a"]);
+  const cursor = cursorDaLeitura(T0, linhas, fora);
+  t("ida: o cursor para antes da linha de fora", cursor, "2026-12-07T05:00:01.499Z");
+  const desde = Date.parse(cursor) - 10000;
+  const relidas = linhas.filter((l) => Date.parse(l.atualizado_em) > desde);
+  t("ida: a proxima leitura traz a linha de fora", relidas.map((l) => l.chave), [V + "a", "fm_y_v1"]);
+  t("ida: a releitura no build antigo fica parada", cursorDaLeitura(cursor, relidas, fora), cursor);
+  const volta = mesclar({ [V + "a"]: "velha", fm_y_v1: "y" }, [], relidas, { ...ida.retrato, cursor });
+  t("volta: o build que conhece a chave baixa a nova", volta.gravar[V + "a"], "nova");
+  t("volta: o cursor anda", cursorDaLeitura(cursor, relidas, () => false), T2);
+  t("cursor: sem linha de fora e o da mais nova", cursorDaLeitura(T0, linhas, () => false), T2);
+  t("cursor: linha de fora mais nova nao recua", cursorDaLeitura(T0, [...linhas].reverse(), (c) => c === "fm_y_v1"), T1);
+  t("cursor: leitura vazia guarda o antigo", cursorDaLeitura(T0, [], fora), T0);
+  t("cursor: primeira leitura vazia", cursorDaLeitura(null, [], fora), new Date(0).toISOString());
+}
+
+/* O armazém desligado num aparelho já migrado (2026-12-07): as chaves pesadas moram só no IndexedDB e a leitura não as
+   enxerga. Nessa abertura nada sai da nuvem por apagamento, e o resto sobe. */
+{
+  const { _planejarEnvio: planejar, _armazemFaltandoNoMigrado: faltando } = await import(N + "nuvem-sync.js");
+  const apagadas = (p) => p.subirFichas.filter((l) => l.apagado).map((l) => l.id);
+  const D = "fm_builder_draft_player_v1:";
+  const dois = { fichas: { [K]: { a: "h", b: "h" } }, chaves: { [D + "a"]: "h1", fm_x_v1: "h2" } };
+
+  let p = planejar({ [K]: "[]" }, dois, "u", "agora", new Set(), true);
+  t("sem armazem: lista pequena esvaziada nao apaga", apagadas(p), []);
+  t("sem armazem: o retrato guarda as duas", Object.keys(p.novo.fichas[K]).sort(), ["a", "b"]);
+  t("sem armazem: a lista fica retida", p.travadas.includes(K), true);
+  t("sem armazem: rascunho de familia de 1 nao sai", p.apagarChaves, []);
+  t("sem armazem: o retrato guarda o rascunho", p.novo.chaves[D + "a"], "h1");
+  t("sem armazem: chave de lista ausente nao sai", p.apagarChaves.includes("fm_x_v1"), false);
+
+  p = planejar({ [K]: JSON.stringify([f("a", "2026-12-07"), f("novo", "2026-12-07")]), fm_x_v1: "mudou" }, dois, "u", "agora", new Set(), true);
+  t("sem armazem: uma ficha que saiu nao apaga", apagadas(p), []);
+  t("sem armazem: a ficha nova e a mudada sobem", p.subirFichas.map((l) => l.id).sort(), ["a", "novo"]);
+  t("sem armazem: a chave leve mudada sobe", p.subirChaves.map((l) => l.chave), ["fm_x_v1"]);
+  t("sem armazem: o retrato guarda a que saiu e a nova", Object.keys(p.novo.fichas[K]).sort(), ["a", "b", "novo"]);
+
+  p = planejar({ [K]: "[]" }, dois, "u", "agora");
+  t("controle: com o armazem ligado a lista pequena ainda apaga", apagadas(p).sort(), ["a", "b"]);
+  t("controle: e o rascunho de familia de 1 ainda sai", p.apagarChaves, [D + "a"]);
+
+  // Quem decide: a marca de migrado no localStorage e a ponte do armazém.
+  const guardado = { ls: globalThis.localStorage, ponte: globalThis.__fmArmazem };
+  const memoria = new Map();
+  globalThis.localStorage = { getItem: (k) => (memoria.has(k) ? memoria.get(k) : null) };
+  try {
+    t("decide: sem a marca, apaga como sempre", faltando(), false);
+    memoria.set("armazem_migrado_aparelho_v1", "1");
+    delete globalThis.__fmArmazem;
+    t("decide: marca sem a ponte, nao apaga", faltando(), true);
+    globalThis.__fmArmazem = { ligado: () => false };
+    t("decide: marca e armazem desligado, nao apaga", faltando(), true);
+    globalThis.__fmArmazem = { ligado: () => true };
+    t("decide: marca e armazem ligado, apaga como sempre", faltando(), false);
+    globalThis.localStorage = { getItem: () => { throw new Error("sem acesso"); } };
+    t("decide: localStorage que falha, nao apaga", faltando(), true);
+  } finally {
+    globalThis.localStorage = guardado.ls;
+    if (guardado.ponte === undefined) delete globalThis.__fmArmazem; else globalThis.__fmArmazem = guardado.ponte;
+  }
+}
+
 if (bad.length) {
   console.error(bad.join("\n"));
   console.error(`${bad.length} FALHARAM, ${ok} passaram`);

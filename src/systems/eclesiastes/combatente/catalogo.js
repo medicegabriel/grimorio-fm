@@ -7,17 +7,12 @@ export const idCombatenteEcl = (ref) => `ecl_cmb_${ref.toLowerCase()}`;
 export const ehHabilidadeCombatenteEcl = (id) => typeof id === "string" && id.startsWith("ecl_cmb_");
 export const ehHabilidadeCombatenteAntiga = (id) => typeof id === "string" && id.startsWith("cmb_");
 
-const niveisBase = { c004: 2, c005: 3, c007: 1, c008: 4 };
-const ataqueExtra = {
-  id: idCombatenteEcl("ataque_extra"), nome: "Ataque Extra", tipo: "base", nivel: 5,
-  linhagem: "Gerais", requisitosTexto: "-.",
-  descricao: "Você consegue atacar mais rápido, otimizando seus golpes. Ao realizar a ação Atacar, você pode gastar 2 PE para atacar duas vezes ao invés de uma.",
-};
+const niveisBase = { c004: 5, c005: 13, c007: 1, c190: 20 };
 
 const fontes = {
   // Revisão de 09/12/2026: Muralha, En Garde, Sol, Lua, Devastação, Aríete e
   // Mestre da Infiltração deixaram as faixas e passaram a valores fixos.
-  c004: { acerto: ["T"] }, c013: { acerto: ["T"] },
+  c013: { acerto: ["T"] },
   c089: { acerto: ["T"] }, c113: { acerto: ["T"] }, c125: { acerto: ["T"] },
   c135: { acerto: ["T"] },
   c142: { acerto: ["T"] }, c104: { acerto: ["B"] }, c083: { acerto: ["B"] },
@@ -41,7 +36,7 @@ const naPostura = (ref, efeito) => ({ ...efeito, quando: `ecl_cmb_postura_${ref}
 
 const efeitos = {
   c007: [
-    { canal: "pontosPreparo", expr: "max(0, nivel_combatente + mod_sabedoria)" },
+    { canal: "pontosPreparo", expr: "nivel_combatente + bt" },
     faixa("defesa", "T", { quando: "ecl_cmb_descendente", duracao: "temporaria" }),
     { canal: "dadosNomeados", alvo: "d6", quando: "ecl_cmb_silenciosa", expr: "max(1, 1 + piso(mod_sabedoria / 2))", duracao: "temporaria" },
   ],
@@ -111,7 +106,7 @@ const efeitos = {
   c190: [{ canal: "dadosDano", alvo: "arma", expr: "1" }],
 };
 
-const entradas = [...dados, ataqueExtra].map((p) => {
+const entradas = dados.filter((p) => p.id !== idCombatenteEcl("c008")).map((p) => {
   const ref = p.id.slice(8);
   const tipo = ref === "c006" ? "nivel" : p.tipo;
   return {
@@ -127,6 +122,8 @@ const entradas = [...dados, ataqueExtra].map((p) => {
 });
 
 const nomes = new Map(entradas.map((p) => [chaveCombatente(p.nome), p.id]));
+nomes.set("golpe especial", idCombatenteEcl("c007"));
+nomes.set("golpe pessoal", idCombatenteEcl("c007"));
 nomes.set("regra armadilhas", idCombatenteEcl("c006"));
 const aptidoesId = entradas.find((p) => p.nome === "Aptidões de Combate").id;
 const aptidoes = {

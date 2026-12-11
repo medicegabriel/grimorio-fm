@@ -134,7 +134,7 @@ export function rolarDano(
        campo, nada muda. A marca `explosiva` continua só escrevendo o "!" na fórmula. */
     explosao = null,
     /* O que o Encontro e a mesa leem da rolagem de um Feitiço do Eclesiastes (`feiticos/resumo.js`). */
-    feiticoEcl = null,
+    feiticoEcl = null, golpePessoal = null,
   },
   rng = Math.random,
 ) {
@@ -243,6 +243,7 @@ export function rolarDano(
     // Os dados gerados pela explosão (já dentro de `dados`) e o Dano Fixo que eles trouxeram.
     ...(explodidos.length ? { explosao: { dados: explodidos, fixo: explodidos.length * fixoPorExplosao } } : {}),
     ...(feiticoEcl ? { feiticoEcl } : {}),
+    ...(golpePessoal ? { golpePessoal } : {}),
     // Recibo dos tipos para o consumidor CL1, com os dados elegíveis ao adicional do Raio Negro.
     gruposRolados,
     rerrolados,

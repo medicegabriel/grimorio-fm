@@ -1,0 +1,1341 @@
+{
+  "id": "salomao-rei-dos-magos",
+  "nome": "Salomão, Rei dos Magos",
+  "versao": "1.2.0",
+  "paraRaw": "afty",
+  "descricao": "Criatura ND 40, Clairvoyance EX e Observador Onipotente. Homebrew Rei dos Magos, Tenebris. Adaptação para Feiticeiros & Maldições, origem Fate/Grand Order.",
+  "atributos": {
+    "forca": {
+      "nome": "O Observador Onipotente",
+      "limiteFixo": 6
+    },
+    "destreza": {
+      "nome": "O Observador Onipotente",
+      "limiteFixo": 6
+    },
+    "constituicao": {
+      "nome": "O Observador Onipotente",
+      "limiteFixo": 6
+    }
+  },
+  "funcionamentos": [
+    {
+      "id": "rei_dos_magos",
+      "nome": "Rei dos Magos",
+      "descricao": "Essa técnica se baseiano uso perfeito da energia amaldiçoado, sem quaisquer limitações, seu usuário não apenas consegue a compreender em sua totalidade, como também a manipular como desejar sem as regras que impedem outros feiticeiros, conseguindo alterar a natureza de sua aura e energia como desejar, como um verdadeiro deus das maldições. Além do seu domínio perfeito sobre o jujutsu, essa técnica fornece ao seu usuário uma espécie de Clarividência extrema junto do poder de invocar seres místicos e lendas sob seu controle, fornecendo-o um exército de seres além da compreensão humana."
+    }
+  ],
+  "feiticos": [
+    {
+      "id": "condicao_corporal_clairvoyance_ex",
+      "nome": "Condição Corporal: Clairvoyance EX",
+      "nivel": 0,
+      "tipo": "passivo",
+      "categoriaPassivo": "",
+      "descricao": "O detentor da técnica “Rei dos Magos” é abençoado com uma verdadeira visão do futuro, com olhos capazes de analisar profundamente a energia amaldiçoada, com uma precisão comparável aos Seis Olhos, permitindo seu usuário enxergar não apenas a técnica de seus oponentes ou compreender qualquer fenômeno jujutsu que venha a enxergar, mas também veja através de ilusões ou quaisquer empecilhos, uma verdadeira benção divina, beirando a onisciência. O detentor desses olhos recebe os seguintes benefícios: • Bônus de metade do seu nível em testes de Feitiçaria e Percepção. • Imunidade as condições Cego e Desprevenido. • Imunidade a escuridão e camuflagem. • Pode utilizar a ação “Ler Técnica” com uma ação bônus.",
+      "efeitosPassivo": [
+        {
+          "canal": "bonusPericia",
+          "expr": "piso(nd / 2)",
+          "alvo": "feiticaria"
+        },
+        {
+          "canal": "bonusPericia",
+          "expr": "piso(nd / 2)",
+          "alvo": "percepcao"
+        }
+      ]
+    },
+    {
+      "id": "restricao_congenita_o_observador_onipotente",
+      "nome": "Restrição Celestial: O Observador Onipotente",
+      "nivel": 0,
+      "tipo": "passivo",
+      "categoriaPassivo": "",
+      "descricao": "O usuário dessa técnica detém tamanha sabedoria e poder em mãos que acaba sendo sobrecarregado com a responsabilidade e a consciência do passado, presente e futuro. Em troca do seu enorme repertório de habilidades, você é restrito em alguns aspectos quanto a suas habilidades e tomadas de decisões a longo prazo, como um rei que mesmo com o poder de um milagre em mãos, apenas observa o decorrer dos fatos. • Você não pode adquirir as habilidades “Companheiro Amaldiçoado”, “Companheiro Amaldiçoado Avançado”, “Invocação Às” e “Fantoche Supremo”. • Seus atributos físicos (Força, Destreza e Constituição) são reduzidos a 6, não podendo ser aumentados, mostrando seu foco completo ao jujutsu. • Seu limite natural dos atributos de Inteligência e Sabedoria são aumentados para 30, um patamar de compreensão além de um simples feiticeiro. • Você não pode adquirir as aptidões amaldiçoadas “Aura do Bastião”, “Aura do Comandante”, “Aura Elemental”, “Aura Macabra”, “Canalizar em Arma”, “Cobrir-se”, “Projetar Energia” e “Liberação de Energia Reversa”. • Você não pode adquirir maestria em Luta ou Pontaria, nem utilizar armas, sendo completamente dependente da sua técnica para combate. • Seu máximo de energia amaldiçoada aumenta em 1,5x.",
+      "efeitosPassivo": [
+        {
+          "canal": "peMult",
+          "expr": "1.5"
+        },
+        {
+          "canal": "limiteAtributo",
+          "alvo": "inteligencia",
+          "expr": "10"
+        },
+        {
+          "canal": "limiteAtributo",
+          "alvo": "sabedoria",
+          "expr": "10"
+        }
+      ]
+    },
+    {
+      "id": "divindade",
+      "nome": "Divindade",
+      "nivel": 5,
+      "tipo": "passivo",
+      "categoriaPassivo": "",
+      "descricao": "Sua existência por si só é um milagre, e você porta um poder inigualável. Todas as suas habilidades de técnica têm seu dano aumentado em uma quantidade de dados igual a metade do nível da habilidade. Seu PE máximo diminui em 10.",
+      "efeitosPassivo": [
+        {
+          "canal": "dadosDano",
+          "expr": "1",
+          "alvo": "feitico:salomao-rei-dos-magos:divine_smite"
+        },
+        {
+          "canal": "dadosDano",
+          "expr": "2",
+          "alvo": "feitico:salomao-rei-dos-magos:restringir"
+        },
+        {
+          "canal": "dadosDano",
+          "expr": "1",
+          "alvo": "feitico:salomao-rei-dos-magos:exercer_divindade"
+        },
+        {
+          "canal": "dadosDano",
+          "expr": "2",
+          "alvo": "feitico:salomao-rei-dos-magos:punicao_divina"
+        },
+        {
+          "canal": "dadosDano",
+          "expr": "2",
+          "alvo": "feitico:salomao-rei-dos-magos:disparo_radiante"
+        },
+        {
+          "canal": "dadosDano",
+          "expr": "2",
+          "alvo": "feitico:salomao-rei-dos-magos:ordem_angelical"
+        },
+        {
+          "canal": "dadosDano",
+          "expr": "2",
+          "alvo": "feitico:salomao-rei-dos-magos:subjugar"
+        }
+      ]
+    },
+    {
+      "id": "poder_divino",
+      "nome": "Poder Divino",
+      "nivel": 2,
+      "tipo": "passivo",
+      "categoriaPassivo": "",
+      "descricao": "Com tamanho poder, suas habilidades de técnica ultrapassam defesas com facilidade, ignorando RD igual ao dobro do seu bônus de maestria. Seu PE máximo diminui em 4.",
+      "efeitosPassivo": [
+        {
+          "canal": "ignoraRD",
+          "expr": "2 * maestria",
+          "alvo": "feitico"
+        }
+      ]
+    },
+    {
+      "id": "precisao_divina",
+      "nome": "Precisão Divina",
+      "nivel": 1,
+      "tipo": "passivo",
+      "categoriaPassivo": "",
+      "descricao": "Sua maestria no uso de energia amaldiçoada é inigualável, e portanto o erro é impensável. Sempre que errar uma habilidade de técnica, você pode gastar sua reação para rolar novamente o teste. Seu PE máximo diminui em 2.",
+      "efeitosPassivo": []
+    },
+    {
+      "id": "dez_aneis_da_onipotencia",
+      "nome": "Dez Anéis da Onipotência",
+      "nivel": 0,
+      "tipo": "passivo",
+      "categoriaPassivo": "",
+      "descricao": "Um conjunto de dez anéis que contém um poder incomparável, ditos por serem um presente dos céus aos feiticeiros, capaz de conceder a verdadeira Onipotência ao seu portador. Esses anéis contam como um acessório de custo 4 e são objetos amaldiçoados de grau especial. Por padrão, eles são obtidos quando o usuário da técnica adquirir sua expansão de domínio sem barreiras, adquirindo os anéis como uma herança do antigo portador, a qual está selada para o momento em que ao atual usuário estaria em um nível de consciência suficiente para lidar com o poder da Onipotência em suas mãos. Os anéis são indestrutíveis, apenas podendo ser “desintegrados” pelo uso da técnica máxima “Ars Nova”, mas nesse caso não são realmente destruídos, apenas desaparecem do plano material, provavelmente voltando a serem armazenados dentro da técnica, que pode vir a encarnar em um feiticeiro após eras. Enquanto usando os anéis, o usuário recebe um bônus de +3 em testes de acerto com habilidades de técnica e aumenta sua CD de aptidões amaldiçoadas e habilidades de técnica no mesmo valor, além de recuperar PE igual a metade do seu bônus de maestria todo o início de turno, desde que esteja consciente. Caso o mestre deseje, ele pode fornecer os anéis em outro momento ao usuário da técnica, ou optar por nem sequer os fornecer.",
+      "efeitosPassivo": []
+    },
+    {
+      "id": "enxergar_intencoes",
+      "nome": "Enxergar Intenções",
+      "nivel": 0,
+      "tipo": "passivo",
+      "categoriaPassivo": "",
+      "descricao": "Aprimorando sua compreensão analítica das intenções alheias, você realiza testes de Intuição para descobrir as intenções de alguém com vantagem.",
+      "efeitosPassivo": []
+    },
+    {
+      "id": "visao_verdadeira",
+      "nome": "Visão Verdadeira",
+      "nivel": 1,
+      "tipo": "passivo",
+      "categoriaPassivo": "",
+      "descricao": "Conseguindo enxergar a energia amaldiçoada com maestria, ilusões se tornam ineficazes contra você, recebendo vantagem em TRs contra elas. Seu PE máximo diminui em 2.",
+      "efeitosPassivo": []
+    },
+    {
+      "id": "territory_creation",
+      "nome": "Territory Creation",
+      "nivel": 3,
+      "tipo": "passivo",
+      "categoriaPassivo": "",
+      "descricao": "Sua afinidade incomparável com o jujutsu lhe provem uma compreensão mais avançada e natural do seu ápice, conseguindo manifestar seu domínio com mais facilidade. Você aumenta seu nível de aptidão em Domínio em 1. Seu PE máximo diminui em 6.",
+      "efeitosPassivo": [
+        {
+          "canal": "nivelAptidao",
+          "expr": "1",
+          "alvo": "dom"
+        }
+      ]
+    },
+    {
+      "id": "revelacao",
+      "nome": "Revelação",
+      "nivel": 3,
+      "tipo": "passivo",
+      "categoriaPassivo": "",
+      "descricao": "Se aproveitando da sua visão do futuro em combate, você passa a conseguir ativá-la para prever alguns instantes rapidamente, conseguindo reagir apropriadamente. Você recebe uma reação adicional por rodada. Seu PE máximo diminui em 6.",
+      "efeitosPassivo": []
+    },
+    {
+      "id": "previsao_aprimorada",
+      "nome": "Previsão Aprimorada",
+      "nivel": 3,
+      "tipo": "passivo",
+      "categoriaPassivo": "",
+      "descricao": "Usufruindo da sua visão do futuro, você consegue evitar com mais facilidade mesmo habilidades as quais você não pode simplesmente se esquivar. Você recebe um bônus de +2 em testes de Reflexos e Fortitude. Seu PE máximo diminui em 6.",
+      "efeitosPassivo": [
+        {
+          "canal": "bonusTR",
+          "expr": "2",
+          "alvo": "reflexos"
+        },
+        {
+          "canal": "bonusTR",
+          "expr": "2",
+          "alvo": "fortitude"
+        }
+      ]
+    },
+    {
+      "id": "orientacao_divina",
+      "nome": "Orientação Divina",
+      "nivel": 4,
+      "tipo": "passivo",
+      "categoriaPassivo": "",
+      "descricao": "Sua capacidade de ver o futuro é perfeita, e ela vai muito além da simples visualização, conseguindo prever longos períodos com certa facilidade e concretizar a melhor possibilidade. Uma quantidade de vezes igual a metade do seu bônus de maestria por cena, você pode usar sua reação para suceder automaticamente em um teste de Astúcia ou Reflexos. Seu PE máximo diminui em 8.",
+      "efeitosPassivo": []
+    },
+    {
+      "id": "summoning_ex",
+      "nome": "Summoning EX",
+      "nivel": 0,
+      "tipo": "passivo",
+      "categoriaPassivo": "",
+      "descricao": "Junto da Clarividência, a outra principal característica dessa técnica é sua capacidade de invocar criaturas místicas e lendas na forma de shikigamis em seu controle. As habilidades nessa seção giram em torno da sua manipulação das criaturas que você invoca, aprimorando-as ao seu ápice e expandindo seu repertório a um nível divino. Suas invocações possuem algumas peculiaridades, descritas abaixo: • Suas invocações são consideradas shikigamis, ainda que possuam consciência, capaz de raciocínio lógico ao nível de um ser humano, senão superior. • Suas invocações são divididas entre manifestações de lendas e bestas místicas. Certos grupos são afetados por algumas habilidades, enquanto o outro não. • Você não pode utilizar a habilidade “Quimera” entre suas manifestações de lendas, mas pode fundir as bestas místicas entre si livremente. • Suas invocações podem se negar a obedecer suas ordens dependendo de sua relação com elas e da natureza delas, nesse caso, toda cena, você receberá 3 selos de comando, que lhe permitem obrigar uma invocação a lhe obedecer por uma rodada cada. • Bestas místicas são as invocações que mais tendem a ser trabalhosas de comandar, mas manifestações de lendas podem apresentar esse mesmo problema. Nesses casos, fica a cargo do mestre interpretar a invocação. Caso deseje mecanizar o processo, melhorar sua afinidade com uma quantidade de invocações igual a metade do seu bônus de maestria consome um foco de interlúdio.",
+      "efeitosPassivo": []
+    },
+    {
+      "id": "goetia",
+      "nome": "Goetia",
+      "nivel": 0,
+      "tipo": "passivo",
+      "categoriaPassivo": "",
+      "descricao": "O fundamento das suas invocações vem da capacidade de materializar através da sua energia uma réplica de um conceito, seja ela uma criatura teórica que pode ou não ter existido ou a personificação de uma figura lendária em uma manifestação literal ou fantasiosa. Por esse tipo de invocação não estar relacionado a um repertório especifico de shikigamis da sua técnica, elas são descartáveis, sendo geradas no momento da invocação, dessa forma, caso uma de suas invocações seja exorcizada, ela pode ser invocada novamente sem limitações. Por conta dessa natureza, você também não necessita de talismãs para armazenar suas invocações.",
+      "efeitosPassivo": []
+    },
+    {
+      "id": "quick_summoning",
+      "nome": "Quick Summoning",
+      "nivel": 0,
+      "tipo": "personalizado",
+      "descricao": "Conjuração: Ação Comum Duração: Imediata Com uma grande proficiência em usar suas invocações, manifesta-las se torna a parte mais simples. Ao usar essa habilidade, você invoca o máximo de invocações que pode ter em campo, pagando seus custos normalmente.",
+      "comCd": false,
+      "rolagens": [],
+      "acaoPersonalizada": "Ação Comum",
+      "duracaoTexto": "Imediata",
+      "custoPETexto": "Custos das invocações"
+    },
+    {
+      "id": "distortion",
+      "nome": "Distortion",
+      "nivel": 1,
+      "tipo": "personalizado",
+      "descricao": "Conjuração: Ação Livre Alvo: Uma invocação Duração: Imediata Sua maestria sob suas invocações lhe permite alterar certos aspectos delas para as tornar mais versáteis e úteis para o momento certo. Quando invocar uma de suas invocações, você pode usar essa habilidade para trocar uma de suas características por outra de outra invocação, alterando todos os valores influenciados por ela.",
+      "comCd": false,
+      "rolagens": [],
+      "acaoPersonalizada": "Ação Livre",
+      "duracaoTexto": "Imediata",
+      "custoPETexto": "2 PE"
+    },
+    {
+      "id": "divine_enhancement",
+      "nome": "Divine Enhancement",
+      "nivel": 2,
+      "tipo": "passivo",
+      "categoriaPassivo": "",
+      "descricao": "Seu poder divino é manifestado em suas invocações, tornando-as resistentes a dano Radiante, ou imunes, caso já fossem resistentes. Seu PE máximo diminui em 4.",
+      "efeitosPassivo": []
+    },
+    {
+      "id": "independent_action",
+      "nome": "Independent Action",
+      "nivel": 3,
+      "tipo": "passivo",
+      "categoriaPassivo": "",
+      "descricao": "Suas invocações são carregadas com uma reserva própria de energia amaldiçoada, a qual permite que elas se mantenham independentemente de você. Caso fique inconsciente ou incapaz de manter suas invocações, elas continuarão ativas por uma quantidade de rodadas igual ao seu bônus de maestria -1, podendo realizar uma ação complexa e uma ação simples cada, além de se moverem livremente. Seu PE máximo diminui em 6.",
+      "efeitosPassivo": []
+    },
+    {
+      "id": "independent_manifestation",
+      "nome": "Independent Manifestation",
+      "nivel": 3,
+      "tipo": "personalizado",
+      "descricao": "Conjuração: Ação Completa Alvo: Próprio Duração: Imediata Utilizando sua capacidade de invocação, você consegue invocar a si mesmo em qualquer local que já tenha visitado, transformando seu corpo em energia e se teleportando imediatamente.",
+      "comCd": false,
+      "rolagens": [],
+      "acaoPersonalizada": "Ação Completa",
+      "duracaoTexto": "Imediata",
+      "custoPETexto": "8 PE"
+    },
+    {
+      "id": "mad_enhancement",
+      "nome": "Mad Enhancement",
+      "nivel": 3,
+      "tipo": "personalizado",
+      "descricao": "Conjuração: Ação Livre Alvo: Uma invocação Duração: Imediata Quando invocar uma invocação do tipo manifestação de lenda, você pode aplicar essa habilidade a ela, reduzindo seus atributos de Inteligência e Sabedoria em 4, mas fornecendo +5 em testes de acerto e testes de Fortitude, além de RD contra todo tipo de dano, exceto alma, igual a 1 para cada grau dela até que seja dissipada.",
+      "comCd": false,
+      "rolagens": [],
+      "acaoPersonalizada": "Ação Livre",
+      "duracaoTexto": "Imediata",
+      "custoPETexto": "8 PE"
+    },
+    {
+      "id": "demonic_saint_graph",
+      "nome": "Demonic Saint Graph",
+      "nivel": 3,
+      "tipo": "passivo",
+      "categoriaPassivo": "",
+      "descricao": "Suas invocações do tipo besta mística são imunes as condições Abalado, Amedrontado, Confuso e Enfeitiçado. Seu PE máximo diminui em 6.",
+      "efeitosPassivo": []
+    },
+    {
+      "id": "corrupted_saint_graph",
+      "nome": "Corrupted Saint Graph",
+      "nivel": 4,
+      "tipo": "personalizado",
+      "descricao": "Conjuração: Duas Rodadas Alvo: Uma invocação Duração: Imediata Ao invés de invocar uma invocação normalmente, você realiza um processo especial onde distorce a essência dela, podendo alterar o tipo dela entre manifestação de lenda e besta mística, deixando de tratar a invocação como um shikigami, dando a ela uma ficha de inimigo que deve ser feita pelo mestre levando em conta o grau da invocação. Diferente do normal, essa invocação é quase completamente independente, não podendo ser dissipada por você, exceto caso sua técnica seja completamente desligada com algum fator externo como exaustão por uso de domínio ou um objeto amaldiçoado, mas em compensação, ela age com sua ficha de inimigo em seu auxilio, desde que utilize selos de comando para comandá-la, caso contrário, ela obrigatoriamente se tornará hostil.",
+      "comCd": false,
+      "rolagens": [],
+      "acaoPersonalizada": "Duas Rodadas",
+      "duracaoTexto": "Imediata",
+      "custoPETexto": "12 PE"
+    },
+    {
+      "id": "o_espirito_indomavel_do_ser_humano",
+      "nome": "O Espírito Indomável do Ser Humano",
+      "nivel": 2,
+      "tipo": "personalizado",
+      "descricao": "Conjuração: Reação Alcance: 9m Alvo: Uma invocação Duração: Imediata Uma vez por cena para cada invocação que puder manter em campo, quando uma de suas invocações do tipo manifestação de lenda for ser dissipada, você poderá usar essa habilidade para curá-la imediatamente em 4d6 PVs, e caso a cura faça com que ela se mantenha com pontos de vida positivos, ela evita ser dissipada.",
+      "comCd": false,
+      "rolagens": [
+        {
+          "rotulo": "Cura",
+          "dados": 4,
+          "faces": 6,
+          "tom": "cura"
+        }
+      ],
+      "acaoPersonalizada": "Reação",
+      "duracaoTexto": "Imediata",
+      "alcanceTexto": "9 metros",
+      "alvoTexto": "Uma manifestação de lenda",
+      "custoPETexto": "5 PE"
+    },
+    {
+      "id": "disparo_radiante",
+      "nome": "Disparo Radiante",
+      "nivel": 4,
+      "tipo": "dano",
+      "descricao": "Salomão concentra sua energia e dispara contra um alvo dentro de 30 metros, causando dano Radiante em um acerto. Usa a Jogada de Ataque Amaldiçoada nativa.",
+      "acao": "comum",
+      "alvo": "unico",
+      "resolucao": "ataque",
+      "subtipo": "nenhum",
+      "trocas": {},
+      "requisito": "dificil"
+    },
+    {
+      "id": "divine_smite",
+      "nome": "Divine Smite",
+      "nivel": 3,
+      "tipo": "dano",
+      "descricao": "Ação Completa: um grande raio de energia desce dos céus contra um alvo dentro do alcance, causando dano Radiante. TR de Reflexos reduz à metade.",
+      "acao": "completa",
+      "alvo": "unico",
+      "resolucao": "tr",
+      "subtipo": "nenhum",
+      "trocas": {},
+      "requisito": "dificil"
+    },
+    {
+      "id": "ordem_angelical",
+      "nome": "Ordem Angelical",
+      "nivel": 5,
+      "tipo": "dano",
+      "descricao": "Uma onda de energia Radiante queima todos em um cone de 18 metros. TR de Fortitude reduz o dano à metade.",
+      "acao": "comum",
+      "alvo": "area",
+      "resolucao": "tr",
+      "subtipo": "nenhum",
+      "trocas": {
+        "area": -6
+      },
+      "formaArea": "cone",
+      "requisito": "dificil"
+    },
+    {
+      "id": "punicao_divina",
+      "nome": "Punição Divina",
+      "nivel": 4,
+      "tipo": "dano",
+      "descricao": "Ação Completa: uma explosão de energia Radiante afeta criaturas malignas dentro da esfera. Maldições são automaticamente afetadas, demais seres ficam à definição do mestre. TR de Fortitude reduz o dano à metade e evita uma rolagem na tabela de consequências extremas.",
+      "acao": "completa",
+      "alvo": "area",
+      "resolucao": "tr",
+      "subtipo": "nenhum",
+      "trocas": {},
+      "requisito": "dificil"
+    },
+    {
+      "id": "subjugar",
+      "nome": "Subjugar",
+      "nivel": 5,
+      "tipo": "dano",
+      "descricao": "Ação Completa: símbolos e linhas de energia atingem todos na esfera. Dano Radiante, ignora imunidade e toda RD. TR de Fortitude reduz o dano à metade e evita Paralisado, com resolução do mestre.",
+      "acao": "completa",
+      "alvo": "area",
+      "resolucao": "tr",
+      "subtipo": "nenhum",
+      "trocas": {
+        "area": 6,
+        "dados": -2
+      },
+      "condicoes": [
+        {
+          "nome": "Paralisado",
+          "forca": "extrema"
+        }
+      ],
+      "requisito": "dificil"
+    },
+    {
+      "id": "exercer_divindade",
+      "nome": "Exercer Divindade",
+      "nivel": 3,
+      "tipo": "dano",
+      "descricao": "Salomão cria uma aura de 9 metros que causa dano Radiante aos oponentes que iniciarem seu turno ou adentrarem a área. TR de Fortitude reduz à metade. Na entrada, aplica o dano apenas uma vez por rodada. Sustentação e resolução dos alvos na mesa.",
+      "acao": "comum",
+      "alvo": "area",
+      "resolucao": "tr",
+      "subtipo": "continuo",
+      "trocas": {},
+      "requisito": "dificil"
+    },
+    {
+      "id": "aneis_de_contencao",
+      "nome": "Anéis de Contenção",
+      "nivel": 3,
+      "tipo": "dano",
+      "descricao": "Conjuração: Ação Comum Alcance: 18m Alvo: 1 Ser Duração: Imediata Criando diversos anéis de energia, você os dispara contra um alvo dentro do alcance, exigindo um TR de Reflexos para que ele evite de ficar Incapacitado, ficando Desprevenido em um sucesso.",
+      "acao": "comum",
+      "alvo": "unico",
+      "resolucao": "tr",
+      "subtipo": "nenhum",
+      "trocas": {},
+      "focoCondicao": true,
+      "condicoes": [
+        {
+          "nome": "Incapacitado",
+          "forca": "forte"
+        }
+      ],
+      "requisito": "dificil"
+    },
+    {
+      "id": "restringir",
+      "nome": "Restringir",
+      "nivel": 4,
+      "tipo": "dano",
+      "descricao": "Correntes de energia envolvem o alvo, causando dano Radiante. TR de Reflexos reduz o dano à metade e evita Incapacitado por duas rodadas. Em sucesso, o alvo fica Enredado por uma rodada. Condições e duração aplicadas na mesa.",
+      "acao": "comum",
+      "alvo": "unico",
+      "resolucao": "tr",
+      "subtipo": "nenhum",
+      "trocas": {},
+      "condicoes": [
+        {
+          "nome": "Incapacitado",
+          "forca": "forte"
+        }
+      ],
+      "requisito": "dificil"
+    },
+    {
+      "id": "desestabilizar_maldicao",
+      "nome": "Desestabilizar Maldição",
+      "nivel": 2,
+      "tipo": "dano",
+      "descricao": "Conjuração: Ação Comum Alcance: 18m Alvo: 1 Ser Duração: Imediata Canalizando sua energia em um alvo, você dificulta o uso da própria energia dele, enfraquecendo-o grandemente, exigindo um TR de Fortitude para que ele evite de ficar Condenado e Enredado por duas rodadas.",
+      "acao": "comum",
+      "alvo": "unico",
+      "resolucao": "tr",
+      "subtipo": "nenhum",
+      "trocas": {},
+      "focoCondicao": true,
+      "condicoes": [
+        {
+          "nome": "Condenado",
+          "forca": "media"
+        },
+        {
+          "nome": "Enredado",
+          "forca": "fraca"
+        }
+      ],
+      "requisito": "dificil"
+    },
+    {
+      "id": "brilho_ofuscante",
+      "nome": "Brilho Ofuscante",
+      "nivel": 3,
+      "tipo": "dano",
+      "descricao": "Uma poderosa energia radiante afeta uma esfera de 9 metros. TR de Reflexos: Cego e Exposto em fracasso, Abalado em sucesso. As condições duram uma rodada. Resolução das condições na mesa.",
+      "acao": "comum",
+      "alvo": "area",
+      "resolucao": "tr",
+      "subtipo": "nenhum",
+      "trocas": {
+        "alcance": -12
+      },
+      "focoCondicao": true,
+      "condicoes": [
+        {
+          "nome": "Cego",
+          "forca": "media"
+        },
+        {
+          "nome": "Exposto",
+          "forca": "media"
+        }
+      ],
+      "requisito": "dificil"
+    },
+    {
+      "id": "intrespassavel",
+      "nome": "Intrespassável",
+      "nivel": 4,
+      "tipo": "personalizado",
+      "descricao": "Conjuração: Ação Comum Alcance: Próprio Alvo: Próprio Duração: Imediata Envolvendo-se com uma membrana de energia inabalável, você consegue nulificar todo o ataque direcionado a você, dispersando sua energia. Ao usar essa habilidade, você se torna imune a ataques até o início do seu próximo turno, ficando também imune a danos físicos.",
+      "comCd": false,
+      "rolagens": [],
+      "acaoPersonalizada": "Ação Comum",
+      "duracaoTexto": "Imediata"
+    },
+    {
+      "id": "protecao_estatica",
+      "nome": "Proteção Estática",
+      "nivel": 5,
+      "tipo": "auxiliar",
+      "descricao": "Ação Bônus: Salomão cria uma proteção de energia ao redor de si e aumenta sua Defesa até o início do próximo turno. A proteção também reduz o dano recebido.",
+      "alcancePropria": true,
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "efeitosMult": [
+        {
+          "id": "protecao_estatica_principal",
+          "efeito": "defesa",
+          "nivel": 5
+        },
+        {
+          "id": "protecao_estatica_requisito",
+          "efeito": "rd",
+          "nivel": 2
+        }
+      ],
+      "duracaoMult": "imediata",
+      "acaoMult": "bonus",
+      "alvosMult": 1
+    },
+    {
+      "id": "barreira_de_luz",
+      "nome": "Barreira de Luz",
+      "nivel": 5,
+      "tipo": "auxiliar",
+      "descricao": "Salomão protege até três aliados dentro do alcance. Cada aliado anula o primeiro ataque que receber até o início do próximo turno de Salomão. Esquiva Garantida, um ataque por alvo. A barreira também reduz o dano recebido pelos alvos.",
+      "umGolpe": true,
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "efeitosMult": [
+        {
+          "id": "barreira_de_luz_principal",
+          "efeito": "defesa",
+          "nivel": 5
+        },
+        {
+          "id": "barreira_de_luz_requisito",
+          "efeito": "rd",
+          "nivel": 2
+        }
+      ],
+      "duracaoMult": "imediata",
+      "acaoMult": "comum",
+      "alvosMult": 3
+    },
+    {
+      "id": "auxilio_evasivo",
+      "nome": "Auxílio Evasivo",
+      "nivel": 4,
+      "tipo": "auxiliar",
+      "descricao": "Reação: aumenta a Defesa e Reflexos do alvo até o fim da rodada.",
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "efeitosMult": [
+        {
+          "id": "auxilio_evasivo_principal",
+          "efeito": "defesa",
+          "nivel": 4
+        },
+        {
+          "id": "auxilio_evasivo_requisito",
+          "efeito": "tr",
+          "nivel": 2,
+          "alvoAuxTR": "reflexos"
+        }
+      ],
+      "duracaoMult": "imediata",
+      "acaoMult": "reacao",
+      "alvosMult": 1
+    },
+    {
+      "id": "evasao",
+      "nome": "Evasão",
+      "nivel": 5,
+      "tipo": "auxiliar",
+      "descricao": "Reação quando um aliado dentro do alcance é alvo de um ataque corpo a corpo ou à distância. Esquiva Garantida contra esse ataque. Mova o aliado 3 metros para alguma direção sem causar ataques de oportunidade, com resolução do mestre. A evasão também reduz o dano recebido nesse ataque.",
+      "umGolpe": true,
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "efeitosMult": [
+        {
+          "id": "evasao_principal",
+          "efeito": "defesa",
+          "nivel": 5
+        },
+        {
+          "id": "evasao_requisito",
+          "efeito": "rd",
+          "nivel": 2
+        }
+      ],
+      "duracaoMult": "imediata",
+      "acaoMult": "reacao",
+      "alvosMult": 1
+    },
+    {
+      "id": "protecao_divina",
+      "nome": "Proteção Divina",
+      "nivel": 5,
+      "tipo": "auxiliar",
+      "descricao": "Envolvendo um alvo com sua energia, Salomão fortalece sua resiliência com a Redução de Dano calculada. Duração sustentada e concentração. A RD contra dano na alma permanece 13, aplicada na mesa. A proteção também fortalece Fortitude.",
+      "concentracaoAux": true,
+      "concUsoAux": "efeito",
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "efeitosMult": [
+        {
+          "id": "protecao_divina_principal",
+          "efeito": "rd",
+          "nivel": 5
+        },
+        {
+          "id": "protecao_divina_requisito",
+          "efeito": "tr",
+          "nivel": 2,
+          "alvoAuxTR": "fortitude"
+        }
+      ],
+      "duracaoMult": "sustentada",
+      "acaoMult": "comum",
+      "alvosMult": 1
+    },
+    {
+      "id": "conjuracao_perfeita",
+      "nome": "Conjuração Perfeita",
+      "nivel": 3,
+      "tipo": "passivo",
+      "categoriaPassivo": "",
+      "descricao": "Com seu perfeccionalismo extremo no uso da sua energia e técnica, você não comete erros, e portanto, é inútil tentar resistir a suas habilidades, ainda que sua liberação seja óbvia. Uma vez por rodada, você pode gastar sua reação para deixar um alvo de uma habilidade sua Abalado ou Desprevenido contra ela. Seu PE máximo diminui em 6.",
+      "efeitosPassivo": []
+    },
+    {
+      "id": "conjuracao_impecavel",
+      "nome": "Conjuração Impecável",
+      "nivel": 3,
+      "tipo": "passivo",
+      "categoriaPassivo": "",
+      "descricao": "Mesmo com uma grande proficiência em liberar sua energia e técnica rapidamente, você é meticuloso quando o faz, escolhendo não abdicar de certas etapas da conjuração para garantir o melhor efeito possível. Uma vez por rodada, quando conjurar uma habilidade de técnica, você pode abdicar do seu movimento para adicionar uma melhoria de ritual a ela, realizando o teste de Prestidigitação normalmente. Seu PE máximo diminui em 6.",
+      "efeitosPassivo": []
+    },
+    {
+      "id": "amplificar_impacto",
+      "nome": "Amplificar Impacto",
+      "nivel": 4,
+      "tipo": "auxiliar",
+      "descricao": "Ação Bônus: amplifica um acerto crítico de um alvo dentro do alcance. O dano adicional Após Ataque e o dano fixo adicional valem somente para esse golpe, sem multiplicar novamente pelo crítico.",
+      "umGolpe": true,
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "efeitosMult": [
+        {
+          "id": "amplificar_impacto_principal",
+          "efeito": "danoApos",
+          "nivel": 4
+        },
+        {
+          "id": "amplificar_impacto_requisito",
+          "efeito": "danoFixo",
+          "nivel": 2
+        }
+      ],
+      "duracaoMult": "imediata",
+      "acaoMult": "bonus",
+      "alvosMult": 1
+    },
+    {
+      "id": "purificar",
+      "nome": "Purificar",
+      "nivel": 5,
+      "tipo": "curativo",
+      "descricao": "Ação Bônus: remove todas as condições do alvo e um ferimento complexo, além da cura calculada. Requer Energia Reversa.",
+      "acao": "bonus",
+      "alvo": "unico",
+      "trocas": {
+        "alcance": -36,
+        "dados": 6
+      },
+      "remocao": "todasCondicoes",
+      "requisito": "dificil"
+    },
+    {
+      "id": "onda_de_cura",
+      "nome": "Onda de Cura",
+      "nivel": 4,
+      "tipo": "curativo",
+      "descricao": "Salomão libera uma onda de energia positiva e cura todos na esfera de 12 metros ao seu redor. Requer Energia Reversa.",
+      "acao": "comum",
+      "alvo": "area",
+      "trocas": {},
+      "remocao": "nenhuma",
+      "requisito": "dificil"
+    },
+    {
+      "id": "toque_de_cura",
+      "nome": "Toque de Cura",
+      "nivel": 3,
+      "tipo": "curativo",
+      "descricao": "Tocando um alvo adjacente, Salomão o imbui com energia reversa e restaura os PV calculados. Requer Energia Reversa.",
+      "acao": "comum",
+      "alvo": "unico",
+      "trocas": {
+        "alcance": -22.5
+      },
+      "remocao": "nenhuma",
+      "requisito": "dificil"
+    },
+    {
+      "id": "graca",
+      "nome": "Graça",
+      "nivel": 5,
+      "tipo": "auxiliar",
+      "descricao": "Duração sustentada e concentração. Salomão fortalece um alvo, concedendo o bônus calculado em suas rolagens. Não concede vantagem adicional nesta adaptação. A graça também fortalece Vontade.",
+      "concentracaoAux": true,
+      "concUsoAux": "efeito",
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "efeitosMult": [
+        {
+          "id": "graca_principal",
+          "efeito": "rolagem",
+          "nivel": 5
+        },
+        {
+          "id": "graca_requisito",
+          "efeito": "tr",
+          "nivel": 2,
+          "alvoAuxTR": "vontade"
+        }
+      ],
+      "duracaoMult": "sustentada",
+      "acaoMult": "comum",
+      "alvosMult": 1
+    },
+    {
+      "id": "envolver_em_luz",
+      "nome": "Envolver em Luz",
+      "nivel": 3,
+      "tipo": "auxiliar",
+      "descricao": "Envolvendo um alvo com sua energia, Salomão aprimora sua Fortitude pelo bônus calculado. Duração sustentada. Os demais Testes de Resistência recebem +2, aplicados na mesa, sem duplicar o bônus em Fortitude. A luz também reduz o dano recebido pelo alvo.",
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "efeitosMult": [
+        {
+          "id": "envolver_em_luz_principal",
+          "efeito": "tr",
+          "nivel": 3,
+          "alvoAuxTR": "fortitude"
+        },
+        {
+          "id": "envolver_em_luz_requisito",
+          "efeito": "rd",
+          "nivel": 2
+        }
+      ],
+      "duracaoMult": "sustentada",
+      "acaoMult": "comum",
+      "alvosMult": 1
+    },
+    {
+      "id": "reforco_ofensivo",
+      "nome": "Reforço Ofensivo",
+      "nivel": 5,
+      "tipo": "auxiliar",
+      "descricao": "Aprimorando os ataques do alvo, Salomão fornece o dano adicional Durante Ataque até o fim da rodada. Aplica-se a todos os ataques do alvo durante essa duração. Os ataques também recebem dano fixo adicional.",
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "efeitosMult": [
+        {
+          "id": "reforco_ofensivo_principal",
+          "efeito": "danoDurante",
+          "nivel": 5
+        },
+        {
+          "id": "reforco_ofensivo_requisito",
+          "efeito": "danoFixo",
+          "nivel": 2
+        }
+      ],
+      "duracaoMult": "imediata",
+      "acaoMult": "comum",
+      "alvosMult": 1
+    },
+    {
+      "id": "amplificacao_de_energia",
+      "nome": "Amplificação de Energia",
+      "nivel": 5,
+      "tipo": "auxiliar",
+      "descricao": "Amplificando sua liberação de energia de forma otimizada, Salomão aumenta a CD de suas habilidades de técnica. Duração sustentada e concentração. A amplificação também melhora o acerto dos ataques.",
+      "alcancePropria": true,
+      "concentracaoAux": true,
+      "concUsoAux": "efeito",
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "efeitosMult": [
+        {
+          "id": "amplificacao_de_energia_principal",
+          "efeito": "cd",
+          "nivel": 5
+        },
+        {
+          "id": "amplificacao_de_energia_requisito",
+          "efeito": "ataque",
+          "nivel": 2
+        }
+      ],
+      "duracaoMult": "sustentada",
+      "acaoMult": "comum",
+      "alvosMult": 1
+    },
+    {
+      "id": "ars_almadel_salomonis",
+      "nome": "Ars Almadel Salomonis",
+      "tipo": "dano",
+      "nivel": "max",
+      "regraTecnicaMaxima": "oficial",
+      "acao": "completa",
+      "resolucao": "tr",
+      "alvo": "unico",
+      "subtipo": "nenhum",
+      "requisito": "dificil",
+      "trocas": {},
+      "descricao": "Requer estar dentro de Ars Paulina e preparar a energia por diversos dias, gastando um Foco de Interlúdio. Ação Completa: causa o dano calculado de Chocante, Radiante ou Força a um alvo, ignorando imunidade e toda RD. Dentro do domínio tem acerto garantido, inclusive contra formas de anulação a critério do mestre. Desintegra somente se o dano reduzir o alvo a 0 PV. Para múltiplos alvos, a rolagem original é 28d10, resolvida pelo mestre. Consuma a energia preparada após o uso. Uma nova utilização exige nova preparação, além da recarga nativa."
+    },
+    {
+      "id": "ars_nova",
+      "nome": "Ars Nova",
+      "tipo": "personalizado",
+      "nivel": "max",
+      "descricao": "Essa habilidade materializa a verdadeira natureza da técnica, o poder de um milagre, o qual só pode ser verdadeiramente performado ao abdicar completamente de seu posto como Rei dos Magos, efetivamente abrindo mão da sua técnica em troca de realizar o impossível. Ao usar essa técnica, você deve performar um longo cântico por duas rodadas, mantendo concentração como se estivesse conjurando um ritual, e ao fim da conjuração, devolverá sua benção aos céus, abdicando do seu poder e sendo capaz de realizar seu desejo, seja ele a destruição de um ser, a ressurreição de diversas pessoas, a extinção completa de uma doença ou talvez do próprio jujutsu, entre outros inúmeros possíveis efeitos. Após a finalização da realização do milagre, sua técnica será retirada de você, tornando-o incapaz de realizar qualquer jujutsu por uma rodada, tempo esse que possuirá para agir como um humano normal antes de ser desintegrado, levando consigo sua técnica que desaparecerá novamente por incontáveis anos. Como essa técnica se resume ao poder de fazer aquilo que o roteiro permitir, fica a cargo do mestre decidir quais serão seus limites e em quais situações ela poderá ser usada. Para usar essa técnica, você estar usando os Dez Anéis da Onipotência.",
+      "acaoPersonalizada": "Duas rodadas, concentração",
+      "duracaoTexto": "Milagre definitivo",
+      "custoPETexto": "Existência e perda definitiva da técnica",
+      "comCd": false,
+      "rolagens": []
+    },
+    {
+      "id": "reforco_condicao_corporal_clairvoyance_ex",
+      "nome": "Reforço Sustentado: Condição Corporal: Clairvoyance EX",
+      "tipo": "auxiliar",
+      "nivel": 3,
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "duracaoMult": "sustentada",
+      "acaoMult": "comum",
+      "alvosMult": 1,
+      "alcancePropria": true,
+      "efeitosMult": [
+        {
+          "id": "reforco_condicao_corporal_clairvoyance_ex_1",
+          "efeito": "tr",
+          "nivel": 3,
+          "alvoAuxTR": "reflexos"
+        },
+        {
+          "id": "reforco_condicao_corporal_clairvoyance_ex_2",
+          "efeito": "defesa",
+          "nivel": 2
+        }
+      ],
+      "descricao": "A visão do futuro fortalece Reflexos e a defesa do usuário."
+    },
+    {
+      "id": "reforco_divindade",
+      "nome": "Reforço Sustentado: Divindade",
+      "tipo": "auxiliar",
+      "nivel": 5,
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "duracaoMult": "sustentada",
+      "acaoMult": "comum",
+      "alvosMult": 1,
+      "alcancePropria": true,
+      "efeitosMult": [
+        {
+          "id": "reforco_divindade_1",
+          "efeito": "cd",
+          "nivel": 5
+        },
+        {
+          "id": "reforco_divindade_2",
+          "efeito": "ataque",
+          "nivel": 2
+        }
+      ],
+      "descricao": "A autoridade divina intensifica a dificuldade das técnicas e a precisão do usuário."
+    },
+    {
+      "id": "reforco_poder_divino",
+      "nome": "Reforço Sustentado: Poder Divino",
+      "tipo": "auxiliar",
+      "nivel": 3,
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "duracaoMult": "sustentada",
+      "acaoMult": "comum",
+      "alvosMult": 1,
+      "alcancePropria": true,
+      "efeitosMult": [
+        {
+          "id": "reforco_poder_divino_1",
+          "efeito": "cd",
+          "nivel": 3
+        },
+        {
+          "id": "reforco_poder_divino_2",
+          "efeito": "ataque",
+          "nivel": 2
+        }
+      ],
+      "descricao": "A energia divina intensifica a dificuldade das técnicas e a precisão do usuário."
+    },
+    {
+      "id": "reforco_precisao_divina",
+      "nome": "Reforço Sustentado: Precisão Divina",
+      "tipo": "auxiliar",
+      "nivel": 3,
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "duracaoMult": "sustentada",
+      "acaoMult": "comum",
+      "alvosMult": 1,
+      "alcancePropria": true,
+      "efeitosMult": [
+        {
+          "id": "reforco_precisao_divina_1",
+          "efeito": "ataque",
+          "nivel": 3
+        },
+        {
+          "id": "reforco_precisao_divina_2",
+          "efeito": "rolagem",
+          "nivel": 2,
+          "alvoAuxPericia": "feiticaria"
+        }
+      ],
+      "descricao": "O foco divino aprimora o acerto e a Feitiçaria do usuário."
+    },
+    {
+      "id": "reforco_enxergar_intencoes",
+      "nome": "Reforço Sustentado: Enxergar Intenções",
+      "tipo": "auxiliar",
+      "nivel": 3,
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "duracaoMult": "sustentada",
+      "acaoMult": "comum",
+      "alvosMult": 1,
+      "alcancePropria": true,
+      "efeitosMult": [
+        {
+          "id": "reforco_enxergar_intencoes_1",
+          "efeito": "rolagem",
+          "nivel": 3,
+          "alvoAuxPericia": "intuicao"
+        },
+        {
+          "id": "reforco_enxergar_intencoes_2",
+          "efeito": "tr",
+          "nivel": 2,
+          "alvoAuxTR": "astucia"
+        }
+      ],
+      "descricao": "A leitura das intenções aprimora Intuição e Astúcia."
+    },
+    {
+      "id": "reforco_visao_verdadeira",
+      "nome": "Reforço Sustentado: Visão Verdadeira",
+      "tipo": "auxiliar",
+      "nivel": 3,
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "duracaoMult": "sustentada",
+      "acaoMult": "comum",
+      "alvosMult": 1,
+      "alcancePropria": true,
+      "efeitosMult": [
+        {
+          "id": "reforco_visao_verdadeira_1",
+          "efeito": "tr",
+          "nivel": 3,
+          "alvoAuxTR": "astucia"
+        },
+        {
+          "id": "reforco_visao_verdadeira_2",
+          "efeito": "defesa",
+          "nivel": 2
+        }
+      ],
+      "descricao": "A percepção da energia fortalece Astúcia e a defesa do usuário."
+    },
+    {
+      "id": "reforco_territory_creation",
+      "nome": "Reforço Sustentado: Territory Creation",
+      "tipo": "auxiliar",
+      "nivel": 3,
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "duracaoMult": "sustentada",
+      "acaoMult": "comum",
+      "alvosMult": 1,
+      "alcancePropria": true,
+      "efeitosMult": [
+        {
+          "id": "reforco_territory_creation_1",
+          "efeito": "cd",
+          "nivel": 3
+        },
+        {
+          "id": "reforco_territory_creation_2",
+          "efeito": "rd",
+          "nivel": 2
+        }
+      ],
+      "descricao": "O controle do território intensifica a dificuldade das técnicas e protege o usuário."
+    },
+    {
+      "id": "reforco_revelacao",
+      "nome": "Reforço Sustentado: Revelação",
+      "tipo": "auxiliar",
+      "nivel": 3,
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "duracaoMult": "sustentada",
+      "acaoMult": "comum",
+      "alvosMult": 1,
+      "alcancePropria": true,
+      "efeitosMult": [
+        {
+          "id": "reforco_revelacao_1",
+          "efeito": "defesa",
+          "nivel": 3
+        },
+        {
+          "id": "reforco_revelacao_2",
+          "efeito": "tr",
+          "nivel": 2,
+          "alvoAuxTR": "reflexos"
+        }
+      ],
+      "descricao": "A antecipação do futuro reforça a defesa e Reflexos."
+    },
+    {
+      "id": "reforco_previsao_aprimorada",
+      "nome": "Reforço Sustentado: Previsão Aprimorada",
+      "tipo": "auxiliar",
+      "nivel": 3,
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "duracaoMult": "sustentada",
+      "acaoMult": "comum",
+      "alvosMult": 1,
+      "alcancePropria": true,
+      "efeitosMult": [
+        {
+          "id": "reforco_previsao_aprimorada_1",
+          "efeito": "tr",
+          "nivel": 3,
+          "alvoAuxTR": "fortitude"
+        },
+        {
+          "id": "reforco_previsao_aprimorada_2",
+          "efeito": "defesa",
+          "nivel": 2
+        }
+      ],
+      "descricao": "A previsão reforça Fortitude e a defesa do usuário."
+    },
+    {
+      "id": "reforco_orientacao_divina",
+      "nome": "Reforço Sustentado: Orientação Divina",
+      "tipo": "auxiliar",
+      "nivel": 4,
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "duracaoMult": "sustentada",
+      "acaoMult": "comum",
+      "alvosMult": 1,
+      "alcancePropria": true,
+      "efeitosMult": [
+        {
+          "id": "reforco_orientacao_divina_1",
+          "efeito": "rolagem",
+          "nivel": 4,
+          "alvoAuxPericia": "intuicao"
+        },
+        {
+          "id": "reforco_orientacao_divina_2",
+          "efeito": "tr",
+          "nivel": 2,
+          "alvoAuxTR": "astucia"
+        }
+      ],
+      "descricao": "A orientação aprimora Intuição e Astúcia."
+    },
+    {
+      "id": "reforco_divine_enhancement",
+      "nome": "Reforço Sustentado: Divine Enhancement",
+      "tipo": "auxiliar",
+      "nivel": 3,
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "duracaoMult": "sustentada",
+      "acaoMult": "comum",
+      "alvosMult": 1,
+      "alcancePropria": false,
+      "efeitosMult": [
+        {
+          "id": "reforco_divine_enhancement_1",
+          "efeito": "rd",
+          "nivel": 3
+        },
+        {
+          "id": "reforco_divine_enhancement_2",
+          "efeito": "tr",
+          "nivel": 2,
+          "alvoAuxTR": "fortitude"
+        }
+      ],
+      "descricao": "A energia divina reforça a redução de dano e Fortitude de uma invocação."
+    },
+    {
+      "id": "reforco_independent_action",
+      "nome": "Reforço Sustentado: Independent Action",
+      "tipo": "auxiliar",
+      "nivel": 3,
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "duracaoMult": "sustentada",
+      "acaoMult": "comum",
+      "alvosMult": 1,
+      "alcancePropria": false,
+      "efeitosMult": [
+        {
+          "id": "reforco_independent_action_1",
+          "efeito": "movimento",
+          "nivel": 3
+        },
+        {
+          "id": "reforco_independent_action_2",
+          "efeito": "rd",
+          "nivel": 2
+        }
+      ],
+      "descricao": "A energia que sustenta uma invocação reforça sua mobilidade e proteção."
+    },
+    {
+      "id": "reforco_demonic_saint_graph",
+      "nome": "Reforço Sustentado: Demonic Saint Graph",
+      "tipo": "auxiliar",
+      "nivel": 3,
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "duracaoMult": "sustentada",
+      "acaoMult": "comum",
+      "alvosMult": 1,
+      "alcancePropria": false,
+      "efeitosMult": [
+        {
+          "id": "reforco_demonic_saint_graph_1",
+          "efeito": "tr",
+          "nivel": 3,
+          "alvoAuxTR": "vontade"
+        },
+        {
+          "id": "reforco_demonic_saint_graph_2",
+          "efeito": "rd",
+          "nivel": 2
+        }
+      ],
+      "descricao": "A essência da besta mística reforça Vontade e a redução de dano da invocação."
+    },
+    {
+      "id": "reforco_conjuracao_perfeita",
+      "nome": "Reforço Sustentado: Conjuração Perfeita",
+      "tipo": "auxiliar",
+      "nivel": 3,
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "duracaoMult": "sustentada",
+      "acaoMult": "comum",
+      "alvosMult": 1,
+      "alcancePropria": true,
+      "efeitosMult": [
+        {
+          "id": "reforco_conjuracao_perfeita_1",
+          "efeito": "cd",
+          "nivel": 3
+        },
+        {
+          "id": "reforco_conjuracao_perfeita_2",
+          "efeito": "ataque",
+          "nivel": 2
+        }
+      ],
+      "descricao": "O controle da conjuração reforça a dificuldade das técnicas e a precisão do usuário."
+    },
+    {
+      "id": "reforco_conjuracao_impecavel",
+      "nome": "Reforço Sustentado: Conjuração Impecável",
+      "tipo": "auxiliar",
+      "nivel": 3,
+      "requisito": "dificil",
+      "multiplosAtivo": true,
+      "duracaoMult": "sustentada",
+      "acaoMult": "comum",
+      "alvosMult": 1,
+      "alcancePropria": true,
+      "efeitosMult": [
+        {
+          "id": "reforco_conjuracao_impecavel_1",
+          "efeito": "cd",
+          "nivel": 3
+        },
+        {
+          "id": "reforco_conjuracao_impecavel_2",
+          "efeito": "rolagem",
+          "nivel": 2,
+          "alvoAuxPericia": "feiticaria"
+        }
+      ],
+      "descricao": "A execução da conjuração reforça a dificuldade das técnicas e a Feitiçaria do usuário."
+    }
+  ],
+  "acoesMotor": [
+    {
+      "id": "repertorio",
+      "nome": "Repertório do Rei dos Magos",
+      "tipo": "passivo",
+      "efeitos": [
+        {
+          "canal": "vagasFeitico",
+          "expr": "66"
+        }
+      ]
+    },
+    {
+      "id": "selos",
+      "nome": "Selos de Comando",
+      "tipo": "contador",
+      "max": 3,
+      "descricao": "Toda cena, recebe 3 selos de comando. Um selo obriga uma invocação a obedecer por uma rodada. Reponha manualmente no começo da cena."
+    },
+    {
+      "id": "orientacao",
+      "nome": "Orientação Divina",
+      "tipo": "contador",
+      "max": 5,
+      "descricao": "Cinco usos por cena. Reação para sucesso automático em Astúcia ou Reflexos. Conte usos gastos e zere no início da cena."
+    },
+    {
+      "id": "propriedades",
+      "nome": "Poder das Técnicas Supremas",
+      "tipo": "passivo",
+      "efeitos": [
+        {
+          "canal": "ignoraTodaRD",
+          "expr": "1",
+          "alvo": "feitico:salomao-rei-dos-magos:subjugar"
+        },
+        {
+          "canal": "ignoraImunidade",
+          "expr": "1",
+          "alvo": "feitico:salomao-rei-dos-magos:subjugar"
+        },
+        {
+          "canal": "ignoraTodaRD",
+          "expr": "1",
+          "alvo": "feitico:salomao-rei-dos-magos:ars_almadel_salomonis"
+        },
+        {
+          "canal": "ignoraImunidade",
+          "expr": "1",
+          "alvo": "feitico:salomao-rei-dos-magos:ars_almadel_salomonis"
+        }
+      ]
+    },
+    {
+      "id": "energia_preparada",
+      "nome": "Energia Preparada para Ars Almadel Salomonis",
+      "tipo": "contador",
+      "max": 1,
+      "descricao": "Marque uma carga após gastar um Foco de Interlúdio e acumular energia por diversos dias. Consuma ao usar Ars Almadel Salomonis, somente dentro de Ars Paulina. O contador não valida a conjuração automaticamente."
+    },
+    {
+      "id": "reservas_passivas",
+      "nome": "Reservas das Passivas",
+      "tipo": "passivo",
+      "efeitos": [
+        {
+          "canal": "pe",
+          "expr": "-72 / 1.5"
+        }
+      ]
+    }
+  ],
+  "libera": [
+    "acessoriosUnicos"
+  ]
+}

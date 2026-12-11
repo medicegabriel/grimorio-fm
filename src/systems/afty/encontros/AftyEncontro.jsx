@@ -1,3 +1,4 @@
+import PainelLiturgia from "./PainelLiturgia";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -697,7 +698,9 @@ function Ativo({ encontro, derivado, acoes, criaturas, pastas, onVoltar, sistema
               </Secao>
             )}
 
-            {focado ? (
+            {focado ? (<>
+              <PainelLiturgia key={`liturgia:${focado.id}`} encontro={encontro} combatente={focado}
+                derived={derivado.derivados[focado.id]} onAcao={acoes.liturgia} />
               <PainelDeCombatente
                 key={focado.id}
                 turnoEmCurso={encontro.ativoId ? { id: encontro.ativoId, rodada: encontro.rodada,
@@ -716,7 +719,7 @@ function Ativo({ encontro, derivado, acoes, criaturas, pastas, onVoltar, sistema
                 ativo={focado.id === encontro.ativoId}
                 onSessao={(fn) => acoes.patchSessao(focado.id, fn)}
                 onFlag={(chave, valor) => acoes.definirFlag(focado.id, chave, valor)}
-              />
+              /></>
             ) : (
               <section className="afty-card p-10 text-center">
                 <div className="afty-rotulo text-[12px]">Selecione um combatente na lista.</div>

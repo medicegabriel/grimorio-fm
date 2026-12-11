@@ -1,0 +1,3965 @@
+{
+ "em": "2026-12-09T00:10:51.301Z",
+ "maquina": {
+  "cpu": "AMD Ryzen 5 5600X 6-Core Processor",
+  "nucleos": 12,
+  "memoriaGb": 16
+ },
+ "repeticoes": 3,
+ "segundos": 6,
+ "perfis": {
+  "computador": {
+   "emulado": false,
+   "tela": [
+    1920,
+    1080
+   ],
+   "dpr": 1,
+   "freioDeCpu": 1,
+   "sonda": {
+    "contexto": true,
+    "semRessalva": true,
+    "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+   },
+   "versaoDaImagem": "inteira",
+   "canvas2d": {
+    "corridas": 3,
+    "primeiraPinturaPertoMs": 228,
+    "primeiraPinturaInteiroMs": 228,
+    "primeiraPinturaDoOriginalMs": 481,
+    "imagensDoDesenhistaMb": 147.63,
+    "medidaDoNavegadorMb": 24.47,
+    "abaPrivadaMb": 268,
+    "abaPrivadaPorCorridaMb": [
+     265,
+     268,
+     277
+    ],
+    "abaMaisGpuMb": 732,
+    "abaMaisGpuPorCorridaMb": [
+     624,
+     732,
+     743
+    ],
+    "gpuPrivadaMb": 603,
+    "arrastar": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.78,
+     "intervaloP95Ms": 16.75,
+     "custoNaTelaP95Ms": 0.48,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": null
+    },
+    "zoom": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.75,
+     "custoNaTelaP95Ms": 0.51,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": null
+    },
+    "token": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.75,
+     "custoNaTelaP95Ms": 0.42,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": 59.83
+    },
+    "seguir": {
+     "quadrosPorSegundo": 59.62,
+     "pior": 59.62,
+     "intervaloP95Ms": 16.77,
+     "custoNaTelaP95Ms": 0.56,
+     "quadrosAcimaDe33ms": 1,
+     "visoesPorSegundo": 59.5
+    }
+   },
+   "pixijs": {
+    "corridas": 3,
+    "primeiraPinturaPertoMs": 295,
+    "primeiraPinturaInteiroMs": 195,
+    "primeiraPinturaDoOriginalMs": 545,
+    "imagensDoDesenhistaMb": 147.63,
+    "medidaDoNavegadorMb": 104.26,
+    "abaPrivadaMb": 356,
+    "abaPrivadaPorCorridaMb": [
+     356,
+     356,
+     367
+    ],
+    "abaMaisGpuMb": 708,
+    "abaMaisGpuPorCorridaMb": [
+     708,
+     708,
+     740
+    ],
+    "gpuPrivadaMb": 491,
+    "arrastar": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.79,
+     "custoNaTelaP95Ms": 0.81,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": null
+    },
+    "zoom": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.79,
+     "custoNaTelaP95Ms": 0.68,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": null
+    },
+    "token": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.75,
+     "custoNaTelaP95Ms": 0.8,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": 59.83
+    },
+    "seguir": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.79,
+     "custoNaTelaP95Ms": 1.08,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": 59.5
+    }
+   },
+   "worker": {
+    "visao": {
+     "id": 723,
+     "mapaAbertoComMemoria": {
+      "n": 200,
+      "mediana": 1.39,
+      "p95": 1.68,
+      "maximo": 2.69
+     },
+     "verticesMediosNoAberto": 298,
+     "verticesMedios": 57,
+     "semAlcance": {
+      "n": 200,
+      "mediana": 0.98,
+      "p95": 1.15,
+      "maximo": 1.34
+     },
+     "semAlcanceComMemoria": {
+      "n": 200,
+      "mediana": 1.02,
+      "p95": 1.21,
+      "maximo": 1.4
+     },
+     "alcance18m": {
+      "n": 200,
+      "mediana": 0.13,
+      "p95": 0.2,
+      "maximo": 0.37
+     }
+    },
+    "projecao": {
+     "id": 724,
+     "ciclo": {
+      "n": 40,
+      "mediana": 8.67,
+      "p95": 11.94,
+      "maximo": 13.63
+     },
+     "caracteresDoLote": 46393
+    }
+   },
+   "brutas": {
+    "canvas2d": [
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 520,
+        "luzes": 542,
+        "desenhista": 546,
+        "primeiraPintura": 891
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 15,
+        "luzes": 35,
+        "desenhista": 35,
+        "primeiraPintura": 244
+       },
+       "inteiro": {
+        "midia": 16,
+        "luzes": 36,
+        "desenhista": 36,
+        "primeiraPintura": 244
+       },
+       "doOriginal": {
+        "midia": 16,
+        "luzes": 37,
+        "desenhista": 38,
+        "primeiraPintura": 481
+       }
+      },
+      "nome": "canvas2d",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 1,
+      "tela": [
+       1920,
+       1080
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.78,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.8,
+        "maximo": 33.93
+       },
+       "quadrosAcimaDe33ms": 1,
+       "custoNaTelaMs": {
+        "mediana": 0.41,
+        "p95": 0.61,
+        "maximo": 5.22
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.8,
+        "maximo": 17.78
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.32,
+        "p95": 0.58,
+        "maximo": 5.15
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 265,
+       "abaResidenteMb": 438,
+       "gpuPrivadaMb": 498
+      },
+      "token": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.75,
+        "maximo": 17.21
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.31,
+        "p95": 0.42,
+        "maximo": 0.6
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.18,
+        "p95": 1.53,
+        "maximo": 2.91
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 59.62,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.82,
+        "maximo": 59.68
+       },
+       "quadrosAcimaDe33ms": 1,
+       "custoNaTelaMs": {
+        "mediana": 0.41,
+        "p95": 0.57,
+        "maximo": 5.35
+       },
+       "visoesPorSegundo": 59.5,
+       "visaoNoWorkerMs": {
+        "mediana": 1.18,
+        "p95": 1.51,
+        "maximo": 1.98
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.97,
+       "memoriaMb": 147.63
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 147.63,
+       "medidaDoNavegadorMb": 24.46,
+       "heapJsMb": 3.95
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 251,
+       "abaResidenteMb": 434,
+       "gpuPrivadaMb": 358
+      }
+     },
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 435,
+        "luzes": 455,
+        "desenhista": 460,
+        "primeiraPintura": 823
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 14,
+        "luzes": 34,
+        "desenhista": 35,
+        "primeiraPintura": 211
+       },
+       "inteiro": {
+        "midia": 15,
+        "luzes": 33,
+        "desenhista": 34,
+        "primeiraPintura": 211
+       }
+      },
+      "nome": "canvas2d",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 1,
+      "tela": [
+       1920,
+       1080
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.75,
+        "maximo": 16.95
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.31,
+        "p95": 0.48,
+        "maximo": 4.26
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.75,
+        "maximo": 17
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.31,
+        "p95": 0.5,
+        "maximo": 8.11
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 268,
+       "abaResidenteMb": 429,
+       "gpuPrivadaMb": 603
+      },
+      "token": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.74,
+        "maximo": 16.83
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.31,
+        "p95": 0.41,
+        "maximo": 0.6
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.18,
+        "p95": 1.51,
+        "maximo": 3.16
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.77,
+        "maximo": 17.38
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.41,
+        "p95": 0.56,
+        "maximo": 4.66
+       },
+       "visoesPorSegundo": 60,
+       "visaoNoWorkerMs": {
+        "mediana": 1.14,
+        "p95": 1.48,
+        "maximo": 1.75
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.96,
+       "memoriaMb": 147.63
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 147.63,
+       "medidaDoNavegadorMb": 24.47,
+       "heapJsMb": 3.96
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 254,
+       "abaResidenteMb": 425,
+       "gpuPrivadaMb": 391
+      }
+     },
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 448,
+        "luzes": 469,
+        "desenhista": 473,
+        "primeiraPintura": 796
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 16,
+        "luzes": 35,
+        "desenhista": 36,
+        "primeiraPintura": 228
+       },
+       "inteiro": {
+        "midia": 15,
+        "luzes": 35,
+        "desenhista": 35,
+        "primeiraPintura": 228
+       }
+      },
+      "nome": "canvas2d",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 1,
+      "tela": [
+       1920,
+       1080
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.74,
+        "maximo": 16.83
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.31,
+        "p95": 0.45,
+        "maximo": 4.07
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.75,
+        "maximo": 17.04
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.32,
+        "p95": 0.51,
+        "maximo": 7.88
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 277,
+       "abaResidenteMb": 444,
+       "gpuPrivadaMb": 605
+      },
+      "token": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.75,
+        "maximo": 16.89
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.31,
+        "p95": 0.43,
+        "maximo": 0.54
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.2,
+        "p95": 1.54,
+        "maximo": 3.21
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 59.62,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.75,
+        "maximo": 51.6
+       },
+       "quadrosAcimaDe33ms": 1,
+       "custoNaTelaMs": {
+        "mediana": 0.38,
+        "p95": 0.56,
+        "maximo": 4.54
+       },
+       "visoesPorSegundo": 59.5,
+       "visaoNoWorkerMs": {
+        "mediana": 1.13,
+        "p95": 1.43,
+        "maximo": 1.77
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.95,
+       "memoriaMb": 147.63
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 147.63,
+       "medidaDoNavegadorMb": 24.47,
+       "heapJsMb": 3.96
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 260,
+       "abaResidenteMb": 437,
+       "gpuPrivadaMb": 392
+      }
+     }
+    ],
+    "pixijs": [
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 529,
+        "luzes": 551,
+        "desenhista": 604,
+        "primeiraPintura": 1131
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 22,
+        "luzes": 40,
+        "desenhista": 63,
+        "primeiraPintura": 311
+       },
+       "inteiro": {
+        "midia": 21,
+        "luzes": 40,
+        "desenhista": 59,
+        "primeiraPintura": 195
+       },
+       "doOriginal": {
+        "midia": 21,
+        "luzes": 40,
+        "desenhista": 68,
+        "primeiraPintura": 545
+       }
+      },
+      "nome": "pixijs",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 1,
+      "tela": [
+       1920,
+       1080
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.81,
+        "maximo": 17.77
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.53,
+        "p95": 0.78,
+        "maximo": 17.49
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.79,
+        "maximo": 19.88
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.47,
+        "p95": 0.69,
+        "maximo": 19.68
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 356,
+       "abaResidenteMb": 472,
+       "gpuPrivadaMb": 491
+      },
+      "token": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.78,
+        "maximo": 16.9
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.62,
+        "p95": 0.91,
+        "maximo": 1.54
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.11,
+        "p95": 1.5,
+        "maximo": 3.63
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.79,
+        "maximo": 18.54
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.69,
+        "p95": 1.03,
+        "maximo": 18.2
+       },
+       "visoesPorSegundo": 59.67,
+       "visaoNoWorkerMs": {
+        "mediana": 1.08,
+        "p95": 1.32,
+        "maximo": 1.62
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.96,
+       "memoriaMb": 147.63
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 147.63,
+       "medidaDoNavegadorMb": 104.27,
+       "heapJsMb": 23.79
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 277,
+       "abaResidenteMb": 403,
+       "gpuPrivadaMb": 438
+      }
+     },
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 449,
+        "luzes": 470,
+        "desenhista": 526,
+        "primeiraPintura": 1033
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 22,
+        "luzes": 40,
+        "desenhista": 63,
+        "primeiraPintura": 295
+       },
+       "inteiro": {
+        "midia": 21,
+        "luzes": 41,
+        "desenhista": 141,
+        "primeiraPintura": 260
+       }
+      },
+      "nome": "pixijs",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 1,
+      "tela": [
+       1920,
+       1080
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.79,
+        "maximo": 18.22
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.53,
+        "p95": 0.88,
+        "maximo": 17.96
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.78,
+        "maximo": 22.84
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.47,
+        "p95": 0.68,
+        "maximo": 22.67
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 356,
+       "abaResidenteMb": 474,
+       "gpuPrivadaMb": 491
+      },
+      "token": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.75,
+        "maximo": 16.97
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.58,
+        "p95": 0.8,
+        "maximo": 1.36
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.06,
+        "p95": 1.34,
+        "maximo": 3.04
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.79,
+        "maximo": 20.23
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.77,
+        "p95": 1.1,
+        "maximo": 19.98
+       },
+       "visoesPorSegundo": 59.5,
+       "visaoNoWorkerMs": {
+        "mediana": 1.01,
+        "p95": 1.34,
+        "maximo": 1.72
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.96,
+       "memoriaMb": 147.63
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 147.63,
+       "medidaDoNavegadorMb": 104.24,
+       "heapJsMb": 23.78
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 277,
+       "abaResidenteMb": 405,
+       "gpuPrivadaMb": 438
+      }
+     },
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 451,
+        "luzes": 470,
+        "desenhista": 528,
+        "primeiraPintura": 1030
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 22,
+        "luzes": 41,
+        "desenhista": 63,
+        "primeiraPintura": 295
+       },
+       "inteiro": {
+        "midia": 20,
+        "luzes": 39,
+        "desenhista": 57,
+        "primeiraPintura": 178
+       }
+      },
+      "nome": "pixijs",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 1,
+      "tela": [
+       1920,
+       1080
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.78,
+        "maximo": 18.25
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.53,
+        "p95": 0.81,
+        "maximo": 17.99
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.79,
+        "maximo": 20.81
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.45,
+        "p95": 0.67,
+        "maximo": 20.62
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 367,
+       "abaResidenteMb": 480,
+       "gpuPrivadaMb": 512
+      },
+      "token": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.74,
+        "maximo": 16.86
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.57,
+        "p95": 0.79,
+        "maximo": 1.3
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.06,
+        "p95": 1.32,
+        "maximo": 2.96
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.76,
+        "maximo": 18.33
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.75,
+        "p95": 1.08,
+        "maximo": 18.03
+       },
+       "visoesPorSegundo": 59.5,
+       "visaoNoWorkerMs": {
+        "mediana": 1.01,
+        "p95": 1.28,
+        "maximo": 1.52
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.96,
+       "memoriaMb": 147.63
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 147.63,
+       "medidaDoNavegadorMb": 104.26,
+       "heapJsMb": 23.78
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 287,
+       "abaResidenteMb": 410,
+       "gpuPrivadaMb": 437
+      }
+     }
+    ]
+   }
+  },
+  "computador1440": {
+   "emulado": false,
+   "tela": [
+    2560,
+    1300
+   ],
+   "dpr": 1,
+   "freioDeCpu": 1,
+   "sonda": {
+    "contexto": true,
+    "semRessalva": true,
+    "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+   },
+   "versaoDaImagem": "inteira",
+   "canvas2d": {
+    "corridas": 3,
+    "primeiraPinturaPertoMs": 278,
+    "primeiraPinturaInteiroMs": 228,
+    "primeiraPinturaDoOriginalMs": 534,
+    "imagensDoDesenhistaMb": 154.8,
+    "medidaDoNavegadorMb": 31.64,
+    "abaPrivadaMb": 270,
+    "abaPrivadaPorCorridaMb": [
+     270,
+     264,
+     277
+    ],
+    "abaMaisGpuMb": 842,
+    "abaMaisGpuPorCorridaMb": [
+     848,
+     842,
+     840
+    ],
+    "gpuPrivadaMb": 717,
+    "arrastar": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.76,
+     "custoNaTelaP95Ms": 0.46,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": null
+    },
+    "zoom": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.78,
+     "custoNaTelaP95Ms": 0.54,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": null
+    },
+    "token": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.76,
+     "custoNaTelaP95Ms": 0.5,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": 59.83
+    },
+    "seguir": {
+     "quadrosPorSegundo": 59.78,
+     "pior": 58.85,
+     "intervaloP95Ms": 16.78,
+     "custoNaTelaP95Ms": 0.56,
+     "quadrosAcimaDe33ms": 1,
+     "visoesPorSegundo": 59.5
+    }
+   },
+   "pixijs": {
+    "corridas": 3,
+    "primeiraPinturaPertoMs": 405,
+    "primeiraPinturaInteiroMs": 194,
+    "primeiraPinturaDoOriginalMs": 613,
+    "imagensDoDesenhistaMb": 154.8,
+    "medidaDoNavegadorMb": 147.33,
+    "abaPrivadaMb": 364,
+    "abaPrivadaPorCorridaMb": [
+     371,
+     342,
+     364
+    ],
+    "abaMaisGpuMb": 814,
+    "abaMaisGpuPorCorridaMb": [
+     822,
+     793,
+     814
+    ],
+    "gpuPrivadaMb": 590,
+    "arrastar": {
+     "quadrosPorSegundo": 59.78,
+     "pior": 59.47,
+     "intervaloP95Ms": 16.82,
+     "custoNaTelaP95Ms": 0.95,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": null
+    },
+    "zoom": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.81,
+     "custoNaTelaP95Ms": 0.94,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": null
+    },
+    "token": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.75,
+     "custoNaTelaP95Ms": 1.06,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": 59.83
+    },
+    "seguir": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.81,
+     "custoNaTelaP95Ms": 1.36,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": 59.5
+    }
+   },
+   "worker": {
+    "visao": {
+     "id": 718,
+     "mapaAbertoComMemoria": {
+      "n": 200,
+      "mediana": 1.37,
+      "p95": 1.61,
+      "maximo": 3.05
+     },
+     "verticesMediosNoAberto": 298,
+     "verticesMedios": 57,
+     "semAlcance": {
+      "n": 200,
+      "mediana": 0.97,
+      "p95": 1.15,
+      "maximo": 1.36
+     },
+     "semAlcanceComMemoria": {
+      "n": 200,
+      "mediana": 1.02,
+      "p95": 1.2,
+      "maximo": 1.47
+     },
+     "alcance18m": {
+      "n": 200,
+      "mediana": 0.13,
+      "p95": 0.2,
+      "maximo": 0.38
+     }
+    },
+    "projecao": {
+     "id": 719,
+     "ciclo": {
+      "n": 40,
+      "mediana": 8.49,
+      "p95": 9.33,
+      "maximo": 10.7
+     },
+     "caracteresDoLote": 46393
+    }
+   },
+   "brutas": {
+    "canvas2d": [
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 440,
+        "luzes": 459,
+        "desenhista": 464,
+        "primeiraPintura": 805
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 15,
+        "luzes": 34,
+        "desenhista": 35,
+        "primeiraPintura": 278
+       },
+       "inteiro": {
+        "midia": 15,
+        "luzes": 33,
+        "desenhista": 34,
+        "primeiraPintura": 212
+       },
+       "doOriginal": {
+        "midia": 19,
+        "luzes": 47,
+        "desenhista": 49,
+        "primeiraPintura": 534
+       }
+      },
+      "nome": "canvas2d",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 1,
+      "tela": [
+       2560,
+       1300
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.78,
+        "maximo": 16.91
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.32,
+        "p95": 0.46,
+        "maximo": 3.16
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.76,
+        "maximo": 16.96
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.3,
+        "p95": 0.5,
+        "maximo": 6.69
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 270,
+       "abaResidenteMb": 474,
+       "gpuPrivadaMb": 717
+      },
+      "token": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.76,
+        "maximo": 16.87
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.33,
+        "p95": 0.5,
+        "maximo": 1.02
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.24,
+        "p95": 1.56,
+        "maximo": 2.94
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 58.85,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.79,
+        "maximo": 118.89
+       },
+       "quadrosAcimaDe33ms": 2,
+       "custoNaTelaMs": {
+        "mediana": 0.43,
+        "p95": 0.71,
+        "maximo": 5.06
+       },
+       "visoesPorSegundo": 58.67,
+       "visaoNoWorkerMs": {
+        "mediana": 1.22,
+        "p95": 1.58,
+        "maximo": 3.18
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.95,
+       "memoriaMb": 154.8
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 154.8,
+       "medidaDoNavegadorMb": 31.63,
+       "heapJsMb": 3.95
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 253,
+       "abaResidenteMb": 466,
+       "gpuPrivadaMb": 265
+      }
+     },
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 558,
+        "luzes": 581,
+        "desenhista": 586,
+        "primeiraPintura": 975
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 16,
+        "luzes": 37,
+        "desenhista": 38,
+        "primeiraPintura": 311
+       },
+       "inteiro": {
+        "midia": 20,
+        "luzes": 47,
+        "desenhista": 49,
+        "primeiraPintura": 243
+       }
+      },
+      "nome": "canvas2d",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 1,
+      "tela": [
+       2560,
+       1300
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.76,
+        "maximo": 16.9
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.43,
+        "p95": 0.61,
+        "maximo": 2.98
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.81,
+        "maximo": 18.99
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.45,
+        "p95": 0.78,
+        "maximo": 6.07
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 264,
+       "abaResidenteMb": 470,
+       "gpuPrivadaMb": 717
+      },
+      "token": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.79,
+        "maximo": 16.9
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.36,
+        "p95": 0.61,
+        "maximo": 0.88
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.24,
+        "p95": 1.89,
+        "maximo": 4.07
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 59.78,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.78,
+        "maximo": 49.38
+       },
+       "quadrosAcimaDe33ms": 1,
+       "custoNaTelaMs": {
+        "mediana": 0.39,
+        "p95": 0.56,
+        "maximo": 4.94
+       },
+       "visoesPorSegundo": 59.67,
+       "visaoNoWorkerMs": {
+        "mediana": 1.13,
+        "p95": 1.45,
+        "maximo": 1.91
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.95,
+       "memoriaMb": 154.8
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 154.8,
+       "medidaDoNavegadorMb": 31.65,
+       "heapJsMb": 3.95
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 245,
+       "abaResidenteMb": 462,
+       "gpuPrivadaMb": 412
+      }
+     },
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 552,
+        "luzes": 571,
+        "desenhista": 575,
+        "primeiraPintura": 913
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 15,
+        "luzes": 34,
+        "desenhista": 35,
+        "primeiraPintura": 278
+       },
+       "inteiro": {
+        "midia": 15,
+        "luzes": 34,
+        "desenhista": 35,
+        "primeiraPintura": 228
+       }
+      },
+      "nome": "canvas2d",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 1,
+      "tela": [
+       2560,
+       1300
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.75,
+        "maximo": 16.94
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.32,
+        "p95": 0.44,
+        "maximo": 2.63
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.78,
+        "maximo": 16.95
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.31,
+        "p95": 0.54,
+        "maximo": 7.21
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 277,
+       "abaResidenteMb": 477,
+       "gpuPrivadaMb": 702
+      },
+      "token": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.76,
+        "maximo": 16.95
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.31,
+        "p95": 0.43,
+        "maximo": 0.6
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.16,
+        "p95": 1.58,
+        "maximo": 3.19
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 59.79,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.76,
+        "maximo": 49.61
+       },
+       "quadrosAcimaDe33ms": 1,
+       "custoNaTelaMs": {
+        "mediana": 0.41,
+        "p95": 0.56,
+        "maximo": 5.14
+       },
+       "visoesPorSegundo": 59.5,
+       "visaoNoWorkerMs": {
+        "mediana": 1.13,
+        "p95": 1.45,
+        "maximo": 1.83
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.95,
+       "memoriaMb": 154.8
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 154.8,
+       "medidaDoNavegadorMb": 31.64,
+       "heapJsMb": 3.95
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 259,
+       "abaResidenteMb": 470,
+       "gpuPrivadaMb": 413
+      }
+     }
+    ],
+    "pixijs": [
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 589,
+        "luzes": 631,
+        "desenhista": 715,
+        "primeiraPintura": 1341
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 26,
+        "luzes": 49,
+        "desenhista": 72,
+        "primeiraPintura": 405
+       },
+       "inteiro": {
+        "midia": 21,
+        "luzes": 41,
+        "desenhista": 61,
+        "primeiraPintura": 194
+       },
+       "doOriginal": {
+        "midia": 30,
+        "luzes": 52,
+        "desenhista": 80,
+        "primeiraPintura": 613
+       }
+      },
+      "nome": "pixijs",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 1,
+      "tela": [
+       2560,
+       1300
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.78,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.83,
+        "maximo": 32.98
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.66,
+        "p95": 1.08,
+        "maximo": 23.34
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.82,
+        "maximo": 22.65
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.61,
+        "p95": 1.22,
+        "maximo": 22.45
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 371,
+       "abaResidenteMb": 478,
+       "gpuPrivadaMb": 590
+      },
+      "token": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.75,
+        "maximo": 16.89
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.82,
+        "p95": 1.07,
+        "maximo": 1.38
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.23,
+        "p95": 1.51,
+        "maximo": 3.43
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.81,
+        "maximo": 20.44
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1,
+        "p95": 1.41,
+        "maximo": 20.15
+       },
+       "visoesPorSegundo": 59.5,
+       "visaoNoWorkerMs": {
+        "mediana": 1.09,
+        "p95": 1.4,
+        "maximo": 1.65
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.95,
+       "memoriaMb": 154.8
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 154.8,
+       "medidaDoNavegadorMb": 147.33,
+       "heapJsMb": 23.8
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 292,
+       "abaResidenteMb": 409,
+       "gpuPrivadaMb": 515
+      }
+     },
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 543,
+        "luzes": 569,
+        "desenhista": 629,
+        "primeiraPintura": 1238
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 23,
+        "luzes": 43,
+        "desenhista": 63,
+        "primeiraPintura": 428
+       },
+       "inteiro": {
+        "midia": 22,
+        "luzes": 47,
+        "desenhista": 69,
+        "primeiraPintura": 210
+       }
+      },
+      "nome": "pixijs",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 1,
+      "tela": [
+       2560,
+       1300
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.47,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.82,
+        "maximo": 33.32
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.65,
+        "p95": 0.95,
+        "maximo": 19.91
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.81,
+        "maximo": 22.71
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.51,
+        "p95": 0.89,
+        "maximo": 22.39
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 342,
+       "abaResidenteMb": 455,
+       "gpuPrivadaMb": 590
+      },
+      "token": {
+       "quadrosPorSegundo": 59.96,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.79,
+        "maximo": 16.89
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.76,
+        "p95": 1.06,
+        "maximo": 1.57
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.24,
+        "p95": 1.65,
+        "maximo": 3.93
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.81,
+        "maximo": 19.72
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.87,
+        "p95": 1.36,
+        "maximo": 19.33
+       },
+       "visoesPorSegundo": 59.5,
+       "visaoNoWorkerMs": {
+        "mediana": 1.05,
+        "p95": 1.47,
+        "maximo": 2.05
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.94,
+       "memoriaMb": 154.8
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 154.8,
+       "medidaDoNavegadorMb": 147.3,
+       "heapJsMb": 23.78
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 278,
+       "abaResidenteMb": 403,
+       "gpuPrivadaMb": 515
+      }
+     },
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 436,
+        "luzes": 457,
+        "desenhista": 510,
+        "primeiraPintura": 1082
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 22,
+        "luzes": 45,
+        "desenhista": 66,
+        "primeiraPintura": 344
+       },
+       "inteiro": {
+        "midia": 22,
+        "luzes": 41,
+        "desenhista": 60,
+        "primeiraPintura": 178
+       }
+      },
+      "nome": "pixijs",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 1,
+      "tela": [
+       2560,
+       1300
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.77,
+        "maximo": 17.77
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.51,
+        "p95": 0.79,
+        "maximo": 17.36
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.79,
+        "maximo": 21.39
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.43,
+        "p95": 0.94,
+        "maximo": 21.24
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 364,
+       "abaResidenteMb": 479,
+       "gpuPrivadaMb": 589
+      },
+      "token": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.75,
+        "maximo": 16.89
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.54,
+        "p95": 0.73,
+        "maximo": 1.01
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.07,
+        "p95": 1.37,
+        "maximo": 2.93
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.68,
+        "p95": 16.75,
+        "maximo": 18.77
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 0.67,
+        "p95": 1.01,
+        "maximo": 18.32
+       },
+       "visoesPorSegundo": 59.5,
+       "visaoNoWorkerMs": {
+        "mediana": 0.99,
+        "p95": 1.21,
+        "maximo": 1.5
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.95,
+       "memoriaMb": 154.8
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 154.8,
+       "medidaDoNavegadorMb": 147.33,
+       "heapJsMb": 23.81
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 287,
+       "abaResidenteMb": 411,
+       "gpuPrivadaMb": 514
+      }
+     }
+    ]
+   }
+  },
+  "androidEmulado": {
+   "emulado": true,
+   "tela": [
+    412,
+    915
+   ],
+   "dpr": 2.625,
+   "freioDeCpu": 4,
+   "sonda": {
+    "contexto": true,
+    "semRessalva": true,
+    "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+   },
+   "versaoDaImagem": "jogadores",
+   "canvas2d": {
+    "corridas": 3,
+    "primeiraPinturaPertoMs": 277,
+    "primeiraPinturaInteiroMs": 353,
+    "primeiraPinturaDoOriginalMs": null,
+    "imagensDoDesenhistaMb": 94.23,
+    "medidaDoNavegadorMb": 19.11,
+    "abaPrivadaMb": 235,
+    "abaPrivadaPorCorridaMb": [
+     240,
+     235,
+     235
+    ],
+    "abaMaisGpuMb": 533,
+    "abaMaisGpuPorCorridaMb": [
+     539,
+     532,
+     533
+    ],
+    "gpuPrivadaMb": 437,
+    "arrastar": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.84,
+     "custoNaTelaP95Ms": 1.65,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": null
+    },
+    "zoom": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.86,
+     "custoNaTelaP95Ms": 1.86,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": null
+    },
+    "token": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.84,
+     "custoNaTelaP95Ms": 1.78,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": 59.83
+    },
+    "seguir": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.84,
+     "custoNaTelaP95Ms": 1.79,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": 59.83
+    }
+   },
+   "pixijs": {
+    "corridas": 3,
+    "primeiraPinturaPertoMs": 610,
+    "primeiraPinturaInteiroMs": 527,
+    "primeiraPinturaDoOriginalMs": null,
+    "imagensDoDesenhistaMb": 94.23,
+    "medidaDoNavegadorMb": 84.84,
+    "abaPrivadaMb": 294,
+    "abaPrivadaPorCorridaMb": [
+     294,
+     288,
+     310
+    ],
+    "abaMaisGpuMb": 484,
+    "abaMaisGpuPorCorridaMb": [
+     484,
+     477,
+     502
+    ],
+    "gpuPrivadaMb": 335,
+    "arrastar": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 17.01,
+     "custoNaTelaP95Ms": 3.02,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": null
+    },
+    "zoom": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.99,
+     "custoNaTelaP95Ms": 2.22,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": null
+    },
+    "token": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 32.88,
+     "intervaloP95Ms": 16.86,
+     "custoNaTelaP95Ms": 2.84,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": 59.83
+    },
+    "seguir": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 1,
+     "intervaloP95Ms": 17.02,
+     "custoNaTelaP95Ms": 4.04,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": 59.83
+    }
+   },
+   "worker": null,
+   "brutas": {
+    "canvas2d": [
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 423,
+        "luzes": 443,
+        "desenhista": 447,
+        "primeiraPintura": 761
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 64,
+        "luzes": 112,
+        "desenhista": 115,
+        "primeiraPintura": 278
+       },
+       "inteiro": {
+        "midia": 172,
+        "luzes": 200,
+        "desenhista": 204,
+        "primeiraPintura": 427
+       }
+      },
+      "nome": "canvas2d",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 2.625,
+      "tela": [
+       412,
+       915
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.84,
+        "maximo": 17.08
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.24,
+        "p95": 1.65,
+        "maximo": 2.29
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.85,
+        "maximo": 17.84
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.38,
+        "p95": 1.83,
+        "maximo": 2.43
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 240,
+       "abaResidenteMb": 382,
+       "gpuPrivadaMb": 438
+      },
+      "token": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.85,
+        "maximo": 22.86
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.41,
+        "p95": 1.84,
+        "maximo": 3.07
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.05,
+        "p95": 1.61,
+        "maximo": 3.63
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.84,
+        "maximo": 19.02
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.4,
+        "p95": 1.81,
+        "maximo": 3.01
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.09,
+        "p95": 1.45,
+        "maximo": 1.61
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.96,
+       "memoriaMb": 94.23
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 94.23,
+       "medidaDoNavegadorMb": 19.11,
+       "heapJsMb": 3.98
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 208,
+       "abaResidenteMb": 361,
+       "gpuPrivadaMb": 189
+      }
+     },
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 453,
+        "luzes": 473,
+        "desenhista": 477,
+        "primeiraPintura": 843
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 48,
+        "luzes": 96,
+        "desenhista": 99,
+        "primeiraPintura": 261
+       },
+       "inteiro": {
+        "midia": 44,
+        "luzes": 95,
+        "desenhista": 99,
+        "primeiraPintura": 311
+       }
+      },
+      "nome": "canvas2d",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 2.625,
+      "tela": [
+       412,
+       915
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.85,
+        "maximo": 17.24
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.25,
+        "p95": 1.63,
+        "maximo": 2.01
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.87,
+        "maximo": 17.11
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.41,
+        "p95": 1.86,
+        "maximo": 2.48
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 235,
+       "abaResidenteMb": 379,
+       "gpuPrivadaMb": 436
+      },
+      "token": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.84,
+        "maximo": 17.21
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.41,
+        "p95": 1.78,
+        "maximo": 3.17
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.1,
+        "p95": 1.41,
+        "maximo": 2.84
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.84,
+        "maximo": 17.37
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.4,
+        "p95": 1.79,
+        "maximo": 2.82
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.08,
+        "p95": 1.43,
+        "maximo": 1.67
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.96,
+       "memoriaMb": 94.23
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 94.23,
+       "medidaDoNavegadorMb": 19.11,
+       "heapJsMb": 3.99
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 203,
+       "abaResidenteMb": 357,
+       "gpuPrivadaMb": 188
+      }
+     },
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 523,
+        "luzes": 546,
+        "desenhista": 551,
+        "primeiraPintura": 1111
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 43,
+        "luzes": 94,
+        "desenhista": 98,
+        "primeiraPintura": 277
+       },
+       "inteiro": {
+        "midia": 67,
+        "luzes": 120,
+        "desenhista": 124,
+        "primeiraPintura": 353
+       }
+      },
+      "nome": "canvas2d",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 2.625,
+      "tela": [
+       412,
+       915
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.84,
+        "maximo": 17.25
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.39,
+        "p95": 1.85,
+        "maximo": 3.25
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.86,
+        "maximo": 17.42
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.4,
+        "p95": 1.99,
+        "maximo": 2.47
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 235,
+       "abaResidenteMb": 379,
+       "gpuPrivadaMb": 437
+      },
+      "token": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.84,
+        "maximo": 17.8
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.4,
+        "p95": 1.63,
+        "maximo": 3.36
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.06,
+        "p95": 1.46,
+        "maximo": 3.31
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.84,
+        "maximo": 19.62
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.39,
+        "p95": 1.63,
+        "maximo": 2.81
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.08,
+        "p95": 1.4,
+        "maximo": 1.79
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.96,
+       "memoriaMb": 94.23
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 94.23,
+       "medidaDoNavegadorMb": 19.11,
+       "heapJsMb": 3.98
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 203,
+       "abaResidenteMb": 358,
+       "gpuPrivadaMb": 188
+      }
+     }
+    ],
+    "pixijs": [
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 444,
+        "luzes": 464,
+        "desenhista": 513,
+        "primeiraPintura": 996
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 73,
+        "luzes": 126,
+        "desenhista": 184,
+        "primeiraPintura": 527
+       },
+       "inteiro": {
+        "midia": 51,
+        "luzes": 101,
+        "desenhista": 161,
+        "primeiraPintura": 477
+       }
+      },
+      "nome": "pixijs",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 2.625,
+      "tela": [
+       412,
+       915
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.65,
+        "p95": 17,
+        "maximo": 21
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 2.03,
+        "p95": 3.02,
+        "maximo": 4.64
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.65,
+        "p95": 16.88,
+        "maximo": 18.25
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.63,
+        "p95": 2.22,
+        "maximo": 2.81
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 294,
+       "abaResidenteMb": 407,
+       "gpuPrivadaMb": 329
+      },
+      "token": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.85,
+        "maximo": 17.26
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 2.39,
+        "p95": 2.84,
+        "maximo": 3.88
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.08,
+        "p95": 1.38,
+        "maximo": 3.45
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.65,
+        "p95": 17.02,
+        "maximo": 17.59
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 2.62,
+        "p95": 4.04,
+        "maximo": 11.62
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.02,
+        "p95": 1.38,
+        "maximo": 1.91
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.94,
+       "memoriaMb": 94.23
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 94.23,
+       "medidaDoNavegadorMb": 84.84,
+       "heapJsMb": 23.79
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 227,
+       "abaResidenteMb": 349,
+       "gpuPrivadaMb": 335
+      }
+     },
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 514,
+        "luzes": 534,
+        "desenhista": 582,
+        "primeiraPintura": 1066
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 58,
+        "luzes": 108,
+        "desenhista": 169,
+        "primeiraPintura": 610
+       },
+       "inteiro": {
+        "midia": 61,
+        "luzes": 112,
+        "desenhista": 181,
+        "primeiraPintura": 527
+       }
+      },
+      "nome": "pixijs",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 2.625,
+      "tela": [
+       412,
+       915
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.65,
+        "p95": 17.01,
+        "maximo": 17.53
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.99,
+        "p95": 3.25,
+        "maximo": 5.46
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 17.03,
+        "maximo": 21.5
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.59,
+        "p95": 2.22,
+        "maximo": 3.25
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 288,
+       "abaResidenteMb": 399,
+       "gpuPrivadaMb": 328
+      },
+      "token": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.65,
+        "p95": 16.86,
+        "maximo": 17.27
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 2.41,
+        "p95": 3.21,
+        "maximo": 6.11
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.06,
+        "p95": 1.42,
+        "maximo": 3.72
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.65,
+        "p95": 16.87,
+        "maximo": 17.66
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 2.65,
+        "p95": 3.46,
+        "maximo": 8.49
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.03,
+        "p95": 1.31,
+        "maximo": 1.63
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.97,
+       "memoriaMb": 94.23
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 94.23,
+       "medidaDoNavegadorMb": 84.84,
+       "heapJsMb": 23.77
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 231,
+       "abaResidenteMb": 352,
+       "gpuPrivadaMb": 334
+      }
+     },
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 445,
+        "luzes": 467,
+        "desenhista": 517,
+        "primeiraPintura": 998
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 76,
+        "luzes": 125,
+        "desenhista": 183,
+        "primeiraPintura": 611
+       },
+       "inteiro": {
+        "midia": 59,
+        "luzes": 112,
+        "desenhista": 179,
+        "primeiraPintura": 527
+       }
+      },
+      "nome": "pixijs",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 2.625,
+      "tela": [
+       412,
+       915
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.65,
+        "p95": 17.02,
+        "maximo": 20.46
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 2,
+        "p95": 2.87,
+        "maximo": 4.65
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.63,
+        "p95": 16.99,
+        "maximo": 17.43
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.24,
+        "p95": 1.78,
+        "maximo": 2.88
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 310,
+       "abaResidenteMb": 417,
+       "gpuPrivadaMb": 331
+      },
+      "token": {
+       "quadrosPorSegundo": 32.88,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.86,
+        "maximo": 1000.94
+       },
+       "quadrosAcimaDe33ms": 3,
+       "custoNaTelaMs": {
+        "mediana": 2.01,
+        "p95": 2.82,
+        "maximo": 4.67
+       },
+       "visoesPorSegundo": 36,
+       "visaoNoWorkerMs": {
+        "mediana": 1.08,
+        "p95": 1.43,
+        "maximo": 2.83
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 1,
+       "intervaloMs": {
+        "mediana": 1000.85,
+        "p95": 1001.11,
+        "maximo": 1001.11
+       },
+       "quadrosAcimaDe33ms": 5,
+       "custoNaTelaMs": {
+        "mediana": 6.07,
+        "p95": 9.91,
+        "maximo": 9.91
+       },
+       "visoesPorSegundo": 0.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.07,
+        "p95": 1.22,
+        "maximo": 1.22
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 1,
+       "memoriaMb": 94.23
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 94.23,
+       "medidaDoNavegadorMb": 84.55,
+       "heapJsMb": 23.53
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 236,
+       "abaResidenteMb": 353,
+       "gpuPrivadaMb": 336
+      }
+     }
+    ]
+   }
+  },
+  "androidEmuladoInteira": {
+   "emulado": true,
+   "tela": [
+    412,
+    915
+   ],
+   "dpr": 2.625,
+   "freioDeCpu": 4,
+   "sonda": {
+    "contexto": true,
+    "semRessalva": true,
+    "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+   },
+   "versaoDaImagem": "inteira",
+   "canvas2d": {
+    "corridas": 3,
+    "primeiraPinturaPertoMs": 376,
+    "primeiraPinturaInteiroMs": 344,
+    "primeiraPinturaDoOriginalMs": 1119,
+    "imagensDoDesenhistaMb": 142.23,
+    "medidaDoNavegadorMb": 19.12,
+    "abaPrivadaMb": 289,
+    "abaPrivadaPorCorridaMb": [
+     289,
+     294,
+     287
+    ],
+    "abaMaisGpuMb": 661,
+    "abaMaisGpuPorCorridaMb": [
+     661,
+     665,
+     659
+    ],
+    "gpuPrivadaMb": 511,
+    "arrastar": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.84,
+     "custoNaTelaP95Ms": 1.68,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": null
+    },
+    "zoom": {
+     "quadrosPorSegundo": 59.61,
+     "pior": 59.61,
+     "intervaloP95Ms": 16.92,
+     "custoNaTelaP95Ms": 2.25,
+     "quadrosAcimaDe33ms": 1,
+     "visoesPorSegundo": null
+    },
+    "token": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.84,
+     "custoNaTelaP95Ms": 1.79,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": 59.83
+    },
+    "seguir": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.83,
+     "custoNaTelaP95Ms": 1.8,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": 59.83
+    }
+   },
+   "pixijs": {
+    "corridas": 3,
+    "primeiraPinturaPertoMs": 561,
+    "primeiraPinturaInteiroMs": 494,
+    "primeiraPinturaDoOriginalMs": 1508,
+    "imagensDoDesenhistaMb": 142.23,
+    "medidaDoNavegadorMb": 84.88,
+    "abaPrivadaMb": 342,
+    "abaPrivadaPorCorridaMb": [
+     342,
+     336,
+     350
+    ],
+    "abaMaisGpuMb": 684,
+    "abaMaisGpuPorCorridaMb": [
+     654,
+     684,
+     696
+    ],
+    "gpuPrivadaMb": 485,
+    "arrastar": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.95,
+     "custoNaTelaP95Ms": 3.07,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": null
+    },
+    "zoom": {
+     "quadrosPorSegundo": 58.95,
+     "pior": 58.95,
+     "intervaloP95Ms": 17.03,
+     "custoNaTelaP95Ms": 2.45,
+     "quadrosAcimaDe33ms": 3,
+     "visoesPorSegundo": null
+    },
+    "token": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.85,
+     "custoNaTelaP95Ms": 3.05,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": 59.83
+    },
+    "seguir": {
+     "quadrosPorSegundo": 59.95,
+     "pior": 59.95,
+     "intervaloP95Ms": 16.87,
+     "custoNaTelaP95Ms": 3.67,
+     "quadrosAcimaDe33ms": 0,
+     "visoesPorSegundo": 59.83
+    }
+   },
+   "worker": null,
+   "brutas": {
+    "canvas2d": [
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 471,
+        "luzes": 490,
+        "desenhista": 495,
+        "primeiraPintura": 826
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 185,
+        "luzes": 211,
+        "desenhista": 215,
+        "primeiraPintura": 376
+       },
+       "inteiro": {
+        "midia": 66,
+        "luzes": 121,
+        "desenhista": 125,
+        "primeiraPintura": 344
+       },
+       "doOriginal": {
+        "midia": 78,
+        "luzes": 105,
+        "desenhista": 108,
+        "primeiraPintura": 1119
+       }
+      },
+      "nome": "canvas2d",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 2.625,
+      "tela": [
+       412,
+       915
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.84,
+        "maximo": 17.25
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.38,
+        "p95": 1.65,
+        "maximo": 3.05
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 59.61,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 17.02,
+        "maximo": 49.3
+       },
+       "quadrosAcimaDe33ms": 1,
+       "custoNaTelaMs": {
+        "mediana": 1.43,
+        "p95": 2.29,
+        "maximo": 11.9
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 289,
+       "abaResidenteMb": 430,
+       "gpuPrivadaMb": 511
+      },
+      "token": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.84,
+        "maximo": 17.06
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.41,
+        "p95": 1.79,
+        "maximo": 2.24
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.07,
+        "p95": 1.46,
+        "maximo": 3.05
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.83,
+        "maximo": 17.03
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.4,
+        "p95": 1.78,
+        "maximo": 2.81
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.05,
+        "p95": 1.45,
+        "maximo": 1.72
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.95,
+       "memoriaMb": 142.23
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 142.23,
+       "medidaDoNavegadorMb": 19.12,
+       "heapJsMb": 4
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 263,
+       "abaResidenteMb": 414,
+       "gpuPrivadaMb": 310
+      }
+     },
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 506,
+        "luzes": 527,
+        "desenhista": 531,
+        "primeiraPintura": 861
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 179,
+        "luzes": 204,
+        "desenhista": 208,
+        "primeiraPintura": 376
+       },
+       "inteiro": {
+        "midia": 44,
+        "luzes": 99,
+        "desenhista": 102,
+        "primeiraPintura": 328
+       }
+      },
+      "nome": "canvas2d",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 2.625,
+      "tela": [
+       412,
+       915
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.84,
+        "maximo": 17.49
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.24,
+        "p95": 1.85,
+        "maximo": 2.69
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 59.61,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.87,
+        "maximo": 55.82
+       },
+       "quadrosAcimaDe33ms": 1,
+       "custoNaTelaMs": {
+        "mediana": 1.44,
+        "p95": 2.25,
+        "maximo": 11.57
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 294,
+       "abaResidenteMb": 433,
+       "gpuPrivadaMb": 510
+      },
+      "token": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.84,
+        "maximo": 17.03
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.38,
+        "p95": 1.62,
+        "maximo": 1.87
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.05,
+        "p95": 1.42,
+        "maximo": 2.87
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.83,
+        "maximo": 17.03
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.4,
+        "p95": 1.8,
+        "maximo": 2.46
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.07,
+        "p95": 1.47,
+        "maximo": 1.68
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.95,
+       "memoriaMb": 142.23
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 142.23,
+       "medidaDoNavegadorMb": 19.12,
+       "heapJsMb": 4
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 268,
+       "abaResidenteMb": 416,
+       "gpuPrivadaMb": 309
+      }
+     },
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 611,
+        "luzes": 636,
+        "desenhista": 640,
+        "primeiraPintura": 1024
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 46,
+        "luzes": 95,
+        "desenhista": 98,
+        "primeiraPintura": 294
+       },
+       "inteiro": {
+        "midia": 68,
+        "luzes": 122,
+        "desenhista": 125,
+        "primeiraPintura": 361
+       }
+      },
+      "nome": "canvas2d",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 2.625,
+      "tela": [
+       412,
+       915
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.84,
+        "maximo": 17.06
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.24,
+        "p95": 1.68,
+        "maximo": 2.25
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 59.79,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.92,
+        "maximo": 42.17
+       },
+       "quadrosAcimaDe33ms": 1,
+       "custoNaTelaMs": {
+        "mediana": 1.43,
+        "p95": 2.24,
+        "maximo": 7.69
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 287,
+       "abaResidenteMb": 430,
+       "gpuPrivadaMb": 511
+      },
+      "token": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.64,
+        "p95": 16.84,
+        "maximo": 17.43
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.4,
+        "p95": 1.79,
+        "maximo": 2.18
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.07,
+        "p95": 1.43,
+        "maximo": 2.92
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.65,
+        "p95": 16.88,
+        "maximo": 17.32
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.59,
+        "p95": 2.48,
+        "maximo": 3.68
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.23,
+        "p95": 2.44,
+        "maximo": 8.13
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.95,
+       "memoriaMb": 142.23
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 142.23,
+       "medidaDoNavegadorMb": 19.12,
+       "heapJsMb": 4.27
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 267,
+       "abaResidenteMb": 420,
+       "gpuPrivadaMb": 310
+      }
+     }
+    ],
+    "pixijs": [
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 465,
+        "luzes": 486,
+        "desenhista": 540,
+        "primeiraPintura": 1059
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 70,
+        "luzes": 118,
+        "desenhista": 176,
+        "primeiraPintura": 528
+       },
+       "inteiro": {
+        "midia": 51,
+        "luzes": 101,
+        "desenhista": 161,
+        "primeiraPintura": 478
+       },
+       "doOriginal": {
+        "midia": 87,
+        "luzes": 115,
+        "desenhista": 215,
+        "primeiraPintura": 1508
+       }
+      },
+      "nome": "pixijs",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 2.625,
+      "tela": [
+       412,
+       915
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.65,
+        "p95": 17,
+        "maximo": 19.79
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 2,
+        "p95": 3.07,
+        "maximo": 5.68
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 59.28,
+       "intervaloMs": {
+        "mediana": 16.65,
+        "p95": 17.07,
+        "maximo": 36.01
+       },
+       "quadrosAcimaDe33ms": 2,
+       "custoNaTelaMs": {
+        "mediana": 1.8,
+        "p95": 2.46,
+        "maximo": 35.36
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 342,
+       "abaResidenteMb": 456,
+       "gpuPrivadaMb": 451
+      },
+      "token": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.65,
+        "p95": 16.84,
+        "maximo": 17.25
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 2.24,
+        "p95": 3.04,
+        "maximo": 3.83
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.01,
+        "p95": 1.3,
+        "maximo": 2.91
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.65,
+        "p95": 16.87,
+        "maximo": 17.24
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 2.64,
+        "p95": 3.49,
+        "maximo": 8.07
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.03,
+        "p95": 1.3,
+        "maximo": 1.53
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.95,
+       "memoriaMb": 142.23
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 142.23,
+       "medidaDoNavegadorMb": 84.86,
+       "heapJsMb": 23.82
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 274,
+       "abaResidenteMb": 398,
+       "gpuPrivadaMb": 398
+      }
+     },
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 534,
+        "luzes": 555,
+        "desenhista": 605,
+        "primeiraPintura": 1110
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 56,
+        "luzes": 107,
+        "desenhista": 164,
+        "primeiraPintura": 561
+       },
+       "inteiro": {
+        "midia": 60,
+        "luzes": 115,
+        "desenhista": 179,
+        "primeiraPintura": 494
+       }
+      },
+      "nome": "pixijs",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 2.625,
+      "tela": [
+       412,
+       915
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.65,
+        "p95": 16.88,
+        "maximo": 19.6
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 1.84,
+        "p95": 2.84,
+        "maximo": 4.58
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 58.95,
+       "intervaloMs": {
+        "mediana": 16.65,
+        "p95": 17.03,
+        "maximo": 61.49
+       },
+       "quadrosAcimaDe33ms": 3,
+       "custoNaTelaMs": {
+        "mediana": 1.79,
+        "p95": 2.41,
+        "maximo": 60.25
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 336,
+       "abaResidenteMb": 448,
+       "gpuPrivadaMb": 487
+      },
+      "token": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.65,
+        "p95": 16.86,
+        "maximo": 17.44
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 2.4,
+        "p95": 3.21,
+        "maximo": 4.07
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.07,
+        "p95": 1.38,
+        "maximo": 2.87
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 59.96,
+       "intervaloMs": {
+        "mediana": 16.65,
+        "p95": 17.01,
+        "maximo": 17.48
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 2.82,
+        "p95": 3.67,
+        "maximo": 7.86
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.07,
+        "p95": 1.4,
+        "maximo": 1.75
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.96,
+       "memoriaMb": 142.23
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 142.23,
+       "medidaDoNavegadorMb": 84.88,
+       "heapJsMb": 23.8
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 284,
+       "abaResidenteMb": 404,
+       "gpuPrivadaMb": 400
+      }
+     },
+     {
+      "preparoFrio": {
+       "marcas": {
+        "midia": 633,
+        "luzes": 659,
+        "desenhista": 715,
+        "primeiraPintura": 1266
+       },
+       "daRede": true
+      },
+      "primeiraPintura": {
+       "perto": {
+        "midia": 52,
+        "luzes": 103,
+        "desenhista": 162,
+        "primeiraPintura": 561
+       },
+       "inteiro": {
+        "midia": 55,
+        "luzes": 107,
+        "desenhista": 170,
+        "primeiraPintura": 500
+       }
+      },
+      "nome": "pixijs",
+      "faltas": [],
+      "sonda": {
+       "contexto": true,
+       "semRessalva": true,
+       "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "dpr": 2.625,
+      "tela": [
+       412,
+       915
+      ],
+      "arrastar": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.65,
+        "p95": 16.95,
+        "maximo": 19.37
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 2.2,
+        "p95": 3.2,
+        "maximo": 4.76
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "zoom": {
+       "quadrosPorSegundo": 58.95,
+       "intervaloMs": {
+        "mediana": 16.65,
+        "p95": 17.03,
+        "maximo": 61.56
+       },
+       "quadrosAcimaDe33ms": 3,
+       "custoNaTelaMs": {
+        "mediana": 1.74,
+        "p95": 2.45,
+        "maximo": 60.31
+       },
+       "visoesPorSegundo": null,
+       "visaoNoWorkerMs": null
+      },
+      "processos": {
+       "abaPrivadaMb": 350,
+       "abaResidenteMb": 463,
+       "gpuPrivadaMb": 485
+      },
+      "token": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.65,
+        "p95": 16.85,
+        "maximo": 17.63
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 2.41,
+        "p95": 3.05,
+        "maximo": 4.27
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.04,
+        "p95": 1.37,
+        "maximo": 2.85
+       }
+      },
+      "seguir": {
+       "quadrosPorSegundo": 59.95,
+       "intervaloMs": {
+        "mediana": 16.65,
+        "p95": 16.86,
+        "maximo": 17.25
+       },
+       "quadrosAcimaDe33ms": 0,
+       "custoNaTelaMs": {
+        "mediana": 2.63,
+        "p95": 3.84,
+        "maximo": 8.08
+       },
+       "visoesPorSegundo": 59.83,
+       "visaoNoWorkerMs": {
+        "mediana": 1.01,
+        "p95": 1.35,
+        "maximo": 1.6
+       }
+      },
+      "medidaDoContrato": {
+       "quadrosPorSegundo": 59.96,
+       "memoriaMb": 142.23
+      },
+      "memoria": {
+       "imagensDoDesenhistaMb": 142.23,
+       "medidaDoNavegadorMb": 84.88,
+       "heapJsMb": 23.81
+      },
+      "processosNoFim": {
+       "abaPrivadaMb": 281,
+       "abaResidenteMb": 404,
+       "gpuPrivadaMb": 398
+      }
+     }
+    ]
+   }
+  }
+ },
+ "midia": {
+  "sha256": "55bf8a6f2bf7bf57b5655d3764037abb1f3a0142921dc15517dc4de8bae1a149",
+  "originalMb": 5.8,
+  "blocosMb": 12.7,
+  "blocos": 21
+ },
+ "pacote": {
+  "canvas2d": {
+   "arquivos": 5,
+   "kbGzip": 21
+  },
+  "pixijs": {
+   "arquivos": 17,
+   "kbGzip": 167.7
+  }
+ },
+ "abaVazia": {
+  "abaPrivadaMb": 99,
+  "abaResidenteMb": 169,
+  "gpuPrivadaMb": 139
+ },
+ "versaoDoChrome": "158.0.8127.108",
+ "semLimiteDeQuadros": {
+  "canvas2d": {
+   "desenhista": "canvas2d",
+   "sonda": {
+    "contexto": true,
+    "semRessalva": true,
+    "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+   },
+   "arrastar": {
+    "quadrosPorSegundo": 1876.06,
+    "intervaloP95Ms": 2.19,
+    "custoNaTelaP95Ms": 0.53
+   },
+   "zoom": {
+    "quadrosPorSegundo": 1360.73,
+    "intervaloP95Ms": 3.77,
+    "custoNaTelaP95Ms": 0.84
+   },
+   "token": {
+    "quadrosPorSegundo": 1522.05,
+    "intervaloP95Ms": 1.58,
+    "custoNaTelaP95Ms": 0.94
+   },
+   "seguir": {
+    "quadrosPorSegundo": 1587.16,
+    "intervaloP95Ms": 2.4,
+    "custoNaTelaP95Ms": 0.68
+   }
+  },
+  "pixijs": {
+   "desenhista": "pixijs",
+   "sonda": {
+    "contexto": true,
+    "semRessalva": true,
+    "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+   },
+   "arrastar": {
+    "quadrosPorSegundo": 970.54,
+    "intervaloP95Ms": 1.54,
+    "custoNaTelaP95Ms": 1.39
+   },
+   "zoom": {
+    "quadrosPorSegundo": 995.51,
+    "intervaloP95Ms": 1.3,
+    "custoNaTelaP95Ms": 1.2
+   },
+   "token": {
+    "quadrosPorSegundo": 931.37,
+    "intervaloP95Ms": 3.43,
+    "custoNaTelaP95Ms": 3.13
+   },
+   "seguir": {
+    "quadrosPorSegundo": 879.03,
+    "intervaloP95Ms": 1.7,
+    "custoNaTelaP95Ms": 1.45
+   }
+  }
+ },
+ "semGpu": {
+  "canvas2d": {
+   "desenhista": "canvas2d",
+   "sonda": {
+    "contexto": true,
+    "semRessalva": false,
+    "nome": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+   },
+   "arrastar": {
+    "quadrosPorSegundo": 30.95,
+    "intervaloP95Ms": 38.13,
+    "custoNaTelaP95Ms": 19.09
+   },
+   "zoom": {
+    "quadrosPorSegundo": 32.87,
+    "intervaloP95Ms": 39.91,
+    "custoNaTelaP95Ms": 21.38
+   },
+   "token": {
+    "quadrosPorSegundo": 37.9,
+    "intervaloP95Ms": 31.5,
+    "custoNaTelaP95Ms": 14.3
+   },
+   "seguir": {
+    "quadrosPorSegundo": 31.72,
+    "intervaloP95Ms": 33.73,
+    "custoNaTelaP95Ms": 18.52
+   }
+  }
+ },
+ "selecao": [
+  {
+   "caso": "automático com aceleração",
+   "flags": [],
+   "preferencia": "automatico",
+   "usado": "pixijs",
+   "aviso": null,
+   "sonda": {
+    "contexto": true,
+    "semRessalva": true,
+    "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+   },
+   "faltas": []
+  },
+  {
+   "caso": "automático com a GPU desligada",
+   "flags": [
+    "--disable-gpu"
+   ],
+   "preferencia": "automatico",
+   "usado": "canvas2d",
+   "aviso": null,
+   "sonda": {
+    "contexto": true,
+    "semRessalva": false,
+    "nome": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+   },
+   "faltas": []
+  },
+  {
+   "caso": "automático sem WebGL",
+   "flags": [
+    "--disable-3d-apis"
+   ],
+   "preferencia": "automatico",
+   "usado": "canvas2d",
+   "aviso": null,
+   "sonda": {
+    "contexto": false,
+    "semRessalva": false,
+    "nome": null
+   },
+   "faltas": []
+  },
+  {
+   "caso": "automático com WebGL em CPU (SwiftShader)",
+   "flags": [
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader"
+   ],
+   "preferencia": "automatico",
+   "usado": "canvas2d",
+   "aviso": null,
+   "sonda": {
+    "contexto": true,
+    "semRessalva": true,
+    "nome": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+   },
+   "faltas": []
+  },
+  {
+   "caso": "manual Canvas 2D com aceleração",
+   "flags": [],
+   "preferencia": "canvas2d",
+   "usado": "canvas2d",
+   "aviso": null,
+   "sonda": {
+    "contexto": true,
+    "semRessalva": true,
+    "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+   },
+   "faltas": []
+  },
+  {
+   "caso": "manual PixiJS com aceleração",
+   "flags": [],
+   "preferencia": "pixijs",
+   "usado": "pixijs",
+   "aviso": null,
+   "sonda": {
+    "contexto": true,
+    "semRessalva": true,
+    "nome": "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+   },
+   "faltas": []
+  },
+  {
+   "caso": "manual PixiJS sem WebGL",
+   "flags": [
+    "--disable-3d-apis"
+   ],
+   "preferencia": "pixijs",
+   "usado": "canvas2d",
+   "aviso": "Aceleração Gráfica Indisponível",
+   "sonda": {
+    "contexto": false,
+    "semRessalva": false,
+    "nome": null
+   },
+   "faltas": []
+  }
+ ],
+ "contextoPerdido": {
+  "antes": {
+   "nome": "pixijs",
+   "camera": {
+    "x": 3648,
+    "y": 3648,
+    "z": 0.75,
+    "seguindo": null
+   }
+  },
+  "depois": {
+   "nome": "canvas2d",
+   "aviso": "Aceleração Gráfica Indisponível",
+   "camera": {
+    "x": 3648,
+    "y": 3648,
+    "z": 0.75,
+    "seguindo": null
+   },
+   "avisoNaTela": true
+  },
+  "quadrosPorSegundoLogoDepois": 59.95,
+  "quadrosPorSegundoDepois": 59.95,
+  "intervaloDepoisMs": {
+   "mediana": 16.68,
+   "p95": 16.73,
+   "maximo": 16.82
+  }
+ },
+ "capturas": {
+  "perto": {
+   "diferencaMedia": 0.23,
+   "pixelsMuitoDiferentesPct": 0
+  },
+  "inteiro": {
+   "diferencaMedia": 0.24,
+   "pixelsMuitoDiferentesPct": 0.13
+  }
+ },
+ "errosDeConsole": [],
+ "falhas": []
+}

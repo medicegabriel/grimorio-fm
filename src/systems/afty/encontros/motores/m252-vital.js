@@ -7,14 +7,15 @@ import {
 import {
   collectPassiveModifiers, ruleModifiers, ruleRequiresMet, resolveResourceChanges, resolveConditionEffects,
   ruleHasSustainedEffect, summarizeRule, activatedRulesOf, collectReactionRules, collectImmuneConditions,
+  collectActionDamageBoosts, collectActionRangeBoosts,
 } from "../../../../components/fm-automation";
 import {
   collectAutomationEntities, applyRoundStartResources, applyTriggeredEffects, drainPeTemp,
 } from "../../../../components/fm-automation-entities";
 import { collectConditionModifiers } from "../../../../components/fm-conditions";
 import { buildDslContext } from "../../../../components/fm-dsl";
-import { CONDITIONS, SANGRAMENTO_LADDER } from "../../../../components/fm-tables";
-import { resolveActionFinalText } from "../../../../components/fm-action-calc";
+import { CONDITIONS, SANGRAMENTO_LADDER, TAMANHO_INFO, getModifier, calculateCD, calculateAcerto, expandCascadingImmunities } from "../../../../components/fm-tables";
+import { resolveActionFinalText, actionDamageScope, applyActionDamageBoost, applyActionRangeBoost } from "../../../../components/fm-action-calc";
 // A reserva manual de PV Temporário (2026-11-27), a mesma conta do painel. FOLHA, zero imports.
 import { avisoDePvTemporario, darPvTemporario, pvTemporarioTotal, reservaDePvTemporario, vidaAposDano, zerarPvTemporario } from "../../../../fm-pv-temporario";
 // Quem aplicou cada duração (etapa 5). FOLHA, zero imports.
@@ -736,4 +737,180 @@ export function rdNoProximoDano(stats, { ignorarRdAtivo = false, ignorarRdValor 
   const geral = stats?.rdGeral ?? 0;
   const irredutivel = stats?.rdIrredutivel ?? 0;
   return ignorarRdAtivo ? irredutivel : Math.min(geral, Math.max(irredutivel, geral - ignorarRdValor));
+}
+
+/* ============================================================ */
+/* O ESPAÇO NO MAPA (VTT, C-08, T-06, 2026-12-08)                */
+/* ============================================================ */
+/* Não é porte: o painel da 2.5.2 não tem mapa. Só LÊ o snapshot e o derivado, e o que a ficha não diz volta null
+   (DR-15), sem o padrão Médio do `fm-derive.js` e sem o zero do painel. A forma é a de `vtt/contrato-espaco.js`. */
+
+const numeroOuNull = (v) => (Number.isFinite(v) ? Math.round(Math.max(0, v) * 100) / 100 : null);
+
+/* Origem: fm-caracteristicas.js, "deslocamento_aereo" (o voo é igual ao deslocamento no chão, com os bônus). A busca
+   é a de `getCaracteristicasAcaoBonus` no mesmo arquivo: a personalizada não conta. */
+const temDeslocamentoAereo = (snapshot) => (snapshot?.caracteristicas ?? []).some(
+  (c) => c && c.tipo !== "custom" && (c.key ? c.key === "deslocamento_aereo" : c.nome === "Deslocamento Aéreo"),
+);
+
+/**
+ * `d` é o derivado de `derivarVivo`, ou null. Tamanho, espaço e alcance saem do snapshot (Livro p.297: espaço ocupado e
+ * alcance são a mesma coluna). O deslocamento é o AO VIVO, com as condições: sem derivado e com estado de combate ele é
+ * desconhecido. O voo só se conhece com a Característica. Caído dá voo zero a qualquer criatura, como no Afty (autor,
+ * 2026-12-08; Livro: quem cai voando perde o deslocamento de voo até ficar de pé).
+ */
+export function espaco252(snapshot, combatState, d) {
+  const base = snapshot?.stats ?? {};
+  const vivo = d?.stats ? d : null;
+  const tamanho = Object.hasOwn(TAMANHO_INFO, snapshot?.core?.size ?? "") ? snapshot.core.size : null;
+  // O `resolveLiveStats` preenche o que falta no snapshot com o padrão da 2.5.2: só vale o que a ficha já tinha.
+  const daFicha = (chave) => (Number.isFinite(base[chave]) ? numeroOuNull(vivo?.stats[chave] ?? base[chave]) : null);
+  const espaco = daFicha("espaco") ?? (tamanho ? TAMANHO_INFO[tamanho].espaco : null);
+  const caminhada = !vivo && combatState ? null : daFicha("deslocamento");
+
+  const condicoes = [...(combatState?.activeConditions ?? []).map((c) => c?.name), ...(vivo?.almaEstado?.condicoes ?? [])];
+  const caido = condicoes.some((nome) => normCond(nome) === "caido");
+  const voo = caido ? 0 : temDeslocamentoAereo(snapshot) ? caminhada : null;
+
+  const fontes = [];
+  const fonte = (campo, rotulo) => fontes.push({ campo, rotulo });
+  if (tamanho) fonte("tamanho", "Ficha");
+  if (espaco != null) { fonte("metrosOcupados", "Ficha"); fonte("alcanceCorpoM", "Ficha"); }
+  if (caminhada != null) {
+    fonte("deslocamentoM.caminhada", snapshot?.overrides?.stats?.deslocamento != null ? "Ajuste Manual" : "Ficha");
+    if (vivo?.modified?.deslocamento) fonte("deslocamentoM.caminhada", "Modificado em Combate");
+  }
+  if (voo != null) fonte("deslocamentoM.voo", caido ? "Caído" : "Deslocamento Aéreo");
+
+  return {
+    tamanho,
+    metrosOcupados: espaco,
+    alcanceCorpoM: espaco,
+    deslocamentoM: { caminhada, voo, escalada: null },
+    sentidosM: { visaoNoEscuro: null, percepcaoAsCegas: null, sentidoSismico: null },
+    fontes,
+  };
+}
+
+/* ============================================================ */
+/* O QUE A AUTOMAÇÃO DO VTT LÊ DA FICHA (T-40, 2026-12-09)       */
+/* ============================================================ */
+/* COPIA FIEL, como o resto do arquivo: o painel calcula isto DENTRO do componente (useMemo e constantes do corpo), e o VTT
+   precisa dos mesmos números sem a tela. Só lê, não devolve estado. Quem rola é a automação (`vtt/automacao/ataque.js`, com
+   `ui/rolagem-252.js`), porque o motor não sorteia. */
+
+/**
+ * As Ações AO VIVO, como a lista do painel as mostra: Acerto e CD com o delta dos modificadores ativos, dano amplificado e
+ * alcance com os buffs. Origem: CombatantPanel.jsx:1447-1465 (CD, Acerto e os deltas) e :1466-1519 (`damageBoosts`,
+ * `rangeBoosts` e `liveActionsList`), com os modificadores passivos de :1368-1392.
+ */
+export function acoesAoVivo252(d, combatState) {
+  const vivo = exigirDerivado(d);
+  const snapshot = vivo.snapshot;
+  const cs = combatState ?? {};
+  const baseStats = snapshot.stats ?? {};
+  const core = snapshot.core ?? {};
+  const stats = vivo.stats;
+  const attrs = vivo.attributes ?? {};
+  const modTecnica = getModifier(Math.max(attrs.inteligencia ?? 10, attrs.sabedoria ?? 10, attrs.presenca ?? 10));
+  const cdValue = stats.cdBase || calculateCD(core.nd ?? 5, modTecnica, core.difficulty ?? "intermediario");
+  const attackAttr = snapshot.attackAttr ?? "forca";
+  const acertoValue = stats.acerto || calculateAcerto(core.patamar ?? "comum", core.nd ?? 5, getModifier(attrs[attackAttr] ?? 10), core.difficulty ?? "intermediario");
+  const baseAcerto = baseStats.acerto || calculateAcerto(core.patamar ?? "comum", core.nd ?? 5, getModifier(snapshot.attributes?.[attackAttr] ?? 10), core.difficulty ?? "intermediario");
+  const acertoDelta = Math.round(acertoValue - baseAcerto);
+  const baseCd = baseStats.cdBase || calculateCD(core.nd ?? 5, getModifier(Math.max(snapshot.attributes?.inteligencia ?? 10, snapshot.attributes?.sabedoria ?? 10, snapshot.attributes?.presenca ?? 10)), core.difficulty ?? "intermediario");
+  const cdDelta = Math.round(cdValue - baseCd);
+  const actionsList = snapshot.actions?.list ?? [];
+  const passivos = collectPassiveModifiers(collectAutomationEntities(snapshot), buildDslContext(snapshot, cs));
+  const modificadores = [...passivos, ...(cs.activeModifiers ?? [])];
+  const damageBoosts = collectActionDamageBoosts(modificadores);
+  const rangeBoosts = collectActionRangeBoosts(modificadores);
+  const hasBoost = damageBoosts.corporal.amount || damageBoosts.corporal.fixed
+    || damageBoosts.tecnica.amount || damageBoosts.tecnica.fixed;
+  const hasRange = rangeBoosts.range || rangeBoosts.area;
+  if (!hasBoost && !hasRange && !acertoDelta && !cdDelta) return actionsList;
+  return actionsList.map((a) => {
+    let out = a;
+    if (hasBoost) {
+      const scope = actionDamageScope(a);
+      const b = scope ? damageBoosts[scope] : null;
+      if (b && (b.amount !== 0 || b.fixed !== 0)) {
+        const boosted = applyActionDamageBoost(a, scope, b, { patamar: core.patamar, nd: core.nd });
+        if (boosted !== a) out = { ...boosted, _damageBoosted: true };
+      }
+    }
+    if (hasRange) {
+      const boosted = applyActionRangeBoost(out, rangeBoosts);
+      if (boosted !== out) out = { ...boosted, _rangeBoosted: true };
+    }
+    if (acertoDelta && a.attackType === "acerto" && out.toHit != null) {
+      out = { ...out, toHit: (out.toHit ?? 0) + acertoDelta, _acertoBuff: acertoDelta };
+    }
+    if (cdDelta && a.attackType?.startsWith("tr_") && out.cd != null) {
+      out = { ...out, cd: (out.cd ?? 0) + cdDelta, _cdBuff: cdDelta };
+    }
+    return out;
+  });
+}
+
+/** A margem de crítico do ataque das Ações. Origem: CombatantPanel.jsx:1436 e :2200 (`critMargins.ataque`). */
+export const margemDeAtaque252 = (d) => exigirDerivado(d).snapshot.critMargins?.ataque;
+
+/* Os Testes de Resistência do painel. Origem: CombatantPanel.jsx:2014-2019: os quatro rolam `saves[x] ?? 0`, e a Integridade só
+   aparece quando a ficha a tem. */
+const TRS_DO_PAINEL = ["astucia", "fortitude", "reflexos", "vontade"];
+export const ROTULOS_DE_TR_252 = Object.freeze({
+  astucia: "Astúcia", fortitude: "Fortitude", reflexos: "Reflexos", vontade: "Vontade", integridade: "Integridade",
+});
+
+/** O bônus e a margem de um TR, como o painel rola. `null` quando a ficha não tem aquele teste. */
+export function testeDeResistencia252(d, tipo) {
+  const vivo = exigirDerivado(d);
+  const saves = vivo.saves ?? {};
+  const margem = vivo.snapshot.critMargins?.[tipo];
+  if (TRS_DO_PAINEL.includes(tipo)) return { tipo, rotulo: ROTULOS_DE_TR_252[tipo], bonus: saves[tipo] ?? 0, margem };
+  if (tipo === "integridade" && saves.integridade != null) return { tipo, rotulo: ROTULOS_DE_TR_252.integridade, bonus: saves.integridade, margem };
+  return null;
+}
+
+/**
+ * A RD que o `setVital` do painel vai subtrair do próximo dano, com o interruptor de Redução de Dano. Origem:
+ * CombatantPanel.jsx:1582-1594. Só informa: quem subtrai é o próprio verbo `aplicarDano` (`emVital`).
+ */
+export function rdAntesDoDano252(combatState, d, { ignoraRD = 0 } = {}) {
+  const vivo = exigirDerivado(d);
+  if (!((vivo.combatSettings?.rdReducao) ?? true)) return 0;
+  return rdNoProximoDano(vivo.stats, {
+    ignorarRdAtivo: combatState?.ignorarRdAtivo ?? false,
+    ignorarRdValor: Math.max(combatState?.ignorarRdValor ?? 0, inteiroNaoNegativo(ignoraRD)),
+  });
+}
+
+const inteiroNaoNegativo = (v) => Math.max(0, Math.trunc(Number(v) || 0));
+
+/**
+ * O dano de um ataque que ignora RD (`ignoraRD` da operação, T-40, 2026-12-09). O Raio Negro "ignora qualquer tipo de
+ * resistência ou redução de danos" (Livro p.192) e chega aqui com o máximo. É o mesmo desconto do Ignorar RD do painel
+ * (`ignorarRdValor`, CombatantPanel.jsx:1582-1594), o maior entre o do painel e o do ataque, só durante este dano: o campo
+ * volta como estava. A RD Irredutível segue de piso, como no painel: o Raio Negro não a atravessa (autor, 2026-12-09).
+ */
+export function emDanoIgnorandoRd(combatState, d, valor, ignoraRD = 0) {
+  const n = inteiroNaoNegativo(valor);
+  const ignora = inteiroNaoNegativo(ignoraRD);
+  if (!ignora) return emVital(combatState, d, "hp", combatState.hpCurrent - n);
+  const r = emVital({ ...combatState, ignorarRdValor: Math.max(combatState.ignorarRdValor ?? 0, ignora) }, d, "hp", combatState.hpCurrent - n);
+  const volta = { ...r };
+  if (Object.hasOwn(combatState, "ignorarRdValor")) volta.ignorarRdValor = combatState.ignorarRdValor;
+  else delete volta.ignorarRdValor;
+  return volta;
+}
+
+/**
+ * Se a criatura é imune a uma condição: as imunidades da ficha (`defenses.condicoesImunes`) mais as da automação, com a
+ * escada do Sangramento. Origem: CombatantPanel.jsx:2158 (`expandCascadingImmunities`) e :1482 (`activeImmunities`).
+ */
+export function condicaoImune252(d, combatState, nome) {
+  const vivo = exigirDerivado(d);
+  const imunes = expandCascadingImmunities([...(vivo.snapshot.defenses?.condicoesImunes ?? []), ...extrasDoPainel(d, combatState ?? {}).imunes]);
+  return imunes.some((i) => normCond(i) === normCond(nome));
 }

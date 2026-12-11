@@ -34,6 +34,7 @@
 // grauMeta: fonte da verdade dos graus de Invocação (Shikigami usa o motor de
 // Invocações). afty-invocacoes não importa daqui, então não há ciclo.
 import { danoDoServo } from "./afty-servos-combate";
+import { feiticoNoEid, ajustarCalculoLiturgia, chaveLiturgia, LITURGIA, temLiturgia } from "./afty-liturgia-modelos";
 import { registrarFamilia } from "./afty-addons";
 // Só o `regraDo`, para a Passiva saber se cobra PE Máximo. O afty-sistema é
 // módulo FOLHA (t-ordem-modulos.mjs prende isso), então a seta é de mão única.
@@ -1416,7 +1417,9 @@ export function calcularFeiticoDano(feitico, ctx = {}) {
      elas saíam de graça nesse modo, e o chip de cada uma dizia "−5d" sem
      descontar nada. Agora o modo só troca o DANO que sobra pelo que as
      condições fazem: o que resta do saldo são os dados ainda a distribuir. */
-  const efeitosSeparados = empurraoDados + reducaoCond;
+  const dadosPuxaoLiturgia = f.eid === "wille" ? (f.liturgia === "blume" ? 2 : f.liturgia === "requiem" ? 4 : 0) : 0;
+  if (dadosPuxaoLiturgia) somarFonte("Puxão da Liturgia", -dadosPuxaoLiturgia);
+  const efeitosSeparados = empurraoDados + reducaoCond + dadosPuxaoLiturgia;
   const saldoBruto = dados + requisitoDados + netCustom - efeitosSeparados;
   dados = Math.floor(saldoBruto + 1e-9);
   // Meio dado vem das trocas de área (6m de alcance ou 1,5m de área).
@@ -4866,7 +4869,7 @@ export function calcularTecnicaAtaque(f, ctx = {}) {
 function calcularFeiticoPelaPorta(f, ctx = {}) {
   const calcular = calculadorDe(f?.tipo);
   if (!calcular) return null;
-  if (!ehTecnicaMaximaOficial(f)) return calcular(f, ctx);
+  if (!ehTecnicaMaximaOficial(f)) return ajustarCalculoLiturgia(f, calcular(f, ctx));
   const escala = escalaDaTecnicaMaxima(nivelMaxFeiticoDoContexto(ctx));
   const tecnicaMaxima = { identidade: true, oficial: true, escala };
   const calc = calcular(escala === NIVEL_TECNICA_MAXIMA ? f : { ...f, nivel: escala }, { ...ctx, tecnicaMaxima });
@@ -5164,12 +5167,13 @@ function condicoesResumoFeitico(f, calc) {
     const forcaId = condicao?.forca;
     const forca = FORCA_CONDICAO_RESUMO_LABEL[forcaId];
     if (!aplica) return forca ? `${nome} (${forca})` : nome;
-    let rodadas = CONDICAO_DURACAO[f.nivel]?.[forcaId];
+    const ventoLiturgia = f.liturgia === "wind";
+    let rodadas = ventoLiturgia ? 2 : CONDICAO_DURACAO[f.nivel]?.[forcaId];
     // Livro p. 209: a condição liberada pelo nível acima sempre dura uma rodada.
     if (somenteCondicao && rodadas == null && CONDICAO_DURACAO[Number(f.nivel) + 1]?.[forcaId] != null) {
       rodadas = 1;
     } else if (typeof rodadas === "number") {
-      if (somenteCondicao && forcaId !== "extrema") rodadas += 1;
+      if (!ventoLiturgia && somenteCondicao && forcaId !== "extrema") rodadas += 1;
       rodadas += calc?.rodadasExtras ?? 0;
     }
     const dur = rodadas === "cena" ? "cena"
@@ -5418,6 +5422,7 @@ function propriedadesDoAtaque(calc) {
 }
 
 function linhaDoFeitico(f, ctxBruto, creature) {
+  if (temLiturgia(creature)) f = feiticoNoEid(f, creature.combate?.eids?.[f.id]);
   {
     const marcial = f?.marcial === true;
     const ctx = marcial ? ctxDaTecnicaMarcial(ctxBruto) : ctxBruto;
@@ -5520,6 +5525,7 @@ function linhaDoFeitico(f, ctxBruto, creature) {
       : null;
     return {
       id: f.id,
+      liturgia: temLiturgia(creature) && chaveLiturgia(f) ? { chave: f.liturgia, eid: f.eid, modos: LITURGIA[f.liturgia].eids, calc } : null,
       nome: f.nome || "",
       tipo: f.tipo,
       nivel: f.nivel,

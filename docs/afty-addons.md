@@ -1,5 +1,39 @@
 # Addons do Afty (plano)
 
+## Origem Extra Slime (2026-11-06)
+
+`addons/slime.json` 2.0.0: sistema híbrido optativo com Coleção Biológica,
+Alteração Parcial, forma completa e orçamento de incorporações. Nove talentos
+preservados, sete Condições Corporais, três Feitiços Biológicos e uma Técnica
+Corporal no painel da origem. Exige os módulos Afty desta entrega, sem suporte
+somente por importação de JSON em deploy antigo. Guia atual em `docs/afty-slime.md`.
+
+Histórico 1.2.0: origem com quatro características, nove Talentos
+de Origem e Funcionamento Básico Assimilação. Transformação Monstruosa reúne
+11 adaptações internas selecionáveis, sem vagas adicionais de talento e sem
+o antigo limite de quantidade por nível. Exige Forma Monstruosa e nível 4.
+PE adicionais de adaptações limitados ao número de Talentos Slime possuídos,
+com soma e cobrança de mesa. Homebrew do texto enviado e adendo de correção,
+preservado nas descrições. Recuperação de 1 PE por turno permanece sugestão
+por decisão do autor. Atributos, proteção Venenosa, voo e requisitos usam
+recursos existentes. Custos, adaptações e demais gatilhos têm resolução
+de mesa discriminada em `docs/afty-slime.md`. Não modifica motor ou DSL.
+Validação específica em `asserts/t-slime.mjs`.
+
+## Salomão, Rei dos Magos (2026-10-27)
+
+`addons/salomao-rei-dos-magos.json` 1.2.0 e ficha pronta em
+`src/systems/afty/exports/salomao-rei-dos-magos.json`, ND 40 e BT 10.
+66 modelos, incluindo 15 reforços sustentados de passivas, olhos Clairvoyance EX, Restrição Celestial, Anéis equipáveis,
+Ars Paulina e duas invocações de Grau Especial. Uso, adaptações e limites
+manuais em `docs/afty-salomao.md`, seleção por página em
+`docs/afty-salomao-auditoria.md`.
+
+Usa somente recursos existentes. Os Anéis são Acessório Único da própria
+ficha, com a liberação existente `acessoriosUnicos` e efeitos em
+`habilidadeEfeitos`. Não acrescenta família de itens, canal ou primitiva.
+A tentativa inicial de extensão foi retirada por orientação do autor.
+
 ## Pacotes nativos de mesa, a Guilda (2026-11-09)
 
 O autor pediu que os addons pré-definidos da rota /EraDeOuro virassem nativos ("sem aparecer em addon"). Toda ficha
@@ -1737,8 +1771,8 @@ mesmo jeito e o número volta ao de antes.
 
 ### 8.3.1 Ciclo de Adaptação do Mahoraga
 
-Feito em 2026-08-28 como verbo genérico do motor mais um pacote declarativo. O pacote é
-**`addons/ciclo-adaptacao-mahoraga.json`**, na raiz do repositório, e entra pelo campo **Instalar**
+Feito em 2026-08-28 como verbo genérico do motor mais um pacote declarativo. O pacote **Lia** é
+**`addons/ciclo-adaptacao-mahoraga.json`** na raiz do repositório e entra pelo campo **Instalar**
 da aba Addons. Só a criatura que carrega a cópia do pacote enxerga o painel.
 
 ⚠ **ELE TINHA BOTÃO PRÓPRIO E PERDEU** (autor, 2026-09-01: *"resolva do o Mahoraga também"*). Era o
@@ -1770,8 +1804,70 @@ degraus são sem requisito, Fácil, Médio, Difícil e Impossível. Médio, Dif�
 a maior Negação de RD que cabe no PE extra do requisito. Impossível aplica Ação Completa, Pressão
 Amaldiçoada e Ruptura Absoluta.
 
-O painel único `ficha/PainelDeAdaptacao.jsx` aparece no topo de Ações nas duas telas. A lógica pura
-tem 42 asserts em `t-adaptacao.mjs`.
+O painel único `ficha/PainelDeAdaptacao.jsx` aparece no topo de Ações nas duas telas.
+Os fluxos das duas edições são cobertos por `t-adaptacao.mjs`.
+
+**Eclesiastes (2026-12-05).** Instale o mesmo JSON pela área de Addons da ficha.
+A roda escolhe as regras pela edição da ficha, tanto para criatura quanto para
+jogador. A Roda usa o mesmo catálogo de Especialização do criador e os mesmos
+efeitos do Motor. Os poderes concedidos pela roda são temporários e usam o
+nível-base de aquisição para calcular seus efeitos. No Lia, a Roda usa o ND
+Adaptativo para conceder os poderes e prioriza as Passivas elegíveis antes
+das Ativas. Felicidade Engarrafada e seus dependentes ficam fora da sequência.
+Quando essas opções acabam, marque **Sem conseguir acertar** para registrar
+o resultado de ataques feitos fora da ficha. A Roda também lê o último ataque
+confirmado desde o início do ciclo. Um giro comum aumenta o ND Adaptativo em
+1 enquanto essa dificuldade persistir. Ações, custos, condições e gatilhos
+seguem as regras do poder. Uma aquisição independente tem prioridade quando disponível.
+
+O painel da Roda reúne os controles das habilidades que ela concedeu, com
+as mesmas cobranças e gatilhos. Durante o ciclo, o ND Adaptativo é o nível
+efetivo, inclusive para BT, PV e PE máximos e os pontos das adaptações.
+Reiniciar a Roda retoma o nível-base da ficha.
+
+A Mecânica compra Acerto e, a partir de Médio, Negação de RD pela tabela de
+Efeitos Auxiliares. Seu orçamento usa o ND e o BT atuais. A escolha reinicia
+a contagem de Narrativas para a próxima Mecânica. A Liberação Máxima do
+Impossível usa os pontos e tetos da edição, com BT mínimo 4. A aquisição
+no marco é gratuita. Ver [fórmulas de Eclesiastes](afty-formulas-base.md#ciclo-de-adaptação-do-mahoraga-em-eclesiastes).
+
+**General Divino.** A roda de Lia declara `generalDivino: true`. O motor ativa
+os Estágios sem outra escolha na ficha de Eclesiastes. Em **Ações > Roda de
+Adaptação**, o controle **Dano ao General Divino** recebe o dano após reduções
+e permite indicar Fenômeno Adaptado e Morte Direta. A Vida Temporária é consumida
+pela rotina comum antes de avaliar o excedente. O estado entra na sessão e
+reinicia ao começar uma nova cena. Destruição no terceiro estágio é definitiva.
+
+**Forçar Giro.** Feitiço Especial, ND 12, Ação Bônus, Próprio, duração imediata,
+12 PE. A conjuração adianta um giro da roda já iniciada e abre recarga de duas
+rodadas. O giro natural seguinte continua previsto. O giro de uma regressão
+de Estágio usa a mesma rotina por outra entrada, independente da recarga.
+
+**Herdado > Vaticano.** Clã do Lia. Constituição +1, Sabedoria +2,
+treinamento em Religião (Teologia na ficha) e Ocultismo. Aprimorar Cura soma +1
+por dado de cura. O Talento Cura Perfeita exige o clã e nível 8, concede um
+nível de Energia Reversa e eleva o bônus a +2 por dado. A cura de Feitiço usa
+os dados rolados em cada parcela e exclui os dados de dano vampírico e a geração
+de PV Temporário. Em Eclesiastes, abrir uma ficha com uma cópia antiga do Lia
+atualiza o pacote. Santa do Vaticano e o Vaticano avulso passam a usar o clã
+do Lia. A migração reaproveita o Talento Cura Perfeita já escolhido e troca a
+distribuição livre pelos bônus fixos. O Vaticano avulso segue com três pontos
+livres nas fichas sem o Lia.
+
+**Adaptações guardadas.** Em Eclesiastes, abra **Ações > Roda de Adaptação >
+Guardar Adaptações**. Cada escolha gasta uma vaga de Habilidade de Técnica.
+Poderes, Narrativas e Mecânicas podem ser guardados. Ao instalar ou atualizar
+Lia, Gosto pela Luta no nível 13, Aprisionamento Reológico, Resistência
+Adaptativa à Tração e Policial já entram na ficha. Cada uma ocupa uma vaga,
+inclusive se o saldo ficar excedido. A aquisição é um Passivo no cadastro de
+Feitiços. A Habilidade de Especialização usa
+seu nível-base e suas escolhas para resolver os próprios efeitos. A Mecânica
+guardada mantém a dificuldade e escala com ND e BT. Narrativas
+e Mecânicas vigentes aparecem em Habilidades para consulta. Em **Habilidades
+> Feitiços**, os Efeitos Auxiliares de uma Narrativa guardada podem ser
+configurados no editor do Passivo. Eles usam o ND e BT atuais e os preços,
+tetos e condições de Eclesiastes. Remover uma adaptação guardada devolve a
+vaga. O reset da Roda atua na sessão.
 
 ### 8.4 Vínculo entre criaturas
 

@@ -1,3 +1,5 @@
+import { ID_TALENTO_ATAQUE_EXTRA_ECL } from "../pacotes-nativos";
+
 export const chaveCombatente = (texto) => String(texto).normalize("NFD").replace(/\p{M}/gu, "")
   .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
@@ -61,10 +63,17 @@ export function requisitosCombatente(texto, idsPorNome) {
   for (const trecho of texto.replace(/\.$/, "").split(/;\s*/)) {
     const chave = chaveCombatente(trecho.replaceAll(",", " ou ").replaceAll("/", " ou "));
     if (!chave || /^(acesso geral|\d+ nivel)$/.test(chave)) continue;
+    if (chave === "ataque extra") {
+      requisitos.push({ tipo: "talento", id: ID_TALENTO_ATAQUE_EXTRA_ECL, nome: "Ataque Extra" });
+      continue;
+    }
     const ids = encontrarIds(trecho);
     if (ids.length) {
       antecedentes.push(...ids);
       requisitos.push({ tipo: "cmbEclPoder", ids, label: trecho });
+      if (ids.length === 1 && ids[0] === "ecl_cmb_c088") {
+        requisitos.push({ tipo: "pericia", pericia: "feiticaria", nivel: "treinado" });
+      }
       continue;
     }
     const atributo = new RegExp(`^(${atributos}) (\\d+)$`).exec(chave);

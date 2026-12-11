@@ -5,6 +5,19 @@ import {
   configurarModoGungnir,
 } from "../afty-gungnir";
 
+function ControleManejoGungnir({ derived, sessao, onSessao }) {
+  const modoAtual = normalizaGungnir(sessao.gungnir).modo;
+  return <div role="group" aria-label="Manejo de Gungnir" className="flex gap-1">
+    {[["corpo", "Corpo a corpo"], ["arremesso", "Arremesso"]].map(([modo, nome]) =>
+      <button key={modo} type="button" aria-pressed={modoAtual === modo}
+        data-afty-tom={modoAtual === modo ? "destaque" : undefined}
+        title={sessao.combate?.ativo ? nome : "Inicie o combate para alterar o manejo de Gungnir"}
+        className="afty-botao px-2 py-1 text-xs disabled:opacity-40"
+        disabled={!sessao.combate?.ativo}
+        onClick={() => onSessao((s) => configurarModoGungnir(s, derived, modo))}>{nome}</button>)}
+  </div>;
+}
+
 export default function PainelGungnir({ derived, sessao, onSessao }) {
   const [nome, setNome] = useState("");
   if (!derived?.gungnir?.ativo) return null;
@@ -19,10 +32,7 @@ export default function PainelGungnir({ derived, sessao, onSessao }) {
   return <section className="afty-card p-3 space-y-3" aria-label="Gungnir">
     <div className="flex gap-2 items-center flex-wrap">
       <h2 className="afty-card-titulo flex-1">Gungnir</h2>
-      <select aria-label="Manejo de Gungnir" className="afty-campo bg-transparent px-2 py-1 text-xs"
-        value={estado.modo} disabled={!ativo} onChange={(ev) => { const modo = ev.target.value; onSessao((s) => configurarModoGungnir(s, derived, modo)); }}>
-        <option value="corpo">Corpo a corpo</option><option value="arremesso">Arremesso</option>
-      </select>
+      <ControleManejoGungnir derived={derived} sessao={sessao} onSessao={onSessao} />
       <span className="afty-chip">{estado.posicao === "maos" ? "Em mãos" : estado.posicao === "cravada" ? `Cravada: ${estado.alvos.find((a) => a.id === estado.cravadaEm)?.nome ?? ""}` : "Afastada"}</span>
       <button type="button" className={botao} disabled={!disponivel}
         title="Registra a lança afastada após resolver o arremesso. O encantamento Retorno recupera normalmente a lança que não ficou presa"

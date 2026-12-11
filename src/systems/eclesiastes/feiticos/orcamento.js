@@ -31,10 +31,10 @@ import {
   ACOES_ECL, REQUISITOS_ECL, PONTOS_POR_FADIGA, PONTOS_POR_EXAUSTAO, facesDoDadoEcl,
   METROS_POR_PONTO_ALCANCE, FORMATOS_AREA_ECL, METROS_FAIXA_ADICIONAL, AUX_POR_ID_ECL,
   CONDICAO_POR_ID_ECL, TIPOS_FEITICO_ECL, TECNICA_MAXIMA_ECL, LIBERACAO_BT_MIN,
-  LIBERACAO_PONTOS_FIXOS, MORTE_DIRETA_ND_MIN, MORTE_DIRETA_CUSTO, USOS_SEMIATIVO,
+  LIBERACAO_PONTOS_FIXOS, peExtraLiberacaoEcl, MORTE_DIRETA_ND_MIN, MORTE_DIRETA_CUSTO, USOS_SEMIATIVO,
   RECARGAS_SEMIATIVO, manutencaoSustentado,
 } from "./tabelas";
-import { normalizarFeiticoEcl, aplicarLiberacaoEcl, liberacaoTemCompraEcl } from "./modelo";
+import { normalizarFeiticoEcl, aplicarLiberacaoEcl, ehNarrativaDaRoda, liberacaoTemCompraEcl } from "./modelo";
 import {
   marcasDoFeiticoEcl, linhasDoCanalEcl, somarLinhasEcl, varsDoFeiticoEcl, destinoAceita, DESTINOS_DISTRIBUICAO_ECL,
   situacaoDoFeiticoEcl, partesDoFeiticoEcl,
@@ -96,6 +96,8 @@ export function calcularFeiticoEcl(fCru, ctx = {}) {
   const f = normalizarFeiticoEcl(fCru);
   const bt = Math.max(0, Math.trunc(Number(ctx.bt) || 0));
   const ndMax = Number.isFinite(Number(ctx.ndMax)) ? Math.trunc(Number(ctx.ndMax)) : Infinity;
+  const narrativa = ehNarrativaDaRoda(f);
+  if (narrativa && Number.isFinite(ndMax)) f.nd = Math.max(0, ndMax);
   const passivo = f.natureza === "passivo";
   const reacao = !passivo && f.acao === "reacao";
   const avisos = [];
@@ -164,7 +166,8 @@ export function calcularFeiticoEcl(fCru, ctx = {}) {
 
   /* ---------- créditos ---------- */
   if (passivo) {
-    credito("geral", "Pontos", "BT", bt);
+    if (narrativa) credito("geral", "Pontos", `ND ${f.nd}`, f.nd);
+    credito("geral", "Pontos", narrativa ? "2× BT" : "BT", narrativa ? 2 * bt : bt);
     const porAprimoramento = Math.floor(bt / 2);
     credito("geral", "Pontos", `Aprimoramentos (${f.passivo.aprimoramentos})`, f.passivo.aprimoramentos * porAprimoramento);
     if (f.passivo.modo === "condicional") {
@@ -394,7 +397,7 @@ export function calcularFeiticoEcl(fCru, ctx = {}) {
   if (temCamada) {
     const algoNaCamada = liberacaoTemCompraEcl(f.liberacao);
     if (bt >= LIBERACAO_BT_MIN) {
-      const peExtra = Math.floor(f.nd / 2);
+      const peExtra = peExtraLiberacaoEcl(f.nd);
       fonte("liberacao", "Liberação Máxima");
       credito("liberacao", "Liberação Máxima", `PE Adicionais (⌊ND/2⌋)`, peExtra);
       credito("liberacao", "Liberação Máxima", "Liberação Máxima", LIBERACAO_PONTOS_FIXOS);
@@ -560,6 +563,7 @@ export function calcularFeiticoEcl(fCru, ctx = {}) {
   } : null;
   const cura = dadosCura > 0 ? {
     dados: dadosCura, faces,
+    ...(divisor > 1 ? { partes: divisor } : {}),
     porRodada: f.cura.continuo ? Math.floor(dadosCura / 2) : null,
     temporaria: !ctx.temEnergiaReversa,
   } : null;

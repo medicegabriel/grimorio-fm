@@ -101,6 +101,12 @@ export function normalizarFeiticoEcl(f = {}) {
   return {
     id: texto(f.id) || novoIdEcl(),
     nome: texto(f.nome),
+    ...(f.adaptacaoDaRoda?.chave && f.adaptacaoDaRoda?.id ? { adaptacaoDaRoda: {
+      chave: texto(f.adaptacaoDaRoda.chave), id: texto(f.adaptacaoDaRoda.id),
+      habilidadeId: texto(f.adaptacaoDaRoda.habilidadeId), nivel: inteiro(f.adaptacaoDaRoda.nivel, 0, 999),
+      ...(f.adaptacaoDaRoda.narrativas != null ? { narrativas: inteiro(f.adaptacaoDaRoda.narrativas, 0, 3) } : {}),
+      escolhas: lista(f.adaptacaoDaRoda.escolhas).filter((id) => typeof id === "string"),
+    } } : {}),
     natureza: umDe(f.natureza, ["ativo", "passivo"], "ativo"),
     tipo: umDe(f.tipo, ["comum", "destrutivo", "cataclismico"], "comum"),
     tecnicaMaxima: bool(f.tecnicaMaxima),
@@ -370,3 +376,9 @@ export function diferencaLiberacaoEcl(baseCru, liberadoCru) {
 }
 
 export const feiticosEclDaFicha = (creature) => lista(creature?.feiticosEcl);
+
+export function ehNarrativaDaRoda(feitico) {
+  const memoria = feitico?.adaptacaoDaRoda;
+  return feitico?.natureza === "passivo" && !!memoria?.chave && !!memoria.id
+    && !memoria.habilidadeId && memoria.narrativas == null;
+}

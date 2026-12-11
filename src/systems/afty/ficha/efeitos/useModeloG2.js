@@ -148,7 +148,7 @@ export function useModeloG2({ alvoId, ficha, sessao, derived, calculo, atualiza,
   };
 
   const acoes = {
-    alternaCombate: () => atualiza((s) => Sessao.aplicaPatchCombate(s, { ativo: !s.combate?.ativo })),
+    alternaCombate: () => atualiza((s) => Sessao.aplicaPatchCombate(s, { ativo: !s.combate?.ativo }, derived)),
     proximaRodada: () => atualiza((s) => avancaRodadaComRegistro(s, derived)),
     descansar: (opcoes = {}) => atualiza((s) => descansaComRegistro(s, derived, opcoes)),
     /* O Descontar contextual: uma subtração real, conferida na mesa de agora (`descontaEnergia`). */

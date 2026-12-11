@@ -74,6 +74,7 @@ function gravarCru(chave, valor) {
   } catch { /* cota cheia: o próximo envio tenta de novo */ }
 }
 
+// Um `null` aqui é chave listada que este build não lê (ver `foraDaSincronia`), nunca chave apagada: a apagada nem é listada.
 function lerLocal() {
   const tudo = {};
   try {
@@ -91,6 +92,47 @@ function lerRetrato() {
 }
 function gravarRetrato(r) {
   try { setOriginal.call(localStorage, CHAVE_ESTADO, JSON.stringify(r)); } catch { /* ignora */ }
+}
+
+/* A CHAVE QUE ESTE BUILD NÃO CONHECE (2026-12-07). Um prefixo pesado novo mora no IndexedDB, e um build mais velho que
+   ele não o enxerga: uma reversão na Vercel, ou uma aba antiga ainda aberta quando outra aba já roda o build novo. Sem
+   esta regra o envio desse build dava a chave por apagada. Na reversão a chave some da leitura, e família de 1 ou 2
+   chaves saía da nuvem, porque a trava 3 só segura de `MIN_LISTA_TRAVADA` para cima. Na aba antiga a escrita da outra
+   aba deixava a chave listada e lida como nula, e a família inteira saía, de qualquer tamanho.
+   Agora ela fica de fora da sincronização inteira: não sobe, não é apagada lá, o download não escreve por cima, o
+   retrato guarda o que já sabia e o cursor da leitura para antes da linha dela (`cursorDaLeitura`), para o build que a
+   conhecer baixar o que mudou nesse meio tempo. As duas fontes são as chaves que o armazém deixou só no banco (`desconhecidas`, lidas
+   pela ponte `globalThis.__fmArmazem` para não mudar o grafo de imports) e a chave listada que volta nula na leitura.
+   ⚠ Só protege um build que já tem esta regra. Aba aberta com um build anterior a ela segue exposta, e é por isso que
+   prefixo novo ainda entra sozinho num push antes do código que o grava (o piso de reversão). */
+function desconhecidasDoArmazem() {
+  try { return globalThis.__fmArmazem?.desconhecidas?.() ?? new Set(); } catch { return new Set(); }
+}
+
+/* O ARMAZÉM DESLIGADO NUM APARELHO JÁ MIGRADO (2026-12-07). Com a marca de migrado (`MARCA_MIGRADO` de
+   src/armazem/armazem.js), as chaves pesadas moram só no IndexedDB. Se o banco der erro ou passar do teto nesta abertura,
+   o armazém não liga, a leitura não enxerga essas chaves e `desconhecidas` fica vazia. As travas seguravam a lista grande
+   e a família com 3 ou mais, mas uma lista de 1 ou 2 fichas e uma família de 1 ou 2 rascunhos saíam da nuvem, e o
+   apagamento descia para os outros aparelhos.
+   Agora, nessa abertura, a nuvem lê e sobe, mas nenhum apagamento sai daqui: nem a ficha marcada como apagada nem a
+   chave apagada. O retrato segue conhecendo o que ficou retido, como na trava 1, para a próxima abertura comparar com a
+   lista inteira. Sem a ponte (o navegador sumiu com o IndexedDB depois da migração) vale o mesmo.
+   O preço: apagar algo numa abertura assim não chega aos outros aparelhos. Fica o aviso no console. */
+const MARCA_MIGRADO = "armazem_migrado_aparelho_v1";
+function armazemFaltandoNoMigrado() {
+  try {
+    if (localStorage.getItem(MARCA_MIGRADO) !== "1") return false;
+    return globalThis.__fmArmazem?.ligado?.() !== true;
+  } catch { return true; }
+}
+/* O teste de "fica de fora": a chave anotada pelo armazém, a listada que volta nula e toda chave por item (com ":") da
+   mesma família de uma delas. Este build não entende a família, então não mexe em nenhuma: sem isso, uma irmã ausente
+   sairia da nuvem porque a nula deixava a família parecer viva aqui (trava 3). */
+function foraDaSincronia(local, desconhecidas) {
+  const nulas = Object.keys(local).filter((k) => local[k] === null);
+  const familias = new Set([...desconhecidas, ...nulas].filter((k) => k.includes(":")).map(familiaDaChave));
+  return (chave) => desconhecidas.has(chave) || (Object.hasOwn(local, chave) && local[chave] === null)
+    || (chave.includes(":") && familias.has(familiaDaChave(chave)));
 }
 
 // ---------------------------------------------------------------- mesclagem
@@ -113,8 +155,12 @@ const listaDeIds = (v) => Array.isArray(v) && v.every((x) => x && typeof x === "
 
    Com `retratoAntigo` do mesmo usuário a leitura é INCREMENTAL: as linhas são só
    as mudadas desde o último cursor, e o que não veio é o que o retrato já diz.
-   Sem ele (primeiro login do aparelho) as linhas são a nuvem inteira. */
-function mesclar(local, linhasFichas, linhasChaves, retratoAntigo) {
+   Sem ele (primeiro login do aparelho) as linhas são a nuvem inteira.
+   A chave que este build não conhece fica como está, aqui e no retrato (ver `foraDaSincronia`). */
+function mesclar(local, todasFichas, todasChaves, retratoAntigo, desconhecidas = new Set()) {
+  const fora = foraDaSincronia(local, desconhecidas);
+  const linhasFichas = todasFichas.filter((l) => !fora(l.chave));
+  const linhasChaves = todasChaves.filter((l) => !fora(l.chave));
   const gravar = {};
   const retrato = retratoAntigo
     ? { fichas: structuredClone(retratoAntigo.fichas ?? {}), chaves: { ...(retratoAntigo.chaves ?? {}) } }
@@ -130,6 +176,7 @@ function mesclar(local, linhasFichas, linhasChaves, retratoAntigo) {
   }
   const chavesDeFichas = new Set([...Object.keys(remotoPorChave), ...Object.keys(local).filter(ehChaveDeFichas)]);
   for (const chave of chavesDeFichas) {
+    if (fora(chave)) continue;
     const linhas = remotoPorChave[chave] ?? [];
     const lista = parse(local[chave] ?? "[]");
     const atual = Array.isArray(lista) ? lista : [];
@@ -153,6 +200,7 @@ function mesclar(local, linhasFichas, linhasChaves, retratoAntigo) {
   for (const [chave, valor] of Object.entries(remotoChaves)) retrato.chaves[chave] = hash(valor);
   const todas = new Set([...Object.keys(remotoChaves), ...Object.keys(local).filter((k) => !ehChaveDeFichas(k))]);
   for (const chave of todas) {
+    if (fora(chave)) continue;
     const r = remotoChaves[chave];
     const l = local[chave];
     const antes = retratoAntigo?.chaves?.[chave];
@@ -169,6 +217,13 @@ function mesclar(local, linhasFichas, linhasChaves, retratoAntigo) {
   return { gravar, retrato };
 }
 
+/* A mesclagem que a conexão usa: a de cima sem as chaves do VTT (ver "chaves do VTT", abaixo). As duas famílias não entram
+   nem pelo aparelho, nem pela leitura, nem pelo retrato, nem pela lista do armazém. */
+function mesclarGenerico(local, todasFichas, todasChaves, retratoAntigo, desconhecidas = new Set()) {
+  return mesclar(semVtt(local), todasFichas, todasChaves.filter((l) => !ehChaveVtt(l.chave)), retratoSemVtt(retratoAntigo),
+    desconhecidasSemVtt(desconhecidas));
+}
+
 // ---------------------------------------------------------------- leitura
 async function lerTabela(sb, tabela, colunas, desde) {
   const linhas = [];
@@ -181,6 +236,27 @@ async function lerTabela(sb, tabela, colunas, desde) {
     linhas.push(...data);
     if (data.length < passo) return linhas;
   }
+}
+
+/* O cursor da próxima leitura incremental: a hora da linha mais nova lida. A linha de uma chave que ficou de fora
+   (`foraDaSincronia`) não conta, e o cursor para antes da mais antiga delas. Assim o build que conhecer a chave lê essa linha
+   de novo e a mescla, em vez de seguir com a cópia velha do aparelho. Até lá cada leitura repete essas linhas, o que é
+   inofensivo. A comparação de texto vale entre horas do servidor, que vêm no mesmo formato, e o cursor recuado (que vem
+   de `toISOString`) só erra para o lado de ler de novo. */
+function cursorDaLeitura(cursorAntigo, linhas, fora) {
+  let cursor = cursorAntigo;
+  let antesDe = null;
+  for (const l of linhas) {
+    if (fora(l.chave)) {
+      if (!antesDe || Date.parse(l.atualizado_em) < Date.parse(antesDe)) antesDe = l.atualizado_em;
+      continue;
+    }
+    if (!cursor || l.atualizado_em > cursor) cursor = l.atualizado_em;
+  }
+  if (antesDe && (!cursor || Date.parse(cursor) >= Date.parse(antesDe))) {
+    cursor = new Date(Date.parse(antesDe) - 1).toISOString();
+  }
+  return cursor ?? new Date(0).toISOString();
 }
 
 // ---------------------------------------------------------------- envio
@@ -211,13 +287,16 @@ function agendar() {
 const MIN_LISTA_TRAVADA = 3;
 const familiaDaChave = (chave) => chave.slice(0, chave.indexOf(":"));
 
-/* O que o envio faria, sem rede. Pura, para os asserts. */
-function planejarEnvio(local, retratoAtual, usuario, agora) {
+/* O que o envio faria, sem rede. Pura, para os asserts. `semApagar` é o armazém desligado num aparelho já migrado
+   (`armazemFaltandoNoMigrado`): todo apagamento fica retido, e o resto sobe. */
+function planejarEnvio(local, retratoAtual, usuario, agora, desconhecidas = new Set(), semApagar = false) {
   const novo = { usuario, fichas: structuredClone(retratoAtual.fichas ?? {}), chaves: { ...(retratoAtual.chaves ?? {}) } };
   const subirFichas = [];
   const subirChaves = [];
   const apagarChaves = [];
   const travadas = [];
+  const deFora = [];
+  const fora = foraDaSincronia(local, desconhecidas);
 
   const chaves = new Set([...Object.keys(local), ...Object.keys(novo.fichas), ...Object.keys(novo.chaves)]);
   // Famílias de chave por item que ainda têm alguém aqui (trava 3).
@@ -226,6 +305,8 @@ function planejarEnvio(local, retratoAtual, usuario, agora) {
   for (const k of Object.keys(novo.chaves)) if (k.includes(":")) porFamilia[familiaDaChave(k)] = (porFamilia[familiaDaChave(k)] ?? 0) + 1;
 
   for (const chave of chaves) {
+    // Chave que este build não conhece: o retrato segue como estava, nada sobe e nada é apagado.
+    if (fora(chave)) { deFora.push(chave); continue; }
     if (ehChaveDeFichas(chave)) {
       const lista = parse(local[chave] ?? "[]");
       const atual = Array.isArray(lista) ? lista : [];
@@ -239,8 +320,9 @@ function planejarEnvio(local, retratoAtual, usuario, agora) {
       }
       const sairam = Object.keys(antes).filter((id) => !(id in depois));
       /* Trava 1: sumiram MIN_LISTA_TRAVADA ou mais E mais da metade da lista (a lista ausente seguida de uma ficha nova
-         criada também cai aqui). O retrato guarda as antigas e as novas, para a nova não subir de novo a cada envio. */
-      if (sairam.length >= MIN_LISTA_TRAVADA && sairam.length > Object.keys(antes).length / 2) {
+         criada também cai aqui). O retrato guarda as antigas e as novas, para a nova não subir de novo a cada envio.
+         Com o armazém desligado num aparelho já migrado (`semApagar`), qualquer ficha que saiu fica retida do mesmo jeito. */
+      if ((semApagar && sairam.length) || (sairam.length >= MIN_LISTA_TRAVADA && sairam.length > Object.keys(antes).length / 2)) {
         travadas.push(chave);
         novo.fichas[chave] = { ...antes, ...depois };
         continue;
@@ -251,6 +333,7 @@ function planejarEnvio(local, retratoAtual, usuario, agora) {
       const v = local[chave];
       if (v == null) {
         if (!novo.chaves[chave]) continue;
+        if (semApagar) { travadas.push(chave); continue; } // armazém desligado num aparelho já migrado
         const porItem = chave.includes(":");
         const familiaSumiu = porItem && !familiasVivas.has(familiaDaChave(chave)) && porFamilia[familiaDaChave(chave)] >= MIN_LISTA_TRAVADA;
         if (!porItem || familiaSumiu) { travadas.push(chave); continue; } // travas 2 e 3
@@ -262,8 +345,324 @@ function planejarEnvio(local, retratoAtual, usuario, agora) {
       }
     }
   }
-  return { novo, subirFichas, subirChaves, apagarChaves, travadas };
+  return { novo, subirFichas, subirChaves, apagarChaves, travadas, deFora };
 }
+
+/* O envio que o `enviar` usa: o de cima sem as chaves do VTT. Nenhuma sobe, nenhuma é apagada por ausência, e o retrato que
+   sai daqui esquece a que um build anterior tenha posto nele. */
+function planejarEnvioGenerico(local, retratoAtual, usuario, agora, desconhecidas = new Set(), semApagar = false) {
+  return planejarEnvio(semVtt(local), retratoSemVtt(retratoAtual), usuario, agora, desconhecidasSemVtt(desconhecidas), semApagar);
+}
+
+// ---------------------------------------------------------------- chaves do VTT (C-22)
+/* AS CHAVES DO VTT NA NUVEM PESSOAL (contrato C-22, tarefa T-63, 2026-12-08). Plano VTT v1.2, seções 1.4, 4.2 e 4.6.
+   `afty_vtt_v1:<encontroId>` (C-01) e `afty_cena_v1:<id>` (C-02) NUNCA passam pela sincronização genérica: a chave inteira
+   contra a chave inteira perderia mapa e cena entre dois aparelhos, e a ausência no aparelho apagaria na nuvem. Elas saem
+   da entrada de `mesclar` e de `planejarEnvio` (`mesclarGenerico` e `planejarEnvioGenerico`) e vão pelas três RPCs de
+   supabase/migrations/20261208190132_guarda_chaves_vtt.sql, com versão por chave e lápide:
+   - Ler (`lerVtt`, na conexão): as linhas e as lápides desde o cursor. Chave parada aqui recebe a da nuvem, chave mexida
+     aqui espera o envio, e a lápide apaga a cópia daqui.
+   - Enviar (`enviarVtt`): chave mexida aqui grava com a versão base. Conflito NÃO é erro: a chave do VTT funde por token (a
+     `versao` de cada token decide, o empate fica com a nuvem e o token de um lado só fica) e grava de novo, e a cena daqui
+     vira Cópia de Conflito, com id novo e o aviso Mudou em Outro Aparelho. Apagada também não é erro: a cópia daqui sai, e
+     a cena mexida aqui vira Cópia de Conflito, com o aviso Apagada em Outro Aparelho.
+   - Apagar só por ação explícita, por `apagarChaveVtt` (que o Encontro alcança pela ponte `globalThis.__fmNuvemVtt`, porque
+     não importa este módulo). Ausência no aparelho nunca apaga. No aparelho migrado com o armazém desligado o caminho
+     inteiro fica parado nessa abertura (nem lê, nem envia, nem mexe no estado): as chaves pesadas estão fora da vista, e a
+     leitura gravaria cena no localStorage nativo.
+   - O estado do aparelho (versão e hash de cada chave, lápides vistas, apagamentos pedidos e o cursor) mora em
+     `nuvem_vtt_estado_v1`, fora da sincronização e fora do retrato genérico, que um build anterior regrava sem conhecer.
+   - Até a liberação (T-52) as RPCs só são chamadas com a chave de aparelho `dev_vtt`. A exclusão da sincronização genérica
+     vale sempre. Sem a migração aplicada (RPC ausente), o caminho se cala nesta sessão e o genérico segue.
+   Os builds anteriores ficam por conta do servidor (políticas e gatilho da migração). Prova: supabase/prova-chaves-pglite.mjs. */
+const CHAVE_ESTADO_VTT = "nuvem_vtt_estado_v1";
+const PREFIXO_VTT = "afty_vtt_v1:"; // cópia de PREFIXO_CHAVE_VTT (encontros/vtt/contrato-chave.js), conferida na prova
+const PREFIXO_CENA = "afty_cena_v1:"; // cópia de PREFIXO_CENA (encontros/vtt/contrato-cena.js), conferida na prova
+const RE_CHAVE_VTT = /^afty_(vtt|cena)_v1:/; // a mesma regra das políticas e do gatilho da migração
+const ID_MAX_VTT = 128; // cópia de ID_MAX dos dois contratos
+const TENTATIVAS_VTT = 3;
+export const AVISOS_VTT = Object.freeze({ MUDOU: "Mudou em Outro Aparelho", APAGADA: "Apagada em Outro Aparelho" });
+export const ehChaveVtt = (chave) => typeof chave === "string" && RE_CHAVE_VTT.test(chave);
+
+const semVtt = (objeto) => Object.fromEntries(Object.entries(objeto ?? {}).filter(([k]) => !ehChaveVtt(k)));
+const soVtt = (objeto) => Object.fromEntries(Object.entries(objeto ?? {}).filter(([k]) => ehChaveVtt(k)));
+const retratoSemVtt = (r) => (r ? { ...r, chaves: semVtt(r.chaves) } : r);
+const desconhecidasSemVtt = (s) => new Set([...(s ?? [])].filter((k) => !ehChaveVtt(k)));
+const ehObjetoSimples = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+
+const estadoVttVazio = (usuario) => ({ usuario, cursor: null, chaves: {}, apagadas: {}, apagar: {} });
+/* O estado gravado, se for da mesma conta. Conta trocada no aparelho começa do zero (a leitura inteira refaz tudo). */
+function normalizarEstadoVtt(bruto, usuario) {
+  if (!ehObjetoSimples(bruto) || bruto.usuario !== usuario) return estadoVttVazio(usuario);
+  const mapa = (v) => (ehObjetoSimples(v) ? soVtt(v) : {});
+  return {
+    usuario, cursor: typeof bruto.cursor === "string" ? bruto.cursor : null,
+    chaves: mapa(bruto.chaves), apagadas: mapa(bruto.apagadas), apagar: mapa(bruto.apagar),
+  };
+}
+const clonarEstadoVtt = (e) => normalizarEstadoVtt(e, e?.usuario ?? null);
+function lerEstadoVtt(usuario) {
+  try { return normalizarEstadoVtt(parse(localStorage.getItem(CHAVE_ESTADO_VTT) ?? ""), usuario); }
+  catch { return estadoVttVazio(usuario); }
+}
+function gravarEstadoVtt(e) {
+  try { setOriginal.call(localStorage, CHAVE_ESTADO_VTT, JSON.stringify(e)); } catch { /* ignora */ }
+}
+
+const maiorInstante = (a, b) => (!a ? b ?? null : !b ? a : Date.parse(b) > Date.parse(a) ? b : a);
+const sufixoPadrao = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+/* A cena daqui que perdeu para a da nuvem (ou para a lápide) vira outra cena, com id novo e "(Cópia de Conflito)" no nome.
+   Só `id` e `nome` mudam: o resto da C-02 vai como estava. */
+function copiaDeConflito(chave, valor, sufixo) {
+  const cauda = `-conflito-${sufixo}`;
+  const id = chave.slice(PREFIXO_CENA.length).slice(0, Math.max(1, ID_MAX_VTT - cauda.length)) + cauda;
+  const cena = parse(valor);
+  if (!ehObjetoSimples(cena)) return { chave: PREFIXO_CENA + id, valor };
+  const nome = typeof cena.nome === "string" && cena.nome.trim() ? cena.nome : "Cena";
+  const resto = Object.fromEntries(Object.entries(cena).filter(([k]) => k !== "__proto__"));
+  return { chave: PREFIXO_CENA + id, valor: JSON.stringify({ ...resto, id, nome: `${nome} (Cópia de Conflito)` }) };
+}
+
+/* A chave do VTT daqui contra a da nuvem (C-01): cada token fica com o lado de `versao` maior, o empate com a nuvem, e o
+   token que só um lado tem fica (a regra do órfão o limpa depois, se o combatente saiu). O resto vem da nuvem. */
+function fundirChaveVtt(local, remoto) {
+  const l = parse(local);
+  const r = parse(remoto);
+  if (!ehObjetoSimples(l) || !ehObjetoSimples(r)) return remoto;
+  const tl = ehObjetoSimples(l.tokens) ? l.tokens : {};
+  const tr = ehObjetoSimples(r.tokens) ? r.tokens : {};
+  const versao = (t) => (Number.isFinite(t?.versao) ? t.versao : 0);
+  const tokens = {};
+  for (const id of new Set([...Object.keys(tr), ...Object.keys(tl)])) {
+    if (id === "__proto__") continue;
+    if (!Object.hasOwn(tr, id)) tokens[id] = tl[id];
+    else if (!Object.hasOwn(tl, id)) tokens[id] = tr[id];
+    else tokens[id] = versao(tl[id]) > versao(tr[id]) ? tl[id] : tr[id];
+  }
+  const resto = Object.fromEntries(Object.entries(r).filter(([k]) => k !== "__proto__"));
+  return JSON.stringify({ ...resto, tokens });
+}
+
+/* As escritas no aparelho vão como `{ chave, antes, depois }` (depois null apaga), e só valem se a chave ainda tiver o
+   `antes` quando a rede voltar: uma edição feita aqui no meio do caminho não é atropelada. */
+function novasEscritas(local) {
+  const atual = { ...local };
+  const porChave = new Map();
+  const escrever = (chave, valor) => {
+    const antes = Object.hasOwn(local, chave) ? local[chave] ?? null : null;
+    if (porChave.has(chave)) porChave.get(chave).depois = valor;
+    else porChave.set(chave, { chave, antes, depois: valor });
+    atual[chave] = valor;
+  };
+  const lista = () => [...porChave.values()].filter((e) => e.antes !== e.depois);
+  return { atual, escrever, lista };
+}
+
+/* Lê a nuvem desde o cursor. `local` traz só as chaves do VTT do aparelho. `rpc(nome, args)` devolve o `data` ou lança. */
+async function lerVtt(rpc, local, estadoAntigo, { sufixo = sufixoPadrao, ignorar = () => false } = {}) {
+  const estado = clonarEstadoVtt(estadoAntigo);
+  const { atual, escrever, lista } = novasEscritas(local);
+  const avisos = [];
+
+  const aplicarLinha = (linha) => {
+    const k = linha?.chave;
+    if (!ehChaveVtt(k) || typeof linha.valor !== "string" || ignorar(k)) return;
+    const versao = Number(linha.versao) || 0;
+    const conhecida = estado.chaves[k];
+    if (conhecida && conhecida.versao >= versao) return; // já visto (a folga do cursor relê)
+    delete estado.apagadas[k];
+    if (estado.apagar[k]) return; // apagamento pedido aqui: o envio tenta com a base antiga e recebe o Conflito
+    const l = atual[k];
+    if (l == null || l === linha.valor || (conhecida && hash(l) === conhecida.hash)) {
+      if (l !== linha.valor) escrever(k, linha.valor);
+      estado.chaves[k] = { versao, hash: hash(linha.valor) };
+    }
+    // Mexida aqui depois da última sincronia: o envio grava com a base antiga, recebe o Conflito e resolve.
+  };
+
+  const aplicarLapide = (lapide) => {
+    const k = lapide?.chave;
+    if (!ehChaveVtt(k) || ignorar(k)) return;
+    const versao = Number(lapide.versao) || 0;
+    const conhecida = estado.chaves[k];
+    if (conhecida && conhecida.versao > versao) return; // recriada depois da lápide
+    delete estado.apagar[k];
+    const l = atual[k];
+    if (l != null) {
+      const parada = !!conhecida && hash(l) === conhecida.hash;
+      if (!parada && k.startsWith(PREFIXO_CENA)) {
+        const c = copiaDeConflito(k, l, sufixo());
+        escrever(c.chave, c.valor);
+        avisos.push({ texto: AVISOS_VTT.APAGADA, chave: k, copia: c.chave });
+      } else if (!parada) avisos.push({ texto: AVISOS_VTT.APAGADA, chave: k });
+      escrever(k, null);
+    }
+    delete estado.chaves[k];
+    estado.apagadas[k] = versao;
+  };
+
+  // A folga de 10 s só vale entre uma conexão e outra. Entre as páginas da mesma leitura o cursor vai exato.
+  let desde = estado.cursor ? new Date(Date.parse(estado.cursor) - 10000).toISOString() : null;
+  for (let pagina = 0; pagina < 1000; pagina++) {
+    const r = await rpc("ler_chaves_vtt", { p_desde: desde });
+    for (const linha of r?.linhas ?? []) aplicarLinha(linha);
+    for (const lapide of r?.lapides ?? []) aplicarLapide(lapide);
+    estado.cursor = maiorInstante(estado.cursor, r?.cursor ?? null);
+    if (!r?.mais || !r.cursor || r.cursor === desde) break;
+    desde = r.cursor;
+  }
+  return { escritas: lista(), estado, avisos };
+}
+
+/* Sobe o que mudou aqui e manda os apagamentos pedidos. Recusa do próprio dado (22, 23, 413) conta como recusada e não
+   trava nada. Erro de rede ou de sessão sobe para o `enviar`, que tenta de novo em 30 s. */
+async function enviarVtt(rpc, local, estadoAntigo, { sufixo = sufixoPadrao, ignorar = () => false } = {}) {
+  const estado = clonarEstadoVtt(estadoAntigo);
+  const { atual, escrever, lista } = novasEscritas(local);
+  const avisos = [];
+  let recusadas = 0;
+  const chamar = async (nome, args) => {
+    try { return await rpc(nome, args); } catch (e) {
+      if (!ehRecusaDeDado(e)) throw e;
+      recusadas++;
+      console.warn("[nuvem] chave do VTT recusada", args.p_chave);
+      return null;
+    }
+  };
+
+  // 1. Os apagamentos pedidos por `apagarChaveVtt`.
+  for (const k of Object.keys(estado.apagar)) {
+    // A chave voltou aqui depois do pedido (Desfazer, por exemplo): vale a de agora, que sobe abaixo.
+    if (atual[k] != null || ignorar(k)) { delete estado.apagar[k]; continue; }
+    const r = await chamar("apagar_chave_vtt", { p_chave: k, p_versao_base: estado.chaves[k]?.versao ?? 0 });
+    if (r?.estado === "conflito" && typeof r.valor === "string") {
+      // Outro aparelho mudou a chave depois da última leitura daqui: ela volta com o aviso, em vez de sumir calada.
+      escrever(k, r.valor);
+      estado.chaves[k] = { versao: Number(r.versao) || 0, hash: hash(r.valor) };
+      avisos.push({ texto: AVISOS_VTT.MUDOU, chave: k });
+    } else if (r) {
+      delete estado.chaves[k];
+      estado.apagadas[k] = Number(r.versao) || 0;
+    }
+    delete estado.apagar[k];
+  }
+
+  // 2. As chaves mexidas aqui. A Cópia de Conflito criada no caminho entra na fila e sobe na mesma rodada.
+  const fila = Object.keys(atual).filter((k) => ehChaveVtt(k) && typeof atual[k] === "string" && !ignorar(k));
+  for (let i = 0; i < fila.length; i++) {
+    const k = fila[i];
+    let valor = atual[k];
+    const conhecida = estado.chaves[k];
+    if (typeof valor !== "string" || (conhecida && conhecida.hash === hash(valor))) continue;
+    if (valor.length > LIMITE_LINHA) { recusadas++; console.warn("[nuvem] chave do VTT grande demais", k); continue; }
+    let base = conhecida?.versao ?? 0;
+    for (let tentativa = 0; tentativa < TENTATIVAS_VTT; tentativa++) {
+      const r = await chamar("gravar_chave_vtt", { p_chave: k, p_valor: valor, p_versao_base: base });
+      if (!r) break;
+      const versao = Number(r.versao) || 0;
+      if (r.estado === "gravada") {
+        if (valor !== atual[k]) escrever(k, valor);
+        estado.chaves[k] = { versao, hash: hash(valor) };
+        break;
+      }
+      if (r.estado === "apagada") {
+        if (k.startsWith(PREFIXO_CENA)) {
+          const c = copiaDeConflito(k, valor, sufixo());
+          escrever(c.chave, c.valor);
+          fila.push(c.chave);
+          avisos.push({ texto: AVISOS_VTT.APAGADA, chave: k, copia: c.chave });
+        } else avisos.push({ texto: AVISOS_VTT.APAGADA, chave: k });
+        escrever(k, null);
+        delete estado.chaves[k];
+        estado.apagadas[k] = versao;
+        break;
+      }
+      // Conflito. Sem linha na nuvem, grava do zero (ou ouve Apagada).
+      if (typeof r.valor !== "string") { base = 0; continue; }
+      if (r.valor === valor) {
+        if (valor !== atual[k]) escrever(k, valor);
+        estado.chaves[k] = { versao, hash: hash(valor) };
+        break;
+      }
+      if (k.startsWith(PREFIXO_VTT)) {
+        const fundida = fundirChaveVtt(valor, r.valor);
+        if (fundida !== r.valor) { valor = fundida; base = versao; continue; }
+        escrever(k, r.valor);
+        estado.chaves[k] = { versao, hash: hash(r.valor) };
+        break;
+      }
+      const c = copiaDeConflito(k, valor, sufixo());
+      escrever(c.chave, c.valor);
+      fila.push(c.chave);
+      escrever(k, r.valor);
+      estado.chaves[k] = { versao, hash: hash(r.valor) };
+      avisos.push({ texto: AVISOS_VTT.MUDOU, chave: k, copia: c.chave });
+      break;
+    }
+  }
+  return { escritas: lista(), estado, avisos, recusadas };
+}
+
+/* Apagar a chave do VTT de um Encontro ou uma cena, por ação explícita (Apagar Encontro, Apagar Cena). Tira a cópia daqui e
+   anota o pedido para o próximo envio, com a versão que este aparelho conhece. Chave fora dos dois prefixos volta false. */
+export function apagarChaveVtt(chave) {
+  if (!ehChaveVtt(chave)) return false;
+  try {
+    const bruto = parse(localStorage.getItem(CHAVE_ESTADO_VTT) ?? "");
+    const dono = usuarioId ?? (ehObjetoSimples(bruto) ? bruto.usuario ?? null : null);
+    if (dono) {
+      const e = normalizarEstadoVtt(bruto, dono);
+      e.apagar[chave] = true;
+      gravarEstadoVtt(e);
+    }
+    localStorage.removeItem(chave); // o gancho agenda o envio
+  } catch { return false; }
+  return true;
+}
+
+let vttSemServidor = false;
+let avisouSemServidorVtt = false;
+// A RPC não existe no projeto (a migração ainda não foi aplicada): o PostgREST responde PGRST202 com 404.
+const rpcAusente = (e) => e?.code === "PGRST202" || e?.code === "42883" || e?.status === 404;
+function vttNaNuvemLigada() {
+  try { return Boolean(localStorage.getItem("dev_vtt")); } catch { return false; } // T-52 tira esta chave de aparelho
+}
+/* O caminho do VTT roda nesta abertura? Só com `dev_vtt`, com a RPC no projeto e fora do armazém desligado num aparelho já
+   migrado (`armazemFaltandoNoMigrado`). */
+const caminhoVttLigado = () => vttNaNuvemLigada() && !vttSemServidor && !armazemFaltandoNoMigrado();
+function tratarErroVtt(e) {
+  if (!rpcAusente(e)) return false;
+  vttSemServidor = true;
+  if (!avisouSemServidorVtt) { avisouSemServidorVtt = true; console.warn("[nuvem] o projeto não tem as RPCs do VTT, chaves do VTT só no aparelho"); }
+  return true;
+}
+const rpcDe = (sb) => async (nome, args) => {
+  const { data, error } = await sb.rpc(nome, args);
+  if (error) throw error;
+  return data;
+};
+function aplicarEscritas(escritas) {
+  let n = 0;
+  for (const { chave, antes, depois } of escritas) {
+    let agora;
+    try { agora = localStorage.getItem(chave); } catch { continue; }
+    if ((agora ?? null) !== (antes ?? null)) continue; // mudou aqui durante a rede: a próxima rodada resolve
+    gravarCru(chave, depois);
+    n++;
+  }
+  return n;
+}
+function avisarVtt(avisos) {
+  if (!avisos.length) return;
+  console.warn("[nuvem] chaves do VTT", avisos);
+  const quando = new Date().toISOString();
+  definir({ avisosVtt: [...(estado.avisosVtt ?? []), ...avisos.map((a) => ({ ...a, quando }))].slice(-20) });
+}
+export const lerAvisosVtt = () => estado.avisosVtt ?? [];
+
+let avisouDeFora = false;
+let avisouSemArmazem = false;
 
 export async function enviar() {
   clearTimeout(timer);
@@ -273,9 +672,18 @@ export async function enviar() {
   definir({ fase: "enviando" });
   try {
     const sb = await cliente();
-    const { novo, subirFichas, subirChaves, apagarChaves, travadas } =
-      planejarEnvio(lerLocal(), retrato, usuarioId, new Date().toISOString());
+    const semApagar = armazemFaltandoNoMigrado();
+    const { novo, subirFichas, subirChaves, apagarChaves, travadas, deFora } =
+      planejarEnvioGenerico(lerLocal(), retrato, usuarioId, new Date().toISOString(), desconhecidasDoArmazem(), semApagar);
+    if (semApagar && !avisouSemArmazem) {
+      avisouSemArmazem = true;
+      console.warn("[nuvem] armazém desligado num aparelho já migrado: nenhum apagamento sai desta abertura");
+    }
     if (travadas.length) console.warn("[nuvem] apagamento retido pela trava", travadas);
+    if (deFora.length && !avisouDeFora) {
+      avisouDeFora = true;
+      console.warn("[nuvem] chaves que este build não conhece ficaram de fora", deFora);
+    }
 
     /* Uma linha recusada (grande demais, ou outra recusa do banco) não pode
        travar a fila inteira. O lote cai para linha a linha, a recusada fica
@@ -302,6 +710,20 @@ export async function enviar() {
     novo.cursor = retrato.cursor;
     retrato = novo;
     gravarRetrato(retrato);
+    /* As chaves do VTT vão depois do genérico, que já ficou gravado: um erro aqui só repete o caminho do VTT. Com o armazém
+       desligado num aparelho já migrado o caminho fica parado (`caminhoVttLigado`). */
+    if (caminhoVttLigado()) {
+      try {
+        const deFora = desconhecidasDoArmazem();
+        const r = await enviarVtt(rpcDe(sb), soVtt(lerLocal()), lerEstadoVtt(usuarioId), { ignorar: (k) => deFora.has(k) });
+        aplicarEscritas(r.escritas);
+        gravarEstadoVtt(r.estado);
+        avisarVtt(r.avisos);
+        recusadas += r.recusadas;
+      } catch (e) {
+        if (!tratarErroVtt(e)) throw e;
+      }
+    }
     definir(recusadas
       ? { fase: "erro", erro: `${recusadas} itens recusados` }
       : { fase: "pronta", erro: null });
@@ -376,14 +798,27 @@ async function conectar(ehTardia) {
     lerTabela(sb, "fichas", "chave,id,dados,apagado,atualizado_em", desde),
     lerTabela(sb, "chaves", "chave,valor,atualizado_em", desde),
   ]);
-  const { gravar, retrato: daNuvem } = mesclar(lerLocal(), linhasFichas, linhasChaves, retratoAntigo);
-  const mudou = Object.keys(gravar).length > 0;
+  const local = lerLocal();
+  const desconhecidas = desconhecidasDoArmazem();
+  const { gravar, retrato: daNuvem } = mesclarGenerico(local, linhasFichas, linhasChaves, retratoAntigo, desconhecidas);
+  let mudou = Object.keys(gravar).length > 0;
   for (const [chave, valor] of Object.entries(gravar)) gravarCru(chave, valor);
 
-  let cursor = retratoAntigo?.cursor ?? null;
-  for (const l of [...linhasFichas, ...linhasChaves]) if (!cursor || l.atualizado_em > cursor) cursor = l.atualizado_em;
-  retrato = { usuario: user.id, cursor: cursor ?? new Date(0).toISOString(), ...daNuvem };
+  const cursor = cursorDaLeitura(retratoAntigo?.cursor ?? null, [...linhasFichas, ...linhasChaves.filter((l) => !ehChaveVtt(l.chave))],
+    foraDaSincronia(semVtt(local), desconhecidasSemVtt(desconhecidas)));
+  retrato = { usuario: user.id, cursor, ...daNuvem };
   gravarRetrato(retrato);
+  // As chaves do VTT, pelo caminho delas. Uma falha aqui não segura o genérico.
+  if (caminhoVttLigado()) {
+    try {
+      const r = await lerVtt(rpcDe(sb), soVtt(local), lerEstadoVtt(user.id), { ignorar: (k) => desconhecidas.has(k) });
+      if (aplicarEscritas(r.escritas)) mudou = true;
+      gravarEstadoVtt(r.estado);
+      avisarVtt(r.avisos);
+    } catch (e) {
+      if (!tratarErroVtt(e)) console.warn("[nuvem] leitura das chaves do VTT falhou", e);
+    }
+  }
   // Leitura tardia: recarrega JÁ, antes de qualquer espera de rede, para os hooks
   // montados não regravarem o antigo por cima. O próximo carregamento envia.
   if (ehTardia() && mudou) { location.reload(); return; }
@@ -402,6 +837,7 @@ function desligarLocal() {
   retrato = null;
   clearTimeout(timer);
   try { removeOriginal.call(localStorage, CHAVE_ESTADO); } catch { /* ignora */ }
+  try { removeOriginal.call(localStorage, CHAVE_ESTADO_VTT); } catch { /* ignora */ }
   definir({ fase: "desligada", usuario: null, leituraInicial: null });
 }
 
@@ -443,7 +879,25 @@ export async function sair() {
   desligarLocal();
 }
 
+/* A ponte do Encontro (2026-12-08, C-22). O Encontro não importa este módulo (AGENTS.md, seção 2), então Apagar Encontro e
+   Apagar Cena chamam `globalThis.__fmNuvemVtt?.apagar(chave)` e, sem a ponte (nuvem fora desta página), só tiram a chave
+   do aparelho. */
+if (typeof globalThis !== "undefined") {
+  globalThis.__fmNuvemVtt = { apagar: apagarChaveVtt, avisos: lerAvisosVtt };
+}
+
 // Exportado só para os asserts.
 export const _mesclar = mesclar;
 export const _planejarEnvio = planejarEnvio;
+export const _cursorDaLeitura = cursorDaLeitura;
+export const _armazemFaltandoNoMigrado = armazemFaltandoNoMigrado;
+export const _mesclarGenerico = mesclarGenerico;
+export const _planejarEnvioGenerico = planejarEnvioGenerico;
+export const _lerVtt = lerVtt;
+export const _enviarVtt = enviarVtt;
+export const _fundirChaveVtt = fundirChaveVtt;
+export const _copiaDeConflito = copiaDeConflito;
+export const _normalizarEstadoVtt = normalizarEstadoVtt;
+export const _caminhoVttLigado = caminhoVttLigado;
+export const _rpcAusente = rpcAusente;
 export { unirPorId, listaDeIds, lerLocal, gravarCru };

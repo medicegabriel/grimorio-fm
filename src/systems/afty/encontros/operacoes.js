@@ -1147,3 +1147,75 @@ export function operarComGrupo(mundo, { origem, alvos = [], autor, fn, soAliados
   ];
   return aplicarUsoConjunto(mundo, ops, r);
 }
+
+/* ============================================================ */
+/* O PASSO DA AUTOMAÇÃO DO VTT (T-40, 2026-12-09)                */
+/* ============================================================ */
+/*
+ * O adaptador entre a automação do VTT (`vtt/automacao/`, C-19) e os verbos de cada motor. Os itens devolvem INTENÇÕES
+ * (`{ tipo, alvo, entrada }`) e este é o único lugar que as transforma em operação: cada uma passa por `operar`, com a
+ * autoridade, o pedido, o delta, o Registro e o Desfazer de sempre. No alvo da 2.5.2, Dano, Cura, Gastar PE, Recuperar PE,
+ * Alma, Condições e Descansar são os verbos do `m252` (`aplicarDano` já abate a RD Geral e a Guarda, como o painel). No alvo
+ * do Afty, os do `motores/afty.js`.
+ *
+ * A `sessao` só existe aqui para Buffs em Aliados: `entrada.efeitosAlvo` (os efeitos JSON de `ficha/efeito-em-aliado.js`) são
+ * aplicados na sessão do aliado do Afty com quem aplicou carimbado, como no pedido em aliado (`medirPedidoEmAliado`).
+ *
+ * Toda operação leva `entrada.automacao = { chave, origem, motorDoAtacante, motorDoAlvo }`: é o que a linha do Registro mostra
+ * (origem Automático, Sugerido ou Ajustado e o motor que calculou). O passo Desligado não aplica nada.
+ *
+ * Devolve `{ mundo, grupo, resultados: [{ alvo, tipo, ok, pendente, erro, operacaoId }], operacoes, pedidos }`. Uma
+ * intenção que falha (Nada Mudou, Ficha sem Cálculo) não impede as outras.
+ */
+const TIPOS_DO_PASSO = new Set([...TIPADAS, T.SESSAO]);
+
+export function operarPassoDeAutomacao(mundo, passo, { autor } = {}, ctx = {}) {
+  const lista = Array.isArray(passo?.resultado?.operacoes) ? passo.resultado.operacoes : [];
+  if (!passo || passo.modoEfetivo === "desligado" || !lista.length) {
+    return { mundo, grupo: null, resultados: [], operacoes: [], pedidos: [], erro: lista.length ? "Automação Desligada" : "Nada a Aplicar" };
+  }
+  const grupo = (ctx.gerarId ?? idNovo)("grp");
+  const automacao = {
+    chave: passo.chave, origem: passo.origem, motorDoAtacante: passo.motorDoAtacante ?? null, motorDoAlvo: passo.motorDoAlvo ?? null,
+  };
+  let m = mundo;
+  const resultados = [];
+  const operacoes = [];
+  const pedidos = [];
+  for (const bruta of lista) {
+    const tipo = bruta?.tipo;
+    const alvo = bruta?.alvo;
+    const entradaBruta = ehObjeto(bruta?.entrada) ? bruta.entrada : {};
+    let r;
+    if (!TIPOS_DO_PASSO.has(tipo) || typeof alvo !== "string") {
+      r = { ok: false, erro: "Operação Desconhecida" };
+    } else if (tipo === T.SESSAO) {
+      r = operarEfeitosEmAliado(m, { alvo, autor, entrada: entradaBruta, grupo, automacao }, ctx);
+    } else {
+      r = operar(m, { tipo, alvo, autor, entrada: { ...entradaBruta, automacao }, grupo }, ctx);
+    }
+    if (r.mundo) m = r.mundo;
+    if (r.ok && r.operacao) operacoes.push(r.operacao);
+    if (r.ok && r.pedido) pedidos.push(r.pedido);
+    resultados.push({
+      alvo: alvo ?? null, tipo: tipo ?? null, ok: !!r.ok, pendente: !!r.pendente, erro: r.erro ?? null,
+      operacaoId: r.operacao?.id ?? r.pedido?.id ?? null,
+    });
+  }
+  return { mundo: m, grupo, resultados, operacoes, pedidos };
+}
+
+/* Buffs em Aliados: os efeitos JSON na sessão do aliado, pela operação genérica, com quem aplicou e o turno em curso. */
+function operarEfeitosEmAliado(mundo, { alvo, autor, entrada, grupo, automacao }, ctx) {
+  const c = combatenteDe(mundo?.encontro, alvo);
+  const derived = ctx.derivados?.[alvo];
+  const { aplicadorId = null, efeitosAlvo, rotulo = null } = entrada;
+  if (c?.motor !== "afty" || !derived) return { mundo, ok: false, erro: "Alvo Indisponível" };
+  if (typeof aplicadorId !== "string" || !aplicadorId || !Array.isArray(efeitosAlvo) || !efeitosAlvo.length) {
+    return { mundo, ok: false, erro: "Pedido sem Efeito" };
+  }
+  const efeitos = JSON.parse(JSON.stringify(efeitosAlvo));
+  const turnoEmCurso = ctx.turnoEmCurso ?? turnoEmCursoDe(mundo);
+  const passo = (sessao) => efeitos.reduce((s, e) => aplicarEfeitoEmAliado(s, derived, e, { aplicadorId, turnoEmCurso }), sessao);
+  return operar(mundo, { tipo: T.SESSAO, alvo, autor, grupo, passo, entrada: { aplicadorId, rotulo, automacao } }, ctx);
+}

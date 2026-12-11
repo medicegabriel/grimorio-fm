@@ -23,8 +23,8 @@ Tudo em `src/systems/afty/encontros/`, ao lado dos módulos antigos, sem tocá-l
 | `motores/interface.js` | a lista de verbos do adaptador (`VERBOS_DO_MOTOR`), os dados que ele declara e o erro `MotorPendente`. FOLHA, zero imports |
 | `motores/afty.js` | o adaptador do Afty, por cima dos verbos de `ficha/ficha-sessao.js` |
 | `motores/m252.js` | o adaptador da 2.5.2: os verbos da interface sobre `m252-vital.js` |
-| `motores/m252-vital.js` | a conta da 2.5.2, cópia fiel do `CombatantPanel`, do `EncounterTracker` e do `useEncounter`, com a origem de cada trecho anotada |
-| `motores/index.js` | `MOTORES`, `motorDe(combatente)` |
+| `motores/m252-vital.js` | a conta da 2.5.2, cópia fiel do `CombatantPanel`, do `EncounterTracker` e do `useEncounter`, com a origem de cada trecho anotada. No fim, `espaco252`, que não é porte (ver "O espaço no mapa") |
+| `motores/index.js` | `MOTORES`, `motorDe(combatente)`, `espacoDoCombatente(combatente, dados)` |
 | `modelo.js` | as constantes, a forma do combatente e do Encontro, criação, saneamento, ordem de turno, `derivarEncontro` |
 | `operacoes.js` | a operação tipada, o delta, pedidos, histórico, Desfazer, ações em grupo |
 | `redutor.js` | `redutorDoEncontro(mundo, acao)`, o sucessor do `redutorDeEncontro` |
@@ -138,17 +138,40 @@ Dados:
 
 Verbos (`VERBOS_DO_MOTOR`): `estadoInicial`, `normalizarEstado`, `derivar`, `aparar`,
 `aplicarDano`, `aplicarCura`, `gastarPe`, `recuperarPe`, `descansar`, `alma`, `condicao`,
-`iniciaCombate`, `encerraCombate`, `iniciaTurno`, `encerraTurno`, `viraRodada`, `resumo`, `limite`.
-Os dez do plano estão aí. Os outros oito existem porque o Encontro de hoje já os usa (aparar,
+`iniciaCombate`, `encerraCombate`, `retomaCombate`, `iniciaTurno`, `encerraTurno`, `viraRodada`,
+`desceDuracoesDe`, `marcarAplicador`, `repassarAplicador`, `resumo`, `limite`, `espacoDe`.
+São 23. Os dez do plano estão aí. Oito existem porque o Encontro de hoje já os usa (aparar,
 Descansar, Recuperar PE, abrir e fechar o combate) ou porque o Desfazer precisa do máximo
-(`limite`).
+(`limite`). Depois vieram os três da duração por quem aplicou, o `retomaCombate` do Reabrir e o
+`espacoDe` do VTT.
 
 O adaptador do Afty só embrulha o que já existe: `aplicarCura` com o teto de `derived.hp`, como a
 Mesa do Mestre fazia, `recuperarPe` copiado de `aplicarNaMesa`, `encerraTurno` com o fim de turno
 das armas, `viraRodada` devolvendo `{ estado, expirou, registro }`, e `resumo` com
 `maximosRecursosNaSessao`.
 
-`faltasDoAdaptador(motor)` lista o verbo que falta. O assert exige lista vazia nos dois.
+`faltasDoAdaptador(motor)` lista o verbo que falta. O assert exige lista vazia nos três adaptadores.
+
+### O espaço no mapa (VTT, T-06, 2026-12-08)
+
+`espacoDe({ ficha, estado, derivado })` é o contrato C-08 do plano do VTT, e a forma de saída mora em
+`vtt/contrato-espaco.js`. É o único verbo que não recebe o estado primeiro, e só lê: `tamanho`,
+`metrosOcupados`, `alcanceCorpoM`, `deslocamentoM` (caminhada, voo, escalada), `sentidosM` e `fontes`.
+O que o motor não sabe volta `null`, nunca um padrão, e zero só quando o motor diz zero. Quem consome
+chama `espacoDoCombatente`, que também atende o marcador sem Vida (`motorDe` devolve `null` para ele).
+Nada na tela usa ainda.
+
+| Campo | Afty | 2.5.2 | Marcador |
+|---|---|---|---|
+| Tamanho | `derivado.tamanho` | `core.size` da ficha, sem virar Médio quando falta | Médio |
+| Espaço e alcance | `tamanhoEspacoAlcance`, sem bônus de arma ou postura | `stats.espaco`, ou a tabela do Tamanho | 1,5 m |
+| Caminhada | `derivado.movimento` | o deslocamento ao vivo, com as condições | `null` |
+| Voo | `derivado.voo` (zero é não voar) | Caído é zero, senão a caminhada com Deslocamento Aéreo, senão `null` | `null` |
+| Sentidos | só a Percepção às Cegas do Vislumbre Celeste | `null` | `null` |
+| Escalada | `null` | `null` | `null` |
+
+Sem `derivado`, o Afty volta tudo `null`. A 2.5.2 ainda responde Tamanho, espaço e alcance pela ficha, e a
+caminhada só quando não há estado de combate. O que ficou em aberto está em `docs/a-fazer.md`, "VTT, T-06".
 
 ## Toda mudança é uma operação
 
@@ -189,6 +212,17 @@ exemplo "Dano: 20 em Lia.") com `operacaoId`.
 
 `operar(mundo, intencao, ctx)` junta as duas fases com a autoridade e devolve `{ mundo, ok,
 operacao?, pedido?, pendente?, erro? }`.
+
+**O passo da automação do VTT** (T-40, 2026-12-09). `operarPassoDeAutomacao(mundo, passo, { autor }, ctx)` aplica um
+passo da C-19 (`vtt/contrato-automacao.js`) que os itens de `vtt/automacao/` devolvem. Cada operação do
+`resultado.operacoes` é uma intenção (`{ tipo, alvo, entrada }`) e passa pelo `operar` de sempre, com a autoridade, o
+pedido e o Desfazer. As operações de um passo saem num grupo só, e cada `entrada` leva
+`automacao: { chave, origem, motorDoAtacante, motorDoAlvo }` para o Registro. A `sessao` (Buffs em Aliados) só vale no alvo do
+Afty e reduz o `aplicarEfeitoEmAliado` da Ficha. Passo sem operação devolve "Nada a Aplicar", e passo Desligado com operação
+devolve "Automação Desligada". O retorno é `{ mundo, grupo, resultados, operacoes, pedidos }`. O `aplicarDano` do `m252` lê o
+`ignoraRD` da operação (o Raio Negro chega com o máximo) pelo desconto do Ignorar RD do painel, só naquele dano. As regras de
+cada item (defesas da ficha da 2.5.2, Raio Negro, dano sem tipo, condições na falha do TR) estão no cabeçalho de
+`vtt/automacao/ataque.js`.
 
 ## Pedidos
 
@@ -405,6 +439,30 @@ Antiga"`) sem a opção `telaAntigaDesligada`: o `normalizarEncontro` antigo ler
 ligado como marcador. Desde a 6a quem grava nelas (`usar-lista-encontros.js` e `sala-fechamento.js`)
 passa a opção como `true`. `CHAVES_COM_TELA_ANTIGA` e a opção ficam até o código morto do Encontro de
 antes sair (`docs/a-fazer.md`).
+
+### A chave do VTT do Encontro (T-04, 2026-12-09)
+
+A posição dos tokens e a configuração da mesa (contrato C-01, `vtt/contrato-chave.js`) moram em `afty_vtt_v1:<encontroId>`,
+FORA da lista. Nenhum caminho da lista (redutor, migração, Duplicar, Finalizado, importação) toca nela, e a lista não cresce
+com o VTT. Ao contrário das listas, esta chave não vai para a nuvem pessoal pela sincronia genérica: só pela RPC do VTT
+(`gravar_chave_vtt`, contrato C-22), pelo caminho de `nuvem-sync.js`. O gancho não importa `src/nuvem/`.
+
+- **Quem grava:** só `gravarVttDoEncontro` (`usar-encontro.js`). Ele lê o texto de agora no armazém, aplica o passo e grava no
+  mesmo passo, como a lista faz com o Encontro: duas abas que mexem em tokens diferentes ficam as duas. A tela chega nele por
+  `acoes.vtt((chave, { encontro }) => proximaChave)`. Devolver a mesma chave não grava. Nada é regravado ao abrir.
+- **O que o gancho devolve:** `vtt: { ativo, chave, futura, ilegivel, tokens, bandeja }`. Token de combatente que saiu é ignorado
+  na leitura e sai na próxima gravação. Combatente sem token vai para a bandeja. Remover não grava a chave.
+- **Versão e remoção:** todo token que muda sobe a `versao` (a do passo é ignorada). Todo token que some deixa
+  `removidos[combatenteId] = { versao, em }`, com a versão uma acima da dele, até 500 remoções. Cópia igual ou anterior não volta
+  na leitura, e só uma recolocação, que nasce com a versão seguinte, restaura o token.
+- **Recusas sem gravar:** chave de versão mais nova (Mapa de Versão Mais Nova), texto que não é chave (Mapa Ilegível) e chave acima
+  de 200.000 caracteres (Mapa no Limite). O aviso vai para o `aviso` da tela.
+- **Atrás de `dev_vtt`:** sem a chave de aparelho, nada lê, grava ou apaga. Na Sala, a opção `fonteVtt` (`ler`, `ouvir`,
+  `gravar(passo, { encontro })`) troca o armazém pelo servidor, e sem ela o VTT fica desligado.
+- **Apagar:** `apagarVttDoEncontro(id)` vai pela ponte `globalThis.__fmNuvemVtt` (lápide na nuvem) e, sem ela, só tira a chave do
+  aparelho. O Finalizado e a recuperação da Sala gravam a chave pronta por `gravarVttDoEncontro(id, () => chave)`, sem podar órfão.
+
+O que ficou em aberto está em `docs/a-fazer.md`, "VTT, T-04".
 
 ## Migração
 
@@ -799,6 +857,8 @@ Luta do Mestre, que tem a sessão do alvo. O [guia da Sala](nuvem-supabase.md#us
 Todos em `asserts/` e rodados por `npm run asserts`. Os da Sala estão descritos em `docs/nuvem-supabase.md`.
 
 - `asserts/t-sessao-loja.mjs`: a loja viva da sessão (duas abas, fila de edição, versão pelo texto, gravação sem pisar).
+- `asserts/t-vtt-espaco.mjs`: o `espacoDe` dos três motores e o `espacoDoCombatente`, na forma do contrato, com nulo no que o motor não sabe.
+- `asserts/t-vtt-preserva.mjs`: a chave do VTT no gancho do Encontro (passo puro, remoção versionada, teto, cada caminho de escrita, duas abas, build sem `dev_vtt` e nuvem só pela RPC do VTT).
 - `asserts/t-duracao-turno.mjs`: a duração por quem aplicou (Ficha sozinha igual a antes, fim do turno do aplicador, pulado, removido, Desfazer).
 - `asserts/t-encontro-atualizar-ficha.mjs`: o Atualizar da Ficha da 2.5.2 e da cópia do Afty.
 - `asserts/t-rota-encontros.mjs`: o endereço dos Encontros (rota pelo prefixo, ida e volta do caminho, caminho de fora devolve null, origem

@@ -2,6 +2,514 @@
 
 Arquivo ÚNICO de coisas a fazer. Vale para o Grimório 2.5.2, para o Afty e para o que for geral.
 
+## VTT, T-01: decisões do autor para incorporar ao plano (2026-12-08)
+
+### Decisões confirmadas
+
+- **D-01:** Chebyshev por padrão, com Alternada e Euclidiana disponíveis nas configurações da mesa.
+- **D-04:** Supabase Pro para os serviços do projeto e Cloudflare R2 para mapas e tokens. O autor paga os serviços. Todos os usuários têm a mesma cota de 40 MB por Sala, sem planos de usuário. Converter as imagens para WebP para economizar armazenamento e transferência. Outras otimizações serão decididas quando necessárias. Revisar o caminho de mídia da Sala, a autorização de acesso no modo Estrito, a cota, a fila de apagamento, a recuperação e os testes de Storage da T-29, que hoje foram escritos para o Supabase Storage.
+- **D-06:** espectador vê a visão conjunta do grupo por cena e piso.
+- **D-07:** T-08 mede Canvas 2D e PixiJS desde o começo com as mesmas cenas, operações e aparelhos. Se ambos passarem, entregar os dois. O modo Automático usa PixiJS quando a aceleração gráfica estiver disponível e Canvas 2D como alternativa. As configurações avançadas permitem escolher o renderizador manualmente.
+- **D-08:** Revelar ao Ser Visto nasce em Sugerir.
+- **D-09:** a estreia inclui extensões declarativas e extensões da comunidade que executam código isolado. Revisar T-47 e o portão T-61 para incluir o ambiente isolado, as permissões da API de extensões e os testes de acesso a dados privados e de revogação ao desativar.
+- **D-10:** uma cena pode ser usada em mais de um Encontro. Revisar propriedade, referências, edição e exclusão de uma cena usada por vários Encontros.
+- **D-11 e D-12:** arrasto ao vivo desligado por padrão. Criatura Oculta delegada aparece só ao delegado.
+- **D-13:** movimento Livre fora da luta e Só na Vez durante a luta.
+- **D-14:** aplicar as recomendações de DR-02 a DR-09 e de DR-11 a DR-16. Em **DR-10**, a grade do VTT é quadrada, com Médio em 1 quadrado, Grande em 4 e Enorme em 9, seguindo a progressão de tamanhos. Retirar a pegada hexagonal do plano e rever as referências a essa grade.
+- **DR-17:** Cobertura Total em área segue resolvida manualmente na estreia. O Mestre acompanha o dano à estrutura em mesa.
+- **DR-18:** usar tabela explícita de equivalências de tipos de dano entre motores. Quando não houver par, exibir Tipo Sem Equivalente e deixar o dano manual.
+- **D-15 e D-16:** jogador pode criar as próprias notas, visíveis ao público autorizado que tem área no piso. Blocos do mapa com 512 px.
+- **D-17:** cada jogador tem visão individual por padrão. O Mestre pode ligar Visão Compartilhada e criar objetos de visão compartilhados entre todos os jogadores, como fontes de iluminação.
+- **D-18:** delegação nasce em Mover e Agir, até o fim do Encontro, só para jogador ativo.
+- **T-03:** Limitar ao Deslocamento nasce Desligado. Campos desconhecidos são preservados nos dados pessoais e filtrados pelo contrato nas fronteiras ou em dados de terceiros. `__proto__` é descartado sempre.
+- **T-37:** Alvos pelo Mapa nasce Automático e passa a Sugerir durante a pausa. Revelar ao Ser Visto guarda o modo em `visao.revelarAoSerVisto`. Sempre Perguntar Aqui sobre uma mesa Desligada dá Sugerir durante a pausa. O critério de aceite deve impedir apenas a subida para Automático durante a pausa. Buffs em Aliados fica com T-40. A T-19 importa `automacao/itens.js` e cada tarefa de item acrescenta um import explícito nesse arquivo.
+- **Confirmações técnicas:** manter os tetos e as unidades de T-03 para validar com as tarefas donas. Registrar os campos, identificadores e desvios de implementação na revisão do plano. T-04 e T-10 recusam gravar chaves e cenas de versão futura. RP-2 fica com o Import Data nativo do Foundry.
+
+## VTT, T-03: escolhas dos contratos para confirmar (2026-12-07)
+
+Os contratos C-01 a C-21 moram em `src/systems/afty/encontros/vtt/contrato-*.js` (assert `t-vtt-contrato`). Onde o plano
+v1.2 não fixava um valor, T-03 escolheu um e o escreveu no cabeçalho do módulo. Trocar qualquer um muda o contrato e o
+assert juntos.
+
+### Tetos novos que o plano não dava
+**Onde:** `contrato-chave.js` (`CAMINHO_MAX` 64, `ID_MAX` 128, `OPID_MAX` 512) e `contrato-macro.js` (`PASSOS_MAX` 64, `TEXTO_MAX` 500, `FORMULA_MAX` 200, id de macro até 64)
+**Situação:** escolhidos para 50 movimentos no teto caberem folgados nos 200.000 caracteres da chave (o assert prova) e para o nome da chave ficar abaixo dos 300 de `chaves_nome`. Caminho acima do teto é recusado inteiro.
+**Precisa:** T-14 e T-46 confirmarem ao implementar (T-14 simplifica o caminho antes de gravar).
+**Anotado:** 2026-12-07, T-03
+
+### Campos que T-03 acrescentou à forma da seção 4.4
+**Onde:** `contrato-chave.js`, `contrato-cena.js` e `contrato-vista.js`
+**Situação:** `trilha` na chave do VTT (a C-09 não tinha onde morar, e nada do VTT entra no Encontro), `piso` no desenho e na nota e `texto` no desenho (projeção por piso e ferramenta Texto), a forma da névoa manual (`{ ligada, passos }`), `paredes` nos elementos da vista e `epoca` em cada item do lote de vistas (que `gravar_vistas` confere).
+**Precisa:** o plano ganhar esses campos na próxima revisão, ou as tarefas donas (T-10, T-14, T-28, T-54) pedirem outra forma.
+**Anotado:** 2026-12-07, T-03
+
+### Id do evento, da execução e do passo de macro
+**Onde:** `contrato-macro.js`, cabeçalho
+**Situação:** evento `<opId>:<tipo>:<posicao>` (posição a partir de zero, então o `with ordinality` do SQL subtrai 1), execução `<origem>#<macroId>@<versao>` e passo `<execucao>:<passo>`, mais `:<alvo>` no passo por alvo. Isso refina a seção 3.10, em que o evento canônico era só o `opId`.
+**Precisa:** T-28 e T-46 usarem a mesma regra (o assert prova o lado do JavaScript), e o plano ganhar a regra na próxima revisão.
+**Anotado:** 2026-12-07, T-03
+
+### Gravar por cima de versão mais nova
+**Onde:** `versaoFutura` em `contrato-chave.js` e `contrato-cena.js`
+**Situação:** o normalizador devolve a chave ou a cena de versão mais nova como veio, sem tocar.
+**Precisa:** T-04 e T-10 recusarem a gravação quando `versaoFutura` for verdadeiro, em vez de gravar por cima.
+**Anotado:** 2026-12-07, T-03
+
+## VTT, T-28: o que o SQL do modelo 2 deixou para as tarefas vizinhas (2026-12-08)
+
+O bloco do modelo 2 mora no fim de `supabase/salas.sql` (prova `supabase/prova-vtt-pglite.mjs`). Com os interruptores
+no padrão nada muda para quem usa a Sala hoje. Em 09/12/2026, o arquivo inteiro rodou duas vezes
+no projeto `fichafm`, com `modelo_maximo_salas_novas = 1`, `vtt_mapa = false` e zero Salas modelo 2.
+A política de tópicos com época foi confirmada. O portão T-29 ainda depende da prova do Realtime
+com duas contas de teste. O aceite da mídia no R2 fica com T-33, conforme D-04.
+
+### Fila de mídia sem quem a esvazie
+**Onde:** `sala_interno.fila_apagar_midia` (sem chave estrangeira para `salas`)
+**Situação:** a varredura enfileira a mídia da Sala abandonada no fim da janela de 14 dias.
+**Precisa:** T-33 consumir a fila no servidor, confirmar a exclusão dos objetos no R2 e concluir as entradas da fila.
+**Anotado:** 2026-12-08, T-28
+
+### Desempate da ordem no cliente difere do banco
+**Onde:** `ordenarPorIniciativa` em `src/systems/afty/encontros/afty-encontro.js` (usa `localeCompare` no id)
+**Situação:** o banco ordena o lance por total, modificador e id em `collate "C"` (T-28). O espelho `ordemDoDocumento` de `src/nuvem/sala-projecao.js` (T-30) faz o mesmo, e o `localeCompare` ordena de outro jeito em maiúscula contra minúscula e em emoji.
+**Precisa:** T-31 e T-35 usarem `ordemDoDocumento` (ou `compararComoC`) onde o cliente prevê a ordem que o banco vai gravar, para o desempate não divergir entre aparelho e servidor.
+**Anotado:** 2026-12-09, T-30
+
+### Prova antiga da Sala conta as tabelas publicadas
+**Onde:** `supabase/prova-salas-pglite.mjs`, caso "tabelas publicadas"
+**Situação:** a lista exata tinha as 8 tabelas do modelo 1 e agora a publicação tem também as 17 do modelo 2. É a única reprovação da prova antiga (350 de 351).
+**Precisa:** o dono da prova antiga trocar a igualdade por "contém as 8".
+**Anotado:** 2026-12-08, T-28
+
+### O cliente ainda não fala o modelo 2
+**Onde:** `src/nuvem/sala-*.js` e `encontros/vtt/`
+**Situação:** `criar_sala` ganhou `p_modelo` e `entrar_na_sala` ganhou `p_build`. No modelo 2 as regras do Encontro vêm de `documento.regras` do lance, o jogador entra e sai por `trazer_personagem` e `retirar_personagem`, `gravar_estado` recusa com "Atualize a Página" e todo Broadcast com época sai por `public.emitir` (o cliente só assina).
+**Precisa:** T-31 mandar esses campos e chamar essas RPCs.
+**Anotado:** 2026-12-08, T-28
+
+### Textos de recusa e assinaturas novas no contrato
+**Onde:** `encontros/vtt/contrato-sala.js`
+**Situação:** recusas novas no banco: Sala em Preparo, Luta em Andamento, Fora da Vez, Sala Sem Espaço, Já Delegado, Limite da Sala, Pedido Ausente e Pedido Respondido. `responder_movimento` devolve `desatualizado` com motivo em vez de recusar. A falta de mandato do projetor recusa com Sem Permissão.
+**Precisa:** T-03 (ou quem cuidar do contrato) acrescentar os textos e as assinaturas, ou pedir outra forma ao T-28.
+**Anotado:** 2026-12-08, T-28
+
+### Id de parede e id de porta no mesmo bloco
+**Onde:** `gravar_cena`, campo `paredes` e `portas` de cada bloco
+**Situação:** o banco guarda o estado da porta pelo id dela e não confere se um id de parede repete um de porta.
+**Precisa:** T-10 e T-32 gerarem ids que não se repetem entre parede e porta.
+**Anotado:** 2026-12-08, T-28
+
+### Cena acima de 1 MB e custo do emitir
+**Onde:** `public.sala_cenas` e `public.emitir`
+**Situação:** o postgres_changes não entrega linha acima de 1 MB, e cada `emitir` é uma escrita no banco mais um envio.
+**Precisa:** T-31 reler a cena pela versão canônica quando o aviso não trouxer a linha, e T-59 medir o custo do emitir numa luta cheia.
+**Anotado:** 2026-12-08, T-28
+
+### Guia da Sala e privacidade
+**Onde:** `docs/nuvem-supabase.md` e a página de privacidade
+**Situação:** as tabelas, as RPCs, o bucket e a fila do modelo 2 não estão no guia.
+**Precisa:** T-49 e T-50 escreverem quando o modelo 2 for liberado.
+**Anotado:** 2026-12-08, T-28
+
+## VTT, T-37: integração do catálogo de automação (2026-12-08)
+
+O catálogo, os modos e a precedência moram em `src/systems/afty/encontros/vtt/automacao/catalogo.js`, e o registro dos
+itens em `automacao/registro.js` (assert `t-vtt-automacao`). Nenhum item tem arquivo registrado ainda, então todos ficam
+Desligado até T-17 e T-38 a T-42 entrarem.
+
+- T-17 registra Revelar ao Ser Visto a partir do próprio arquivo.
+- T-19 entrega a tela antes dos itens e importa só `automacao/itens.js`. T-17 e T-38 a T-42 acrescentam ao carregador o import explícito do próprio item, com a respectiva entrada no escopo da revisão de automação.
+- A exceção por ação vale para os itens daquele uso. Alvos pelo Mapa, Reações e Revelar ficam fora dessa exceção. A revisão do plano precisa alinhar o texto do aceite da T-37 com a seção 2.9.
+
+## VTT, T-63: guarda da nuvem para as chaves do VTT (2026-12-08)
+
+A migração `supabase/migrations/20261208190132_guarda_chaves_vtt.sql` (prova `supabase/prova-chaves-pglite.mjs`) tira
+`afty_vtt_v1:` e `afty_cena_v1:` da leitura, do apagamento e da gravação genéricos e põe as RPCs `gravar_chave_vtt`,
+`apagar_chave_vtt` e `ler_chaves_vtt`. O caminho do cliente mora em `src/nuvem/nuvem-sync.js` e só faz tráfego com
+`localStorage.dev_vtt`. A migração foi aplicada no projeto `fichafm` em 08/12/2026.
+
+### Aceite da T-64
+**Evidência:** o histórico do Supabase registra `20261208190132`, e as 18 linhas do `ROTEIRO T-64` retornaram `ok = true` no projeto `fichafm`. Uma consulta posterior confirmou zero chaves e zero lápides de teste. A prova local da T-63 passou nos 268 asserts.
+
+### Apagar Encontro e Apagar Cena precisam do apagamento explícito
+**Onde:** `globalThis.__fmNuvemVtt.apagar(chave)` (`apagarChaveVtt` em `nuvem-sync.js`)
+**Situação:** o caminho do VTT só apaga na nuvem o que passou pela ponte. A chave que some do aparelho por outro caminho volta da nuvem na leitura seguinte.
+**Precisa:** T-04, T-10 e T-58 chamarem `globalThis.__fmNuvemVtt?.apagar(chave)` ao apagar um Encontro ou uma Cena, com `localStorage.removeItem` quando a ponte faltar.
+**Anotado:** 2026-12-08, T-63
+
+### Tela dos avisos de conflito do VTT
+**Onde:** `lerAvisosVtt()` e `estado.avisosVtt` em `nuvem-sync.js`
+**Situação:** o caminho guarda os últimos 20 avisos com a chave (Mudou em Outro Aparelho, Apagada em Outro Aparelho) e nada os mostra.
+**Precisa:** T-10, T-19 ou T-58 mostrarem o aviso com o ícone AlertTriangle junto do Encontro ou da Cena.
+**Anotado:** 2026-12-08, T-63
+
+### Tirar a chave de aparelho do caminho da nuvem
+**Onde:** `vttNaNuvemLigada` em `nuvem-sync.js`
+**Situação:** sem `localStorage.dev_vtt` as chaves do VTT ficam só no aparelho, porque a sincronia genérica deste build já as deixa de fora em qualquer caso.
+**Precisa:** T-52 trocar a leitura de `dev_vtt` pela liberação, com a chave sob o T-51.
+**Anotado:** 2026-12-08, T-63
+
+### Remoção versionada de tokens na C-01
+**Onde:** `fundirChaveVtt` em `nuvem-sync.js`
+**Situação:** no Conflito da chave do VTT, o token dos dois lados fica com a `versao` maior (empate fica com a nuvem) e o token de um lado só fica. Um token tirado num aparelho e mantido no outro volta.
+**Decisão:** a C-01 ganha um registro de remoções por token e versão. A remoção vence cópias iguais ou anteriores. Só uma recolocação deliberada com versão posterior pode restaurar o token.
+**Precisa:** T-04 gravar a remoção explícita na C-01 e coordenar com o dono da fusão. T-58 prova a ida e volta em dois aparelhos, inclusive o conflito entre a remoção e a cópia antiga.
+**Anotado:** 2026-12-08, T-63
+
+### Recriar por cima da lápide
+**Onde:** `gravar_chave_vtt`
+**Situação:** depois da lápide, gravar com base menor ou igual à última versão volta Apagada, e só a última mais um recria. Nenhum caminho do cliente recria: a cena editada aqui e apagada noutro aparelho vira Cópia de Conflito com id novo.
+**Precisa:** T-25 dar id novo ao que importa, e quem precisar recriar a mesma chave de propósito ler a versão da lápide em `ler_chaves_vtt`.
+**Anotado:** 2026-12-08, T-63
+
+### Casos das composições genéricas no t-nuvem
+**Onde:** `asserts/t-nuvem.mjs`
+**Situação:** `_mesclarGenerico` e `_planejarEnvioGenerico` tiram o VTT antes das funções puras, que seguem iguais (os casos do T-65 com `afty_vtt_v1:` como prefixo desconhecido continuam valendo). Só a prova PGlite cobre as composições.
+**Precisa:** o dono do t-nuvem (T-65 ou o autor) acrescentar os casos das composições.
+**Anotado:** 2026-12-08, T-63
+
+### Lápide no guia da nuvem e na privacidade
+**Onde:** `docs/nuvem-supabase.md` e a página de privacidade
+**Situação:** `chaves_apagadas` guarda o nome da chave apagada, a versão e a hora, sem conteúdo, até a conta sair.
+**Precisa:** T-49 e T-50 escreverem quando o VTT for liberado.
+**Anotado:** 2026-12-08, T-63
+
+### Diferenças da C-22 para a próxima revisão do plano
+**Onde:** plano `PLANO-VTT-GRIMORIO-v1.2`, C-22
+**Situação:** a lápide guarda a última versão viva e recriar pede essa mais um. O Conflito do apagar devolve o valor e a Gravada volta com `valor` nulo. `ler_chaves_vtt` pagina por bytes com `mais` e `cursor`. O gatilho descarta também o `service_role` e o `postgres` fora da RPC. As políticas novas são restritivas em vez de reescrever as do esquema. O estado do caminho mora em `nuvem_vtt_estado_v1`, fora da sincronia. O roteiro mora no fim da migração.
+**Registro:** incorporadas à C-22 do plano v1.3. A remoção versionada foi aprovada na C-01 e segue para implementação e prova em T-04 e T-58.
+**Anotado:** 2026-12-08, T-63
+
+## VTT, T-04: o que a chave do VTT no gancho deixou para as tarefas vizinhas (2026-12-09)
+
+O gancho do Encontro (`src/systems/afty/encontros/usar-encontro.js`, assert `t-vtt-preserva`) lê e grava
+`afty_vtt_v1:<encontroId>` só pelo armazém, só com `dev_vtt`, e só por `gravarVttDoEncontro` (a ação `acoes.vtt(passo)`).
+A metade de T-04 do item "Gravar por cima de versão mais nova" (seção T-03) está feita: a chave de versão futura é só
+leitura (Mapa de Versão Mais Nova). Falta a metade de T-10, na cena.
+
+### A fusão da nuvem ainda perde a remoção do token
+**Onde:** `fundirChaveVtt` em `src/nuvem/nuvem-sync.js` (dono da fusão: T-63)
+**Situação:** T-04 grava `removidos: { [combatenteId]: { versao, em } }` na chave, com a versão uma acima da do token que
+saiu, e a leitura do gancho esconde o token de versão menor ou igual. A fusão de hoje pega da nuvem tudo que não é `tokens`,
+então no Conflito o `removidos` daqui é trocado pelo de lá, e o token tirado aqui volta pela cópia de lá.
+**Precisa:** a fusão unir os dois `removidos` pela versão maior de cada id (sem `__proto__`), tirar todo token cuja `versao`
+seja menor ou igual à da remoção unida, e apagar a remoção quando o token que fica tem versão maior (a recolocação). O
+teste vai no `prova-chaves-pglite` e na ida e volta de T-58.
+**Anotado:** 2026-12-09, T-04
+
+### O campo `removidos` na C-01
+**Onde:** `src/systems/afty/encontros/vtt/contrato-chave.js` (dono: T-03) e a C-01 do plano
+**Situação:** o normalizador guarda `removidos` como campo desconhecido, sem filtrar `__proto__` dentro dele e sem teto. O
+gancho normaliza por conta própria (`normalizarRemovidos`: versão inteira a partir de 1, `em` inteiro ou null) e guarda no
+máximo 500 remoções (`REMOVIDOS_MAX`), a mais velha sai primeiro. A versão de todo token que muda sobe no gancho, não no passo.
+**Precisa:** T-03 incorporar o campo, o teto e a regra ao contrato, e a próxima revisão do plano escrever na C-01.
+**Anotado:** 2026-12-09, T-04
+
+### Apagar Encontro ainda não apaga a chave do VTT
+**Onde:** `removerVarios` em `src/systems/afty/encontros/usar-lista-encontros.js`
+**Situação:** o pedido da seção T-63 ("chamarem `globalThis.__fmNuvemVtt?.apagar(chave)` ao apagar um Encontro") tem a
+função pronta, `apagarVttDoEncontro(id, { armazem })` em `usar-encontro.js`: vai pela ponte quando o armazém é o do
+navegador e, sem ela, só tira a chave do aparelho. Sem `dev_vtt` não apaga. A lista não é arquivo de T-04, então ninguém
+chama ainda, e a chave do Encontro apagado fica órfã no aparelho e na nuvem.
+**Precisa:** quem cuida da lista (ou T-58) chamar `apagarVttDoEncontro` para cada id de `removerVarios`, importando de
+`usar-encontro.js`. Medido em 2026-12-09: a lista já carrega 195 módulos e o import acrescenta 6 (o gancho, `redutor.js`,
+`operacoes.js`, `ficha/sessao-loja.js` e as duas folhas do VTT), sem ciclo, porque o gancho não importa a lista.
+**Anotado:** 2026-12-09, T-04
+
+### Os encaixes do gancho para o mapa e para a Sala
+**Onde:** `acoes.vtt` e a opção `fonteVtt` de `useEncontro`, e `gravarVttDoEncontro`
+**Situação:** ninguém mexe em `usar-encontro.js` depois de T-04 (seção 6.3). T-13 aplica as ações do VTT do redutor por
+`acoes.vtt((chave, { encontro }) => proximaChave)`, que lê e grava no mesmo passo e poda o órfão. Na Sala, `fonteVtt` (`ler`,
+`ouvir`, `gravar(passo, { encontro })`) troca o armazém pelo servidor, e sem ela o VTT fica desligado na Sala. O Finalizado e a
+recuperação (T-31 e T-66) gravam a chave pronta por `gravarVttDoEncontro(id, () => chave)`, que não poda órfão.
+**Precisa:** T-13, T-31, T-32 e T-66 usarem esses encaixes, ou pedirem outra forma ao autor antes de começar.
+**Anotado:** 2026-12-09, T-04
+
+## VTT, T-06: o que o espaço do motor não sabe dizer (2026-12-08)
+
+O `espacoDe` (C-08) mora em `encontros/motores/` (assert `t-vtt-espaco`). Quem consome usa `espacoDoCombatente`, de
+`motores/index.js`, que também atende o marcador sem Vida. O que o motor não sabe volta nulo e o item fica Manual.
+
+### Alcance corpo a corpo sai sem os bônus
+**Onde:** `alcanceCorpoM` em `motores/afty.js`
+**Situação:** é o `tamanhoEspacoAlcance`, como a C-08 e o aceite de T-06 mandam. A DR-08 define engajado por `tamanhoEspacoAlcance` e bônus, e os bônus (canal `alcanceArma` e multiplicador de postura) só existem por linha de ataque. A do desarmado é `derivado.dano.entradas.find((e) => e.id === "basico").alcance.curto`.
+**Precisa:** T-14 (Ataque de Oportunidade) e T-38 (alcance) decidirem se somam o bônus, e qual linha vale com arma na mão.
+**Anotado:** 2026-12-08, T-06
+
+### Sentidos e escalada sem número
+**Onde:** `sentidosM` e `deslocamentoM.escalada`
+**Situação:** só o Vislumbre Celeste dá alcance (Percepção às Cegas). A anatomia Olhos Sombrios dá Visão no Escuro sem metros, a Característica Sentido às Cegas da 2.5.2 também, e nenhum motor tem Sentido Sísmico ou deslocamento de escalada. Tudo isso volta nulo.
+**Precisa:** o autor dizer se algum desses tem um alcance fixo de mesa. Sem isso, T-17 trata como Manual.
+**Anotado:** 2026-12-08, T-06
+
+### Voo da criatura da 2.5.2
+**Onde:** `espaco252`, no fim de `motores/m252-vital.js`
+**Situação:** o voo só sai com a Característica Deslocamento Aéreo, igual ao deslocamento ao vivo. Sem ela é nulo (um voo por Feitiço ou texto livre não aparece). Com a condição Caído é zero, com ou sem a Característica.
+**Decisão do autor (2026-12-08):** Caído dá voo zero na 2.5.2, como no Afty. Implementado em T-06.
+**Precisa:** T-14 tratar o voo nulo como Manual.
+**Anotado:** 2026-12-08, T-06
+
+## VTT, T-40: o que a automação de ataque, dano e custos deixou em aberto (2026-12-09)
+
+Os oito itens (ataque, crítico, TR, dano por tipo, tipo entre motores, dano e cura, custos de PE e buffs em aliados) moram em `src/systems/afty/encontros/vtt/automacao/ataque.js` e entram pelo carregador `itens.js`. O adaptador que aplica o passo pelos verbos de cada motor é o `operarPassoDeAutomacao` de `encontros/operacoes.js` (assert `t-vtt-ataque`). Ataque, crítico e TR da 2.5.2 saíram do `semVerboEm` do catálogo, e Buffs em Aliados ganhou a dona T-40 (a linha da T-37 acima que pedia isso já pode sair).
+
+### A C-19 não tem onde dizer se acertou
+**Onde:** `vtt/contrato-automacao.js` (C-19, de T-03) e `ataque.js`
+**Situação:** o passo não tem campo de acerto, erro, desastre nem do resultado do TR. O item os devolve em `avisos` (Acertou, Errou, Desastre, Sucesso no TR, Falha no TR), que o registro repassa, mas o normalizador da C-19 não os guarda no passo.
+**Precisa:** a próxima revisão do plano decidir se a C-19 ganha `resultado.acertou` e `resultado.tr`, e T-19 ler os avisos enquanto isso.
+**Anotado:** 2026-12-09, T-40
+
+### Quem monta o uso do Afty
+**Onde:** `contexto.uso` dos itens de `ataque.js`
+**Situação:** para a 2.5.2 o uso sai pronto da Ação (`usoDaAcao252`, com Acerto e CD ao vivo, custo, notação e tipo). Para o Afty a forma é a mesma, mas quem preenche (bônus, margem, categoria "corpo" ou "distancia", grupos de dano, tipo, CD, efeito do TR, custo, `efeitosAlvo`, `condicoes` e `raioNegro: { limiar }`, 19 com Abençoado pelas Faíscas Negras) é a linha da Ficha, e o TR do alvo do Afty chega rolado pela Ficha dele. Não existe ponte da linha de ataque do derivado para o uso.
+**Precisa:** T-19 (ou T-46) escrever essa ponte junto da tela que chama os itens.
+**Anotado:** 2026-12-09, T-40
+
+### Perda de Vida sem verbo no Encontro
+**Onde:** `danoNoAlvo` em `ataque.js`
+**Situação:** Perda de Vida (`dano.modo: "perdaDeVida"`) não tem verbo no Encontro, e Dano e Cura Aplicados fica Manual com Perda de Vida Sem Verbo.
+**Precisa:** T-46 decidir se Perda de Vida ganha operação própria.
+**Anotado:** 2026-12-09, T-40
+
+### Dano no alvo do Afty passa pelo verbo, não pela entrada completa do CL1
+**Onde:** `danoNoAlvo` em `ataque.js` e o `aplicarDano` de `motores/afty.js`
+**Situação:** o valor final vem do `preparaDanoRecebido` (a mesma conta do CL1), mas a operação termina no `aplicaDano`, como todo dano do Encontro de hoje. O que o `aplicaDanoRecebido` faria a mais fica de fora: o teste de Concentração pendente, o gatilho da Fúria do Lutador do Eclesiastes, a marca do primeiro dano (proteção do primeiro acerto, que pede o `ataqueId`), o Durão e o evento de dano. O `registraAtaqueRecebido` da Sequência de Ataques também não é chamado.
+**Precisa:** T-46 (ou quem ligar a prévia à tela) decidir se o passo de dano no Afty vira uma operação que chama o `aplicaDanoRecebido` inteiro, com `opId`.
+**Anotado:** 2026-12-09, T-40
+
+### Buffs em Aliados por pedido medem na hora do pedido
+**Onde:** `operarEfeitosEmAliado` em `encontros/operacoes.js`
+**Situação:** o efeito em aliado sai como operação genérica (`sessao`). Quando o autor não tem autoridade direta e o Encontro não aceita sozinho, o pedido guarda o delta medido NA HORA do pedido, e o aceite confere contra ele. O pedido em aliado da Ficha (`medirPedidoEmAliado`) mede no aceite.
+**Precisa:** T-46 ou T-55 trocar pelo pedido em aliado (`efeitosAlvo` na entrada) se o aliado puder mudar entre o pedido e o aceite.
+**Anotado:** 2026-12-09, T-40
+
+## VTT, T-08: o que o benchmark do mapa deixou em aberto (2026-12-08)
+
+Protótipo, roteiro e números em `prototipos/vtt-render/` (`LEIA.md` e `RELATORIO.md`). No computador de referência o
+Canvas 2D e o PixiJS passam. O repasse para T-11 (os dois, Automático e escolha manual) é provisório até o Android.
+
+Em 2026-12-08 o autor liberou começar a T-11 com o repasse provisório da T-08. O Android segue por medir.
+
+### Medir no Android intermediário
+**Onde:** `prototipos/vtt-render/LEIA.md`, seção No Android
+**Situação:** não há aparelho nem `adb` na máquina do agente. Só há o celular emulado, que usa a GPU do computador e não mede o Worker.
+**Precisa:** o autor rodar o roteiro num Android intermediário (pelo cabo com `--cdp`, que mede tudo menos a memória, ou pela rede com Medir Tudo), anotar o PSS do `adb shell dumpsys meminfo` e mandar o JSON. Sem isso o critério de T-08 está cumprido só no computador, e a saída da etapa V1 (benchmark aprovado) não fecha.
+**Anotado:** 2026-12-08, T-08
+
+### Teto de 400 MB no celular
+**Onde:** seção 4.1 do plano, `RELATORIO.md`, seção Memória
+**Situação:** no Chrome do Windows a aba fica abaixo de 400 MB, e a aba mais o que a mesa põe no processo da GPU fica em 484 a 533 MB na Versão para Jogadores e em 661 a 684 MB com a imagem inteira.
+**Precisa:** o aparelho decidir. Se estourar, T-11 baixa o orçamento de blocos, a resolução da tela ou os dois, e mede de novo. E T-11 confirma que o celular fora da Sala também usa a Versão para Jogadores.
+**Anotado:** 2026-12-08, T-08
+
+### PixiJS como dependência do site
+**Onde:** `package.json`, pelo dono T-11
+**Situação:** o protótipo usa o `pixi.js` 8.23.0 instalado fora do repositório. No site são uns 147 KB comprimidos a mais para quem o usa.
+**Precisa:** T-11 acrescentar a dependência, carregada só por `import()`, com `t-app-entradas` verde. Decidir se o contexto perdido volta ao PixiJS ou fica no Canvas 2D até recarregar.
+**Anotado:** 2026-12-08, T-08
+
+### O que o protótipo não desenhou
+**Onde:** `RELATORIO.md`, seções Repasse para T-11 e O que é substituto
+**Situação:** a área de C-16 é uma lista de anéis com buracos (par e ímpar), e o protótipo desenha um anel só. A projeção medida é um laço do protótipo, não o `projetarVista`.
+**Precisa:** T-11 desenhar todos os anéis nos dois desenhistas e medir. T-54 repetir a medida dos 8 participantes com a função de verdade.
+**Anotado:** 2026-12-08, T-08
+
+### Canvas 2D sem aceleração fica abaixo de 55 quadros
+**Onde:** `desenhista-canvas.js` do protótipo
+**Situação:** com a GPU desligada, 31 a 38 quadros por segundo em 1920 x 1080, com 14 a 21 ms de desenho por quadro.
+**Precisa:** T-11 avaliar luz e névoa em resolução menor (ou DPR 1) quando a sonda não achar aceleração. Não foi testado.
+**Anotado:** 2026-12-08, T-08
+
+## VTT, T-11: o que o renderizador e a moldura deixaram em aberto (2026-12-08)
+
+Código em `src/systems/afty/encontros/vtt/telas/` e `ferramentas/`, atrás da chave de aparelho `dev_vtt`, e nenhuma tela do
+app o monta ainda. Medido só no computador, numa bancada fora do repositório com a cena de referência da T-08 (visão
+calculada uma vez): PixiJS e Canvas 2D a 60 quadros em 1920 x 1080. Da entrada "O que o protótipo não desenhou" (T-08),
+a parte da T-11 está feita: os dois desenhistas pintam todos os anéis. Com 101 anéis a medida não mudou. A parte da T-54 segue.
+
+### Ligar o mapa ao Encontro
+**Onde:** `telas/MapaDoEncontro.jsx` e `encontros/telas/LutaDoMestre.jsx`
+**Situação:** a porta pronta é o `MapaDoEncontro`, que não desenha nada sem `dev_vtt`. Os painéis do Encontro de hoje (`ColunaOrdem`, `PainelDoEscolhido`) não são exportados, então ainda não entram pelos encaixes.
+**Precisa:** T-19 montar o `MapaDoEncontro` por `import()`, e T-19 ou T-43 exportar os painéis e registrá-los em `telas/paineis.js`.
+**Anotado:** 2026-12-08, T-11
+
+### PixiJS no que o app guarda no celular
+**Onde:** `src/celular/sw-regras.js`, `FORA_DO_APP`
+**Situação:** quando uma tela do app alcançar o mapa, os pedaços do PixiJS (cerca de 560 KB, 167 KB comprimidos) entram no precache do service worker. Hoje não entram, porque nada importa o mapa.
+**Precisa:** T-19 decidir se ficam fora do precache ou se o app os guarda para o mapa abrir sem internet.
+**Anotado:** 2026-12-08, T-11
+
+### Canvas 2D sem aceleração ainda abaixo de 55 quadros
+**Onde:** `telas/desenho-comum.js`, `ESCALA_DA_VISAO_ECONOMICA`
+**Situação:** sem aceleração a luz e a névoa saem em um quarto da resolução, e a medida deu 45 a 47 quadros em 1920 x 1080 com a GPU desligada, já em densidade 1. A bancada não é a mesma da T-08 (31 a 38), então os números não se comparam direto.
+**Precisa:** o autor ou a T-44 dizer se basta. Subir daqui pede desenhar menos coisa durante o arrasto.
+**Anotado:** 2026-12-08, T-11
+
+### Placa de vídeo perdida fica no Canvas 2D até recarregar
+**Onde:** `telas/selecao.js`
+**Situação:** depois de um contexto perdido o mapa segue no Canvas 2D e avisa, mesmo com a preferência em PixiJS, até a página recarregar.
+**Precisa:** T-44 manter ou tentar o PixiJS de novo.
+**Anotado:** 2026-12-08, T-11
+
+### Formatos que a T-11 fixou para as vizinhas
+**Onde:** `telas/mapas.js`, `telas/blocos.js` e o cabeçalho de `telas/desenho-comum.js`
+**Situação:** o contrato não dizia o nome do bloco, o manifesto nem o centro da rotação. Ficou: bloco `n{nível}_{coluna}_{linha}`, manifesto `{lado, largura, altura, niveis}`, `x` e `y` no canto superior esquerdo antes de girar e rotação em graus em volta do centro. A forma da visão, dos tokens e da régua está escrita no cabeçalho.
+**Precisa:** T-09, T-10, T-18 e T-20 gravarem nesse formato, e T-17 entregar a visão nele (ou mudar os dois lados juntos).
+**Anotado:** 2026-12-08, T-11
+
+### Cores dos tipos de parede são fixas
+**Onde:** `telas/primitivas.js`, `CORES_DE_PAREDE`
+**Situação:** parede, porta, janela e as outras não seguem o tema, porque token novo mora em `ficha.css` e `ficha-tema.js`, fora dos arquivos da tarefa.
+**Precisa:** quem cuidar do tema do mapa (D-31) decidir se viram `--afty-*`.
+**Anotado:** 2026-12-08, T-11
+
+### Toque no celular de verdade
+**Onde:** `telas/usar-gestos.js`
+**Situação:** pinça, arrasto e toque longo passaram só no celular emulado. Somar à seleção pede Shift ou Ctrl, então no toque não há seleção múltipla.
+**Precisa:** o autor passar os gestos num aparelho junto com a medida da T-08, e a T-44 decidir a seleção múltipla por toque.
+**Anotado:** 2026-12-08, T-11
+
+## VTT, T-43: o que o leiaute por faixa deixou para as tarefas vizinhas (2026-12-09)
+
+O leiaute mora em `telas/MolduraDoMapa.jsx` e `telas/vtt.css`, atrás de `dev_vtt`, e nenhuma tela do app monta o mapa
+ainda. Conferido numa bancada fora do repositório (a moldura com painéis e ferramentas de mentira), Playwright em
+1280, 900 e 375 px: 71 casos verdes. O `soNoComputador` segue o ponteiro de dedo (`pointer: coarse`), decisão do autor em 2026-12-09.
+
+### Ordem, Ficha e Registro ainda não são painéis
+**Onde:** `encontros/telas/LutaDoMestre.jsx` (`ColunaOrdem`, `PainelDoEscolhido`, `ColunaRegistro`, que não são exportados) e `telas/paineis.js`
+**Situação:** a moldura já hospeda o painel da direita com abas (qualquer painel do lado direito vira aba, e as Configurações são a última), na folha inferior no celular. `LutaDoMestre.jsx` é de T-19 (seção 6.3), então T-43 não o editou nem registrou painel nenhum.
+**Precisa:** T-19 exportar os três, registrá-los em `paineis.js` com os ids `ordem`, `ficha` e `registro` (ordem 10, 20 e 30, papéis conforme o plano) e levar o Encontro (`encontro`, `derivado`, `acoes`, `mundo`) pelo `contexto` da moldura, porque o painel só recebe `{ cena, piso, papel, camera, contexto, formas, fechar }`.
+**Anotado:** 2026-12-09, T-43
+
+### Propriedades novas da moldura que T-19 liga
+**Onde:** `MolduraDoMapa.jsx`
+**Situação:** `rodada` e `vezNome` (a barra mostra Rodada e Vez de), `pausa` (`{ ativa, aoAlternar, indisponivel }`, o Pausar Automação, e T-37 a T-42 fornecem o estado), `acoesDaSala` (o botão da Sala, um elemento ou uma função de `comNome`, e na folha do celular só a função mostra o nome do botão) e `faixaDaLuta` (a `FaixaDaLuta` da Sala, um elemento, que só aparece na faixa estreita e dispensa a ação principal da barra). Chegam como propriedade para a moldura não importar a faixa e o CSS dela.
+**Precisa:** T-19 e T-35 passarem essas propriedades. T-19 também decide Criar Cena e Importar Mapa no cabeçalho do Mestre sem cena.
+**Anotado:** 2026-12-09, T-43
+
+### Não conferido na bancada
+**Onde:** `telas/MolduraDoMapa.jsx`
+**Situação:** o Voltar do aparelho (ordem folha, painel, tela, norma D-86) só foi conferido pelo Esc, porque a bancada não tem a pilha de telas do app. Num celular de verdade a faixa e os toques de 44 px também seguem por conferir.
+**Precisa:** o roteiro do projeto real, depois que T-19 montar o mapa.
+**Anotado:** 2026-12-09, T-43
+
+## VTT, T-59: o que a guarda de importação deixou para as tarefas vizinhas (2026-12-08)
+
+A guarda (C-20) mora em `encontros/vtt/importar/limites.js` (assert `t-vtt-limites`), e o cabeçalho dela traz a ordem
+das chamadas. Nenhuma tela a usa ainda. As unidades e os 200 MP do lote que T-03 deixou para confirmar ficaram como
+estavam: com uma imagem por vez, três mapas no teto em seguida deram o mesmo pico de um só.
+
+### Desenhar o mapa inteiro triplica o pico de memória
+**Onde:** o `usar` de `comImagemDecodificada` (hoje `cortar` em `vtt/midia.js`)
+**Situação:** no Chrome sem janela, num mapa de 8192 x 8192, decodificar subiu a aba em uns 290 MB, e recortar blocos de 1024 ou 2048 ficou entre 270 e 300 MB. Desenhar o original inteiro, mesmo reduzido para 320 px, levou a 770 MB. Um UVTT de 44 MB importado assim chegou a 940 MB, e um pacote de 132 MB descomprimidos a 1.130 MB. Os 400 MB da seção 4.1 são o teto do Android, e a importação é do computador.
+**Precisa:** T-09 e T-33 montarem os níveis reduzidos, a miniatura e a cópia a partir de recortes ou dos blocos já cortados, nunca do original inteiro, e medirem com janela e placa de vídeo.
+**Anotado:** 2026-12-08, T-59
+
+### O depósito que `gravarLote` espera
+**Onde:** `gravarLote` em `importar/limites.js`
+**Situação:** `temMidia`, `gravarMidia`, `apagarMidia`, `lerCena`, `gravarCena` e `apagarCena` entram por parâmetro, para a guarda não depender de T-09 nem de T-10. Ao desfazer, a cena nova sai por `apagarCena`.
+**Precisa:** T-20, T-23, T-24 e T-25 ligarem os seis. No depósito de T-09, `temMidia` é `tem`, `gravarMidia` é `guardar` (a resposta com `criadas` ou `ok: false` já é lida) e `apagarMidia` é `recolher({ apenas: [sha256], carenciaMs: 0 })`. `gravarCena` e `apagarCena` vão pela loja de T-10, no caminho da guarda da nuvem (C-22).
+**Anotado:** 2026-12-08, T-59
+
+### O que o leitor do pacote ainda confere
+**Onde:** `encontros/vtt/pacote.js`
+**Situação:** o `abrirJson` entrega o pacote com um marcador de oito dígitos no lugar dos bytes de cada mídia, que passa pelo `lerPacote`. A guarda não calcula SHA-256, e o `lerPacote` descarta calado a cena que o normalizador recusa.
+**Precisa:** T-25 recalcular o SHA-256 de cada mídia, conferir largura e altura declaradas com `conferirDadosCriticos` e recusar o pacote quando uma cena sumir, antes do `gravarLote`.
+**Anotado:** 2026-12-08, T-59
+
+### Orientação do EXIF fora do Chrome
+**Onde:** `lerCabecalho`
+**Situação:** o giro do EXIF vale no JPEG e no eXIf do PNG antes dos pixels, e não no WEBP, medido só no Chrome. Outro navegador que gire diferente faria a fila recusar a imagem com Dimensão Não Confere.
+**Precisa:** T-24 abrir os mesmos casos no Firefox, e no Safari se houver um.
+**Anotado:** 2026-12-08, T-59
+
+### Aviso novo na tabela de C-20
+**Onde:** `AVISOS_IMPORTACAO` em `contrato-limites.js`
+**Situação:** o plano não tinha aviso para arquivo ilegível (JSON quebrado, gzip inválido). Entrou Arquivo Inválido, e Versão Não Suportada ficou só para versão ausente ou de cena mais nova (decisão do autor, 2026-12-09).
+**Precisa:** a próxima revisão do plano acrescentar o aviso à lista de C-20.
+**Anotado:** 2026-12-09, T-59
+
+## VTT, T-09: o que o depósito de mídia deixou para as tarefas vizinhas (2026-12-08)
+
+O depósito (`grimorio_midia_v1`, C-07) mora em `encontros/vtt/midia.js` (assert `t-vtt-midia`), e o cabeçalho dele traz o
+formato das chaves. Nenhuma tela o usa ainda.
+
+### WEBP só nas cópias derivadas
+**Onde:** `guardar` e `cortar` em `midia.js`
+**Situação:** o original fica byte a byte, porque o SHA-256 dele é o que a cena, o pacote e Procurar Arquivo apontam, e reescrever em WEBP daria bytes diferentes em cada navegador. Blocos e miniatura saem em WEBP. A imagem que cabe num bloco só (até 2048 px de lado, o caso dos tokens) não ganha cópia.
+**Precisa:** o autor confirmar a leitura de "Converter imagens para WebP". T-33 converter para WEBP tudo o que mandar ao R2, inclusive a imagem de um bloco só.
+**Anotado:** 2026-12-08, T-09
+
+### Ligar o depósito
+**Onde:** T-10, T-19, T-20, T-23, T-24, T-25 e T-66
+**Situação:** `guardar(blob, { largura, altura, nomeOriginal, esperado })` pede as medidas de `inspecionarImagem`. Para o `gravarLote` de T-59: `temMidia` é `tem`, `gravarMidia` é `guardar` com `esperado`, e `apagarMidia` é `recolher({ apenas: [sha256], carenciaMs: 0 })` (o assert prova). Não chamar `guardar` de dentro de `comImagemDecodificada`. O mapa recebe `lerBloco` e `manifestos`. O registro de C-07 ganhou `manifesto`, `miniatura` e `tocadoEm`.
+**Precisa:** T-10 gravar `cena.miniatura` com a `miniatura` devolvida. A tela mostrar `avisoDeCota` no topo e o `aviso` de cada recusa, e Procurar Arquivo ser `guardar` com `esperado`. O plano ganhar os três campos.
+**Anotado:** 2026-12-08, T-09
+
+### Ninguém chama o recolhimento
+**Onde:** `recolher` e `PREFIXOS_DE_USO` em `midia.js`
+**Situação:** nada é apagado sozinho. Usada é a mídia citada em qualquer `afty_cena_v1:` ou `afty_vtt_v1:`. A carência é de 1 hora e o aviso de pouco espaço começa em 80% da cota, dois números que o plano não dava.
+**Precisa:** T-10 chamar depois de `armazemPronto` e da leitura da nuvem, como a limpeza de órfãos. T-33, T-45 e T-66 somarem a `PREFIXOS_DE_USO` a chave de quem guardar mídia fora desses dois prefixos, senão ela é recolhida.
+**Anotado:** 2026-12-08, T-09
+
+### Índice e memória de exploração
+**Onde:** `loja("indice")` e `loja("exploracao")`
+**Situação:** as duas lojas existem, sem formato nem teto. A cena agora pode estar em mais de um Encontro (D-10), e o plano guarda a exploração por cena e piso.
+**Precisa:** T-17 decidir se a memória é da cena ou também do Encontro e cobrar os 64 KB. T-10 apagar as entradas das duas lojas ao apagar uma cena.
+**Anotado:** 2026-12-08, T-09
+
+### O Uso de Memória não conta as imagens
+**Onde:** `src/components/StorageMeter.jsx`
+**Situação:** o medidor soma o armazém e o localStorage contra a cota do navegador, e o `grimorio_midia_v1` fica de fora. O arquivo é somente-leitura.
+**Precisa:** o autor dizer se abre uma exceção para o medidor somar as imagens, ou se basta o aviso do mapa.
+**Anotado:** 2026-12-08, T-09
+
+### Importação medida só no Chrome do computador
+**Onde:** `gerarNoNavegador`
+**Situação:** o recorte sai do `createImageBitmap` (resposta ao recado de T-59). Num Chrome com janela, um 8192 x 8192 levou de 5 a 6 s, a aba subiu uns 300 MB (a decodificação) e a placa de vídeo de 93 a 139 MB, contra 297 MB desenhando o original inteiro. Não foi rodado em Worker, Firefox, Safari nem Android.
+**Precisa:** T-20 e T-24 avisarem que a importação está andando, e T-24 abrir nos outros navegadores junto com os casos do EXIF.
+**Anotado:** 2026-12-08, T-09
+
+## Nuvem pessoal: o download de uma abertura sem armazém pode voltar mais velho (achado em 2026-12-07)
+
+Inferência pela leitura do código, sem reprodução. Numa abertura em que o armazém não liga num aparelho já migrado, o
+`mesclar` grava no localStorage nativo as chaves pesadas que baixou da nuvem, e o retrato fica com o hash da versão da
+nuvem. Na abertura seguinte, com o armazém ligado, a lista de fichas se une por id, mas uma chave que não é lista de
+fichas (os Encontros, por exemplo) fica com a cópia do banco, mais velha, e a nativa vai para `armazem_conflito:`. O
+hash difere do retrato, e o envio seguinte pode subir a cópia velha por cima da mais nova da nuvem. O apagamento dessa
+abertura já fica retido (`semApagar`, 2026-12-07), mas este caminho é anterior e segue aberto. Falta conferir com uma
+reprodução e decidir com o autor o que o armazém faz com a cópia nativa que a nuvem gravou num aparelho já migrado.
+
+## Eclesiastes V6: decisões restantes
+
+- Definir Alma Livre para dependências não numéricas, aquisição no nível
+  seguinte e migração. Conferir afinidades e elegibilidade de Restringidos,
+  incluindo a revisão das permissões dos aprimoramentos da Fúria.
+- Conferir Aquecimento e Alma de Bronze na revisão geral de PV temporários
+  e validar o balanceamento da Fúria V2 em mesa.
+- Revisar Fortitude de Gosto pela Luta e os demais TR do Lutador.
+- Resolver destino das Artes antigas, Impactante e Sanguinário.
+  Conferir resolução por alvo de Elemental, Golpe Pessoal com efeitos
+  persistentes de Feitiço e lançamento de interlúdio na própria ficha.
+- Reescrever Posturas, revisar os poderes dependentes de Duelo e conferir
+  o preço e a execução dos seis poderes de Guerreiro Amaldiçoado. A cadeia
+  já invalida sucessores quando falta o treino de Feitiçaria de Estilo.
+- Fechar auras de Amparo e Ruptura, Inspirar Glória, Intervenção e Maré da
+  Vida.
+- Auditar as bases, Acerto e Defesa por poder e poderes de nível 17.
+  Revisar TR e CD na etapa indicada no planejamento.
+- Revisar os mínimos reais acima de 17 de Maestria Marcial e Domínio
+  Absoluto, Ascensão da Liberação, Precisão Magistral, Apogeu
+  Amaldiçoado e Precisão Absoluta. O criador exibe essas oito escolhas
+  no grupo 17, mas ainda exige nível 21 ou 26.
+
+## Slime híbrido 2.0: validação visual e inventário
+
+**Precisa:** reconciliar os novos módulos e addon no inventário sem incorporar
+pendências alheias. Conferir a Coleção Biológica no navegador.
+Integração funcional e limites manuais descritos em docs/afty-slime.md.
+Não há autorização para publicar ou mudar a 2.5.2. Registro: 19/11/2026.
+
 Criado em 2026-08-09 a pedido do autor: *"padronize as anotações de COISAS A FAZER em um único
 arquivo md. Para outros colaboradores usarem ele também e ir anotando oq for preciso."*
 
@@ -11,13 +519,10 @@ arquivo md. Para outros colaboradores usarem ele também e ir anotando oq for pr
 
 As decisões tomadas sem o autor estão em `docs/eclesiastes-combatente.md`, seção "Revisão de 09/12/2026". Confirmar ou trocar.
 
-1. **PERGUNTA AO AUTOR: bases automáticas em 1, 5, 13 e 20.** O planejamento cita a estrutura sem dizer quais bases entram
-   em cada nível. A ficha segue Artes 1, Duelo 2, Durão 3, Golpe Especial 4 e Ataque Extra 5.
-2. **PERGUNTA AO AUTOR: economia de PP e custo do Golpe Especial.** O documento deixa em aberto. Nada mudou.
-3. **Fila A10.2 e rotas A10.4** do planejamento: 15 poderes ainda sem reformulação.
-4. **Estilo Único lista todas as posturas**, não só as conhecidas. A escolha de uma postura que a ficha não tem só não
+1. **Fila A10.2 e rotas A10.4** do planejamento: 15 poderes ainda sem reformulação.
+2. **Estilo Único lista todas as posturas**, não só as conhecidas. A escolha de uma postura que a ficha não tem só não
    desconta nada. Filtrar pelas conhecidas pede escolha dependente da ficha, que o motor de escolhas ainda não tem.
-5. **Efeitos que ficaram em texto**: Devastação (acúmulo até o BT), Aríete Sísmico, Sequência Blindada, Provocação,
+3. **Efeitos que ficaram em texto**: Devastação (acúmulo até o BT), Aríete Sísmico, Sequência Blindada, Provocação,
    Alicerce (RD contra Feitiços), Quebra-Técnica e Foco de Batalha. O painel cobra a entrada, a mesa aplica o resto.
 
 ## Quimera: gatilho herdado (triagem de 2026-12-03)
@@ -143,8 +648,7 @@ Plano em `C:/Projetos/Grimorio/PLANO-APROVADO-SUPORTE-ECLESIASTES.md`, fonte em 
    decisão 9.
 4. **Texto da perícia Guerra.** A perícia entrou no P6 com `descricao` e `exemplos` vazios (`PERICIA_GUERRA`,
    `afty-pericias-catalogo.js`). O autor ainda vai mandar o texto, que entra VERBATIM.
-5. **Listas que ainda não leem a edição.** A Concessão do Mestre (`afty-concessao.js:66`) e a Adaptação (`afty-adaptacao.js:112`)
-   listam o `AFTY_HABILIDADES` inteiro, com os dois Suportes, em qualquer ficha. Ficaram fora dos arquivos do P1.
+5. **Concessão do Mestre.** A lista de `afty-concessao.js` ainda oferece os dois catálogos de Suporte em qualquer ficha.
 6. **Sobras do P6.**
    - Listas escritas à mão ou lidas de `AFTY_PERICIAS` não oferecem a Guerra na ficha do Eclesiastes: o editor de Pacote
      (`ParaAliadosG2.jsx` e `pacotes-familias.js`) e o Aliado Auxiliar (`afty-extras-nativos.js`).
@@ -1170,6 +1674,16 @@ da criatura. A conta final é do motor. Visto em 2026-11-28 no export de um Pers
 **Precisa:** trocar pelas chamadas com `rulesVersion` (ou `sistemaDaFicha`) e conferir o texto da disputa nos dois sistemas.
 **Anotado:** 2026-11-28.
 
+### Cliques da Ficha G2: o que sobrou depois de 2026-12-05
+**Onde:** `ficha/AftyFichaG2.jsx` (`prepararCalculo` a cada mudança de sessão) e `ficha/efeitos/HabilidadesG2.jsx`.
+**Situação:** a volta a Habilidades e a reaplicação dos Addons foram corrigidas (números em `docs/afty-ficha-final.md`, seção
+"Desempenho nos cliques e na volta a Habilidades"). Sobram dois custos medidos no celular com CPU 4x: o derive de cada mudança de
+sessão (cerca de 60 ms, o maior custo dos cliques fora de Habilidades) e cerca de 55 ms de JS para montar as linhas ao voltar à aba.
+**Precisa:** confirmar com o autor, numa ficha real e com login, se a travada que ele sente mudou. Se ainda incomodar, medir antes de
+escolher entre pintar antes de derivar (`useDeferredValue` na sessão, como na aba Buffs) e montar em duas levas as linhas fora da tela
+(com todas montadas quando houver destaque da busca global).
+**Anotado:** 2026-12-05.
+
 ### Pacotes para Aliados: revisão, aceite e o que ficou de fora
 **Onde:** `ficha/pacotes-aliados.js`, `ficha/pacotes-familias.js`,
 `ficha/ficha-recebidos.js`, `ficha/efeitos/ParaAliadosG2.jsx` e
@@ -1350,6 +1864,57 @@ aprovada com esses limites, o teste real do autor continua pendente.
 ```
 
 ---
+
+## Pendências da sessão de 2026-11-08
+
+### Reconciliar inventário após os trabalhos paralelos de addons
+**Nota de 2026-11-11:** main atualizada para 373e242 e trabalho local reaplicado.
+A suíte combinada aprova 319 de 321 arquivos. As falhas t-reconciliacao-g00 e
+t-revisao-g00 também ocorrem na main remota limpa: módulos novos sem proprietário
+de controle ou classificação. Não houve aprovação nem reconciliação geral.
+Logs e evidências na sessão de 2026-11-11 em docs/afty-status.md.
+
+**Onde:** `docs/revisao-automacao/` e `asserts/t-reconciliacao-g00.mjs`.
+**Situação:** coleta sem erro de classificação. O teste ainda compara 14.121
+fontes registradas com 14.638 itens vivos. A proposta local encontrou 517
+adições, sendo 164 da Liturgia e do guia de Fundamentos e 353 de Oda Nobunaga
+e Slime, além de uma atualização. Não foi aplicada uma reconciliação conjunta.
+**Precisa:** reconciliar os conteúdos com seus responsáveis, preservar estados
+anteriores e registrar itens novos sem considerá-los automaticamente revisados.
+**Anotado:** 2026-11-08, suíte completa após confirmação das regras do guia.
+
+### Completar execução das opções narrativas do guia de Fundamentos
+**Onde:** `src/systems/afty/afty-fundamentos-guia.js` e `FundamentoGuiaEditor.jsx`.
+**Situação:** criação com orçamento e parâmetros disponível. Bônus numéricos e
+crítico integrados. Outras escolhas exibem aviso de execução não automatizada.
+**Precisa:** integrar concessões parciais de aptidões, itens e recursos vinculados
+aos subsistemas nativos e validar suas restrições específicas. Conferir a tela
+no navegador quando a ferramenta conseguir identificar a URL com segurança.
+Não há dúvida aberta sobre itens ou progressão: o autor confirmou 5 × BT e 1/5/9/13.
+**Anotado:** 2026-11-08, atualização pelo PDF fornecido pelo autor.
+
+### Fechar a automação local da Liturgia da Ressonância
+**Onde:** `src/systems/afty/encontros/liturgia-encontro.js`, painel e addon da Liturgia.
+**Situação:** implementação local e asserts específicos presentes, ainda sem fechamento visual e documental.
+**Precisa:** concluir revisão dos eventos e da interface, registrar a cobertura e limitações da entrega.
+O painel e os disparos em Encontro estão ligados ao encontro anterior. Desde
+`0889ed5`, as rotas abrem o Encontro Unificado. Falta portar a Liturgia para
+as sessões e operações do fluxo novo.
+Após a atualização do Funcionamento Básico em 2026-11-09, adaptar os modos
+ofensivos ao suporte e criar o Pêndulo no sistema nativo de equipamentos.
+Definir seu grau e propriedades, substituir um Feitiço inicial pela passiva de
+nível 0 prevista no guia e implementar a exigência de equipamento em campo.
+O texto está em `docs/afty-liturgia-funcionamento.md`, os 3 pontos restantes
+do fundamento ainda não foram distribuídos.
+**Anotado:** 2026-11-08, preservação do trabalho anterior durante a atualização do criador.
+
+## Correção identificada em 2026-10-25: alcance de Mestre do Arremesso
+
+Na exportação de Vespa Crabro, deriveAfty aplica os bônus de acerto e dano
+dos talentos no manejo Arremesso, mas mantém alcance 27/36 m com e sem
+Mestre do Arremesso. Conferir e implementar os 6 m adicionais descritos
+no catálogo nativo, incluindo regressão para as armas de arremesso.
+Diagnóstico registrado em afty-status.md. Motor ainda não alterado.
 
 ## PERGUNTAS AO AUTOR
 
@@ -3142,3 +3707,9 @@ Sangue 1.1.0, com a remoção do `frenesi_sanguinario`). Foi apagada à mão.
 **Situação:** o reset de impressão reescreve fundo, cartão, borda e texto, mas não `--afty-destaque-texto`. No tema padrão ele é lilás claro (`#d8b4fe`), que sai fraco no papel branco onde for usado. Anterior a esta rodada.
 **Precisa:** decidir se o reset também escurece o texto sobre o destaque, sem mexer nas cores de Vida, Energia e Alma.
 **Anotado:** 2026-11-10
+
+## VTT, T-07: o App não tem entrada própria do VTT (2026-12-09)
+**Onde:** `src/App.jsx`, `asserts/t-app-entradas.mjs`
+**Situação:** nenhuma tela do VTT existe que o App precise montar: o mapa entra pelo Encontro por `import()` (T-19) e a Sala já é sob demanda. O `App.jsx` ficou intacto e o `t-app-entradas` reprova import do VTT no topo dele.
+**Precisa:** quem criar uma tela de rota nova (T-31 a T-35, T-44) registrá-la por `telaSobDemanda` no `App.jsx` e abrir a frio no build isolado. O plano diz que ninguém mexe no App depois da T-07, então o autor decide quem abre a exceção.
+**Anotado:** 2026-12-09, T-07

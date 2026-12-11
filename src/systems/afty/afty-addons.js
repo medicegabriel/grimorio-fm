@@ -1,3 +1,4 @@
+import { chaveLiturgia, LITURGIA } from "./afty-liturgia-modelos";
 /**
  * ============================================================
  * ADDONS DO AFTY — o registro
@@ -430,6 +431,7 @@ const ID_ENTRADA_OK = /^[a-z0-9][a-z0-9_]{0,63}$/;
  */
 export const PRIMITIVAS = [
   { id: "servosGuerra", rotulo: "Servos da Guerra", nota: "Características e classes de Servos, somente no Afty" },
+  { id: "liturgiaRessonancia", rotulo: "Liturgia da Ressonância", nota: "Eids e efeitos por destinatário no Encontro" },
   { id: "ressonanciaGungnir", rotulo: "Ressonância de Gungnir", nota: "Acertos confirmados e ressonância individual por alvo" },
   {
     id: "alcanceArmaMult",
@@ -1825,6 +1827,16 @@ export function validarPacote(cru, { idsEmUso = new Set() } = {}) {
     if (!String(ciclo.nome ?? "").trim()) problemas.push(`${onde}: falta o campo "nome".`);
     if (ciclo.ganho !== "habilidades_bonus_acerto") problemas.push(`${onde}: ganho desconhecido.`);
     if (ciclo.mecanica !== "auxiliar_acerto_progressivo") problemas.push(`${onde}: mecânica desconhecida.`);
+    if (ciclo.generalDivino != null && typeof ciclo.generalDivino !== "boolean") {
+      problemas.push(`${onde}: "generalDivino" deve ser verdadeiro ou falso.`);
+    }
+    if (ciclo.ndAdaptativo != null && typeof ciclo.ndAdaptativo !== "boolean") {
+      problemas.push(`${onde}: "ndAdaptativo" deve ser verdadeiro ou falso.`);
+    }
+    if (ciclo.vetaHabilidades != null && (!Array.isArray(ciclo.vetaHabilidades)
+      || ciclo.vetaHabilidades.some((h) => typeof h !== "string" || !h.trim()))) {
+      problemas.push(`${onde}: "vetaHabilidades" deve listar IDs de habilidades.`);
+    }
     if (Math.trunc(Number(ciclo.intervalo)) < 1) problemas.push(`${onde}: intervalo inválido.`);
   }
 
@@ -1944,6 +1956,8 @@ export function validarPacote(cru, { idsEmUso = new Set() } = {}) {
     const onde = `Feitiço #${i + 1}`;
     const id = String(feitico.id ?? "").trim();
     const nivel = feitico.nivel;
+    if (feitico.liturgia != null && (!chaveLiturgia(feitico) || !p.permite.includes("liturgiaRessonancia")
+      || LITURGIA[feitico.liturgia].nivel !== nivel)) problemas.push(`${onde}: configuração da Liturgia inválida.`);
     if (!id || !ID_ENTRADA_OK.test(id)) problemas.push(`${onde}: id inválido.`);
     else if (feiticosVistos.has(id)) problemas.push(`${onde}: id repetido ("${id}").`);
     feiticosVistos.add(id);

@@ -702,6 +702,7 @@ function GrimorioApp() {
           onSalvarRecursoProprio={(recursoProprio) => storage.update(activeCreature.id, { recursoProprio })}
           /* A marca do primeiro Kokusen (Raio Negro do jogador). Permanente, então mora na criatura. */
           onSalvarPrimeiroKokusen={(primeiroKokusen) => storage.update(activeCreature.id, { primeiroKokusen })}
+          onGuardarAdaptacao={(feiticosEcl) => storage.update(activeCreature.id, { feiticosEcl })}
           /* Pacotes para Aliados (2026-10-19): os pacotes que o suporte prepara e a biblioteca de pacotes recebidos moram na criatura, para
              sobreviver à recarga e viajar no export. Mesmo merge de chave de primeiro nível das preferências. */
           onSalvarPacotesAliados={(pacotesAliados) => storage.update(activeCreature.id, { pacotesAliados })}

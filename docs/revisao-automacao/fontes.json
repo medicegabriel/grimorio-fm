@@ -12656,6 +12656,24 @@
     "AD-68": {
       "fontes": [],
       "nota": "Pacote recebido do GitHub em 2026-10-12. Fonte externa ainda não localizada nesta campanha; integração não aprova a regra."
+    },
+    "AD-75": {
+      "familia": "Addon: Salomão, Rei dos Magos",
+      "fontes": [
+        {
+          "caminho": "C:/Users/marcu/Downloads/HBs - Pagas + Lost Mídia/HBs - Pagas + Lost Mídia/Rei dos Magos.pdf",
+          "versao": "69f5ed0eb0edc5bdb331162949b9ccb7495577c6ce9b7c7d9d6a2681e60483ad",
+          "local": "Localizador de família. Páginas e decisões individuais em docs/afty-salomao-auditoria.md.",
+          "papel": "localizador de família, sem atribuição automática ao item"
+        },
+        {
+          "caminho": "docs/afty-salomao.md",
+          "local": "Adaptações e limites de automação",
+          "papel": "decisão de adaptação, não aprovação independente"
+        }
+      ],
+      "estado": "IMPLEMENTADO, AGUARDA AUDITORIA",
+      "auditoriaDeRegra": false
     }
   },
   "politicaFonte": {
@@ -124237,6 +124255,1458 @@
         }
       ],
       "nota": "Identidade e decisão do autor registradas. Conteúdo NÃO REVISADO, sem aprovação de regra, implementação ou auditoria."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::graca/efeitosMult/graca_requisito": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::aneis_de_contencao/condicoes": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::id": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ordem_angelical/trocas": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::barreira_de_luz/efeitosMult/barreira_de_luz_requisito": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::onda_de_cura": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::atributos::constituicao": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_perfeita/efeitosMult/reforco_conjuracao_perfeita_1": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_ofensivo": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_demonic_saint_graph": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::revelacao/efeitosPassivo": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divindade": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::precisao_divina/efeitosPassivo": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divindade/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::subjugar/condicoes/@0": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::conjuracao_perfeita/efeitosPassivo": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::repertorio": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::graca": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_territory_creation": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::poder_divino": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::atributos::destreza": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::punicao_divina/trocas": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_revelacao/efeitosMult/reforco_revelacao_1": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::goetia/efeitosPassivo": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::enxergar_intencoes/efeitosPassivo": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_revelacao/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::amplificacao_de_energia": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::energia_preparada": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divine_enhancement/efeitosMult/reforco_divine_enhancement_2": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::evasao/efeitosMult/evasao_principal": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_visao_verdadeira": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::protecao_divina": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::amplificar_impacto/efeitosMult/amplificar_impacto_principal": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_condicao_corporal_clairvoyance_ex/efeitosMult/reforco_condicao_corporal_clairvoyance_ex_1": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::demonic_saint_graph": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::previsao_aprimorada/efeitosPassivo/@1": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::independent_manifestation/rolagens": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::exercer_divindade/trocas": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::repertorio/efeitos/@0": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::brilho_ofuscante/condicoes": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::desestabilizar_maldicao/condicoes": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::intrespassavel": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::dez_aneis_da_onipotencia": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::descricao": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@0": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divine_enhancement": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_ofensivo/efeitosMult/reforco_ofensivo_requisito": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::quick_summoning": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_precisao_divina/efeitosMult/reforco_precisao_divina_2": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_condicao_corporal_clairvoyance_ex/efeitosMult/reforco_condicao_corporal_clairvoyance_ex_2": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::reservas_passivas/efeitos": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Homebrew fornecido e decisão do autor, docs/afty-salomao.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divine_smite/trocas": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::previsao_aprimorada/efeitosPassivo/@0": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_visao_verdadeira/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::subjugar": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_enxergar_intencoes/efeitosMult/reforco_enxergar_intencoes_2": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::envolver_em_luz/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::versao": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::revelacao": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_previsao_aprimorada/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::purificar": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::quick_summoning/rolagens": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_condicao_corporal_clairvoyance_ex/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_demonic_saint_graph/efeitosMult/reforco_demonic_saint_graph_2": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_poder_divino": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::conjuracao_perfeita": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_precisao_divina": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::independent_action/efeitosPassivo": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::barreira_de_luz": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::desestabilizar_maldicao/condicoes/@1": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::aneis_de_contencao/condicoes/@0": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::punicao_divina": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ars_almadel_salomonis/trocas": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::graca/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@2": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::atributos": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::subjugar/condicoes": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::corrupted_saint_graph": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restringir/condicoes/@0": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_perfeita": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::orientacao": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::evasao/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restringir/trocas": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::o_espirito_indomavel_do_ser_humano/rolagens/@0": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_poder_divino/efeitosMult/reforco_poder_divino_2": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ars_almadel_salomonis": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_impecavel/efeitosMult/reforco_conjuracao_impecavel_1": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::orientacao_divina": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_independent_action/efeitosMult/reforco_independent_action_1": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::summoning_ex/efeitosPassivo": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::protecao_estatica/efeitosMult/protecao_estatica_principal": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente/efeitosPassivo": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::summoning_ex": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divine_smite": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades/efeitos/@0": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::paraRaw": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_orientacao_divina": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::independent_manifestation": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente/efeitosPassivo/@0": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::protecao_divina/efeitosMult/protecao_divina_requisito": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::amplificar_impacto/efeitosMult/amplificar_impacto_requisito": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::mad_enhancement": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::protecao_estatica/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::previsao_aprimorada": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::mad_enhancement/rolagens": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_perfeita/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::conjuracao_impecavel": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_orientacao_divina/efeitosMult/reforco_orientacao_divina_2": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::aneis_de_contencao": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_demonic_saint_graph/efeitosMult/reforco_demonic_saint_graph_1": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_precisao_divina/efeitosMult/reforco_precisao_divina_1": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::distortion": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::independent_action": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::envolver_em_luz": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::orientacao_divina/efeitosPassivo": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@4": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::disparo_radiante": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::amplificar_impacto/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_enxergar_intencoes/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::brilho_ofuscante/condicoes/@1": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_territory_creation/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_previsao_aprimorada/efeitosMult/reforco_previsao_aprimorada_2": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::protecao_divina/efeitosMult/protecao_divina_principal": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_orientacao_divina/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::goetia": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::territory_creation/efeitosPassivo/@0": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::desestabilizar_maldicao/trocas": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::libera": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Registro de integração, sem aprovação de regras. Orientação e adaptação em docs/afty-salomao.md."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::toque_de_cura": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::desestabilizar_maldicao": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_territory_creation/efeitosMult/reforco_territory_creation_2": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::conjuracao_impecavel/efeitosPassivo": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::condicao_corporal_clairvoyance_ex/efeitosPassivo/@0": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::poder_divino/efeitosPassivo/@0": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divine_enhancement/efeitosPassivo": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::aneis_de_contencao/trocas": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades/efeitos/@1": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::disparo_radiante/trocas": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_independent_action": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::barreira_de_luz/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::barreira_de_luz/efeitosMult/barreira_de_luz_principal": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@3": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::envolver_em_luz/efeitosMult/envolver_em_luz_principal": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::auxilio_evasivo/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::visao_verdadeira": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_enxergar_intencoes": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_poder_divino/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades/efeitos/@2": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::territory_creation": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::territory_creation/efeitosPassivo": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::enxergar_intencoes": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_demonic_saint_graph/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::auxilio_evasivo": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divindade/efeitosMult/reforco_divindade_1": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restringir": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::dez_aneis_da_onipotencia/efeitosPassivo": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divindade/efeitosMult/reforco_divindade_2": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_impecavel/efeitosMult/reforco_conjuracao_impecavel_2": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::brilho_ofuscante/condicoes/@0": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_revelacao/efeitosMult/reforco_revelacao_2": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divine_enhancement/efeitosMult/reforco_divine_enhancement_1": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::atributos::forca": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::reservas_passivas": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Homebrew fornecido e decisão do autor, docs/afty-salomao.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::protecao_divina/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::precisao_divina": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ars_nova/rolagens": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::poder_divino/efeitosPassivo": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_precisao_divina/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_visao_verdadeira/efeitosMult/reforco_visao_verdadeira_2": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_impecavel/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::condicao_corporal_clairvoyance_ex/efeitosPassivo": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::protecao_estatica": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente/efeitosPassivo/@2": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Homebrew fornecido e decisão do autor, docs/afty-salomao.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_condicao_corporal_clairvoyance_ex": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@6": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::demonic_saint_graph/efeitosPassivo": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_independent_action/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades/efeitos/@3": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::brilho_ofuscante/trocas": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::o_espirito_indomavel_do_ser_humano": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::protecao_estatica/efeitosMult/protecao_estatica_requisito": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::distortion/rolagens": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restringir/condicoes": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::amplificar_impacto": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::exercer_divindade": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::purificar/trocas": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::subjugar/trocas": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::envolver_em_luz/efeitosMult/envolver_em_luz_requisito": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::previsao_aprimorada/efeitosPassivo": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::amplificacao_de_energia/efeitosMult/amplificacao_de_energia_requisito": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_orientacao_divina/efeitosMult/reforco_orientacao_divina_1": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_poder_divino/efeitosMult/reforco_poder_divino_1": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@1": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ordem_angelical": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::auxilio_evasivo/efeitosMult/auxilio_evasivo_principal": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::selos": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divine_enhancement/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_ofensivo/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::evasao": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::o_espirito_indomavel_do_ser_humano/rolagens": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_independent_action/efeitosMult/reforco_independent_action_2": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_revelacao": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::libera::acessoriosUnicos": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Registro de integração, sem aprovação de regras. Orientação e adaptação em docs/afty-salomao.md."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::funcionamentos": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::propriedades/efeitos": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_ofensivo/efeitosMult/reforco_ofensivo_principal": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::onda_de_cura/trocas": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::divindade/efeitosPassivo/@5": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::auxilio_evasivo/efeitosMult/auxilio_evasivo_requisito": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::ars_nova": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::amplificacao_de_energia/efeitosMult": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::condicao_corporal_clairvoyance_ex/efeitosPassivo/@1": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_previsao_aprimorada": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::restricao_congenita_o_observador_onipotente/efeitosPassivo/@1": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::graca/efeitosMult/graca_principal": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divine_enhancement": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::visao_verdadeira/efeitosPassivo": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::nome": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::desestabilizar_maldicao/condicoes/@0": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::evasao/efeitosMult/evasao_requisito": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::toque_de_cura/trocas": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_impecavel": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_previsao_aprimorada/efeitosMult/reforco_previsao_aprimorada_1": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_perfeita/efeitosMult/reforco_conjuracao_perfeita_2": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::intrespassavel/rolagens": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::brilho_ofuscante": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_visao_verdadeira/efeitosMult/reforco_visao_verdadeira_1": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_enxergar_intencoes/efeitosMult/reforco_enxergar_intencoes_1": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::reservas_passivas/efeitos/@0": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Homebrew fornecido e decisão do autor, docs/afty-salomao.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_territory_creation/efeitosMult/reforco_territory_creation_1": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Reforço sustentado temático solicitado pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::condicao_corporal_clairvoyance_ex": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::amplificacao_de_energia/efeitosMult/amplificacao_de_energia_principal": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Adaptação solicitada pelo autor, docs/afty-salomao-auditoria.md. Aguarda auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::repertorio/efeitos": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::feiticos::corrupted_saint_graph/rolagens": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
+    },
+    "addon::salomao-rei-dos-magos.json::@pacote::funcionamentos::rei_dos_magos": {
+      "proprietario": "AD-75",
+      "estado": "NÃO LOCALIZADA",
+      "fontes": [],
+      "nota": "Identidade registrada sem aprovação. Fonte original e adaptação por habilidade em docs/afty-salomao-auditoria.md, aguardando auditoria independente."
     }
   }
 }

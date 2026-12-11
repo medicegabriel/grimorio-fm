@@ -17,6 +17,11 @@ import { inventarioDoGrupo, fichasDoInventario, fichaNovaDe, CHAVES_INVENTARIO }
 import { ordenarPorIniciativa, LADO } from "./afty-encontro";
 import { ler as lerDaLoja, ouvir as ouvirDaLoja, atualizar as atualizarNaLoja } from "../ficha/sessao-loja";
 import { sincronizarFundamentosNaBiblioteca } from "./fundamento-biblioteca";
+/* As duas FOLHAS do VTT (zero imports): o contrato da chave (C-01, T-03) e a chave de aparelho `dev_vtt` (T-11). */
+import {
+  chaveDoVtt, normalizarChaveVtt, versaoFutura, semOrfaos, medirChaveVtt, criarChaveVtt, tokensDoEncontro,
+} from "./vtt/contrato-chave";
+import { vttLigado } from "./vtt/telas/preferencia";
 
 /**
  * ============================================================
@@ -148,6 +153,221 @@ function gravarSessoes(antes, depois, fonte = null) {
   }
 }
 
+/* ---------- a chave do VTT (C-01, T-04) ---------- */
+
+/**
+ * ============================================================
+ * A CHAVE DO VTT DE UM ENCONTRO (tarefa T-04, 2026-12-09)
+ * ============================================================
+ * Plano PLANO-VTT-GRIMORIO-v1.2, seções 4.2, 4.4 (C-01) e 4.6. A posição dos tokens e a configuração da
+ * mesa moram em `afty_vtt_v1:<encontroId>`, FORA da lista de Encontros: a lista não cresce com o VTT,
+ * e nenhum caminho da lista (redutor, migração, Duplicar, Finalizado, importação) toca nesta chave.
+ *
+ * ⚠ SÓ `gravarVttDoEncontro` GRAVA. Ele lê o texto de AGORA no armazém, aplica o passo e grava no mesmo
+ * passo, como a lista faz com o Encontro: duas abas que mexem em tokens diferentes ficam as duas. O
+ * `executar` das ações do Encontro nunca grava esta chave (Remover não tira o token: o token órfão é
+ * ignorado na leitura e sai na próxima gravação, seção 4.6).
+ *
+ * ⚠ NADA É REGRAVADO AO ABRIR. A leitura normaliza e filtra na memória, e só uma ação grava.
+ *
+ * ⚠ A NUVEM PESSOAL RECEBE A CHAVE SÓ PELA RPC DO VTT (C-22). Este módulo não importa `src/nuvem/`: grava
+ * no armazém, e o caminho do VTT de `nuvem-sync.js` (`enviarVtt`) a leva por `gravar_chave_vtt`. A
+ * sincronia genérica deixa os prefixos do VTT de fora. Apagar é sempre explícito, pela ponte
+ * `globalThis.__fmNuvemVtt` (`apagarVttDoEncontro`), nunca pela ausência no aparelho.
+ *
+ * VERSÃO DO TOKEN E REMOÇÃO (decisão aprovada da C-01, 2026-12-08). Todo token que muda numa gravação
+ * sobe a `versao` para uma acima da maior conhecida (a dele e a da remoção). Todo token que some (Tirar,
+ * ou órfão de combatente que saiu) deixa `removidos[combatenteId] = { versao, em }`, com a versão uma
+ * acima da que ele tinha. Na leitura, token com `versao` menor ou igual à da remoção é ignorado: uma cópia
+ * igual ou anterior que volte por outro aparelho não ressuscita. Só uma recolocação deliberada, que nasce
+ * com a versão seguinte à da remoção, restaura o token e apaga a remoção. O campo `removidos` passa pelo
+ * normalizador da C-01 como campo desconhecido (guardado), até T-03 o incorporar.
+ *
+ * Recusas, sem gravar nada: a chave de versão mais nova (`versaoFutura`, Mapa de Versão Mais Nova), o
+ * texto que não é chave (Mapa Ilegível, como a lista ilegível) e a chave acima de 200.000 caracteres
+ * (Mapa no Limite). Até a liberação (T-52), tudo fica atrás da chave de aparelho `dev_vtt`.
+ * ============================================================
+ */
+
+export const AVISOS_VTT_DO_ENCONTRO = Object.freeze({
+  LIMITE: "Mapa no Limite",
+  VERSAO_NOVA: "Mapa de Versão Mais Nova",
+  ILEGIVEL: "Mapa Ilegível",
+  DESLIGADO: "VTT Desligado",
+  INDISPONIVEL: "Encontro Indisponível",
+  SEM_ESPACO: "Sem Espaço",
+});
+
+/** Remoções guardadas por chave. A mais velha sai primeiro, e daí em diante só a regra do órfão segura o token. */
+export const REMOVIDOS_MAX = 500;
+
+const ehObjetoVtt = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const versaoDe = (v) => (Number.isInteger(v?.versao) && v.versao >= 0 ? v.versao : 0);
+const textoDoToken = (t) => {
+  const { versao: _versao, ...resto } = t ?? {};
+  return JSON.stringify(resto);
+};
+
+/* O aviso desta aba: o armazém só manda o evento `storage` para as OUTRAS abas, e a aba que gravou (ou um
+   segundo gancho no mesmo Encontro) precisa redesenhar também. */
+const ouvintesDoVtt = new Map();
+function ouvirChaveVtt(chave, fn) {
+  if (!ouvintesDoVtt.has(chave)) ouvintesDoVtt.set(chave, new Set());
+  ouvintesDoVtt.get(chave).add(fn);
+  return () => {
+    const s = ouvintesDoVtt.get(chave);
+    s?.delete(fn);
+    if (s && !s.size) ouvintesDoVtt.delete(chave);
+  };
+}
+function avisarChaveVtt(chave) {
+  for (const fn of [...(ouvintesDoVtt.get(chave) ?? [])]) {
+    try { fn(); } catch (e) { console.warn("[encontro] aviso do VTT", e); }
+  }
+}
+
+const lerTextoDoVtt = (armazem, chave) => {
+  try { return armazem?.getItem(chave) ?? null; } catch { return null; }
+};
+
+/** `removidos` da chave: id de combatente para `{ versao, em }`, sem `__proto__` e sem lixo. */
+export function normalizarRemovidos(bruto) {
+  const out = {};
+  if (!ehObjetoVtt(bruto)) return out;
+  for (const [id, r] of Object.entries(bruto)) {
+    if (id === "__proto__" || !id || id.length > 128 || !ehObjetoVtt(r) || !Number.isInteger(r.versao) || r.versao < 1) continue;
+    out[id] = { versao: r.versao, em: Number.isInteger(r.em) && r.em >= 0 ? r.em : null };
+  }
+  return out;
+}
+
+/* Os tokens que uma remoção igual ou mais nova esconde saem da leitura. */
+function semRemovidos(chave) {
+  const removidos = normalizarRemovidos(chave.removidos);
+  const tokens = Object.fromEntries(Object.entries(chave.tokens ?? {})
+    .filter(([id, t]) => !Object.hasOwn(removidos, id) || versaoDe(t) > removidos[id].versao));
+  const { removidos: _r, ...resto } = chave;
+  return Object.keys(removidos).length ? { ...resto, tokens, removidos } : { ...resto, tokens };
+}
+
+/**
+ * O texto gravado, lido como a chave do Encontro. `chave` null com `futura` e `ilegivel` falsos é a falta
+ * da chave (Visão Compacta). O nome da chave manda no `encontroId`.
+ */
+export function interpretarVtt(texto, encontroId) {
+  if (texto == null) return { chave: null, futura: false, ilegivel: false };
+  let bruto;
+  try { bruto = JSON.parse(texto); } catch { return { chave: null, futura: false, ilegivel: true }; }
+  if (!ehObjetoVtt(bruto)) return { chave: null, futura: false, ilegivel: true };
+  if (versaoFutura(bruto)) return { chave: null, futura: true, ilegivel: false };
+  const n = normalizarChaveVtt({ ...bruto, encontroId }, { encontroId });
+  if (!n) return { chave: null, futura: false, ilegivel: true };
+  return { chave: semRemovidos(n), futura: false, ilegivel: false };
+}
+
+/** Lê a chave do VTT de um Encontro no armazém. Só leitura. */
+export function lerVttDoEncontro(encontroId, armazem = globalThis.localStorage) {
+  const chave = chaveDoVtt(encontroId);
+  if (!chave) return { chave: null, futura: false, ilegivel: false };
+  return interpretarVtt(lerTextoDoVtt(armazem, chave), encontroId);
+}
+
+/**
+ * O passo sobre o texto de agora, sem gravar. `passo(chave, contexto)` recebe a chave lida (ou a nova,
+ * quando não há) e devolve a próxima. Devolver a mesma chave (ou nada) não grava. Volta
+ * `{ ok, chave, texto, mudou }` ou `{ ok: false, erro }`.
+ */
+export function aplicarNoVtt(texto, passo, { encontroId, idsDosCombatentes = null, contexto = {}, agora = Date.now } = {}) {
+  if (!chaveDoVtt(encontroId)) return { ok: false, erro: AVISOS_VTT_DO_ENCONTRO.INDISPONIVEL };
+  const lido = interpretarVtt(texto, encontroId);
+  if (lido.futura) return { ok: false, erro: AVISOS_VTT_DO_ENCONTRO.VERSAO_NOVA };
+  if (lido.ilegivel) return { ok: false, erro: AVISOS_VTT_DO_ENCONTRO.ILEGIVEL };
+  const base = lido.chave ?? criarChaveVtt(encontroId);
+  let proposta;
+  try {
+    proposta = passo(base, contexto);
+  } catch (e) {
+    return { ok: false, erro: e?.message ?? String(e) };
+  }
+  if (proposta == null || proposta === base) return { ok: true, chave: base, texto, mudou: false };
+  if (!ehObjetoVtt(proposta) || versaoFutura(proposta)) return { ok: false, erro: AVISOS_VTT_DO_ENCONTRO.VERSAO_NOVA };
+  const lida = normalizarChaveVtt({ ...proposta, encontroId }, { encontroId });
+  const normal = Array.isArray(idsDosCombatentes) ? semOrfaos(lida, idsDosCombatentes) : lida;
+  if (!normal) return { ok: false, erro: AVISOS_VTT_DO_ENCONTRO.ILEGIVEL };
+
+  /* As remoções vêm da chave lida: o passo não as escreve. */
+  const removidos = normalizarRemovidos(base.removidos);
+  const antes = base.tokens ?? {};
+  const tokens = {};
+  for (const [id, t] of Object.entries(normal.tokens)) {
+    const anterior = Object.hasOwn(antes, id) ? antes[id] : null;
+    const mudou = !anterior || textoDoToken(anterior) !== textoDoToken(t);
+    const versao = mudou
+      ? Math.max(versaoDe(anterior), Object.hasOwn(removidos, id) ? removidos[id].versao : 0) + 1
+      : versaoDe(anterior);
+    tokens[id] = { ...t, versao };
+    if (Object.hasOwn(removidos, id) && versao > removidos[id].versao) delete removidos[id];
+  }
+  const em = agora();
+  for (const [id, t] of Object.entries(antes)) {
+    if (!Object.hasOwn(tokens, id)) removidos[id] = { versao: versaoDe(t) + 1, em };
+  }
+  const guardados = Object.entries(removidos)
+    .sort(([, a], [, b]) => (b.em ?? 0) - (a.em ?? 0) || b.versao - a.versao)
+    .slice(0, REMOVIDOS_MAX);
+  const { removidos: _r, ...resto } = normal;
+  const final = guardados.length ? { ...resto, tokens, removidos: Object.fromEntries(guardados) } : { ...resto, tokens };
+  const medida = medirChaveVtt(final);
+  if (!medida.cabe) return { ok: false, erro: AVISOS_VTT_DO_ENCONTRO.LIMITE, caracteres: medida.caracteres };
+  const textoNovo = JSON.stringify(final);
+  return { ok: true, chave: final, texto: textoNovo, mudou: textoNovo !== texto };
+}
+
+/**
+ * O ÚNICO caminho que grava a chave do VTT de um Encontro no armazém. Também serve a quem traz a chave
+ * pronta (o Finalizado da Sala, T-31 e T-66): `passo` devolve a chave inteira. Sem `dev_vtt`, não grava.
+ */
+export function gravarVttDoEncontro(encontroId, passo, {
+  armazem = globalThis.localStorage, idsDosCombatentes = null, contexto = {}, agora = Date.now,
+} = {}) {
+  const chave = chaveDoVtt(encontroId);
+  if (!chave) return { ok: false, erro: AVISOS_VTT_DO_ENCONTRO.INDISPONIVEL };
+  if (!vttLigado(armazem)) return { ok: false, erro: AVISOS_VTT_DO_ENCONTRO.DESLIGADO };
+  const r = aplicarNoVtt(lerTextoDoVtt(armazem, chave), passo, { encontroId, idsDosCombatentes, contexto, agora });
+  if (!r.ok || !r.mudou) return r;
+  try {
+    armazem.setItem(chave, r.texto);
+  } catch {
+    return { ok: false, erro: AVISOS_VTT_DO_ENCONTRO.SEM_ESPACO };
+  }
+  avisarChaveVtt(chave);
+  return r;
+}
+
+/**
+ * Apaga a chave do VTT de um Encontro, por ação explícita (Apagar Encontro). Vai pela ponte da nuvem
+ * pessoal (`apagar_chave_vtt` com lápide, C-22) e, sem ela, só tira a chave do aparelho. A cena fica na
+ * biblioteca. Sem `dev_vtt`, não apaga.
+ */
+export function apagarVttDoEncontro(encontroId, { armazem = globalThis.localStorage } = {}) {
+  const chave = chaveDoVtt(encontroId);
+  if (!chave || !vttLigado(armazem)) return false;
+  const ponte = globalThis.__fmNuvemVtt;
+  let ok = true;
+  try {
+    if (armazem === globalThis.localStorage && typeof ponte?.apagar === "function") ok = ponte.apagar(chave) !== false;
+    else armazem.removeItem(chave);
+  } catch {
+    return false;
+  }
+  avisarChaveVtt(chave);
+  return ok;
+}
+
+const VTT_DESLIGADO = Object.freeze({
+  ativo: false, chave: null, futura: false, ilegivel: false, tokens: Object.freeze({}), bandeja: Object.freeze([]),
+});
+
 /* ---------- o gancho ---------- */
 
 const vazio = Object.freeze({});
@@ -157,14 +377,20 @@ const vazio = Object.freeze({});
  * está no aparelho do Mestre. `fonte.tem(id)` diz quais `fichaRef.id` são dela, `fonte.ler(id)` dá a sessão, `fonte.fichas`
  * as fichas, `fonte.ouvir(fn)` avisa, e `fonte.atualizar(id, passo, s1)` grava a diferença da ação. `aoExecutar(saida,
  * antes)` recebe cada ação que mudou o mundo (o registro da Sala).
+ *
+ * `fonteVtt` (o encaixe da Sala para o mapa, T-31 e T-32): com ela, a chave do VTT vem e vai por ela, e o armazém não é
+ * tocado. `fonteVtt.ler()` dá a chave já normalizada (ou null), sempre o MESMO objeto enquanto nada mudar, `fonteVtt.ouvir(fn)`
+ * avisa, e `fonteVtt.gravar(passo, { encontro })` grava e devolve `{ ok, erro? }`. A versão dos tokens e as remoções são do
+ * servidor. Na Sala sem `fonteVtt` (o modelo 1) o VTT fica desligado, e a chave local do Encontro não muda.
  */
 export default function useEncontro(encontroId, lista, {
   armazem = globalThis.localStorage, autor = AUTOR_LOCAL, onAtualizarBiblioteca = null, namespaceDaBiblioteca = null,
-  fonte = null, aoExecutar = null,
+  fonte = null, aoExecutar = null, fonteVtt = null,
 } = {}) {
   const fonteRef = useRef(fonte);
   const aoExecutarRef = useRef(aoExecutar);
-  useLayoutEffect(() => { fonteRef.current = fonte; aoExecutarRef.current = aoExecutar; });
+  const fonteVttRef = useRef(fonteVtt);
+  useLayoutEffect(() => { fonteRef.current = fonte; aoExecutarRef.current = aoExecutar; fonteVttRef.current = fonteVtt; });
   const grupo = lista.grupo;
   const encontro = useMemo(() => lista.encontros.find((e) => e.id === encontroId) ?? null, [lista.encontros, encontroId]);
 
@@ -229,6 +455,38 @@ export default function useEncontro(encontroId, lista, {
   const [aviso, setAviso] = useState(null);
   const limparAviso = useCallback(() => setAviso(null), []);
 
+  /* A chave do VTT, lida do armazém pelo TEXTO (a fotografia é a string, estável por valor) e relida quando outra aba
+     ou esta grava. Só com `dev_vtt`, ou pela `fonteVtt`. Na Sala sem `fonteVtt` fica desligada. */
+  const comFonteVtt = !!fonteVtt;
+  const vttDoAparelho = useMemo(() => !fonte && vttLigado(armazem), [fonte, armazem]);
+  const vttAtivo = comFonteVtt || vttDoAparelho;
+  const nomeVtt = chaveDoVtt(encontroId);
+  const lojaVtt = useMemo(() => ({
+    assinar: (fn) => {
+      if (!vttAtivo || !nomeVtt) return () => {};
+      if (comFonteVtt) return fonteVttRef.current?.ouvir?.(fn) ?? (() => {});
+      const aoMudar = (e) => { if (e.key == null || e.key === nomeVtt) fn(); };
+      const janela = typeof window === "undefined" ? null : window;
+      janela?.addEventListener("storage", aoMudar);
+      const sair = ouvirChaveVtt(nomeVtt, fn);
+      return () => { janela?.removeEventListener("storage", aoMudar); sair(); };
+    },
+    foto: () => {
+      if (!vttAtivo || !nomeVtt) return null;
+      if (comFonteVtt) return fonteVttRef.current?.ler?.() ?? null;
+      return lerTextoDoVtt(armazem, nomeVtt);
+    },
+  }), [vttAtivo, nomeVtt, comFonteVtt, armazem]);
+  const fotoVtt = useSyncExternalStore(lojaVtt.assinar, lojaVtt.foto);
+  const vtt = useMemo(() => {
+    if (!vttAtivo) return VTT_DESLIGADO;
+    const lido = comFonteVtt
+      ? { chave: ehObjetoVtt(fotoVtt) ? fotoVtt : null, futura: false, ilegivel: false }
+      : interpretarVtt(fotoVtt, encontroId);
+    const { tokens, bandeja } = tokensDoEncontro(lido.chave, (encontro?.combatentes ?? []).map((c) => c.id));
+    return { ativo: true, ...lido, tokens, bandeja };
+  }, [vttAtivo, comFonteVtt, fotoVtt, encontroId, encontro]);
+
   /* O contexto das operações: os derivados de agora e o derive do estado já desfeito, para o teto do Desfazer. */
   const ctxDe = useCallback((m) => {
     const d = derivarMundo(m);
@@ -292,6 +550,27 @@ export default function useEncontro(encontroId, lista, {
     if (!proximo || proximo === estado) return r;
     return { mundo: comEstado(m, c.id, proximo), ok: true, soRegistro: true };
   }), [executar, ctxDe, autor]);
+
+  /* A ação do VTT (o encaixe de T-13 e das tarefas do mapa): `passo(chave, { encontro }) -> chave`. O Encontro é o de AGORA
+     (a lista entrega, sem gravar nada), e a chave é lida e gravada no mesmo passo por `gravarVttDoEncontro`. Nada aqui passa
+     pelo `executar`: o Encontro não muda. */
+  const operarVtt = useCallback((passo) => {
+    if (!vttAtivo) return { ok: false, erro: AVISOS_VTT_DO_ENCONTRO.DESLIGADO };
+    let agora = null;
+    lista.atualizar(encontroId, (e) => { agora = e; return e; });
+    if (!agora) return { ok: false, erro: AVISOS_VTT_DO_ENCONTRO.INDISPONIVEL };
+    const contexto = { encontro: agora };
+    let r;
+    try {
+      r = comFonteVtt
+        ? fonteVttRef.current?.gravar?.(passo, contexto) ?? { ok: false, erro: AVISOS_VTT_DO_ENCONTRO.INDISPONIVEL }
+        : gravarVttDoEncontro(encontroId, passo, { armazem, idsDosCombatentes: agora.combatentes.map((c) => c.id), contexto });
+    } catch (e) {
+      r = { ok: false, erro: e?.message ?? String(e) };
+    }
+    if (!r?.ok && r?.erro) setAviso({ texto: r.erro });
+    return r;
+  }, [vttAtivo, comFonteVtt, lista, encontroId, armazem]);
 
   const acoes = useMemo(() => {
     const novoCombatente = (entrada, { lado } = {}) => {
@@ -359,8 +638,9 @@ export default function useEncontro(encontroId, lista, {
       limparHistorico: () => despachar({ tipo: "LIMPAR_HISTORICO" }),
       aceitar: (pedidoId) => executar((m) => aceitarPedido(m, pedidoId, autor, ctxDe(m))),
       recusar: (pedidoId) => despachar({ tipo: "RECUSAR_PEDIDO", pedidoId, por: autor, em: Date.now() }),
+      vtt: operarVtt,
     };
-  }, [despachar, executar, operarIntencao, ctxDe, autor]);
+  }, [despachar, executar, operarIntencao, ctxDe, autor, operarVtt]);
 
   /* A MORTE DO FUNDAMENTO (DA-07), trazida do gancho de antes (`usar-encontro-afty.js`): o derivado diz o que registrar,
      a cópia do Encontro grava (`REGISTRAR_FUNDAMENTO_PERDIDO`, só na criatura copiada) e a biblioteca de origem recebe a
@@ -414,5 +694,5 @@ export default function useEncontro(encontroId, lista, {
     };
   }, [encontro, mundo, sessoes, derivados, calculo, inventario]);
 
-  return { encontro, mundo, sessoes, fichas, inventario, derivado, acoes, aviso, limparAviso };
+  return { encontro, mundo, sessoes, fichas, inventario, derivado, acoes, aviso, limparAviso, vtt };
 }

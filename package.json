@@ -22,6 +22,7 @@
     "@tailwindcss/vite": "^4.2.2",
     "@vercel/analytics": "^2.0.1",
     "lucide-react": "^0.344.0",
+    "pixi.js": "8.23.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

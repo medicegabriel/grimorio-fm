@@ -1091,7 +1091,7 @@ export function multiclassesSemRequisito(escolhidas, atributos, origemId = null)
  *
  * Retorna { escolhidas, total, max, obrigatoria, completa, erro }.
  */
-export function resolveEspecializacoes(creature) {
+export function resolveEspecializacoes(creature, nivelDaSessao) {
   const origemId = creature?.core?.origem?.id;
   // As origens que a criatura conta como suas além da própria (Verdadeiras
   // Origens). Só ABREM especialização exclusiva, nunca trancam.
@@ -1099,7 +1099,7 @@ export function resolveEspecializacoes(creature) {
   // ⚠ NÍVEL EFETIVO, e não `core.nd` cru: com a Carteira ligada o nível sai do
   // XP anotado. Ler o campo aqui era o que travava o Nível de Especialização
   // no valor digitado (autor, 2026-09-08). Ver `nivelDaFicha`.
-  const total = nivelDaFicha(creature);
+  const total = nivelDaSessao ?? nivelDaFicha(creature);
   const sistema = sistemaDaFicha(creature);
   const lista = normalizeEspecializacoes(creature?.especializacoes, origemId, extras, sistema, total, creature);
   const max = maxEspecializacoes(origemId, extras, sistema, total, creature);

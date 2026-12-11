@@ -1,10 +1,10 @@
 {
   "id": "ciclo-adaptacao-mahoraga",
-  "nome": "Ciclo de Adaptação do Mahoraga",
-  "versao": "1.0.0",
+  "nome": "Lia",
+  "versao": "1.4.1",
   "autor": "Afty",
-  "descricao": "Roda de adaptação progressiva do Mahoraga, que avança a cada rodada.",
-  "resumo": "Roda de adaptação do Mahoraga, que avança a cada rodada",
+  "descricao": "Ciclo de Adaptação do Mahoraga, Estágios de Vida, Forçar Giro e clã Vaticano da origem Herdado, com Aprimorar Cura e Cura Perfeita.",
+  "resumo": "Roda de Adaptação e clã Vaticano da origem Herdado",
   "categoria": "tecnicas",
   "paraRaw": "afty",
   "permite": [
@@ -16,8 +16,86 @@
       "nome": "Roda de Adaptação",
       "intervalo": 5,
       "ganho": "habilidades_bonus_acerto",
-      "mecanica": "auxiliar_acerto_progressivo"
+      "mecanica": "auxiliar_acerto_progressivo",
+      "generalDivino": true,
+      "ndAdaptativo": true,
+      "vetaHabilidades": ["ecl_lut_felicidade_engarrafada"],
+      "memorias": [
+        { "id": "gosto_pela_luta", "nome": "Gosto pela Luta", "habilidadeId": "ecl_lut_gosto_pela_luta", "nivel": 13 },
+        {
+          "id": "aprisionamento_reologico",
+          "nome": "Aprisionamento Reológico",
+          "descricao": "A massa permanece relativamente maleável diante de movimentos lentos e controlados, permitindo que corpos, membros, armas ou objetos penetrem seu interior sem encontrar grande resistência inicialmente.  Porém, qualquer tentativa brusca de retirada, deslocamento ou ruptura provoca uma reação imediata: a matéria aumenta violentamente sua viscosidade e rigidez ao redor daquilo que estiver envolvido. Quanto maior a força, velocidade ou agitação utilizada para escapar, mais intensa se torna a contenção.\n\nA massa passa a aderir à superfície do alvo, preencher os espaços ao seu redor e distribuir a pressão por uma área maior. Um membro pode ter suas articulações travadas, uma arma pode permanecer presa e um corpo completamente envolvido pode acabar imobilizado pela própria força empregada para fugir. Caso o alvo continue resistindo agressivamente, a massa pode se compactar ainda mais, passando não apenas a impedir sua retirada, mas também a comprimir aquilo que estiver aprisionado. Por isso, tentar vencer a massa pela força é justamente o que torna sua contenção mais eficiente. A maneira mais segura de atravessá-la ou abandoná-la é através de movimentos lentos, graduais e constantes.\n\nAgarramento Reológico: Caso consiga Agarrar, Abraçar ou envolver uma criatura de qualquer maneira, ela não pode escapar utilizando Atletismo, força bruta, movimentos violentos ou simplesmente se debatendo.\nRetenção de Equipamentos: Armas e objetos utilizados em ataques de contato podem ficar presos dentro da massa. Caso alguém tente arrancá-los utilizando força bruta, o objeto pode permanecer preso, ser avariado ou até mesmo quebrar, dependendo da força aplicada e da resistência do próprio equipamento.\n\nFuga Controlada: Caso a criatura compreenda o funcionamento da massa e tente abandonar o agarramento devagar e sem utilizar força, sua fuga é considerada um sucesso garantido."
+        },
+        {
+          "id": "resistencia_adaptativa_a_tracao",
+          "nome": "Resistência Adaptativa à Tração",
+          "descricao": "Quando duas forças tentam separar violentamente partes da massa, sua estrutura reage endurecendo ao longo de toda a região tensionada.\nQuanto maior a força utilizada para esticá-la, rasgá-la ou separar suas partes, maior se torna sua resistência à tração.\nAssim, a própria tentativa de ruptura produz a rigidez necessária para manter sua estrutura conectada, fazendo com que métodos baseados puramente em força física encontrem uma resistência progressivamente maior.\n\nIntegridade Estrutural:\nA massa se torna imune a desmembramentos, rasgos ou separações provocadas exclusivamente por forças físicas."
+        },
+        {
+          "id": "policial",
+          "nome": "Policial",
+          "descricao": "Eu recebe roupa de policial e posso \"prender\" maldições ou tecnicas que estajam ativamente roubando !"
+        }
+      ]
     }
   ],
-  "acrescenta": {}
+  "funcionamentos": [
+    {
+      "id": "ciclo",
+      "nome": "Ciclo de Adaptação do Mahoraga",
+      "descricao": "Você inicia a Grande Roda com seu primeiro Giro e possui um ND Adaptativo inicialmente igual ao seu ND real. A Grande Roda gira uma vez a cada rodada, podendo receber Giros adicionais através de habilidades e Feitiços.\n\n### Giros de Especialização\n\nNos Giros comuns, a Grande Roda procura adquirir Habilidades de Especialização do Eclesiastes que concedam bônus de Acerto.\n\nInicialmente, a Grande Roda prioriza a aquisição de Habilidades de Especialização Passivas cujo nível mínimo de aquisição seja igual ou inferior ao seu ND Adaptativo.\n\nQuando não houver mais Habilidades Passivas elegíveis, a Grande Roda passa a adquirir Habilidades de Especialização Ativas que concedam bônus de Acerto, respeitando o mesmo limite de nível.\n\nCaso uma Habilidade possua outra Habilidade como pré-requisito, esta deverá ser adquirida em um Giro anterior.\n\nSe não houver mais Habilidades elegíveis e você continuar sem conseguir acertar seus ataques, a Grande Roda utiliza seus próximos Giros comuns para aumentar seu ND Adaptativo em 1 por Giro.\n\nSempre que seu ND Adaptativo aumentar, a Grande Roda volta a priorizar as Habilidades Passivas que se tornaram disponíveis.\n\nAs Habilidades adquiridas utilizam seu próprio nível mínimo de aquisição para calcular seus efeitos, preservando seus custos, condições, requisitos de utilização e demais propriedades.\n\nEnquanto a Grande Roda estiver em curso, o ND Adaptativo vale como seu ND efetivo para calcular o BT, os Pontos de Vida, os Pontos de Energia e as demais características dependentes de nível. O ND gravado da ficha é preservado.\n\n### Restrições de Adaptação\n\nA Grande Roda não pode adquirir Habilidades incompatíveis com a natureza ou as características narrativas do usuário.\n\nLia não pode adquirir Felicidade Engarrafada ou outras Habilidades dependentes do consumo de bebidas alcoólicas, assim como Habilidades que dependam diretamente destas como pré-requisito.\n\n### Adaptação Completa\n\nA cada quinto Giro, em vez de adquirir uma Habilidade de Especialização ou aumentar seu ND Adaptativo, você pode desenvolver uma Adaptação Narrativa ou Mecânica.\n\nAs Adaptações utilizam o sistema de criação de Feitiços, considerando seu ND efetivo e BT atuais.\n\nAs Adaptações Narrativas aumentam a classificação da próxima Adaptação Mecânica, seguindo a progressão de Fácil, Médio, Difícil e Impossível.\n\nUma nova Adaptação Mecânica substitui a anterior e reinicia a contagem de Adaptações Narrativas utilizada para determinar sua classificação.\n\n### Memórias da Grande Roda\n\nVocê pode armazenar uma Habilidade de Especialização ou Adaptação utilizando uma vaga de Habilidade de Técnica.\n\nHabilidades de Especialização armazenadas conservam seu nível-base de aquisição. Adaptações Narrativas e Mecânicas armazenadas continuam acompanhando seu ND efetivo e BT.\n\nAo reiniciar a Grande Roda, seu ND Adaptativo retorna ao seu ND real e todas as Habilidades e Adaptações não armazenadas são removidas. As memórias armazenadas permanecem disponíveis.",
+      "efeitos": []
+    }
+  ],
+  "acrescenta": {
+    "clas": [
+      {
+        "id": "cla_vaticano",
+        "nome": "Vaticano",
+        "bonusAtributos": { "constituicao": 1, "sabedoria": 2 },
+        "caracteristicas": [
+          {
+            "id": "bonus_atributo",
+            "nome": "Bônus em Atributo",
+            "descricao": "+1 em Constituição e +2 em Sabedoria."
+          },
+          {
+            "id": "treinamentos",
+            "nome": "Treinamentos",
+            "descricao": "Treinamento em Religião e Ocultismo."
+          },
+          {
+            "id": "aprimorar_cura",
+            "nome": "Aprimorar Cura",
+            "descricao": "Você recebe +1 de cura para cada dado de cura que rolar, aplicável a todas as suas curas."
+          }
+        ],
+        "efeitos": [
+          { "canal": "proficienciaPericia", "alvo": "teologia", "expr": "1", "nome": "Treinamentos" },
+          { "canal": "proficienciaPericia", "alvo": "ocultismo", "expr": "1", "nome": "Treinamentos" },
+          { "canal": "curaPorDado", "expr": "1", "grupoNaoAcumula": "lia_aprimorar_cura", "nome": "Aprimorar Cura" },
+          { "canal": "curaFeiticoPorDado", "expr": "1", "quando": "tem_energia_reversa", "grupoNaoAcumula": "lia_aprimorar_cura", "nome": "Aprimorar Cura" }
+        ]
+      }
+    ],
+    "talentos": [
+      {
+        "id": "tal_cura_perfeita",
+        "nome": "Cura Perfeita",
+        "grupo": "origem",
+        "descricao": "Você recebe 1 Nível de Energia Reversa e o bônus concedido por Aprimorar Cura se torna +2 ao invés de +1.",
+        "requisitos": [
+          { "tipo": "origem", "id": "herdado" },
+          { "tipo": "cla", "id": "cla_vaticano" },
+          { "tipo": "nd", "valor": 8 }
+        ],
+        "efeitos": [
+          { "canal": "nivelAptidao", "alvo": "er", "expr": "1", "nome": "Cura Perfeita" },
+          { "canal": "curaPorDado", "expr": "2", "grupoNaoAcumula": "lia_aprimorar_cura", "nome": "Cura Perfeita" },
+          { "canal": "curaFeiticoPorDado", "expr": "2", "quando": "tem_energia_reversa", "grupoNaoAcumula": "lia_aprimorar_cura", "nome": "Cura Perfeita" }
+        ]
+      }
+    ]
+  }
 }

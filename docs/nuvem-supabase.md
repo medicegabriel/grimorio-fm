@@ -58,8 +58,12 @@ o Encontro antigo `fm_encounters_v1` 1,6 MB, fichas ~2,3 MB, sessões ~0,9 MB). 
 aparelho continuava guardando tudo.
 
 - `src/armazem/armazem.js` (FOLHA) leva as chaves PESADAS para o IndexedDB (banco `fichafm`, store `chaves`). A lista fica em
-  `PREFIXOS_PESADOS`: fichas, Encontros, Addons, rascunhos, sessões e temas da Ficha, caches da Sala e os modelos. O resto
-  (token do Supabase, preferências, `_aparelho_vN`, `fm_creatures_meta_*`) fica no localStorage.
+  `PREFIXOS_PESADOS`: fichas, Encontros, Addons, rascunhos, sessões e temas da Ficha, caches da Sala, os modelos e as duas
+  famílias do VTT dos Encontros (`afty_vtt_v1:` e `afty_cena_v1:`). O resto (token do Supabase, preferências,
+  `_aparelho_vN`, `fm_creatures_meta_*`) fica no localStorage.
+  - **Piso de reversão do VTT** (2026-12-08, Novidades 0.19.3, commit `4408a46`). Os dois prefixos foram publicados num push
+    só deles, antes de qualquer código que grave essas chaves. O front-end nunca volta para um build anterior a esse commit.
+    Antes da primeira gravação falta ainda a guarda da nuvem no servidor.
 - Ele intercepta `getItem`, `setItem`, `removeItem`, `clear`, `key` e `length` do `Storage.prototype`, só para o
   `localStorage`. Nenhum leitor mudou, nem os de `src/components/`. Leitura sai de um `Map` na memória; escrita vai ao `Map`
   na hora e ao banco em segundo plano. Acesso por propriedade (`localStorage[k]`, `for...in`) NÃO enxerga o armazém.
@@ -77,7 +81,8 @@ aparelho continuava guardando tudo.
   `pagehide`, o Android matando a aba) pode morrer antes de confirmar. Nesses casos, e quando a gravação falha, ela vai
   também para `armazem_pendente:<chave>` no localStorage nativo (fora da nuvem). Confirmada, a entrada sai. A próxima
   abertura aplica o que sobrou por cima do banco (é sempre o mais novo) e apaga.
-- Outras abas recebem cada escrita por `BroadcastChannel("fichafm-armazem")` e disparam um `storage` sintético.
+- Outras abas recebem cada escrita por `BroadcastChannel("fichafm-armazem")` e disparam um `storage` sintético. A escrita numa
+  chave que o build da aba que recebe não conhece só é anotada (ver o item da chave desconhecida, abaixo).
 - Pede `navigator.storage.persist()` (menos no Firefox, que abre uma janela).
 - O medidor (`StorageMeter.jsx`, exceção de 2026-11-28) mostra o uso do armazém contra `navigator.storage.estimate()`.
 - `src/armazem/limpeza.js` apaga, 4 s depois da abertura, rascunhos, sessões e `balanceamento_*` de fichas que não existem
@@ -87,6 +92,29 @@ aparelho continuava guardando tudo.
   3 ou mais E mais da metade das fichas do retrato não apaga nada na nuvem (o retrato guarda as antigas e as novas); chave sem ":" (lista) nunca é apagada lá por estar ausente
   aqui; família de chaves por item que sumiu inteira (3 ou mais) também não. É o que torna seguro voltar para um build sem
   armazém, que veria o inventário vazio.
+- **A chave que este build não conhece** (2026-12-07). Ao carregar, o armazém tira do `Map` a chave do banco que este build
+  não reconhece como pesada (o prefixo veio de um build mais novo, numa reversão da Vercel ou por outra aba aberta com o
+  build novo) e a anota em `desconhecidas`. A escrita de outra aba numa chave assim também só é anotada, nunca entra no
+  `Map`. A nuvem lê a lista pela ponte `globalThis.__fmArmazem` e deixa de fora da sincronização a família inteira (o
+  prefixo antes do ":") de uma chave anotada ou listada com valor nulo: nada sobe, nada é apagado lá, o download não
+  escreve por cima, o retrato guarda o que sabia e o cursor da leitura para antes da linha dela, para o build que a
+  conhecer baixar o que mudou nesse meio tempo (`foraDaSincronia` e `cursorDaLeitura`). Antes, a reversão apagava na
+  nuvem a família de 1 ou 2 chaves (a trava 3 só segura de 3 para cima) e a aba antiga apagava a família inteira, de
+  qualquer tamanho.
+  - ⚠ Só protege um build que já tem a regra. Aba aberta com um build anterior a ela segue exposta, e por isso prefixo
+    pesado novo entra sozinho num push, antes do código que grava a chave (o piso de reversão). Chave nova que não pode
+    se perder pede também proteção no servidor, com apagamento explícito e versionado.
+  - ⚠ Prefixo pesado nunca sai da lista: o aparelho que guarda chaves dele as deixaria fora da nuvem para sempre, e cada
+    leitura repetiria as linhas delas.
+- **O armazém desligado num aparelho já migrado** (2026-12-07). Com a marca `armazem_migrado_aparelho_v1`, as chaves pesadas
+  moram só no banco. Se ele der erro ou passar do teto de 15 s, o armazém não liga, a leitura não enxerga essas chaves e
+  `desconhecidas` fica vazia. As travas seguravam a lista grande e a família com 3 ou mais, mas uma lista de 1 ou 2 fichas e
+  uma família de 1 ou 2 rascunhos ou sessões saíam da nuvem, e o apagamento descia para os outros aparelhos. Agora o
+  `enviar` confere a marca e a ponte `globalThis.__fmArmazem` (`armazemFaltandoNoMigrado`) a cada envio: com a marca e o
+  armazém desligado, ou sem a ponte, `planejarEnvio` recebe `semApagar` e retém todo apagamento (nem ficha marcada como
+  apagada nem chave apagada), com o retrato guardando o que ficou retido, como na trava 1. O que mudou ainda sobe. O preço:
+  apagar algo numa abertura assim não chega aos outros aparelhos, e o console avisa uma vez. Asserts em `t-nuvem.mjs`
+  (bloco "armazém desligado").
 - Chave nova que pode crescer entra em `PREFIXOS_PESADOS` (S-89). Asserts em `asserts/t-armazem.mjs` e `t-nuvem.mjs`.
 
 ## Passo a passo (o autor)

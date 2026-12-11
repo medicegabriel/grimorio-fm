@@ -7,6 +7,10 @@ export const temPoderCombatente = (derived, ref) => {
   return derived?.habilidades?.efetivas?.includes(id) && !derived.habilidades.inacessiveis?.includes(id);
 };
 
+// Determinação Inabalável tira 2 PE com metade dos PV ou menos (revisão de 09/12/2026).
+export const custoDurao = (sessao, derived) =>
+  Math.max(1, 6 - 2 * Number(temPoderCombatente(derived, "c151") && sessao.hpAtual <= derived.hp / 2));
+
 export const ARTES_COMBATENTE = [
   { id: "arremesso", nome: "Arremesso Ágil", custo: 1, nivel: 1 },
   { id: "distracao", nome: "Distração Letal", custo: 1, nivel: 9 },
@@ -15,8 +19,39 @@ export const ARTES_COMBATENTE = [
   { id: "investida", nome: "Investida Imediata", custo: 2, nivel: 1 },
 ];
 
-export const maximoDuelo = (nivel) => 2 + Math.floor(nivel / 5);
+export const maximoDuelo = (nivel) => 2 + Math.floor(Math.max(0, nivel - 5) / 4);
+export const danoDuelo = (pe) => 15 + 2 * Math.max(0, pe - 2);
 export const combateCombatente = (sessao) => sessao?.combatenteEcl ?? {};
+
+export function registraAtaqueCombatente(sessao, derived) {
+  const estado = combateCombatente(sessao);
+  if (!estado.duelo && !temPoderCombatente(derived, "c016")) return sessao;
+  return { ...sessao, combatenteEcl: { ...estado, ataques: (estado.ataques ?? 0) + 1 } };
+}
+
+export function confirmaAcertosCombatente(sessao) {
+  const estado = combateCombatente(sessao);
+  return { ...sessao, combatenteEcl: { ...estado, acertosConfirmados: estado.ataques ?? 0 } };
+}
+
+export function encerraPreparoCombatente(sessao, derived) {
+  if (!sessao.combatenteEcl) return sessao;
+  const estado = combateCombatente(sessao);
+  const ataques = estado.ataques ?? 0;
+  const fluxo = ataques > 0 && temPoderCombatente(derived, "c016");
+  const perfeito = fluxo && estado.acertosConfirmados === ataques && temPoderCombatente(derived, "fluxo_perfeito");
+  const fluxoPendente = fluxo ? (derived.habilidades.combatenteEcl.nivel >= 13 ? 2 : 1) + (perfeito ? 3 : 0) : 0;
+  return { ...sessao, combatenteEcl: {
+    ...estado, fluxoPendente, fluxoTemp: 0, ataques: 0, acertosConfirmados: 0, acaoAtacar: null, golpeEmCurso: null,
+    ultimaDeclaracaoDuelo: null,
+  } };
+}
+
+export function iniciaPreparoCombatente(sessao) {
+  const estado = combateCombatente(sessao);
+  if (!estado.fluxoPendente) return sessao;
+  return { ...sessao, combatenteEcl: { ...estado, fluxoTemp: estado.fluxoPendente, fluxoPendente: 0 } };
+}
 
 export function posturasDisponiveis(derived) {
   return (derived?.habilidades?.efetivas ?? []).map((id) => COMBATENTE_ECL_POR_ID[id]).filter((p) =>
@@ -55,7 +90,7 @@ export function passarTurnoCombatente(sessao) {
   const posturas = (estado.posturas ?? []).filter((id) =>
     (id !== idCombatenteEcl("c039") || estado.moveu) && (id !== idCombatenteEcl("c086") || estado.atacou));
   return { ...estado, posturas, trocouPostura: false, moveu: false, atacou: false,
-    arte: null, descendente: false, impeto: false, ataqueExtra: false, arremessoUsado: false };
+    arte: null, descendente: false, impeto: false, acaoAtacar: null, arremessoUsado: false };
 }
 
 export function variaveisCombatenteEcl({ estado, habilidades, nivel, bt, modTecnica, imovel, armaduraPesada, incapacitado }) {

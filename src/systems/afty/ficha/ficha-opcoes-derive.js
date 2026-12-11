@@ -21,8 +21,13 @@
  */
 import { entradaDaGuarda, ritualEmAndamento, usosRitualista } from "./ficha-sessao";
 
+export function opcoesSlimeDaSessao(sessao) {
+  return { slimeModo: sessao.slime?.modo, slimeAparenciaAlterada: sessao.slimeAparenciaAlterada };
+}
+
 export function opcoesDeriveDaSessao(sessao) {
   return {
+    ...opcoesSlimeDaSessao(sessao),
     propriedadesArmas: sessao.propriedadesArmas,
     ataqueBasicoId: sessao.ataqueBasicoId,
     bloodfeast: sessao.bloodfeast,
@@ -30,6 +35,7 @@ export function opcoesDeriveDaSessao(sessao) {
     vidaAtual: sessao.hpAtual,
     usosOrigemAtivos: sessao.uso?.ativos,
     almaAtual: sessao.almaAtual,
+    almaMaxVisto: sessao.almaMaxVisto,
     ultimoFeiticoDanoId: sessao.conjuradorEcl ? sessao.conjuradorEcl.ultimoFeiticoDanoId : sessao.ultimoFeiticoDanoId,
     // A rodada vai junto: a Ciclagem e a Ofensiva Irrestrita do Eclesiastes valem por rodada (P6).
     ...(sessao.conjuradorEcl ? { conjuradorEcl: sessao.conjuradorEcl, rodadaEcl: sessao.rodada } : {}),
@@ -42,6 +48,7 @@ export function opcoesDeriveDaSessao(sessao) {
     concedido: sessao.concedido,
     /* O Ciclo de Adaptação também é estado de mesa. */
     adaptacoes: sessao.adaptacoes,
+    estagiosMahoraga: sessao.estagiosMahoraga,
     dharma: sessao.dharma,
     ...(sessao.lutadorEcl ? { lutadorEcl: sessao.lutadorEcl } : {}),
     ...(sessao.combatenteEcl ? { combatenteEcl: sessao.combatenteEcl } : {}),

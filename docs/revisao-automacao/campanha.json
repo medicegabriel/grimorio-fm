@@ -3829,6 +3829,23 @@
       ],
       "registro": "AD-74/registro.json",
       "proprietario": "executor do lote AD-74"
+    },
+    {
+      "lote": "AD-75",
+      "nome": "Addon: Salomão, Rei dos Magos",
+      "fase": "Addons",
+      "estado": "IMPLEMENTADO, AGUARDA AUDITORIA",
+      "auditoria": "NÃO EXECUTADA",
+      "dependencias": [
+        "M05",
+        "M04",
+        "M02",
+        "EQU-00",
+        "INV-01",
+        "TEC-02"
+      ],
+      "registro": "AD-75/registro.json",
+      "proprietario": "executor do lote AD-75"
     }
   ]
 }

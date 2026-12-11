@@ -20,6 +20,8 @@
  * hoje (só valem com Em Combate). O derive refaz a conta a cada clique.
  */
 
+import { ehNarrativaDaRoda } from "./modelo";
+
 export const estadoDoPassivoEcl = (id) => `passivoEcl_${id}`;
 
 const ehLigado = (creature, id) => !!(creature?.combate?.ativo && creature.combate[estadoDoPassivoEcl(id)]);
@@ -28,6 +30,7 @@ const ehLigado = (creature, id) => !!(creature?.combate?.ativo && creature.comba
 export function efeitosVigentesDoPassivo(creature, calc) {
   const f = calc.feitico;
   const modo = f.passivo.modo;
+  if (ehNarrativaDaRoda(f) && !calc.valido) return [];
   const ligado = ehLigado(creature, f.id);
   return calc.efeitos.filter((e) => {
     if (e.sentido !== "bonus" || !e.valor) return false;

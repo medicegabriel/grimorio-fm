@@ -9,8 +9,8 @@
    Constituição, abria com 1872 de PV contra 2184 do `deriveAfty`.
 
    Este arquivo prende as duas metades:
-     • a conta: sessão montada pelo `comAddons` não tem Dano na Alma, e a montada
-       sem os addons tem (é o que mostra que o caminho importa);
+     • a sessão montada pelo `comAddons` já nasce cheia. Uma sessão antiga
+       montada com o catálogo cru recebe o ajuste quando a ficha é derivada;
      • os três pontos de montagem (G2, Clássica e Encontro) aplicam os addons da
        ficha antes do derive. O gancho é de React e não roda aqui, por isso a
        trava é no texto do código. */
@@ -75,8 +75,8 @@ for (const sistema of ["afty", "player"]) {
   t(`${sistema}: com os addons na montagem, a Ficha mostra o PV do derive`, calculo.hp, montagem.hp);
   t(`${sistema}: com os addons na montagem, sem Dano na Alma`, danoNaAlma(calculo), []);
 
-  /* 2. O caminho antigo: a montagem com o catálogo cru. É o que mostra que a
-     ordem importa, e por isso o teste 1 não passa por acaso. */
+  /* 2. Uma sessão do caminho antigo, montada antes de carregar os addons.
+     O máximo registrado é menor. A leitura nova aplica a diferença à Alma. */
   const crua = fichaDaGuilda(sistema);
   AD.aplicarAddons([]);
   const montagemCrua = deriveAfty(crua);
@@ -85,7 +85,8 @@ for (const sistema of ["afty", "player"]) {
   t(`${sistema}: sem os addons a montagem perde o +4 de Constituicao`, montagemCrua.attrEff.constituicao, 14);
   if (sistema === "afty") {
     t("afty: sem os addons a sessao nasce com Alma menor que a do calculo", sessaoCrua.almaAtual < calculo.almaMax, true);
-    t("afty: e a Ficha mostrava o PV a menos como Dano na Alma", danoNaAlma(calculoCrua).length, 1);
+    t("afty: o cálculo já recupera o PV máximo e não aponta Dano na Alma",
+      [calculoCrua.hp, danoNaAlma(calculoCrua)], [montagem.hp, []]);
   }
 }
 

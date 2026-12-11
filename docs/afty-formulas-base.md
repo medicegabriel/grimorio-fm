@@ -19,30 +19,41 @@ personagem. O limite de Combinações é `min(5, teto(N / 4))` para Lutador.
 Com uma Combinação de Alma Livre, o limite é pelo menos 2. Desenvolvimento Corporal soma
 1 PV por nível até 5, 2 por nível do 6 ao 13 e 3 por nível do 14 ao 26 no
 canal de PV. Reflexo Evasivo soma `piso(N / 2) + max(0, N - 13)` à RD geral
-a partir do nível 2. Briga tem escada própria e modifica seus dados pelo
-tamanho. Acerto e Defesa somam as fontes ativas, inclusive de outras
+a partir do nível 5. Briga segue a escada própria até 2d12 no nível 17.
+Lutador Superior acrescenta 1d12 no nível 20 e antecipa o crítico
+desarmado em 1. A partir do nível 21, Briga sobe um degrau a cada quatro
+níveis de Lutador. Os ajustes de tamanho se aplicam ao resultado.
+Acerto e Defesa somam as fontes ativas, inclusive de outras
 especializações. As fontes estão identificadas em `docs/eclesiastes-lutador.md`.
 
-A Fúria concede dano fixo igual ao dobro dos PE investidos, ou quatro
-vezes o investimento com Fúria Titânica. Por Alma Livre, 2 PE rendem +4
-de dano e nenhum acerto. O acerto usa o menor valor entre o investimento
-e o máximo da tabela. Rigidez Selvagem usa os PE investidos.
-Alma de Bronze soma ao modificador de Constituição, aparado entre 0 e 5,
-a base de 10, 15, 20, 25 ou 30 nas faixas 2, 5, 9, 13 e 17. Aquecimento
-concede 20 PV temporários e +3 em acerto.
+A Fúria V2 usa k(N, M, P) = max(0, piso((N - M) / P)), com N como nível
+de Lutador, M como nível mínimo do poder e P como intervalo. A ativação
+custa 2 PE, mais a intensidade de 0 a 1 + k(N, 2, 4) e os custos líquidos
+dos aprimoramentos pagos selecionados. Os conhecidos de 0 PE entram
+automaticamente ao ativar a Fúria. A intensidade vira bônus de Acerto e o
+dano fixo vale 6 + 3 × k(N, 2, 4). Só esse dano dobra com Fúria Titânica.
+Por Alma Livre, 2 PE rendem +6 de dano corpo a corpo e intensidade zero.
+Rigidez Selvagem aplica RD geral de 6 + 4 × k(N, 13, 4), sem cobrir dano
+de alma, e 2 + k(N, 13, 4) em Defesa e Fortitude.
+Alma de Bronze concede max(0, 10 + mod. Constituição + 5 × k(N, 2, 4)).
+Fúria Implacável dobra a reserva e pode recompor metade do máximo
+ampliado uma vez por rodada, até o máximo. Fúria Indomável concede
+15 + 5 × k(N, 17, 4) de dano fixo em ataques elegíveis com metade dos
+PV ou menos. Aquecimento concede 20 PV temporários e +3 em acerto.
 Os PV temporários de Aquecimento e Alma de Bronze não se acumulam. O teto combinado das três fontes
 de CD de Mahou Jutsu é +5.
 
 Lutador de Chão soma +2 em Agarrar e Derrubar a partir do nível 6.
 A partir do nível 6, Sequência Defensiva soma +2 por acerto declarado,
 até +4 por alvo até o início do próximo turno. Regeneração Sobrenatural
-aplica 5 PV no início do turno durante
-Fúria e abaixo de metade dos PV. O valor passa a 6, 8 e 10 nos níveis
-17, 21 e 26. Superstição usa a maior RD específica entre 5 e a já
+aplica 5 + 5 × k(N, 13, 4) PV no início do turno durante Fúria e abaixo
+de metade dos PV. Sede Sanguinária recupera 10 + 5 × k(N, 9, 4) PV e
+2 PE no primeiro crítico ou abate hostil relevante registrado na rodada.
+Superstição usa a maior RD específica entre 5 e a já
 aplicável ao tipo quando a entrada é dano direto de Feitiço.
 
 O orçamento exclusivo de Lutador recebe uma vaga por nível distinto de
-habilidade-base alcançado (1, 2, 5, 6 e 20). As escolhas de Lutador usam
+habilidade-base alcançado (1, 5, 13 e 20). As escolhas de Lutador usam
 essas vagas primeiro, inclusive as compras adicionais de um poder
 repetível. O saldo de escolhas de Lutador usa as vagas comuns.
 
@@ -90,7 +101,60 @@ Eclesiastes aplica os verbos de Guerra de Feiticeiros 1.0.4 na hidratação da f
 
 Use o ND já acrescido dos Níveis de Dano, o modificador do atributo do ataque (`MOD`) e o nível efetivo de Controle e Leitura (`CL`). Some o grau da Ferramenta Amaldiçoada e os bônus da linha ao Dano Total. A quantidade de dados base é `máximo(1, MOD + 1)` e o fixo é `teto(Dano Total − quantidade de dados base × média do dado)`. Some os dados adicionais depois da conversão.
 
+### Ciclo de Adaptação do Mahoraga em Eclesiastes
+
+- O orçamento começa em `ND atual + 2 × BT atual`. Acrescente 2, 4, 6 ou 10 PD, conforme a dificuldade Fácil, Média, Difícil ou Impossível. A dificuldade depende de 0, 1, 2 ou pelo menos 3 Narrativas desde a última Mecânica.
+- A Roda compra Acerto primeiro. Cada `+1` de Acerto custa 2 PD, até `BT`. A partir de Médio, a sobra compra 2 de Negação de RD por ponto, até `2 × BT`.
+- No Impossível, BT 4 libera uma camada de `piso(ND / 2) + 4` pontos. A roda reserva compras para a Liberação, prioriza Negação de RD e usa a sobra para Acerto. Os tetos continuam valendo no total.
+
+A Mecânica reinicia a contagem de Narrativas para a próxima escolha. O texto
+das Narrativas permanece na sessão. Cada adaptação guardada usa uma aquisição
+de Habilidade de Técnica no caixa de Feitiços. Uma Mecânica guardada conserva
+a dificuldade e acompanha o ND e BT atuais. Um poder concedido pela Roda usa
+o nível-base do catálogo para seus próprios efeitos. Uma aquisição normal
+do mesmo poder tem prioridade quando disponível.
+
+O ND Adaptativo do Lia começa no ND real e é reiniciado com a Roda. Um poder
+só é elegível quando seu nível-base é igual ou menor que o ND Adaptativo.
+Sempre que faltam poderes elegíveis e os ataques continuam sem acertar, cada
+Giro comum acrescenta 1 ao ND Adaptativo. O quinto Giro segue reservado à
+Adaptação Completa. Durante o ciclo, o ND Adaptativo vale como nível efetivo
+para BT, recursos, orçamentos e os demais cálculos por nível, dentro do teto
+da ficha. Reiniciar a Roda devolve o nível efetivo ao valor de base. O valor
+gravado da ficha é preservado.
+
+Uma Narrativa estruturada usa um Passivo de ND igual ao ND atual da ficha,
+com orçamento base de `ND + 2 × BT`. Os Auxiliares conservam compras, alvos,
+tetos e condições do Passivo. Um orçamento inválido deixa os efeitos da
+Narrativa indisponíveis até corrigir as compras. Uma Narrativa de sessão
+começa a contar como aquisição de Técnica quando é guardada.
+
+Os Estágios de Vida usam `piso(PV original / 2^(Estágio − 1))` como máximo.
+Quando o dano zera os PV, compare o excedente, após Vida Temporária, ao menor
+entre metade do máximo do Estágio e `BT × ND`. Ao atingir o limiar com um
+fenômeno ainda elegível, avanço nos Estágios 1 e 2 e despertar no próximo turno
+com o novo máximo. A finalização válida no Estágio 3 destrói o General Divino.
+A falha, inclusive por fenômeno já adaptado, causa um giro, regressão até o
+mínimo do Estágio 1 e cura imediata de `ND + Constituição total`, até o máximo.
+Morte Direta também passa pela verificação dos Estágios.
+
 ## Correções estruturais ao que estava assumido
+
+### Eclesiastes V6 (2026-12-04)
+
+- Preparo máximo é nível real de Combatente + BT da ficha. Fluxo entrega 1
+  PP temporário no começo do próximo turno, ou 2 a partir do nível 13.
+  Fluxo Perfeito soma 3 se houve pelo menos um ataque e todos acertaram.
+  A reserva temporária vence ao fim do turno e é consumida antes da reserva.
+- Duelo fornece 15 de dano, mais 2 por PE comprado acima dos 2 iniciais.
+  Cada quatro níveis após o 5 libera mais uma compra.
+- Durão divide pela metade o dano integral, aplica RD e depois Resistência.
+  O custo-base é 6 PE. O desconto situacional de Determinação Inabalável
+  continua registrado no poder.
+- Gosto pela Luta concede 15 de dano no nível 13 e mais 5 a cada quatro níveis.
+  A parcela de Acerto começa em 1 e aumenta em 1 nos mesmos marcos, com
+  modificador de Técnica de pelo menos 5. A fórmula de Fortitude permanece
+  pendente da revisão de TR.
 
 ### Curas com limite de usos (2026-11-27)
 
@@ -103,6 +167,63 @@ Suporte em Combate:
   usa `hab:res_ainda_de_pe`, e Revigorar, o Talento e a fonte declarada usam o contador da própria entrada. As outras usam
   `cura:<id>` e voltam no Descansar.
 - Criar Medicina (p.109): o Descansar repõe os remédios e não cobra PE (decisão do autor, 2026-11-27).
+
+### Pequeno Slime v2.0.2 (2026-11-19)
+
+O +2 soma às perícias cujo atributo efetivo é Presença, após as trocas
+manuais. Forma natural e Alteração Parcial permitem a fonte. Assumir outra
+aparência com Metamorfose ou ativar a Forma Monstruosa completa retira a
+fonte. A ficha aplica a mesma regra dentro e fora de combate.
+
+### Orçamento da Forma Monstruosa v2.0.1 (2026-11-19)
+
+O orçamento conta os talentos Slime comprados e acessíveis que estão no
+catálogo da versão instalada na ficha. Na 2.0.1, Pequeno Slime é uma
+característica da origem e sai da contagem. Os custos de ativação continuam
+iguais. Fichas na 2.0.0 contam Pequeno Slime se tiver sido comprado.
+
+### Salomão 1.2.0: reforço sustentado de passivas (2026-10-27)
+
+Os 15 reforços usam calcularFeiticoAuxiliar, dois efeitos distintos,
+duração sustentada e Ação Comum. O efeito principal usa o nível da passiva
+com mínimo 3 nesta adaptação, o segundo usa Nível 2. Difícil credita 6 PE,
+Impossível 10 no orçamento. Ativação e manutenção seguem os custos nativos,
+com modificadores da criatura. As 19 passivas não mudam, e a criatura fora
+dos reforços mantém 375 PV e 303 PE. Não existe multiplicador novo de Passivo.
+Fontes iguais seguem as regras de acúmulo existentes. A soma de vagas do
+Repertório passa a 66 para os 51 modelos anteriores e 15 reforços.
+
+### Salomão 1.1.0: dificuldade dos Feitiços (2026-10-27)
+
+Os campos requisito e multiplosAtivo usam os calculadores existentes.
+Dano e Cura: Difícil credita três dados, Impossível cinco. Nas habilidades
+Somente Condição o saldo continua disponível para os efeitos, sem rolagem
+de dano. Auxiliar Múltiplos Efeitos: Difícil credita 6 PE de orçamento,
+Impossível 10, sem alterar o custo de ativação. O gasto é a soma dos custos
+dos efeitos. Cada modelo mantém seu efeito principal e acrescenta outro de
+Nível 2, com saldo para edição manual. As ações respeitam o piso nativo.
+Não há multiplicador genérico por dificuldade nem conversão automática de
+duração. Totais da criatura permanecem 375 PV e 303 PE. Guia e auditoria
+registram os resultados dos 24 modelos e os limites dos outros 27.
+
+### Salomão: ND 40, BT 10 e reservas (2026-10-27)
+
+Adaptação optativa de criatura em `addons/salomao-rei-dos-magos.json`.
+Sem mudança nas fórmulas gerais. A ficha grava ND 40 e o motor retorna BT 10.
+Clairvoyance EX soma `piso(nd / 2)` em Feitiçaria e Percepção, inclusive
+fora de combate. O Observador limita os três atributos físicos a 6 e
+multiplica o PE por 1,5. As reservas do PDF somam 72 e são consolidadas
+na ação passiva Reservas das Passivas, `pe: -72 / 1.5`, antes do
+`peMult: 1.5` da restrição. Ordem confirmada pelo autor: 250 x 1,5 - 72.
+INT e SAB usam limite natural 20 + limiteAtributo 10, permitindo a exceção
+nativa até 32, em vez de limiteFixo 30. Resultado da ficha entregue:
+375 PV, 303 PE, Defesa 40 e CD 65 com os Anéis equipados.
+
+O domínio nativo DOM 5 acrescenta CD 10 nos Feitiços, cinco dados e 15 fixos.
+Ars Almadel resulta em 35d12+150 fora do domínio e 40d12+165 dentro dele.
+São adaptações pelas tabelas existentes, com o original preservado na
+auditoria. Preparação, imunidade convertida em resistência e consumação
+de Ars Nova não são inferidas por essas fórmulas.
 
 ### CX3: conteúdo direcionado e custos de ER (2026-11-03)
 
@@ -633,6 +754,11 @@ usada tanto nas fórmulas quanto na rolagem.
 A fórmula abaixo (`Alma.Max = 100`, escala o HP) é a do Addon `alma-do-afty`, que as fichas de criatura antigas já
 carregam ligado. Os Estados da Alma (p.312) são automáticos nos dois regimes (`afty-alma-estados.js`).
 
+Na Alma em pilha, Vida máxima e Estado da Alma usam a corrente ajustada ao máximo da ficha.
+Quando o máximo sobe, somam à corrente a diferença para o máximo registrado na sessão. Uma
+Alma de 7/14 vira 15/22 e conserva os 7 pontos de dano. O ajuste vale já na abertura da
+ficha, antes da próxima gravação da sessão.
+
 `Alma.Max = 100`. `Alma.Atual` = valor corrente (0–100). Escala o HP.
 
 ### HP.Max
@@ -1081,7 +1207,9 @@ Fonte: `C:/Projetos/Grimorio/Rework Suporte.md`. Os canais estão em `automacao-
   Feitiço sobe junto (autor, 2026-11-28: "habilidades de Suporte" era erro de escrita).
 - **Feiticeiro Branco** = custo do Feitiço de Cura = max(1, custo - 1), e cura = rolagem + 1 × dados.
 - **Mente Disciplinada** = bônus recebido de aliado em perícia, dano e Defesa + 1.
-- **Inspiração Invencível** = o primeiro dano na Vida da cena vale 0.
+- **Inspiração Invencível** zera o dano na Vida do primeiro golpe que
+  acerta cada destinatário na cena. O acerto gasta a proteção mesmo com
+  dano final zero.
 - **Teto de ações do turno** = 1 + `acoesComuns` (comum) e 1 + `acoesMovimento` (movimento). A ação bônus segue 1. **Estrategista**
   dá +1 de movimento e **Inspirar Glória** +1 comum no próximo turno do aliado.
 

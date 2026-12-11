@@ -1444,6 +1444,9 @@ end $$;
 -- chat ou um evento do Mestre. O servidor reescreve o autor, confere a
 -- autoridade, calcula os envolvidos e a versão pública. Repetir o mesmo id
 -- devolve o que já foi gravado.
+-- O retorno ganhou dados e repetido no bloco do modelo 2 (fim do arquivo): sem o drop, a segunda
+-- rodada não troca o tipo de retorno.
+drop function if exists public.gravar_operacao(uuid, text, jsonb, boolean);
 create or replace function public.gravar_operacao(p_sala uuid, p_especie text, p_dados jsonb, p_escondida boolean default false)
 returns table (id uuid, seq bigint, publica_id uuid)
 language plpgsql security definer set search_path = '' as $$
@@ -1690,6 +1693,3297 @@ begin
   end;
   perform cron.unschedule(j.jobid) from cron.job j where j.jobname = 'sala_varrer';
   perform cron.schedule('sala_varrer', '*/15 * * * *', 'select sala_interno.varrer(true)');
+end $$;
+
+commit;
+
+-- ============================================================================
+-- VTT DOS ENCONTROS: O MODELO 2 DA SALA (T-28, 2026-12-08)
+-- Plano: PLANO-VTT-GRIMORIO-v1.2, seções 2.6 a 2.8, 4.3, 4.4 (C-15, C-17, C-18)
+-- e 4.9. Bloco ADITIVO e idempotente: roda inteiro de novo sem erro, e com os
+-- interruptores no padrão nada muda para quem usa a Sala hoje (modelo 1 nas
+-- Salas novas, mapa desligado). Prova: supabase/prova-vtt-pglite.mjs.
+--
+-- O que entra: o lance com versão (gravar_encontro), a matriz de leitura da
+-- seção 2.8 nas políticas, o marcador com Vida no resumo, a entrada e a saída
+-- do próprio personagem (trazer_personagem, retirar_personagem), o fechamento
+-- por qualquer Mestre com recuperação pelo criador, as épocas, os quatro
+-- interruptores, o mapa, a delegação, o projetor, a mídia e o Broadcast com
+-- época (public.emitir).
+--
+-- ROTEIRO DO AUTOR (T-29), no SQL Editor do Supabase, depois de colar:
+--  1. Rodar o salas.sql inteiro duas vezes. As duas terminam sem erro. Os
+--     avisos (notice) de Realtime ausente NÃO podem aparecer no
+--     projeto de verdade: se aparecerem, parar e avisar.
+--  2. Conferir que nada mudou para o modelo 1:
+--       select modelo_maximo_salas_novas, vtt_mapa from sala_interno.tetos;   -- 1 e false
+--       select count(*) from public.salas where modelo = 2;                   -- 0
+--  3. Conferir as políticas e que o SQL da Sala não provisionou Supabase Storage (D-04):
+--       select id from storage.buckets where id = 'sala-midia';               -- 0 linhas
+--       select policyname from pg_policies where schemaname = 'storage'
+--         and policyname like 'sala-midia%';                                  -- 0 linhas
+--       select policyname from pg_policies where schemaname = 'realtime';     -- inclui "sala: le o topico com epoca"
+--  4. O que o PGlite não prova, para conferir com duas contas de teste e o
+--     modelo 2 ligado só numa janela de teste (e desligado no fim):
+--     a. Tópico com época: o co-Mestre assina sala:<id>:mestres:<época>,
+--        é rebaixado, e o Mestre que fica manda um ping por emitir. O rebaixado
+--        NÃO recebe (o envio vai ao tópico da época nova). A autorização dele
+--        no tópico velho fica guardada até o JWT renovar, por isso o envio
+--        nunca vai ao tópico velho.
+--     b. Envio direto de Broadcast a um tópico com época, pelo cliente,
+--        recusado (não há política de insert para eles).
+--     c. postgres_changes de sala_vista_tokens: o jogador recebe só as próprias
+--        linhas. sala_cenas acima de 1 MB não chega pelo tempo real (limite do
+--        postgres_changes): o cliente relê pela versão canônica.
+--  5. Para ligar o modelo 2 (só quando a liberação, T-52, mandar):
+--       update sala_interno.tetos set modelo_maximo_salas_novas = 2;
+--       update sala_interno.tetos set vtt_mapa = true;
+--     Para voltar: os dois de volta (1 e false). Sala do modelo 2 aberta
+--     continua no modelo 2 até fechar.
+--  6. Aceite da mídia (D-04, T-33): no R2 privado, conferir WebP e a cota de
+--     40 MB por Sala, leitura de bloco apenas com concessão no modo Estrito,
+--     revogação após Esconder no Mapa ou remover o membro, e exclusão pela fila
+--     após recuperação ou fim da janela de 14 dias, mesmo sem o criador.
+-- ============================================================================
+begin;
+
+-- ----------------------------------------------------------------------------
+-- INTERRUPTORES (linhas de sala_interno.tetos, mudadas pelo autor sem deploy).
+-- O padrão deixa tudo como hoje: modelo 1 nas Salas novas e o mapa desligado.
+--   update sala_interno.tetos set modelo_maximo_salas_novas = 2;
+--   update sala_interno.tetos set vtt_mapa = true;
+-- ----------------------------------------------------------------------------
+
+alter table sala_interno.tetos
+  add column if not exists modelo_maximo_salas_novas integer not null default 1,
+  add column if not exists vtt_mapa boolean not null default false,
+  add column if not exists versao_minima_cliente integer not null default 0,
+  add column if not exists versao_minima_projetor integer not null default 1;
+alter table sala_interno.tetos
+  drop constraint if exists tetos_vtt,
+  add constraint tetos_vtt check (modelo_maximo_salas_novas in (1, 2) and versao_minima_cliente >= 0
+    and versao_minima_projetor >= 1);
+
+-- ----------------------------------------------------------------------------
+-- COLUNAS NOVAS: o modelo da Sala (nunca muda depois de criada), a recuperação
+-- do Encontro pelo criador e as épocas (a perda de acesso vale em toda leitura).
+-- ----------------------------------------------------------------------------
+
+alter table public.salas
+  add column if not exists modelo smallint not null default 1,
+  add column if not exists recuperada_em timestamptz,
+  add column if not exists epoca_mestres bigint not null default 1,
+  add column if not exists epoca_todos bigint not null default 1;
+alter table public.salas
+  drop constraint if exists salas_modelo,
+  add constraint salas_modelo check (modelo in (1, 2));
+alter table public.sala_membros add column if not exists epoca_vista bigint not null default 1;
+
+create or replace function sala_interno.modelo_fixo()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if new.modelo is distinct from old.modelo then raise exception 'Modelo Errado'; end if;
+  return new;
+end $$;
+drop trigger if exists salas_modelo_fixo on public.salas;
+create trigger salas_modelo_fixo before update of modelo on public.salas
+  for each row execute function sala_interno.modelo_fixo();
+
+-- ----------------------------------------------------------------------------
+-- TABELAS DO MODELO 2. Todas com RLS, sem grant de escrita, gravadas só por
+-- RPC. As públicas entram na publicação com insert e update (nunca delete):
+-- sair da vista é update com posição nula, nunca apagar a linha.
+-- ----------------------------------------------------------------------------
+
+-- O Encontro no banco, sem fichas e sem sessões. Grava só pelo lance. Só Mestres leem.
+create table if not exists public.sala_encontro (
+  sala_id           uuid        primary key references public.salas (id) on delete cascade,
+  documento         jsonb       not null,
+  regras            jsonb       not null default '{"modo": "naVez", "excecoes": {}}'::jsonb,
+  versao            bigint      not null default 1,
+  finalizado_em     timestamptz,
+  finalizado_por    text,
+  encerrar_pendente boolean     not null default false,
+  atualizado_por    uuid,
+  atualizado_em     timestamptz not null default now(),
+  constraint sala_encontro_documento check (jsonb_typeof(documento) = 'object' and octet_length(documento::text) <= 524288),
+  constraint sala_encontro_regras check (jsonb_typeof(regras) = 'object' and octet_length(regras::text) <= 16384),
+  constraint sala_encontro_finalizado check (finalizado_por is null or finalizado_por in ('lance', 'fechar', 'varredura'))
+);
+
+-- A cena canônica, com a camada do Mestre dentro. Só Mestres leem.
+create table if not exists public.sala_cenas (
+  id             uuid        primary key default gen_random_uuid(),
+  sala_id        uuid        not null references public.salas (id) on delete cascade,
+  cena_id        text        not null,
+  dados          jsonb       not null,
+  versao         bigint      not null default 1,
+  atualizado_por uuid,
+  atualizado_em  timestamptz not null default now(),
+  constraint sala_cenas_unica unique (sala_id, cena_id),
+  constraint sala_cenas_id check (cena_id ~ '^[A-Za-z0-9_-]{1,100}$'),
+  constraint sala_cenas_dados check (jsonb_typeof(dados) = 'object' and octet_length(dados::text) <= 1900000)
+);
+
+-- Paredes e portas de cada bloco de 512 px da Versão para Jogadores. A porta
+-- secreta vai escrita como parede. Lê quem tem a concessão do bloco.
+create table if not exists public.sala_cena_blocos (
+  id            uuid        primary key default gen_random_uuid(),
+  sala_id       uuid        not null,
+  cena_id       text        not null,
+  piso          text        not null,
+  bloco         integer     not null,
+  segmentos     jsonb       not null,
+  atualizado_em timestamptz not null default now(),
+  constraint sala_cena_blocos_unico unique (sala_id, cena_id, piso, bloco),
+  constraint sala_cena_blocos_cena foreign key (sala_id, cena_id)
+    references public.sala_cenas (sala_id, cena_id) on delete cascade,
+  constraint sala_cena_blocos_bloco check (bloco between 0 and 63),
+  constraint sala_cena_blocos_tamanho check (jsonb_typeof(segmentos) = 'object' and octet_length(segmentos::text) <= 262144)
+);
+
+-- A posição canônica de cada token. Sem cena é a bandeja. Só Mestres leem.
+create table if not exists public.sala_tokens (
+  id             uuid        primary key default gen_random_uuid(),
+  sala_id        uuid        not null,
+  combatente     text        not null,
+  cena_id        text,
+  piso           text,
+  x              numeric,
+  y              numeric,
+  elevacao       numeric     not null default 0,
+  escondido      boolean     not null default false,
+  versao         bigint      not null default 1,
+  atualizado_por uuid,
+  atualizado_em  timestamptz not null default now(),
+  constraint sala_tokens_unico unique (sala_id, combatente),
+  constraint sala_tokens_combatente foreign key (sala_id, combatente)
+    references public.sala_resumos (sala_id, combatente) on delete cascade,
+  constraint sala_tokens_posicao check ((cena_id is null) = (piso is null) and (cena_id is null) = (x is null)
+    and (x is null) = (y is null))
+);
+
+-- A névoa de cada cena e piso. Só Mestres leem.
+create table if not exists public.sala_nevoa (
+  id            uuid        primary key default gen_random_uuid(),
+  sala_id       uuid        not null,
+  cena_id       text        not null,
+  piso          text        not null,
+  dados         jsonb       not null,
+  versao        bigint      not null default 1,
+  atualizado_em timestamptz not null default now(),
+  constraint sala_nevoa_unica unique (sala_id, cena_id, piso),
+  constraint sala_nevoa_cena foreign key (sala_id, cena_id)
+    references public.sala_cenas (sala_id, cena_id) on delete cascade,
+  constraint sala_nevoa_tamanho check (jsonb_typeof(dados) = 'object' and octet_length(dados::text) <= 262144)
+);
+
+-- A vista de cada participante (seção 4.9). Cada linha leva a época da conta em
+-- que foi gravada, e a conta lê só a própria linha da época atual. A linha de
+-- vista de um token nunca é apagada: sair da vista é x e y nulos.
+create table if not exists public.sala_vista_tokens (
+  id            uuid        primary key default gen_random_uuid(),
+  sala_id       uuid        not null references public.salas (id) on delete cascade,
+  conta         uuid        not null references auth.users (id) on delete cascade,
+  combatente    text        not null,
+  cena_id       text,
+  piso          text,
+  x             numeric,
+  y             numeric,
+  elevacao      numeric,
+  nome          text,
+  barra         text,
+  retrato       text,
+  epoca         bigint      not null,
+  atualizado_em timestamptz not null default now(),
+  constraint sala_vista_tokens_unico unique (sala_id, conta, combatente),
+  constraint sala_vista_tokens_nome check (nome is null or char_length(nome) <= 120),
+  constraint sala_vista_tokens_barra check (barra is null or char_length(barra) <= 20),
+  constraint sala_vista_tokens_retrato check (retrato is null or retrato ~ '^[0-9a-f]{64}$')
+);
+create index if not exists sala_vista_tokens_por_conta on public.sala_vista_tokens (sala_id, conta, epoca);
+
+create table if not exists public.sala_vista_area (
+  id            uuid        primary key default gen_random_uuid(),
+  sala_id       uuid        not null references public.salas (id) on delete cascade,
+  conta         uuid        not null references auth.users (id) on delete cascade,
+  cena_id       text        not null,
+  piso          text        not null,
+  area          jsonb,
+  epoca         bigint      not null,
+  atualizado_em timestamptz not null default now(),
+  constraint sala_vista_area_unica unique (sala_id, conta, cena_id, piso),
+  constraint sala_vista_area_tamanho check (area is null or (jsonb_typeof(area) = 'object'
+    and octet_length(coalesce(area -> 'poligono', 'null'::jsonb)::text) <= 16384
+    and octet_length(coalesce(area -> 'memoria', 'null'::jsonb)::text) <= 32768
+    and octet_length(coalesce(area -> 'elementos', 'null'::jsonb)::text) <= 131072))
+);
+
+create table if not exists public.sala_acesso_blocos (
+  id        uuid        primary key default gen_random_uuid(),
+  sala_id   uuid        not null references public.salas (id) on delete cascade,
+  conta     uuid        not null references auth.users (id) on delete cascade,
+  cena_id   text        not null,
+  piso      text        not null,
+  bloco     integer     not null,
+  epoca     bigint      not null,
+  criado_em timestamptz not null default now(),
+  constraint sala_acesso_blocos_unico unique (sala_id, conta, cena_id, piso, bloco),
+  constraint sala_acesso_blocos_bloco check (bloco between 0 and 63)
+);
+
+-- O mandato do projetor (seção 4.9). Só Mestres leem.
+create table if not exists public.sala_projetor (
+  sala_id          uuid        primary key references public.salas (id) on delete cascade,
+  aparelho         text        not null,
+  conta            uuid        not null,
+  versao_algoritmo integer     not null,
+  vence_em         timestamptz not null,
+  atualizado_em    timestamptz not null default now()
+);
+
+-- Desenhos e notas de jogador. Apagar é marcar.
+create table if not exists public.sala_desenhos (
+  id            uuid        primary key default gen_random_uuid(),
+  sala_id       uuid        not null references public.salas (id) on delete cascade,
+  desenho_id    text        not null,
+  autor         uuid,
+  cena_id       text        not null,
+  piso          text        not null,
+  camada        text        not null default 'publica',
+  dados         jsonb       not null,
+  publico       jsonb       not null default '"todos"'::jsonb,
+  apagado       boolean     not null default false,
+  versao        bigint      not null default 1,
+  atualizado_em timestamptz not null default now(),
+  constraint sala_desenhos_unico unique (sala_id, desenho_id),
+  constraint sala_desenhos_id check (desenho_id ~ '^[A-Za-z0-9_:.-]{1,100}$'),
+  constraint sala_desenhos_camada check (camada in ('publica', 'mestre')),
+  constraint sala_desenhos_dados check (jsonb_typeof(dados) = 'object' and octet_length(dados::text) <= 32768),
+  constraint sala_desenhos_publico check (jsonb_typeof(publico) in ('string', 'array'))
+);
+
+create table if not exists public.sala_materiais (
+  id             uuid        primary key default gen_random_uuid(),
+  sala_id        uuid        not null references public.salas (id) on delete cascade,
+  material_id    text        not null,
+  dados          jsonb       not null,
+  publico        jsonb       not null default '[]'::jsonb,
+  atualizado_por uuid,
+  atualizado_em  timestamptz not null default now(),
+  constraint sala_materiais_unico unique (sala_id, material_id),
+  constraint sala_materiais_id check (material_id ~ '^[A-Za-z0-9_:.-]{1,100}$'),
+  constraint sala_materiais_dados check (jsonb_typeof(dados) = 'object' and octet_length(dados::text) <= 65536),
+  constraint sala_materiais_publico check (publico = '"todos"'::jsonb or jsonb_typeof(publico) = 'array')
+);
+
+-- Extensões: manifesto e conteúdo público lidos pelos membros (das ativas). O
+-- conteúdo do Mestre mora na tabela irmã, que só os Mestres leem.
+create table if not exists public.sala_extensoes (
+  id               uuid        primary key default gen_random_uuid(),
+  sala_id          uuid        not null references public.salas (id) on delete cascade,
+  extensao_id      text        not null,
+  manifesto        jsonb       not null,
+  conteudo_publico jsonb       not null default '{}'::jsonb,
+  ativa            boolean     not null default true,
+  atualizado_por   uuid,
+  atualizado_em    timestamptz not null default now(),
+  constraint sala_extensoes_unica unique (sala_id, extensao_id),
+  constraint sala_extensoes_id check (extensao_id ~ '^[A-Za-z0-9_.-]{1,64}$'),
+  constraint sala_extensoes_tamanho check (jsonb_typeof(manifesto) = 'object' and jsonb_typeof(conteudo_publico) = 'object'
+    and octet_length(manifesto::text) + octet_length(conteudo_publico::text) <= 262144)
+);
+
+create table if not exists public.sala_extensoes_mestre (
+  extensao        uuid        primary key references public.sala_extensoes (id) on delete cascade,
+  sala_id         uuid        not null references public.salas (id) on delete cascade,
+  conteudo_mestre jsonb       not null default '{}'::jsonb,
+  atualizado_em   timestamptz not null default now(),
+  constraint sala_extensoes_mestre_tamanho check (jsonb_typeof(conteudo_mestre) = 'object'
+    and octet_length(conteudo_mestre::text) <= 262144)
+);
+
+-- Delegação (C-11). Uma ativa por combatente. A encerrada fica, para o Registro.
+create table if not exists public.sala_delegacoes (
+  id           uuid        primary key default gen_random_uuid(),
+  sala_id      uuid        not null references public.salas (id) on delete cascade,
+  combatente   text        not null,
+  de           uuid        not null,
+  para         uuid        not null,
+  escopo       text        not null,
+  ate          text        not null,
+  desde_rodada integer     not null,
+  desde_vez    text,
+  intervencao  boolean     not null default false,
+  op_id        text,
+  criada_em    timestamptz not null default now(),
+  encerrada_em timestamptz,
+  motivo       text,
+  constraint sala_delegacoes_escopo check (escopo in ('mover', 'moverEAgir')),
+  constraint sala_delegacoes_ate check (ate in ('fimDoTurno', 'fimDaRodada', 'fimDoEncontro', 'revogar')),
+  constraint sala_delegacoes_motivo check ((encerrada_em is null) = (motivo is null)
+    and (motivo is null or motivo in ('retomada', 'revogada', 'devolvida', 'expirada')))
+);
+create unique index if not exists sala_delegacoes_uma_ativa on public.sala_delegacoes (sala_id, combatente)
+  where encerrada_em is null;
+
+-- Com Aprovação: o pedido guarda a versão do token e o caminho, sem mover.
+create table if not exists public.sala_pedidos_movimento (
+  id             uuid        primary key default gen_random_uuid(),
+  sala_id        uuid        not null references public.salas (id) on delete cascade,
+  pedido_id      text        not null,
+  combatente     text        not null,
+  autor          uuid        not null,
+  versao_token   bigint      not null,
+  para           jsonb       not null,
+  caminho        jsonb,
+  estado         text        not null default 'pendente',
+  motivo         text,
+  respondido_por uuid,
+  respondido_em  timestamptz,
+  criado_em      timestamptz not null default now(),
+  constraint sala_pedidos_movimento_unico unique (sala_id, pedido_id),
+  constraint sala_pedidos_movimento_estado check (estado in ('pendente', 'aceito', 'recusado', 'desatualizado'))
+);
+create unique index if not exists sala_pedidos_movimento_um_aberto on public.sala_pedidos_movimento (sala_id, combatente)
+  where estado = 'pendente';
+
+-- A trilha (C-09), só de acréscimo. O público é gravado no movimento e nunca recalculado.
+create table if not exists public.sala_movimentos (
+  id           uuid        primary key default gen_random_uuid(),
+  sala_id      uuid        not null references public.salas (id) on delete cascade,
+  op_id        text        not null,
+  combatente   text        not null,
+  autor        uuid,
+  aprovado_por uuid,
+  de           jsonb       not null,
+  para         jsonb       not null,
+  caminho      jsonb,
+  custo_m      numeric,
+  modo         text,
+  publico      uuid[]      not null default '{}',
+  desfeito     boolean     not null default false,
+  em           timestamptz not null default now(),
+  constraint sala_movimentos_unico unique (sala_id, op_id)
+);
+create index if not exists sala_movimentos_por_sala on public.sala_movimentos (sala_id, em);
+
+-- Metadados da mídia da Sala no R2 (D-04). Só Mestres leem a tabela.
+create table if not exists public.sala_midia (
+  id         uuid        primary key default gen_random_uuid(),
+  sala_id    uuid        not null references public.salas (id) on delete cascade,
+  sha256     text        not null,
+  tipo       text        not null,
+  bytes      bigint      not null,
+  caminho    text        not null,
+  largura    integer,
+  altura     integer,
+  criado_por uuid,
+  criado_em  timestamptz not null default now(),
+  constraint sala_midia_unica unique (sala_id, caminho),
+  constraint sala_midia_sha check (sha256 ~ '^[0-9a-f]{64}$'),
+  constraint sala_midia_tipo check (tipo in ('image/webp', 'image/png', 'image/jpeg')),
+  constraint sala_midia_bytes check (bytes between 1 and 41943040)
+);
+
+-- Internas, sem grant nenhum.
+-- O opId de cada lance (e de trazer e retirar personagem), com o resultado gravado.
+create table if not exists sala_interno.lances (
+  sala_id           uuid        not null references public.salas (id) on delete cascade,
+  op_id             text        not null,
+  versao_resultante bigint      not null,
+  conta             uuid,
+  rpc               text        not null,
+  resultado         jsonb       not null,
+  em                timestamptz not null default now(),
+  primary key (sala_id, op_id)
+);
+
+-- O segredo do Apelido Opaco, devolvido só a Mestres.
+create table if not exists sala_interno.segredos (
+  sala_id   uuid        primary key references public.salas (id) on delete cascade,
+  segredo   text        not null,
+  criado_em timestamptz not null default now()
+);
+
+-- A versão canônica, que sobe em toda mudança de dado canônico e acorda o projetor.
+create table if not exists sala_interno.canonico (
+  sala_id uuid   primary key references public.salas (id) on delete cascade,
+  versao  bigint not null default 1
+);
+
+-- O op_id das RPCs do mapa, da delegação e da mídia: repetir devolve o gravado.
+create table if not exists sala_interno.ops (
+  sala_id   uuid        not null references public.salas (id) on delete cascade,
+  op_id     text        not null,
+  rpc       text        not null,
+  conta     uuid,
+  resultado jsonb       not null,
+  em        timestamptz not null default now(),
+  primary key (sala_id, op_id)
+);
+create index if not exists ops_por_sala on sala_interno.ops (sala_id, em);
+
+-- Os eventos canônicos de cada lance, com o id da regra de T-03 (<opId>:<tipo>:<posição>).
+create table if not exists sala_interno.eventos (
+  sala_id   uuid        not null references public.salas (id) on delete cascade,
+  evento_id text        not null,
+  op_id     text        not null,
+  tipo      text        not null,
+  posicao   integer     not null,
+  dados     jsonb       not null default '{}'::jsonb,
+  conta     uuid,
+  em        timestamptz not null default now(),
+  primary key (sala_id, evento_id)
+);
+
+-- A execução de macro (<origem>#<macro>@<versão>), com o evento canônico de origem.
+create table if not exists sala_interno.execucoes (
+  sala_id      uuid        not null references public.salas (id) on delete cascade,
+  execucao     text        not null,
+  origem       text        not null,
+  evento_id    text,
+  macro_id     text        not null,
+  macro_versao integer     not null,
+  conta        uuid,
+  em           timestamptz not null default now(),
+  primary key (sala_id, execucao)
+);
+
+-- Os segmentos canônicos de cada piso, em centésimos de px (bigint), para o
+-- teste de cruzamento de mover_token e responder_movimento.
+create table if not exists sala_interno.segmentos (
+  sala_id      uuid    not null,
+  cena_id      text    not null,
+  piso         text    not null,
+  elemento     text    not null,
+  elemento_id  text    not null,
+  tipo         text,
+  estado       text,
+  secreta      boolean not null default false,
+  bloqueia_mov boolean not null,
+  x1           bigint  not null,
+  y1           bigint  not null,
+  x2           bigint  not null,
+  y2           bigint  not null,
+  primary key (sala_id, cena_id, piso, elemento, elemento_id),
+  constraint segmentos_cena foreign key (sala_id, cena_id)
+    references public.sala_cenas (sala_id, cena_id) on delete cascade,
+  constraint segmentos_elemento check (elemento in ('parede', 'porta'))
+);
+
+-- A fila de apagamento da mídia. SEM chave estrangeira com salas: a entrada
+-- precisa sobreviver à Sala apagada em cascata. Quem apaga é T-33.
+create table if not exists sala_interno.fila_apagar_midia (
+  id        bigint      generated always as identity primary key,
+  sala_id   uuid        not null,
+  dono      uuid,
+  caminho   text        not null,
+  tipo      text        not null,
+  motivo    text        not null,
+  criado_em timestamptz not null default now(),
+  feito_em  timestamptz,
+  constraint fila_apagar_midia_unica unique (sala_id, caminho),
+  constraint fila_apagar_midia_tipo check (tipo in ('arquivo', 'prefixo')),
+  constraint fila_apagar_midia_motivo check (motivo in ('recuperada', 'janela'))
+);
+
+alter table public.sala_encontro replica identity default;
+alter table public.sala_cenas replica identity default;
+alter table public.sala_cena_blocos replica identity default;
+alter table public.sala_tokens replica identity default;
+alter table public.sala_nevoa replica identity default;
+alter table public.sala_vista_tokens replica identity default;
+alter table public.sala_vista_area replica identity default;
+alter table public.sala_acesso_blocos replica identity default;
+alter table public.sala_projetor replica identity default;
+alter table public.sala_desenhos replica identity default;
+alter table public.sala_materiais replica identity default;
+alter table public.sala_extensoes replica identity default;
+alter table public.sala_extensoes_mestre replica identity default;
+alter table public.sala_delegacoes replica identity default;
+alter table public.sala_pedidos_movimento replica identity default;
+alter table public.sala_movimentos replica identity default;
+alter table public.sala_midia replica identity default;
+
+alter table public.sala_encontro enable row level security;
+alter table public.sala_cenas enable row level security;
+alter table public.sala_cena_blocos enable row level security;
+alter table public.sala_tokens enable row level security;
+alter table public.sala_nevoa enable row level security;
+alter table public.sala_vista_tokens enable row level security;
+alter table public.sala_vista_area enable row level security;
+alter table public.sala_acesso_blocos enable row level security;
+alter table public.sala_projetor enable row level security;
+alter table public.sala_desenhos enable row level security;
+alter table public.sala_materiais enable row level security;
+alter table public.sala_extensoes enable row level security;
+alter table public.sala_extensoes_mestre enable row level security;
+alter table public.sala_delegacoes enable row level security;
+alter table public.sala_pedidos_movimento enable row level security;
+alter table public.sala_movimentos enable row level security;
+alter table public.sala_midia enable row level security;
+alter table sala_interno.lances enable row level security;
+alter table sala_interno.segredos enable row level security;
+alter table sala_interno.canonico enable row level security;
+alter table sala_interno.ops enable row level security;
+alter table sala_interno.eventos enable row level security;
+alter table sala_interno.execucoes enable row level security;
+alter table sala_interno.segmentos enable row level security;
+alter table sala_interno.fila_apagar_midia enable row level security;
+
+-- ----------------------------------------------------------------------------
+-- AJUDANTES DO MODELO 2
+-- ----------------------------------------------------------------------------
+
+create or replace function sala_interno.modelo(p_sala uuid)
+returns smallint language sql stable security definer set search_path = '' as $$
+  select s.modelo from public.salas s where s.id = p_sala
+$$;
+
+-- O escopo 'moverEAgir' cobre os dois. O 'mover' cobre só o movimento.
+create or replace function sala_interno.escopo_cobre(p_tem text, p_pede text)
+returns boolean language sql immutable set search_path = '' as $$
+  select coalesce(p_tem = 'moverEAgir' or (p_tem = 'mover' and p_pede = 'mover'), false)
+$$;
+
+-- Quem controla um combatente (seção 2.7): Mestre, o dono (jogador) ou quem tem
+-- delegação ativa, sem intervenção e com escopo suficiente. Sempre membro ativo.
+create or replace function sala_interno.controla_conta(p_sala uuid, p_conta uuid, p_combatente text, p_escopo text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.sala_membros m
+    where m.sala_id = p_sala and m.conta = p_conta and m.removido_em is null
+      and (m.papel = 'mestre'
+        or (m.papel = 'jogador' and (
+          exists (select 1 from public.sala_resumos r
+            where r.sala_id = p_sala and r.combatente = p_combatente and r.dono is not distinct from p_conta)
+          or exists (select 1 from public.sala_delegacoes d
+            where d.sala_id = p_sala and d.combatente = p_combatente and d.para = p_conta
+              and d.encerrada_em is null and not d.intervencao and sala_interno.escopo_cobre(d.escopo, p_escopo))))))
+$$;
+
+create or replace function sala_interno.controla(p_sala uuid, p_combatente text, p_escopo text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select sala_interno.controla_conta(p_sala, (select auth.uid()), p_combatente, p_escopo)
+$$;
+
+-- Quem chama tem a delegação ativa daquele combatente (D-12: o delegado vê a criatura Oculta).
+create or replace function sala_interno.delegado_de(p_sala uuid, p_combatente text, p_escopo text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.sala_delegacoes d
+    join public.sala_membros m on m.sala_id = d.sala_id and m.conta = d.para
+    where d.sala_id = p_sala and d.combatente = p_combatente and d.para = (select auth.uid())
+      and d.encerrada_em is null and not d.intervencao and m.removido_em is null and m.papel = 'jogador'
+      and sala_interno.escopo_cobre(d.escopo, p_escopo))
+$$;
+
+-- A época atual de quem chama, ou nulo se não é membro ativo.
+create or replace function sala_interno.minha_epoca(p_sala uuid)
+returns bigint language sql stable security definer set search_path = '' as $$
+  select m.epoca_vista from public.sala_membros m
+  where m.sala_id = p_sala and m.conta = (select auth.uid()) and m.removido_em is null
+$$;
+
+-- Público de nota, desenho e material: "todos" ou a lista de contas.
+create or replace function sala_interno.no_publico(p_sala uuid, p_publico jsonb)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select sala_interno.membro(p_sala) and coalesce(p_publico = '"todos"'::jsonb
+    or (jsonb_typeof(p_publico) = 'array' and p_publico ? ((select auth.uid())::text)), false)
+$$;
+
+create or replace function sala_interno.tem_area(p_sala uuid, p_cena text, p_piso text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.sala_vista_area a
+    where a.sala_id = p_sala and a.conta = (select auth.uid()) and a.cena_id = p_cena and a.piso = p_piso
+      and a.area is not null and a.epoca = sala_interno.minha_epoca(p_sala))
+$$;
+
+create or replace function sala_interno.tem_bloco(p_sala uuid, p_cena text, p_piso text, p_bloco integer)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.sala_acesso_blocos b
+    where b.sala_id = p_sala and b.conta = (select auth.uid()) and b.cena_id = p_cena and b.piso = p_piso
+      and b.bloco = p_bloco and b.epoca = sala_interno.minha_epoca(p_sala))
+$$;
+
+-- O combatente como quem chama enxerga no modelo 2: o de resumo_visivel, mais a
+-- criatura Oculta delegada a quem chama (D-12). Oculto e ausente, o mesmo erro.
+create or replace function sala_interno.visivel_vtt(p_sala uuid, p_combatente text, p_papel text)
+returns public.sala_resumos language sql stable security definer set search_path = '' as $$
+  select r.* from public.sala_resumos r
+  where r.sala_id = p_sala and r.combatente = p_combatente
+    and (p_papel = 'mestre' or r.tipo = 'personagem' or r.visao <> 'oculta'
+      or sala_interno.delegado_de(p_sala, p_combatente, 'mover'))
+$$;
+
+-- A porta das RPCs novas: abrir() (fila da Sala, membro, aberta), recusa a Sala
+-- do modelo 1 e, nas do mapa, o interruptor desligado.
+create or replace function sala_interno.abrir_vtt(p_sala uuid, p_mapa boolean)
+returns text language plpgsql security definer set search_path = '' as $$
+declare v_papel text := sala_interno.abrir(p_sala);
+begin
+  if sala_interno.modelo(p_sala) is distinct from 2 then raise exception 'Modelo Errado'; end if;
+  if p_mapa and not coalesce((select t.vtt_mapa from sala_interno.tetos t where t.id), false) then
+    raise exception 'Mapa Desligado';
+  end if;
+  return v_papel;
+end $$;
+
+create or replace function sala_interno.subir_canonico(p_sala uuid)
+returns bigint language sql security definer set search_path = '' as $$
+  insert into sala_interno.canonico as c (sala_id, versao) values (p_sala, 1)
+  on conflict (sala_id) do update set versao = c.versao + 1
+  returning c.versao
+$$;
+
+create or replace function sala_interno.subir_versao_da_sala(p_sala uuid)
+returns void language sql security definer set search_path = '' as $$
+  update public.sala_estado e set versao = e.versao + 1, atualizado_em = now() where e.sala_id = p_sala
+$$;
+
+-- Repetir o op_id devolve o resultado gravado a quem gravou. De outra conta, ou
+-- de outra RPC, é Operação Repetida.
+create or replace function sala_interno.op_feita(p_sala uuid, p_op text, p_rpc text)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare v sala_interno.ops;
+begin
+  if p_op is null or (p_op !~ '^[A-Za-z0-9_:.-]+$' or char_length(p_op) > 512) then raise exception 'Operação Inválida'; end if;
+  select * into v from sala_interno.ops o where o.sala_id = p_sala and o.op_id = p_op;
+  if v.sala_id is null then return null; end if;
+  if v.conta is distinct from auth.uid() or v.rpc <> p_rpc then raise exception 'Operação Repetida'; end if;
+  return v.resultado || jsonb_build_object('repetido', true);
+end $$;
+
+create or replace function sala_interno.op_gravar(p_sala uuid, p_op text, p_rpc text, p_resultado jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  insert into sala_interno.ops (sala_id, op_id, rpc, conta, resultado) values (p_sala, p_op, p_rpc, auth.uid(), p_resultado);
+  if (select count(*) from sala_interno.ops o where o.sala_id = p_sala) > 2200 then
+    delete from sala_interno.ops o where o.sala_id = p_sala and o.op_id in (
+      select o2.op_id from sala_interno.ops o2 where o2.sala_id = p_sala order by o2.em desc offset 2000);
+  end if;
+  return p_resultado || jsonb_build_object('repetido', false);
+end $$;
+
+create or replace function sala_interno.lance_gravar(p_sala uuid, p_op text, p_versao bigint, p_conta uuid, p_rpc text,
+  p_resultado jsonb)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  insert into sala_interno.lances (sala_id, op_id, versao_resultante, conta, rpc, resultado)
+  values (p_sala, p_op, p_versao, p_conta, p_rpc, p_resultado);
+  delete from sala_interno.lances l where l.sala_id = p_sala and l.op_id in (
+    select l2.op_id from sala_interno.lances l2 where l2.sala_id = p_sala
+    order by l2.em desc, l2.versao_resultante desc offset 1000);
+end $$;
+
+-- Revogação de token (Oculta, Esconder no Mapa, Tirar da Cena, combatente que
+-- saiu): posição nula nas linhas de vista na mesma transação. Com p_poupar, a
+-- linha de quem controla o token fica.
+create or replace function sala_interno.tirar_da_vista(p_sala uuid, p_combatente text, p_poupar boolean)
+returns void language sql security definer set search_path = '' as $$
+  update public.sala_vista_tokens v set cena_id = null, piso = null, x = null, y = null, elevacao = null, atualizado_em = now()
+  where v.sala_id = p_sala and v.combatente = p_combatente and v.x is not null
+    and not (p_poupar and sala_interno.controla_conta(p_sala, v.conta, p_combatente, 'mover'))
+$$;
+
+-- A linha de vista do token para quem o controla (dono e delegados, nunca os
+-- Mestres, que leem o canônico), na época atual de cada conta.
+create or replace function sala_interno.vista_do_controle(p_sala uuid, p_combatente text)
+returns void language sql security definer set search_path = '' as $$
+  insert into public.sala_vista_tokens as v (sala_id, conta, combatente, cena_id, piso, x, y, elevacao, nome, epoca)
+  select p_sala, m.conta, p_combatente, t.cena_id, t.piso, t.x, t.y, t.elevacao, r.nome, m.epoca_vista
+  from public.sala_membros m
+  join public.sala_tokens t on t.sala_id = p_sala and t.combatente = p_combatente and t.cena_id is not null
+  join public.sala_resumos r on r.sala_id = p_sala and r.combatente = p_combatente
+  where m.sala_id = p_sala and m.removido_em is null and m.papel = 'jogador'
+    and sala_interno.controla_conta(p_sala, m.conta, p_combatente, 'mover')
+  on conflict (sala_id, conta, combatente) do update set cena_id = excluded.cena_id, piso = excluded.piso,
+    x = excluded.x, y = excluded.y, elevacao = excluded.elevacao, nome = excluded.nome, epoca = excluded.epoca,
+    atualizado_em = now()
+  where (v.cena_id, v.piso, v.x, v.y, v.elevacao, v.nome, v.epoca)
+    is distinct from (excluded.cena_id, excluded.piso, excluded.x, excluded.y, excluded.elevacao, excluded.nome, excluded.epoca)
+$$;
+
+-- Revogação de conta (seção 4.9): sobe a época da conta, põe posição nula no que
+-- ela não controla mais, regrava na época nova os tokens que ela ainda controla
+-- e apaga a área e os blocos velhos (o projetor refaz). Sem projetor, a vista
+-- fica vazia, nunca velha.
+create or replace function sala_interno.subir_epoca_conta(p_sala uuid, p_conta uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_ep bigint;
+begin
+  update public.sala_membros m set epoca_vista = m.epoca_vista + 1
+  where m.sala_id = p_sala and m.conta = p_conta
+  returning m.epoca_vista into v_ep;
+  if v_ep is null then return; end if;
+  update public.sala_vista_tokens v set cena_id = null, piso = null, x = null, y = null, elevacao = null, atualizado_em = now()
+  where v.sala_id = p_sala and v.conta = p_conta and v.x is not null
+    and not sala_interno.controla_conta(p_sala, p_conta, v.combatente, 'mover');
+  update public.sala_vista_tokens v set epoca = v_ep, atualizado_em = now()
+  where v.sala_id = p_sala and v.conta = p_conta and v.x is not null;
+  delete from public.sala_vista_area a where a.sala_id = p_sala and a.conta = p_conta;
+  delete from public.sala_acesso_blocos b where b.sala_id = p_sala and b.conta = p_conta;
+end $$;
+
+-- Encerrar uma delegação (retomada, revogação, devolução ou expiração), tudo na
+-- mesma transação: os pedidos pendentes do delegado em nome do combatente viram
+-- recusados (de operação e de movimento) e a época do delegado sobe.
+create or replace function sala_interno.encerrar_delegacao_interna(p_delegacao uuid, p_motivo text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v public.sala_delegacoes;
+begin
+  update public.sala_delegacoes d set encerrada_em = now(), motivo = p_motivo
+  where d.id = p_delegacao and d.encerrada_em is null
+  returning d.* into v;
+  if v.id is null then return; end if;
+  with r as (
+    update public.sala_operacoes o set estado_pedido = 'recusado', respondido_em = now()
+    where o.sala_id = v.sala_id and o.especie = 'pedido' and o.estado_pedido = 'pendente' and o.autor = v.para
+      and o.dados #>> '{autor,combatente}' = v.combatente
+    returning o.publica_id)
+  update public.sala_operacoes_publicas p set estado_pedido = 'recusado' from r where p.id = r.publica_id;
+  update public.sala_pedidos_movimento pm set estado = 'recusado', motivo = 'Controle Retomado', respondido_em = now()
+  where pm.sala_id = v.sala_id and pm.combatente = v.combatente and pm.autor = v.para and pm.estado = 'pendente';
+  perform sala_interno.subir_epoca_conta(v.sala_id, v.para);
+  perform sala_interno.subir_versao_da_sala(v.sala_id);
+  perform sala_interno.subir_canonico(v.sala_id);
+end $$;
+
+-- O corte do modelo 2 (⚠ espelhar em src/nuvem/sala-projecao.js, T-30): igual
+-- ao resumo_por_visao, e o marcador ganha Vida como a criatura (Aberta, o
+-- completo { pv, pvMax }. Barra, só a faixa. Só Nome e Oculta, nada).
+create or replace function sala_interno.resumo_por_visao_vtt(p_completo jsonb, p_tipo text, p_visao text)
+returns jsonb language sql immutable set search_path = '' as $$
+  select case
+    when p_tipo = 'marcador' then sala_interno.resumo_por_visao(p_completo, 'criatura', p_visao)
+    else sala_interno.resumo_por_visao(p_completo, p_tipo, p_visao) end
+$$;
+
+-- Os combatentes do documento, com os padrões de modelo.js (visaoPadrao, lado,
+-- iniciativa) e a Vida do marcador de normalizarVidaDoMarcador.
+create or replace function sala_interno.combatentes_do_documento(p_doc jsonb)
+returns table (ord bigint, combatente text, tipo text, dono uuid, visao text, nome text, lado text,
+  total bigint, modif bigint, vida jsonb, ficha_id text)
+language sql immutable set search_path = '' as $$
+  select x.ord, x.c ->> 'id', x.c ->> 'tipo',
+    case when x.c ->> 'tipo' <> 'marcador'
+        and (x.c #>> '{dono,conta}') ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      then (x.c #>> '{dono,conta}')::uuid end,
+    case when x.c ->> 'tipo' = 'personagem' then null
+      when x.c ->> 'visao' in ('oculta', 'nome', 'barra', 'aberta') then x.c ->> 'visao'
+      when x.c ->> 'tipo' = 'criatura' then 'oculta'
+      when coalesce(x.c #>> '{flags,lado}', '') in ('jogador', 'aliado') then 'nome'
+      else 'oculta' end,
+    coalesce(nullif(btrim(sala_interno.texto(x.c -> 'nome', 120)), ''), 'Combatente'),
+    case when x.c #>> '{flags,lado}' in ('inimigo', 'jogador', 'aliado') then x.c #>> '{flags,lado}'
+      when x.c ->> 'tipo' = 'personagem' then 'jogador' else 'inimigo' end,
+    sala_interno.inteiro(x.c #> '{iniciativa,total}'),
+    sala_interno.inteiro(x.c #> '{iniciativa,mod}'),
+    case when x.c ->> 'tipo' = 'marcador' and jsonb_typeof(x.c #> '{vida,pvMax}') = 'number'
+        and sala_interno.inteiro(x.c #> '{vida,pvMax}') >= 1 then
+      jsonb_build_object('pvMax', sala_interno.inteiro(x.c #> '{vida,pvMax}'), 'pv', case
+        when coalesce(jsonb_typeof(x.c #> '{vida,pv}'), 'null') = 'null' then sala_interno.inteiro(x.c #> '{vida,pvMax}')
+        else least(sala_interno.inteiro(x.c #> '{vida,pvMax}'), greatest(0, sala_interno.inteiro(x.c #> '{vida,pv}'))) end) end,
+    case when jsonb_typeof(x.c #> '{fichaRef,id}') = 'string' then x.c #>> '{fichaRef,id}' end
+  from jsonb_array_elements(case when jsonb_typeof(p_doc -> 'combatentes') = 'array'
+    then p_doc -> 'combatentes' else '[]'::jsonb end) with ordinality as x(c, ord)
+$$;
+
+-- O documento do lance: objeto até 512 KB, status, rodada, ativoId entre os
+-- combatentes, ids únicos, uma ficha ligada uma vez só (como normalizarEncontro)
+-- e as regras de movimento, se vierem.
+create or replace function sala_interno.validar_documento(p_doc jsonb, p_teto integer)
+returns void language plpgsql immutable set search_path = '' as $$
+declare
+  v_c    jsonb;
+  v_ids  text[] := '{}';
+  v_refs text[] := '{}';
+  v_id   text;
+  v_exc  jsonb;
+begin
+  if jsonb_typeof(p_doc) is distinct from 'object' then raise exception 'Operação Inválida'; end if;
+  if octet_length(p_doc::text) > 524288 then raise exception 'Operação Grande Demais'; end if;
+  if jsonb_typeof(p_doc -> 'combatentes') is distinct from 'array'
+     or coalesce(p_doc ->> 'status', '') not in ('planejando', 'ativo', 'finalizado')
+     or jsonb_typeof(p_doc -> 'rodada') is distinct from 'number'
+     or coalesce(jsonb_typeof(p_doc -> 'ativoId'), 'null') not in ('string', 'null') then
+    raise exception 'Operação Inválida';
+  end if;
+  if sala_interno.inteiro(p_doc -> 'rodada') not between 1 and 100000 then raise exception 'Operação Inválida'; end if;
+  if jsonb_array_length(p_doc -> 'combatentes') > p_teto then raise exception 'Combatentes Demais'; end if;
+  for v_c in select value from jsonb_array_elements(p_doc -> 'combatentes') loop
+    if jsonb_typeof(v_c) is distinct from 'object' or jsonb_typeof(v_c -> 'id') is distinct from 'string' then
+      raise exception 'Operação Inválida';
+    end if;
+    v_id := v_c ->> 'id';
+    if v_id !~ '^[A-Za-z0-9_:.-]{1,100}$' or coalesce(v_c ->> 'tipo', '') not in ('personagem', 'criatura', 'marcador')
+       or v_id = any(v_ids) then
+      raise exception 'Operação Inválida';
+    end if;
+    v_ids := v_ids || v_id;
+    if jsonb_typeof(v_c #> '{fichaRef,id}') = 'string' then
+      if (v_c #>> '{fichaRef,id}') = any(v_refs) then raise exception 'Operação Inválida'; end if;
+      v_refs := v_refs || (v_c #>> '{fichaRef,id}');
+    end if;
+  end loop;
+  if jsonb_typeof(p_doc -> 'ativoId') = 'string' and not ((p_doc ->> 'ativoId') = any(v_ids)) then
+    raise exception 'Operação Inválida';
+  end if;
+  if p_doc ? 'regras' then
+    if jsonb_typeof(p_doc -> 'regras') is distinct from 'object'
+       or coalesce(p_doc #>> '{regras,modo}', '') not in ('livre', 'naVez', 'aprovacao')
+       or coalesce(jsonb_typeof(p_doc #> '{regras,excecoes}'), 'object') <> 'object'
+       or octet_length((p_doc -> 'regras')::text) > 16384 then
+      raise exception 'Operação Inválida';
+    end if;
+    v_exc := coalesce(p_doc #> '{regras,excecoes}', '{}'::jsonb);
+    if exists (select 1 from jsonb_each(v_exc) e
+        where jsonb_typeof(e.value) is distinct from 'string' or (e.value #>> '{}') not in ('livre', 'naVez', 'aprovacao')) then
+      raise exception 'Operação Inválida';
+    end if;
+  end if;
+end $$;
+
+-- O modo de movimento de um combatente: a exceção dele, ou o da mesa (C-01),
+-- copiados pelo lance para sala_encontro.regras. Nunca vem do cliente.
+create or replace function sala_interno.modo_de(p_sala uuid, p_combatente text)
+returns text language sql stable security definer set search_path = '' as $$
+  select coalesce(
+    (select coalesce(e.regras #>> array['excecoes', p_combatente], e.regras ->> 'modo')
+     from public.sala_encontro e where e.sala_id = p_sala), 'naVez')
+$$;
+
+-- ----------------------------------------------------------------------------
+-- CRUZAMENTO DE SEGMENTOS (seção 2.6). Os mesmos casos de
+-- asserts/vtt-segmentos-casos.json provam o JavaScript e este SQL. Os dois
+-- segmentos são FECHADOS (tocar conta como cruzar) e a conta é exata, em
+-- centésimos de px e bigint.
+-- ----------------------------------------------------------------------------
+
+create or replace function sala_interno.coord(p jsonb)
+returns bigint language sql immutable set search_path = '' as $$
+  select case when jsonb_typeof(p) = 'number' and abs((p #>> '{}')::numeric) <= 100000000
+    then round((p #>> '{}')::numeric * 100)::bigint end
+$$;
+
+create or replace function sala_interno.orientacao(p_px bigint, p_py bigint, p_qx bigint, p_qy bigint,
+  p_rx bigint, p_ry bigint)
+returns integer language sql immutable set search_path = '' as $$
+  select sign((p_qx - p_px)::numeric * (p_ry - p_py) - (p_qy - p_py)::numeric * (p_rx - p_px))::integer
+$$;
+
+create or replace function sala_interno.na_caixa(p_px bigint, p_py bigint, p_qx bigint, p_qy bigint,
+  p_rx bigint, p_ry bigint)
+returns boolean language sql immutable set search_path = '' as $$
+  select least(p_px, p_qx) <= p_rx and p_rx <= greatest(p_px, p_qx)
+    and least(p_py, p_qy) <= p_ry and p_ry <= greatest(p_py, p_qy)
+$$;
+
+create or replace function sala_interno.cruza(p_ax bigint, p_ay bigint, p_bx bigint, p_by bigint,
+  p_cx bigint, p_cy bigint, p_dx bigint, p_dy bigint)
+returns boolean language plpgsql immutable set search_path = '' as $$
+declare
+  o1 integer := sala_interno.orientacao(p_ax, p_ay, p_bx, p_by, p_cx, p_cy);
+  o2 integer := sala_interno.orientacao(p_ax, p_ay, p_bx, p_by, p_dx, p_dy);
+  o3 integer := sala_interno.orientacao(p_cx, p_cy, p_dx, p_dy, p_ax, p_ay);
+  o4 integer := sala_interno.orientacao(p_cx, p_cy, p_dx, p_dy, p_bx, p_by);
+begin
+  if o1 * o2 < 0 and o3 * o4 < 0 then return true; end if;
+  if o1 = 0 and sala_interno.na_caixa(p_ax, p_ay, p_bx, p_by, p_cx, p_cy) then return true; end if;
+  if o2 = 0 and sala_interno.na_caixa(p_ax, p_ay, p_bx, p_by, p_dx, p_dy) then return true; end if;
+  if o3 = 0 and sala_interno.na_caixa(p_cx, p_cy, p_dx, p_dy, p_ax, p_ay) then return true; end if;
+  if o4 = 0 and sala_interno.na_caixa(p_cx, p_cy, p_dx, p_dy, p_bx, p_by) then return true; end if;
+  return false;
+end $$;
+
+-- O que cada tipo de parede bloqueia (BLOQUEIO_PADRAO de contrato-cena.js).
+create or replace function sala_interno.bloqueio_padrao(p_tipo text)
+returns jsonb language sql immutable set search_path = '' as $$
+  select (case coalesce(p_tipo, '')
+    when 'janela' then '{"movimento": true, "visao": "nao", "luz": "nao"}'
+    when 'objeto' then '{"movimento": true, "visao": "nao", "luz": "nao"}'
+    when 'objetoAlto' then '{"movimento": true, "visao": "sim", "luz": "sim"}'
+    when 'terreno' then '{"movimento": false, "visao": "limitada", "luz": "limitada"}'
+    when 'invisivel' then '{"movimento": true, "visao": "nao", "luz": "nao"}'
+    else '{"movimento": true, "visao": "sim", "luz": "sim"}' end)::jsonb
+$$;
+
+-- O que um segmento bloqueia para um JOGADOR quando cruza (bloqueioDaParede e
+-- bloqueioDaPorta): a parede pelo `bloqueia` dela, com o padrão do tipo, e a
+-- porta pelo estado, com a porta secreta como parede.
+create or replace function sala_interno.bloqueio(p_seg jsonb)
+returns jsonb language sql immutable set search_path = '' as $$
+  select case
+    when p_seg ->> 'elemento' = 'porta' then
+      case when p_seg -> 'secreta' = 'true'::jsonb or coalesce(p_seg ->> 'estado', '') <> 'aberta'
+        then '{"movimento": true, "visao": "sim", "luz": "sim"}'::jsonb
+        else '{"movimento": false, "visao": "nao", "luz": "nao"}'::jsonb end
+    else (
+      select jsonb_build_object(
+        'movimento', case when jsonb_typeof(p_seg #> '{bloqueia,movimento}') = 'boolean'
+          then p_seg #> '{bloqueia,movimento}' else d.p -> 'movimento' end,
+        'visao', case when p_seg #>> '{bloqueia,visao}' in ('nao', 'sim', 'limitada')
+          then p_seg #> '{bloqueia,visao}' else d.p -> 'visao' end,
+        'luz', case when p_seg #>> '{bloqueia,luz}' in ('nao', 'sim', 'limitada')
+          then p_seg #> '{bloqueia,luz}' else d.p -> 'luz' end)
+      from (select sala_interno.bloqueio_padrao(case when p_seg ->> 'tipo'
+        in ('parede', 'janela', 'objeto', 'objetoAlto', 'terreno', 'invisivel') then p_seg ->> 'tipo' end) as p) as d) end
+$$;
+
+-- O caminho de quem não é Mestre: da posição canônica, pelos pontos do
+-- caminho, até o destino. Cada trecho é conferido contra os segmentos do piso
+-- que bloqueiam movimento (paredes, portas fechadas e trancadas, porta secreta),
+-- com filtro por caixa. O trecho parado fica fora do teste.
+create or replace function sala_interno.caminho_bloqueado(p_sala uuid, p_cena text, p_piso text,
+  p_x0 numeric, p_y0 numeric, p_caminho jsonb, p_x1 numeric, p_y1 numeric)
+returns boolean language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_xs bigint[] := array[round(p_x0 * 100)::bigint];
+  v_ys bigint[] := array[round(p_y0 * 100)::bigint];
+  v_p  jsonb;
+  v_ax bigint;
+  v_ay bigint;
+  v_bx bigint;
+  v_by bigint;
+begin
+  for v_p in select value from jsonb_array_elements(case when jsonb_typeof(p_caminho) = 'array' then p_caminho else '[]'::jsonb end) loop
+    v_xs := v_xs || sala_interno.coord(v_p -> 0);
+    v_ys := v_ys || sala_interno.coord(v_p -> 1);
+  end loop;
+  v_xs := v_xs || round(p_x1 * 100)::bigint;
+  v_ys := v_ys || round(p_y1 * 100)::bigint;
+  for i in 1 .. cardinality(v_xs) - 1 loop
+    v_ax := v_xs[i]; v_ay := v_ys[i]; v_bx := v_xs[i + 1]; v_by := v_ys[i + 1];
+    continue when v_ax = v_bx and v_ay = v_by;
+    if exists (
+      select 1 from sala_interno.segmentos s
+      where s.sala_id = p_sala and s.cena_id = p_cena and s.piso = p_piso
+        and (case when s.elemento = 'porta' then s.secreta or coalesce(s.estado, '') <> 'aberta' else s.bloqueia_mov end)
+        and least(s.x1, s.x2) <= greatest(v_ax, v_bx) and greatest(s.x1, s.x2) >= least(v_ax, v_bx)
+        and least(s.y1, s.y2) <= greatest(v_ay, v_by) and greatest(s.y1, s.y2) >= least(v_ay, v_by)
+        and sala_interno.cruza(v_ax, v_ay, v_bx, v_by, s.x1, s.y1, s.x2, s.y2)) then
+      return true;
+    end if;
+  end loop;
+  return false;
+end $$;
+
+-- Distância de um ponto a um segmento, em px (abrir_porta: a porta encosta no token).
+create or replace function sala_interno.distancia_ao_segmento(p_px numeric, p_py numeric, p_ax numeric, p_ay numeric,
+  p_bx numeric, p_by numeric)
+returns numeric language sql immutable set search_path = '' as $$
+  select sqrt(power(p_px - (p_ax + t.k * (p_bx - p_ax)), 2) + power(p_py - (p_ay + t.k * (p_by - p_ay)), 2))
+  from (select case when (p_bx - p_ax) = 0 and (p_by - p_ay) = 0 then 0::numeric
+    else greatest(0::numeric, least(1::numeric, ((p_px - p_ax) * (p_bx - p_ax) + (p_py - p_ay) * (p_by - p_ay))
+      / (power(p_bx - p_ax, 2) + power(p_by - p_ay, 2)))) end as k) as t
+$$;
+
+-- ----------------------------------------------------------------------------
+-- STORAGE (bucket privado sala-midia, seção 4.3) E TÓPICOS (seção 4.9)
+-- ----------------------------------------------------------------------------
+
+-- Os quatro caminhos aceitos:
+--   <sala>/<cena>/<piso>/<bloco>.webp                          bloco do mapa
+--   <sala>/vistas/<conta>/<cena>/<piso>/<bloco>-<máscara>.webp bloco da borda, modo Estrito
+--   <sala>/retratos/<sha256>.webp                              retrato de token
+--   <sala>/materiais/<sha256>.webp                             material
+create or replace function sala_interno.ler_caminho(p_nome text)
+returns jsonb language plpgsql immutable set search_path = '' as $$
+declare
+  v text[];
+  u constant text := '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
+  i constant text := '([A-Za-z0-9_-]{1,100})';
+begin
+  if p_nome is null or char_length(p_nome) > 600 then return null; end if;
+  v := regexp_match(p_nome, '^' || u || '/retratos/([0-9a-f]{64})\.webp$');
+  if v is not null then return jsonb_build_object('tipo', 'retrato', 'sala', v[1], 'sha', v[2]); end if;
+  v := regexp_match(p_nome, '^' || u || '/materiais/([0-9a-f]{64})\.webp$');
+  if v is not null then return jsonb_build_object('tipo', 'material', 'sala', v[1], 'sha', v[2]); end if;
+  v := regexp_match(p_nome, '^' || u || '/vistas/' || u || '/' || i || '/' || i || '/([0-9]{1,2})-([0-9a-f]{8,64})\.webp$');
+  if v is not null and v[5]::integer <= 63 then
+    return jsonb_build_object('tipo', 'vista', 'sala', v[1], 'conta', v[2], 'cena', v[3], 'piso', v[4], 'bloco', v[5]::integer);
+  end if;
+  v := regexp_match(p_nome, '^' || u || '/' || i || '/' || i || '/([0-9]{1,2})\.webp$');
+  if v is not null and v[4]::integer <= 63 then
+    return jsonb_build_object('tipo', 'bloco', 'sala', v[1], 'cena', v[2], 'piso', v[3], 'bloco', v[4]::integer);
+  end if;
+  return null;
+end $$;
+
+-- Quem baixa: o Mestre tudo da Sala. O bloco, com a concessão na época atual. O
+-- bloco mascarado, só a conta do caminho. O retrato, com o token na vista agora
+-- (posição não nula, época atual). O material, quem está no público.
+create or replace function sala_interno.pode_ler_midia(p_nome text)
+returns boolean language plpgsql stable security definer set search_path = '' as $$
+declare
+  v      jsonb := sala_interno.ler_caminho(p_nome);
+  v_sala uuid;
+  v_eu   uuid := auth.uid();
+begin
+  if v is null or v_eu is null then return false; end if;
+  v_sala := (v ->> 'sala')::uuid;
+  if sala_interno.modelo(v_sala) is distinct from 2 then return false; end if;
+  if sala_interno.mestre(v_sala) then return true; end if;
+  if not sala_interno.membro(v_sala) then return false; end if;
+  if v ->> 'tipo' = 'bloco' then
+    return sala_interno.tem_bloco(v_sala, v ->> 'cena', v ->> 'piso', (v ->> 'bloco')::integer);
+  elsif v ->> 'tipo' = 'vista' then
+    return (v ->> 'conta')::uuid = v_eu;
+  elsif v ->> 'tipo' = 'retrato' then
+    return exists (select 1 from public.sala_vista_tokens t where t.sala_id = v_sala and t.conta = v_eu
+      and t.retrato = v ->> 'sha' and t.x is not null and t.epoca = sala_interno.minha_epoca(v_sala));
+  elsif v ->> 'tipo' = 'material' then
+    return exists (select 1 from public.sala_materiais m where m.sala_id = v_sala
+      and m.dados ->> 'midia' = v ->> 'sha' and sala_interno.no_publico(v_sala, m.publico));
+  end if;
+  return false;
+end $$;
+
+-- Quem sobe: Mestre da Sala aberta do modelo 2, com o mapa ligado, num caminho aceito.
+create or replace function sala_interno.pode_gravar_midia(p_nome text)
+returns boolean language plpgsql stable security definer set search_path = '' as $$
+declare
+  v      jsonb := sala_interno.ler_caminho(p_nome);
+  v_sala uuid;
+begin
+  if v is null then return false; end if;
+  v_sala := (v ->> 'sala')::uuid;
+  return sala_interno.mestre(v_sala)
+    and exists (select 1 from public.salas s where s.id = v_sala and s.modelo = 2 and s.status = 'aberta')
+    and coalesce((select t.vtt_mapa from sala_interno.tetos t where t.id), false);
+end $$;
+
+-- Os tópicos de Broadcast levam a época (seção 4.9):
+--   sala:<id>:mestres:<época>       Mestres, na época atual da Sala
+--   sala:<id>:p:<conta>:<época>     aquela conta, na época atual dela
+--   sala:<id>:todos:<época>         membros, na época atual da Sala
+create or replace function sala_interno.pode_ouvir(p_topico text)
+returns boolean language plpgsql stable security definer set search_path = '' as $$
+declare
+  v    text[];
+  v_s  public.salas;
+  v_ep bigint;
+begin
+  if p_topico is null or auth.uid() is null then return false; end if;
+  v := regexp_match(p_topico, '^sala:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):(mestres|todos|p):'
+    || '(?:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):)?([0-9]{1,18})$');
+  if v is null then return false; end if;
+  select * into v_s from public.salas s where s.id = v[1]::uuid;
+  if v_s.id is null or v_s.modelo <> 2 then return false; end if;
+  v_ep := v[4]::bigint;
+  if v[2] = 'mestres' then
+    return v[3] is null and sala_interno.mestre(v_s.id) and v_ep = v_s.epoca_mestres;
+  elsif v[2] = 'todos' then
+    return v[3] is null and sala_interno.membro(v_s.id) and v_ep = v_s.epoca_todos;
+  end if;
+  return v[3] is not null and v[3]::uuid = auth.uid() and v_ep is not distinct from sala_interno.minha_epoca(v_s.id)
+    and sala_interno.minha_epoca(v_s.id) is not null;
+end $$;
+
+-- A mídia de uma Sala vai para a fila: cada arquivo registrado e o prefixo da
+-- Sala (pega o bloco mascarado que não foi registrado).
+create or replace function sala_interno.enfileirar_midia(p_sala uuid, p_motivo text)
+returns void language sql security definer set search_path = '' as $$
+  insert into sala_interno.fila_apagar_midia (sala_id, dono, caminho, tipo, motivo)
+  select s.id, s.dono, m.caminho, 'arquivo', p_motivo
+  from public.sala_midia m join public.salas s on s.id = m.sala_id
+  where m.sala_id = p_sala
+  union all
+  select s.id, s.dono, s.id::text || '/', 'prefixo', p_motivo from public.salas s where s.id = p_sala
+  on conflict (sala_id, caminho) do nothing
+$$;
+
+-- ----------------------------------------------------------------------------
+-- LEITURA DE FICHA NO MODELO 2 (T-68): o espectador não lê ficha nenhuma, e o
+-- delegado lê a delegada só no escopo Mover e Agir, enquanto a delegação vale.
+-- O modelo 1 segue igual.
+-- ----------------------------------------------------------------------------
+
+create or replace function sala_interno.pode_ler_ficha(p_sala uuid, p_combatente text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1
+    from public.sala_membros m
+    join public.salas s on s.id = m.sala_id
+    join public.sala_resumos r on r.sala_id = m.sala_id and r.combatente = p_combatente
+    where m.sala_id = p_sala and m.conta = (select auth.uid()) and m.removido_em is null
+      and (s.modelo = 1 or m.papel <> 'espectador')
+      and (m.papel = 'mestre'
+        or r.dono = m.conta
+        or (r.tipo = 'criatura' and r.visao = 'aberta')
+        or exists (
+          select 1 from public.sala_compartilhamentos c
+          where c.sala_id = r.sala_id and c.combatente = r.combatente and c.para = m.conta)
+        or (s.modelo = 2 and exists (
+          select 1 from public.sala_delegacoes d
+          where d.sala_id = r.sala_id and d.combatente = r.combatente and d.para = m.conta
+            and d.encerrada_em is null and not d.intervencao and d.escopo = 'moverEAgir'))))
+$$;
+
+-- ----------------------------------------------------------------------------
+-- POLÍTICAS DO MODELO 2 (só SELECT)
+-- ----------------------------------------------------------------------------
+
+-- O delegado vê a criatura Oculta delegada a ele (D-12). Sem delegação (o
+-- modelo 1 não tem), a política é a de antes.
+drop policy if exists "membro le o resumo visivel" on public.sala_resumos;
+create policy "membro le o resumo visivel" on public.sala_resumos for select to authenticated
+  using (sala_interno.mestre(sala_id)
+    or (sala_interno.membro(sala_id) and (tipo = 'personagem' or visao <> 'oculta'))
+    or sala_interno.delegado_de(sala_id, combatente, 'mover'));
+
+-- O delegado no escopo Mover e Agir lê o pedido feito ao combatente delegado.
+drop policy if exists "quem ve todos le a operacao" on public.sala_operacoes;
+create policy "quem ve todos le a operacao" on public.sala_operacoes for select to authenticated
+  using (sala_interno.mestre(sala_id)
+    or (not escondida and sala_interno.membro(sala_id)
+      and ((autor = (select auth.uid()) and especie in ('pedido', 'rolagem', 'chat'))
+        or (especie = 'pedido' and sala_interno.dono_de(sala_id, dados ->> 'alvo') is not distinct from (select auth.uid()))
+        or (especie = 'pedido' and sala_interno.delegado_de(sala_id, dados ->> 'alvo', 'moverEAgir'))
+        or sala_interno.pode_ler_todos(sala_id, envolvidos))));
+
+drop policy if exists "mestre le o encontro" on public.sala_encontro;
+create policy "mestre le o encontro" on public.sala_encontro for select to authenticated
+  using (sala_interno.mestre(sala_id));
+
+drop policy if exists "mestre le a cena" on public.sala_cenas;
+create policy "mestre le a cena" on public.sala_cenas for select to authenticated
+  using (sala_interno.mestre(sala_id));
+
+drop policy if exists "quem tem o bloco le a geometria" on public.sala_cena_blocos;
+create policy "quem tem o bloco le a geometria" on public.sala_cena_blocos for select to authenticated
+  using (sala_interno.mestre(sala_id) or sala_interno.tem_bloco(sala_id, cena_id, piso, bloco));
+
+drop policy if exists "mestre le os tokens" on public.sala_tokens;
+create policy "mestre le os tokens" on public.sala_tokens for select to authenticated
+  using (sala_interno.mestre(sala_id));
+
+drop policy if exists "mestre le a nevoa" on public.sala_nevoa;
+create policy "mestre le a nevoa" on public.sala_nevoa for select to authenticated
+  using (sala_interno.mestre(sala_id));
+
+drop policy if exists "a conta le a propria vista de tokens" on public.sala_vista_tokens;
+create policy "a conta le a propria vista de tokens" on public.sala_vista_tokens for select to authenticated
+  using (conta = (select auth.uid()) and epoca = sala_interno.minha_epoca(sala_id));
+
+drop policy if exists "a conta le a propria area" on public.sala_vista_area;
+create policy "a conta le a propria area" on public.sala_vista_area for select to authenticated
+  using (conta = (select auth.uid()) and epoca = sala_interno.minha_epoca(sala_id));
+
+drop policy if exists "a conta le os proprios blocos" on public.sala_acesso_blocos;
+create policy "a conta le os proprios blocos" on public.sala_acesso_blocos for select to authenticated
+  using (conta = (select auth.uid()) and epoca = sala_interno.minha_epoca(sala_id));
+
+drop policy if exists "mestre le o projetor" on public.sala_projetor;
+create policy "mestre le o projetor" on public.sala_projetor for select to authenticated
+  using (sala_interno.mestre(sala_id));
+
+drop policy if exists "publico com area le o desenho" on public.sala_desenhos;
+create policy "publico com area le o desenho" on public.sala_desenhos for select to authenticated
+  using (sala_interno.mestre(sala_id)
+    or (autor = (select auth.uid()) and sala_interno.membro(sala_id))
+    or (camada = 'publica' and sala_interno.no_publico(sala_id, publico) and sala_interno.tem_area(sala_id, cena_id, piso)));
+
+drop policy if exists "publico le o material" on public.sala_materiais;
+create policy "publico le o material" on public.sala_materiais for select to authenticated
+  using (sala_interno.mestre(sala_id) or sala_interno.no_publico(sala_id, publico));
+
+drop policy if exists "membro le a extensao ativa" on public.sala_extensoes;
+create policy "membro le a extensao ativa" on public.sala_extensoes for select to authenticated
+  using (sala_interno.mestre(sala_id) or (ativa and sala_interno.membro(sala_id)));
+
+drop policy if exists "mestre le o conteudo da extensao" on public.sala_extensoes_mestre;
+create policy "mestre le o conteudo da extensao" on public.sala_extensoes_mestre for select to authenticated
+  using (sala_interno.mestre(sala_id));
+
+drop policy if exists "dono delegado e mestre leem a delegacao" on public.sala_delegacoes;
+create policy "dono delegado e mestre leem a delegacao" on public.sala_delegacoes for select to authenticated
+  using (sala_interno.mestre(sala_id)
+    or (sala_interno.membro(sala_id) and (para = (select auth.uid()) or de = (select auth.uid())
+      or sala_interno.dono_de(sala_id, combatente) is not distinct from (select auth.uid()))));
+
+drop policy if exists "quem pediu le o pedido de movimento" on public.sala_pedidos_movimento;
+create policy "quem pediu le o pedido de movimento" on public.sala_pedidos_movimento for select to authenticated
+  using (sala_interno.mestre(sala_id) or (autor = (select auth.uid()) and sala_interno.membro(sala_id)));
+
+drop policy if exists "publico do momento le a trilha" on public.sala_movimentos;
+create policy "publico do momento le a trilha" on public.sala_movimentos for select to authenticated
+  using (sala_interno.mestre(sala_id) or ((select auth.uid()) = any (publico) and sala_interno.membro(sala_id)));
+
+drop policy if exists "mestre le a midia" on public.sala_midia;
+create policy "mestre le a midia" on public.sala_midia for select to authenticated
+  using (sala_interno.mestre(sala_id));
+
+-- Recusadas no modelo 2 (seção 4.3): o Mestre põe e tira combatente, visão e dono pelo lance,
+-- e o jogador traz e tira o próprio personagem por trazer_personagem e retirar_personagem.
+create or replace function public.adicionar_combatente(
+  p_sala uuid, p_combatente text, p_tipo text, p_nome text,
+  p_lado text default null, p_visao text default null, p_dono uuid default null)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel text := sala_interno.abrir(p_sala);
+  v_conta uuid := auth.uid();
+  v_r     public.sala_resumos;
+  v_dono  uuid;
+  v_lado  text;
+  v_visao text;
+  v_nome  text := left(btrim(coalesce(p_nome, '')), 120);
+  v_teto  integer;
+begin
+  if sala_interno.modelo(p_sala) = 2 then raise exception 'Atualize a Página'; end if;
+  if v_papel = 'espectador' then raise exception 'Sem Permissão'; end if;
+  if p_tipo is null or p_tipo not in ('personagem', 'criatura', 'marcador') then raise exception 'Operação Inválida'; end if;
+  if p_combatente is null or p_combatente !~ '^[A-Za-z0-9_:.-]{1,100}$' then raise exception 'Operação Inválida'; end if;
+  if v_nome = '' then v_nome := 'Combatente'; end if;
+  if p_lado is not null and p_lado not in ('inimigo', 'jogador', 'aliado') then raise exception 'Operação Inválida'; end if;
+  if p_visao is not null and p_visao not in ('oculta', 'nome', 'barra', 'aberta') then raise exception 'Operação Inválida'; end if;
+  v_r := sala_interno.resumo_de(p_sala, p_combatente);
+  if v_r.id is not null then
+    if v_papel = 'mestre' then
+      update public.sala_resumos r set nome = v_nome, lado = coalesce(p_lado, r.lado), atualizado_em = now()
+      where r.id = v_r.id and (r.nome, r.lado) is distinct from (v_nome, coalesce(p_lado, r.lado));
+    elsif v_r.dono is not distinct from v_conta then
+      update public.sala_resumos r set nome = v_nome, atualizado_em = now() where r.id = v_r.id and r.nome <> v_nome;
+    else
+      raise exception 'Combatente Repetido';
+    end if;
+    return;
+  end if;
+  select t.combatentes_por_sala into v_teto from sala_interno.tetos t where t.id;
+  if (select count(*) from public.sala_resumos r where r.sala_id = p_sala) >= v_teto then
+    raise exception 'Combatentes Demais';
+  end if;
+  if v_papel = 'jogador' then
+    if p_tipo <> 'personagem' then raise exception 'Sem Permissão'; end if;
+    v_dono := v_conta;
+    v_lado := 'jogador';
+  else
+    if p_dono is not null and not exists (select 1 from public.sala_membros m where m.sala_id = p_sala
+        and m.conta = p_dono and m.removido_em is null and m.papel in ('mestre', 'jogador')) then
+      raise exception 'Membro Ausente';
+    end if;
+    v_dono := p_dono;
+    v_lado := coalesce(p_lado, case when p_tipo = 'personagem' then 'jogador' else 'inimigo' end);
+  end if;
+  v_visao := case
+    when p_tipo = 'personagem' then null
+    when v_papel = 'mestre' and p_visao is not null then p_visao
+    when p_tipo = 'criatura' then 'oculta'
+    when v_lado = 'inimigo' then 'oculta'
+    else 'nome' end;
+  insert into public.sala_resumos (sala_id, combatente, tipo, dono, visao, nome, lado)
+  values (p_sala, p_combatente, p_tipo, v_dono, v_visao, v_nome, v_lado);
+  perform sala_interno.recalcular_ordem(p_sala);
+end $$;
+create or replace function public.remover_combatente(p_sala uuid, p_combatente text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel text := sala_interno.abrir(p_sala);
+  v_r     public.sala_resumos := sala_interno.resumo_visivel(p_sala, p_combatente, v_papel);
+begin
+  if sala_interno.modelo(p_sala) = 2 then raise exception 'Atualize a Página'; end if;
+  if v_r.id is null then raise exception 'Combatente Ausente'; end if;
+  if not (v_papel = 'mestre' or (v_papel = 'jogador' and v_r.dono is not distinct from auth.uid())) then raise exception 'Sem Permissão'; end if;
+  delete from public.sala_resumos r where r.id = v_r.id;
+  perform sala_interno.recalcular_ordem(p_sala);
+end $$;
+create or replace function public.definir_visao(p_sala uuid, p_combatente text, p_visao text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_r public.sala_resumos;
+begin
+  if sala_interno.abrir(p_sala) <> 'mestre' then raise exception 'Sem Permissão'; end if;
+  if sala_interno.modelo(p_sala) = 2 then raise exception 'Atualize a Página'; end if;
+  v_r := sala_interno.resumo_de(p_sala, p_combatente);
+  if v_r.id is null then raise exception 'Combatente Ausente'; end if;
+  if v_r.tipo = 'personagem' or p_visao is null or p_visao not in ('oculta', 'nome', 'barra', 'aberta') then
+    raise exception 'Operação Inválida';
+  end if;
+  update public.sala_resumos r set visao = p_visao, atualizado_em = now(),
+    publico = sala_interno.resumo_por_visao(
+      (select c.completo from sala_interno.resumos_completos c where c.resumo_id = r.id), r.tipo, p_visao)
+  where r.id = v_r.id and r.visao is distinct from p_visao;
+  perform sala_interno.recalcular_ordem(p_sala);
+end $$;
+create or replace function public.definir_dono(p_sala uuid, p_combatente text, p_dono uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_r public.sala_resumos;
+begin
+  if sala_interno.abrir(p_sala) <> 'mestre' then raise exception 'Sem Permissão'; end if;
+  if sala_interno.modelo(p_sala) = 2 then raise exception 'Atualize a Página'; end if;
+  v_r := sala_interno.resumo_de(p_sala, p_combatente);
+  if v_r.id is null then raise exception 'Combatente Ausente'; end if;
+  if v_r.tipo = 'marcador' then raise exception 'Operação Inválida'; end if;
+  if p_dono is not null and not exists (select 1 from public.sala_membros m where m.sala_id = p_sala
+      and m.conta = p_dono and m.removido_em is null and m.papel in ('mestre', 'jogador')) then
+    raise exception 'Membro Ausente';
+  end if;
+  update public.sala_resumos r set dono = p_dono, atualizado_em = now()
+  where r.id = v_r.id and r.dono is distinct from p_dono;
+end $$;
+create or replace function public.gravar_estado(
+  p_sala uuid, p_status text, p_rodada integer, p_config jsonb, p_ordem text[], p_vez text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if sala_interno.abrir(p_sala) <> 'mestre' then raise exception 'Sem Permissão'; end if;
+  if sala_interno.modelo(p_sala) = 2 then raise exception 'Atualize a Página'; end if;
+  if p_status is null or p_status not in ('planejando', 'ativo', 'finalizado')
+     or p_rodada is null or p_rodada not between 1 and 100000
+     or jsonb_typeof(p_config) is distinct from 'object' or octet_length(p_config::text) > 4096
+     or p_ordem is null or cardinality(p_ordem) > 500
+     or exists (select 1 from unnest(p_ordem) as c where c is null or c !~ '^[A-Za-z0-9_:.-]{1,100}$')
+     or (p_vez is not null and p_vez !~ '^[A-Za-z0-9_:.-]{1,100}$') then
+    raise exception 'Operação Inválida';
+  end if;
+  update public.sala_estado e set status = p_status, rodada = p_rodada, config = p_config, atualizado_em = now()
+  where e.sala_id = p_sala and (e.status, e.rodada, e.config) is distinct from (p_status, p_rodada, p_config);
+  update public.sala_ordem_mestre o set ordem = p_ordem, vez = p_vez, atualizado_em = now()
+  where o.sala_id = p_sala and (o.ordem, o.vez) is distinct from (p_ordem, p_vez);
+  perform sala_interno.recalcular_ordem(p_sala);
+end $$;
+
+-- Modelo 2: a sessão é de quem controla o combatente (controla, escopo Mover e Agir), com versão.
+-- A ficha segue só do dono. O delegado acha a criatura Oculta delegada a ele.
+create or replace function public.gravar_ficha(p_sala uuid, p_combatente text, p_parte text, p_dados jsonb, p_versao bigint)
+returns bigint language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel  text := sala_interno.abrir(p_sala);
+  v_conta  uuid := auth.uid();
+  v_modelo smallint := sala_interno.modelo(p_sala);
+  v_r      public.sala_resumos := case when v_modelo = 2 then sala_interno.visivel_vtt(p_sala, p_combatente, v_papel)
+    else sala_interno.resumo_visivel(p_sala, p_combatente, v_papel) end;
+  v_id     uuid;
+  v_versao bigint;
+begin
+  if v_r.id is null then raise exception 'Combatente Ausente'; end if;
+  if v_r.tipo = 'marcador' then raise exception 'Combatente sem Ficha'; end if;
+  if p_parte is null or p_parte not in ('ficha', 'sessao') then raise exception 'Operação Inválida'; end if;
+  if v_papel = 'espectador'
+     or (p_parte = 'ficha' and not (v_r.dono is not distinct from v_conta or (v_r.dono is null and v_papel = 'mestre')))
+     or (p_parte = 'sessao' and not (case when v_modelo = 2 then sala_interno.controla(p_sala, p_combatente, 'moverEAgir')
+       else (v_r.dono is not distinct from v_conta or v_papel = 'mestre') end)) then
+    raise exception 'Sem Permissão';
+  end if;
+  if jsonb_typeof(p_dados) is distinct from 'object' then raise exception 'Operação Inválida'; end if;
+  if octet_length(p_dados::text) > 1900000 then raise exception 'Ficha Grande Demais'; end if;
+  select f.id, f.versao into v_id, v_versao from public.sala_fichas f
+  where f.sala_id = p_sala and f.combatente = p_combatente and f.parte = p_parte for update;
+  if v_id is null then
+    if coalesce(p_versao, 0) <> 0 then raise exception 'Versão Mudou' using detail = '0'; end if;
+    insert into public.sala_fichas (sala_id, combatente, parte, dados, versao, atualizado_por)
+    values (p_sala, p_combatente, p_parte, p_dados, 1, v_conta);
+    return 1;
+  end if;
+  if p_versao is distinct from v_versao then raise exception 'Versão Mudou' using detail = v_versao::text; end if;
+  update public.sala_fichas f set dados = p_dados, versao = v_versao + 1, atualizado_em = now(), atualizado_por = v_conta
+  where f.id = v_id;
+  return v_versao + 1;
+end $$;
+
+-- Modelo 2: responde o Mestre ou quem controla o alvo, e ao aceitar confere de novo se quem pediu
+-- ainda controla o combatente com que agiu (Controle Retomado).
+create or replace function public.responder_pedido(p_sala uuid, p_pedido text, p_aceitar boolean, p_operacao jsonb default null)
+returns table (id uuid, seq bigint, publica_id uuid)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  v_papel text := sala_interno.abrir(p_sala);
+  v_conta uuid := auth.uid();
+  v_p     public.sala_operacoes;
+  v_dados jsonb;
+  v_id    uuid;
+  v_seq   bigint;
+  v_pub   uuid;
+  v_modelo smallint := sala_interno.modelo(p_sala);
+begin
+  select * into v_p from public.sala_operacoes o
+  where o.sala_id = p_sala and o.operacao_id = p_pedido and o.especie = 'pedido' for update;
+  if v_p.id is null then raise exception 'Pedido Ausente'; end if;
+  if not (v_papel = 'mestre' or (v_papel = 'jogador' and (case when v_modelo = 2
+      then sala_interno.controla(p_sala, v_p.dados ->> 'alvo', 'moverEAgir')
+      else sala_interno.dono_de(p_sala, v_p.dados ->> 'alvo') is not distinct from v_conta end))) then
+    raise exception 'Pedido Ausente';
+  end if;
+  if v_p.estado_pedido <> 'pendente' then raise exception 'Pedido Respondido'; end if;
+  if coalesce(p_aceitar, false) then
+    if v_modelo = 2 and jsonb_typeof(v_p.dados #> '{autor,combatente}') = 'string'
+       and not sala_interno.controla_conta(p_sala, v_p.autor, v_p.dados #>> '{autor,combatente}', 'moverEAgir') then
+      raise exception 'Controle Retomado';
+    end if;
+    if jsonb_typeof(p_operacao) is distinct from 'object' or octet_length(p_operacao::text) > 131072
+       or p_operacao ->> 'id' is distinct from p_pedido
+       or p_operacao ->> 'alvo' is distinct from v_p.dados ->> 'alvo'
+       or p_operacao ->> 'tipo' is distinct from v_p.dados ->> 'tipo'
+       or jsonb_typeof(p_operacao -> 'delta') is distinct from 'array' then
+      raise exception 'Operação Inválida';
+    end if;
+    v_dados := p_operacao || jsonb_build_object(
+      'autor', v_p.dados -> 'autor',
+      'pedido', jsonb_build_object('estado', 'aceito',
+        'por', jsonb_build_object('conta', v_conta::text, 'papel', v_papel),
+        'em', floor(extract(epoch from now()) * 1000)::bigint,
+        'pedidoEm', v_p.dados -> 'quando'));
+    select r.id, r.seq, r.publica_id into v_id, v_seq, v_pub
+    from sala_interno.inserir_operacao(p_sala, v_conta, v_papel, 'operacao', v_dados, false, null, v_p.id) as r;
+  end if;
+  update public.sala_operacoes o set estado_pedido = case when coalesce(p_aceitar, false) then 'aceito' else 'recusado' end,
+    respondido_por = v_conta, respondido_em = now()
+  where o.id = v_p.id;
+  update public.sala_operacoes_publicas p set estado_pedido = case when coalesce(p_aceitar, false) then 'aceito' else 'recusado' end
+  where p.id = v_p.publica_id;
+  if v_id is null then
+    return query select v_p.id, v_p.seq, v_p.publica_id; return;
+  end if;
+  return query select v_id, v_seq, v_pub;
+end $$;
+
+-- Modelo 2: remover encerra as delegações do removido, recusa os pedidos dele e sobe a época dele e
+-- as dos tópicos (Mestres e todos), na mesma transação (seção 4.9).
+create or replace function public.remover_membro(p_sala uuid, p_conta uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_m    public.sala_membros;
+  v_dono uuid;
+  v_d    uuid;
+begin
+  if sala_interno.abrir(p_sala) <> 'mestre' then raise exception 'Sem Permissão'; end if;
+  select s.dono into v_dono from public.salas s where s.id = p_sala;
+  select * into v_m from public.sala_membros m where m.sala_id = p_sala and m.conta = p_conta and m.removido_em is null;
+  if v_m.id is null then raise exception 'Membro Ausente'; end if;
+  if p_conta = v_dono or p_conta = auth.uid() or (v_m.papel = 'mestre' and auth.uid() <> v_dono) then
+    raise exception 'Sem Permissão';
+  end if;
+  update public.sala_membros m set removido_em = now() where m.id = v_m.id;
+  if sala_interno.modelo(p_sala) = 2 then
+    for v_d in select d.id from public.sala_delegacoes d
+        where d.sala_id = p_sala and d.para = p_conta and d.encerrada_em is null loop
+      perform sala_interno.encerrar_delegacao_interna(v_d, 'revogada');
+    end loop;
+    update public.sala_pedidos_movimento pm set estado = 'recusado', motivo = 'Controle Retomado', respondido_em = now()
+    where pm.sala_id = p_sala and pm.autor = p_conta and pm.estado = 'pendente';
+    with r as (
+      update public.sala_operacoes o set estado_pedido = 'recusado', respondido_em = now()
+      where o.sala_id = p_sala and o.especie = 'pedido' and o.estado_pedido = 'pendente' and o.autor = p_conta
+      returning o.publica_id)
+    update public.sala_operacoes_publicas p set estado_pedido = 'recusado' from r where p.id = r.publica_id;
+    perform sala_interno.subir_epoca_conta(p_sala, p_conta);
+    update public.salas s set epoca_mestres = s.epoca_mestres + 1, epoca_todos = s.epoca_todos + 1 where s.id = p_sala;
+    perform sala_interno.subir_canonico(p_sala);
+  end if;
+end $$;
+
+-- Modelo 2: rebaixar sobe a época da conta e a do tópico dos Mestres na mesma transação.
+create or replace function public.promover_mestre(p_sala uuid, p_conta uuid, p_ligado boolean default true)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_m    public.sala_membros;
+  v_dono uuid;
+begin
+  perform sala_interno.abrir(p_sala);
+  select s.dono into v_dono from public.salas s where s.id = p_sala;
+  if auth.uid() <> v_dono then raise exception 'Sem Permissão'; end if;
+  select * into v_m from public.sala_membros m where m.sala_id = p_sala and m.conta = p_conta and m.removido_em is null;
+  if v_m.id is null then raise exception 'Membro Ausente'; end if;
+  if p_conta = v_dono then raise exception 'Sem Permissão'; end if;
+  if coalesce(p_ligado, true) then
+    update public.sala_membros m set papel = 'mestre' where m.id = v_m.id and m.papel <> 'mestre';
+  else
+    update public.sala_membros m set papel = 'jogador' where m.id = v_m.id and m.papel = 'mestre';
+    if found and sala_interno.modelo(p_sala) = 2 then
+      perform sala_interno.subir_epoca_conta(p_sala, p_conta);
+      update public.salas s set epoca_mestres = s.epoca_mestres + 1 where s.id = p_sala;
+      perform sala_interno.subir_canonico(p_sala);
+    end if;
+  end if;
+end $$;
+
+-- criar_sala ganha p_modelo, limitado pelo interruptor modelo_maximo_salas_novas. O build antigo
+-- não pede e fica no 1. Sala do modelo 2 nasce com o segredo do Apelido Opaco e a versão canônica.
+drop function if exists public.criar_sala(text, text, text);
+create or replace function public.criar_sala(p_grupo text, p_senha text, p_nome text default 'Encontro',
+  p_modelo integer default 1)
+returns table (sala_id uuid, codigo text)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  v_conta  uuid := sala_interno.conta();
+  v_t      sala_interno.tetos;
+  v_id     uuid;
+  v_codigo text;
+  v_nome   text := left(btrim(coalesce(p_nome, '')), 120);
+  v_modelo smallint;
+begin
+  perform sala_interno.varrer(false);
+  if p_grupo is null or p_grupo not in ('site', 'afty', 'eradeouro', 'eclesiastes') then raise exception 'Grupo Desconhecido'; end if;
+  perform sala_interno.validar_senha(p_senha);
+  if v_nome = '' then v_nome := 'Encontro'; end if;
+  select * into v_t from sala_interno.tetos t where t.id;
+  if p_modelo is not null and p_modelo not in (1, 2) then raise exception 'Operação Inválida'; end if;
+  v_modelo := least(coalesce(p_modelo, 1), v_t.modelo_maximo_salas_novas);
+  -- Duas criações ao mesmo tempo da mesma conta passariam juntas pela contagem.
+  perform pg_advisory_xact_lock(hashtextextended('sala_criar:' || v_conta::text, 0));
+  if (select count(*) from public.salas s
+      where s.dono = v_conta and s.status = 'aberta'
+        and s.ultima_atividade >= now() - make_interval(hours => v_t.horas_parada)) >= v_t.salas_por_mestre then
+    raise exception 'Limite de Salas Abertas';
+  end if;
+  for i in 1 .. 20 loop
+    v_codigo := sala_interno.gerar_codigo();
+    begin
+      insert into public.salas (codigo, grupo, nome, dono, senha_hash, modelo)
+      values (v_codigo, p_grupo, v_nome, v_conta, extensions.crypt(p_senha, extensions.gen_salt('bf', 8)), v_modelo)
+      returning salas.id into v_id;
+      exit;
+    exception when unique_violation then
+      v_id := null;
+    end;
+  end loop;
+  if v_id is null then raise exception 'Código Indisponível'; end if;
+  insert into public.sala_membros (sala_id, conta, papel, nome, avatar)
+  select v_id, v_conta, 'mestre', d.nome, d.avatar from sala_interno.descricao(v_conta) as d;
+  insert into public.sala_estado (sala_id) values (v_id);
+  insert into public.sala_ordem_mestre (sala_id) values (v_id);
+  if v_modelo = 2 then
+    insert into sala_interno.segredos (sala_id, segredo) values (v_id, encode(extensions.gen_random_bytes(32), 'hex'));
+    insert into sala_interno.canonico (sala_id) values (v_id);
+  end if;
+  return query select v_id, v_codigo;
+end $$;
+
+-- entrar_na_sala ganha p_build. No modelo 2, Mestre com build menor que versao_minima_cliente
+-- recebe Atualize a Página (antes da volta do membro), e ninguém novo entra antes de o Mestre publicar
+-- o Encontro preparado (o primeiro lance): Sala em Preparo.
+drop function if exists public.entrar_na_sala(text, text, text);
+create or replace function public.entrar_na_sala(p_codigo text, p_senha text, p_papel text default 'jogador',
+  p_build integer default null)
+returns table (sala_id uuid, papel text, erro text)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  v_conta uuid := sala_interno.conta();
+  v_t     sala_interno.tetos;
+  v_s     public.salas;
+  v_m     public.sala_membros;
+  v_papel text := case when p_papel = 'espectador' then 'espectador' else 'jogador' end;
+begin
+  perform sala_interno.varrer(false);
+  select * into v_t from sala_interno.tetos t where t.id;
+  select * into v_s from public.salas s
+  where s.codigo = upper(btrim(coalesce(p_codigo, ''))) and s.status = 'aberta'
+  for update;
+  if v_s.id is null or v_s.ultima_atividade < now() - make_interval(hours => v_t.horas_parada) then
+    return query select null::uuid, null::text, 'Sala Ausente'::text; return;
+  end if;
+  select * into v_m from public.sala_membros m where m.sala_id = v_s.id and m.conta = v_conta;
+  if v_s.modelo = 2 and v_m.id is not null and v_m.removido_em is null and v_m.papel = 'mestre'
+     and coalesce(p_build, 0) < v_t.versao_minima_cliente then
+    return query select null::uuid, null::text, 'Atualize a Página'::text; return;
+  end if;
+  if v_m.id is not null and v_m.removido_em is null then
+    return query select v_s.id, v_m.papel, null::text; return;
+  end if;
+  if v_m.id is not null then
+    return query select null::uuid, null::text, 'Removido da Sala'::text; return;
+  end if;
+  if v_s.trancada then
+    return query select null::uuid, null::text, 'Sala Trancada'::text; return;
+  end if;
+  if (select count(*) from sala_interno.tentativas a
+      where a.sala_id = v_s.id and a.conta = v_conta and a.em > now() - interval '1 hour') >= v_t.tentativas_por_hora
+     or (select count(*) from sala_interno.tentativas a
+      where a.conta = v_conta and a.em > now() - interval '1 hour') >= 3 * v_t.tentativas_por_hora then
+    return query select null::uuid, null::text, 'Muitas Tentativas'::text; return;
+  end if;
+  if p_senha is null or extensions.crypt(p_senha, v_s.senha_hash) <> v_s.senha_hash then
+    insert into sala_interno.tentativas (sala_id, conta) values (v_s.id, v_conta);
+    return query select null::uuid, null::text, 'Senha Errada'::text; return;
+  end if;
+  if v_s.modelo = 2 and not exists (select 1 from public.sala_encontro e where e.sala_id = v_s.id) then
+    return query select null::uuid, null::text, 'Sala em Preparo'::text; return;
+  end if;
+  if (select count(*) from public.sala_membros m where m.sala_id = v_s.id and m.removido_em is null) >= v_t.pessoas_por_sala then
+    return query select null::uuid, null::text, 'Sala Cheia'::text; return;
+  end if;
+  insert into public.sala_membros (sala_id, conta, papel, nome, avatar)
+  select v_s.id, v_conta, v_papel, d.nome, d.avatar from sala_interno.descricao(v_conta) as d;
+  update public.salas s set ultima_atividade = now() where s.id = v_s.id;
+  return query select v_s.id, v_papel, null::text;
+end $$;
+
+-- ----------------------------------------------------------------------------
+-- O LANCE (C-18). Uma transação só, dentro de abrir(): grava o documento e as
+-- sessões, deriva sala_estado, sala_ordem_mestre e sala_resumos (com a Vida do
+-- marcador), expira as delegações vencidas pela virada, grava os eventos com o
+-- id da regra de T-03 e sobe a versão canônica.
+-- ----------------------------------------------------------------------------
+
+create or replace function sala_interno.aplicar_documento(p_sala uuid, p_conta uuid, p_papel text, p_op text,
+  p_doc jsonb, p_sessoes jsonb, p_eventos jsonb)
+returns bigint language plpgsql security definer set search_path = '' as $$
+declare
+  v_t       sala_interno.tetos;
+  v_e       public.sala_encontro;
+  v_versao  bigint;
+  v_regras  jsonb;
+  v_status  text;
+  v_rodada  integer;
+  v_ativo   text;
+  v_config  jsonb;
+  v_ids     text[];
+  v_ocultos text[];
+  v_donos   text[];
+  v_c       record;
+  v_d       uuid;
+  v_s       jsonb;
+  v_tipo    text;
+  v_fid     uuid;
+  v_fver    bigint;
+  v_ev      jsonb;
+  v_pos     bigint;
+  v_dados   jsonb;
+  v_eid     text;
+begin
+  select * into v_t from sala_interno.tetos t where t.id;
+  perform sala_interno.validar_documento(p_doc, v_t.combatentes_por_sala);
+  if jsonb_typeof(p_sessoes) is distinct from 'array' or jsonb_array_length(p_sessoes) > 500
+     or jsonb_typeof(p_eventos) is distinct from 'array' or jsonb_array_length(p_eventos) > 64 then
+    raise exception 'Operação Inválida';
+  end if;
+  if exists (select 1 from jsonb_array_elements(p_eventos) e
+      where jsonb_typeof(e.value) is distinct from 'object'
+        or coalesce(e.value ->> 'tipo', '') not in ('inicioDoTurno', 'fimDoTurno', 'novaRodada', 'tokenMovido',
+          'tokenEntrouNaRegiao', 'portaMudou', 'operacaoAplicada', 'pedidoCriado', 'cenaTrocada',
+          'comecar', 'turno', 'rodada', 'encerrar', 'reabrir', 'entrou', 'saiu')
+        or coalesce(jsonb_typeof(e.value -> 'dados'), 'object') not in ('object', 'null')
+        or octet_length(coalesce(e.value -> 'dados', '{}'::jsonb)::text) > 16384) then
+    raise exception 'Operação Inválida';
+  end if;
+
+  v_status := p_doc ->> 'status';
+  v_rodada := sala_interno.inteiro(p_doc -> 'rodada');
+  v_ativo := case when jsonb_typeof(p_doc -> 'ativoId') = 'string' then p_doc ->> 'ativoId' end;
+  v_config := jsonb_build_object('aceitarSozinho', coalesce(p_doc #> '{config,aceitarSozinho}' = 'true'::jsonb, false));
+
+  select * into v_e from public.sala_encontro e where e.sala_id = p_sala for update;
+  v_regras := case when p_doc ? 'regras' then jsonb_build_object('modo', p_doc #> '{regras,modo}',
+      'excecoes', coalesce(p_doc #> '{regras,excecoes}', '{}'::jsonb))
+    else coalesce(v_e.regras, '{"modo": "naVez", "excecoes": {}}'::jsonb) end;
+
+  -- Dono novo só se for membro ativo (jogador ou Mestre), como definir_dono.
+  for v_c in select d.dono from sala_interno.combatentes_do_documento(p_doc) d
+      left join public.sala_resumos r on r.sala_id = p_sala and r.combatente = d.combatente
+      where d.dono is not null and r.dono is distinct from d.dono loop
+    if not exists (select 1 from public.sala_membros m where m.sala_id = p_sala and m.conta = v_c.dono
+        and m.removido_em is null and m.papel in ('mestre', 'jogador')) then
+      raise exception 'Membro Ausente';
+    end if;
+  end loop;
+
+  if v_e.sala_id is null then
+    v_versao := 1;
+    insert into public.sala_encontro (sala_id, documento, regras, versao, atualizado_por)
+    values (p_sala, p_doc, v_regras, v_versao, p_conta);
+  else
+    v_versao := v_e.versao + 1;
+    update public.sala_encontro e set documento = p_doc, regras = v_regras, versao = v_versao,
+      atualizado_por = p_conta, atualizado_em = now()
+    where e.sala_id = p_sala;
+  end if;
+  -- O ENCERRAR do lance marca o Finalizado. O REABRIR desmarca.
+  update public.sala_encontro e set
+    finalizado_em = case when v_status = 'finalizado' then coalesce(e.finalizado_em, now()) end,
+    finalizado_por = case when v_status = 'finalizado' then coalesce(e.finalizado_por, 'lance') end,
+    encerrar_pendente = false
+  where e.sala_id = p_sala;
+
+  -- Quem saiu do documento: posição nula nas linhas de vista, delegações
+  -- encerradas e pedidos de movimento recusados, antes de o resumo sair.
+  select coalesce(array_agg(d.combatente), '{}') into v_ids from sala_interno.combatentes_do_documento(p_doc) d;
+  for v_c in select r.combatente from public.sala_resumos r
+      where r.sala_id = p_sala and not (r.combatente = any (v_ids)) loop
+    perform sala_interno.tirar_da_vista(p_sala, v_c.combatente, false);
+    for v_d in select d.id from public.sala_delegacoes d
+        where d.sala_id = p_sala and d.combatente = v_c.combatente and d.encerrada_em is null loop
+      perform sala_interno.encerrar_delegacao_interna(v_d, 'revogada');
+    end loop;
+    update public.sala_pedidos_movimento pm set estado = 'recusado', motivo = 'Combatente Ausente', respondido_em = now()
+    where pm.sala_id = p_sala and pm.combatente = v_c.combatente and pm.estado = 'pendente';
+  end loop;
+  delete from public.sala_resumos r where r.sala_id = p_sala and not (r.combatente = any (v_ids));
+
+  -- Dono trocado: as delegações daquele combatente acabam e o dono antigo perde a linha de vista.
+  select coalesce(array_agg(d.combatente), '{}') into v_donos
+  from sala_interno.combatentes_do_documento(p_doc) d
+  join public.sala_resumos r on r.sala_id = p_sala and r.combatente = d.combatente
+  where r.dono is distinct from d.dono;
+  for v_c in select r.combatente, r.dono from public.sala_resumos r
+      where r.sala_id = p_sala and r.combatente = any (v_donos) loop
+    for v_d in select d.id from public.sala_delegacoes d
+        where d.sala_id = p_sala and d.combatente = v_c.combatente and d.encerrada_em is null loop
+      perform sala_interno.encerrar_delegacao_interna(v_d, 'revogada');
+    end loop;
+    update public.sala_vista_tokens v set cena_id = null, piso = null, x = null, y = null, elevacao = null, atualizado_em = now()
+    where v.sala_id = p_sala and v.combatente = v_c.combatente and v.conta is not distinct from v_c.dono and v.x is not null;
+  end loop;
+
+  -- Quem passa a Oculta: posição nula para quem não controla o token.
+  select coalesce(array_agg(d.combatente), '{}') into v_ocultos
+  from sala_interno.combatentes_do_documento(p_doc) d
+  join public.sala_resumos r on r.sala_id = p_sala and r.combatente = d.combatente
+  where d.visao = 'oculta' and r.visao is distinct from 'oculta';
+
+  insert into public.sala_resumos as r (sala_id, combatente, tipo, dono, visao, nome, lado)
+  select p_sala, d.combatente, d.tipo, d.dono, d.visao, d.nome, d.lado from sala_interno.combatentes_do_documento(p_doc) d
+  on conflict (sala_id, combatente) do update set tipo = excluded.tipo, dono = excluded.dono, visao = excluded.visao,
+    nome = excluded.nome, lado = excluded.lado, atualizado_em = now()
+  where (r.tipo, r.dono, r.visao, r.nome, r.lado)
+    is distinct from (excluded.tipo, excluded.dono, excluded.visao, excluded.nome, excluded.lado);
+
+  -- A Vida do marcador vem do documento (o marcador não tem ficha).
+  insert into sala_interno.resumos_completos as rc (resumo_id, completo)
+  select r.id, d.vida from sala_interno.combatentes_do_documento(p_doc) d
+  join public.sala_resumos r on r.sala_id = p_sala and r.combatente = d.combatente
+  where d.tipo = 'marcador' and d.vida is not null
+  on conflict (resumo_id) do update set completo = excluded.completo, atualizado_em = now()
+  where rc.completo is distinct from excluded.completo;
+  delete from sala_interno.resumos_completos rc
+  using public.sala_resumos r, sala_interno.combatentes_do_documento(p_doc) d
+  where rc.resumo_id = r.id and r.sala_id = p_sala and r.combatente = d.combatente and d.tipo = 'marcador' and d.vida is null;
+  update public.sala_resumos r set publico = x.p, atualizado_em = now()
+  from (select r2.id, sala_interno.resumo_por_visao_vtt(c.completo, r2.tipo, r2.visao) as p
+        from public.sala_resumos r2 left join sala_interno.resumos_completos c on c.resumo_id = r2.id
+        where r2.sala_id = p_sala) as x
+  where r.id = x.id and r.publico is distinct from x.p;
+
+  foreach v_tipo in array v_ocultos loop
+    perform sala_interno.tirar_da_vista(p_sala, v_tipo, true);
+  end loop;
+  foreach v_tipo in array v_donos loop
+    perform sala_interno.vista_do_controle(p_sala, v_tipo);
+  end loop;
+
+  -- As sessões que a ação muda, cada uma com a versão esperada. Qualquer
+  -- diferença recusa o lance inteiro.
+  for v_s in select value from jsonb_array_elements(p_sessoes) loop
+    if jsonb_typeof(v_s) is distinct from 'object' or jsonb_typeof(v_s -> 'combatente') is distinct from 'string'
+       or jsonb_typeof(v_s -> 'sessao') is distinct from 'object' or jsonb_typeof(v_s -> 'versaoEsperada') is distinct from 'number' then
+      raise exception 'Operação Inválida';
+    end if;
+    if octet_length((v_s -> 'sessao')::text) > 1900000 then raise exception 'Ficha Grande Demais'; end if;
+    select r.tipo into v_tipo from public.sala_resumos r where r.sala_id = p_sala and r.combatente = v_s ->> 'combatente';
+    if v_tipo is null then raise exception 'Combatente Ausente'; end if;
+    if v_tipo = 'marcador' then raise exception 'Combatente sem Ficha'; end if;
+    select f.id, f.versao into v_fid, v_fver from public.sala_fichas f
+    where f.sala_id = p_sala and f.combatente = v_s ->> 'combatente' and f.parte = 'sessao' for update;
+    if coalesce(v_fver, 0) <> sala_interno.inteiro(v_s -> 'versaoEsperada') then
+      raise exception 'Sessão Mudou' using detail = v_s ->> 'combatente';
+    end if;
+    if v_fid is null then
+      insert into public.sala_fichas (sala_id, combatente, parte, dados, versao, atualizado_por)
+      values (p_sala, v_s ->> 'combatente', 'sessao', v_s -> 'sessao', 1, p_conta);
+    else
+      update public.sala_fichas f set dados = v_s -> 'sessao', versao = v_fver + 1, atualizado_em = now(), atualizado_por = p_conta
+      where f.id = v_fid;
+    end if;
+  end loop;
+
+  update public.sala_estado e set status = v_status, rodada = v_rodada, config = v_config, atualizado_em = now()
+  where e.sala_id = p_sala and (e.status, e.rodada, e.config) is distinct from (v_status, v_rodada, v_config);
+  update public.sala_ordem_mestre o set ordem = x.ordem, vez = v_ativo, atualizado_em = now()
+  from (select coalesce(array_agg(d.combatente order by d.total desc, d.modif desc, d.combatente collate "C"), '{}') as ordem
+        from sala_interno.combatentes_do_documento(p_doc) d) as x
+  where o.sala_id = p_sala and (o.ordem, o.vez) is distinct from (x.ordem, v_ativo);
+  perform sala_interno.recalcular_ordem(p_sala);
+
+  -- A expiração das delegações, contra a vez e a rodada, na mesma transação do avanço.
+  for v_c in select d.id, d.ate, d.desde_rodada, d.desde_vez from public.sala_delegacoes d
+      where d.sala_id = p_sala and d.encerrada_em is null loop
+    if (v_c.ate = 'fimDoTurno' and (v_ativo is distinct from v_c.desde_vez or v_rodada <> v_c.desde_rodada
+          or v_status = 'finalizado'))
+       or (v_c.ate = 'fimDaRodada' and (v_rodada > v_c.desde_rodada or v_status = 'finalizado'))
+       or (v_c.ate = 'fimDoEncontro' and v_status = 'finalizado') then
+      perform sala_interno.encerrar_delegacao_interna(v_c.id, 'expirada');
+    end if;
+  end loop;
+
+  -- Os eventos: todos ganham o id canônico (para a execução de macro), e os de
+  -- sistema entram no Registro, com o público fixado agora pelas regras de hoje.
+  for v_ev, v_pos in select e.value, e.ord - 1 from jsonb_array_elements(p_eventos) with ordinality as e(value, ord) loop
+    v_tipo := v_ev ->> 'tipo';
+    v_dados := case when jsonb_typeof(v_ev -> 'dados') = 'object' then v_ev -> 'dados' else '{}'::jsonb end;
+    v_eid := p_op || ':' || v_tipo || ':' || v_pos;
+    insert into sala_interno.eventos (sala_id, evento_id, op_id, tipo, posicao, dados, conta)
+    values (p_sala, v_eid, p_op, v_tipo, v_pos, v_dados, p_conta);
+    if v_tipo in ('comecar', 'turno', 'rodada', 'encerrar', 'reabrir', 'entrou', 'saiu') then
+      perform sala_interno.inserir_operacao(p_sala, p_conta, p_papel, 'sistema',
+        (v_dados - 'id' - 'evento' - 'autor') || jsonb_build_object('id', v_eid, 'evento', v_tipo,
+          'autor', jsonb_build_object('conta', p_conta::text, 'papel', p_papel)), false, null, null);
+    end if;
+  end loop;
+  if (select count(*) from sala_interno.eventos e where e.sala_id = p_sala) > 5500 then
+    delete from sala_interno.eventos e where e.sala_id = p_sala and e.evento_id in (
+      select e2.evento_id from sala_interno.eventos e2 where e2.sala_id = p_sala order by e2.em desc offset 5000);
+  end if;
+
+  perform sala_interno.subir_canonico(p_sala);
+  return v_versao;
+end $$;
+
+-- O lance de um Mestre (C-18). Lance repetido devolve { versao, repetido: true }
+-- a qualquer Mestre. Recusas: Versão Mudou (detalhe: a versão atual), Sessão
+-- Mudou (detalhe: o combatente) e Modelo Errado. O primeiro lance (versão
+-- esperada 0) publica o Encontro preparado e abre a Sala aos jogadores.
+create or replace function public.gravar_encontro(p_sala uuid, p_lance jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel  text := sala_interno.abrir_vtt(p_sala, false);
+  v_conta  uuid := auth.uid();
+  v_op     text := p_lance ->> 'opId';
+  v_esp    jsonb := p_lance -> 'esperado';
+  v_l      sala_interno.lances;
+  v_e      public.sala_encontro;
+  v_versao bigint;
+begin
+  if v_papel <> 'mestre' then raise exception 'Sem Permissão'; end if;
+  if jsonb_typeof(p_lance) is distinct from 'object' or jsonb_typeof(p_lance -> 'opId') is distinct from 'string'
+     or (v_op !~ '^[A-Za-z0-9_:.-]+$' or char_length(v_op) > 512) or jsonb_typeof(v_esp) is distinct from 'object'
+     or jsonb_typeof(v_esp -> 'versao') is distinct from 'number'
+     or jsonb_typeof(p_lance -> 'documento') is distinct from 'object'
+     or coalesce(jsonb_typeof(p_lance -> 'sessoes'), 'array') <> 'array'
+     or coalesce(jsonb_typeof(p_lance -> 'eventos'), 'array') <> 'array' then
+    raise exception 'Operação Inválida';
+  end if;
+  select * into v_l from sala_interno.lances l where l.sala_id = p_sala and l.op_id = v_op;
+  if v_l.sala_id is not null then
+    if v_l.rpc <> 'gravar_encontro' then raise exception 'Operação Repetida'; end if;
+    return v_l.resultado || jsonb_build_object('repetido', true);
+  end if;
+  select * into v_e from public.sala_encontro e where e.sala_id = p_sala for update;
+  if coalesce(v_e.versao, 0) <> sala_interno.inteiro(v_esp -> 'versao')
+     or (v_e.sala_id is not null and (
+       (v_esp ? 'status' and (v_esp ->> 'status') is distinct from (v_e.documento ->> 'status'))
+       or (v_esp ? 'rodada' and sala_interno.inteiro(v_esp -> 'rodada') <> sala_interno.inteiro(v_e.documento -> 'rodada'))
+       or (v_esp ? 'ativoId' and nullif(v_esp -> 'ativoId', 'null'::jsonb) is distinct from nullif(v_e.documento -> 'ativoId', 'null'::jsonb)))) then
+    raise exception 'Versão Mudou' using detail = coalesce(v_e.versao, 0)::text;
+  end if;
+  v_versao := sala_interno.aplicar_documento(p_sala, v_conta, v_papel, v_op, p_lance -> 'documento',
+    coalesce(p_lance -> 'sessoes', '[]'::jsonb), coalesce(p_lance -> 'eventos', '[]'::jsonb));
+  perform sala_interno.lance_gravar(p_sala, v_op, v_versao, v_conta, 'gravar_encontro', jsonb_build_object('versao', v_versao));
+  return jsonb_build_object('versao', v_versao, 'repetido', false);
+end $$;
+
+-- O jogador traz o próprio personagem (seção 4.3): o servidor monta o lance com
+-- os campos mínimos (id, tipo, nome, dono, ficha ligada e iniciativa), e o
+-- normalizarCombatente completa o resto na leitura. Repetir o p_op devolve o
+-- gravado. Antes de o Mestre publicar o Encontro: Sala em Preparo.
+create or replace function public.trazer_personagem(p_sala uuid, p_op text, p_combatente text, p_ficha_ref jsonb,
+  p_nome text, p_iniciativa jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel  text := sala_interno.abrir_vtt(p_sala, false);
+  v_conta  uuid := auth.uid();
+  v_nome   text := left(btrim(coalesce(p_nome, '')), 120);
+  v_l      sala_interno.lances;
+  v_e      public.sala_encontro;
+  v_novo   jsonb;
+  v_doc    jsonb;
+  v_versao bigint;
+begin
+  if v_papel <> 'jogador' then raise exception 'Sem Permissão'; end if;
+  if p_op is null or (p_op !~ '^[A-Za-z0-9_:.-]+$' or char_length(p_op) > 512) then raise exception 'Operação Inválida'; end if;
+  select * into v_l from sala_interno.lances l where l.sala_id = p_sala and l.op_id = p_op;
+  if v_l.sala_id is not null then
+    if v_l.rpc <> 'trazer_personagem' or v_l.conta is distinct from v_conta then raise exception 'Operação Repetida'; end if;
+    return v_l.resultado || jsonb_build_object('repetido', true);
+  end if;
+  select * into v_e from public.sala_encontro e where e.sala_id = p_sala for update;
+  if v_e.sala_id is null then raise exception 'Sala em Preparo'; end if;
+  if p_combatente is null or p_combatente !~ '^[A-Za-z0-9_:.-]{1,100}$'
+     or (p_ficha_ref is not null and (jsonb_typeof(p_ficha_ref) is distinct from 'object' or octet_length(p_ficha_ref::text) > 1024))
+     or (p_iniciativa is not null and (jsonb_typeof(p_iniciativa) is distinct from 'object' or octet_length(p_iniciativa::text) > 1024)) then
+    raise exception 'Operação Inválida';
+  end if;
+  if exists (select 1 from jsonb_array_elements(coalesce(v_e.documento -> 'combatentes', '[]'::jsonb)) c
+      where c ->> 'id' = p_combatente
+        or (jsonb_typeof(p_ficha_ref -> 'id') = 'string' and c #>> '{fichaRef,id}' = p_ficha_ref ->> 'id')) then
+    raise exception 'Combatente Repetido';
+  end if;
+  if v_nome = '' then v_nome := 'Combatente'; end if;
+  v_novo := jsonb_build_object('id', p_combatente, 'tipo', 'personagem', 'nome', v_nome,
+      'dono', jsonb_build_object('conta', v_conta::text, 'papel', 'jogador'), 'flags', jsonb_build_object('lado', 'jogador'))
+    || case when jsonb_typeof(p_ficha_ref -> 'id') = 'string' then jsonb_build_object('fichaRef', jsonb_build_object(
+         'chave', case when jsonb_typeof(p_ficha_ref -> 'chave') = 'string' then left(p_ficha_ref ->> 'chave', 200) end,
+         'id', left(p_ficha_ref ->> 'id', 200))) else '{}'::jsonb end
+    || case when p_iniciativa is not null then jsonb_build_object('iniciativa', jsonb_build_object(
+         'rolagem', case when jsonb_typeof(p_iniciativa -> 'rolagem') = 'number' then sala_interno.inteiro(p_iniciativa -> 'rolagem') end,
+         'mod', sala_interno.inteiro(p_iniciativa -> 'mod'),
+         'total', case when jsonb_typeof(p_iniciativa -> 'total') = 'number' then sala_interno.inteiro(p_iniciativa -> 'total') end,
+         'manual', coalesce(p_iniciativa -> 'manual' = 'true'::jsonb, false))) else '{}'::jsonb end;
+  v_doc := jsonb_set(v_e.documento, '{combatentes}',
+    coalesce(v_e.documento -> 'combatentes', '[]'::jsonb) || jsonb_build_array(v_novo));
+  v_versao := sala_interno.aplicar_documento(p_sala, v_conta, v_papel, p_op, v_doc, '[]'::jsonb,
+    jsonb_build_array(jsonb_build_object('tipo', 'entrou', 'dados', jsonb_build_object('combatente', p_combatente))));
+  perform sala_interno.lance_gravar(p_sala, p_op, v_versao, v_conta, 'trazer_personagem',
+    jsonb_build_object('versao', v_versao, 'combatente', p_combatente));
+  return jsonb_build_object('versao', v_versao, 'combatente', p_combatente, 'repetido', false);
+end $$;
+
+-- Só o dono tira o próprio personagem: sai do documento e da ordem, as
+-- delegações dele acabam, as linhas de vista ficam com posição nula e a vez
+-- segue a regra do Remover (quem estava na vez deixa a vez vazia).
+create or replace function public.retirar_personagem(p_sala uuid, p_op text, p_combatente text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel  text := sala_interno.abrir_vtt(p_sala, false);
+  v_conta  uuid := auth.uid();
+  v_l      sala_interno.lances;
+  v_e      public.sala_encontro;
+  v_r      public.sala_resumos;
+  v_doc    jsonb;
+  v_versao bigint;
+begin
+  if p_op is null or (p_op !~ '^[A-Za-z0-9_:.-]+$' or char_length(p_op) > 512) then raise exception 'Operação Inválida'; end if;
+  select * into v_l from sala_interno.lances l where l.sala_id = p_sala and l.op_id = p_op;
+  if v_l.sala_id is not null then
+    if v_l.rpc <> 'retirar_personagem' or v_l.conta is distinct from v_conta then raise exception 'Operação Repetida'; end if;
+    return v_l.resultado || jsonb_build_object('repetido', true);
+  end if;
+  select * into v_e from public.sala_encontro e where e.sala_id = p_sala for update;
+  if v_e.sala_id is null then raise exception 'Sala em Preparo'; end if;
+  v_r := sala_interno.resumo_visivel(p_sala, p_combatente, v_papel);
+  if v_r.id is null then raise exception 'Combatente Ausente'; end if;
+  if v_r.tipo <> 'personagem' or v_r.dono is distinct from v_conta then raise exception 'Sem Permissão'; end if;
+  v_doc := jsonb_set(v_e.documento, '{combatentes}', coalesce((
+    select jsonb_agg(x.c order by x.o) from jsonb_array_elements(v_e.documento -> 'combatentes') with ordinality as x(c, o)
+    where x.c ->> 'id' is distinct from p_combatente), '[]'::jsonb));
+  if v_e.documento ->> 'ativoId' = p_combatente then v_doc := jsonb_set(v_doc, '{ativoId}', 'null'::jsonb); end if;
+  v_versao := sala_interno.aplicar_documento(p_sala, v_conta, v_papel, p_op, v_doc, '[]'::jsonb,
+    jsonb_build_array(jsonb_build_object('tipo', 'saiu', 'dados', jsonb_build_object('combatente', p_combatente))));
+  perform sala_interno.lance_gravar(p_sala, p_op, v_versao, v_conta, 'retirar_personagem',
+    jsonb_build_object('versao', v_versao, 'combatente', p_combatente));
+  return jsonb_build_object('versao', v_versao, 'combatente', p_combatente, 'repetido', false);
+end $$;
+
+-- O segredo do Apelido Opaco, só para Mestres (aberta ou fechada no prazo).
+create or replace function public.segredo_da_sala(p_sala uuid)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_seg text;
+begin
+  perform sala_interno.conta();
+  if sala_interno.papel(p_sala) is null then raise exception 'Sala Ausente'; end if;
+  if not sala_interno.mestre(p_sala) then raise exception 'Sem Permissão'; end if;
+  if sala_interno.modelo(p_sala) is distinct from 2 then raise exception 'Modelo Errado'; end if;
+  insert into sala_interno.segredos (sala_id, segredo) values (p_sala, encode(extensions.gen_random_bytes(32), 'hex'))
+  on conflict (sala_id) do nothing;
+  select s.segredo into v_seg from sala_interno.segredos s where s.sala_id = p_sala;
+  return jsonb_build_object('segredo', v_seg);
+end $$;
+
+-- ----------------------------------------------------------------------------
+-- O REGISTRO NO MODELO 2. gravar_operacao: evento de sistema recusa (vem do
+-- lance), a conferência é por controla() e o passo de macro
+-- (<execução>:<passo>) repetido devolve o resultado gravado, com os dados, a
+-- qualquer Mestre. A execução guarda o evento canônico de origem. O modelo 1
+-- segue igual, com as duas colunas novas no retorno (dados e repetido).
+-- ----------------------------------------------------------------------------
+
+drop function if exists public.gravar_operacao(uuid, text, jsonb, boolean);
+create or replace function public.gravar_operacao(p_sala uuid, p_especie text, p_dados jsonb, p_escondida boolean default false)
+returns table (id uuid, seq bigint, publica_id uuid, dados jsonb, repetido boolean)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  v_papel   text := sala_interno.abrir(p_sala);
+  v_conta   uuid := auth.uid();
+  v_modelo  smallint := sala_interno.modelo(p_sala);
+  v_esc     boolean := coalesce(p_escondida, false);
+  v_dados   jsonb;
+  v_op      text;
+  v_passo   text[];
+  v_evento  text;
+  v_alvo    public.sala_resumos;
+  v_c       text;
+  v_existe  public.sala_operacoes;
+begin
+  if p_especie is null or p_especie not in ('operacao', 'pedido', 'rolagem', 'chat', 'sistema') then
+    raise exception 'Operação Inválida';
+  end if;
+  if v_modelo = 2 and p_especie = 'sistema' then raise exception 'Atualize a Página'; end if;
+  if jsonb_typeof(p_dados) is distinct from 'object' then raise exception 'Operação Inválida'; end if;
+  if octet_length(p_dados::text) > 131072 then raise exception 'Operação Grande Demais'; end if;
+  v_op := p_dados ->> 'id';
+  if jsonb_typeof(p_dados -> 'id') is distinct from 'string' then raise exception 'Operação Inválida'; end if;
+  if v_modelo = 2 then
+    v_passo := case when char_length(v_op) <= 600 then regexp_match(v_op, '^([A-Za-z0-9_:.-]+)#([A-Za-z0-9_.-]{1,64})@([0-9]{1,9}):([0-9]{1,4})(:[0-9]{1,6})?$') end;
+  end if;
+  if v_op !~ '^[A-Za-z0-9_:.-]{1,120}$' and v_passo is null then raise exception 'Operação Inválida'; end if;
+  select * into v_existe from public.sala_operacoes o
+  where o.sala_id = p_sala and o.operacao_id = v_op and o.especie = p_especie;
+  if v_existe.id is not null then
+    if v_existe.autor is not distinct from v_conta or (v_passo is not null and v_papel = 'mestre') then
+      return query select v_existe.id, v_existe.seq, v_existe.publica_id, v_existe.dados, true; return;
+    end if;
+    raise exception 'Operação Repetida';
+  end if;
+  if v_papel = 'espectador' and p_especie <> 'chat' then raise exception 'Sem Permissão'; end if;
+  if v_esc and not (p_especie = 'rolagem' and v_papel = 'mestre') then raise exception 'Sem Permissão'; end if;
+
+  v_dados := (p_dados - 'pedido') || jsonb_build_object('autor',
+    jsonb_build_object('conta', v_conta::text, 'papel', v_papel)
+    || case when jsonb_typeof(p_dados #> '{autor,combatente}') = 'string'
+         then jsonb_build_object('combatente', p_dados #> '{autor,combatente}') else '{}'::jsonb end);
+
+  if p_especie = 'chat' then
+    if jsonb_typeof(v_dados -> 'texto') is distinct from 'string' or btrim(v_dados ->> 'texto') = ''
+       or char_length(v_dados ->> 'texto') > 1000 then
+      raise exception 'Operação Inválida';
+    end if;
+  elsif p_especie = 'sistema' then
+    if v_papel <> 'mestre' then raise exception 'Sem Permissão'; end if;
+    if coalesce(v_dados ->> 'evento', '') not in ('comecar', 'turno', 'rodada', 'encerrar', 'reabrir', 'entrou', 'saiu') then
+      raise exception 'Operação Inválida';
+    end if;
+  elsif p_especie = 'rolagem' then
+    if jsonb_typeof(v_dados -> 'rolagem') is distinct from 'object' then raise exception 'Operação Inválida'; end if;
+    if v_papel <> 'mestre' and jsonb_typeof(v_dados -> 'combatente') = 'string'
+       and (case when v_modelo = 2 then not sala_interno.controla(p_sala, v_dados ->> 'combatente', 'moverEAgir')
+            else sala_interno.dono_de(p_sala, v_dados ->> 'combatente') is distinct from v_conta end) then
+      raise exception 'Sem Permissão';
+    end if;
+  else
+    if jsonb_typeof(v_dados -> 'alvo') is distinct from 'string'
+       or coalesce(v_dados ->> 'tipo', '') not in ('dano', 'danoMetade', 'cura', 'gastarPe', 'recuperarPe',
+         'descansar', 'alma', 'condicao', 'sessao', 'desfazer')
+       or jsonb_typeof(v_dados -> 'delta') is distinct from 'array' then
+      raise exception 'Operação Inválida';
+    end if;
+    v_alvo := case when v_modelo = 2 then sala_interno.visivel_vtt(p_sala, v_dados ->> 'alvo', v_papel)
+      else sala_interno.resumo_visivel(p_sala, v_dados ->> 'alvo', v_papel) end;
+    if v_alvo.id is null then raise exception 'Combatente Ausente'; end if;
+    if p_especie = 'operacao' then
+      if v_papel <> 'mestre' then
+        foreach v_c in array sala_interno.envolvidos('operacao', v_dados) loop
+          if (case when v_modelo = 2 then not sala_interno.controla(p_sala, v_c, 'moverEAgir')
+              else sala_interno.dono_de(p_sala, v_c) is distinct from v_conta end) then
+            raise exception 'Sem Permissão';
+          end if;
+        end loop;
+      end if;
+    else
+      if v_papel <> 'jogador' then raise exception 'Sem Permissão'; end if;
+      if v_alvo.tipo <> 'personagem' and v_alvo.visao = 'oculta' then raise exception 'Combatente Ausente'; end if;
+      foreach v_c in array sala_interno.envolvidos('pedido', v_dados) loop
+        if v_c <> v_alvo.combatente and (case when v_modelo = 2 then not sala_interno.controla(p_sala, v_c, 'moverEAgir')
+            else sala_interno.dono_de(p_sala, v_c) is distinct from v_conta end) then
+          raise exception 'Sem Permissão';
+        end if;
+      end loop;
+    end if;
+  end if;
+
+  -- O passo de macro: a execução guarda a origem e, quando a origem é um evento
+  -- canônico (<opId>:<tipo>:<posição>), o id dele, que precisa existir.
+  if v_passo is not null then
+    if v_passo[1] ~ ('^.+:(inicioDoTurno|fimDoTurno|novaRodada|tokenMovido|tokenEntrouNaRegiao|portaMudou|'
+        || 'operacaoAplicada|pedidoCriado|cenaTrocada|comecar|turno|rodada|encerrar|reabrir|entrou|saiu):[0-9]+$') then
+      if not exists (select 1 from sala_interno.eventos e where e.sala_id = p_sala and e.evento_id = v_passo[1]) then
+        raise exception 'Operação Inválida';
+      end if;
+      v_evento := v_passo[1];
+    end if;
+    insert into sala_interno.execucoes (sala_id, execucao, origem, evento_id, macro_id, macro_versao, conta)
+    values (p_sala, v_passo[1] || '#' || v_passo[2] || '@' || v_passo[3], v_passo[1], v_evento, v_passo[2],
+      v_passo[3]::integer, v_conta)
+    on conflict (sala_id, execucao) do nothing;
+  end if;
+
+  return query select r.id, r.seq, r.publica_id, null::jsonb, false
+    from sala_interno.inserir_operacao(p_sala, v_conta, v_papel, p_especie, v_dados, v_esc,
+      case when p_especie = 'pedido' then 'pendente' end, null) as r;
+end $$;
+
+-- ----------------------------------------------------------------------------
+-- FECHAMENTO, VARREDURA E RECUPERAÇÃO NO MODELO 2
+-- ----------------------------------------------------------------------------
+
+-- Fecha uma Sala. No modelo 2 ficam as fichas das criaturas dos Mestres (para a
+-- recuperação) e as delegações acabam. As fichas dos jogadores saem, como no 1.
+create or replace function sala_interno.ao_fechar(p_sala uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_d uuid;
+begin
+  update public.sala_estado e set status = 'finalizado', versao = e.versao + 1, atualizado_em = now()
+  where e.sala_id = p_sala;
+  if sala_interno.modelo(p_sala) = 2 then
+    delete from public.sala_fichas f using public.sala_resumos r
+    where f.sala_id = p_sala and f.parte = 'ficha' and r.sala_id = f.sala_id and r.combatente = f.combatente
+      and r.dono is not null and not exists (select 1 from public.sala_membros m
+        where m.sala_id = p_sala and m.conta = r.dono and m.papel = 'mestre' and m.removido_em is null);
+    for v_d in select d.id from public.sala_delegacoes d where d.sala_id = p_sala and d.encerrada_em is null loop
+      perform sala_interno.encerrar_delegacao_interna(v_d, 'expirada');
+    end loop;
+    update public.sala_projetor p set vence_em = now() where p.sala_id = p_sala and p.vence_em > now();
+  else
+    delete from public.sala_fichas f where f.sala_id = p_sala and f.parte = 'ficha';
+  end if;
+  delete from sala_interno.tentativas a where a.sala_id = p_sala;
+end $$;
+
+-- Fecha as paradas e apaga as fechadas há mais dias que o teto. No modelo 2, a
+-- parada ganha o Finalizado (com a luta no meio, o ENCERRAR fica pendente e roda
+-- uma vez só, na recuperação), e a Sala que sai sem recuperação põe a mídia na
+-- fila ANTES de sair.
+create or replace function sala_interno.varrer(p_forcar boolean default false)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_t  sala_interno.tetos;
+  v_id uuid;
+begin
+  if p_forcar then
+    update sala_interno.varredura set em = now() where id;
+  else
+    update sala_interno.varredura set em = now() where id and em < now() - interval '5 minutes';
+    if not found then return; end if;
+  end if;
+  select * into v_t from sala_interno.tetos t where t.id;
+  for v_id in
+    update public.salas s set status = 'fechada', fechada_em = now(), fechada_por = 'parada'
+    where s.status = 'aberta' and s.ultima_atividade < now() - make_interval(hours => v_t.horas_parada)
+    returning s.id
+  loop
+    update public.sala_encontro e set finalizado_em = coalesce(e.finalizado_em, now()),
+      finalizado_por = coalesce(e.finalizado_por, 'varredura'),
+      encerrar_pendente = coalesce(e.documento ->> 'status' = 'ativo', false)
+    where e.sala_id = v_id;
+    perform sala_interno.ao_fechar(v_id);
+  end loop;
+  perform sala_interno.enfileirar_midia(s.id, 'janela') from public.salas s
+  where s.status = 'fechada' and s.fechada_em < now() - make_interval(days => v_t.dias_guardada)
+    and s.modelo = 2 and s.recuperada_em is null;
+  delete from public.salas s where s.status = 'fechada' and s.fechada_em < now() - make_interval(days => v_t.dias_guardada);
+  delete from sala_interno.tentativas a where a.em < now() - interval '1 day';
+end $$;
+
+-- Qualquer Mestre fecha. No modelo 2, com a luta no meio, recusa: o cliente
+-- manda antes o lance ENCERRAR, com os efeitos e o log de agora (T-66), e só
+-- então o fechamento grava o Finalizado e abre a janela de recuperação.
+create or replace function public.fechar_sala(p_sala uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_s public.salas;
+  v_e public.sala_encontro;
+begin
+  perform sala_interno.conta();
+  select * into v_s from public.salas s where s.id = p_sala for update;
+  if v_s.id is null or sala_interno.papel(p_sala) is null then raise exception 'Sala Ausente'; end if;
+  if not sala_interno.mestre(p_sala) then raise exception 'Sem Permissão'; end if;
+  if v_s.status = 'fechada' then return; end if;
+  if v_s.modelo = 2 then
+    select * into v_e from public.sala_encontro e where e.sala_id = p_sala for update;
+    if v_e.sala_id is not null then
+      if v_e.documento ->> 'status' = 'ativo' then raise exception 'Luta em Andamento'; end if;
+      update public.sala_encontro e set finalizado_em = coalesce(e.finalizado_em, now()),
+        finalizado_por = coalesce(e.finalizado_por, 'fechar'), encerrar_pendente = false
+      where e.sala_id = p_sala;
+    end if;
+  end if;
+  update public.salas s set status = 'fechada', fechada_em = now(), fechada_por = 'mestre' where s.id = p_sala;
+  perform sala_interno.ao_fechar(p_sala);
+end $$;
+
+-- Só quem criou recupera: o Finalizado, as cópias de criatura, a chave do VTT
+-- montada com as posições finais, as cenas (com a névoa) e a lista da mídia.
+create or replace function public.recuperar_encontro(p_sala uuid)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_conta uuid := sala_interno.conta();
+  v_s     public.salas;
+  v_e     public.sala_encontro;
+begin
+  select * into v_s from public.salas s where s.id = p_sala;
+  if v_s.id is null or v_s.dono is distinct from v_conta then raise exception 'Sala Ausente'; end if;
+  if v_s.modelo <> 2 then raise exception 'Modelo Errado'; end if;
+  if v_s.status <> 'fechada' then raise exception 'Operação Inválida'; end if;
+  select * into v_e from public.sala_encontro e where e.sala_id = p_sala;
+  return jsonb_build_object(
+    'documento', v_e.documento,
+    'regras', v_e.regras,
+    'versao', v_e.versao,
+    'finalizadoEm', v_e.finalizado_em,
+    'finalizadoPor', v_e.finalizado_por,
+    'encerrarPendente', coalesce(v_e.encerrar_pendente, false),
+    'fechadaEm', v_s.fechada_em,
+    'recuperadaEm', v_s.recuperada_em,
+    'fichas', coalesce((
+      select jsonb_agg(jsonb_build_object('combatente', f.combatente, 'parte', f.parte, 'dados', f.dados, 'versao', f.versao)
+        order by f.combatente, f.parte)
+      from public.sala_fichas f join public.sala_resumos r on r.sala_id = f.sala_id and r.combatente = f.combatente
+      where f.sala_id = p_sala and (r.dono is null or exists (select 1 from public.sala_membros m
+        where m.sala_id = p_sala and m.conta = r.dono and m.papel = 'mestre' and m.removido_em is null))), '[]'::jsonb),
+    'chaveVtt', jsonb_build_object('versao', 1,
+      'movimento', jsonb_build_object('modo', coalesce(v_e.regras ->> 'modo', 'naVez'),
+        'excecoes', coalesce(v_e.regras -> 'excecoes', '{}'::jsonb)),
+      'tokens', coalesce((
+        select jsonb_object_agg(t.combatente, jsonb_build_object('cenaId', t.cena_id, 'piso', t.piso, 'x', t.x, 'y', t.y,
+          'elevacao', t.elevacao, 'escondido', t.escondido, 'versao', t.versao))
+        from public.sala_tokens t where t.sala_id = p_sala and t.cena_id is not null), '{}'::jsonb)),
+    'cenas', coalesce((
+      select jsonb_agg(jsonb_build_object('cenaId', c.cena_id, 'versao', c.versao, 'dados', c.dados,
+        'nevoa', coalesce((select jsonb_object_agg(n.piso, n.dados) from public.sala_nevoa n
+          where n.sala_id = p_sala and n.cena_id = c.cena_id), '{}'::jsonb)) order by c.cena_id)
+      from public.sala_cenas c where c.sala_id = p_sala), '[]'::jsonb),
+    'midia', coalesce((
+      select jsonb_agg(jsonb_build_object('sha256', m.sha256, 'tipo', m.tipo, 'bytes', m.bytes, 'caminho', m.caminho,
+        'largura', m.largura, 'altura', m.altura) order by m.caminho)
+      from public.sala_midia m where m.sala_id = p_sala), '[]'::jsonb));
+end $$;
+
+-- Só depois de tudo gravado no aparelho: marca a recuperação e põe a mídia na fila.
+create or replace function public.confirmar_recuperacao(p_sala uuid)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_conta uuid := sala_interno.conta();
+  v_s     public.salas;
+begin
+  select * into v_s from public.salas s where s.id = p_sala for update;
+  if v_s.id is null or v_s.dono is distinct from v_conta then raise exception 'Sala Ausente'; end if;
+  if v_s.modelo <> 2 then raise exception 'Modelo Errado'; end if;
+  if v_s.status <> 'fechada' then raise exception 'Operação Inválida'; end if;
+  if v_s.recuperada_em is null then
+    update public.salas s set recuperada_em = now() where s.id = p_sala returning s.recuperada_em into v_s.recuperada_em;
+    perform sala_interno.enfileirar_midia(p_sala, 'recuperada');
+  end if;
+  return jsonb_build_object('recuperadaEm', v_s.recuperada_em);
+end $$;
+
+-- ----------------------------------------------------------------------------
+-- DELEGAÇÃO (seção 2.7, C-11). A concessão, a retomada, a revogação, a
+-- devolução e a expiração ficam como linhas de sala_delegacoes (a encerrada
+-- fica), que o dono, o delegado e os Mestres leem.
+-- ----------------------------------------------------------------------------
+
+create or replace function public.delegar(p_sala uuid, p_op text, p_combatente text, p_para uuid, p_escopo text,
+  p_ate text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel text := sala_interno.abrir_vtt(p_sala, false);
+  v_conta uuid := auth.uid();
+  v_feita jsonb := sala_interno.op_feita(p_sala, p_op, 'delegar');
+  v_r     public.sala_resumos;
+  v_id    uuid;
+begin
+  if v_feita is not null then return v_feita; end if;
+  if p_escopo is null or p_escopo not in ('mover', 'moverEAgir')
+     or p_ate is null or p_ate not in ('fimDoTurno', 'fimDaRodada', 'fimDoEncontro', 'revogar') then
+    raise exception 'Operação Inválida';
+  end if;
+  v_r := sala_interno.visivel_vtt(p_sala, p_combatente, v_papel);
+  if v_r.id is null then raise exception 'Combatente Ausente'; end if;
+  if not (v_papel = 'mestre' or (v_papel = 'jogador' and v_r.dono is not distinct from v_conta)) then
+    raise exception 'Sem Permissão';
+  end if;
+  if p_para is null or p_para is not distinct from v_r.dono then raise exception 'Operação Inválida'; end if;
+  if not exists (select 1 from public.sala_membros m where m.sala_id = p_sala and m.conta = p_para
+      and m.removido_em is null and m.papel = 'jogador') then
+    raise exception 'Membro Ausente';
+  end if;
+  if exists (select 1 from public.sala_delegacoes d
+      where d.sala_id = p_sala and d.combatente = p_combatente and d.encerrada_em is null) then
+    raise exception 'Já Delegado';
+  end if;
+  insert into public.sala_delegacoes (sala_id, combatente, de, para, escopo, ate, desde_rodada, desde_vez, op_id)
+  values (p_sala, p_combatente, v_conta, p_para, p_escopo, p_ate,
+    coalesce((select e.rodada from public.sala_estado e where e.sala_id = p_sala), 1),
+    (select o.vez from public.sala_ordem_mestre o where o.sala_id = p_sala), p_op)
+  returning id into v_id;
+  perform sala_interno.vista_do_controle(p_sala, p_combatente);
+  perform sala_interno.subir_versao_da_sala(p_sala);
+  perform sala_interno.subir_canonico(p_sala);
+  return sala_interno.op_gravar(p_sala, p_op, 'delegar', jsonb_build_object('delegacao', v_id));
+end $$;
+
+-- Retomada pelo dono, revogação por Mestre, devolução pelo delegado. Sem
+-- delegação ativa, devolve { encerrada: false }.
+create or replace function public.encerrar_delegacao(p_sala uuid, p_op text, p_combatente text, p_motivo text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel text := sala_interno.abrir_vtt(p_sala, false);
+  v_conta uuid := auth.uid();
+  v_feita jsonb := sala_interno.op_feita(p_sala, p_op, 'encerrar_delegacao');
+  v_r     public.sala_resumos;
+  v_d     public.sala_delegacoes;
+begin
+  if v_feita is not null then return v_feita; end if;
+  if p_motivo is null or p_motivo not in ('retomada', 'revogada', 'devolvida') then raise exception 'Operação Inválida'; end if;
+  v_r := sala_interno.visivel_vtt(p_sala, p_combatente, v_papel);
+  if v_r.id is null then raise exception 'Combatente Ausente'; end if;
+  select * into v_d from public.sala_delegacoes d
+  where d.sala_id = p_sala and d.combatente = p_combatente and d.encerrada_em is null;
+  if (p_motivo = 'retomada' and not (v_papel = 'jogador' and v_r.dono is not distinct from v_conta))
+     or (p_motivo = 'revogada' and v_papel <> 'mestre')
+     or (p_motivo = 'devolvida' and (v_d.id is null or v_d.para is distinct from v_conta)) then
+    raise exception 'Sem Permissão';
+  end if;
+  if v_d.id is null then
+    return sala_interno.op_gravar(p_sala, p_op, 'encerrar_delegacao', jsonb_build_object('encerrada', false));
+  end if;
+  perform sala_interno.encerrar_delegacao_interna(v_d.id, p_motivo);
+  return sala_interno.op_gravar(p_sala, p_op, 'encerrar_delegacao', jsonb_build_object('encerrada', true));
+end $$;
+
+-- Intervir suspende a delegação até Encerrar Intervenção (p_ligado falso). Só Mestre.
+create or replace function public.intervir(p_sala uuid, p_op text, p_combatente text, p_ligado boolean default true)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel text := sala_interno.abrir_vtt(p_sala, false);
+  v_feita jsonb := sala_interno.op_feita(p_sala, p_op, 'intervir');
+  v_d     public.sala_delegacoes;
+begin
+  if v_feita is not null then return v_feita; end if;
+  if v_papel <> 'mestre' then raise exception 'Sem Permissão'; end if;
+  select * into v_d from public.sala_delegacoes d
+  where d.sala_id = p_sala and d.combatente = p_combatente and d.encerrada_em is null for update;
+  if v_d.id is null then raise exception 'Operação Inválida'; end if;
+  if v_d.intervencao is distinct from coalesce(p_ligado, true) then
+    update public.sala_delegacoes d set intervencao = coalesce(p_ligado, true) where d.id = v_d.id;
+    if coalesce(p_ligado, true) then
+      update public.sala_pedidos_movimento pm set estado = 'recusado', motivo = 'Controle Retomado', respondido_em = now()
+      where pm.sala_id = p_sala and pm.combatente = p_combatente and pm.autor = v_d.para and pm.estado = 'pendente';
+      perform sala_interno.subir_epoca_conta(p_sala, v_d.para);
+    else
+      perform sala_interno.vista_do_controle(p_sala, p_combatente);
+    end if;
+    perform sala_interno.subir_versao_da_sala(p_sala);
+    perform sala_interno.subir_canonico(p_sala);
+  end if;
+  return sala_interno.op_gravar(p_sala, p_op, 'intervir', jsonb_build_object('intervencao', coalesce(p_ligado, true)));
+end $$;
+
+-- ----------------------------------------------------------------------------
+-- O MAPA (as RPCs recusam com Mapa Desligado quando o interruptor desliga).
+-- ----------------------------------------------------------------------------
+
+-- A cena canônica, com a versão esperada (0 para cena nova). Refaz os segmentos
+-- canônicos de cada piso e grava a geometria de cada bloco de 512 px da Versão
+-- para Jogadores. O bloco é conferido e reescrito com os campos aceitos: porta
+-- só se for porta não secreta da cena (com o estado canônico), e parede nunca
+-- com o id de uma porta (a porta secreta vai como parede, com outro id).
+create or replace function public.gravar_cena(p_sala uuid, p_op text, p_cena_id text, p_versao bigint, p_dados jsonb,
+  p_blocos jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel  text := sala_interno.abrir_vtt(p_sala, true);
+  v_conta  uuid := auth.uid();
+  v_feita  jsonb := sala_interno.op_feita(p_sala, p_op, 'gravar_cena');
+  v_c      public.sala_cenas;
+  v_versao bigint;
+  v_b      jsonb;
+  v_vistos text[] := '{}';
+  v_chave  text;
+begin
+  if v_feita is not null then return v_feita; end if;
+  if v_papel <> 'mestre' then raise exception 'Sem Permissão'; end if;
+  if p_cena_id is null or p_cena_id !~ '^[A-Za-z0-9_-]{1,100}$' or jsonb_typeof(p_dados) is distinct from 'object'
+     or jsonb_typeof(p_dados -> 'pisos') is distinct from 'array'
+     or coalesce(jsonb_typeof(p_blocos), 'array') <> 'array' or p_versao is null then
+    raise exception 'Operação Inválida';
+  end if;
+  if octet_length(p_dados::text) > 1900000 then raise exception 'Operação Grande Demais'; end if;
+  if exists (select 1 from jsonb_array_elements(p_dados -> 'pisos') p
+      where jsonb_typeof(p.value) is distinct from 'object' or jsonb_typeof(p.value -> 'id') is distinct from 'string'
+        or (p.value ->> 'id') !~ '^[A-Za-z0-9_-]{1,100}$'
+        or coalesce(jsonb_typeof(p.value -> 'paredes'), 'array') <> 'array'
+        or coalesce(jsonb_typeof(p.value -> 'portas'), 'array') <> 'array')
+     or (select count(*) <> count(distinct p.value ->> 'id') from jsonb_array_elements(p_dados -> 'pisos') p) then
+    raise exception 'Operação Inválida';
+  end if;
+  if (select count(*) from jsonb_array_elements(p_dados -> 'pisos') p,
+        jsonb_array_elements(coalesce(p.value -> 'paredes', '[]'::jsonb)) w) > 20000
+     or (select count(*) from jsonb_array_elements(p_dados -> 'pisos') p,
+        jsonb_array_elements(coalesce(p.value -> 'portas', '[]'::jsonb)) d) > 2000 then
+    raise exception 'Operação Grande Demais';
+  end if;
+  if exists (select 1 from (
+      select p.value ->> 'id' as piso, 'parede' as el, w.value ->> 'id' as id
+      from jsonb_array_elements(p_dados -> 'pisos') p, jsonb_array_elements(coalesce(p.value -> 'paredes', '[]'::jsonb)) w
+      union all
+      select p.value ->> 'id', 'porta', d.value ->> 'id'
+      from jsonb_array_elements(p_dados -> 'pisos') p, jsonb_array_elements(coalesce(p.value -> 'portas', '[]'::jsonb)) d) z
+      where z.id is not null group by z.piso, z.el, z.id having count(*) > 1) then
+    raise exception 'Operação Inválida';
+  end if;
+
+  select * into v_c from public.sala_cenas c where c.sala_id = p_sala and c.cena_id = p_cena_id for update;
+  if coalesce(v_c.versao, 0) <> p_versao then
+    raise exception 'Versão Mudou' using detail = coalesce(v_c.versao, 0)::text;
+  end if;
+  if v_c.id is null then
+    v_versao := 1;
+    insert into public.sala_cenas (sala_id, cena_id, dados, versao, atualizado_por)
+    values (p_sala, p_cena_id, p_dados, v_versao, v_conta);
+  else
+    v_versao := v_c.versao + 1;
+    update public.sala_cenas c set dados = p_dados, versao = v_versao, atualizado_por = v_conta, atualizado_em = now()
+    where c.id = v_c.id;
+  end if;
+
+  delete from sala_interno.segmentos s where s.sala_id = p_sala and s.cena_id = p_cena_id;
+  insert into sala_interno.segmentos (sala_id, cena_id, piso, elemento, elemento_id, tipo, estado, secreta, bloqueia_mov,
+    x1, y1, x2, y2)
+  select p_sala, p_cena_id, x.piso, x.el, x.id, x.tipo, x.estado, x.secreta,
+    case when x.el = 'porta' then x.secreta or x.estado <> 'aberta' else x.mov end, x.x1, x.y1, x.x2, x.y2
+  from (
+    select p.value ->> 'id' as piso, 'parede' as el, w.value ->> 'id' as id,
+      case when w.value ->> 'tipo' in ('parede', 'janela', 'objeto', 'objetoAlto', 'terreno', 'invisivel')
+        then w.value ->> 'tipo' else 'parede' end as tipo,
+      null::text as estado, false as secreta,
+      (sala_interno.bloqueio(w.value || '{"elemento": "parede"}'::jsonb) ->> 'movimento')::boolean as mov,
+      sala_interno.coord(w.value #> '{a,0}') as x1, sala_interno.coord(w.value #> '{a,1}') as y1,
+      sala_interno.coord(w.value #> '{b,0}') as x2, sala_interno.coord(w.value #> '{b,1}') as y2
+    from jsonb_array_elements(p_dados -> 'pisos') p, jsonb_array_elements(coalesce(p.value -> 'paredes', '[]'::jsonb)) w
+    where jsonb_typeof(w.value -> 'id') = 'string'
+    union all
+    select p.value ->> 'id', 'porta', d.value ->> 'id', null,
+      case when d.value ->> 'estado' in ('aberta', 'fechada', 'trancada') then d.value ->> 'estado' else 'fechada' end,
+      coalesce(d.value -> 'secreta' = 'true'::jsonb, false), true,
+      sala_interno.coord(d.value #> '{a,0}'), sala_interno.coord(d.value #> '{a,1}'),
+      sala_interno.coord(d.value #> '{b,0}'), sala_interno.coord(d.value #> '{b,1}')
+    from jsonb_array_elements(p_dados -> 'pisos') p, jsonb_array_elements(coalesce(p.value -> 'portas', '[]'::jsonb)) d
+    where jsonb_typeof(d.value -> 'id') = 'string') as x
+  where x.x1 is not null and x.y1 is not null and x.x2 is not null and x.y2 is not null
+    and not (x.x1 = x.x2 and x.y1 = x.y2);
+
+  for v_b in select value from jsonb_array_elements(coalesce(p_blocos, '[]'::jsonb)) loop
+    if jsonb_typeof(v_b) is distinct from 'object' or jsonb_typeof(v_b -> 'piso') is distinct from 'string'
+       or jsonb_typeof(v_b -> 'bloco') is distinct from 'number' or jsonb_typeof(v_b -> 'segmentos') is distinct from 'object'
+       or coalesce(jsonb_typeof(v_b #> '{segmentos,paredes}'), 'array') <> 'array'
+       or coalesce(jsonb_typeof(v_b #> '{segmentos,portas}'), 'array') <> 'array'
+       or (v_b ->> 'bloco')::numeric not in (select generate_series(0, 63)) then
+      raise exception 'Operação Inválida';
+    end if;
+    if octet_length((v_b -> 'segmentos')::text) > 262144 then raise exception 'Operação Grande Demais'; end if;
+    if not exists (select 1 from jsonb_array_elements(p_dados -> 'pisos') p where p.value ->> 'id' = v_b ->> 'piso') then
+      raise exception 'Operação Inválida';
+    end if;
+    v_chave := (v_b ->> 'piso') || '/' || (v_b ->> 'bloco')::numeric::integer;
+    if v_chave = any (v_vistos) then raise exception 'Operação Inválida'; end if;
+    v_vistos := v_vistos || v_chave;
+    if exists (select 1 from jsonb_array_elements(coalesce(v_b #> '{segmentos,portas}', '[]'::jsonb)) d
+        where jsonb_typeof(d.value -> 'id') is distinct from 'string'
+          or not exists (select 1 from sala_interno.segmentos s
+            where s.sala_id = p_sala and s.cena_id = p_cena_id and s.piso = v_b ->> 'piso' and s.elemento = 'porta'
+              and s.elemento_id = d.value ->> 'id' and not s.secreta))
+       or exists (select 1 from jsonb_array_elements(coalesce(v_b #> '{segmentos,paredes}', '[]'::jsonb)) w
+        where jsonb_typeof(w.value -> 'id') is distinct from 'string'
+          or exists (select 1 from sala_interno.segmentos s
+            where s.sala_id = p_sala and s.cena_id = p_cena_id and s.piso = v_b ->> 'piso' and s.elemento = 'porta'
+              and s.elemento_id = w.value ->> 'id')) then
+      raise exception 'Operação Inválida';
+    end if;
+  end loop;
+
+  insert into public.sala_cena_blocos as b (sala_id, cena_id, piso, bloco, segmentos)
+  select p_sala, p_cena_id, x.value ->> 'piso', (x.value ->> 'bloco')::numeric::integer,
+    jsonb_build_object(
+      'paredes', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', w.value -> 'id', 'a', w.value -> 'a',
+          'b', w.value -> 'b', 'tipo', w.value -> 'tipo', 'bloqueia', w.value -> 'bloqueia')) order by w.ord)
+        from jsonb_array_elements(coalesce(x.value #> '{segmentos,paredes}', '[]'::jsonb)) with ordinality as w(value, ord)), '[]'::jsonb),
+      'portas', coalesce((select jsonb_agg(jsonb_build_object('id', d.value -> 'id', 'a', d.value -> 'a', 'b', d.value -> 'b',
+          'estado', s.estado) order by d.ord)
+        from jsonb_array_elements(coalesce(x.value #> '{segmentos,portas}', '[]'::jsonb)) with ordinality as d(value, ord)
+        join sala_interno.segmentos s on s.sala_id = p_sala and s.cena_id = p_cena_id and s.piso = x.value ->> 'piso'
+          and s.elemento = 'porta' and s.elemento_id = d.value ->> 'id'), '[]'::jsonb))
+  from jsonb_array_elements(coalesce(p_blocos, '[]'::jsonb)) x
+  on conflict (sala_id, cena_id, piso, bloco) do update set segmentos = excluded.segmentos, atualizado_em = now()
+  where b.segmentos is distinct from excluded.segmentos;
+  -- O bloco que saiu fica vazio (o tempo real não manda delete).
+  update public.sala_cena_blocos b set segmentos = '{"paredes": [], "portas": []}'::jsonb, atualizado_em = now()
+  where b.sala_id = p_sala and b.cena_id = p_cena_id
+    and b.segmentos is distinct from '{"paredes": [], "portas": []}'::jsonb
+    and not ((b.piso || '/' || b.bloco) = any (v_vistos));
+
+  perform sala_interno.subir_canonico(p_sala);
+  return sala_interno.op_gravar(p_sala, p_op, 'gravar_cena', jsonb_build_object('versao', v_versao));
+end $$;
+
+-- Põe o token na cena (ou troca de cena e piso). Só Mestre. Esconder no Mapa e
+-- a troca de lugar põem posição nula nas linhas de vista de quem não controla.
+create or replace function public.colocar_token(p_sala uuid, p_op text, p_combatente text, p_cena_id text, p_piso text,
+  p_x numeric, p_y numeric, p_elevacao numeric default 0, p_escondido boolean default false)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel text := sala_interno.abrir_vtt(p_sala, true);
+  v_conta uuid := auth.uid();
+  v_feita jsonb := sala_interno.op_feita(p_sala, p_op, 'colocar_token');
+  v_t     public.sala_tokens;
+  v_vers  bigint;
+begin
+  if v_feita is not null then return v_feita; end if;
+  if v_papel <> 'mestre' then raise exception 'Sem Permissão'; end if;
+  if (sala_interno.resumo_de(p_sala, p_combatente)).id is null then raise exception 'Combatente Ausente'; end if;
+  if p_x is null or p_y is null or abs(p_x) > 100000000 or abs(p_y) > 100000000
+     or abs(coalesce(p_elevacao, 0)) > 100000 or not exists (select 1 from public.sala_cenas c
+       where c.sala_id = p_sala and c.cena_id = p_cena_id
+         and exists (select 1 from jsonb_array_elements(c.dados -> 'pisos') p where p.value ->> 'id' = p_piso)) then
+    raise exception 'Operação Inválida';
+  end if;
+  select * into v_t from public.sala_tokens t where t.sala_id = p_sala and t.combatente = p_combatente for update;
+  if v_t.id is null then
+    if (select count(*) from public.sala_tokens t where t.sala_id = p_sala) >= 500 then raise exception 'Limite da Sala'; end if;
+    insert into public.sala_tokens (sala_id, combatente, cena_id, piso, x, y, elevacao, escondido, atualizado_por)
+    values (p_sala, p_combatente, p_cena_id, p_piso, p_x, p_y, coalesce(p_elevacao, 0), coalesce(p_escondido, false), v_conta)
+    returning versao into v_vers;
+  else
+    update public.sala_tokens t set cena_id = p_cena_id, piso = p_piso, x = p_x, y = p_y, elevacao = coalesce(p_elevacao, 0),
+      escondido = coalesce(p_escondido, false), versao = t.versao + 1, atualizado_por = v_conta, atualizado_em = now()
+    where t.id = v_t.id returning versao into v_vers;
+  end if;
+  if coalesce(p_escondido, false) or v_t.cena_id is distinct from p_cena_id or v_t.piso is distinct from p_piso then
+    perform sala_interno.tirar_da_vista(p_sala, p_combatente, true);
+  end if;
+  perform sala_interno.vista_do_controle(p_sala, p_combatente);
+  perform sala_interno.subir_canonico(p_sala);
+  return sala_interno.op_gravar(p_sala, p_op, 'colocar_token', jsonb_build_object('versao', v_vers));
+end $$;
+
+-- Tirar da Cena: o token volta à bandeja e sai de todas as linhas de vista.
+create or replace function public.tirar_token(p_sala uuid, p_op text, p_combatente text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel text := sala_interno.abrir_vtt(p_sala, true);
+  v_feita jsonb := sala_interno.op_feita(p_sala, p_op, 'tirar_token');
+  v_vers  bigint;
+begin
+  if v_feita is not null then return v_feita; end if;
+  if v_papel <> 'mestre' then raise exception 'Sem Permissão'; end if;
+  update public.sala_tokens t set cena_id = null, piso = null, x = null, y = null, versao = t.versao + 1,
+    atualizado_por = auth.uid(), atualizado_em = now()
+  where t.sala_id = p_sala and t.combatente = p_combatente returning versao into v_vers;
+  perform sala_interno.tirar_da_vista(p_sala, p_combatente, false);
+  perform sala_interno.subir_canonico(p_sala);
+  return sala_interno.op_gravar(p_sala, p_op, 'tirar_token', jsonb_build_object('versao', v_vers));
+end $$;
+
+-- O caminho que veio do cliente: lista de até 256 pontos [x, y].
+create or replace function sala_interno.caminho_valido(p_caminho jsonb)
+returns boolean language sql immutable set search_path = '' as $$
+  select p_caminho is null or jsonb_typeof(p_caminho) = 'null' or (jsonb_typeof(p_caminho) = 'array'
+    and jsonb_array_length(p_caminho) <= 256
+    and not exists (select 1 from jsonb_array_elements(p_caminho) q
+      where case when jsonb_typeof(q.value) = 'array' then jsonb_array_length(q.value) <> 2
+          or sala_interno.coord(q.value -> 0) is null or sala_interno.coord(q.value -> 1) is null
+        else true end))
+$$;
+
+-- O movimento em si (mover_token e responder_movimento): posição canônica,
+-- trilha com o público do momento, linha de vista de quem controla e a versão
+-- canônica. Devolve a versão nova do token.
+create or replace function sala_interno.mover(p_sala uuid, p_op text, p_combatente text, p_autor uuid, p_aprovado uuid,
+  p_x numeric, p_y numeric, p_caminho jsonb, p_custo_m numeric)
+returns bigint language plpgsql security definer set search_path = '' as $$
+declare
+  v_t    public.sala_tokens;
+  v_vers bigint;
+begin
+  select * into v_t from public.sala_tokens t where t.sala_id = p_sala and t.combatente = p_combatente for update;
+  update public.sala_tokens t set x = p_x, y = p_y, versao = t.versao + 1, atualizado_por = p_autor, atualizado_em = now()
+  where t.id = v_t.id returning versao into v_vers;
+  insert into public.sala_movimentos (sala_id, op_id, combatente, autor, aprovado_por, de, para, caminho, custo_m, modo, publico)
+  values (p_sala, p_op, p_combatente, p_autor, p_aprovado,
+    jsonb_build_object('cenaId', v_t.cena_id, 'piso', v_t.piso, 'x', v_t.x, 'y', v_t.y),
+    jsonb_build_object('cenaId', v_t.cena_id, 'piso', v_t.piso, 'x', p_x, 'y', p_y),
+    case when jsonb_typeof(p_caminho) = 'array' then p_caminho end, p_custo_m, sala_interno.modo_de(p_sala, p_combatente),
+    array(select m.conta from public.sala_membros m where m.sala_id = p_sala and m.removido_em is null
+      and m.papel = 'jogador' and sala_interno.controla_conta(p_sala, m.conta, p_combatente, 'mover')));
+  if (select count(*) from public.sala_movimentos v where v.sala_id = p_sala) > 2200 then
+    delete from public.sala_movimentos v where v.sala_id = p_sala and v.id in (
+      select v2.id from public.sala_movimentos v2 where v2.sala_id = p_sala order by v2.em desc offset 2000);
+  end if;
+  perform sala_interno.vista_do_controle(p_sala, p_combatente);
+  perform sala_interno.subir_canonico(p_sala);
+  return v_vers;
+end $$;
+
+-- mover_token (seção 4.3): controle, modo lido do banco, vez, versão e paredes.
+create or replace function public.mover_token(p_sala uuid, p_op text, p_combatente text, p_versao bigint,
+  p_x numeric, p_y numeric, p_caminho jsonb default null, p_custo_m numeric default null)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel text := sala_interno.abrir_vtt(p_sala, true);
+  v_conta uuid := auth.uid();
+  v_feita jsonb := sala_interno.op_feita(p_sala, p_op, 'mover_token');
+  v_t     public.sala_tokens;
+  v_modo  text;
+  v_vers  bigint;
+begin
+  if v_feita is not null then return v_feita; end if;
+  if (sala_interno.visivel_vtt(p_sala, p_combatente, v_papel)).id is null then raise exception 'Combatente Ausente'; end if;
+  if not sala_interno.controla(p_sala, p_combatente, 'mover') then raise exception 'Sem Permissão'; end if;
+  select * into v_t from public.sala_tokens t where t.sala_id = p_sala and t.combatente = p_combatente for update;
+  if v_t.id is null or v_t.cena_id is null or p_versao is null or p_x is null or p_y is null
+     or abs(p_x) > 100000000 or abs(p_y) > 100000000 or not sala_interno.caminho_valido(p_caminho)
+     or (p_custo_m is not null and (p_custo_m < 0 or p_custo_m > 1000000)) then
+    raise exception 'Operação Inválida';
+  end if;
+  if v_papel <> 'mestre' and (select e.status from public.sala_estado e where e.sala_id = p_sala) = 'ativo' then
+    v_modo := sala_interno.modo_de(p_sala, p_combatente);
+    if v_modo = 'aprovacao' then raise exception 'Precisa de Aprovação'; end if;
+    if v_modo = 'naVez' and (select o.vez from public.sala_ordem_mestre o where o.sala_id = p_sala) is distinct from p_combatente then
+      raise exception 'Fora da Vez';
+    end if;
+  end if;
+  if v_t.versao <> p_versao then raise exception 'Movido por Outra Pessoa'; end if;
+  if v_papel <> 'mestre' and sala_interno.caminho_bloqueado(p_sala, v_t.cena_id, v_t.piso, v_t.x, v_t.y, p_caminho, p_x, p_y) then
+    raise exception 'Caminho Bloqueado';
+  end if;
+  v_vers := sala_interno.mover(p_sala, p_op, p_combatente, v_conta, null, p_x, p_y, p_caminho, p_custo_m);
+  return sala_interno.op_gravar(p_sala, p_op, 'mover_token', jsonb_build_object('versao', v_vers));
+end $$;
+
+-- Com Aprovação: grava o pedido com a versão do token e o caminho, sem mover.
+-- Um pedido aberto por combatente: o novo deixa o anterior desatualizado.
+create or replace function public.pedir_movimento(p_sala uuid, p_op text, p_combatente text, p_versao bigint,
+  p_x numeric, p_y numeric, p_caminho jsonb default null)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel text := sala_interno.abrir_vtt(p_sala, true);
+  v_conta uuid := auth.uid();
+  v_feita jsonb := sala_interno.op_feita(p_sala, p_op, 'pedir_movimento');
+  v_t     public.sala_tokens;
+begin
+  if v_feita is not null then return v_feita; end if;
+  if (sala_interno.visivel_vtt(p_sala, p_combatente, v_papel)).id is null then raise exception 'Combatente Ausente'; end if;
+  if v_papel <> 'jogador' or not sala_interno.controla(p_sala, p_combatente, 'mover') then raise exception 'Sem Permissão'; end if;
+  select * into v_t from public.sala_tokens t where t.sala_id = p_sala and t.combatente = p_combatente;
+  if v_t.id is null or v_t.cena_id is null or p_versao is null or p_x is null or p_y is null
+     or abs(p_x) > 100000000 or abs(p_y) > 100000000 or not sala_interno.caminho_valido(p_caminho) then
+    raise exception 'Operação Inválida';
+  end if;
+  if v_t.versao <> p_versao then raise exception 'Movido por Outra Pessoa'; end if;
+  if sala_interno.caminho_bloqueado(p_sala, v_t.cena_id, v_t.piso, v_t.x, v_t.y, p_caminho, p_x, p_y) then
+    raise exception 'Caminho Bloqueado';
+  end if;
+  update public.sala_pedidos_movimento pm set estado = 'desatualizado', motivo = 'Pedido Desatualizado', respondido_em = now()
+  where pm.sala_id = p_sala and pm.combatente = p_combatente and pm.estado = 'pendente';
+  insert into public.sala_pedidos_movimento (sala_id, pedido_id, combatente, autor, versao_token, para, caminho)
+  values (p_sala, p_op, p_combatente, v_conta, v_t.versao,
+    jsonb_build_object('cenaId', v_t.cena_id, 'piso', v_t.piso, 'x', p_x, 'y', p_y),
+    case when jsonb_typeof(p_caminho) = 'array' then p_caminho end);
+  return sala_interno.op_gravar(p_sala, p_op, 'pedir_movimento', jsonb_build_object('pedido', p_op));
+end $$;
+
+-- O Mestre responde. Ao aceitar, confere de novo o controle de quem pediu, a
+-- versão do token e as paredes. Se algo mudou, o pedido fica desatualizado (com
+-- o motivo), o token fica onde está e a resposta conta isso, sem erro.
+create or replace function public.responder_movimento(p_sala uuid, p_op text, p_pedido text, p_aceitar boolean)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel  text := sala_interno.abrir_vtt(p_sala, true);
+  v_conta  uuid := auth.uid();
+  v_feita  jsonb := sala_interno.op_feita(p_sala, p_op, 'responder_movimento');
+  v_pm     public.sala_pedidos_movimento;
+  v_t      public.sala_tokens;
+  v_motivo text;
+  v_vers   bigint;
+begin
+  if v_feita is not null then return v_feita; end if;
+  if v_papel <> 'mestre' then raise exception 'Sem Permissão'; end if;
+  select * into v_pm from public.sala_pedidos_movimento pm where pm.sala_id = p_sala and pm.pedido_id = p_pedido for update;
+  if v_pm.id is null then raise exception 'Pedido Ausente'; end if;
+  if v_pm.estado <> 'pendente' then raise exception 'Pedido Respondido'; end if;
+  if not coalesce(p_aceitar, false) then
+    update public.sala_pedidos_movimento pm set estado = 'recusado', respondido_por = v_conta, respondido_em = now()
+    where pm.id = v_pm.id;
+    return sala_interno.op_gravar(p_sala, p_op, 'responder_movimento', jsonb_build_object('estado', 'recusado'));
+  end if;
+  select * into v_t from public.sala_tokens t where t.sala_id = p_sala and t.combatente = v_pm.combatente for update;
+  if not sala_interno.controla_conta(p_sala, v_pm.autor, v_pm.combatente, 'mover') then
+    v_motivo := 'Controle Retomado';
+  elsif v_t.id is null or v_t.versao <> v_pm.versao_token or v_t.cena_id is distinct from v_pm.para ->> 'cenaId'
+     or v_t.piso is distinct from v_pm.para ->> 'piso' then
+    v_motivo := 'Pedido Desatualizado';
+  elsif sala_interno.caminho_bloqueado(p_sala, v_t.cena_id, v_t.piso, v_t.x, v_t.y, v_pm.caminho,
+      (v_pm.para ->> 'x')::numeric, (v_pm.para ->> 'y')::numeric) then
+    v_motivo := 'Caminho Bloqueado';
+  end if;
+  if v_motivo is not null then
+    update public.sala_pedidos_movimento pm set estado = 'desatualizado', motivo = v_motivo, respondido_por = v_conta,
+      respondido_em = now()
+    where pm.id = v_pm.id;
+    return sala_interno.op_gravar(p_sala, p_op, 'responder_movimento',
+      jsonb_build_object('estado', 'desatualizado', 'motivo', v_motivo));
+  end if;
+  v_vers := sala_interno.mover(p_sala, p_op, v_pm.combatente, v_pm.autor, v_conta,
+    (v_pm.para ->> 'x')::numeric, (v_pm.para ->> 'y')::numeric, v_pm.caminho, null);
+  update public.sala_pedidos_movimento pm set estado = 'aceito', respondido_por = v_conta, respondido_em = now()
+  where pm.id = v_pm.id;
+  return sala_interno.op_gravar(p_sala, p_op, 'responder_movimento', jsonb_build_object('estado', 'aceito', 'versao', v_vers));
+end $$;
+
+-- A porta. O Mestre mexe em qualquer uma. O jogador abre e fecha porta não
+-- secreta e destrancada, encostada (até uma célula) num token que controla. A
+-- porta secreta responde como porta que não existe.
+create or replace function public.abrir_porta(p_sala uuid, p_op text, p_combatente text, p_cena_id text, p_piso text,
+  p_porta text, p_estado text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel text := sala_interno.abrir_vtt(p_sala, true);
+  v_feita jsonb := sala_interno.op_feita(p_sala, p_op, 'abrir_porta');
+  v_s     sala_interno.segmentos;
+  v_t     public.sala_tokens;
+  v_cel   numeric;
+begin
+  if v_feita is not null then return v_feita; end if;
+  if p_estado is null or p_estado not in ('aberta', 'fechada', 'trancada') then raise exception 'Operação Inválida'; end if;
+  select * into v_s from sala_interno.segmentos s
+  where s.sala_id = p_sala and s.cena_id = p_cena_id and s.piso = p_piso and s.elemento = 'porta' and s.elemento_id = p_porta
+  for update;
+  if v_papel <> 'mestre' then
+    if v_s.sala_id is null or v_s.secreta then raise exception 'Operação Inválida'; end if;
+    if v_papel <> 'jogador' or v_s.estado = 'trancada' or p_estado = 'trancada' then raise exception 'Sem Permissão'; end if;
+    if (sala_interno.visivel_vtt(p_sala, p_combatente, v_papel)).id is null then raise exception 'Combatente Ausente'; end if;
+    if not sala_interno.controla(p_sala, p_combatente, 'mover') then raise exception 'Sem Permissão'; end if;
+    select * into v_t from public.sala_tokens t where t.sala_id = p_sala and t.combatente = p_combatente;
+    select coalesce(case when jsonb_typeof(c.dados #> '{grade,celulaPx}') = 'number'
+        and (c.dados #>> '{grade,celulaPx}')::numeric > 0 then (c.dados #>> '{grade,celulaPx}')::numeric end, 50)
+    into v_cel from public.sala_cenas c where c.sala_id = p_sala and c.cena_id = p_cena_id;
+    if v_t.id is null or v_t.cena_id is distinct from p_cena_id or v_t.piso is distinct from p_piso
+       or sala_interno.distancia_ao_segmento(v_t.x, v_t.y, v_s.x1 / 100.0, v_s.y1 / 100.0, v_s.x2 / 100.0, v_s.y2 / 100.0) > v_cel then
+      raise exception 'Operação Inválida';
+    end if;
+  elsif v_s.sala_id is null then
+    raise exception 'Operação Inválida';
+  end if;
+  if v_s.estado is distinct from p_estado then
+    update sala_interno.segmentos s set estado = p_estado, bloqueia_mov = s.secreta or p_estado <> 'aberta'
+    where s.sala_id = p_sala and s.cena_id = p_cena_id and s.piso = p_piso and s.elemento = 'porta' and s.elemento_id = p_porta;
+    update public.sala_cenas c set dados = jsonb_set(c.dados, '{pisos}', (
+        select jsonb_agg(case when p.value ->> 'id' = p_piso then jsonb_set(p.value, '{portas}', coalesce((
+            select jsonb_agg(case when d.value ->> 'id' = p_porta then d.value || jsonb_build_object('estado', p_estado)
+              else d.value end order by d.ord)
+            from jsonb_array_elements(coalesce(p.value -> 'portas', '[]'::jsonb)) with ordinality as d(value, ord)), '[]'::jsonb))
+          else p.value end order by p.ord)
+        from jsonb_array_elements(c.dados -> 'pisos') with ordinality as p(value, ord))),
+      versao = c.versao + 1, atualizado_por = auth.uid(), atualizado_em = now()
+    where c.sala_id = p_sala and c.cena_id = p_cena_id;
+    update public.sala_cena_blocos b set segmentos = jsonb_set(b.segmentos, '{portas}', (
+        select jsonb_agg(case when d.value ->> 'id' = p_porta then d.value || jsonb_build_object('estado', p_estado)
+          else d.value end order by d.ord)
+        from jsonb_array_elements(b.segmentos -> 'portas') with ordinality as d(value, ord))), atualizado_em = now()
+    where b.sala_id = p_sala and b.cena_id = p_cena_id and b.piso = p_piso
+      and b.segmentos -> 'portas' @> jsonb_build_array(jsonb_build_object('id', p_porta));
+    perform sala_interno.subir_canonico(p_sala);
+  end if;
+  return sala_interno.op_gravar(p_sala, p_op, 'abrir_porta', jsonb_build_object('estado', p_estado));
+end $$;
+
+-- A névoa de uma cena e piso, com a versão esperada (0 para a primeira).
+create or replace function public.gravar_nevoa(p_sala uuid, p_op text, p_cena_id text, p_piso text, p_versao bigint,
+  p_dados jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel text := sala_interno.abrir_vtt(p_sala, true);
+  v_feita jsonb := sala_interno.op_feita(p_sala, p_op, 'gravar_nevoa');
+  v_n     public.sala_nevoa;
+  v_vers  bigint;
+begin
+  if v_feita is not null then return v_feita; end if;
+  if v_papel <> 'mestre' then raise exception 'Sem Permissão'; end if;
+  if jsonb_typeof(p_dados) is distinct from 'object' or p_versao is null or not exists (select 1 from public.sala_cenas c
+      where c.sala_id = p_sala and c.cena_id = p_cena_id
+        and exists (select 1 from jsonb_array_elements(c.dados -> 'pisos') p where p.value ->> 'id' = p_piso)) then
+    raise exception 'Operação Inválida';
+  end if;
+  if octet_length(p_dados::text) > 262144 then raise exception 'Operação Grande Demais'; end if;
+  select * into v_n from public.sala_nevoa n where n.sala_id = p_sala and n.cena_id = p_cena_id and n.piso = p_piso for update;
+  if coalesce(v_n.versao, 0) <> p_versao then raise exception 'Versão Mudou' using detail = coalesce(v_n.versao, 0)::text; end if;
+  if v_n.id is null then
+    insert into public.sala_nevoa (sala_id, cena_id, piso, dados) values (p_sala, p_cena_id, p_piso, p_dados)
+    returning versao into v_vers;
+  else
+    update public.sala_nevoa n set dados = p_dados, versao = n.versao + 1, atualizado_em = now()
+    where n.id = v_n.id returning versao into v_vers;
+  end if;
+  perform sala_interno.subir_canonico(p_sala);
+  return sala_interno.op_gravar(p_sala, p_op, 'gravar_nevoa', jsonb_build_object('versao', v_vers));
+end $$;
+
+-- A lista de contas de um público: "todos" ou até 50 ids de conta.
+create or replace function sala_interno.publico_valido(p jsonb)
+returns boolean language sql immutable set search_path = '' as $$
+  select p = '"todos"'::jsonb or (jsonb_typeof(p) = 'array' and jsonb_array_length(p) <= 50
+    and not exists (select 1 from jsonb_array_elements(p) e
+      where jsonb_typeof(e.value) is distinct from 'string'
+        or (e.value #>> '{}') !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'))
+$$;
+
+-- Desenho e nota de jogador. O jogador só desenha no piso em que tem área. A
+-- camada do Mestre é só de Mestre. Quem não é Mestre só mexe no que é seu.
+create or replace function public.gravar_desenho(p_sala uuid, p_op text, p_desenho_id text, p_cena_id text, p_piso text,
+  p_dados jsonb, p_publico jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel  text := sala_interno.abrir_vtt(p_sala, true);
+  v_conta  uuid := auth.uid();
+  v_feita  jsonb := sala_interno.op_feita(p_sala, p_op, 'gravar_desenho');
+  v_camada text := coalesce(p_dados ->> 'camada', 'publica');
+  v_d      public.sala_desenhos;
+  v_vers   bigint;
+begin
+  if v_feita is not null then return v_feita; end if;
+  if v_papel = 'espectador' then raise exception 'Sem Permissão'; end if;
+  if p_desenho_id is null or p_desenho_id !~ '^[A-Za-z0-9_:.-]{1,100}$' or jsonb_typeof(p_dados) is distinct from 'object'
+     or v_camada not in ('publica', 'mestre') or not sala_interno.publico_valido(coalesce(p_publico, '"todos"'::jsonb))
+     or not exists (select 1 from public.sala_cenas c where c.sala_id = p_sala and c.cena_id = p_cena_id
+       and exists (select 1 from jsonb_array_elements(c.dados -> 'pisos') p where p.value ->> 'id' = p_piso)) then
+    raise exception 'Operação Inválida';
+  end if;
+  if octet_length(p_dados::text) > 32768 then raise exception 'Operação Grande Demais'; end if;
+  if v_papel <> 'mestre' and (v_camada = 'mestre' or not sala_interno.tem_area(p_sala, p_cena_id, p_piso)) then
+    raise exception 'Sem Permissão';
+  end if;
+  select * into v_d from public.sala_desenhos d where d.sala_id = p_sala and d.desenho_id = p_desenho_id for update;
+  if v_d.id is null then
+    if (select count(*) from public.sala_desenhos d where d.sala_id = p_sala and not d.apagado) >= 500 then
+      raise exception 'Limite da Sala';
+    end if;
+    insert into public.sala_desenhos (sala_id, desenho_id, autor, cena_id, piso, camada, dados, publico)
+    values (p_sala, p_desenho_id, v_conta, p_cena_id, p_piso, v_camada, p_dados, coalesce(p_publico, '"todos"'::jsonb))
+    returning versao into v_vers;
+  else
+    if v_papel <> 'mestre' and v_d.autor is distinct from v_conta then raise exception 'Sem Permissão'; end if;
+    update public.sala_desenhos d set cena_id = p_cena_id, piso = p_piso, camada = v_camada, dados = p_dados,
+      publico = coalesce(p_publico, '"todos"'::jsonb), apagado = false, versao = d.versao + 1, atualizado_em = now()
+    where d.id = v_d.id returning versao into v_vers;
+  end if;
+  return sala_interno.op_gravar(p_sala, p_op, 'gravar_desenho', jsonb_build_object('versao', v_vers));
+end $$;
+
+-- Apagar é marcar (o tempo real não manda delete), e o conteúdo sai.
+create or replace function public.apagar_desenho(p_sala uuid, p_op text, p_desenho_id text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel text := sala_interno.abrir_vtt(p_sala, true);
+  v_feita jsonb := sala_interno.op_feita(p_sala, p_op, 'apagar_desenho');
+  v_d     public.sala_desenhos;
+begin
+  if v_feita is not null then return v_feita; end if;
+  select * into v_d from public.sala_desenhos d where d.sala_id = p_sala and d.desenho_id = p_desenho_id for update;
+  if v_d.id is null then raise exception 'Operação Inválida'; end if;
+  if v_papel <> 'mestre' and v_d.autor is distinct from auth.uid() then raise exception 'Sem Permissão'; end if;
+  update public.sala_desenhos d set apagado = true, dados = '{}'::jsonb, versao = d.versao + 1, atualizado_em = now()
+  where d.id = v_d.id and not d.apagado;
+  return sala_interno.op_gravar(p_sala, p_op, 'apagar_desenho', jsonb_build_object('apagado', true));
+end $$;
+
+-- Material mostrado pelo Mestre a "todos" ou a uma lista de contas. Lista vazia
+-- esconde de novo.
+create or replace function public.mostrar_material(p_sala uuid, p_op text, p_material_id text, p_dados jsonb, p_publico jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel text := sala_interno.abrir_vtt(p_sala, true);
+  v_conta uuid := auth.uid();
+  v_feita jsonb := sala_interno.op_feita(p_sala, p_op, 'mostrar_material');
+begin
+  if v_feita is not null then return v_feita; end if;
+  if v_papel <> 'mestre' then raise exception 'Sem Permissão'; end if;
+  if p_material_id is null or p_material_id !~ '^[A-Za-z0-9_:.-]{1,100}$' or jsonb_typeof(p_dados) is distinct from 'object'
+     or p_publico is null or not sala_interno.publico_valido(p_publico) then
+    raise exception 'Operação Inválida';
+  end if;
+  if octet_length(p_dados::text) > 65536 then raise exception 'Operação Grande Demais'; end if;
+  if not exists (select 1 from public.sala_materiais m where m.sala_id = p_sala and m.material_id = p_material_id)
+     and (select count(*) from public.sala_materiais m where m.sala_id = p_sala) >= 50 then
+    raise exception 'Limite da Sala';
+  end if;
+  insert into public.sala_materiais as m (sala_id, material_id, dados, publico, atualizado_por)
+  values (p_sala, p_material_id, p_dados, p_publico, v_conta)
+  on conflict (sala_id, material_id) do update set dados = excluded.dados, publico = excluded.publico,
+    atualizado_por = excluded.atualizado_por, atualizado_em = now();
+  return sala_interno.op_gravar(p_sala, p_op, 'mostrar_material', jsonb_build_object('materialId', p_material_id));
+end $$;
+
+-- Metadados da mídia da Sala, com a cota de 40 MB por Sala. A T-33 integra o R2.
+create or replace function public.registrar_midia(p_sala uuid, p_op text, p_sha256 text, p_tipo text, p_bytes bigint,
+  p_caminho text, p_largura integer default null, p_altura integer default null)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel text := sala_interno.abrir_vtt(p_sala, true);
+  v_feita jsonb := sala_interno.op_feita(p_sala, p_op, 'registrar_midia');
+  v_cam   jsonb := sala_interno.ler_caminho(p_caminho);
+begin
+  if v_feita is not null then return v_feita; end if;
+  if v_papel <> 'mestre' then raise exception 'Sem Permissão'; end if;
+  if p_sha256 is null or p_sha256 !~ '^[0-9a-f]{64}$' or p_tipo is null or p_tipo not in ('image/webp', 'image/png', 'image/jpeg')
+     or p_bytes is null or p_bytes < 1 or v_cam is null or (v_cam ->> 'sala')::uuid <> p_sala
+     or (v_cam ->> 'tipo' in ('retrato', 'material') and v_cam ->> 'sha' <> p_sha256)
+     or (p_largura is not null and p_largura not between 1 and 65536)
+     or (p_altura is not null and p_altura not between 1 and 65536) then
+    raise exception 'Operação Inválida';
+  end if;
+  if coalesce((select sum(m.bytes) from public.sala_midia m where m.sala_id = p_sala and m.caminho <> p_caminho), 0)
+     + p_bytes > 41943040 then
+    raise exception 'Sala Sem Espaço';
+  end if;
+  insert into public.sala_midia as m (sala_id, sha256, tipo, bytes, caminho, largura, altura, criado_por)
+  values (p_sala, p_sha256, p_tipo, p_bytes, p_caminho, p_largura, p_altura, auth.uid())
+  on conflict (sala_id, caminho) do update set sha256 = excluded.sha256, tipo = excluded.tipo, bytes = excluded.bytes,
+    largura = excluded.largura, altura = excluded.altura, criado_por = excluded.criado_por, criado_em = now();
+  return sala_interno.op_gravar(p_sala, p_op, 'registrar_midia', jsonb_build_object('caminho', p_caminho));
+end $$;
+
+-- Extensão (C-13, só dado): manifesto e conteúdo público para os membros, o
+-- conteúdo do Mestre na tabela irmã. Até 10 por Sala.
+create or replace function public.ativar_extensao(p_sala uuid, p_op text, p_extensao_id text, p_manifesto jsonb,
+  p_conteudo_publico jsonb, p_conteudo_mestre jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel text := sala_interno.abrir_vtt(p_sala, false);
+  v_feita jsonb := sala_interno.op_feita(p_sala, p_op, 'ativar_extensao');
+  v_id    uuid;
+begin
+  if v_feita is not null then return v_feita; end if;
+  if v_papel <> 'mestre' then raise exception 'Sem Permissão'; end if;
+  if p_extensao_id is null or p_extensao_id !~ '^[A-Za-z0-9_.-]{1,64}$' or jsonb_typeof(p_manifesto) is distinct from 'object'
+     or jsonb_typeof(coalesce(p_conteudo_publico, '{}'::jsonb)) <> 'object'
+     or jsonb_typeof(coalesce(p_conteudo_mestre, '{}'::jsonb)) <> 'object' then
+    raise exception 'Operação Inválida';
+  end if;
+  if octet_length(p_manifesto::text) + octet_length(coalesce(p_conteudo_publico, '{}'::jsonb)::text) > 262144
+     or octet_length(coalesce(p_conteudo_mestre, '{}'::jsonb)::text) > 262144 then
+    raise exception 'Operação Grande Demais';
+  end if;
+  if not exists (select 1 from public.sala_extensoes e where e.sala_id = p_sala and e.extensao_id = p_extensao_id)
+     and (select count(*) from public.sala_extensoes e where e.sala_id = p_sala) >= 10 then
+    raise exception 'Limite da Sala';
+  end if;
+  insert into public.sala_extensoes as e (sala_id, extensao_id, manifesto, conteudo_publico, ativa, atualizado_por)
+  values (p_sala, p_extensao_id, p_manifesto, coalesce(p_conteudo_publico, '{}'::jsonb), true, auth.uid())
+  on conflict (sala_id, extensao_id) do update set manifesto = excluded.manifesto, conteudo_publico = excluded.conteudo_publico,
+    ativa = true, atualizado_por = excluded.atualizado_por, atualizado_em = now()
+  returning e.id into v_id;
+  insert into public.sala_extensoes_mestre as x (extensao, sala_id, conteudo_mestre)
+  values (v_id, p_sala, coalesce(p_conteudo_mestre, '{}'::jsonb))
+  on conflict (extensao) do update set conteudo_mestre = excluded.conteudo_mestre, atualizado_em = now();
+  return sala_interno.op_gravar(p_sala, p_op, 'ativar_extensao', jsonb_build_object('ativa', true));
+end $$;
+
+create or replace function public.desativar_extensao(p_sala uuid, p_op text, p_extensao_id text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel text := sala_interno.abrir_vtt(p_sala, false);
+  v_feita jsonb := sala_interno.op_feita(p_sala, p_op, 'desativar_extensao');
+begin
+  if v_feita is not null then return v_feita; end if;
+  if v_papel <> 'mestre' then raise exception 'Sem Permissão'; end if;
+  update public.sala_extensoes e set ativa = false, atualizado_por = auth.uid(), atualizado_em = now()
+  where e.sala_id = p_sala and e.extensao_id = p_extensao_id and e.ativa;
+  return sala_interno.op_gravar(p_sala, p_op, 'desativar_extensao', jsonb_build_object('ativa', false));
+end $$;
+
+-- ----------------------------------------------------------------------------
+-- O PROJETOR (seção 4.9). Mandato de 10 s a um aparelho de Mestre. A gravação
+-- das vistas (C-17) confere o mandato e a versão canônica, e recusa por conta
+-- a parte calculada com a época velha.
+-- ----------------------------------------------------------------------------
+
+create or replace function public.assumir_projetor(p_sala uuid, p_aparelho text, p_versao_algoritmo integer)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel text := sala_interno.abrir_vtt(p_sala, true);
+  v_conta uuid := auth.uid();
+  v_p     public.sala_projetor;
+  v_vence timestamptz := now() + interval '10 seconds';
+begin
+  if v_papel <> 'mestre' then raise exception 'Sem Permissão'; end if;
+  if p_aparelho is null or p_aparelho !~ '^[A-Za-z0-9_-]{1,64}$' or p_versao_algoritmo is null then
+    raise exception 'Operação Inválida';
+  end if;
+  if p_versao_algoritmo < (select t.versao_minima_projetor from sala_interno.tetos t where t.id) then
+    raise exception 'Atualize a Página';
+  end if;
+  select * into v_p from public.sala_projetor p where p.sala_id = p_sala for update;
+  if v_p.sala_id is not null and v_p.vence_em > now()
+     and (v_p.aparelho is distinct from p_aparelho or v_p.conta is distinct from v_conta) then
+    return jsonb_build_object('mandato', false, 'venceEm', v_p.vence_em);
+  end if;
+  insert into public.sala_projetor as p (sala_id, aparelho, conta, versao_algoritmo, vence_em)
+  values (p_sala, p_aparelho, v_conta, p_versao_algoritmo, v_vence)
+  on conflict (sala_id) do update set aparelho = excluded.aparelho, conta = excluded.conta,
+    versao_algoritmo = excluded.versao_algoritmo, vence_em = excluded.vence_em, atualizado_em = now();
+  return jsonb_build_object('mandato', true, 'venceEm', v_vence,
+    'versaoCanonica', coalesce((select c.versao from sala_interno.canonico c where c.sala_id = p_sala), 0));
+end $$;
+
+-- O lote do projetor. QUEM vê cada token vem do cálculo de visão do aparelho (é
+-- o que o banco não refaz). O resto do corte é do banco: a posição é a canônica, criatura Oculta e token
+-- escondido só para quem controla, nome e faixa da Barra de Vida pela visão
+-- (resumo_por_visao), retrato só se for mídia registrada da Sala, cena e piso
+-- existentes e a época de cada conta. O token que saiu da vista fica com
+-- posição nula. As concessões de bloco: entram as novas, saem as que faltam.
+create or replace function public.gravar_vistas(p_sala uuid, p_aparelho text, p_versao_canonica bigint, p_lote jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_papel     text := sala_interno.abrir_vtt(p_sala, true);
+  v_conta     uuid := auth.uid();
+  v_p         public.sala_projetor;
+  v_item      jsonb;
+  v_alvo      uuid;
+  v_m         public.sala_membros;
+  v_cena      text;
+  v_piso      text;
+  v_ids       text[];
+  v_gravadas  integer := 0;
+  v_recusadas jsonb := '[]'::jsonb;
+begin
+  if v_papel <> 'mestre' then raise exception 'Sem Permissão'; end if;
+  if jsonb_typeof(p_lote) is distinct from 'array' or jsonb_array_length(p_lote) > 400 then
+    raise exception 'Operação Inválida';
+  end if;
+  if octet_length(p_lote::text) > 8388608 then raise exception 'Operação Grande Demais'; end if;
+  select * into v_p from public.sala_projetor p where p.sala_id = p_sala;
+  if v_p.sala_id is null or v_p.aparelho is distinct from p_aparelho or v_p.conta is distinct from v_conta
+     or v_p.vence_em <= now() then
+    raise exception 'Sem Permissão';
+  end if;
+  if p_versao_canonica is distinct from (select c.versao from sala_interno.canonico c where c.sala_id = p_sala) then
+    raise exception 'Vista Velha';
+  end if;
+
+  for v_item in select value from jsonb_array_elements(p_lote) loop
+    if jsonb_typeof(v_item) is distinct from 'object'
+       or coalesce(v_item ->> 'conta', '') !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+       or jsonb_typeof(v_item -> 'cenaId') is distinct from 'string' or jsonb_typeof(v_item -> 'piso') is distinct from 'string'
+       or jsonb_typeof(v_item -> 'epoca') is distinct from 'number'
+       or coalesce(jsonb_typeof(v_item -> 'area'), 'null') not in ('object', 'null')
+       or coalesce(jsonb_typeof(v_item -> 'tokens'), 'array') <> 'array'
+       or coalesce(jsonb_typeof(v_item -> 'blocos'), 'array') <> 'array'
+       or jsonb_array_length(coalesce(v_item -> 'tokens', '[]'::jsonb)) > 500
+       or jsonb_array_length(coalesce(v_item -> 'blocos', '[]'::jsonb)) > 64 then
+      raise exception 'Operação Inválida';
+    end if;
+    v_cena := v_item ->> 'cenaId';
+    v_piso := v_item ->> 'piso';
+    if not exists (select 1 from public.sala_cenas c where c.sala_id = p_sala and c.cena_id = v_cena
+        and exists (select 1 from jsonb_array_elements(c.dados -> 'pisos') p where p.value ->> 'id' = v_piso))
+       or exists (select 1 from jsonb_array_elements(coalesce(v_item -> 'blocos', '[]'::jsonb)) b
+        where jsonb_typeof(b.value) is distinct from 'number' or (b.value #>> '{}')::numeric not in (select generate_series(0, 63)))
+       or exists (select 1 from jsonb_array_elements(coalesce(v_item -> 'tokens', '[]'::jsonb)) t
+        where jsonb_typeof(t.value) is distinct from 'object' or jsonb_typeof(t.value -> 'combatenteId') is distinct from 'string'
+          or sala_interno.coord(t.value -> 'x') is null or sala_interno.coord(t.value -> 'y') is null) then
+      raise exception 'Operação Inválida';
+    end if;
+    if v_item ? 'area' and jsonb_typeof(v_item -> 'area') = 'object' and (
+         octet_length(coalesce(v_item #> '{area,poligono}', 'null'::jsonb)::text) > 16384
+         or octet_length(coalesce(v_item #> '{area,memoria}', 'null'::jsonb)::text) > 32768
+         or octet_length(coalesce(v_item #> '{area,elementos}', 'null'::jsonb)::text) > 131072) then
+      raise exception 'Operação Grande Demais';
+    end if;
+
+    v_alvo := (v_item ->> 'conta')::uuid;
+    select * into v_m from public.sala_membros m where m.sala_id = p_sala and m.conta = v_alvo and m.removido_em is null;
+    if v_m.id is null or v_m.papel = 'mestre' or v_m.epoca_vista <> sala_interno.inteiro(v_item -> 'epoca') then
+      v_recusadas := v_recusadas || jsonb_build_array(jsonb_build_object('conta', v_item -> 'conta', 'cenaId', v_cena,
+        'piso', v_piso, 'motivo', 'Vista Velha'));
+      continue;
+    end if;
+
+    -- A área (nula: nada visível naquele piso).
+    insert into public.sala_vista_area as a (sala_id, conta, cena_id, piso, area, epoca)
+    values (p_sala, v_alvo, v_cena, v_piso, case when jsonb_typeof(v_item -> 'area') = 'object' then v_item -> 'area' end,
+      v_m.epoca_vista)
+    on conflict (sala_id, conta, cena_id, piso) do update set area = excluded.area, epoca = excluded.epoca, atualizado_em = now()
+    where (a.area, a.epoca) is distinct from (excluded.area, excluded.epoca);
+
+    -- Os tokens, com o corte do banco.
+    with entrada as (
+      select t.value ->> 'combatenteId' as combatente, (t.value ->> 'x')::numeric as x, (t.value ->> 'y')::numeric as y,
+        case when jsonb_typeof(t.value -> 'elevacao') = 'number' and abs((t.value ->> 'elevacao')::numeric) <= 100000
+          then (t.value ->> 'elevacao')::numeric else 0 end as elevacao,
+        case when t.value ->> 'retrato' ~ '^[0-9a-f]{64}$' then t.value ->> 'retrato' end as retrato
+      from jsonb_array_elements(coalesce(v_item -> 'tokens', '[]'::jsonb)) t
+    ), cortada as (
+      select distinct on (e.combatente) e.combatente, tk.x, tk.y, tk.elevacao, r.nome,
+        case when r.tipo = 'personagem' or r.visao in ('barra', 'aberta')
+             or sala_interno.controla_conta(p_sala, v_alvo, e.combatente, 'mover')
+          then sala_interno.faixa_de_vida(sala_interno.inteiro(c.completo -> 'pv'), sala_interno.inteiro(c.completo -> 'pvMax'))
+        end as barra,
+        case when exists (select 1 from public.sala_midia md where md.sala_id = p_sala
+            and md.caminho = p_sala::text || '/retratos/' || e.retrato || '.webp') then e.retrato end as retrato
+      from entrada e
+      join public.sala_resumos r on r.sala_id = p_sala and r.combatente = e.combatente
+      left join sala_interno.resumos_completos c on c.resumo_id = r.id
+      left join public.sala_tokens tk on tk.sala_id = p_sala and tk.combatente = e.combatente
+      where (sala_interno.controla_conta(p_sala, v_alvo, e.combatente, 'mover')
+          or ((r.tipo = 'personagem' or r.visao <> 'oculta') and not coalesce(tk.escondido, false)))
+        and tk.cena_id is not distinct from v_cena and tk.piso is not distinct from v_piso
+      order by e.combatente
+    )
+    insert into public.sala_vista_tokens as v (sala_id, conta, combatente, cena_id, piso, x, y, elevacao, nome, barra, retrato, epoca)
+    select p_sala, v_alvo, k.combatente, v_cena, v_piso, k.x, k.y, k.elevacao, k.nome, k.barra, k.retrato, v_m.epoca_vista
+    from cortada k
+    on conflict (sala_id, conta, combatente) do update set cena_id = excluded.cena_id, piso = excluded.piso, x = excluded.x,
+      y = excluded.y, elevacao = excluded.elevacao, nome = excluded.nome, barra = excluded.barra, retrato = excluded.retrato,
+      epoca = excluded.epoca, atualizado_em = now()
+    where (v.cena_id, v.piso, v.x, v.y, v.elevacao, v.nome, v.barra, v.retrato, v.epoca)
+      is distinct from (excluded.cena_id, excluded.piso, excluded.x, excluded.y, excluded.elevacao, excluded.nome,
+        excluded.barra, excluded.retrato, excluded.epoca);
+
+    select coalesce(array_agg(t.value ->> 'combatenteId'), '{}') into v_ids
+    from jsonb_array_elements(coalesce(v_item -> 'tokens', '[]'::jsonb)) t;
+    update public.sala_vista_tokens v set cena_id = null, piso = null, x = null, y = null, elevacao = null, retrato = null,
+      epoca = v_m.epoca_vista, atualizado_em = now()
+    where v.sala_id = p_sala and v.conta = v_alvo and v.cena_id = v_cena and v.piso = v_piso
+      and not (v.combatente = any (v_ids))
+      and not sala_interno.controla_conta(p_sala, v_alvo, v.combatente, 'mover');
+
+    -- As concessões de bloco.
+    delete from public.sala_acesso_blocos b
+    where b.sala_id = p_sala and b.conta = v_alvo and b.cena_id = v_cena and b.piso = v_piso
+      and not (b.bloco in (select (x.value #>> '{}')::numeric::integer
+        from jsonb_array_elements(coalesce(v_item -> 'blocos', '[]'::jsonb)) x));
+    insert into public.sala_acesso_blocos as b (sala_id, conta, cena_id, piso, bloco, epoca)
+    select distinct p_sala, v_alvo, v_cena, v_piso, (x.value #>> '{}')::numeric::integer, v_m.epoca_vista
+    from jsonb_array_elements(coalesce(v_item -> 'blocos', '[]'::jsonb)) x
+    on conflict (sala_id, conta, cena_id, piso, bloco) do update set epoca = excluded.epoca
+    where b.epoca is distinct from excluded.epoca;
+
+    v_gravadas := v_gravadas + 1;
+  end loop;
+  return jsonb_build_object('gravadas', v_gravadas, 'recusadas', v_recusadas);
+end $$;
+
+-- ----------------------------------------------------------------------------
+-- BROADCAST COM ÉPOCA (seção 4.9). Nenhum cliente envia direto aos tópicos com
+-- época (não há política de insert para eles em realtime.messages): todo envio
+-- passa por aqui, e o servidor escolhe o tópico da época ATUAL. Quem perdeu o
+-- papel fica com a autorização guardada presa ao tópico velho, onde ninguém
+-- mais envia. O jogador e o espectador só mandam o pedido de ping aos Mestres.
+-- ----------------------------------------------------------------------------
+
+create or replace function public.emitir(p_sala uuid, p_publico text, p_conta uuid, p_evento text, p_payload jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  v_conta  uuid := sala_interno.conta();
+  v_s      public.salas;
+  v_papel  text := sala_interno.papel(p_sala);
+  v_ep     bigint;
+  v_topico text;
+begin
+  select * into v_s from public.salas s where s.id = p_sala;
+  if v_s.id is null or v_papel is null then raise exception 'Sala Ausente'; end if;
+  if v_s.status <> 'aberta' then raise exception 'Sala Fechada'; end if;
+  if v_s.modelo <> 2 then raise exception 'Modelo Errado'; end if;
+  if not coalesce((select t.vtt_mapa from sala_interno.tetos t where t.id), false) then raise exception 'Mapa Desligado'; end if;
+  if p_publico is null or p_publico not in ('mestres', 'todos', 'conta') or p_evento is null
+     or p_evento !~ '^[A-Za-z0-9_.-]{1,40}$' or coalesce(jsonb_typeof(p_payload), 'object') <> 'object' then
+    raise exception 'Operação Inválida';
+  end if;
+  if octet_length(coalesce(p_payload, '{}'::jsonb)::text) > 8192 then raise exception 'Operação Grande Demais'; end if;
+  if v_papel <> 'mestre' and not (p_publico = 'mestres' and p_evento = 'ping') then raise exception 'Sem Permissão'; end if;
+  if p_publico = 'mestres' then
+    v_topico := 'sala:' || p_sala::text || ':mestres:' || v_s.epoca_mestres;
+  elsif p_publico = 'todos' then
+    v_topico := 'sala:' || p_sala::text || ':todos:' || v_s.epoca_todos;
+  else
+    select m.epoca_vista into v_ep from public.sala_membros m
+    where m.sala_id = p_sala and m.conta = p_conta and m.removido_em is null and m.papel <> 'mestre';
+    if v_ep is null then raise exception 'Membro Ausente'; end if;
+    v_topico := 'sala:' || p_sala::text || ':p:' || p_conta::text || ':' || v_ep;
+  end if;
+  perform realtime.send(jsonb_build_object('autor', v_conta::text, 'papel', v_papel, 'dados', coalesce(p_payload, '{}'::jsonb)),
+    p_evento, v_topico, true);
+  return jsonb_build_object('enviado', true);
+end $$;
+
+-- ----------------------------------------------------------------------------
+-- PRIVILÉGIOS DO MODELO 2
+-- ----------------------------------------------------------------------------
+
+revoke all on table public.sala_encontro, public.sala_cenas, public.sala_cena_blocos, public.sala_tokens, public.sala_nevoa,
+  public.sala_vista_tokens, public.sala_vista_area, public.sala_acesso_blocos, public.sala_projetor, public.sala_desenhos,
+  public.sala_materiais, public.sala_extensoes, public.sala_extensoes_mestre, public.sala_delegacoes,
+  public.sala_pedidos_movimento, public.sala_movimentos, public.sala_midia from public, anon, authenticated;
+grant select on public.sala_encontro, public.sala_cenas, public.sala_cena_blocos, public.sala_tokens, public.sala_nevoa,
+  public.sala_vista_tokens, public.sala_vista_area, public.sala_acesso_blocos, public.sala_projetor, public.sala_desenhos,
+  public.sala_materiais, public.sala_extensoes, public.sala_extensoes_mestre, public.sala_delegacoes,
+  public.sala_pedidos_movimento, public.sala_movimentos, public.sala_midia to authenticated;
+-- As colunas novas de salas (o senha_hash segue de fora).
+grant select (modelo, recuperada_em, epoca_mestres, epoca_todos) on public.salas to authenticated;
+revoke all on all tables in schema sala_interno from public, anon, authenticated;
+revoke all on all sequences in schema sala_interno from public, anon, authenticated;
+
+revoke all on all functions in schema sala_interno from public, anon, authenticated;
+do $$
+declare f regprocedure;
+begin
+  for f in
+    select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'sala_interno'
+      and p.proname in ('papel', 'membro', 'mestre', 'dono_de', 'pode_ler_ficha', 'pode_ler_todos', 'topico_de_membro',
+        'delegado_de', 'escopo_cobre', 'minha_epoca', 'no_publico', 'tem_area', 'tem_bloco', 'pode_ouvir', 'ler_caminho',
+        'pode_ler_midia', 'pode_gravar_midia', 'modelo')
+  loop
+    execute format('grant execute on function %s to authenticated', f);
+  end loop;
+  for f in
+    select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname in ('ver_sala', 'criar_sala', 'entrar_na_sala', 'minhas_salas', 'trocar_senha', 'trancar',
+        'remover_membro', 'promover_mestre', 'fechar_sala', 'adicionar_combatente', 'remover_combatente',
+        'definir_visao', 'definir_dono', 'publicar_resumo', 'gravar_ficha', 'compartilhar_ficha', 'gravar_estado',
+        'gravar_operacao', 'responder_pedido',
+        'gravar_encontro', 'segredo_da_sala', 'trazer_personagem', 'retirar_personagem', 'recuperar_encontro',
+        'confirmar_recuperacao', 'gravar_cena', 'colocar_token', 'mover_token', 'tirar_token', 'pedir_movimento',
+        'responder_movimento', 'abrir_porta', 'gravar_nevoa', 'gravar_desenho', 'apagar_desenho', 'mostrar_material',
+        'delegar', 'encerrar_delegacao', 'intervir', 'assumir_projetor', 'gravar_vistas', 'registrar_midia',
+        'ativar_extensao', 'desativar_extensao', 'emitir')
+  loop
+    execute format('revoke all on function %s from public, anon', f);
+    execute format('grant execute on function %s to authenticated', f);
+  end loop;
+end $$;
+
+-- ----------------------------------------------------------------------------
+-- TEMPO REAL DO MODELO 2: as tabelas públicas novas entram na publicação
+-- (insert e update, como as de hoje). Os tópicos com época só têm política de
+-- LEITURA: ninguém envia direto, o envio é por public.emitir.
+-- ----------------------------------------------------------------------------
+
+do $$
+declare v_t text;
+begin
+  if not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    create publication supabase_realtime;
+  end if;
+  foreach v_t in array array['sala_encontro', 'sala_cenas', 'sala_cena_blocos', 'sala_tokens', 'sala_nevoa',
+      'sala_vista_tokens', 'sala_vista_area', 'sala_acesso_blocos', 'sala_projetor', 'sala_desenhos', 'sala_materiais',
+      'sala_extensoes', 'sala_extensoes_mestre', 'sala_delegacoes', 'sala_pedidos_movimento', 'sala_movimentos',
+      'sala_midia'] loop
+    if not exists (select 1 from pg_publication_tables
+        where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = v_t) then
+      execute format('alter publication supabase_realtime add table public.%I', v_t);
+    end if;
+  end loop;
+end $$;
+
+do $$
+begin
+  if to_regclass('realtime.messages') is null then
+    raise notice 'Sem realtime.messages: a política dos tópicos com época ficou de fora.';
+    return;
+  end if;
+  begin
+    execute 'drop policy if exists "sala: le o topico com epoca" on realtime.messages';
+    execute 'create policy "sala: le o topico com epoca" on realtime.messages for select to authenticated '
+      || 'using (extension = ''broadcast'' and sala_interno.pode_ouvir((select realtime.topic())))';
+  exception when others then
+    raise notice 'Não deu para criar a política dos tópicos com época (%). Ver o roteiro.', sqlerrm;
+  end;
 end $$;
 
 commit;

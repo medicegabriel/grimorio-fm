@@ -1,9 +1,12 @@
 import { limiteCombinacoesDoLutador } from "./progressao";
+import { APRIMORAMENTOS_FURIA, cresceFuria, danoFixoFuria, intensidadeMaximaFuria } from "./furia-v2";
 
 const prefixo = "ecl_lut_";
 export const FURIA_LUTADOR_CHAVE = "especializacao:ecl_lut_furia";
+export const CHAVE_INDOMAVEL = "cena:furia_indomavel";
 const tem = (derived, chave) => derived?.habilidades?.efetivas?.includes(prefixo + chave)
   && !derived.habilidades.inacessiveis?.includes(prefixo + chave);
+
 
 export const COMBINACOES_LUTADOR = {
   combinacao_boca_do_estomago: 1,
@@ -20,29 +23,33 @@ export const FONTES_CD_MAHOU = ["palma_mistica", "punho_dos_feiticos", "esplendo
 
 export const bonusCdMahou = (derived, fontes) =>
   Math.min(5, 2 * FONTES_CD_MAHOU.filter((chave) => fontes.includes(chave) && tem(derived, chave)).length);
-const FAIXAS_FURIA = [
-  [26, 8, 5], [21, 7, 5], [18, 6, 5], [17, 6, 4], [14, 5, 4],
-  [13, 5, 3], [10, 4, 3], [9, 4, 2], [6, 3, 2], [5, 3, 0], [2, 2, 0],
-];
+export const conheceFuria = (derived) => tem(derived, "furia");
+export const nivelFuriaDoLutador = (derived) => derived?.habilidades?.nivelPorHabilidade?.ecl_lut_furia
+  ?? derived?.habilidades?.lutadorEcl?.nivelFuria ?? derived?.habilidades?.lutadorEcl?.nivel ?? 0;
+export const temFuriaAtiva = (estado) => Number(estado?.furia) >= 2;
+export const aprimoramentoFuriaAtivo = (estado, id) => temFuriaAtiva(estado) && estado.furiaAprimoramentos?.includes(id) === true;
 
-function limitesFuria(nivel, almaLivre) {
-  if (almaLivre) return { custo: 2, acerto: 0 };
-  const faixa = FAIXAS_FURIA.find(([minimo]) => nivel >= minimo);
-  return { custo: faixa?.[1] ?? 0, acerto: faixa?.[2] ?? 0 };
+export function configuraFuria(derived, config = {}) {
+  const nivel = nivelFuriaDoLutador(derived);
+  const porAlmaLivre = derived?.habilidades?.almaLivre?.habilidadeId === prefixo + "furia";
+  const maxima = porAlmaLivre ? 0 : intensidadeMaximaFuria(nivel);
+  const intensidade = Math.max(0, Math.min(maxima, Math.trunc(Number(config.intensidade ?? (Number(config.pe) - 2)) || 0)));
+  const escolhidos = new Set(Array.isArray(config.aprimoramentos) ? config.aprimoramentos : []);
+  const ativos = [];
+  let custo = 2 + intensidade;
+  for (const { id, custo: acrescimo, depende } of APRIMORAMENTOS_FURIA) {
+    if (!tem(derived, id) || (acrescimo > 0 && !escolhidos.has(id)) || (depende && !ativos.includes(depende))) continue;
+    ativos.push(id);
+    custo += acrescimo;
+  }
+  return { intensidade, maxima, custo, ativos };
 }
 
-export const custoMaximoFuria = (derived) => tem(derived, "furia")
-  ? limitesFuria(derived.habilidades.lutadorEcl?.nivel ?? 0, derived.habilidades.almaLivre?.habilidadeId === prefixo + "furia").custo : 0;
-
-const danoFixoFuria = (gasto, titanica) => gasto * (titanica ? 4 : 2);
-
-export const bonusDanoFuria = (estado, derived) =>
-  danoFixoFuria(Math.min(estado.furia ?? 0, custoMaximoFuria(derived)), tem(derived, "furia_titanica"));
-
-export function pvAlmaDeBronze(nivel, modConstituicao) {
-  const pv = nivel >= 17 ? 30 : nivel >= 13 ? 25 : nivel >= 9 ? 20 : nivel >= 5 ? 15 : 10;
-  return pv + Math.max(0, Math.min(5, modConstituicao));
-}
+export const bonusDanoFuria = (estado, derived) => {
+  if (!temFuriaAtiva(estado)) return 0;
+  if (derived?.habilidades?.almaLivre?.habilidadeId === prefixo + "furia") return danoFixoFuria(2);
+  return danoFixoFuria(nivelFuriaDoLutador(derived)) * (aprimoramentoFuriaAtivo(estado, "furia_titanica") ? 2 : 1);
+};
 
 export function lerCombateLutador(sessao) {
   return sessao?.lutadorEcl ?? {};
@@ -56,7 +63,9 @@ export function registrarGatilhoFuria(sessao, derived) {
 }
 
 export function furiaImpedeConcentracao(sessao, derived) {
-  return lerCombateLutador(sessao).furia >= 2 && tem(derived, "furia") && !tem(derived, "furia_fria");
+  const estado = lerCombateLutador(sessao);
+  return temFuriaAtiva(estado) && tem(derived, "furia")
+    && !(tem(derived, "furia_fria") && aprimoramentoFuriaAtivo(estado, "furia_fria"));
 }
 
 export function acertosDefensivos(estado, alvo) {
@@ -64,8 +73,8 @@ export function acertosDefensivos(estado, alvo) {
 }
 
 export function espiritoInquebravelAtivo(sessao, derived) {
-  return !!derived?.habilidades?.lutadorEcl?.espiritoInquebravel && lerCombateLutador(sessao).furia >= 2
-    && sessao.vital?.estado === "morrendo" && (sessao.vital.saldo ?? 0) < derived.hp / 2;
+  return !!derived?.habilidades?.lutadorEcl?.espiritoInquebravel && aprimoramentoFuriaAtivo(lerCombateLutador(sessao), "espirito_inquebravel")
+    && sessao.vital?.estado === "morrendo";
 }
 
 export function limiteCombinacoesDaFicha(nivel, habilidades) {
@@ -85,14 +94,16 @@ export function contagemContra(estado, alvo, limite) {
 export function custoManutencaoFuria(sessao, derived) {
   const estado = lerCombateLutador(sessao);
   return estado.furia >= 2 && estado.manterFuriaRaivosa && !estado.manteveFuria
-    && tem(derived, "furia_raivosa") && !tem(derived, "furia_fria") ? 1 : 0;
+    && tem(derived, "furia_raivosa") && aprimoramentoFuriaAtivo(estado, "furia_raivosa")
+    && !aprimoramentoFuriaAtivo(estado, "furia_fria") ? 1 : 0;
 }
 
 export function virarRodadaLutador(sessao, derived, mantevePorRaiva = false) {
   const estado = lerCombateLutador(sessao);
   return {
     ...estado,
-    furia: estado.manteveFuria || mantevePorRaiva || tem(derived, "furia_fria") ? estado.furia : 0,
+    furia: estado.manteveFuria || mantevePorRaiva || (tem(derived, "furia_fria")
+      && aprimoramentoFuriaAtivo(estado, "furia_fria")) ? estado.furia : 0,
     manteveFuria: false,
     manterFuriaRaivosa: false,
     alvos: Object.fromEntries(Object.entries(estado.alvos ?? {}).filter(([, alvo]) => alvo.acertou || alvo.preservou)
@@ -110,11 +121,13 @@ export function virarRodadaLutador(sessao, derived, mantevePorRaiva = false) {
 export function encerrarCenaLutador(sessao) {
   const pvTempFontes = { ...sessao.pvTempFontes };
   const peTempFontes = { ...sessao.peTempFontes };
+  const usos = { ...sessao.usos };
   delete pvTempFontes["Aquecimento"];
   delete pvTempFontes["Alma de Bronze"];
   delete peTempFontes["Felicidade Engarrafada"];
   delete peTempFontes["Confiança dos Ringues"];
-  return { ...sessao, pvTempFontes, peTempFontes, lutadorEcl: preferenciasLutador(sessao) };
+  delete usos[CHAVE_INDOMAVEL];
+  return { ...sessao, pvTempFontes, peTempFontes, usos, lutadorEcl: preferenciasLutador(sessao) };
 }
 
 export function preferenciasLutador(sessao) {
@@ -132,10 +145,27 @@ export function pvTemporarioLutador(fontes, fonte, valor) {
 
 export function encerrarFuriaLutador(sessao) {
   const fontes = { ...sessao.pvTempFontes };
-  if (!sessao.lutadorEcl?.bronzeNaCena) delete fontes["Alma de Bronze"];
+  delete fontes["Alma de Bronze"];
   return { ...sessao, pvTempFontes: fontes, lutadorEcl: {
-    ...lerCombateLutador(sessao), furia: 0, manterFuriaRaivosa: false,
+    ...lerCombateLutador(sessao), furia: 0, bronzeMaximo: 0, manterFuriaRaivosa: false, furiaAprimoramentos: [],
   } };
+}
+
+export function recuperaBronzeImplacavel(sessao, derived) {
+  const estado = lerCombateLutador(sessao);
+  const maximo = estado.bronzeMaximo ?? 0;
+  const saldo = sessao.pvTempFontes?.["Alma de Bronze"] ?? 0;
+  if (!aprimoramentoFuriaAtivo(estado, "furia_implacavel") || !tem(derived, "furia_implacavel") || estado.implacavelRodada === sessao.rodada
+    || !maximo || saldo >= maximo) return sessao;
+  return { ...sessao, lutadorEcl: { ...estado, implacavelRodada: sessao.rodada },
+    pvTempFontes: pvTemporarioLutador(sessao.pvTempFontes, "Alma de Bronze", Math.min(maximo, saldo + Math.floor(maximo / 2))),
+  };
+}
+
+export function podeEvitarMorteIndomavel(sessao, derived) {
+  const estado = lerCombateLutador(sessao);
+  return Boolean(aprimoramentoFuriaAtivo(estado, "furia_indomavel") && estado.usarIndomavel && tem(derived, "furia_indomavel")
+    && !sessao.usos?.[CHAVE_INDOMAVEL]);
 }
 
 export function iniciarCombinacao(estado, derived, chave, alvo, { emMesa = false } = {}) {
@@ -179,21 +209,29 @@ export function resultadoDaCombinacao(estado, derived, acertou, aprimoramento = 
   } };
 }
 
-export function variaveisCombateLutador(estado, habilidades, nivel) {
+export function variaveisCombateLutador(estado, habilidades, nivel, nivelFuria = nivel) {
   const lista = habilidades.efetivas;
+  nivelFuria = habilidades.nivelPorHabilidade?.ecl_lut_furia ?? nivelFuria;
+  const nivelLogica = habilidades.nivelPorHabilidade?.ecl_lut_logica_alcoolica ?? nivel;
   const furia = lista.includes(prefixo + "furia") ? Math.trunc(Number(estado?.furia) || 0) : 0;
-  const max = limitesFuria(nivel, habilidades.almaLivre?.habilidadeId === prefixo + "furia");
-  const gastoFuria = furia >= 2 ? Math.min(furia, max.custo) : 0;
-  const titanica = lista.includes(prefixo + "furia_titanica");
+  const ativo = (id) => furia >= 2 && lista.includes(prefixo + id) && aprimoramentoFuriaAtivo(estado, id);
+  const titanica = ativo("furia_titanica");
+  const porAlmaLivre = habilidades.almaLivre?.habilidadeId === prefixo + "furia";
+  const maximo = porAlmaLivre ? 0 : intensidadeMaximaFuria(nivelFuria);
+  const acerto = Math.max(0, Math.min(maximo, Math.trunc(Number(estado?.furiaIntensidade ?? (furia - 2)) || 0)));
   const logica = lista.includes(prefixo + "logica_alcoolica") ? estado?.logicaAlcoolica : 0;
-  const faixaLogica = nivel >= 17 ? 3 : nivel >= 9 ? 2 : nivel >= 6 ? 1 : 0;
+  const faixaLogica = nivelLogica >= 17 ? 3 : nivelLogica >= 9 ? 2 : nivelLogica >= 6 ? 1 : 0;
   return {
-    ecl_lut_furia: gastoFuria,
-    ecl_lut_furia_dano: danoFixoFuria(gastoFuria, titanica),
-    ecl_lut_furia_acerto: Math.min(gastoFuria, max.acerto),
+    ecl_lut_furia: furia >= 2 ? (porAlmaLivre ? 2 : furia) : 0,
+    ecl_lut_furia_dano: furia >= 2 ? danoFixoFuria(porAlmaLivre ? 2 : nivelFuria) * (titanica && !porAlmaLivre ? 2 : 1) : 0,
+    ecl_lut_furia_acerto: furia >= 2 ? acerto : 0,
     ecl_lut_furia_titanica: Number(titanica),
-    ecl_lut_furia_arremesso: Number(lista.includes(prefixo + "furia_da_savana")),
-    ecl_lut_furia_indomavel: Number(!!estado?.furiaIndomavel),
+    ecl_lut_furia_arremesso: Number(ativo("furia_da_savana")),
+    ecl_lut_furia_fria: Number(ativo("furia_fria")),
+    ecl_lut_furia_bestial_dados: ativo("furia_bestial") ? 2 + cresceFuria(nivelFuria, 9, 8) : 0,
+    ecl_lut_furia_arremesso_dados: ativo("arremesso_violento") && ativo("furia_da_savana") ? 1 + cresceFuria(nivelFuria, 5, 8) : 0,
+    ecl_lut_furia_rigidez_rd: ativo("rigidez_selvagem") ? 6 + 4 * cresceFuria(nivelFuria, 13) : 0,
+    ecl_lut_furia_rigidez_bonus: ativo("rigidez_selvagem") ? 2 + cresceFuria(nivelFuria, 13) : 0,
     ecl_lut_aquecimento: Number(!!estado?.aquecimento),
     ecl_lut_danca: Math.max(0, Math.min(Math.trunc(Number(estado?.danca) || 0),
       2 + [6, 11, 16].filter((marco) => nivel >= marco).length)),

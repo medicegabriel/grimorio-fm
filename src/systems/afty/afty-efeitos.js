@@ -96,6 +96,7 @@ import {
 /* O Nível efetivo, que pode vir do XP da Carteira. O afty-addons só importa
    folhas (afty-dsl, afty-sistema e afty-carteira), entao a seta e segura. */
 import { nivelDaFicha, registrarCanaisDoMotor } from "./afty-addons";
+import { resolverFundamentoGuia } from "./afty-fundamentos-guia";
 // Folha: as divergências das Melhorias Superiores e do Raio Negro no jogador.
 import { regraDo, sistemaDaFicha } from "./afty-sistema";
 import { getAnatomia } from "./afty-anatomias";
@@ -176,7 +177,7 @@ export const EFEITO_CANAIS = [
   { id: "imunidadeMovimentoForcado", label: "Imunidade a Movimento Forçado", nota: "sinalizador positivo impede deslocamento involuntário" },
   /* A marca que zera o PRIMEIRO dano da cena (P7, 2026-11-28, Inspiração Invencível). Sinalizador: quem consome é o `aplicaDano`
      (ficha/ficha-sessao.js), que grava o gasto em `sessao.usos` com o prefixo `cena:`. */
-  { id: "ignoraPrimeiroDano", label: "Ignora o Primeiro Dano da Cena", nota: "sinalizador. O primeiro dano na Vida da cena é zerado e a marca é gasta. Dano na Alma e perda de vida não gastam" },
+  { id: "ignoraPrimeiroDano", label: "Protege do Primeiro Acerto da Cena", nota: "Sinalizador. Zera o dano na Vida do primeiro golpe que acerta. O acerto consome a proteção mesmo com dano final zero" },
   /* Os três do LADO DE QUEM RECEBE (P7, 2026-11-28, Mente Disciplinada). Somam este valor a cada bônus numérico recebido de
      habilidade de um aliado, e quem aplica é o `ficha/ficha-recebidos.js`. O próprio bônus não conta. */
   { id: "bonusAliadoPericia", label: "Bônus Recebido de Aliado: Perícia", nota: "soma este valor em cada bônus de perícia recebido de habilidade de um aliado. Não vale nos bônus da própria ficha" },
@@ -1334,7 +1335,10 @@ function efeitosDeLinhas(linhas, tipo, nomePrincipal = "Técnica") {
  * "Fundamento Marcial" na ficha sem energia.
  */
 export function efeitosDaTecnica(creature, { nomePrincipal = "Técnica" } = {}) {
-  return efeitosDeLinhas(funcionamentosDaFicha(creature), "funcionamento", nomePrincipal);
+  const guia = resolverFundamentoGuia(creature?.core?.fundamentoGuia, nivelDaFicha(creature));
+  const linhas = funcionamentosDaFicha(creature).map((linha) => linha.principal
+    ? { ...linha, efeitos: [...linha.efeitos, ...guia.efeitos] } : linha);
+  return efeitosDeLinhas(linhas, "funcionamento", nomePrincipal);
 }
 
 export function efeitosDosBuffsNativos() {
@@ -1428,6 +1432,7 @@ export function efeitosDaSessao(creature) {
       canal, expr, duracao: "temporaria",
       origem: "sessao",
       nome: String(e.nome ?? "").trim() || "Buff",
+      ...(e.liturgia ? { exclusivo: "feiticoAuxiliarPassivo" } : {}),
     };
     if (e.alvo) ef.alvo = e.alvo;
     if (e.quando) ef.quando = String(e.quando).trim();

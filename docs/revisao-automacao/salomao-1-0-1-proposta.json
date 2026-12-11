@@ -1,0 +1,120 @@
+{
+  "versao": 1,
+  "shaInventario": "bb8c892870e6f95d2989477350035a00392a65e75871b064425f6466cd7302ff",
+  "shaVivo": "ae74b4b88e465c5b7b111ac0ded1025f1dbad444884eb43c600e14a383d0c1d9",
+  "shaEscopo": "d8e15d6e7bcbf44abc317502c941ad70db508cfd4883d806be4e5efa0aedc8aa",
+  "adicionados": [
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::libera",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::libera",
+        "id": "libera",
+        "nome": "libera",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "proprietario": null,
+        "tipo": "chave de pacote",
+        "addon": "salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote",
+        "hashDado": "d524cbeb6d8e55ba85529a416b224d2060cc7536398629518dd4ff71b02b9b70"
+      },
+      "proprietarioSugerido": null
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::libera::acessoriosUnicos",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::libera::acessoriosUnicos",
+        "id": "acessoriosUnicos",
+        "nome": "acessoriosUnicos",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::libera",
+        "caminho": "acessoriosUnicos",
+        "proprietario": null,
+        "tipo": "valor de domínio",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "cf06e24ef28a09ac64a1b0b3f487364f2d8d079da48f40cb7ba10766b6da6fa0"
+      },
+      "proprietarioSugerido": null
+    }
+  ],
+  "removidos": [
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acrescenta",
+      "proprietario": "AD-75",
+      "hashAnterior": "82e4cfcd56dc3954485ac68195dc6e46b1e92bfc3587db5e0869a0b01e0a7ca3"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis",
+      "proprietario": "AD-75",
+      "hashAnterior": "a655d8dc432cd9337c1f414093ddb6fafe21b7abfa2a11dbf428a75528fe038c"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis::efeito",
+      "proprietario": "AD-75",
+      "hashAnterior": "2dc2c273c118ca77226df982d7750ce07a16ca622abdccc41aca25b55d476cb5"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis::efeito/motor",
+      "proprietario": "AD-75",
+      "hashAnterior": "769f7d7a409a713c96ff25f40c1e99e40c6e1ddb0496facbe9cdb62354b0b950"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis::efeito/motor/@0",
+      "proprietario": "AD-75",
+      "hashAnterior": "e57f49c0922e1d30ec70608107bdc90000a92b0a594b2f3f08fff7d83b412c5e"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis::efeito/motor/@1",
+      "proprietario": "AD-75",
+      "hashAnterior": "0ad482f8a01b731cbc86485789ed0214c80735af77dd602c4404005c091e2c1a"
+    }
+  ],
+  "alterados": [
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote",
+      "proprietarioMantido": "AD-75",
+      "hashAnterior": "b6aa9a016ad03d274bd22e8a0ebadf48d7854d60edc9e5309045b9bd6266e859",
+      "hashNovo": "2c7aefc950bf0a9d1dcc2c1d158d42a42a04f9e4442dd5c1fd6523cc992c1886",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::versao",
+      "proprietarioMantido": "AD-75",
+      "hashAnterior": "39fe4a40977d0585fd5704359e3685b0ada5cf5ee061e5d97385601d120cd0ec",
+      "hashNovo": "7880ed586dd70a4229ac2eb8dfa0e3d09cd66c6c688fac0699f48923e8cccf09",
+      "campos": [
+        "hashDado"
+      ]
+    }
+  ],
+  "assinatura": "11f93787b30293c919dbbfed588b170c08b36f1f8d1b3745e8c562c759d64008",
+  "decisoes": {
+    "adicoes": {
+      "addon::salomao-rei-dos-magos.json::@pacote::libera": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::libera::acessoriosUnicos": "AD-75"
+    },
+    "remocoes": {
+      "addon::salomao-rei-dos-magos.json::@pacote::acrescenta": {
+        "justificativa": "Extensão nova de itens retirada a pedido do autor. Os Anéis usam o Acessório Único já existente na ficha."
+      },
+      "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis": {
+        "justificativa": "Extensão nova de itens retirada a pedido do autor. Os Anéis usam o Acessório Único já existente na ficha."
+      },
+      "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis::efeito": {
+        "justificativa": "Extensão nova de itens retirada a pedido do autor. Os Anéis usam o Acessório Único já existente na ficha."
+      },
+      "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis::efeito/motor": {
+        "justificativa": "Extensão nova de itens retirada a pedido do autor. Os Anéis usam o Acessório Único já existente na ficha."
+      },
+      "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis::efeito/motor/@0": {
+        "justificativa": "Extensão nova de itens retirada a pedido do autor. Os Anéis usam o Acessório Único já existente na ficha."
+      },
+      "addon::salomao-rei-dos-magos.json::acrescenta.itens::dez_aneis::efeito/motor/@1": {
+        "justificativa": "Extensão nova de itens retirada a pedido do autor. Os Anéis usam o Acessório Único já existente na ficha."
+      }
+    },
+    "justificativaAtualizacao": "Salomão 1.0.1, por orientação do autor: somente mecanismos existentes. Retirar a família nova de itens e usar a liberação nativa de Acessórios Únicos. Preservar dados e controles alheios."
+  },
+  "errosColeta": []
+}

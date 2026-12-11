@@ -247,7 +247,7 @@ function BarraDeGrupo({ ids, nomes, eclesiastes, tiposDeDano = [], rolagem = nul
   };
   /* O pulso do Dano Contínuo não passa pela RD, que vale só para o dano inicial do Feitiço: ele vem sem tipo. */
   const puxaDaRolagem = () => {
-    const { parte, tipoDano: tipo, ignoraRD: ignorada } = rolagem.feiticoEcl;
+    const { parte, tipoDano: tipo, ignoraRD: ignorada } = rolagem.feiticoEcl ?? rolagem.golpePessoal;
     setValor(String(rolagem.total));
     setTipoDano(parte === "pulso" ? "" : tipo);
     setIgnoraRD(parte === "pulso" || !ignorada ? "" : String(ignorada));
@@ -624,7 +624,8 @@ export default function LutaDoMestre({ estado, onVoltar, onConfig, onEncerrar, a
   const alvoEcl = selecionadosVivos.map((id) => derivado.derivados[id]).find((d) => d?.eclesiastes);
   const tiposDeDano = alvoEcl?.defesasDano?.linhas?.filter((l) => l.tipo !== "alma") ?? [];
   const rolagemDoFoco = alvoEcl && escolhido
-    ? estadoDoCombatente(escolhido, mundo.sessoes)?.log?.find((r) => r.tipo === "dano" && r.tom === "dano" && r.feiticoEcl) ?? null
+    ? estadoDoCombatente(escolhido, mundo.sessoes)?.log?.find((r) => r.tipo === "dano" && r.tom === "dano"
+      && (r.feiticoEcl || r.golpePessoal)) ?? null
     : null;
 
   const naLuta = useMemo(() => new Set(encontro.combatentes.filter(ehLigado).map((c) => String(c.fichaRef.id))), [encontro.combatentes]);

@@ -2,20 +2,23 @@ import { useState } from "react";
 import { CONDICAO_TEXTOS } from "../../afty/afty-condicoes";
 import { TIPOS_DANO } from "../../afty/afty-equipamentos";
 import { AFTY_TAMANHOS } from "../../afty/afty-schema";
-import { pedidoDano } from "../../afty/ficha/abas-g2/rolagens-acoes";
+import { pedidoAcerto, pedidoDano } from "../../afty/ficha/abas-g2/rolagens-acoes";
 import { gastaAcao } from "../../afty/ficha/ficha-acoes";
 import { saldoParaUso, usandoEmMesa } from "../../afty/ficha/ficha-modo-mesa";
 import { rolaTesteDeConcentracao, testeDeConcentracaoPendente } from "../../afty/ficha/ficha-concentracao";
 import { aplicaDanoRecebido, preparaDanoRecebido } from "../../afty/ficha/ficha-dano-recebido";
 import { rolarDano } from "../../afty/ficha/ficha-rolagem";
 import { aplicaCura, defineCondicoes, gastaPe, peTempTotal, registraRolagem } from "../../afty/ficha/ficha-sessao";
-import { lerCombateLutador } from "./combate";
+import { aprimoramentoFuriaAtivo, lerCombateLutador, nivelFuriaDoLutador } from "./combate";
+import { curaSedeSanguinaria } from "./furia-v2";
+import { ataqueCorpoACorpoEcl, CUSTO_REVIDE_ECL, executaRevideEcl } from "../ataques";
 import { habilidadeLutadorEcl, ID_LUTADOR_ECL } from "./catalogo";
 import { CONTEXTOS_LUTADOR } from "./operacoes";
 
 const tem = (derived, chave) => derived.habilidades?.efetivas?.includes(ID_LUTADOR_ECL + chave)
   && !derived.habilidades.inacessiveis?.includes(ID_LUTADOR_ECL + chave);
 const custoDisponivel = (s) => saldoParaUso(s, (Number(s.peAtual) || 0) + peTempTotal(s));
+const exigeAprimoramento = (id) => ["arremesso_violento", "sede_sanguinaria", "revide"].includes(id);
 
 export default function PassivasLutador({ derived, sessao, onSessao, rolar, poderId = null }) {
   const [chave, setChave] = useState("");
@@ -29,24 +32,25 @@ export default function PassivasLutador({ derived, sessao, onSessao, rolar, pode
   const [valor, setValor] = useState("");
   const [pe, setPe] = useState(1);
   const [condicao, setCondicao] = useState("");
+  const [gatilhoRevide, setGatilhoRevide] = useState(false);
   const nivel = derived.habilidades?.lutadorEcl?.nivel ?? 0;
   const estado = lerCombateLutador(sessao);
-  const furia = estado.furia >= 2 && tem(derived, "furia");
   const turno = sessao.especializacaoSessao?.turno ?? sessao.rodada ?? 0;
   const rodada = sessao.rodada ?? 0;
   const opcoes = CONTEXTOS_LUTADOR.filter(([id]) => (!poderId || poderId === id) && tem(derived, id)
     && (id !== "bracos_calejados" || (nivel < 6 && !derived.contextoDsl?.armadura_equipada))
-    && (!["arremesso_violento", "sede_sanguinaria"].includes(id) || furia));
+    && (!exigeAprimoramento(id) || aprimoramentoFuriaAtivo(estado, id)));
   if (!opcoes.length) {
     if (!poderId) return null;
-    const motivo = ["arremesso_violento", "sede_sanguinaria"].includes(poderId)
-      ? "Requer Fúria Ativa" : "Indisponível nas Condições Atuais";
+    const motivo = exigeAprimoramento(poderId)
+      ? "Requer Aprimoramento Ativo" : "Indisponível nas Condições Atuais";
     return <p className="afty-rotulo">{motivo}</p>;
   }
   const ativa = opcoes.some(([id]) => id === chave) ? chave : opcoes[0][0];
   const poder = habilidadeLutadorEcl(ID_LUTADOR_ECL + ativa);
   const entradas = derived.dano?.entradas ?? [];
-  const linhas = ativa === "quebrando_tudo" ? entradas.filter((e) => e.fonte === "arma") : entradas;
+  const linhas = ativa === "quebrando_tudo" ? entradas.filter((e) => e.fonte === "arma")
+    : ativa === "revide" ? entradas.filter(ataqueCorpoACorpoEcl) : entradas;
   const chaveArma = (e) => e.chaveArma ?? e.id;
   const linha = linhas.find((e) => chaveArma(e) === arma) ?? linhas[0];
   const teste = (base, bonus = 0, nome = poder.nome) => base && rolar({
@@ -182,12 +186,31 @@ export default function PassivasLutador({ derived, sessao, onSessao, rolar, pode
       }}>Rolar Arremesso −2</button> : <output className="afty-rotulo">{alcance === "curto" ? "Médio" : "Longo"}</output>}
     </>;
   } else if (ativa === "sede_sanguinaria") {
-    campos = <button type="button" className="afty-botao" disabled={!usandoEmMesa(sessao) && estado.sedeRodada === rodada}
+    const cura = curaSedeSanguinaria(nivelFuriaDoLutador(derived));
+    campos = <button type="button" className="afty-botao" disabled={estado.sedeRodada === rodada || sessao.vital?.estado === "morto"}
       onClick={() => publica((s, anterior) => {
-        if ((!usandoEmMesa(s) && anterior.sedeRodada === rodada) || anterior.furia < 2 || s.vital?.estado === "morto") return s;
-        return { ...aplicaCura(s, 10, derived.hp), peAtual: Math.min(derived.pe, s.peAtual + 2),
-          lutadorEcl: usandoEmMesa(s) ? anterior : { ...anterior, sedeRodada: rodada } };
-      })}>Recuperar 10 PV e 2 PE</button>;
+        if (anterior.sedeRodada === s.rodada || !aprimoramentoFuriaAtivo(anterior, ativa) || s.vital?.estado === "morto") return s;
+        return { ...aplicaCura(s, cura, derived.hp), peAtual: Math.max(s.peAtual, Math.min(derived.pe, s.peAtual + 2)),
+          lutadorEcl: { ...anterior, sedeRodada: s.rodada } };
+      })}>Recuperar {cura} PV e 2 PE</button>;
+  } else if (ativa === "revide") {
+    const transicao = (s) => executaRevideEcl(s, derived, linha, gatilhoRevide);
+    campos = <>
+      <label className="afty-rotulo" title="O ataque que causou o dano não pode ter sido outro Revide">
+        <input type="checkbox" checked={gatilhoRevide} onChange={(e) => setGatilhoRevide(e.target.checked)} />
+        Dano corpo a corpo de agressor ao alcance, sem Revide
+      </label>
+      <label className="afty-rotulo">Ataque
+        <select className="afty-campo" value={linha ? chaveArma(linha) : ""} onChange={(e) => setArma(e.target.value)}>
+          {linhas.map((e) => <option key={chaveArma(e)} value={chaveArma(e)}>{e.nome}</option>)}
+        </select>
+      </label>
+      <button type="button" className="afty-botao" disabled={transicao(sessao) === sessao}
+        onClick={() => {
+          rolar({ ...pedidoAcerto(linha), rotulo: "Revide" }, transicao);
+          setGatilhoRevide(false);
+        }}>Revide · {CUSTO_REVIDE_ECL} PE · Reação</button>
+    </>;
   } else if (ativa === "golpe_concentrado") {
     const faces = tem(derived, "o_ultimo_ensinamento") ? 12 : tem(derived, "harmonia_do_dojo") ? 10 : 8;
     campos = <>

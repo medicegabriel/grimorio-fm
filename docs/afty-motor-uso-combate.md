@@ -252,6 +252,7 @@ O espaço padrão é `sessao.uso.concentracao` (p.320). Abrem o espaço um uso c
 | Ritual Estendido | `iniciaRitualEstendido` e fechamentos | Abre e fecha a concentração |
 | Encontro | o adaptador de motor (`encontros/motores/afty.js`) por cima dos mesmos `iniciaTurnoFicha`, `encerraTurnoFicha` e `proximaRodada`, mais `desceDuracoesDe` | Cada combatante usa pelo adaptador. A duração em rodadas desce no fim do turno de quem aplicou |
 | Camada da mesa do G2 | `efeitos/operacoes-uso.js` | Adaptadores `{ mesa, erro }` com evento e ativação |
+| Automação do VTT (T-40, 2026-12-09) | `encontros/vtt/automacao/ataque.js` | Lê `resolveAtaque`, `resolveTR`, `rolarTeste`, `rolarDano` (crítico e Raio Negro), `preparaDanoRecebido` e `calculaDanoRecebido` sem tocar sessão, e devolve intenções que `operarPassoDeAutomacao` aplica pelos verbos de cada motor. O dano no Afty termina no `aplicaDano`, não no `aplicaDanoRecebido` (pendência em `docs/a-fazer.md`, "VTT, T-40") |
 
 ### Um ataque entre dois combatentes (ordem das chamadas)
 

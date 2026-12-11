@@ -1839,7 +1839,7 @@ function caracteristicaCopiada(creature) {
  *     Vivo). Gravar e desligar não pode continuar valendo, então só entram os
  *     pools que `alocacoesDaOrigem` ainda reconhece.
  */
-export function resolveOrigemAttrBonus(creature) {
+export function resolveOrigemAttrBonus(creature, { soFixos = false } = {}) {
   const origem = getOrigem(creature?.core?.origem?.id);
   const out = { ...(origem?.bonusAtributos || {}) };
   const somar = (mapa) => {
@@ -1848,6 +1848,10 @@ export function resolveOrigemAttrBonus(creature) {
       if (n) out[k] = (out[k] || 0) + n;
     }
   };
+  if (origem?.clas?.some((cla) => cla.id === creature?.core?.origem?.cla)) {
+    somar(getCla(creature.core.origem.cla)?.bonusAtributos);
+  }
+  if (soFixos) return out;
 
   // A distribuição livre, se ela ainda vale para esta criatura.
   const distrib = caracteristicasEfetivas(creature).find((c) => c.bonus?.distribuir)?.bonus;

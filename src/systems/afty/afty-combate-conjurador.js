@@ -352,7 +352,7 @@ export function estadosCombateConjurador({ habilidades, tecnicas, armas = [], fe
   for (const f of lista(feiticos)) {
     const ligavel = (f?.tipo === "auxiliar" && !auxiliarSustentado(f))
       || (ehTransformacao(f) && !transformacaoSustentada(f));
-    if (!ligavel || !f.id || !utilizavel(f)) continue;
+    if (!ligavel || !f.id || !utilizavel(f) || f.liturgia) continue;
     estados.push(comTrava(f, ctxBase, {
       id: estadoLigadoDoFeitico(f.id),
       label: f.nome || "Feitiço Sem Nome",
@@ -597,7 +597,7 @@ export function resolveAuxiliaresAtivos(creature, combate, estados, ctx = {}) {
   const permutasDeMargem = [];
   for (const id of ids) {
     const f = feiticos.find((x) => x.id === id);
-    if (!f) continue;
+    if (!f || f.liturgia) continue;
     // Auxiliar ou Transformação: o resolvedor devolve os efeitos no mesmo formato.
     const { calc, subs, configDe } = efeitosDoFeiticoLigado(f, ctx);
     const nome = f.nome || "Feitiço Sem Nome";

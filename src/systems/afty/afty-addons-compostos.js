@@ -48,6 +48,7 @@ import { sistemaDaFicha } from "./afty-sistema";
 import { GUERRA_NATIVA, guerraNativaNaFicha } from "../eclesiastes/pacotes-nativos";
 import { migrarLutadorEcl } from "../eclesiastes/lutador/catalogo";
 import { migrarCombatenteEcl } from "../eclesiastes/combatente/catalogo";
+import { ajustarLiaLegada } from "../eclesiastes/mahoraga";
 
 /* ============================================================ */
 /* AS FONTES INSTALADAS                                          */
@@ -428,7 +429,7 @@ export function hidratarNativos(ficha) {
  */
 export function hidratarFicha(fichaCrua) {
   if (!fichaCrua || typeof fichaCrua !== "object") return fichaCrua;
-  const ficha = hidratarNativos(fichaCrua);
+  const ficha = ajustarLiaLegada(hidratarNativos(fichaCrua));
   const lista = ficha.addons;
   if (!Array.isArray(lista) || lista.length === 0) return ficha;
   const instaladas = garantir();
@@ -446,7 +447,7 @@ export function hidratarFicha(fichaCrua) {
     if (!guerraNativaNaFicha(ficha, fonte.id)) saida = hidratarUm(saida, fonte, sistema);
   }
   if (saida !== ficha) cache.set(ficha, { geracao, addons: ficha.addons, ajustes: ficha.addonAjustes, tamanho: lista.length, saida });
-  return saida;
+  return ajustarLiaLegada(saida);
 }
 
 /** Atalho para quem só quer a lista de pacotes em dia (os `aplicarAddons`). */

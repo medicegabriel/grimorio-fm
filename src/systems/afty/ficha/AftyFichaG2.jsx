@@ -1,3 +1,5 @@
+import { consumirEventoLiturgia } from "../afty-liturgia-modelos";
+import PainelSlime from "./PainelSlime";
 import React, { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArmasTransformaveis } from "../ui/armas-transformaveis";
 import { AlertTriangle, Lock } from "lucide-react";
@@ -7,6 +9,7 @@ import "./efeitos/efeitos-g2.css";
 import { mesclaFichaAfty } from "../afty-schema";
 import { deriveAfty } from "../afty-derive";
 import { ehFichaEclesiastes } from "../../eclesiastes/regras";
+import { ajustarLiaLegada } from "../../eclesiastes/mahoraga";
 import { comModoMesa, condicoesSemAplicacaoAutomatica, lerModoMesa, salvarModoMesa, semModoMesa } from "./ficha-modo-mesa";
 // A Herança criada pela mesa (2026-10-01, Etapa 11). O derive já carregou o módulo.
 import { criaHeranca } from "../afty-invocacoes";
@@ -40,8 +43,10 @@ import AcoesG2 from "./abas-g2/AcoesG2";
 import PericiasG2 from "./abas-g2/PericiasG2";
 import FuriaLutador from "../../eclesiastes/lutador/FuriaLutador";
 import { operacaoLutadorAtiva } from "../../eclesiastes/lutador/operacoes";
-import { custoMaximoFuria, FURIA_LUTADOR_CHAVE } from "../../eclesiastes/lutador/combate";
+import { conheceFuria, FURIA_LUTADOR_CHAVE } from "../../eclesiastes/lutador/combate";
 import PainelCombatente from "../../eclesiastes/combatente/PainelCombatente";
+import PainelAtaquesEcl from "../../eclesiastes/PainelAtaquesEcl";
+import PainelGolpePessoal from "../../eclesiastes/combatente/PainelGolpePessoal";
 import EquipamentosG2, { LinhaDeItem } from "./abas-g2/EquipamentosG2";
 import AbaCongelada from "./abas-g2/aba-congelada";
 import { BotaoGolpe } from "./abas-g2/MesaG2";
@@ -151,7 +156,7 @@ const ABAS_RETIDAS = ["acoes", "pericias", "equipamentos"];
 
 export default function AftyFicha({
   creature, onVoltar, onEditar, onSalvarTema, onSalvarInvocacoes, onSalvarEspinho,
-  onSalvarFundamentosPerdidos, onSalvarPreferencias, onSalvarPacotesAliados, onSalvarRecebidos, onSalvarRecursoProprio, onSalvarPrimeiroKokusen,
+  onSalvarFundamentosPerdidos, onSalvarPreferencias, onSalvarPacotesAliados, onSalvarRecebidos, onSalvarRecursoProprio, onSalvarPrimeiroKokusen, onGuardarAdaptacao,
   /* As três abas novas (Ações, Perícias e Equipamentos). LIGADAS por padrão desde 2026-11-09, em /Afty e /Player. O executor da prévia
      em `.audit/` ainda pode desligar passando `false`. */
   previaAbasG2 = true,
@@ -188,7 +193,7 @@ export default function AftyFicha({
      segundo lugar para alguém esquecer de aplicar. */
   const [cofreAberto, setCofreAberto] = useState(() => lerAberto(creature?.id));
   const ficha = useMemo(
-    () => mesclaFichaAfty(cofreAberto ? comTextoAberto(creature, cofreAberto) : creature),
+    () => mesclaFichaAfty(ajustarLiaLegada(cofreAberto ? comTextoAberto(creature, cofreAberto) : creature)),
     [creature, cofreAberto],
   );
   const semAbaInvocacoes = ehFichaEclesiastes(ficha);
@@ -655,7 +660,8 @@ export default function AftyFicha({
   /* A etapa sem sorteio é a de `prepararRolagem` (abas-g2/rolagem-g2.js), a MESMA sequência de sempre (Especialização, Custo de Vida,
      arma, cura). As abas da prévia perguntam a ela a disponibilidade de cada operação, e por isso a resposta nunca diverge daqui. */
   const prova = useCallback((pedido) => prepararRolagem(pedido, { sessao, derived, modo }), [sessao, derived, modo]);
-  const rolar = useCallback((pedido) => {
+  const rolar = useCallback((pedido, transicao) => {
+    if (typeof transicao === "function" && transicao(sessao) === sessao) return null;
     const preparada = prepararRolagem(pedido, { sessao, derived, modo });
     if (!preparada.ok) return null;
     const { desc, pronta: descResolvida, custoVida } = preparada;
@@ -663,7 +669,12 @@ export default function AftyFicha({
       ? rolarDano(descResolvida)
       : rolarTeste(descResolvida);
     atualiza((s) => {
-      let proxima = registraRolagemArma(registraRolagem(s, r), descResolvida, r);
+      if (typeof transicao === "function") {
+        const proxima = transicao(s);
+        if (proxima === s) return s;
+        s = proxima;
+      }
+      let proxima = registraRolagemArma(consumirEventoLiturgia(registraRolagem(s, r), desc), descResolvida, r);
       proxima = pagaCustoServo(proxima, descResolvida);
       if (custoVida.pago > 0) proxima = pagaCustoVida(proxima, custoVida.pago).sessao;
       if (desc.consomeEstado) proxima = consomeEstadoCombate(proxima, desc.consomeEstado);
@@ -778,7 +789,7 @@ export default function AftyFicha({
   }), [sessao, atualiza]);
   const mesaAliada = onOperacaoAlvo ? { alvos: alvosAliados, onOperacaoAlvo, onOperacaoGrupo, voceId, turnoEmCurso,
     emSeuTurno: turnoEmCurso?.id === voceId, alvosSaoAliados: true } : null;
-  const furiaDisponivel = custoMaximoFuria(derived) > 0;
+  const furiaDisponivel = conheceFuria(derived);
   const furiaAtiva = furiaDisponivel && sessao.lutadorEcl?.furia >= 2;
   const furiaPainel = furiaDisponivel
     ? <FuriaLutador derived={derived} sessao={sessao} onSessao={atualiza} onFavorito={alternaFavorito} /> : null;
@@ -798,6 +809,7 @@ export default function AftyFicha({
     roda: () => <PainelDharma derived={derived} sessao={sessao} onSessao={atualiza} />,
     acoes: () => (
       <>
+      <PainelSlime derived={derived} sessao={sessao} onSessao={atualiza} />
       <PainelConteudo derived={derived} sessao={sessao} onSessao={atualiza} />
       <AbaAcoes
         bloodfeast={<PainelBloodfeast derived={derived} sessao={sessao} onSessao={atualiza} />}
@@ -807,7 +819,7 @@ export default function AftyFicha({
         exaustaoTecnica={<PainelExaustaoTecnica sessao={sessao} onSessao={atualiza} />}
         derived={derived}
         onAtaqueBasico={(ataqueBasicoId) => atualiza((s) => ({ ...s, ataqueBasicoId }))}
-        adaptacao={<PainelDeAdaptacao derived={derived} onSessao={atualiza} />}
+        adaptacao={<PainelDeAdaptacao derived={derived} sessao={sessao} onSessao={atualiza} onGuardar={onGuardarAdaptacao} feiticos={ficha.feiticosEcl} rolar={rolar} />}
         vislumbre={<PainelDoVislumbre derived={derived} sessao={sessao} onSessao={atualiza} />}
         olhinhosLu={<PainelOlhinhosLu derived={derived} onSessao={atualiza} />}
         olhosAgulha={<PainelOlhosAgulha derived={derived} sessao={sessao} onSessao={atualiza} />}
@@ -916,7 +928,7 @@ export default function AftyFicha({
         derived={derived}
         sessao={sessao}
         deltaPorEstado={deltaPorEstado}
-        onPatchCombate={(parcial) => atualiza((s) => aplicaPatchCombate(s, parcial))}
+        onPatchCombate={(parcial) => atualiza((s) => aplicaPatchCombate(s, parcial, derived))}
         onEstado={alteraEstado}
         onBuffs={(buffs) => atualiza((s) => ({ ...s, buffs }))}
         /* ⚠ PASSA PELO `defineCondicoes`, e não escreve o campo cru: oito
@@ -973,6 +985,9 @@ export default function AftyFicha({
     acoes: () => (
       <>
       <PainelCombatente derived={derived} sessao={sessao} onSessao={atualiza} rolar={rolar} />
+      <PainelAtaquesEcl derived={derived} sessao={sessao} rolar={rolar} />
+      <PainelGolpePessoal derived={derived} sessao={sessao} onSessao={atualiza} rolar={rolar} />
+      <PainelSlime derived={derived} sessao={sessao} onSessao={atualiza} />
       <AcoesG2
         mesaAliada={mesaAliada}
         painelConteudo={<PainelConteudo g2 parte="resto" derived={derived} sessao={sessao} onSessao={atualiza} />}
@@ -996,7 +1011,7 @@ export default function AftyFicha({
         controleExpansao={(d) => <ControleExpansao d={d} sessao={sessao} onSessao={atualiza} rolar={rolar} feiticaria={derived.testes?.pericias?.find((p) => p.id === "feiticaria")?.bonus ?? null} />}
         exaustaoTecnica={sessao.exaustaoTecnica ? <PainelExaustaoTecnica sessao={sessao} onSessao={atualiza} /> : null}
         nosDaMesa={{
-          adaptacao: <PainelDeAdaptacao derived={derived} onSessao={atualiza} />,
+          adaptacao: <PainelDeAdaptacao derived={derived} sessao={sessao} onSessao={atualiza} onGuardar={onGuardarAdaptacao} feiticos={ficha.feiticosEcl} rolar={rolar} />,
           bloodfeast: <PainelBloodfeast derived={derived} sessao={sessao} onSessao={atualiza} />,
           vislumbre: <PainelDoVislumbre derived={derived} sessao={sessao} onSessao={atualiza} />,
           olhinhosLu: <PainelOlhinhosLu derived={derived} onSessao={atualiza} />,

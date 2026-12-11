@@ -4,18 +4,20 @@ Fonte: `Combatente_Unificado_1-26_Final.md`, recebido em 2026-11-28,
 SHA-256 `20f12ab42df1badad1b6c27e2ec23299880020d49f52f75ab495dda980fc6a23`.
 Os identificadores C004 a C200 do documento foram mantidos no catálogo.
 
+[Catálogo completo de poderes do Combatente](eclesiastes-combatente-poderes.md)
+
 Revisão aplicada em 2026-12-10: `Eclesiastes_Combatente_Planejamento_Unificado_09-12-2026_V2_Posturas.md`,
 Parte A (seções A1 a A12). A seção "Revisão de 09/12/2026" abaixo lista o que entrou e as
 decisões tomadas onde o documento deixava pendência.
 
 ## Aquisição
 
-- Há 193 poderes regulares escolhíveis: os 186 do documento e Armadilhas,
-  que passou de base a escolha de nível 2 por decisão do autor, menos a
-  Postura do Dragão e mais os sete poderes novos da revisão.
-- As bases são Artes do Combate no nível 1, Duelo no 2, Durão no 3, Golpe
-  Especial no 4 e Ataque Extra no 5. Ataque Extra usa o texto já existente
-  no catálogo compartilhado. PV naturais e vagas gerais seguem o sistema.
+- Há 193 poderes regulares escolhíveis. Fluxo Perfeito volta na faixa 13
+  como avanço de Fluxo e Autossuficiente passa de escolha a base. A revisão
+  de 09/12 tirou a Postura do Dragão e acrescentou sete poderes.
+- As quatro bases são Artes do Combate com Golpe Pessoal no nível 1,
+  Duelo no 5, Durão no 13 e Autossuficiente no 20. Ataque Extra é um
+  Talento de nível 5, com 3 PE e um uso por ação Atacar.
 - Os aprimoramentos de Acerto e Defesa (Especialização Avançada no 17,
   Maestria Marcial no 21 e Domínio Absoluto no 26) saíram na revisão. O
   mecanismo de fonte continua em `progressao.js`, com a lista vazia.
@@ -43,16 +45,40 @@ classes diferentes. T usa metade do modificador da Técnica a partir do nível
 mínimo zero. As penalidades entram na conta. Os bônus de especialização
 também somam em Dano e perícias, sem teto acumulado.
 
-Na aba Ações, use Preparo para Artes e entrada em posturas. Cada postura
-cobra a própria entrada em PP (tabela abaixo), e Estilo Único tira 2 PP da
-postura escolhida. Castigo de Ferro tem os botões Retaliar e Encerrar e
-Retaliar e Manter (1 PP). Duelo tem rolagens próprias contra o alvo
-registrado. A ficha reaproveita o montador de Golpe Especial com penetração
-pelo nível real da classe e pagamento mínimo em PE próprio após
-Autossuficiente. Durão recebe o dano restante já após RD e outras reduções
-fixas, e custa 2 PE a menos com Determinação Inabalável e metade dos PV ou
-menos. Armadilhas registra o local da montagem e cobra 3 PE. A mesa
-confirma quando a armadilha é acionada.
+Preparo máximo é o nível real de Combatente + BT da ficha. Fluxo gera
+1 PP temporário, ou 2 do nível 13 em diante, no início do próximo turno
+após um turno com ataque. Fluxo Perfeito soma 3 se todos os ataques
+daquele turno acertaram. A ficha registra as rolagens de ataque e o
+jogador confirma os acertos ou registra ataques feitos na mesa. Os PP
+temporários expiram no fim do turno e pagam custos antes da reserva.
+Renovação pelo Sangue recupera 1 PP após registro de crítico ou abate
+hostil, uma vez por rodada.
+
+Na aba Ações, Duelo ocupa uma ação comum, começa em 2 PE e dá +15 de
+dano contra o alvo. As compras de +2 de dano por 1 PE adicional entram
+quatro níveis após a aquisição e a cada quatro níveis seguintes. A
+confirmação de acerto no alvo recupera 1 PP e de ataque contra outro
+alvo gasta 1 PP. Há um alvo registrado por vez.
+
+Golpe Pessoal configura uma arma e propriedades com custo mínimo de 1 PP,
+uma vez por rodada. Autossuficiente fornece 6 PP para aquele golpe ou 12
+uma vez por cena. Conjurador cobra 6 PP na preparação e o PE do Feitiço
+por pontos após o acerto, com ND até BT e ação comum, de movimento,
+bônus ou livre. Elemental oferece rolagens separadas após o dano do
+golpe. Longo custa 1 PP por +1,5 m no corpo a corpo e 3 PP por +9 m
+nos ataques à distância, incluindo armas de arremesso. Desfocado dá
+−4 no Acerto e concede um crédito de 2 PP por
+aplicação, até três aplicações no mesmo Golpe Pessoal. O destino das
+Artes e das propriedades antigas permanece na fila.
+
+Durão usa o dano integral, com custo-base de 6 PE, ou 4 PE com Determinação
+Inabalável e metade dos PV ou menos. A ordem é metade por Durão, RD e
+Resistência. Armadilhas registra o local e cobra 3 PE. A mesa confirma o
+acionamento.
+
+Cada postura cobra a própria entrada em PP (tabela abaixo), e Estilo Único
+tira 2 PP da postura escolhida. Castigo de Ferro tem os botões Retaliar e
+Encerrar e Retaliar e Manter (1 PP).
 
 Efeitos que dependem de posição, alvos, reações, condições de manutenção
 ou gatilhos da mesa conservam o texto do documento. O painel registra
@@ -162,10 +188,7 @@ documento, salvo onde está dito.
 
 ### O que não mudou
 
-- As bases e os níveis de aquisição gerais (Artes 1, Duelo 2, Durão 3, Golpe
-  Especial 4, Ataque Extra 5). O planejamento cita bases automáticas em 1, 5,
-  13 e 20 sem dizer quais seriam, então a estrutura atual ficou.
-- A economia de PP (máximo N mais modificador de Sabedoria) e os custos do
-  Golpe Especial, que o planejamento ainda trata como pendência.
+- As bases em 1, 5, 13 e 20, o Golpe Pessoal e o Preparo (nível mais BT)
+  vieram da atualização do Eclesiastes de 05/12 e ficaram como estavam.
 - Os 15 poderes da fila A10.2 e as rotas de A10.4 que o documento lista como
   ainda sem reformulação.

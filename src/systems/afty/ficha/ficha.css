@@ -1288,7 +1288,8 @@ button.afty-chip:disabled { opacity: 0.45; cursor: not-allowed; }
 .afty-linha:hover { border-color: var(--afty-borda-forte); }
 
 /* ⚠ A LINHA DE LISTA LONGA PULA LAYOUT E PINTURA ENQUANTO ESTÁ FORA DA TELA.
-   É a única classe do projeto com `content-visibility`, e é escopada de
+   Na Ficha clássica é a única classe com `content-visibility` (a outra do
+   projeto é a linha de Habilidades do G2, em `efeitos/efeitos-g2.css`), e é escopada de
    propósito: `.afty-linha` sozinha pega também as fileiras curtas do Encontro e
    dos painéis, onde não há o que economizar. Quem recebe esta aqui é o
    `ItemDeFicha`, que numa ficha de ND alto se repete de 40 a 150 vezes e gera

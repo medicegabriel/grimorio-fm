@@ -1,0 +1,12 @@
+/* VTT dos Encontros, o carregador das FERRAMENTAS do mapa. Tarefa T-11, 2026-12-08.
+
+   A moldura importa ESTE arquivo, uma vez. Cada ferramenta (medir de T-16, névoa manual de T-15, desenhar
+   de T-22) mora no próprio arquivo e se registra sozinha ao ser avaliada (`registrarFerramenta` de
+   ../telas/encaixes.js).
+
+   REGISTRO COMPARTILHADO, SÓ POR ACRÉSCIMO: cada tarefa acrescenta UMA linha com o import do próprio
+   arquivo, numa edição só, relendo antes, sem tocar a linha de outra tarefa. */
+
+export { registrarFerramenta, ferramentas } from "../telas/encaixes.js";
+
+/* Ferramentas, uma por linha, em ordem de tarefa. */

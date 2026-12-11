@@ -15,6 +15,9 @@ const { deriveAfty } = await import(R + "afty-derive.js");
 const { createBlankAfty } = await import(R + "afty-schema.js");
 const AE = await import(R + "afty-alma-estados.js");
 const { prepararRolagemEspecializacao } = await import(R + "ficha/ficha-especializacoes.js");
+const { prepararCalculo } = await import(R + "ficha/efeitos/recebidos.js");
+const { aparaSessao, sessaoEmBranco } = await import(R + "ficha/ficha-sessao.js");
+const { derivarComCache } = await import(R + "encontros/usar-encontro-afty.js");
 const { testeDeIntegridade } = await import(R + "ficha/ficha-alma.js");
 const { ESTADOS_NATIVOS_EXTRAS } = await import(R + "afty-extras-nativos.js");
 
@@ -127,6 +130,34 @@ t("Alma Crítica: o dano não ganha desvantagem",
 const integ = (d, natural) => testeDeIntegridade(d, { cd: 10, rng: () => (natural - 0.5) / 20 }).rolagem?.modo;
 t("o Teste de Integridade da Alma Crítica rola com desvantagem", integ(em(player, 29), 12), "desvantagem");
 t("o Teste de Integridade da Alma Estável rola normal", integ(em(player, 120), 12), "normal");
+
+/* A ficha já aberta no nível 1 ganha um nível com a sessão ainda gravada. */
+const fichaDaGuilda = (nivel, xp) => ({
+  ...base, rulesVersion: "player", mesa: "eradeouro",
+  attributes: { ...base.attributes, constituicao: 14 },
+  especializacoes: [{ id: "combatente", nivel }],
+  carteira: { entradas: [{ id: "avanco", xp, guilda: { tipo: "evento", id: "personalizado" } }], gastos: [] },
+});
+const antesDoAvanco = sessaoEmBranco(deriveAfty(fichaDaGuilda(1, 0)));
+const depoisDoAvanco = fichaDaGuilda(2, 20);
+const aoAbrir = prepararCalculo(depoisDoAvanco, antesDoAvanco).derived;
+const sessaoAjustada = aparaSessao(antesDoAvanco, aoAbrir);
+t("o avanço da Guilda leva a Alma de 14/14 a 22/22", [antesDoAvanco.almaAtual, sessaoAjustada.almaAtual, aoAbrir.almaMax], [14, 22, 22]);
+t("a Vida já usa a Alma nova antes de gravar a sessão", aoAbrir.hp, 44);
+t("a Alma cheia fica Estável sem penalidade ou custo extra", [aoAbrir.almaEstado.chave, detalhes(aoAbrir, "bonusPericia"), detalhes(aoAbrir, "custoPE")], ["estavel", [], []]);
+const reaberta = prepararCalculo(depoisDoAvanco, sessaoAjustada).derived;
+t("a sessão gravada não soma o avanço de novo", [reaberta.almaEstado.pct, reaberta.hp], [100, 44]);
+
+const ferida = { ...antesDoAvanco, almaAtual: 7 };
+const aoAbrirFerida = prepararCalculo(depoisDoAvanco, ferida).derived;
+t("a Alma ferida ganha os mesmos oito pontos e mantém sete de dano",
+  [aparaSessao(ferida, aoAbrirFerida).almaAtual, aoAbrirFerida.almaMax, aoAbrirFerida.hp, aoAbrirFerida.almaEstado.chave],
+  [15, 22, 30, "danificado"]);
+
+const noEncontro = (sessao) => derivarComCache({ ficha: depoisDoAvanco, sessao }, 0).almaEstado.chave;
+t("o cache do Encontro distingue o máximo anterior do atual", [
+  noEncontro(antesDoAvanco), noEncontro({ ...antesDoAvanco, almaMaxVisto: 22 }),
+], ["estavel", "danificado"]);
 
 console.log(bad.length ? `FALHAS (${bad.length}):\n` + bad.join("\n") : `TODOS OS ${ok} ASSERTS PASSARAM`);
 process.exitCode = bad.length ? 1 : 0;

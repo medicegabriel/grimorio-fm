@@ -26,18 +26,21 @@
 
 import { normalizaConcedido, comConcessao, semConcessao } from "../afty-concessao";
 import { condicoesSemAplicacaoAutomatica, saldoParaUso, usandoEmMesa } from "./ficha-modo-mesa";
-import { custoManutencaoFuria, encerrarCenaLutador, encerrarFuriaLutador, preferenciasLutador, registrarGatilhoFuria, virarRodadaLutador } from "../../eclesiastes/lutador/combate";
-import { passarTurnoCombatente } from "../../eclesiastes/combatente/combate";
+import { CHAVE_INDOMAVEL, custoManutencaoFuria, encerrarCenaLutador, encerrarFuriaLutador, podeEvitarMorteIndomavel,
+  preferenciasLutador, registrarGatilhoFuria, virarRodadaLutador } from "../../eclesiastes/lutador/combate";
+import { encerraPreparoCombatente, iniciaPreparoCombatente, passarTurnoCombatente } from "../../eclesiastes/combatente/combate";
 import { idCj } from "../../eclesiastes/conjurador/catalogo";
 import { camposDaConjuracaoEcl } from "../../eclesiastes/feiticos/classe";
 import { definirAcaoAddon, consumirAcoesAddon, encerrarAcoesAddon } from "../afty-acoes-addon";
 import { maximosRecursosNaSessao } from "../afty-addons";
+import { ajustarAlmaAtual } from "../afty-alma-regime";
 import {
   regrasDoTipoValor, ESTADOS_INVOCACAO, ESTADOS_TERMINAIS, ESTADOS_EM_CAMPO, estadoDaLinha,
   FONTE_PV_MECHA, entradaDeMesaDaHorda,
 } from "../afty-invocacoes-tipos";
 import { AFTY_TAMANHOS, AFTY_RESISTENCIAS } from "../afty-schema";
-import { normalizaAdaptacoes, avancarAdaptacoesNaRodada } from "../afty-adaptacao";
+import { normalizaAdaptacoes, avancarAdaptacoesNaRodada, girarAdaptacao, resetarAdaptacao } from "../afty-adaptacao";
+import { FORCAR_GIRO, normalizaEstagiosMahoraga, pvMaxEstagioMahoraga, resolverEstagioMahoraga } from "../../eclesiastes/mahoraga";
 import { avancaArmasTransformaveis } from "../afty-armas-transformaveis";
 import { ESTADO_APICE, RODADAS_APICE } from "../afty-talisma-apice";
 import { ESTADO_ESTILO_ATIVO, ESTADO_TECNICA_ATIVA, tecnicasNoAr } from "../afty-estilo-sombras";
@@ -218,7 +221,10 @@ export function sessaoEmBranco(derived = null) {
     // vaga nenhuma e morre junto com a sessão. Ver `afty-concessao.js`.
     concedido: [],
     adaptacoes: {},
+    ...(derived?.mahoraga ? { estagiosMahoraga: normalizaEstagiosMahoraga() } : {}),
     dharma: normalizaDharma(),
+    slime: null,
+    slimeAparenciaAlterada: null,
     gungnir: normalizaGungnir(),
     // Interruptores manuais de efeitos condicionais abertos por Treinamentos.
     treinosAtivos: {},
@@ -342,7 +348,10 @@ export function normalizaSessao(bruta, derived = null) {
     // Id órfão SOBREVIVE de propósito, e vira linha morta na tela.
     concedido: normalizaConcedido(bruta.concedido),
     adaptacoes: normalizaAdaptacoes(bruta.adaptacoes),
+    ...(bruta.estagiosMahoraga ? { estagiosMahoraga: normalizaEstagiosMahoraga(bruta.estagiosMahoraga) } : {}),
     dharma: normalizaDharma(bruta.dharma),
+    slime: bruta.slime ?? null,
+    slimeAparenciaAlterada: typeof bruta.slimeAparenciaAlterada === "boolean" ? bruta.slimeAparenciaAlterada : null,
     gungnir: normalizaGungnir(bruta.gungnir),
     treinosAtivos: bruta.treinosAtivos && typeof bruta.treinosAtivos === "object"
       ? Object.fromEntries(Object.entries(bruta.treinosAtivos).map(([id, ativo]) => [id, !!ativo]))
@@ -364,6 +373,7 @@ export function normalizaSessao(bruta, derived = null) {
   // A ficha do Eclesiastes não tem Dados de Vida: o que uma sessão anterior gravou sai na leitura.
   if (derived?.eclesiastes) delete lida.dadosVida;
   else if (derived) delete lida.conjuradorEcl;
+  if (derived && !derived.mahoraga) delete lida.estagiosMahoraga;
   return encerraUsoDePosturaDesligada(encerraPosturasPorCondicao(lida));
 }
 
@@ -1900,22 +1910,21 @@ export function aparaSessao(sessao, derived) {
   const energiaEmVida = derived?.bloodfeast?.tem ? 3 : 0;
   const bloodfeastRegras = derived?.bloodfeast?.tem ? derived.bloodfeast.ids : [];
   const maximos = maximosRecursosNaSessao(derived, sessao.combate);
-  const hpMax = Math.max(0, maximos.hp);
+  const estagios = derived?.mahoraga ? normalizaEstagiosMahoraga(sessao.estagiosMahoraga) : null;
+  if (!estagios && derived && sessao.estagiosMahoraga) {
+    const { estagiosMahoraga: _semEstagios, ...semMahoraga } = sessao;
+    sessao = semMahoraga;
+  }
+  const hpMax = estagios
+    ? pvMaxEstagioMahoraga(derived.recursosAmpliados ? maximos.hp : derived.mahoraga.pvBase, estagios.estagio)
+    : Math.max(0, maximos.hp);
   const peMax = Math.max(0, maximos.pe);
   const almaMax = Math.max(0, derived?.almaMax ?? 100);
-  /* ⚠ O MÁXIMO QUE SOBE LEVA A CORRENTE JUNTO, pela frase do livro citada no
-     `almaMaxVisto` do `sessaoEmBranco`. A subida é SOMADA, e não usada para
-     encher: alma ferida continua ferida do mesmo tanto (autor, 2026-09-18). Uma
-     Alma em 400 de 500 que ganha +25 vira 425 de 525, e não 525 de 525.
-
-     ⚠ SÓ NO JOGADOR. A Alma da criatura é outra regra e ainda não foi revisada
-     pelo autor, então ela segue exatamente como estava. O campo é gravado nos
-     dois sistemas, para o dia dessa decisão chegar com o número certo em mão. */
+  // Só a Alma em pilha ganha a diferença do máximo, pela mesma conta usada no derive.
   const visto = Math.max(0, inteiro(sessao.almaMaxVisto, almaMax));
-  const ganho = almaEhPilha(derived) ? Math.max(0, almaMax - visto) : 0;
-  const hpAtual = entre(sessao.hpAtual, 0, hpMax);
+  const hpAtual = estagios?.aguardaTurno || estagios?.destruido ? 0 : entre(sessao.hpAtual, 0, hpMax);
   const peAtual = entre(sessao.peAtual, 0, peMax);
-  const almaAtual = entre(sessao.almaAtual + ganho, 0, almaMax);
+  const almaAtual = ajustarAlmaAtual(sessao.almaAtual, almaMax, almaEhPilha(derived) ? visto : almaMax);
   /* O TETO DE 6 DA EXAUSTÃO (Livro p.324) fecha AQUI, na rede de todo verbo: o Vislumbre, o Bloodfeast, os itens e o
      campo de digitar somam Níveis por caminhos que não se conhecem, e um módulo FOLHA (ficha-uso-estado) não pode
      importar o limite. Sessão montada à mão, sem o campo, continua sem ele. */
@@ -1983,12 +1992,15 @@ export function alteraPreparo(sessao, delta, max) {
      (PV e PE temporários): ela existe para ser gasta antes. A recuperação vai
      só para o Preparo, porque a casca não se recupera por clique. */
   if (d < 0) {
+    const fluxo = Math.max(0, inteiro(sessao?.combatenteEcl?.fluxoTemp, 0));
+    const doFluxo = Math.min(fluxo, -d);
     const casca = Math.max(0, inteiro(sessao?.preparoTemp, 0));
-    const daCasca = Math.min(casca, -d);
-    const resto = -d - daCasca;
+    const daCasca = Math.min(casca, -d - doFluxo);
+    const resto = -d - doFluxo - daCasca;
     return {
       ...sessao,
       preparoTemp: casca - daCasca,
+      ...(doFluxo ? { combatenteEcl: { ...sessao.combatenteEcl, fluxoTemp: fluxo - doFluxo } } : {}),
       preparoAtual: entre(preparoDe(sessao, teto) - resto, 0, teto),
     };
   }
@@ -1996,7 +2008,8 @@ export function alteraPreparo(sessao, delta, max) {
 }
 
 /** A casca de Preparo temporário corrente (Postura do Céu). */
-export const preparoTempDe = (sessao) => Math.max(0, inteiro(sessao?.preparoTemp, 0));
+export const preparoTempDe = (sessao) => Math.max(0, inteiro(sessao?.preparoTemp, 0))
+  + Math.max(0, inteiro(sessao?.combatenteEcl?.fluxoTemp, 0));
 
 /**
  * Topa a casca no valor da fonte: *"você recebe 2 pontos de preparo temporários
@@ -2112,11 +2125,11 @@ export function removeConcessao(sessao, uid) {
 }
 
 /* ---------------- o primeiro dano da cena (P7, 2026-11-28, Inspiração Invencível) ----------------
-   "Enquanto estiver sob efeito da sua Inspiração, cada criatura ignora o primeiro dano que sofrer na cena." O canal
+   O primeiro acerto de cada destinatário consome a proteção da Inspiração Invencível, mesmo com dano final zero. O canal
    `ignoraPrimeiroDano` chega pelo derive de quem apanha (o registro recebido, ou uma linha da própria ficha), e o gasto mora em
    `usos` com o prefixo `cena:`: o começo do combate e o Descanso o devolvem, que é o "na cena". Vale uma vez por cena, mesmo que
    a marca saia e volte. Só o dano na Vida: Dano na Alma e perda de vida passam e não gastam (autor, 2026-11-28, "Só dano na
-   Vida"), e o dano que a RD já zerou não chega aqui. Um ataque de vários tipos de dano é UM dano: as outras instâncias do mesmo
+   Vida"). Um ataque de vários tipos de dano é UM dano: as outras instâncias do mesmo
    `ataqueId` zeram junto, como já contam uma falha de morte e um Ferimento só. */
 export const CHAVE_PRIMEIRO_DANO = "cena:ignora_primeiro_dano";
 const chaveDoAtaqueIgnorado = (ataqueId) => `${CHAVE_PRIMEIRO_DANO}:${ataqueId}`;
@@ -2135,8 +2148,16 @@ function gastaPrimeiroDano(sessao, marca, dano, ataqueId = null) {
   const gastos = { [CHAVE_PRIMEIRO_DANO]: 1, ...(ataqueId ? { [chaveDoAtaqueIgnorado(ataqueId)]: 1 } : {}) };
   return registraRolagem({ ...sessao, usos: { ...(sessao.usos ?? {}), ...gastos } }, {
     id: `primeiro-dano:${Date.now().toString(36)}:${Math.random().toString(36).slice(2, 8)}`, ts: Date.now(), tipo: "info",
-    rotulo: "Primeiro Dano Ignorado", detalhe: `${dano} de Dano`, fontes: [{ label: marca.nome, valor: -dano }],
+    rotulo: dano ? "Primeiro Dano Ignorado" : "Primeiro Acerto Protegido",
+    detalhe: `${dano} de Dano`, fontes: [{ label: marca.nome, valor: -dano || 0 }],
   });
+}
+
+/** Registra o acerto quando ele não chegou a aplicar dano na Vida. */
+export function registraPrimeiroAcertoProtegido(sessao, derived, ataqueId = null) {
+  if (sessao.vital?.estado === "morto" || usosGastosDe(sessao, CHAVE_PRIMEIRO_DANO)) return sessao;
+  const marca = marcaDoPrimeiroDano(sessao, derived);
+  return marca ? gastaPrimeiroDano(sessao, marca, 0, ataqueId) : sessao;
 }
 
 /**
@@ -2151,25 +2172,53 @@ function gastaPrimeiroDano(sessao, marca, dano, ataqueId = null) {
  * O PV TEMPORÁRIO come primeiro, e o que sobra desce no PV. É a regra da casca:
  * ela existe para ser gasta antes da vida.
  */
-export function aplicaDano(sessao, bruto, derived = null, { ataqueId = null, hostil = true } = {}) {
+export function aplicaDano(sessao, bruto, derived = null, { ataqueId = null, hostil = true, fenomenoAdaptado = false, morteDireta = false } = {}) {
   const dano = Math.max(0, inteiro(bruto, 0));
-  if (!dano) return sessao;
+  if (!dano && !(derived?.mahoraga && morteDireta)) return sessao;
   /* Corpo morto não leva mais dano: a casca e o PV ficam como estavam (CL2). */
   if (sessao.vital?.estado === "morto") return sessao;
+  if (derived?.mahoraga && sessao.estagiosMahoraga?.aguardaTurno) return sessao;
   if (hostil) sessao = registrarGatilhoFuria(sessao, derived);
   // A marca zera o dano inteiro antes de qualquer casca: nem a Guarda nem o PV Temporário gastam.
-  const marca = marcaDoPrimeiroDano(sessao, derived, ataqueId);
+  const marca = hostil ? marcaDoPrimeiroDano(sessao, derived, ataqueId) : null;
   if (marca) return gastaPrimeiroDano(sessao, marca, dano, ataqueId);
   /* A casca vai primeiro, e a Guarda é a primeira dela (ver `drenaPvTemp`). É
      aqui que a Guarda se quebra sozinha: zerando a fonte dela, o `resolveGuarda`
      passa a devolver `noAr: false` e o bônus some, sem flag nenhuma para manter
      em dia. */
   const { fontes, sobrou } = drenaPvTemp(sessao.pvTempFontes, dano);
+  const estagio = derived?.mahoraga && resolverEstagioMahoraga(sessao.estagiosMahoraga, {
+    pvBase: derived.mahoraga.pvBase, pvAntes: sessao.hpAtual, dano: sobrou,
+    nd: derived.nd, bt: derived.maestria, constituicao: derived.attrEff.constituicao,
+    adaptado: fenomenoAdaptado === true, morteDireta: morteDireta === true,
+  });
+  if (estagio) {
+    const vital = vitalDosEstagios(sessao, estagio.resultado === "destruido" ? "morto" : estagio.pv > 0 ? "vivo" : "estavel");
+    const proxima = { ...sessao, hpAtual: estagio.pv, pvTempFontes: fontes, estagiosMahoraga: estagio.estado, vital };
+    const resolvida = estagio.resultado === "giro" ? girarAdaptacao(proxima, derived, derived.mahoraga.chave) : proxima;
+    return registraRolagem(resolvida, {
+      id: `estagio-mahoraga:${Date.now()}:${Math.random()}`, ts: Date.now(), tipo: "info",
+      rotulo: estagio.resultado === "destruido" ? "General Divino Destruído" : `Estágio de Vida ${estagio.estado.estagio}`,
+      detalhe: estagio.resultado === "avanco" ? "Aguarda o Próximo Turno" : estagio.resultado === "giro" ? `Giro e ${estagio.pv} PV` : "0 PV",
+    });
+  }
   const depois = { ...sessao, pvTempFontes: fontes, hpAtual: Math.max(0, sessao.hpAtual - sobrou) };
   /* O saldo negativo, a falha por dano nas Portas, o dano massivo e o gatilho do Ferimento Complexo (p.313): o estado vital
      registra a queda, e SÓ DEPOIS o Restringido põe os modos próprios dele em cima. `ataqueId` agrupa os tipos de dano de
      um mesmo ataque, para uma falha e um Ferimento por golpe. */
-  return registrarQuedaEspecializacao(comQueda(depois, sessao, derived, { sobrou, dano, ataqueId }), derived);
+  const queda = comQueda(depois, sessao, derived, { sobrou, dano, ataqueId });
+  if (hostil && (queda.vital?.causa === "massivo" || queda.vital?.massivoPendente)
+    && podeEvitarMorteIndomavel(sessao, derived)
+    && saldoParaUso(sessao, sessao.peAtual + peTempTotal({ peTempFontes: fontesPeElegiveis(sessao) })) >= 3) {
+    const paga = gastaPe(queda, 3);
+    return {
+      ...paga,
+      hpAtual: 1,
+      usos: { ...paga.usos, [CHAVE_INDOMAVEL]: 1 },
+      vital: { ...queda.vital, estado: "vivo", saldo: 0, sucessos: 0, causa: null, testePendente: false, massivoPendente: false },
+    };
+  }
+  return registrarQuedaEspecializacao(queda, derived);
 }
 
 /**
@@ -2275,6 +2324,7 @@ export function aplicaAcaoContador(sessao, contadores, contador, acao, hpMax) {
 }
 
 export function aplicaCura(sessao, bruto, hpMax, { externa = false } = {}) {
+  if (sessao.estagiosMahoraga?.aguardaTurno || sessao.estagiosMahoraga?.destruido) return sessao;
   if (externa && sessao.energiaEmVida) return sessao;
   const cura = Math.max(0, inteiro(bruto, 0));
   if (!cura) return sessao;
@@ -2792,7 +2842,9 @@ export function proximaRodada(sessao, derived = null, { preservarTurnoArmas = fa
   if (usandoEmMesa(sessao)) return { sessao: renovaGuarda(sessao, derived), expirou: [], registro: { renovou: [], pagou: [], encerrou: [], exaustaoGanha: 0 } };
   // Na ficha individual, avançar a rodada encerra o turno e inicia o próximo.
   // No encontro, cada turno é encaminhado pelo controlador de iniciativa.
-  if (!preservarTurnoArmas) sessao = encerrarTurnoEspecializacao(saiDoTurnoRecebido(sessao), derived);
+  if (!preservarTurnoArmas) {
+    sessao = encerraPreparoCombatente(encerrarTurnoEspecializacao(saiDoTurnoRecebido(sessao), derived), derived);
+  }
   const expirou = [];
   /* ⚠ O REGISTRO DA VIRADA (2026-10-17). A renovação da casca de PE e o pagamento da manutenção são FATOS SEPARADOS, e quem
      os infere comparando o saldo de antes com o de depois erra justamente no caso comum: renovar 4 PE temporários e pagar 4 de
@@ -2822,7 +2874,8 @@ export function proximaRodada(sessao, derived = null, { preservarTurnoArmas = fa
   /* A Exaustão de Técnica desce, e a Expansão no ar perde uma rodada da duração
      (Etapa 9). Ver `avancaExpansaoNaRodada`. */
   const manutencaoFuria = custoManutencaoFuria(sessao, derived);
-  const mantevePorRaiva = manutencaoFuria > 0 && sessao.peAtual + peTempTotal(sessao) >= manutencaoFuria;
+  const mantevePorRaiva = manutencaoFuria > 0
+    && sessao.peAtual + peTempTotal({ peTempFontes: fontesPeElegiveis(sessao) }) >= manutencaoFuria;
   if (mantevePorRaiva) {
     const paga = gastaPe(sessao, manutencaoFuria);
     registro.pagou.push({ id: "ecl_lut_furia_raivosa", nome: "Fúria Raivosa", valor: manutencaoFuria, ...divisaoDoPagamento(sessao, paga) });
@@ -2888,14 +2941,39 @@ export function proximaRodada(sessao, derived = null, { preservarTurnoArmas = fa
   /* O motor de uso (CL1): a duração dos usos desce e a manutenção passa a ser DEVIDA, sem débito (`registro.encerrou` e
      `registro.manutencaoDevida` dizem o que mudou). Na ficha individual o turno também vira aqui, como o das Especializações. */
   proxima = avancaUsoNaRodada(proxima, registro, { descerDuracoes });
-  if (!preservarTurnoArmas) proxima = iniciaTurnoNoUso(iniciarTurnoEspecializacao(entraNoTurnoRecebido(proxima), derived), registro);
+  if (!preservarTurnoArmas) {
+    proxima = despertaMahoraga(proxima, derived);
+    proxima = iniciaPreparoCombatente(iniciaTurnoNoUso(iniciarTurnoEspecializacao(entraNoTurnoRecebido(proxima), derived), registro));
+  }
   // A descida de todos consome a marca do turno das três chaves da própria ficha (ver `desceDuracoesDe`).
   if (descerDuracoes) proxima = semMarcaDeSessao(proxima);
   return { sessao: proxima, expirou, registro };
 }
 
 export function iniciaTurnoFicha(sessao, derived, rng = Math.random) {
-  return comTurnoVital(iniciaTurnoNoUso(iniciarTurnoEspecializacao(iniciaTurnoArmas(entraNoTurnoRecebido(sessao)), derived, rng)));
+  sessao = despertaMahoraga(sessao, derived);
+  return iniciaPreparoCombatente(comTurnoVital(iniciaTurnoNoUso(iniciarTurnoEspecializacao(iniciaTurnoArmas(entraNoTurnoRecebido(sessao)), derived, rng))));
+}
+
+function vitalDosEstagios(sessao, estado) {
+  return { ...vitalEmBranco(), ferimentos: sessao.vital?.ferimentos ?? [], estado };
+}
+
+function despertaMahoraga(sessao, derived) {
+  const estado = sessao.estagiosMahoraga;
+  if (!derived?.mahoraga || !estado?.aguardaTurno) return sessao;
+  return {
+    ...sessao, estagiosMahoraga: { ...estado, aguardaTurno: false }, vital: vitalDosEstagios(sessao, "vivo"),
+    hpAtual: pvMaxEstagioMahoraga(derived.mahoraga.pvBase, estado.estagio),
+  };
+}
+
+function novaCenaMahoraga(sessao, derived) {
+  if (!derived?.mahoraga || sessao.estagiosMahoraga?.destruido || sessao.vital?.estado === "morto") return sessao;
+  const proxima = resetarAdaptacao(despertaMahoraga(sessao, derived), derived.mahoraga.chave);
+  const recargas = { ...proxima.recargas };
+  delete recargas[FORCAR_GIRO.id];
+  return { ...proxima, estagiosMahoraga: normalizaEstagiosMahoraga(), recargas };
 }
 
 /* ---------------- o que vale no próximo turno (P7, 2026-11-28) ----------------
@@ -2926,7 +3004,9 @@ function comTurnoVital(sessao) {
 }
 
 export function encerraTurnoFicha(sessao, derived, rng = Math.random) {
-  return expiraPeConjuradorEcl(encerraTurnoNoUso(encerrarTurnoEspecializacao(saiDoTurnoRecebido(sessao), derived, rng)));
+  return encerraPreparoCombatente(expiraPeConjuradorEcl(
+    encerraTurnoNoUso(encerrarTurnoEspecializacao(saiDoTurnoRecebido(sessao), derived, rng)),
+  ), derived);
 }
 
 /* O Talismã do Ápice desligado, com o contador zerado. */
@@ -2991,6 +3071,7 @@ function avancaInvencivelSobOSol(sessao, derived, registro = null) {
  * do Treino de Controle de Energia só valeria a partir da segunda.
  */
 export function iniciaCombate(sessao, derived = null) {
+  sessao = novaCenaMahoraga(sessao, derived);
   // O "próximo turno" de uma luta que acabou não atravessa para a seguinte.
   const sobrou = listaDescida(sessao.buffs, (b) => (b?.rec && b.proximoTurno ? null : b));
   if (sobrou !== sessao.buffs) sessao = { ...sessao, buffs: sobrou };
@@ -3172,6 +3253,7 @@ export function descansar(sessao, derived, { marioneteId = null, tipo = "longo" 
   if (!derived) return sessao;
   /* Quem morreu não se levanta descansando (CL2): devolver a vida a um corpo morto é a mesa escrevendo o PV à mão. */
   if (sessao.vital?.estado === "morto") return sessao;
+  sessao = novaCenaMahoraga(sessao, derived);
   sessao = encerrarAcoesAddon(sessao);
   // O Mecha devolve o PV atual às componentes antes de reparar só a escolhida.
   const mesa = separaMecha(sessao);
@@ -3187,6 +3269,7 @@ export function descansar(sessao, derived, { marioneteId = null, tipo = "longo" 
     ...(sessao.vital ? { vital: vitalNoDescanso(sessao.vital) } : {}),
     dadosVida: { gastos: {} },
     dharma: normalizaDharma(),
+    slime: null,
     gungnir: normalizaGungnir(),
     energiaEmVida: derived?.bloodfeast?.tem ? 3 : 0,
     bloodfeast: { ...normalizaBloodfeast(), sanidade: normalizaBloodfeast(sessao.bloodfeast).sanidade, bleed: normalizaBloodfeast(sessao.bloodfeast).bleed },
@@ -3206,7 +3289,7 @@ export function descansar(sessao, derived, { marioneteId = null, tipo = "longo" 
     rodada: 0,
     propriedadesArmas: iniciaTurnoArmas(sessao, { novaRodada: true }).propriedadesArmas,
     ...(sessao.lutadorEcl ? { lutadorEcl: preferenciasLutador(sessao) } : {}),
-    ...(sessao.combatenteEcl ? { combatenteEcl: {} } : {}),
+    ...(sessao.combatenteEcl ? { combatenteEcl: { golpePessoal: sessao.combatenteEcl.golpePessoal } } : {}),
     // A Guarda volta a zero com a rodada: fora de combate não há guarda erguida,
     // e o próximo `iniciaCombate` (ou a saída da rodada 0) a reergue cheia.
     guardaGolpes: 0,
@@ -3864,10 +3947,20 @@ function semAmpliacoesRecursos(combate, derived = null) {
 }
 
 /** A mudança de combate encerra o Ápice e cobra a Exaustão da rodada aberta. */
-export function aplicaPatchCombate(sessao, parcial) {
-  if (parcial?.ativo === false) sessao = { ...sessao, servosMovimentosUsados: 0, gungnir: normalizaGungnir() };
+export function aplicaPatchCombate(sessao, parcial, derived = null) {
+  if (parcial?.ativo === true && !sessao.combate?.ativo) sessao = novaCenaMahoraga(sessao, derived);
+  if (parcial?.ativo === false) {
+    const fontes = { ...(sessao.pvTempFontes ?? {}) };
+    delete fontes["slime:vigor"];
+    sessao = { ...sessao, slime: null, pvTempFontes: fontes, servosMovimentosUsados: 0, gungnir: normalizaGungnir() };
+  }
   if (parcial?.ativo === false) sessao = encerraCenaConjuradorEcl(encerrarAcoesAddon(fechaCombateNoUso(sessao)));
   if (parcial?.ativo === false && sessao.lutadorEcl) sessao = encerrarCenaLutador(sessao);
+  if (parcial?.ativo === false && sessao.combatenteEcl) {
+    sessao = { ...sessao, combatenteEcl: { ...sessao.combatenteEcl, acaoAtacar: null, duelo: null,
+      fluxoTemp: 0, fluxoPendente: 0, ataques: 0, acertosConfirmados: 0, renovacaoRodada: null, ultimaDeclaracaoDuelo: null,
+      golpeNaRodada: null, golpeEmCurso: null, autossuficienteUsado: false } };
+  }
   /* O fim do combate desmancha a Expansão no ar, com a Exaustão de Técnica de
      sempre (Etapa 9): fora de combate a bancada zera o estado, e deixá-la
      "aberta" esconderia a Exaustão que ela deve. */

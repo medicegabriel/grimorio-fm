@@ -59657,7 +59657,7 @@
     {
       "chave": "afty-feiticos.js::PASSIVO_EFEITOS::regeneracao",
       "antes": "Regeneração por Rodada (referência - sem canal)",
-      "depois": "Regeneração por Rodada (referência \u2014 sem canal)"
+      "depois": "Regeneração por Rodada (referência — sem canal)"
     }
   ],
   "criterio": "Chaves e nomes do snapshot são comparáveis. Ele não guarda hashes completos das regras, portanto não prova identidade de comportamento. Novos componentes são desdobramentos e tabelas explicitados, não habilidades novas.",
@@ -60455,6 +60455,71 @@
       "alterados": 3,
       "lotesAtingidos": [
         "SUP-01"
+      ],
+      "lotesInvalidados": []
+    },
+    {
+      "data": "2026-10-27T00:00:00.000Z",
+      "proposta": "docs/revisao-automacao/salomao-1-0-proposta.json",
+      "assinatura": "1e78f5e8b9a281f6a6975e57288081e97b049b49510495bc15932a9ed4bb2392",
+      "justificativa": "Registrar somente o addon Salomão, Rei dos Magos, como AD-75, sem aprovar regras. As adições privadas preexistentes de outra tarefa permanecem fora desta reconciliação parcial.",
+      "adicionados": 154,
+      "removidos": 0,
+      "alterados": 0,
+      "lotesAtingidos": [
+        "AD-75"
+      ],
+      "lotesInvalidados": []
+    },
+    {
+      "data": "2026-10-27T00:00:00.000Z",
+      "proposta": "docs/revisao-automacao/salomao-1-0-1-proposta.json",
+      "assinatura": "11f93787b30293c919dbbfed588b170c08b36f1f8d1b3745e8c562c759d64008",
+      "justificativa": "Salomão 1.0.1, por orientação do autor: somente mecanismos existentes. Retirar a família nova de itens e usar a liberação nativa de Acessórios Únicos. Preservar dados e controles alheios.",
+      "adicionados": 2,
+      "removidos": 6,
+      "alterados": 2,
+      "lotesAtingidos": [
+        "AD-75"
+      ],
+      "lotesInvalidados": []
+    },
+    {
+      "data": "2026-10-27T00:00:00.000Z",
+      "proposta": "docs/revisao-automacao/salomao-1-0-2-proposta.json",
+      "assinatura": "2c0783e8094153e97c936551fc6c196e04c132291caa4fa6902483f6f9408e9f",
+      "justificativa": "Salomão 1.0.2: limite natural mental corrigido e reservas separadas da Restrição Celestial. Autor confirmou multiplicar antes de descontar 72 PE, total 303. Somente mecanismos existentes, sem aprovação independente de regras.",
+      "adicionados": 4,
+      "removidos": 2,
+      "alterados": 8,
+      "lotesAtingidos": [
+        "AD-75"
+      ],
+      "lotesInvalidados": []
+    },
+    {
+      "data": "2026-10-27T00:00:00.000Z",
+      "proposta": "docs/revisao-automacao/salomao-1-1-0-proposta.json",
+      "assinatura": "f3b5a67ce1a4a5e95893086b3e94700677fef8c811895d768701acc3ad0743e2",
+      "justificativa": "Salomão 1.1.0: pedido do autor para requisitos inicialmente Difíceis e editáveis manualmente. Dano e Cura usam crédito nativo, Auxiliares usam Múltiplos Efeitos. Reforços, ações e alvos documentados, sem novos canais, fórmulas ou concessão de efeitos constantes.",
+      "adicionados": 30,
+      "removidos": 0,
+      "alterados": 26,
+      "lotesAtingidos": [
+        "AD-75"
+      ],
+      "lotesInvalidados": []
+    },
+    {
+      "data": "2026-10-27T00:00:00.000Z",
+      "proposta": "docs/revisao-automacao/salomao-1-2-0-proposta.json",
+      "assinatura": "21ef6da262bd55823db5f94c5c62c339d7dc2f20a2ca47e186e24727fbd646be",
+      "justificativa": "Salomão 1.2.0: autor escolheu reforços sustentados nativos para as passivas. Preservar 19 passivas e acrescentar 15 Auxiliares opcionais, com requisitos editáveis, ações, custos e limites nativos. Sem regra nova de Passivo ou transferência automática à invocação.",
+      "adicionados": 60,
+      "removidos": 0,
+      "alterados": 7,
+      "lotesAtingidos": [
+        "AD-75"
       ],
       "lotesInvalidados": []
     }

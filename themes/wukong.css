@@ -1,0 +1,72 @@
+/* Wukong | Bastão Dourado
+   Cole em Aparência > CSS na Ficha Final.
+*/
+
+@media screen {
+  :is(:scope, #afty-ficha)#afty-ficha {
+    --afty-fundo: #151112;
+    --afty-fundo-brilho: radial-gradient(ellipse at 16% 0%, #532727 0%, transparent 64%);
+    --afty-card: #251c1c;
+    --afty-poco: #1a1415;
+    --afty-borda: #544034;
+    --afty-borda-forte: #826345;
+    --afty-texto: #fff2dc;
+    --afty-texto-suave: #dbc1a5;
+    --afty-texto-fraco: #bca28c;
+    --afty-destaque: #e9b85d;
+    --afty-destaque-texto: #ffe1a3;
+    --afty-destaque-fundo: #49301f;
+    --afty-pv: #ff8c7e;
+    --afty-pe: #8cdbc1;
+    --afty-pvtemp: #ffc18b;
+    --afty-petemp: #c4eddf;
+    --afty-alma: #cbb4ef;
+    --afty-proprio: #f2ad75;
+    --afty-cura: #a8e197;
+    --afty-aviso: #ffd281;
+    --afty-veu: rgb(14 8 8 / 0.78);
+    --afty-raio: 10px;
+    --afty-raio-peq: 6px;
+    --afty-sombra: 0 8px 20px -12px rgb(0 0 0 / 0.72);
+    --afty-fonte-titulo: Georgia, "Times New Roman", serif;
+    --wukong-ouro-escuro: #986033;
+    --wukong-ouro-claro: #ffe0a0;
+    --wukong-cinabrio: #552624;
+    color-scheme: dark;
+  }
+
+  /* O filete inferior e o aro do retrato evocam o Bastão Dourado. */
+  :is(:scope, #afty-ficha)#afty-ficha .e-cabeca.afty-cabecalho {
+    border-color: var(--afty-borda-forte);
+    background:
+      linear-gradient(90deg, var(--wukong-ouro-escuro), var(--wukong-ouro-claro) 18%, #a75941 56%, transparent 94%) bottom left / 100% 2px no-repeat,
+      radial-gradient(ellipse at 0% 0%, var(--wukong-cinabrio), transparent 72%),
+      var(--afty-card);
+  }
+
+  :is(:scope, #afty-ficha)#afty-ficha .e-moldura {
+    background: linear-gradient(145deg, var(--wukong-ouro-claro), var(--wukong-ouro-escuro) 42%, var(--afty-destaque) 75%, #a1523e);
+  }
+
+  :is(:scope, #afty-ficha)#afty-ficha .afty-nome {
+    color: var(--wukong-ouro-claro);
+    font-family: var(--afty-fonte-titulo);
+    letter-spacing: 0.035em;
+  }
+
+  :is(:scope, #afty-ficha)#afty-ficha .afty-aba[aria-selected="true"] {
+    color: var(--afty-destaque-texto);
+    background-color: var(--afty-destaque-fundo);
+    border-start-start-radius: var(--afty-raio-peq);
+    border-start-end-radius: var(--afty-raio-peq);
+  }
+
+  :is(:scope, #afty-ficha)#afty-ficha .m-barra[data-recurso="preparo"] > .m-barra-cheia {
+    background: linear-gradient(90deg, #bb7b3d, var(--wukong-ouro-claro));
+  }
+
+  :is(:scope, #afty-ficha)#afty-ficha ::selection {
+    color: var(--afty-fundo);
+    background: var(--afty-destaque);
+  }
+}

@@ -1,5 +1,264 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-09 · CHAVE DO VTT NO GANCHO DO ENCONTRO (T-04)
+
+O gancho do Encontro (`encontros/usar-encontro.js`) passou a ler e gravar a chave do VTT (`afty_vtt_v1:<encontroId>`, contrato C-01). Só `gravarVttDoEncontro` grava: ele lê o texto de agora no armazém, aplica o passo e grava no mesmo passo, sempre atrás de `dev_vtt`. A tela chega nele por `acoes.vtt(passo)`. As ações do Encontro não tocam na chave, e nada é regravado ao abrir. A lista de Encontros não cresce com o VTT, e a nuvem pessoal só recebe a chave pela RPC do VTT (C-22), porque o gancho não importa `src/nuvem/`. Como funciona está em `docs/afty-encontros.md`, "A chave do VTT do Encontro". Nada muda na tela.
+
+Decisões e desvios do plano: o gancho sobe a `versao` de todo token que muda (a do passo é ignorada) e grava a remoção versionada aprovada na C-01 (`removidos`, até 500). A chave de versão futura, a ilegível e a acima de 200.000 caracteres são só leitura, com os avisos Mapa de Versão Mais Nova, Mapa Ilegível e Mapa no Limite, nomes aprovados pelo autor no chat. A opção `fonteVtt` é o encaixe da Sala (T-31 e T-32), e sem ela o VTT fica desligado na Sala. As ações do VTT do redutor continuam com a T-13, que entra por `acoes.vtt`.
+
+`t-vtt-preserva` 205, mais três mutações no gancho que o reprovam. `npm run asserts` com outras tarefas em andamento: 6 de 399 arquivos falhavam antes e 5 de 400 depois, os mesmos menos o `t-vtt-ataque`, consertado por uma tarefa irmã. Build isolado verde. O autor confirmou o portão T-64 no chat. Sem commit: a T-04 só sobe depois do `8ffe362` (cliente da T-63). Em aberto (`docs/a-fazer.md`, "VTT, T-04"): a fusão da nuvem ainda perde a remoção do token, Apagar Encontro ainda não chama `apagarVttDoEncontro`, e o campo `removidos` precisa entrar no contrato da C-01.
+
+## SESSÃO DE 2026-12-09 · PORTÕES SQL DO VTT
+
+T-64 passou no projeto `fichafm`. A migração `20261208190132` foi reaplicada, o roteiro saiu com 18 verificações aprovadas e a conferência final contou zero chaves e lápides de teste.
+
+O `supabase/salas.sql` completo rodou duas vezes em `fichafm`, com modelo máximo 1, mapa desligado e zero Salas modelo 2. A política de tópicos com época e a publicação de cenas e vistas foram confirmadas no banco. O SQL deixou de criar bucket e políticas de mídia no Supabase Storage, conforme D-04. A prova local passou nos 462 asserts. Faltam a prova do Realtime com duas contas para T-29 e o aceite de autorização e exclusão no R2 por T-33.
+
+## SESSÃO DE 2026-12-08 · ESPAÇO DO MOTOR NO VTT (T-06)
+
+Os três adaptadores do Encontro ganharam o `espacoDe` (contrato C-08), e `motores/index.js` o `espacoDoCombatente`, que atende também o marcador sem Vida. Nada muda na tela: quem consome são as tarefas seguintes do VTT. O que cada motor responde está em `docs/afty-encontros.md`, "O espaço no mapa". A leitura da 2.5.2 mora em `espaco252`, no fim de `m252-vital.js`, porque o `t-encontro-252-porte` trava os imports do `m252.js`. `src/components/` não mudou.
+
+Decisão do autor: na 2.5.2, Caído dá voo zero, como no Afty. Em aberto (`docs/a-fazer.md`, "VTT, T-06"): o alcance corpo a corpo sem os bônus, e os sentidos e a escalada sem número.
+
+`t-vtt-espaco` 83. `npm run asserts` na árvore de trabalho, com outras tarefas em andamento: 6 de 394 arquivos falhavam antes e os mesmos 6 de 395 depois. A mudança do Caído veio depois da suíte completa e foi conferida nos 18 arquivos do Encontro e do VTT (2.468 asserts). Os motores importam `encontros/vtt/contrato-espaco.js` (T-03), que foi no mesmo commit. O resto da T-03 ficou fora dele.
+
+## SESSÃO DE 2026-12-08 · PISO DE REVERSÃO DO VTT (T-62)
+
+`afty_vtt_v1:` e `afty_cena_v1:` entraram em `PREFIXOS_PESADOS` (`src/armazem/armazem.js`), com a nota 0.19.3 nas Novidades, no commit `4408a46`, publicado num push só dele depois do conserto do cliente (`4259477`). Os deploys dos dois constam como concluídos na Vercel. O front-end nunca volta para um build anterior ao `4408a46`. Nada grava essas chaves ainda: antes disso falta a guarda da nuvem (T-63, aplicada pelo autor em T-64).
+
+O `t-armazem` passou a cobrir as duas chaves servidas pelo `Map` (88 asserts) e usa `afty_prefixo_futuro_v1:` como exemplo de prefixo desconhecido. `t-nuvem` 99. `npm run asserts` na árvore de trabalho, com outras tarefas em andamento: 6 de 394 arquivos falhavam antes e depois (`t-especialista-estilo`, `t-guarda`, `t-reconciliacao-g00`, `t-revisao-g00`, `t-sala-projecao`, `t-sistema`).
+
+## SESSÃO DE 2026-12-05 · LENTIDÃO NOS CLIQUES DA FICHA G2
+
+A pequena travada ao clicar em `/EraDeOuro` foi reproduzida num build de produção da `d94d53f`, no Chrome com perfil de celular e CPU 4x, com uma ficha sintética de 123 linhas em Habilidades e sem login. Duas causas confirmadas. Voltar a Habilidades remontava todas as linhas, e mais da metade do custo era estilo e layout de linhas fora da tela. Todo clique que muda a sessão reaplicava duas vezes a mesma lista de Addons (`aplicarAddons`, cerca de 28 ms no celular 4x, e mais com Addons de fora).
+
+Correções: `content-visibility` na linha de Habilidades (`ficha/efeitos/efeitos-g2.css`, com margem de recorte para o anel de foco) e uma guarda no `comAddons` (`ficha/efeitos/ponte.js`) que não reaplica a mesma lista enquanto a `epocaAddons()` não mudar. Mediana antes e depois no celular 4x: voltar a Habilidades de 192 para 128 ms, Em Combate com Habilidades aberta de 144 para 112, Encerrar Meu Turno de 112 para 96. Tabela completa, desktop, a primeira entrada (inflada por compilação de shader em perfil novo do navegador) e o que ficou em aberto estão em `docs/afty-ficha-final.md`, seção "Desempenho nos cliques e na volta a Habilidades". A pendência do que sobrou foi para `docs/a-fazer.md`.
+
+Verificação: `npm run asserts` com 380 de 384 arquivos ok. As quatro falhas também falham no `origin/main` sem esta mudança (`t-especialista-estilo`, `t-guarda`, `t-reconciliacao-g00`, `t-revisao-g00`). `npx eslint src/systems/afty` limpo e `vite build` isolado ok. A base local não foi movida (árvore com trabalho de outra sessão). Os arquivos de código alterados e o `afty-ficha-final.md` são iguais no `HEAD` e no `origin/main`. O `a-fazer.md` e este arquivo mudaram no remoto: a entrada da fila fica longe dos trechos alterados lá, e esta seção, no topo, vai pedir junção manual como as outras de hoje.
+
+## SESSÃO DE 2026-12-05 · ESTADO DA ALMA AO SUBIR O MÁXIMO
+
+A Ficha Final da Era de Ouro podia exibir Alma 22/22 e calcular o Estado e a Vida máxima com os 14 pontos da sessão anterior. A Ficha G2, a Clássica e o Encontro passaram a enviar o último máximo da sessão ao cálculo. A corrente recebe o mesmo ajuste no cálculo e na barra, preservando o dano já sofrido.
+
+O assert de regressão cobre o avanço de 14/14 para 22/22 com Vida máxima 44, a Alma ferida de 7/14 que sobe para 15/22 e a invalidação do cache do Encontro. Conferidos no navegador local o caso íntegro no G2 e na Clássica e o caso ferido no G2. Fonte do Livro 2.5.2, páginas 311 e 312, SHA-256 `1d0713d52c818a9ab9f47b883d9887a0d227d174d30ffcce358874669a7a733a`.
+
+## SESSÃO DE 2026-12-05 · PERDA DO CSS PERSONALIZADO
+
+Dois casos reproduzidos na Ficha Final de `/EraDeOuro`, `/Player` (`/Jogador`), `/Afty` e `/Eclesiastes` no Chrome local com fichas fictícias. Uma aba antiga regrava a biblioteca inteira ao salvar, inclusive se a edição for de outra ficha. A ficha já aberta pode continuar com a aparência em memória até reabrir. No mesmo aparelho, salvar um rascunho do Criador anterior ao tema também grava a aparência antiga junto com a edição. Os dois casos foram conferidos na Era de Ouro no G2 a 1380 e 390 px e na Clássica a 1380 px.
+
+A mesclagem da nuvem foi testada com dados simulados. Ela escolhe a ficha inteira pela data de edição, então uma cópia mais nova sem a aparência substitui a versão com tema. A Ficha por Link inclui a aparência recebida. A ficha embutida do Mestre e a consulta ao colega na Sala usam o tema padrão pelo código. O botão de desligar, conferido a 390 px, mantém o texto no editor e permite reativá-lo. Passaram 432 asserts de nuvem, leitura e projeção por link. Diagnóstico local, sem mudanças na implementação.
+
+## SESSÃO DE 2026-12-05 · AUTOMAÇÃO DO LUTADOR EM ECLESIASTES
+
+Revisadas quatro bases, 32 escolhas de nível 2 e 17 de nível 5 na `main` remota (`d94d53f`). A revisão usou o catálogo e os fluxos da ficha, sem alterar a implementação. A progressão das bases funciona, e a automação dos poderes escolhíveis varia conforme o efeito.
+
+Os fluxos de Aparar Ataque, Resistir e Voadora ainda procuram os identificadores da edição anterior. Dança Marcial continua ativa após Atordoado. Das seis Combinações, Boca do Estômago calcula e rola seu dano adicional e Chute no Joelho exibe a penalidade. Os quatro outros poderes executam a rolagem genérica e o contador, com seus efeitos específicos a cargo da mesa. No nível 5, Mahou-jutsu aparece no registro de Confluência Marcial. A conjuração pelo próprio poder é manual.
+
+Na revisão remota isolada, passaram 613 verificações nas quatro suítes direcionadas e 13 cenários avulsos de motor e sessão. A auditoria não incluiu navegação na versão publicada.
+
+## SESSÃO DE 2026-12-05: NÍVEL DE SESSÃO E ATIVAÇÕES DO LIA 1.4.1
+
+O autor confirmou que o ND Adaptativo vale como nível efetivo durante o
+ciclo. O Motor recalcula BT, recursos e orçamentos com esse nível e o reset
+volta ao nível-base. O nível gravado é preservado. A Roda concentra controles
+de Conjurador, Lutador e posturas que ela concedeu em Ações, reaproveitando os
+mesmos controles e custos. Habilidades adquiridas fora da Roda conservam seus
+controles nos painéis da Especialização.
+
+## SESSÃO DE 2026-12-05: ND ADAPTATIVO DO LIA 1.4.0
+
+O ND Adaptativo abre no ND real, limita a aquisição e é reiniciado com a Roda.
+A busca passa por Passivas elegíveis antes das Ativas. O veto de Felicidade
+Engarrafada se propaga para os poderes que a exigem. Giros comuns sem poderes
+elegíveis aumentam o ND Adaptativo se o último ataque confirmado desde o
+início do ciclo errou, ou se a dificuldade foi indicada no painel. Um acerto
+confirmado posterior interrompe esse aumento. O quinto Giro continua reservado
+à Adaptação Completa. Memórias e cálculos da ficha preservam suas bases reais.
+
+## SESSÃO DE 2026-12-05: CONCESSÕES E FEITIÇOS DA RODA EM ECLESIASTES
+
+A Roda usa o catálogo da edição no escopo da ficha para escolher os poderes
+com Acerto e seus pré-requisitos. A concessão da sessão e a memória de um
+mesmo poder chegam uma vez ao motor, com prioridade para as escolhas da
+memória. A aba Habilidades usa a mesma lista efetiva e identifica a Roda.
+
+Mecânicas e Narrativas vigentes também entram em Habilidades. Uma Narrativa
+estruturada usa o Passivo nativo, ND e BT atuais, compras e condição do
+fenômeno. A vaga de Habilidade de Técnica é debitada quando a adaptação é
+guardada. As Narrativas iniciais em texto mantêm sua resolução de mesa.
+
+## SESSÃO DE 2026-12-05: ATUALIZAÇÃO DE FICHAS EXISTENTES COM LIA
+
+Lia 1.3.1 atualiza a cópia do pacote guardada na ficha de Eclesiastes. A
+migração troca referências antigas a Vaticano pelo clã do Lia, incluindo
+uma escolha de Cura Perfeita feita com o pacote avulso. Constituição +1 e
+Sabedoria +2 passam a compor os totais e as fontes de Atributos.
+
+As quatro memórias da sessão anterior entram como aquisições de Técnica, uma
+vaga por adaptação. A atualização preserva o que já estava guardado e roda
+uma vez, de modo que uma adaptação removida depois de salvar não reaparece.
+
+## SESSÃO DE 2026-12-05: LIA 1.3 E REVISÃO 2 DA RODA
+
+Aplicadas as seções 10 e 11 de `Lia_Addons_Especificacao_Revisao_2.md`.
+O autor confirmou o novo orçamento, a compra automática de Acerto e Negação
+de RD e o comportamento vigente da Liberação Máxima. A Mecânica reaplica sua
+dificuldade sobre o ND e BT da ficha, inclusive guardada. Escolher uma Mecânica
+reinicia o contador de Narrativas da progressão e preserva os textos.
+
+Os giros usam o catálogo e os efeitos canônicos de Eclesiastes. As concessões
+usam o nível-base por poder, preservam gatilhos, condições e custos nativos e
+respeitam a aquisição independente do mesmo poder. Forçar Giro e Estágios de
+Vida seguem o mesmo caminho de concessão dos giros naturais.
+
+## SESSÃO DE 2026-12-05: BÔNUS DE VATICANO NO CARTÃO DE ORIGEM
+
+O cartão de Origem mostrava apenas os bônus fixos da origem. A partir de agora
+ele usa o mesmo resolvedor de atributos da ficha em modo de bônus fixos. Assim
+Constituição +1 e Sabedoria +2 aparecem no cabeçalho de Herdado > Vaticano.
+
+## SESSÃO DE 2026-12-05: HERDADO VATICANO E ADAPTAÇÕES GUARDADAS DA LIA
+
+O autor corrigiu a classificação de Vaticano para clã da origem Herdado.
+A Lia usa Constituição +1 e Sabedoria +2. A atualização do pacote reconhece a
+origem Santa do Vaticano gravada pela versão anterior e troca a referência para
+Herdado e seu clã. A descrição do Ciclo aparece em Habilidades.
+
+O autor confirmou uma vaga de Habilidade de Técnica para cada adaptação
+guardada. A habilidade emprestada preserva seu próprio nível para os efeitos.
+A memória de Gosto pela Luta usa a versão de Eclesiastes no nível 13. As
+memórias de Aprisionamento Reológico, Resistência Adaptativa à Tração e
+Policial registram o texto do autor para resolução de mesa. A escolha de
+guardar é feita na Roda e pode usar memórias da sessão anterior ou ganhos do
+ciclo atual.
+
+Build e ESLint passaram. A verificação final cobriu 261 asserts. Em 1440 e
+390 px, a ficha mostrou a descrição, gastou as vagas e manteve as quatro
+adaptações após resetar a Roda. O criador mostrou o clã Vaticano ao abrir
+uma ficha com a referência antiga.
+
+## SESSÃO DE 2026-12-05: ADDON LIA EM ECLESIASTES
+
+O mesmo addon seleciona o catálogo e a Adaptação Mecânica pela edição da ficha.
+Em Eclesiastes, a roda concede habilidades do catálogo da edição e usa pontos
+dos Auxiliares para Acerto e Negação de RD. O autor confirmou a Liberação Máxima
+da edição no marco Impossível. O painel de Ações, os giros por rodada, a escolha
+a cada cinco giros e o reset usam a sessão existente. As regras e a instalação
+estão em [Ciclo de Adaptação](afty-addons.md#831-ciclo-de-adaptação-do-mahoraga).
+
+O pacote passou a se chamar Lia e ganhou a Origem Santa do Vaticano, com
+Constituição +1, Sabedoria +2, Religião, Ocultismo e Aprimorar Cura. Cura Perfeita
+é uma aquisição de nível 8 da origem. O General Divino tem três Estágios de
+Vida ativos com a roda. O narrador indica o fenômeno adaptado no dano recebido.
+Forçar Giro custa 12 PE e Ação Bônus, exige ND 12 e uma roda já iniciada, e tem
+recarga de duas rodadas. As decisões vieram da confirmação do autor
+sobre `Mahoraga_e_Santa_Vaticano_Addons.md`.
+
+Build, ESLint dos arquivos alterados e 38 suítes afetadas passaram. A ficha
+foi testada no navegador em 1440 e 390 px. O G00 aponta três módulos
+preexistentes pendentes de classificação (Slime, Modo Mesa e sessão do Slime).
+
+## SESSÃO DE 2026-12-04: ATUALIZAÇÃO DA MAIN
+
+A `main` local avançou de `9f4c9c3` para `f637a6c` por fast-forward,
+incorporando Fichas por Link e os ajustes da Ficha, da Sala e da Biblioteca.
+Dos sete arquivos editados nos dois lados, dois precisaram de conciliação.
+O histórico reúne as entradas locais e remotas. O resumo de Feitiços aplica
+a duração de Somente Condição e preserva a duração especial da Liturgia.
+Backup dos sete arquivos em `f153ede`. O build e 2.361 verificações em
+20 arquivos passaram. A branch local ficou no mesmo commit da remota,
+com as alterações de trabalho preservadas.
+
+A atualização seguinte avançou a `main` de `f637a6c` para `8eabae3`,
+com Mercado da Guilda e modelos de tema de Jujutsu Kaisen. As edições
+dos sete arquivos em comum foram combinadas automaticamente. O backup
+está em `17cf6c8`. O build e 676 verificações em cinco arquivos passaram.
+
+O autor confirmou o repositório compartilhado
+`https://github.com/medicegabriel/grimorio-fm` como destino de todas
+as contribuições deste projeto. Uma tentativa anterior consultou a
+Vercel por interpretação incorreta do pedido e terminou sem publicar.
+A suíte de Eclesiastes e dos addons locais passou 2.224 verificações
+em 18 arquivos.
+
+## SESSÃO DE 2026-12-04: PRIMEIRAS MUDANÇAS DO ECLESIASTES V6
+
+O autor confirmou Preparo com nível real de Combatente + BT, Ataque Extra
+como Talento de nível 5 e uma vez por ação Atacar, e encaixe de bases
+deslocadas no próximo marco. Confirmou Duelo com ação comum, compra
+repetível por marco e um alvo, e PP temporários elegíveis para todos os
+gastos e consumidos primeiro. O Golpe Pessoal substitui Golpe Especial,
+com créditos diretos em Lento e Sacrifício e cobrança separada de PP e
+PE para Conjurador.
+
+O Combatente ganhou as bases 1/5/13/20, Fluxo cumulativo, Renovação pelo
+Sangue, a nova ordem de Durão, Duelo e montador de Golpe Pessoal. O
+Lutador ganhou as quatro bases, Golpe Relâmpago dentro de Briga e acesso
+simultâneo às escolhas defensivas elegíveis. A ausência do treino de
+Feitiçaria agora invalida os sucessores de Estilo do Guerreiro Amaldiçoado.
+Documentação e pendências atualizadas nos guias da edição e em a-fazer.
+
+### Fúria V2 do Lutador
+
+Após a validação visual, o autor definiu que os aprimoramentos
+conhecidos de 0 PE entram automaticamente ao ativar Fúria. O painel
+oferece seleção para os aprimoramentos pagos. Os custos por gatilho,
+como Revide e manutenção de Raivosa, seguem as regras próprias.
+
+O autor confirmou a proposta do Bárbaro V2, a seleção opcional, inclusive
+de aprimoramentos de custo zero, e a ativação conjunta dos antecedentes
+modificados. Confirmou Revide em 2 PE e uma Reação e a Fúria de Alma Livre
+em 2 PE, +6 de dano e intensidade zero. A ficha integra os aprimoramentos
+ao catálogo, aos ataques elegíveis, à virada de rodada e ao dano recebido.
+Revide, Sede Sanguinária e a recuperação de Implacável têm confirmação
+do gatilho pela mesa. A revisão de elegibilidade e de PV temporários
+continua na fila.
+
+O autor também confirmou que Desfocado pode entrar três vezes no mesmo
+Golpe Pessoal, com −4 no Acerto e crédito de 2 PP por aplicação, e que
+Inspiração Invencível gasta a proteção individual no primeiro acerto,
+mesmo quando a defesa já reduziu o dano a zero.
+
+### Validação do planejamento V6
+
+A aba Base do Combatente no criador exibe Artes do Combate, Duelo,
+Durão e Autossuficiente na ordem dos níveis 1, 5, 13 e 20.
+
+O catálogo Markdown [Poderes do Combatente](eclesiastes-combatente-poderes.md)
+registra as 197 entradas da edição local, com faixas, requisitos e
+indicação de efeitos declarados no Motor de Automação.
+
+As bases foram conferidas em Personagem e Criatura, com 108
+fichas de teste entre classe única e multiclasse. O autor confirmou
+o nível 2 para as 11 escolhas antigas de Suporte, um degrau de dano
+de Briga a cada quatro níveis a partir do 21, +1 de Margem de Crítico
+desarmado de Lutador Superior e uma única Afinidade do Conjurador.
+Longo passou a usar o tipo de ataque no Golpe Pessoal e cobra 3 PP
+em Dardo e Arco Curto, 1 PP em Lança corpo a corpo. Os resultados e
+bloqueios da V6 estão no guia das classes. A suíte relevante passou
+2.473 verificações em 17 arquivos. Na prévia, a ficha Lutador 21 /
+Combatente 5 mostrou dano desarmado de 3d12 + 1d4 antes dos bônus
+fixos e limiar de crítico 19. O painel cobrou 1 PP em Lança e 3 PP
+em Dardo, incluindo a conferência no visor móvel.
+
+O criador concede uma escolha permanente de elemento ao adquirir
+Fúria Elemental no nível 9. Fichas com elemento salvo reconhecem
+a opção na mesma vaga.
+
+## SESSÃO DE 2026-12-04: CONFERÊNCIA DE FICHA DA ERA DE OURO
+
+A exportação de um Restringido nível 1 passou pelo importador e pelo `deriveAfty` local.
+Conferidos 38 PV, 19 de Integridade, 6 de Estamina, Defesa 18, CD 15, compra por
+pontos (17/17), perícias (5/5) e Focos (3/3). O Ataque Básico com Faixas de Quarto
+Grau ficou em +5 e 1d10 + 4. Ofício estava treinado sem subcategoria. O inventário
+exportado não trazia kit de ferramentas nem meio de enxergar maldições.
+
+O Funcionamento Básico de Caçador Primitivo descreve as Marcas de Predação, mas
+deixa sem especificação os bônus e custos para consumi-las. A confirmação do
+autor foi que o Frenesi se refere apenas ao Restringido. O texto exportado fixa
+o nível 10. A conferência usou o código e o catálogo local, pois o Markdown
+oficial do Livro de Regras estava indisponível no caminho prescrito.
+
 ## SESSÃO DE 2026-12-03 · REENTRADA NA SALA, LEITURA DA NUVEM E TÉCNICA MÁXIMA
 
 - **Reentrada na Sala:** pelo link, o criador da Sala acompanha a leitura do Encontro no aparelho. Se ela termina sem o vínculo, os Controles da Sala incluem Fechar a Sala. Reforços ficam na luta do Mestre, acessível quando o Encontro sincronizado chega.
@@ -8,6 +267,27 @@
 - **Quimera em triagem:** no exemplo de Mecânicas, a forma da componente ficou separada da forma da Quimera, e a característica com gatilho da componente adicional só entrou por escolha. Falta a configuração da ficha relatada, detalhada em [a-fazer.md](a-fazer.md).
 
 As verificações de login e Sala usaram respostas simuladas e contas fictícias. Livro de Regras 2.5.2 conferido com SHA-256 `1d0713d52c818a9ab9f47b883d9887a0d227d174d30ffcce358874669a7a733a`.
+
+## SESSÃO DE 2026-12-02: ATUALIZAÇÃO DA MAIN E REVISÃO DO ECLESIASTES
+
+A `main` local avançou de `0889ed5` para `9f4c9c3` em 40 commits.
+A integração preservou as edições locais no stash `97d11f2c` e conciliou 11
+conflitos, incluindo os registros de revisão, os painéis da ficha G2 e o
+encerramento de combate do Slime, do Conjurador e do Lutador. A rolagem de resistência
+usa o identificador já enviado pela versão remota. Sem commit ou push.
+
+A atualização traz a rota Eclesiastes, Feitiços por pontos, os reworks de
+Lutador, Suporte e Conjurador e os descansos Curto e Longo. O commit
+`9f4c9c3` muda apenas as notas de Atualizações da página inicial.
+
+Passaram o build e 2.808 asserts focados em 27 arquivos. O teste de
+inventário ainda aponta os módulos locais do Slime já registrados na fila e
+também `ficha/ficha-modo-mesa.js`, que chegou do remoto sem classificação
+em `escopo.json`. A revisão de inventário continua em aberto.
+
+O [guia das classes de Eclesiastes](eclesiastes-classes.md) reúne a
+progressão e 35 recursos das quatro classes e das regras compartilhadas,
+com marcações de Motor, rotinas da ficha e efeitos de mesa.
 
 ## SESSÃO DE 2026-12-02 · FICHAS POR LINK
 
@@ -1875,6 +2155,239 @@ Pedido do autor: "o site [...] com as recentes atualizaçoes esta muito dificil 
 - **Ícone proposto:** `docs/app-celular/selo-era-de-ouro.svg` e `.audit/app-celular/gerar-icones.mjs`. Aprovado pelo autor em 2026-11-19, entra no app na E4.
 - Verificado: `t-app-rotas.mjs` novo (22), `t-nuvem.mjs` (38), `t-livros-aba.mjs` (10), `t-ordem-modulos.mjs` (62), lint das pastas tocadas limpo, e no navegador local com a nuvem ligada só para o teste (sem login): a folha da Conta em 375 px (0 a 375, itens de 44 px, foco na folha, fecha no véu e no Esc), o menu suspenso igual em 1.024 px, o título da aba e o Livro desviando da barra do Encontro nas duas larguras, sem erro no console. Linha de base da suíte em `0889ed5`: 1 de 332 arquivos falha (`t-reconciliacao-g00`, de inventário de revisão).
 
+## SESSÃO DE 2026-11-25: TEMA DE DUAS FACES DA AIN
+
+A pedido do autor, a arte dos três personagens saiu do CSS. A face inicial
+agora é azul e a segunda é verde-escura. Durante o balanço do pêndulo, a camada
+de cor acompanha a troca e o cubo muda de azul para verde. No Chrome local,
+confirmados o fundo sem imagem, as duas paletas, a mudança do cubo e a virada
+nos dois sentidos em desktop e celular.
+
+Na correção seguinte, a URL enviada para a arte dos personagens foi colocada
+como fundo das duas faces em `outputs/ain-tema-com-urls.css`. O cubo fica na
+camada flutuante com a cópia transparente já incorporada. A versão JPG enviada
+do cubo aparecia ampliada com fundo branco quando usada como cenário.
+Chrome local confirmou as duas faces e a gravação do CSS usando resposta
+simulada para o endereço do Pinimg, cujo acesso direto falhou no ambiente.
+
+Criado `outputs/ain-tema-com-urls.css` para configurar os dois fundos por URL,
+com campos separados no início do arquivo. Cubo e pêndulo mantêm as artes
+incorporadas como padrão e aceitam URL própria. A pedido do autor, o cubo
+substitui os dois astros e flutua em posição mais alta. Testado no Chrome com
+os campos vazios e preenchidos, nas duas faces, em desktop e celular.
+
+Após o usuário mostrar a ficha publicada com cubo ausente e o mesmo fundo nas
+duas faces, foi criado `outputs/ain-tema-portatil.css` para colar na ficha já
+aberta. O CSS incorpora as quatro artes compactadas e suprime a camada de fundo
+único configurada em Aparência. São 63.662 bytes diante do limite de 65.536.
+O aviso genérico de imagem incorporada aparece no editor. No Chrome local, com
+os caminhos estáticos `/temas/ain/` e os pedidos externos bloqueados, o CSS foi
+colado no editor e persistiu após recarregar a página. As duas artes, o cubo e
+o pêndulo apareceram. A quantidade, o nome e o ID da ficha ficaram iguais.
+
+Na revisão da Ain importada, o cubo neon substituiu o disco solar. O pêndulo
+da referência cruza a tela em um arco contínuo de 1,44 s, com troca de face
+no meio e sentido inverso na volta. As duas novas artes estão em
+`public/temas/ain/`. A cópia `outputs/ain-com-pendulo-e-cubo.json` muda só o CSS
+do arquivo recebido nesta revisão. Auditor e build passaram. O Chrome local
+confirmou o cubo em movimento, o mesmo arco antes e depois da troca, desktop,
+celular, impressão e a troca imediata quando o movimento está reduzido.
+
+Na revisão, Relógio Arcano passou a compor a face Sol e Noite Estrelada a face
+Lua. As duas artes fornecidas foram convertidas para WebP em `public/temas/ain/`,
+sem recorte, e referenciadas no CSS avulso e na cópia importável da Ain. Em
+telas estreitas, a arte aparece em uma faixa panorâmica abaixo da navegação.
+Build e teste no Chrome local confirmaram as duas artes em desktop e celular,
+com a troca de faces e partículas ativas. As artes dependem do deploy dos
+arquivos estáticos para aparecer no site publicado.
+
+Criado `themes/ain-ressonancia-celeste.css`, com Sol dourado, Lua azulada e
+partículas nas cores dos Eids da Liturgia. O tema usa a troca de faces da
+ficha G2 e respeita movimento reduzido e impressão.
+`outputs/ain-com-ressonancia-celeste.json` difere do original só em `aparencia`.
+O auditor e os 16 asserts do CSS passaram. No Chrome local, importação pelo
+menu de `/EraDeOuro`, duas faces, movimento das partículas e largura de 390 px
+foram verificados, além de movimento reduzido e impressão. Os pedidos externos
+foram bloqueados durante o teste visual.
+
+## SESSÃO DE 2026-11-25: LITURGIA PARA AVALIAÇÃO
+
+Preparado `outputs/liturgia-da-ressonancia-avaliacao.txt` para encaminhar no
+Discord. O anexo reproduz o Funcionamento Básico e os nove Feitiços do addon
+local 1.0.0, com as pendências de suporte e do Pêndulo indicadas à parte.
+O arquivo do addon não foi localizado na `main` remota em `18db70c`.
+A tarefa de automação e adaptação dos Feitiços segue na fila.
+
+## SESSÃO DE 2026-11-20: TEMA DO WUKONG
+
+O tema `themes/wukong.css` usa ouro no retrato e no cabeçalho, cinábrio nos
+fundos e jade na barra de Energia. A cópia importável
+`outputs/wukong-com-tema.json` acrescenta o CSS em `aparencia` à ficha Afty
+enviada pelo autor. O importador reconheceu a ficha, o auditor de CSS passou
+sem alertas e a comparação com o JSON original confirmou que só `aparencia`
+mudou. No Chrome local, a ficha foi importada pelo menu do `/Afty`, o tema
+apareceu em 1440 e 412 px e a troca para Equipamentos funcionou. Em 412 px,
+a largura da página ficou igual com o tema ligado e desligado.
+
+## SESSÃO DE 2026-11-19: LEVANTAMENTO DE DEFESA
+
+O PDF em `output/pdf/defesa-maxima-por-nivel-lutador-e-combatente.pdf` registra os bônus de
+Defesa e custos do Lutador e do Combatente nos níveis 1 a 20. O autor
+definiu atributo principal 30 e Constituição e Sabedoria 20 como parâmetros
+fixos. Ápice e Manejo Especial ficaram fora por decisão do autor. No nível
+20, Lutador soma +15 por 2 PE por rodada, e Combatente soma +13 por 1 ponto
+de Preparo. Conferidos os 20 níveis das duas classes no motor, 682 asserts
+e a renderização das duas páginas.
+
+## SESSÃO DE 2026-11-19: APRESENTAÇÃO DO LEVANTAMENTO DE ACERTO
+
+A planilha de Lutador e Combatente foi reorganizada no PDF
+`output/pdf/bonus-de-acerto-lutador-e-combatente.pdf`, com os totais registrados,
+as 18 descrições fornecidas e as propostas de troca de Ajuste por Briga e de
+Tempestade Sufocante por Trocação. A apresentação destaca diferenças entre
+quadro e descrições e a composição pendente do total de Lutador. O trabalho
+foi editorial. A extração de texto e a revisão visual cobriram as cinco páginas.
+
+Na revisão, o autor autorizou Gosto pela Luta (+2 a +6) e Estilo do
+Duelista (+1 a +3). O PDF em `output/pdf/bonus-de-acerto-lutador-e-combatente-revisado.pdf` apresenta a soma das
+parcelas numéricas, com +11/+22 para Lutador e +14/+24 para Combatente.
+A composição original do Lutador, a penalidade de Esquiva Rápida e a origem
+do +2 de Manejo Especial ficaram para confirmação. As cinco páginas revisadas
+foram conferidas.
+
+O autor confirmou Gosto pela Luta no nível 5, Precisão Definitiva com
++12 por 6 PE, Precisa concedida por Manejo Especial, Ciclagem Absoluta e
+Postura da Devastação com teto de metade do BT. O novo PDF em
+`output/pdf/acerto-maximo-por-nivel-lutador-e-combatente.pdf` mostra bônus e custo por nível para uma classe única.
+Esquiva Rápida fica fora por afetar o ataque do adversário. No nível 20,
+o pico adicional do Lutador é +25 por 12 PE e o do Combatente é +31 por
+8 PE, com condições listadas no material. Foram conferidos os 20 níveis
+das duas classes com deriveAfty, 232 asserts específicos e as duas páginas.
+
+## SESSÃO DE 2026-11-19: BÔNUS DE PRESENÇA DO SLIME 2.0.2
+
+Pequeno Slime passou a aplicar +2 às perícias de Presença. A ficha considera
+um atributo trocado manualmente. O bônus vale fora de combate e, por decisão
+do autor, em Alteração Parcial sem Metamorfose. Forma Monstruosa completa
+e outra aparência desligam a fonte. O estado da ficha final chega ao derive
+e ao cache do Encontro. Instinto Monstruoso também soma +1 ao multiplicador
+das armas naturais registradas de outra fonte no painel.
+
+Validação: 226 asserts do Slime e 443 de perícias, sessão e Encontro, lint
+e build aprovados. No Chrome, Intimidação foi de +7 para +5 com outra
+aparência ou forma completa e voltou a +7 na forma natural.
+
+## SESSÃO DE 2026-11-19: ATUALIZAÇÃO DA MAIN E DO SITE
+
+A `main` local avançou de `f4620a8` para `0889ed5` em sete commits. A Vercel
+reportou sucesso no check do último commit. O único conflito textual foi
+no topo deste histórico, onde foram preservadas as sessões locais e remotas.
+Os 29 arquivos rastreados com edições e 134 arquivos não rastreados foram
+preservados. O backup rastreado ficou no stash `8a888183`.
+
+O Encontro Unificado substituiu a tela anterior. O painel e os disparos da
+Liturgia no Encontro seguem no código anterior e a integração com o novo
+fluxo está registrada na fila. A conferência local no Chrome abriu a lista
+nova em `/`, `/Player`, `/Afty` e `/EraDeOuro`, e confirmou Biologia Slime
+no G2. A importação da Liturgia antes do derive quebrava a carga isolada
+do Encontro Unificado. Reordenada, os 275 asserts do Encontro Unificado e
+da Liturgia passaram. Das 337 entradas da suíte, restaram as falhas já
+registradas `t-reconciliacao-g00` e `t-revisao-g00`, de inventário.
+Lint do Afty e build passaram, este com Node 24 e o binário opcional do
+Rolldown para Windows do lockfile. Sem commit ou push.
+
+## SESSÃO DE 2026-11-19: CONFERÊNCIA DOS EFEITOS SLIME
+
+Comparadas fichas Afty e Player. Pequeno Slime consta na origem, mas o +2 em
+testes de Presença segue de mesa. Confirmadas as fontes de dano Venenoso e
+voo no motor e a diferença entre efeitos da sessão e resultados de mesa no
+guia. Corrigido o encerramento da Arma Natural Extra, que deixava Tentáculos
+ativo sem arma e ocupando orçamento. A sessão remove apenas adaptações
+dependentes da arma encerrada e preserva o PE já pago. A correção também
+vale ao ler sessões antigas. O painel Biologia Slime passou a aparecer na
+aba Ações padrão do G2. O Chrome confirmou que encerrar Arma Natural Extra
+desativa Tentáculos e libera o orçamento. 190 asserts específicos, lint e
+build passaram. A conferência visual da Coleção Biológica segue na fila.
+
+## SESSÃO DE 2026-11-19: APRESENTAÇÃO DO SLIME 2.0.1
+
+Transformação Monstruosa apresenta as regras gerais uma vez e mantém as 11
+descrições nas respectivas opções. Por confirmação do autor, só Pequeno
+Slime passou de talento a característica da origem. O texto e a aplicação
+pela mesa foram preservados. A atualização da ficha libera a vaga antiga e
+o orçamento conta os talentos comprados que existem na versão da ficha.
+O pacote e seu gerador passaram para 2.0.1.
+
+Validação: 186 asserts de Slime e 291 de Addons, lint e build aprovados. O
+Chrome headless confirmou Pequeno Slime na origem, Produção Acelerada em
+Talentos e uma ocorrência de cada descrição no card da Transformação. A main
+remota estava sete commits à frente. A fila de inventário continua aberta.
+
+## SESSÃO DE 2026-11-19: SLIME HÍBRIDO 2.0
+
+Implementado escopo compatível do briefing, usando addon local 1.2.0 autorizado,
+preservado em outputs/slime-v1.2.0.json. Nove IDs de talentos preservados.
+Transformação volta ao nível 1. Sete Condições Corporais, três Feitiços
+Biológicos e Dilacerar classificados no painel próprio. Coleção Biológica
+no criador guarda criaturas e validação do Narrador. Escolhas antigas
+preservadas como pendentes, sem migração destrutiva.
+
+Novos módulos afty-slime.js, SlimeColecao.jsx, ficha/slime-sessao.js e
+PainelSlime.jsx. Integração pontual no derive, criador, painéis e sessão.
+Orçamento por talentos comprados, pagamento com gastaPe, parcial e completa,
+regeneração, grupo único, acertos confirmados e usos por rodada. Ataques,
+dano, efeitos em alvos e condições narrativas permanecem de mesa no guia.
+130 asserts de addon e 35 híbridos passaram. Lint e build passaram, com
+nota Babel do criador grande e avisos de bundle. Suíte global executou 326
+arquivos com 19 falhas iniciais. Após corrigir leitura central de nível,
+17 arquivos afetados passaram na repetição. Restam t-reconciliacao-g00 e
+t-revisao-g00, controles de inventário com módulos novos Slime e dados alheios.
+Teste híbrido executado separadamente, criado após início da suíte.
+Validação visual não executada: playwright-cli ausente. Remoto indisponível.
+Inventário precisa reconciliar novos módulos e addon, pendente.
+Sem alteração de src/components, commit ou push. Trabalho anterior preservado.
+
+## SESSÃO DE 2026-11-19: PROGRESSÃO E CUSTOS DO SLIME 1.2.0
+
+Aplicada a revisão enviada pelo autor: Transformação Monstruosa exige Forma
+Monstruosa e nível 4. Gasto adicional de adaptações por ativação limitado ao
+número de Talentos de Origem Slime possuídos, fora os 2 PE da forma-base.
+Sem novo limite de quantidade de adaptações. Custos continuam manuais.
+Mantidos nove talentos, Instinto como compra e limites de Vigor, Veneno,
+Brutalidade e Predação. Autor confirmou aprovação do Narrador para a criatura
+extraordinária de Monstro Supremo, sem classificação adicional inventada.
+
+O resolvedor de escolhas foi conferido: niveis abre espaços, mas não marca
+opções. As 11 entradas passam para nível 4. Assimilação segue registro manual
+validado na mesa, sem automatizar comprovação ou ativação. 130 asserts passaram
+via npm.cmd run asserts -- slime. Sem mudanças de motor ou src/components.
+Guia e gerador atualizados. Consulta remota falhou por conexão, sem teste
+visual nesta revisão. Nenhuma entrada correspondente na fila para retirar.
+
+## SESSÃO DE 2026-11-19: REVISÃO EDITORIAL COMPLETA DO SLIME
+
+Slime 1.1.2: a pedido do autor, revisados apresentação da origem, quatro
+características, nove talentos e 11 adaptações. Transformação Monstruosa
+mantém todas as opções com custo, efeito, gatilhos e repetições, em texto
+simples compatível com os cards da captura. Retiradas marcações Markdown
+literais e reduzidas repetições. Funcionamento Básico também sem asteriscos.
+Não houve mudança de regras, campos mecânicos, motor ou src/components.
+Gerador, addon, guia e asserts de leitura dos custos atualizados. Os 121
+asserts específicos e a conferência de whitespace passaram. JSON sem
+marcadores de título, asteriscos de negrito ou caractere U+2014.
+Consulta remota falhou por conexão. Sem teste visual ao vivo, commit ou push.
+Não há entrada específica na fila para esta revisão editorial.
+
+## SESSÃO DE 2026-11-19: TEXTO DO FUNCIONAMENTO BÁSICO SLIME
+
+Slime 1.1.1: revisão editorial solicitada a partir da captura do Perfil
+Amaldiçoado. Funcionamento Básico mais direto, sem duplicações e com subtítulos
+em negrito no lugar dos marcadores literais de título. Regras, talentos e
+automação preservados. JSON, gerador e guia atualizados. 121 asserts passaram.
+Sem edição de src/components ou do motor, sem validação visual ao vivo.
+A consulta remota falhou por resolução de conexão. Nenhuma entrada específica
+de revisão de texto na fila, pendência anterior de inventário preservada.
+
 ## SESSÃO DE 2026-11-18 · REVISÃO FINAL (ENCONTRO UNIFICADO, ETAPA 8B)
 
 Revisão de código (esforço alto) da entrega inteira, a verificação padrão e o roteiro de duas contas. Detalhe em `C:\Projetos\Grimorio\PROGRESSO-ENCONTRO-UNIFICADO-SALA.md`.
@@ -2355,6 +2868,394 @@ Pedido do autor: "Coloque estas daus origens na origem Herdado como parte dos Cl
 - **Texto:** Evolução Maldita, Olho Emprestado, Mangekyou e Eterno são características de mesa do Uchiha. O Suspiro das Pétalas não precisou de mecanismo, porque a Emoção da Pétala Decadente pede a origem Herdado. Os travessões curtos e o ponto e vírgula do texto do Mangekyou viraram parênteses e vírgula. O que ainda é só texto está em `docs/a-fazer.md`.
 - **Criador:** o botão do clã aceita `resumo` (o Uchiha mostraria "Mangekyou Sharingan Eterno", a última característica, e mostra "Sharingan"), e a descrição de característica no card da Origem respeita quebra de parágrafo (`whitespace-pre-line`, que o outro card de característica já tinha).
 - Verificado: `t-era-de-ouro.mjs` (316), suíte inteira (315 de 317, as mesmas duas de inventário de revisão), eslint, build e navegador (Uchiha e Hyuuga no seletor do Herdado da Guilda, o card do Uchiha com "Sharingan", parágrafos separados, o Sharingan Desperto fazendo aparecer o interruptor, e no ND 20 o Sharingan Ativo levando a Defesa de 32 a 38 e Reflexos de +16 a +22, sem erro no console). Nada em `src/components/`.
+## SESSÃO DE 2026-11-11: AJUSTES DA FICHA DE ELISABETH BÁTHORY
+
+Criada outputs/elisabeth-bathory-ajustada-2026-11-11.json a partir do JSON
+fornecido em Downloads, cujo original permanece intacto. O autor escolheu
+compatibilidade com o site atual e controles manuais. Confirmou manter as
+passivas durante a Transformação, cura de 7d12 no começo da rodada quando
+alguém sangra e ação bônus para absorver até três poças, 4d12 por poça.
+
+Quarto efeito da Transformação passa de Defesa para Níveis de Dano.
+Limitação nativa dos espaços 5/5/5/4 preservada e registrada: complemento
+condicional de +2 no Ataque Básico soma aos +4 do último espaço para chegar
+a +6. Sem rótulo falso de Nível 5. Addon embutido usa vínculo da forma,
+Presença pelo canal nativo de ataque, concessão de Armas Naturais e suas
+Aprimoradas enquanto o controle de garras está equipado e +4d12 em Moido!.
+Interruptor opcional copia somente os dados de Moido! ao básico, mantendo
+as fontes próprias, sem Fortitude ou cura vampírica. Cópia usa o retrato
+atual de 22d12 e requer recalibração se o Feitiço mudar.
+
+Requiem permanece Passivo, com quatro fontes de cura nativas e contador de
+poças. Rolar, aplicar cura, confirmar Sangramento e gastar ação bônus são
+manuais. O executor genérico das fontes não representa a ação bônus e não
+deve ser usado para esse pagamento. Guia detalhado em
+outputs/elisabeth-bathory-LEIA-ME.md. Sem uso de Personalizado, mudança de
+motor, fórmulas, DSL ou src/components. Não houve publicação nem importação
+em produção. 127 asserts específicos passaram, incluindo importador real,
+conservação dos dados e hash original. Revisão visual não executada.
+Não havia entrada correspondente na fila para retirar. Sem commit ou push.
+
+## SESSÃO DE 2026-11-11: ATUALIZAÇÃO DA MAIN E CONFERÊNCIA DO SITE
+
+Main local avançada por fast-forward de 2308bc1 para 373e242, com 18 commits
+remotos. Novidades incluem Ficha G2 padrão, Era de Ouro, Carteira da Guilda,
+estados da Alma, Exaustão e ampliações do motor de uso e combate.
+
+Trabalho local anterior preservado no stash de segurança
+`codex-backup-antes-atualizacao-2026-11-11` e reaplicado. Conflitos resolvidos
+preservando ambas as frentes. Os 63 arquivos antes não rastreados continuam
+presentes. O assert local da Liturgia ganhou duas verificações de compatibilidade.
+O consumo de eventos da Liturgia foi portado da antiga AftyFicha para
+AftyFichaClassica e AftyFichaG2. A aba de TR do G2 conserva resistenciaId
+no pedido de rolagem. O Fundamento do Guia preserva nomePrincipal do remoto.
+Os registros JSON de revisão foram unidos por diferenças em relação à base,
+sem atribuir aprovação a regras nem executar uma reconciliação geral G00.
+
+Site conferido ao vivo em https://grimorio-fm.vercel.app e na rota /EraDeOuro,
+ambos com HTTP 200. Navegador confirmou o título Era de Ouro e os controles
+Nova Ficha, Modelos e Encontros. Bundle público observado: index-DXDlV9Wo.js.
+Isso confirma a rota publicada, sem afirmar equivalência exata com o commit
+remoto nem uma revisão funcional completa. Nenhum deploy foi realizado.
+
+Build e ESLint passaram. Asserts específicos de Liturgia (55), Fundamentos
+(36) e primitivas (48) passaram. A suíte percorreu 321 arquivos. Após ajustar
+o teste de importação do Salomão ao novo campo opcional vazio estiloMarcialNome,
+os 311 asserts dele passaram, inclusive pelo launcher oficial junto à Liturgia
+(366 asserts). Resultado combinado: 319 arquivos aprovados e duas falhas G00
+(t-reconciliacao-g00 e t-revisao-g00). As duas foram reproduzidas numa exportação
+limpa de HEAD 373e242 em tmp/baseline-main-373e242, sem alterações locais:
+módulos novos ainda sem proprietário de controle ou classificação. Logs em
+tmp/atualizacao-asserts.log, tmp/atualizacao-asserts-rechecagem.log,
+tmp/atualizacao-g00-baseline.log e tmp/atualizacao-reconciliacao-baseline.log.
+A pendência existente do inventário recebeu nota, sem aprovar regras.
+Sem alterações em src/components, sem commit ou push. Não havia entrada
+correspondente à atualização do repositório na fila para retirar.
+
+## SESSÃO DE 2026-11-09: FUNCIONAMENTO BÁSICO DO PÊNDULO
+
+Atualizado o texto do Funcionamento Básico no addon Liturgia: Pêndulo como
+Equipamento de Técnica e Afinação Trina por conjuração. Wille é suporte de
+combate por controle, Rein é cura e proteção, Mut é fortalecimento de aliados.
+Equipamento consome 1 ponto, os outros 3 não foram distribuídos. Nenhum bônus
+numérico novo foi concedido. Texto e limites desta etapa registrados em
+`docs/afty-liturgia-funcionamento.md`. Os Feitiços existentes foram preservados.
+A adaptação dos modos ofensivos e a implementação do equipamento estão na fila.
+Consulta remota falhou por conexão. Sem commit ou push.
+
+## SESSÃO DE 2026-11-08: CRIADOR DE FUNDAMENTO E DECISÕES DO GUIA
+
+Adicionado `FundamentoGuiaEditor` ao Perfil Amaldiçoado, com 23 opções,
+orçamento de 4 pontos, parâmetros e avisos. Bônus numéricos e crítico entram
+no motor nativo, com testes de deriveAfty e persistência. O autor confirmou
+5 × BT itens e níveis 1/5/9/13 para aptidões. Removidos seletores conflitantes
+e avisos de dúvida, inclusive para fichas com campos experimentais antigos.
+Fonte, hash, cobertura e limites em `docs/afty-fundamentos-guia.md`.
+As mecânicas narrativas ainda não são executadas pela seleção do fundamento.
+Não existia uma entrada desta criação na fila para remover. Extensões e
+validação visual pendentes foram registradas em `docs/a-fazer.md`.
+
+O trabalho local da Liturgia foi preservado, incluindo addon, motor de eventos,
+painel de encontro e asserts. A lista esperada de primitivas passou de 29 para
+30 para incluir `liturgiaRessonancia`. Esse trabalho ainda requer fechamento
+próprio e não é apresentado como totalmente entregue por esta atualização.
+
+Consulta ao remoto falhou com `getaddrinfo() thread failed to start`, impedindo
+confirmar atualização e conflitos remotos. Nenhum commit ou push realizado.
+Build passou. A ferramenta de computador interrompeu a inspeção visual por
+não conseguir confirmar a URL do navegador Windows. Não há validação visual
+concluída desta tela.
+
+Validação final: ESLint e build passaram. A suíte completa percorreu 214
+arquivos. Foram corrigidas e reexecutadas com sucesso as verificações do
+Fundamento (36), Liturgia (53), Salomão (311) e coleta G00 (35), além das
+48 verificações de primitivas. O campo do guia agora só é gravado quando
+usado, preservando o formato de fichas antigas na importação.
+Resta a reconciliação G00: fontes registradas e inventário vivo têm contagens
+diferentes. A proposta local detectou 517 adições, incluindo 353 de outros
+trabalhos (Oda Nobunaga e Slime), e não foi aplicada sobre esse trabalho
+paralelo. Não se declara a suíte geral totalmente aprovada.
+
+## SESSÃO DE 2026-11-07: VIABILIDADE DA LITURGIA DA RESSONÂNCIA
+
+Revisadas as nove habilidades do anexo. Análise registrada em
+`docs/afty-liturgia-ressonancia-auditoria.md`, com correspondências nativas,
+testes isolados de Auxiliares e decisões necessárias antes de gerar pacote.
+Gatilhos de Eid, aplicação entre fichas e aura não são cobertos apenas pelo
+JSON. Livro externo indisponível e consulta remota falhou por conexão.
+Nenhum addon criado, nenhuma regra ou código alterado. Não havia tarefa
+correspondente na fila para remover. Sem commit ou push.
+
+## SESSÃO DE 2026-11-07: MODELO EDITORIAL DE TÉCNICA INATA
+
+Criado `docs/modelo-tecnica-inata.md` para organizar o Funcionamento Básico
+e as descrições individuais de habilidades e Feitiços. Campos incluem ação,
+custo, alcance, alvos, duração, resolução, efeitos e limites, sem inventar
+valores ou apresentar o modelo como regra oficial. Adaptação prioriza o
+criador nativo. Nenhuma entrada correspondente identificada na fila.
+Sem mudanças de código, motor ou componentes. Trabalho local preservado.
+Consulta ao remoto falhou por conexão, portanto atualização e conflitos
+remotos não foram verificados. Sem commit ou push.
+
+## SESSÃO DE 2026-11-06: CORREÇÃO DO SLIME 1.1.0
+
+Adendo do autor reorganiza as 11 adaptações em um único Talento de Origem,
+Transformação Monstruosa. Nove talentos no total. Descrições e custos das
+adaptações preservados dentro do talento e em 11 opções selecionáveis para
+registrar capacidades assimiladas, sem compra adicional. Repetições internas
+e pagamento de PE são de mesa. Retirados os requisitos individuais de compra
+e o limite de adaptações por nível. Forma Monstruosa conserva ação, custo,
+arma natural, duração e requisito originais. Coleção Biológica, Assimilação
+e Limitações da Metamorfose agora apontam para o talento único.
+
+121 asserts específicos passaram, incluindo as 11 opções selecionadas no
+nível 4 sem consumir mais de duas vagas para os dois talentos. Sem mudança
+de motor ou src/components. Guia e gerador atualizados, sem migração automática
+de fichas. Nenhuma entrada correspondente na fila para remover. A pendência
+de inventário da entrega anterior não foi resolvida por esta correção.
+Consulta remota nesta retomada falhou por conexão. Sem commit ou push.
+
+## SESSÃO DE 2026-11-06: ORIGEM EXTRA SLIME
+
+Criado `addons/slime.json` 1.0.0 a partir do texto enviado pelo autor:
+uma origem com quatro características, 19 Talentos de Origem individuais
+e o Funcionamento Básico Assimilação, com as cinco regras complementares.
+Descrições preservadas, sem incluir a narrativa da origem ou dos talentos
+no Perfil Amaldiçoado. O autor confirmou manter 1 PE por turno como sugestão.
+
+Usa os recursos existentes para três pontos livres de atributo, RD 5 contra
+Venenoso antes do nível 10, imunidade no nível 10 e voo 9 m com Asas Funcionais
+a partir do nível 4. Requisitos numéricos e de catálogo são verificados,
+requisitos biológicos são notas de mesa. Sem criação de Feitiços Personalizados
+ou mudanças no motor. Guia `docs/afty-slime.md` discrimina os controles manuais.
+Gerador `scripts/preparar-slime.mjs`, 108 asserts em `asserts/t-slime.mjs`.
+ESLint e build passaram, com avisos existentes de Node e tamanho do bundle.
+Conferência visual indisponível: timeout do navegador para localhost:5173.
+
+Não existia entrada de Slime na fila para retirar. Alterações locais anteriores
+preservadas, sem diff em `src/components/`, sem commit ou push. Remoto verificado
+após fetch: `f6433a8a3c11f544c82e5f543738ea56e2920b3b`, cinco commits à frente
+do HEAD `2308bc193e9d5e806630d00745e3cc654042d9f7`. Os quatro novos caminhos
+de Slime não existem no remoto. Documentação e módulos de addon/origem/talento
+mudaram no remoto, portanto a integração exige reconciliação pelo autor.
+Nenhum merge realizado neste checkout com trabalho local preexistente.
+
+## SESSÃO DE 2026-10-27: SALOMÃO 1.2.0, REFORÇOS SUSTENTADOS DE PASSIVAS
+
+O autor escolheu expressamente usar efeitos sustentados nativos. As 19
+passivas foram preservadas integralmente e 15 modelos de Reforço Sustentado
+foram acrescentados, com dificuldade inicial Difícil e edição manual. São
+Auxiliares de Múltiplos Efeitos, Ação Comum e manutenção nativa, desligados
+por padrão. Os quatro conteúdos sem equivalente numérico foram preservados:
+Restrição Celestial, Anéis, Summoning EX e Goetia. Não há nova regra de
+reforço permanente, canal ou alteração do motor ou da 2.5.2.
+
+Biblioteca e ficha 1.2.0: 66 modelos, 19 Passivos, 11 Dano, 25 Auxiliares,
+três Curativos e oito Personalizados. Repertório com 66 vagas. Os reforços
+de Divine Enhancement, Independent Action e Demonic Saint Graph calculam
+valores para invocação, aplicação no alvo manual. O controle nativo ligado
+no dono afeta o dono, sem transferência automática. Limite documentado no
+guia e auditoria, com original separado das adaptações.
+
+ESLint passou. Conferência no navegador: reforço de Revelação na Sustentação
+1 aumenta Defesa 40 para 42. Ações exibe 8 PE e manutenção de 2 PE por
+rodada após modificadores. Selecionar a vaga não desconta energia, controle
+de pagamento manual pelos controles de PE, documentado no guia.
+
+Validação final 1.2.0: 311 asserts específicos, ESLint e build passaram.
+Suíte global: 210 de 211 arquivos passaram. Única falha preexistente em
+t-reconciliacao-g00.mjs, 267 identidades privadas fora da tarefa
+(14121 registradas, 14388 vivas). Reconciliação restrita ao AD-75: 60 adições,
+sete atualizações e nenhuma remoção, sem aprovação independente.
+
+311 asserts específicos passaram, incluindo os 15 reforços na Sustentação,
+edição da dificuldade, manutenção e aumento real da Defesa. Baseline 375 PV,
+303 PE, Defesa 40 e CD 65. Build passou com avisos preexistentes de versão de
+Node e tamanho do bundle. Não havia entrada correspondente na fila.
+Main remota permanece em 2308bc193e9d5e806630d00745e3cc654042d9f7.
+
+
+## SESSÃO DE 2026-10-27: SALOMÃO 1.1.0, REQUISITOS DIFÍCEIS EDITÁVEIS
+
+Pedido do autor: começar os requisitos pelo menos em Difícil, preservando
+edição manual e usando a dificuldade para reforçar os efeitos. Os 11 modelos
+de Dano e três Curativos usam requisito dificil pelo cálculo existente.
+Os dez Auxiliares passam para Múltiplos Efeitos, com efeito principal no nível
+anterior e adicional de Nível 2, em orçamento válido. A narrativa das exigências
+fica para a mesa, sem atribuir condições inventadas ao PDF. Não há trava no
+seletor. Requisito Impossível permanece editável, com os ganhos nativos.
+
+Amplificar Impacto usa Ação Bônus pelo piso dos efeitos de dano. Proteção
+Divina, Graça e Amplificação de Energia concentram para orçamento de efeitos,
+um alvo. As outras 27 habilidades foram conferidas: 19 Passivos e oito
+Personalizados mantêm seus limites, sem requisito inerte. Impossível não
+converte duração em constante nem entrega uma versão livre de Transformação.
+Todos os reforços são adaptações, com original preservado e resultados atuais
+em docs/afty-salomao-auditoria.md. Sem alteração de motor ou src/components.
+
+Suíte global da 1.1.0: 210 de 211 arquivos passaram. Única falha em
+t-reconciliacao-g00.mjs, diferença preexistente de 267 identidades privadas
+fora deste pedido (14061 registradas, 14328 vivas). Nenhum dado alheio foi
+registrado ou alterado para ocultar a divergência.
+
+169 asserts específicos passaram. Navegador confirmou Disparo Radiante
+21d10+60 em Difícil, 23d10+60 em Impossível, e orçamento de Proteção Estática
+31 ou 35 PE. ESLint e build passaram, com aviso de versão de Node existente.
+Main remota conferida: 2308bc193e9d5e806630d00745e3cc654042d9f7.
+Não havia entrada correspondente na fila.
+
+
+## SESSÃO DE 2026-10-27: REQUISITOS NARRATIVOS DOS FEITIÇOS
+
+Conferência do pedido de edição de requisitos do Salomão com referência
+na adaptação do Mahoraga. O criador existente já permite editar requisito
+em Dano, aba Trocas, e em Auxiliar no modo Múltiplos Efeitos. A dificuldade
+alimenta dados ou orçamento de efeitos, respectivamente. Orientação
+registrada em docs/afty-salomao.md, sem mudança no motor, no addon ou
+na ficha exportada e sem atribuição de dificuldades não confirmadas.
+Main remota permanece em 2308bc193e9d5e806630d00745e3cc654042d9f7.
+Não havia entrada correspondente na fila.
+
+
+## SESSÃO DE 2026-10-27: REVISÃO DA RESTRIÇÃO DO SALOMÃO
+
+Versão 1.0.2: limite natural de INT e SAB corrigido para 20 + 10 pelo canal
+existente limiteAtributo, preservando a exceção nativa até 32. Físicos
+continuam base e limite fixo 6. Reservas de 72 PE separadas da restrição
+na ação passiva existente Reservas das Passivas. O autor confirmou a ordem
+250 x 1,5 - 72 = 303 PE. Nome exibido Restrição Celestial, id preservado.
+Proibições respeitadas na ficha, novas compras exigem fiscalização manual
+porque o motor existente não as bloqueia. Sem alteração do motor ou 2.5.2.
+Validação final da 1.0.2: 62 asserts específicos, ESLint e build passaram.
+Suíte completa: 210 de 211 arquivos passaram, com somente a divergência
+preexistente de 267 identidades do addon privado em t-reconciliacao-g00.mjs.
+Reconciliação AD-75: quatro adições, duas remoções e oito atualizações,
+sem mudança de proprietário ou aprovação independente. Motor e 2.5.2 sem diff.
+Não havia entrada correspondente na fila.
+Main remota conferida e igual ao HEAD 2308bc193e9d5e806630d00745e3cc654042d9f7.
+
+
+## SESSÃO DE 2026-10-27: SALOMÃO SOMENTE COM O MOTOR EXISTENTE
+
+O autor determinou não criar mecanismos novos. A versão 1.0.1 retira
+integralmente a extensão `acrescenta.itens` e deixa `afty-equipamentos.js`
+sem diff. Os Anéis passam a Acessório Único nativo da ficha, com
+`libera: ["acessoriosUnicos"]` e os canais existentes `bonusAcerto` e `cd`
+na Habilidade Única. Continuam +3 enquanto equipados. Esse recurso nativo
+não cobra custo, portanto o custo 4 do PDF fica para controle da mesa,
+sem inventar uma fórmula de equipamento. Recuperação de PE também manual.
+
+Sem novo canal, primitiva, família, campo de regra ou fórmula. O módulo de
+preparação apenas preenche modelos com as fábricas já existentes. Ficha,
+guia, auditoria e registro de controle atualizados. Os dados de Salomão
+continuam ND 40, BT 10, 375 PV e 303 PE. Não havia entrada na fila a remover.
+Esta orientação substitui a integração de itens da entrega inicial abaixo.
+
+Validação da 1.0.1: 49 asserts específicos, ESLint e build passaram.
+A suíte global passou em 210 de 211 arquivos, permanecendo somente a
+divergência preexistente no inventário do pacote privado alheio à tarefa.
+Conferência no navegador confirmou os Anéis como Acessório Único equipado.
+
+## SESSÃO DE 2026-10-27: SALOMÃO, REI DOS MAGOS
+
+Addon `addons/salomao-rei-dos-magos.json` 1.0.0 e ficha importável em
+`src/systems/afty/exports/salomao-rei-dos-magos.json`. Criatura Afty ND 40,
+BT nativo 10, Especialista em Técnica 20 e Controlador 20, patamar Calamidade.
+O autor confirmou Clairvoyance EX como Condição Corporal junto da restrição
+congênita O Observador Onipotente. FOR, DES e CON 6 com limite fixo 6,
+INT e SAB 30, PRE 20, sem armas ou características de Beast I.
+
+Leitura integral das 43 páginas do PDF Rei dos Magos, Tenebris, hash
+`69f5ed0eb0edc5bdb331162949b9ccb7495577c6ce9b7c7d9d6a2681e60483ad`.
+51 modelos: 19 Características, 11 Dano, 10 Auxiliares, 3 Curativos e
+8 exceções Personalizado justificadas no guia. As seis evoluções de Liberação
+foram consolidadas nas finais. Original, adaptação, páginas, estados e
+exclusões em `docs/afty-salomao-auditoria.md`, uso em `docs/afty-salomao.md`.
+Somente o Funcionamento Básico fica no Perfil Amaldiçoado.
+
+Ars Paulina usa três efeitos nativos de Amplificação de Técnica no DOM 5.
+Ars Almadel usa Máxima de Dano oficial, com dano finito, preparação e domínio
+resolvidos na mesa. Ars Nova é Máxima narrativa com sacrifício definitivo,
+sem dano ou repetição autorizada pela recarga genérica. Pilar Demoníaco e
+Artoria no Grau Especial são modelos separados, sem copiar as fichas inimigas.
+Procedimentos de invocação não suportados e efeitos sobre terceiros têm
+resolução manual explicitada, sem alegação de execução automática.
+
+A família genérica `itens` foi aberta aos addons em `afty-equipamentos.js`.
+Os Anéis são acessório de custo 4, com +3 de CD e Ataque Amaldiçoado somente
+equipados. Recuperação de 5 PE por turno consciente permanece manual.
+Reservas de passivas somam 72 PE, concentradas na restrição porque as
+reduções separadas não acumulavam no Motor. Usa `pe: -72 / 1.5` e
+`peMult: 1.5`, resultando em 303 PE. PV 375, Defesa 40, CD 65 e Atenção 75.
+Sem canal, variável DSL ou alteração em tabelas oficiais.
+
+Registro AD-75, aguardando auditoria independente. Reconciliação parcial de
+154 identidades do Salomão, sem remover ou atualizar identidades anteriores.
+O inventário global já tinha 267 identidades de um addon privado sem registro,
+preservadas fora da tarefa. Essa diferença permanece no assert global de
+reconciliação. A fonte externa do Livro não está no caminho configurado,
+portanto seu hash não foi confirmado nem foi declarada auditoria do Livro.
+
+Regressão em `asserts/t-salomao.mjs`: 46 asserts, importador real, ND/BT,
+olhos fora de combate, físicos, reservas, domínio, Anéis e desinstalação.
+Build e ESLint passaram. Navegador: ficha real renderizada, ativação de
+combate, abertura de Ars Paulina e bônus nos Feitiços conferidos.
+Suíte final: 210 dos 211 arquivos passaram. Única falha em
+`t-reconciliacao-g00.mjs`, 14033 fontes registradas contra 14300 identidades,
+diferença de 267 do pacote privado preexistente. Sem falha funcional nova.
+Main remota e HEAD permaneceram em `2308bc193e9d5e806630d00745e3cc654042d9f7`.
+Alterações locais anteriores preservadas, sem commit ou push.
+Não havia entrada do Salomão na fila para remover.
+
+## SESSÃO DE 2026-10-25: BOTÕES DE MANEJO NO PAINEL SUPERIOR
+
+Autor indicou o painel superior de Gungnir em captura de tela e pediu
+manter ali a opção de Arremesso visível. Substituído o menu fechado por
+dois botões sempre visíveis: Corpo a corpo e Arremesso. Modo atual tem
+destaque visual e aria-pressed. Retirada a duplicação junto da linha de
+dano criada anteriormente nesta sessão, conforme a localização pedida.
+Mantidos o estado compartilhado, a categoria padrão e o bloqueio fora
+de combate. Sem alteração de regra ou do JSON do addon.
+
+Remoto conferido por ls-remote, main permanece em 2308bc1. Validação:
+176 asserts de combate aprovados, ESLint Afty e build aprovados com
+avisos existentes. Navegador com ficha completa confirmou botões no
+painel superior, seleção de Arremesso e retorno a Corpo a Corpo.
+Sem entrada pendente da fila correspondente a esta mudança de tela.
+O alcance de Mestre do Arremesso continua registrado separadamente.
+
+## SESSÃO DE 2026-10-25: DIAGNÓSTICO DOS TALENTOS DE ARREMESSO
+
+Conferida a exportação vespa_crabro.json enviada pelo autor. Técnicas de
+Arremesso e Mestre do Arremesso estão selecionados, Gungnir está equipada
+e o combate exportado está inativo. O arquivo não representa o manejo
+atual da sessão da ficha final. Comparação via deriveAfty, com combate
+ativo e a própria criatura exportada: no manejo Arremesso, retirar os
+dois talentos reduz o acerto de 53 para 49 e o dano de 14d10 + 104 para
+13d10 + 98. Portanto, +4 acerto, +6 dano e +1 dado são aplicados. No
+manejo Corpo a Corpo, retirar esses talentos não altera a arma, conforme
+a alternância de categoria aprovada. Identificado que os 6 m adicionais
+de Mestre do Arremesso não entram no alcance, registrado na fila para
+correção. Nenhuma alteração no motor nesta investigação.
+
+## SESSÃO DE 2026-10-25: MANEJO JUNTO DA LINHA DE GUNGNIR
+
+Autor procurou a alternância para Arremesso na aba Ações da ficha final.
+O seletor existente estava no painel geral da arma. Adicionado o mesmo
+controle junto de Gungnir em Ações > Dano, na ficha final e nos Encontros.
+Ambos compartilham o estado da sessão, preservam Corpo a Corpo como padrão
+e exigem Buffs > Em Combate ativo. Tooltip informa esse requisito quando
+o seletor está desabilitado. AbaAcoes recebe o controle pronto do contexto
+da sessão, sem acrescentar regras de Gungnir à linha genérica de dano.
+
+HEAD e origin/main alinhados em 2308bc1 após fetch. Sem conflitos ou
+alterações em src/components. Nenhum commit ou push feito pelo agente.
+Validação: 176 asserts de combate passaram, ESLint Afty e build passaram
+com avisos existentes. Conferência no navegador com AftyFicha completa:
+seletor visível junto da arma, alternância para Distância, sincronização
+com o painel, retorno a Corpo a Corpo e bloqueio fora de combate.
+Sem entrada correspondente pendente na fila. A dúvida futura do bônus
+do Novo Estilo das Sombras permanece independente desta correção de tela.
 
 ## SESSÃO DE 2026-11-09 · OS NATIVOS DA GUILDA, A MALDIÇÃO E AS REGRAS DE ITENS E TREINOS
 

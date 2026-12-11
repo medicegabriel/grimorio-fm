@@ -87,6 +87,16 @@ function automacoesDaRolagem(calc, dano, parte) {
   };
 }
 
+function rolagensDeCura(cura, dados, rotulo, extra = {}) {
+  const partes = cura.partes ?? 1;
+  const base = Math.floor(dados / partes);
+  const resto = dados % partes;
+  return [
+    ...(resto ? [{ dados: base + 1, vezes: resto }] : []),
+    ...(base ? [{ dados: base, vezes: partes - resto }] : []),
+  ].map((p) => ({ ...p, rotulo, faces: cura.faces, tom: "cura", ...extra }));
+}
+
 /**
  * As rolagens da linha, que o rolador da Ficha lê (`AbaAcoes`/`AcoesG2`, `rolarFeitico`, e
  * `ficha/efeitos/feitico.js`): `{ rotulo, dados, faces, fixo, partes, vezes, tom,
@@ -119,8 +129,8 @@ function rolagensEcl(calc) {
     }
   }
   if (cura) {
-    out.push({ rotulo: cura.temporaria ? "PV Temporário" : "Cura", dados: cura.dados, faces: cura.faces, tom: "cura", vezes: 1 });
-    if (cura.porRodada) out.push({ rotulo: "Cura por Rodada", dados: cura.porRodada, faces: cura.faces, tom: "cura", vezes: 1, continuacao: true });
+    out.push(...rolagensDeCura(cura, cura.dados, cura.temporaria ? "PV Temporário" : "Cura"));
+    if (cura.porRodada) out.push(...rolagensDeCura(cura, cura.porRodada, "Cura por Rodada", { continuacao: true }));
   }
   if (liberacao?.temCompra) {
     if (dano && liberacao.dadosDano > dano.dados) {
@@ -135,7 +145,10 @@ function rolagensEcl(calc) {
         ...(liberacao.calc?.dano ? automacoesDaRolagem(calc, danoL, "liberacao") : {}),
       });
     }
-    if (liberacao.dadosCura > (cura?.dados ?? 0)) out.push({ rotulo: "Liberação Máxima (Cura)", dados: liberacao.dadosCura, faces: calc.dano?.faces ?? cura?.faces ?? 8, tom: "cura", vezes: 1 });
+    if (liberacao.dadosCura > (cura?.dados ?? 0)) {
+      const curaLiberada = liberacao.calc?.cura ?? cura ?? { faces: calc.dano?.faces ?? 8 };
+      out.push(...rolagensDeCura(curaLiberada, liberacao.dadosCura, "Liberação Máxima (Cura)", { curaLiberada: true }));
+    }
   }
   return out;
 }

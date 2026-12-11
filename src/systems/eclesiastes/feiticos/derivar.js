@@ -38,17 +38,17 @@ const LE_A_MESA = /\bfeitico_(?:ciclagem|ofensiva|pv_atual|pv_max|pv_original)\b
  * que a leia, cada um leva também o `semMesa`, o mesmo Feitiço sem os bônus de uma conjuração,
  * que a Inscrição congela.
  */
-export function calcularFeiticosEcl(creature, ctx) {
+export function calcularFeiticosEcl(creature, ctx, temporarios = []) {
   const leMesa = !!ctx.classe?.mesa && !!ctx.classe.linhas?.some((l) => LE_A_MESA.test(`${l.quando ?? ""} ${l.expr ?? ""}`));
   const semMesa = leMesa ? { ...ctx, classe: { ...ctx.classe, mesa: null } } : null;
-  return feiticosEclDaFicha(creature).map((f) => ({
-    f, calc: calcularFeiticoEcl(f, ctx), ...(semMesa ? { semMesa: calcularFeiticoEcl(f, semMesa) } : {}),
-  }));
+  const calcular = (f) => ({ f, calc: calcularFeiticoEcl(f, ctx), ...(semMesa ? { semMesa: calcularFeiticoEcl(f, semMesa) } : {}) });
+  return [...feiticosEclDaFicha(creature).map(calcular), ...temporarios.map((f) => ({ ...calcular(f), temporario: true }))];
 }
 
 /** Aquisições gastas: um por Feitiço, mais os aprimoramentos de Passivo. A Técnica Máxima vem da Aptidão. */
 export function aquisicoesEcl(calculados) {
-  return calculados.reduce((s, { calc }) => {
+  return calculados.reduce((s, { calc, temporario }) => {
+    if (temporario) return s;
     const f = calc.feitico;
     if (f.natureza === "ativo" && f.tecnicaMaxima) return s;
     return s + 1 + (f.natureza === "passivo" ? f.passivo.aprimoramentos : 0);

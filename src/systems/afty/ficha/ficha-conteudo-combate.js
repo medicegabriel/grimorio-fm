@@ -309,7 +309,7 @@ export function confirmaAtaqueConteudo(sessao, derived, sessaoAlvo, derivedAlvo,
   // A Guarda Infalível altera a oportunidade, sem alterar o 1 natural ou o erro.
   if (talento(derived, "tal_guarda_infalivel")) ataque.oportunidades = [];
   const feito = registraAtaqueRealizado(sessao, derived, ataque, { opId: `${pedido.opId}:feito` });
-  const recebido = registraAtaqueRecebido(alvo, derivedAlvo, ataque, { opId: `${pedido.opId}:recebido` });
+  const recebido = registraAtaqueRecebido(alvo, derivedAlvo, ataque, { opId: `${pedido.opId}:recebido`, ataqueId: r.id });
   if (!feito.aplicado || !recebido.aplicado) return recusa(sessao, feito.erro ?? recebido.erro ?? "Ataque Não Registrado");
   alvo = sofreGolpeNaGuarda(recebido.sessao, derivedAlvo);
   const sorte = recuperaSorte(alvo, derivedAlvo, { ataque: r, contraVoce: entrada.inimigo === true }, { opId: `${pedido.opId}:sorte` });

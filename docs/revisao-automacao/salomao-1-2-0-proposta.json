@@ -1,0 +1,1192 @@
+{
+  "versao": 1,
+  "shaInventario": "519b06c41a965017e1d7c444247db809e867cc12d9a7c9e2b222f39da665c752",
+  "shaVivo": "66dbf4d738fad50e53184f81cd4c0a1bfa63df0fb61b3130e219320c76462fab",
+  "shaEscopo": "467d645d2679db525f446bef07bd0f28a9b76c3c19df322e3ba6708090370e14",
+  "adicionados": [
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_condicao_corporal_clairvoyance_ex",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_condicao_corporal_clairvoyance_ex",
+        "id": "reforco_condicao_corporal_clairvoyance_ex",
+        "nome": "Reforço Sustentado: Condição Corporal: Clairvoyance EX",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_condicao_corporal_clairvoyance_ex",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_condicao_corporal_clairvoyance_ex",
+        "hashDado": "2ecc029b270e5d205f47381187be7441e0db3fbb51b287a873d9d01cacc4750d",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_condicao_corporal_clairvoyance_ex/efeitosMult",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_condicao_corporal_clairvoyance_ex/efeitosMult",
+        "id": "reforco_condicao_corporal_clairvoyance_ex/efeitosMult",
+        "nome": "reforco_condicao_corporal_clairvoyance_ex/efeitosMult",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_condicao_corporal_clairvoyance_ex/efeitosMult",
+        "proprietario": "AD-75",
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "72df6c28f3ca2c2ad07edb8b148b3496e03f2b4b8e321d9549c745de957167a3"
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_condicao_corporal_clairvoyance_ex/efeitosMult/reforco_condicao_corporal_clairvoyance_ex_1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_condicao_corporal_clairvoyance_ex/efeitosMult/reforco_condicao_corporal_clairvoyance_ex_1",
+        "id": "reforco_condicao_corporal_clairvoyance_ex/efeitosMult/reforco_condicao_corporal_clairvoyance_ex_1",
+        "nome": "reforco_condicao_corporal_clairvoyance_ex/efeitosMult/reforco_condicao_corporal_clairvoyance_ex_1",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_condicao_corporal_clairvoyance_ex/efeitosMult/reforco_condicao_corporal_clairvoyance_ex_1",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_condicao_corporal_clairvoyance_ex_1",
+        "hashDado": "8b0a9955592aab49aa631f019831c53aec38ba06c225fe4ede6bc92633cc63f6",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_condicao_corporal_clairvoyance_ex/efeitosMult/reforco_condicao_corporal_clairvoyance_ex_2",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_condicao_corporal_clairvoyance_ex/efeitosMult/reforco_condicao_corporal_clairvoyance_ex_2",
+        "id": "reforco_condicao_corporal_clairvoyance_ex/efeitosMult/reforco_condicao_corporal_clairvoyance_ex_2",
+        "nome": "reforco_condicao_corporal_clairvoyance_ex/efeitosMult/reforco_condicao_corporal_clairvoyance_ex_2",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_condicao_corporal_clairvoyance_ex/efeitosMult/reforco_condicao_corporal_clairvoyance_ex_2",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_condicao_corporal_clairvoyance_ex_2",
+        "hashDado": "e4805ef95b6856c18e10fb8e3c1f702b89656785cafe22c45224db605cf70dc2",
+        "nivel": 2
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_impecavel",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_impecavel",
+        "id": "reforco_conjuracao_impecavel",
+        "nome": "Reforço Sustentado: Conjuração Impecável",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_conjuracao_impecavel",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_conjuracao_impecavel",
+        "hashDado": "45cea08ea03a8dd55c798f76ee4949db06007a1ab26ead59d80c0f8bcd489603",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_impecavel/efeitosMult",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_impecavel/efeitosMult",
+        "id": "reforco_conjuracao_impecavel/efeitosMult",
+        "nome": "reforco_conjuracao_impecavel/efeitosMult",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_conjuracao_impecavel/efeitosMult",
+        "proprietario": "AD-75",
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "fb92005b1d54502b3704ad0ce6b0724581c31598229d6491884adc0becd1eaeb"
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_impecavel/efeitosMult/reforco_conjuracao_impecavel_1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_impecavel/efeitosMult/reforco_conjuracao_impecavel_1",
+        "id": "reforco_conjuracao_impecavel/efeitosMult/reforco_conjuracao_impecavel_1",
+        "nome": "reforco_conjuracao_impecavel/efeitosMult/reforco_conjuracao_impecavel_1",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_conjuracao_impecavel/efeitosMult/reforco_conjuracao_impecavel_1",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_conjuracao_impecavel_1",
+        "hashDado": "e9ef410e755c4df175e0b4c15892ef14bc62115a1461df0b521aa32b39fd9e8e",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_impecavel/efeitosMult/reforco_conjuracao_impecavel_2",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_impecavel/efeitosMult/reforco_conjuracao_impecavel_2",
+        "id": "reforco_conjuracao_impecavel/efeitosMult/reforco_conjuracao_impecavel_2",
+        "nome": "reforco_conjuracao_impecavel/efeitosMult/reforco_conjuracao_impecavel_2",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_conjuracao_impecavel/efeitosMult/reforco_conjuracao_impecavel_2",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_conjuracao_impecavel_2",
+        "hashDado": "ad51889b1c3b1baf42a9bf6e22fbbfca93efcf6a4acd3ac839778a263df0fc81",
+        "nivel": 2
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_perfeita",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_perfeita",
+        "id": "reforco_conjuracao_perfeita",
+        "nome": "Reforço Sustentado: Conjuração Perfeita",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_conjuracao_perfeita",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_conjuracao_perfeita",
+        "hashDado": "d27df73f4af914df348b4d852d008aa18867a01cc869606edef7339675ca131e",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_perfeita/efeitosMult",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_perfeita/efeitosMult",
+        "id": "reforco_conjuracao_perfeita/efeitosMult",
+        "nome": "reforco_conjuracao_perfeita/efeitosMult",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_conjuracao_perfeita/efeitosMult",
+        "proprietario": "AD-75",
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "b1b3145c0d309bef7bdc29f7ec60301fd87ad2bfb4a1145e41b861a3355112ef"
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_perfeita/efeitosMult/reforco_conjuracao_perfeita_1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_perfeita/efeitosMult/reforco_conjuracao_perfeita_1",
+        "id": "reforco_conjuracao_perfeita/efeitosMult/reforco_conjuracao_perfeita_1",
+        "nome": "reforco_conjuracao_perfeita/efeitosMult/reforco_conjuracao_perfeita_1",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_conjuracao_perfeita/efeitosMult/reforco_conjuracao_perfeita_1",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_conjuracao_perfeita_1",
+        "hashDado": "681fca9797e50ed7417fbd991e7868b38d1517855fc136bd436e54c4ac616dba",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_perfeita/efeitosMult/reforco_conjuracao_perfeita_2",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_perfeita/efeitosMult/reforco_conjuracao_perfeita_2",
+        "id": "reforco_conjuracao_perfeita/efeitosMult/reforco_conjuracao_perfeita_2",
+        "nome": "reforco_conjuracao_perfeita/efeitosMult/reforco_conjuracao_perfeita_2",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_conjuracao_perfeita/efeitosMult/reforco_conjuracao_perfeita_2",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_conjuracao_perfeita_2",
+        "hashDado": "87cf93af2aabdf8c0de685f3f941c7331bccf9cf30e01d3b8c13cbbe4e50b722",
+        "nivel": 2
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_demonic_saint_graph",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_demonic_saint_graph",
+        "id": "reforco_demonic_saint_graph",
+        "nome": "Reforço Sustentado: Demonic Saint Graph",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_demonic_saint_graph",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_demonic_saint_graph",
+        "hashDado": "3d9d513100d8cf46a1da91bb9175336fd08108d7736de3b74d5c8b9844bb6bb0",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_demonic_saint_graph/efeitosMult",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_demonic_saint_graph/efeitosMult",
+        "id": "reforco_demonic_saint_graph/efeitosMult",
+        "nome": "reforco_demonic_saint_graph/efeitosMult",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_demonic_saint_graph/efeitosMult",
+        "proprietario": "AD-75",
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "4f745c18c4e638e78b8c9958df292b7cdf6d982ba6823fd65fa9e66351fd788a"
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_demonic_saint_graph/efeitosMult/reforco_demonic_saint_graph_1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_demonic_saint_graph/efeitosMult/reforco_demonic_saint_graph_1",
+        "id": "reforco_demonic_saint_graph/efeitosMult/reforco_demonic_saint_graph_1",
+        "nome": "reforco_demonic_saint_graph/efeitosMult/reforco_demonic_saint_graph_1",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_demonic_saint_graph/efeitosMult/reforco_demonic_saint_graph_1",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_demonic_saint_graph_1",
+        "hashDado": "0358e341bf395a5e9aaafec7049884391fbb2769abab1d66f2cd2c62c14dc067",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_demonic_saint_graph/efeitosMult/reforco_demonic_saint_graph_2",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_demonic_saint_graph/efeitosMult/reforco_demonic_saint_graph_2",
+        "id": "reforco_demonic_saint_graph/efeitosMult/reforco_demonic_saint_graph_2",
+        "nome": "reforco_demonic_saint_graph/efeitosMult/reforco_demonic_saint_graph_2",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_demonic_saint_graph/efeitosMult/reforco_demonic_saint_graph_2",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_demonic_saint_graph_2",
+        "hashDado": "ef9688514cc27e35a8400b09013a44dde8c2a6aef9d36fd595c8f490c5a46345",
+        "nivel": 2
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divindade",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divindade",
+        "id": "reforco_divindade",
+        "nome": "Reforço Sustentado: Divindade",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_divindade",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_divindade",
+        "hashDado": "a5bbea39d695b63712eed5fff476b9698ec8569e6a0daaa1719969723e3e439b",
+        "nivel": 5
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divindade/efeitosMult",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divindade/efeitosMult",
+        "id": "reforco_divindade/efeitosMult",
+        "nome": "reforco_divindade/efeitosMult",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_divindade/efeitosMult",
+        "proprietario": "AD-75",
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "3f45266f8326d578723e239f16cff736cd1265528ec204969a8c1b69ee5a7c8d"
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divindade/efeitosMult/reforco_divindade_1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divindade/efeitosMult/reforco_divindade_1",
+        "id": "reforco_divindade/efeitosMult/reforco_divindade_1",
+        "nome": "reforco_divindade/efeitosMult/reforco_divindade_1",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_divindade/efeitosMult/reforco_divindade_1",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_divindade_1",
+        "hashDado": "2da72fea573026c70a39c5acd23be848ee96607d4165d6b875aedb6e94869005",
+        "nivel": 5
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divindade/efeitosMult/reforco_divindade_2",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divindade/efeitosMult/reforco_divindade_2",
+        "id": "reforco_divindade/efeitosMult/reforco_divindade_2",
+        "nome": "reforco_divindade/efeitosMult/reforco_divindade_2",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_divindade/efeitosMult/reforco_divindade_2",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_divindade_2",
+        "hashDado": "fe1ef5909b8778053f35732bb54f4781678af610111d2714f32c48c7e48ae32c",
+        "nivel": 2
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divine_enhancement",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divine_enhancement",
+        "id": "reforco_divine_enhancement",
+        "nome": "Reforço Sustentado: Divine Enhancement",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_divine_enhancement",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_divine_enhancement",
+        "hashDado": "aae7fca86c759fd52626064e67957316f906f2b2c60721783fc6fff46524200c",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divine_enhancement/efeitosMult",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divine_enhancement/efeitosMult",
+        "id": "reforco_divine_enhancement/efeitosMult",
+        "nome": "reforco_divine_enhancement/efeitosMult",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_divine_enhancement/efeitosMult",
+        "proprietario": "AD-75",
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "9e39644a2499cbd13cf392a8f0dcc75a23c3ee8320f4cb4f83ec19e27c52d710"
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divine_enhancement/efeitosMult/reforco_divine_enhancement_1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divine_enhancement/efeitosMult/reforco_divine_enhancement_1",
+        "id": "reforco_divine_enhancement/efeitosMult/reforco_divine_enhancement_1",
+        "nome": "reforco_divine_enhancement/efeitosMult/reforco_divine_enhancement_1",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_divine_enhancement/efeitosMult/reforco_divine_enhancement_1",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_divine_enhancement_1",
+        "hashDado": "efd7fd9964e53284a32c2285a7ce8937037df52c6870981b14bba5d3c836c6a5",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divine_enhancement/efeitosMult/reforco_divine_enhancement_2",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divine_enhancement/efeitosMult/reforco_divine_enhancement_2",
+        "id": "reforco_divine_enhancement/efeitosMult/reforco_divine_enhancement_2",
+        "nome": "reforco_divine_enhancement/efeitosMult/reforco_divine_enhancement_2",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_divine_enhancement/efeitosMult/reforco_divine_enhancement_2",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_divine_enhancement_2",
+        "hashDado": "d98d3f2bac3a238f20da31c8737d57037020f7520057a87354290adc10c4f238",
+        "nivel": 2
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_enxergar_intencoes",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_enxergar_intencoes",
+        "id": "reforco_enxergar_intencoes",
+        "nome": "Reforço Sustentado: Enxergar Intenções",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_enxergar_intencoes",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_enxergar_intencoes",
+        "hashDado": "a94e68cdcd962fc0025c068c90fab2857eb5e90f61925a90756e6fdbcd4e21b5",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_enxergar_intencoes/efeitosMult",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_enxergar_intencoes/efeitosMult",
+        "id": "reforco_enxergar_intencoes/efeitosMult",
+        "nome": "reforco_enxergar_intencoes/efeitosMult",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_enxergar_intencoes/efeitosMult",
+        "proprietario": "AD-75",
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "feee344118a3f2f402f1b4e114ddd03cd0c46f27cd08bd9e38d4d6f5b3757352"
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_enxergar_intencoes/efeitosMult/reforco_enxergar_intencoes_1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_enxergar_intencoes/efeitosMult/reforco_enxergar_intencoes_1",
+        "id": "reforco_enxergar_intencoes/efeitosMult/reforco_enxergar_intencoes_1",
+        "nome": "reforco_enxergar_intencoes/efeitosMult/reforco_enxergar_intencoes_1",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_enxergar_intencoes/efeitosMult/reforco_enxergar_intencoes_1",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_enxergar_intencoes_1",
+        "hashDado": "3e434ad96e056b5fa1cea7aad8fcc586197aa2eb26c30daa4b042d9372b6439b",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_enxergar_intencoes/efeitosMult/reforco_enxergar_intencoes_2",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_enxergar_intencoes/efeitosMult/reforco_enxergar_intencoes_2",
+        "id": "reforco_enxergar_intencoes/efeitosMult/reforco_enxergar_intencoes_2",
+        "nome": "reforco_enxergar_intencoes/efeitosMult/reforco_enxergar_intencoes_2",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_enxergar_intencoes/efeitosMult/reforco_enxergar_intencoes_2",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_enxergar_intencoes_2",
+        "hashDado": "f64f3c96dcebc753a742205fedee1ac6074937f053aee434a3a1ffe4f4ed3d74",
+        "nivel": 2
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_independent_action",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_independent_action",
+        "id": "reforco_independent_action",
+        "nome": "Reforço Sustentado: Independent Action",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_independent_action",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_independent_action",
+        "hashDado": "7c9d6a1bffaea22fcc479e606e13c0f379c24fd20c3f7e17c5244b91ef841ca8",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_independent_action/efeitosMult",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_independent_action/efeitosMult",
+        "id": "reforco_independent_action/efeitosMult",
+        "nome": "reforco_independent_action/efeitosMult",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_independent_action/efeitosMult",
+        "proprietario": "AD-75",
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "c349275ddeadd33fd1f831e5ac3db2bdd99d91227237839df8a01f513294a33c"
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_independent_action/efeitosMult/reforco_independent_action_1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_independent_action/efeitosMult/reforco_independent_action_1",
+        "id": "reforco_independent_action/efeitosMult/reforco_independent_action_1",
+        "nome": "reforco_independent_action/efeitosMult/reforco_independent_action_1",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_independent_action/efeitosMult/reforco_independent_action_1",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_independent_action_1",
+        "hashDado": "de2738d45737d8bd6cff5b2675797c5fdcb5e9d6ee6975ba7c348849aca0d932",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_independent_action/efeitosMult/reforco_independent_action_2",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_independent_action/efeitosMult/reforco_independent_action_2",
+        "id": "reforco_independent_action/efeitosMult/reforco_independent_action_2",
+        "nome": "reforco_independent_action/efeitosMult/reforco_independent_action_2",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_independent_action/efeitosMult/reforco_independent_action_2",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_independent_action_2",
+        "hashDado": "9c3b9be12d49278ba8ef00c8b615b2f6a2beb63de74189de7fe9e5fe6dc0f08a",
+        "nivel": 2
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_orientacao_divina",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_orientacao_divina",
+        "id": "reforco_orientacao_divina",
+        "nome": "Reforço Sustentado: Orientação Divina",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_orientacao_divina",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_orientacao_divina",
+        "hashDado": "5105cc2aa94c5e0d8885dbaeefba41329b4475f35c2bcec7ad866ac7bda52336",
+        "nivel": 4
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_orientacao_divina/efeitosMult",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_orientacao_divina/efeitosMult",
+        "id": "reforco_orientacao_divina/efeitosMult",
+        "nome": "reforco_orientacao_divina/efeitosMult",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_orientacao_divina/efeitosMult",
+        "proprietario": "AD-75",
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "47fc78d5aef3c5f64b3d9080aac57f29c3c6b0af637e55bc7dfba36d13ea13e0"
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_orientacao_divina/efeitosMult/reforco_orientacao_divina_1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_orientacao_divina/efeitosMult/reforco_orientacao_divina_1",
+        "id": "reforco_orientacao_divina/efeitosMult/reforco_orientacao_divina_1",
+        "nome": "reforco_orientacao_divina/efeitosMult/reforco_orientacao_divina_1",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_orientacao_divina/efeitosMult/reforco_orientacao_divina_1",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_orientacao_divina_1",
+        "hashDado": "1d7196f76a204e8693a59c0b1a92be7dbcba0e0ba8172b9f14ab964f460fc37e",
+        "nivel": 4
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_orientacao_divina/efeitosMult/reforco_orientacao_divina_2",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_orientacao_divina/efeitosMult/reforco_orientacao_divina_2",
+        "id": "reforco_orientacao_divina/efeitosMult/reforco_orientacao_divina_2",
+        "nome": "reforco_orientacao_divina/efeitosMult/reforco_orientacao_divina_2",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_orientacao_divina/efeitosMult/reforco_orientacao_divina_2",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_orientacao_divina_2",
+        "hashDado": "baebfc52f2e4151844f1acd449b9d8fd96d2986f9c8f1104060c2bb41d815fde",
+        "nivel": 2
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_poder_divino",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_poder_divino",
+        "id": "reforco_poder_divino",
+        "nome": "Reforço Sustentado: Poder Divino",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_poder_divino",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_poder_divino",
+        "hashDado": "d58d2a62d53587b6df0a8400324b2e8324dffbdacdad0ee8cd7272683a14d5f8",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_poder_divino/efeitosMult",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_poder_divino/efeitosMult",
+        "id": "reforco_poder_divino/efeitosMult",
+        "nome": "reforco_poder_divino/efeitosMult",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_poder_divino/efeitosMult",
+        "proprietario": "AD-75",
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "d1b17659ed2cee557123ed0a6f52c736606d7184e9082d37d4ef955ffa123d49"
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_poder_divino/efeitosMult/reforco_poder_divino_1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_poder_divino/efeitosMult/reforco_poder_divino_1",
+        "id": "reforco_poder_divino/efeitosMult/reforco_poder_divino_1",
+        "nome": "reforco_poder_divino/efeitosMult/reforco_poder_divino_1",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_poder_divino/efeitosMult/reforco_poder_divino_1",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_poder_divino_1",
+        "hashDado": "9d1dfd68100b06eb4d375834177b39f40d8c97016a8a4f75f4dec24efe5afccf",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_poder_divino/efeitosMult/reforco_poder_divino_2",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_poder_divino/efeitosMult/reforco_poder_divino_2",
+        "id": "reforco_poder_divino/efeitosMult/reforco_poder_divino_2",
+        "nome": "reforco_poder_divino/efeitosMult/reforco_poder_divino_2",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_poder_divino/efeitosMult/reforco_poder_divino_2",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_poder_divino_2",
+        "hashDado": "38fd1fd0dddae82414abeaaa22521f6811502e49497672821b19a22954c84215",
+        "nivel": 2
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_precisao_divina",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_precisao_divina",
+        "id": "reforco_precisao_divina",
+        "nome": "Reforço Sustentado: Precisão Divina",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_precisao_divina",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_precisao_divina",
+        "hashDado": "2455869cce0d8eba990cd3db35f09338af4fa6826e4a1352ad2dd8c6795bd72f",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_precisao_divina/efeitosMult",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_precisao_divina/efeitosMult",
+        "id": "reforco_precisao_divina/efeitosMult",
+        "nome": "reforco_precisao_divina/efeitosMult",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_precisao_divina/efeitosMult",
+        "proprietario": "AD-75",
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "79bda7adff9914b7efc6b184b7690aa0470601b5c41f80acc4c7594241b73566"
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_precisao_divina/efeitosMult/reforco_precisao_divina_1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_precisao_divina/efeitosMult/reforco_precisao_divina_1",
+        "id": "reforco_precisao_divina/efeitosMult/reforco_precisao_divina_1",
+        "nome": "reforco_precisao_divina/efeitosMult/reforco_precisao_divina_1",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_precisao_divina/efeitosMult/reforco_precisao_divina_1",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_precisao_divina_1",
+        "hashDado": "fbdeaa698ca553ac6cfd7e21c0b403dd2f2f0d4844bcb34d666d2b335f932490",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_precisao_divina/efeitosMult/reforco_precisao_divina_2",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_precisao_divina/efeitosMult/reforco_precisao_divina_2",
+        "id": "reforco_precisao_divina/efeitosMult/reforco_precisao_divina_2",
+        "nome": "reforco_precisao_divina/efeitosMult/reforco_precisao_divina_2",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_precisao_divina/efeitosMult/reforco_precisao_divina_2",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_precisao_divina_2",
+        "hashDado": "52aabd9566257e3a3b3163c6502315af12ca873bdf9806dd9e23253e4c561f31",
+        "nivel": 2
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_previsao_aprimorada",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_previsao_aprimorada",
+        "id": "reforco_previsao_aprimorada",
+        "nome": "Reforço Sustentado: Previsão Aprimorada",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_previsao_aprimorada",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_previsao_aprimorada",
+        "hashDado": "865cde5f112041a6e406013d7b457dc15df82f1747e9bd06c774491e41e148e1",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_previsao_aprimorada/efeitosMult",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_previsao_aprimorada/efeitosMult",
+        "id": "reforco_previsao_aprimorada/efeitosMult",
+        "nome": "reforco_previsao_aprimorada/efeitosMult",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_previsao_aprimorada/efeitosMult",
+        "proprietario": "AD-75",
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "3e891405cce095068653fa90a8a5cf32c7c427aa06e3db4a550d257d962e66d5"
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_previsao_aprimorada/efeitosMult/reforco_previsao_aprimorada_1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_previsao_aprimorada/efeitosMult/reforco_previsao_aprimorada_1",
+        "id": "reforco_previsao_aprimorada/efeitosMult/reforco_previsao_aprimorada_1",
+        "nome": "reforco_previsao_aprimorada/efeitosMult/reforco_previsao_aprimorada_1",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_previsao_aprimorada/efeitosMult/reforco_previsao_aprimorada_1",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_previsao_aprimorada_1",
+        "hashDado": "af7eb174b529f79e8c91270ea11e4d23d2dccb6561f69c6061f4f2977d75ad10",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_previsao_aprimorada/efeitosMult/reforco_previsao_aprimorada_2",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_previsao_aprimorada/efeitosMult/reforco_previsao_aprimorada_2",
+        "id": "reforco_previsao_aprimorada/efeitosMult/reforco_previsao_aprimorada_2",
+        "nome": "reforco_previsao_aprimorada/efeitosMult/reforco_previsao_aprimorada_2",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_previsao_aprimorada/efeitosMult/reforco_previsao_aprimorada_2",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_previsao_aprimorada_2",
+        "hashDado": "bd1cc205946be6ff96524d7fe2912392a8e67c333def075ed5b14a877370a8c6",
+        "nivel": 2
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_revelacao",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_revelacao",
+        "id": "reforco_revelacao",
+        "nome": "Reforço Sustentado: Revelação",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_revelacao",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_revelacao",
+        "hashDado": "b5bfc31338a465974fe82e7e27f05e701e9efc173fee60c6dae16568f62e8e8e",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_revelacao/efeitosMult",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_revelacao/efeitosMult",
+        "id": "reforco_revelacao/efeitosMult",
+        "nome": "reforco_revelacao/efeitosMult",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_revelacao/efeitosMult",
+        "proprietario": "AD-75",
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "b9d0be6ee45f824b26dadb2b31f1f7b72b0e4d688baf9e29dfd09938acd29479"
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_revelacao/efeitosMult/reforco_revelacao_1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_revelacao/efeitosMult/reforco_revelacao_1",
+        "id": "reforco_revelacao/efeitosMult/reforco_revelacao_1",
+        "nome": "reforco_revelacao/efeitosMult/reforco_revelacao_1",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_revelacao/efeitosMult/reforco_revelacao_1",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_revelacao_1",
+        "hashDado": "56bfc7033968256a7e9dc2776dbab07be9072a4f45b21fe2f9ad6fc2849f77d8",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_revelacao/efeitosMult/reforco_revelacao_2",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_revelacao/efeitosMult/reforco_revelacao_2",
+        "id": "reforco_revelacao/efeitosMult/reforco_revelacao_2",
+        "nome": "reforco_revelacao/efeitosMult/reforco_revelacao_2",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_revelacao/efeitosMult/reforco_revelacao_2",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_revelacao_2",
+        "hashDado": "977a60bc2261c15b7097e64d102695bf20f4389382c0cdd80e3129c19286bb00",
+        "nivel": 2
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_territory_creation",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_territory_creation",
+        "id": "reforco_territory_creation",
+        "nome": "Reforço Sustentado: Territory Creation",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_territory_creation",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_territory_creation",
+        "hashDado": "112960601f8d0edfe1d3d2180117e375eccf1f100721c9c6a93ac2ab1bbb8ede",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_territory_creation/efeitosMult",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_territory_creation/efeitosMult",
+        "id": "reforco_territory_creation/efeitosMult",
+        "nome": "reforco_territory_creation/efeitosMult",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_territory_creation/efeitosMult",
+        "proprietario": "AD-75",
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "3a19c88a002b583c67218803da330a7e96db66f1f61bd1e0a828f0cd9ff5af20"
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_territory_creation/efeitosMult/reforco_territory_creation_1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_territory_creation/efeitosMult/reforco_territory_creation_1",
+        "id": "reforco_territory_creation/efeitosMult/reforco_territory_creation_1",
+        "nome": "reforco_territory_creation/efeitosMult/reforco_territory_creation_1",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_territory_creation/efeitosMult/reforco_territory_creation_1",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_territory_creation_1",
+        "hashDado": "f20489a41294216db4323584dfd10904e6afcfa6b6978c03a86c5b9703a5c8af",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_territory_creation/efeitosMult/reforco_territory_creation_2",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_territory_creation/efeitosMult/reforco_territory_creation_2",
+        "id": "reforco_territory_creation/efeitosMult/reforco_territory_creation_2",
+        "nome": "reforco_territory_creation/efeitosMult/reforco_territory_creation_2",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_territory_creation/efeitosMult/reforco_territory_creation_2",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_territory_creation_2",
+        "hashDado": "5e2bfde8cde970e0ddd1061d02143d39bb95b7a18f1d078027eb1ba698ce7715",
+        "nivel": 2
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_visao_verdadeira",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_visao_verdadeira",
+        "id": "reforco_visao_verdadeira",
+        "nome": "Reforço Sustentado: Visão Verdadeira",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_visao_verdadeira",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_visao_verdadeira",
+        "hashDado": "0e2d423445cc42fce74ea93e13470a9d4aca0660c9c242733aaa0cad09490716",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_visao_verdadeira/efeitosMult",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_visao_verdadeira/efeitosMult",
+        "id": "reforco_visao_verdadeira/efeitosMult",
+        "nome": "reforco_visao_verdadeira/efeitosMult",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_visao_verdadeira/efeitosMult",
+        "proprietario": "AD-75",
+        "tipo": "pool",
+        "addon": "salomao-rei-dos-magos.json",
+        "hashDado": "3d149de8e79e93d3874a4d0cf597a5c701c3bab75594794bf6d8634a8704916e"
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_visao_verdadeira/efeitosMult/reforco_visao_verdadeira_1",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_visao_verdadeira/efeitosMult/reforco_visao_verdadeira_1",
+        "id": "reforco_visao_verdadeira/efeitosMult/reforco_visao_verdadeira_1",
+        "nome": "reforco_visao_verdadeira/efeitosMult/reforco_visao_verdadeira_1",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_visao_verdadeira/efeitosMult/reforco_visao_verdadeira_1",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_visao_verdadeira_1",
+        "hashDado": "4b027dd9d31e06facb46b14039c7687b7c31c1e3c88708bf6f93aa5fd16dd536",
+        "nivel": 3
+      },
+      "proprietarioSugerido": "AD-75"
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_visao_verdadeira/efeitosMult/reforco_visao_verdadeira_2",
+      "item": {
+        "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_visao_verdadeira/efeitosMult/reforco_visao_verdadeira_2",
+        "id": "reforco_visao_verdadeira/efeitosMult/reforco_visao_verdadeira_2",
+        "nome": "reforco_visao_verdadeira/efeitosMult/reforco_visao_verdadeira_2",
+        "arquivo": "addons/salomao-rei-dos-magos.json",
+        "pai": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+        "caminho": "reforco_visao_verdadeira/efeitosMult/reforco_visao_verdadeira_2",
+        "proprietario": "AD-75",
+        "tipo": "parcela declarada",
+        "addon": "salomao-rei-dos-magos.json",
+        "idLocal": "reforco_visao_verdadeira_2",
+        "hashDado": "8feb065264a8fa7aa513e42893b38b6302bf9a359ece8b568567d805071d4754",
+        "nivel": 2
+      },
+      "proprietarioSugerido": "AD-75"
+    }
+  ],
+  "removidos": [],
+  "alterados": [
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote",
+      "proprietarioMantido": "AD-75",
+      "hashAnterior": "f05b12ba0650b5375f418a4c85582c92244b41e36820d1544919f857aa549ae8",
+      "hashNovo": "7853d4ba7f6986dd846a282e8e7adbc27593467b065121a6ac67896aeb571331",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor",
+      "proprietarioMantido": "AD-75",
+      "hashAnterior": "6923cb7c7a1dd614b8a1baeaadbcc9a3d5fd84f71736fe7c773fa5ce8cf4fce2",
+      "hashNovo": "a6073d0f44a45bfcba183b5d67978ac0fce193e81323f8c22bb0c1a357764a66",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::repertorio",
+      "proprietarioMantido": "AD-75",
+      "hashAnterior": "2628b59a8867f4e3f7f80a59669433f4a0221c4e1da9c464de1744ec7c66eea9",
+      "hashNovo": "3862a63ffa06e8351094aeacc0fd6571e367a31a9c2a605a2a1bc116b3430e62",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::repertorio/efeitos",
+      "proprietarioMantido": "AD-75",
+      "hashAnterior": "a8c446c89b557690cdb6efb78ad229e2a4f7d916493c3402ab9bb7a6b0493b31",
+      "hashNovo": "7830985169912defa06c35a716596dea070fec370fb5fc8ba38e657d55b53a49",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::acoesMotor::repertorio/efeitos/@0",
+      "proprietarioMantido": "AD-75",
+      "hashAnterior": "3455e6652da02049bf05c21eb6cda3fe1bd04f6fce981c7e424d51c6e1d96ef0",
+      "hashNovo": "2197520ffc16a18a51bc3bf7e381eccd2bb72aa82e951b60792adb4277dbe54b",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::feiticos",
+      "proprietarioMantido": "AD-75",
+      "hashAnterior": "5b1fe8fd9c057bc6de73d7c683e9b8b5c12af916b36ad6ec017e5810b56aa866",
+      "hashNovo": "c85efcc0249885627e44ab3ca719bcede0b4a0695f2246918b0271e63de3acf7",
+      "campos": [
+        "hashDado"
+      ]
+    },
+    {
+      "chave": "addon::salomao-rei-dos-magos.json::@pacote::versao",
+      "proprietarioMantido": "AD-75",
+      "hashAnterior": "e7ad5986cf98f45d2d11f5a65f149e95ecc61246dd2fb2427ab59a9033b66456",
+      "hashNovo": "c1f37a273eb978ee4b91191a6e9dbec7421e1e74af306df33b469e6d37308ce6",
+      "campos": [
+        "hashDado"
+      ]
+    }
+  ],
+  "assinatura": "21ef6da262bd55823db5f94c5c62c339d7dc2f20a2ca47e186e24727fbd646be",
+  "decisoes": {
+    "adicoes": {
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_condicao_corporal_clairvoyance_ex": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_condicao_corporal_clairvoyance_ex/efeitosMult": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_condicao_corporal_clairvoyance_ex/efeitosMult/reforco_condicao_corporal_clairvoyance_ex_1": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_condicao_corporal_clairvoyance_ex/efeitosMult/reforco_condicao_corporal_clairvoyance_ex_2": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_impecavel": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_impecavel/efeitosMult": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_impecavel/efeitosMult/reforco_conjuracao_impecavel_1": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_impecavel/efeitosMult/reforco_conjuracao_impecavel_2": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_perfeita": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_perfeita/efeitosMult": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_perfeita/efeitosMult/reforco_conjuracao_perfeita_1": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_conjuracao_perfeita/efeitosMult/reforco_conjuracao_perfeita_2": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_demonic_saint_graph": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_demonic_saint_graph/efeitosMult": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_demonic_saint_graph/efeitosMult/reforco_demonic_saint_graph_1": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_demonic_saint_graph/efeitosMult/reforco_demonic_saint_graph_2": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divindade": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divindade/efeitosMult": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divindade/efeitosMult/reforco_divindade_1": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divindade/efeitosMult/reforco_divindade_2": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divine_enhancement": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divine_enhancement/efeitosMult": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divine_enhancement/efeitosMult/reforco_divine_enhancement_1": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_divine_enhancement/efeitosMult/reforco_divine_enhancement_2": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_enxergar_intencoes": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_enxergar_intencoes/efeitosMult": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_enxergar_intencoes/efeitosMult/reforco_enxergar_intencoes_1": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_enxergar_intencoes/efeitosMult/reforco_enxergar_intencoes_2": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_independent_action": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_independent_action/efeitosMult": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_independent_action/efeitosMult/reforco_independent_action_1": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_independent_action/efeitosMult/reforco_independent_action_2": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_orientacao_divina": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_orientacao_divina/efeitosMult": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_orientacao_divina/efeitosMult/reforco_orientacao_divina_1": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_orientacao_divina/efeitosMult/reforco_orientacao_divina_2": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_poder_divino": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_poder_divino/efeitosMult": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_poder_divino/efeitosMult/reforco_poder_divino_1": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_poder_divino/efeitosMult/reforco_poder_divino_2": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_precisao_divina": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_precisao_divina/efeitosMult": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_precisao_divina/efeitosMult/reforco_precisao_divina_1": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_precisao_divina/efeitosMult/reforco_precisao_divina_2": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_previsao_aprimorada": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_previsao_aprimorada/efeitosMult": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_previsao_aprimorada/efeitosMult/reforco_previsao_aprimorada_1": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_previsao_aprimorada/efeitosMult/reforco_previsao_aprimorada_2": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_revelacao": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_revelacao/efeitosMult": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_revelacao/efeitosMult/reforco_revelacao_1": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_revelacao/efeitosMult/reforco_revelacao_2": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_territory_creation": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_territory_creation/efeitosMult": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_territory_creation/efeitosMult/reforco_territory_creation_1": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_territory_creation/efeitosMult/reforco_territory_creation_2": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_visao_verdadeira": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_visao_verdadeira/efeitosMult": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_visao_verdadeira/efeitosMult/reforco_visao_verdadeira_1": "AD-75",
+      "addon::salomao-rei-dos-magos.json::@pacote::feiticos::reforco_visao_verdadeira/efeitosMult/reforco_visao_verdadeira_2": "AD-75"
+    },
+    "remocoes": {},
+    "justificativaAtualizacao": "Salomão 1.2.0: autor escolheu reforços sustentados nativos para as passivas. Preservar 19 passivas e acrescentar 15 Auxiliares opcionais, com requisitos editáveis, ações, custos e limites nativos. Sem regra nova de Passivo ou transferência automática à invocação."
+  },
+  "errosColeta": []
+}

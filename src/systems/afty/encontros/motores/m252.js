@@ -60,7 +60,8 @@ export const motor252 = {
   // Identidade de propósito: a Vida acima do máximo é PV temporário, e o PE também.
   aparar: (combatState) => combatState,
 
-  aplicarDano: (cs, d, valor) => V.emVital(cs, d, "hp", cs.hpCurrent - Math.max(0, Math.trunc(Number(valor) || 0))),
+  // `ignoraRD` (o Raio Negro e quem ignora RD, T-40): o desconto do Ignorar RD do painel só neste dano.
+  aplicarDano: (cs, d, valor, { ignoraRD = 0 } = {}) => V.emDanoIgnorandoRd(cs, d, valor, ignoraRD),
   aplicarCura: (cs, d, valor) => V.emVital(cs, d, "hp", cs.hpCurrent + Math.max(0, Math.trunc(Number(valor) || 0))),
   gastarPe: (cs, d, valor) => V.emVital(cs, d, "pe", (cs.peCurrent ?? 0) - Math.max(0, Math.trunc(Number(valor) || 0))),
   recuperarPe: (cs, d, valor) => V.emVital(cs, d, "pe", (cs.peCurrent ?? 0) + Math.max(0, Math.trunc(Number(valor) || 0))),
@@ -149,6 +150,22 @@ export const motor252 = {
   },
 
   abateAutomatico: (cs) => V.abatidoAutomatico(cs),
+
+  // VTT, C-08: aqui `ficha` é o snapshot, `estado` o combatState e `derivado` o de `derivarVivo`.
+  espacoDe: ({ ficha = null, estado = null, derivado = null } = {}) => V.espaco252(ficha ?? derivado?.snapshot ?? null, estado, derivado),
+
+  /* VTT, automação (T-40): leituras OPCIONAIS, fora de VERBOS_DO_MOTOR (o marcador não as tem, e `faltasDoAdaptador` não as
+     pede). Só leem, nenhuma devolve estado nem sorteia. Sem o derivado, lançam "Ficha sem Cálculo".
+     (estado, derivado) -> as Ações ao vivo, como o painel as mostra */
+  acoesAoVivo: (cs, d) => V.acoesAoVivo252(d, cs),
+  // (derivado) -> a margem de crítico do ataque das Ações, ou undefined (crítico só no 20)
+  margemDeAtaque: (d) => V.margemDeAtaque252(d),
+  // (derivado, tipo) -> { tipo, rotulo, bonus, margem } do Teste de Resistência, ou null sem ele na ficha
+  testeDeResistencia: (d, tipo) => V.testeDeResistencia252(d, tipo),
+  // (estado, derivado, { ignoraRD }) -> a RD que `aplicarDano` vai subtrair do próximo dano (só informa, quem subtrai é o verbo)
+  rdAntesDoDano: (cs, d, opcoes) => V.rdAntesDoDano252(cs, d, opcoes),
+  // (derivado, estado, nome) -> se a criatura é imune à condição (ficha e automação, com a escada do Sangramento)
+  condicaoImune: (d, cs, nome) => V.condicaoImune252(d, cs, nome),
 };
 
 // Os verbos da interface ficam todos preenchidos. O assert confere, pela lista, que nenhum foi esquecido.

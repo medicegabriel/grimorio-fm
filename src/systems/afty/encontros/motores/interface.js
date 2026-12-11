@@ -19,6 +19,16 @@
  * começo e fim do combate, e o limite do Desfazer relativo). A etapa 5 acrescentou
  * os três da duração por quem aplicou. Ver docs/afty-encontros.md.
  *
+ * O VTT acrescentou o `espacoDe` (T-06, 2026-12-08), que é a EXCEÇÃO à ordem dos
+ * argumentos: ele recebe um objeto só, `{ ficha, estado, derivado }` (C-08), só
+ * lê e não devolve estado.
+ *
+ * Leituras OPCIONAIS, fora de VERBOS_DO_MOTOR (como o `rdDoDano` do Afty): a automação do VTT (T-40, 2026-12-09) lê do
+ * `m252` as Ações ao vivo (`acoesAoVivo`), a margem de crítico (`margemDeAtaque`), os Testes de Resistência
+ * (`testeDeResistencia`), a RD que o próximo dano vai encontrar (`rdAntesDoDano`) e a Imunidade a Condições
+ * (`condicaoImune`). Nenhuma sorteia nem devolve estado. O `aplicarDano` do `m252` lê o `ignoraRD` que a operação já
+ * passava (o Raio Negro chega com o máximo).
+ *
  * FOLHA: zero imports. Os dois adaptadores e o índice importam daqui.
  * ============================================================
  */
@@ -64,6 +74,9 @@ export const VERBOS_DO_MOTOR = [
   "resumo",
   // (caminho, estado, derivado) -> o teto daquele número para o Desfazer relativo, ou null.
   "limite",
+  /* VTT, C-08 (T-06): ({ ficha, estado, derivado }) -> o espaço do combatente no mapa, na forma de
+     `vtt/contrato-espaco.js`. O que o motor não sabe volta null, nunca um padrão, e zero só quando o motor diz zero. */
+  "espacoDe",
 ];
 
 /* O que cada adaptador declara como DADO, além dos verbos:

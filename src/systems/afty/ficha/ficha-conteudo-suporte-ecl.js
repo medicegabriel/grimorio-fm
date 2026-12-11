@@ -101,7 +101,7 @@ export function custoInspiracaoEcl(derived, degraus) {
  *   Defesa (Resoluta) e a CD (Poderosa)
  *   `pv` (Revigorante, 5 × N ao ativar) e `pe` (Espirituosa, N na primeira ativação do combate)
  *   `textos` da Antifeitiçaria, que a mesa resolve
- * O Invencível é um benefício (`ignoraPrimeiroDano`, P7): o primeiro dano da cena de quem está sob a Inspiração é zerado.
+ * O Invencível (`ignoraPrimeiroDano`) protege a Vida contra o primeiro acerto da cena de quem está sob a Inspiração.
  */
 export function beneficiosInspiracaoEcl(derived, n) {
   const tem = (id) => temEcl(derived, id);

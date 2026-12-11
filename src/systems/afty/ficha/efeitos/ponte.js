@@ -16,7 +16,7 @@
  * ============================================================
  */
 import { deriveAfty } from "../../afty-derive";
-import { aplicarAddons, addonsDaCriatura, addonsVisiveisDaCriatura } from "../../afty-addons";
+import { aplicarAddons, addonsDaCriatura, addonsVisiveisDaCriatura, epocaAddons } from "../../afty-addons";
 import { addonsDaFicha } from "../../afty-addons-compostos";
 import { mesclaFichaAfty, funcionamentosDaFicha, AFTY_TIPOS, AFTY_PATAMARES, AFTY_ATTRS } from "../../afty-schema";
 import { conteudoDaFicha, equipamentosDaFicha, GRUPOS, ROTULO_GRUPO } from "../ficha-conteudo";
@@ -41,9 +41,20 @@ export {
   sistemaDaFicha, ehPlayer, regraDo, rotuloDoNivel, getEspecializacao, curaNoGasto, opcoesDeriveDaSessao,
 };
 
+/* ⚠ A MESMA LISTA NÃO É APLICADA DE NOVO (2026-12-05, lentidão nos cliques). Toda mudança de sessão chamava o `aplicarAddons` duas vezes
+   (o pacote do repertório no `useModeloG2` e o derive que não estava guardado), com a mesma lista, e cada chamada reconstrói os catálogos e
+   roda os validadores: cerca de 28 ms por clique no celular com a CPU 4x mais lenta, numa ficha da Guilda (oito pacotes nativos). A lista vem
+   do `hidratarFicha`, guardada por ficha, então a MESMA lista chega com a mesma identidade. Qualquer outra aplicação (o criador, a Ficha de
+   outra pessoa no Encontro, um escopo de ficha que troca os ids) sobe a `epocaAddons()`, e aí a lista é aplicada de novo, como sempre foi. */
+let noAr = null;
+
 /** Roda `fn` com os catálogos desta ficha no ar. */
 export function comAddons(ficha, fn) {
-  aplicarAddons(addonsDaFicha(ficha));
+  const lista = addonsDaFicha(ficha);
+  if (!noAr || noAr.lista !== lista || noAr.epoca !== epocaAddons()) {
+    aplicarAddons(lista);
+    noAr = { lista, epoca: epocaAddons() };
+  }
   return fn();
 }
 

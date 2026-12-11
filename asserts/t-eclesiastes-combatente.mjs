@@ -15,8 +15,16 @@ const {
   HABILIDADES_COMBATENTE_ECL, migrarCombatenteEcl, nomeCombatenteRemovido, ESTILO_UNICO_ID, idCombatenteEcl: id,
 } = await import("../src/systems/eclesiastes/combatente/catalogo.js");
 const { bonusAprimoramentosCombatente, faixasCombatente } = await import("../src/systems/eclesiastes/combatente/progressao.js");
-const { entradaDaPostura, proximasPosturas, passarTurnoCombatente } = await import("../src/systems/eclesiastes/combatente/combate.js");
-const { custoDoGolpeDaSessao } = await import("../src/systems/afty/ficha/ficha-sessao.js");
+const { entradaDaPostura, proximasPosturas, passarTurnoCombatente, registraAtaqueCombatente, confirmaAcertosCombatente,
+  custoDurao, danoDuelo, maximoDuelo } = await import("../src/systems/eclesiastes/combatente/combate.js");
+const { custoDoGolpeDaSessao, alteraPreparo, encerraTurnoFicha, iniciaTurnoFicha, preparoTempDe, sessaoEmBranco } =
+  await import("../src/systems/afty/ficha/ficha-sessao.js");
+const { aplicaDanoRecebido } = await import("../src/systems/afty/ficha/ficha-dano-recebido.js");
+const { executaAtaqueEcl } = await import("../src/systems/eclesiastes/ataques.js");
+const { ID_TALENTO_ATAQUE_EXTRA_ECL } = await import("../src/systems/eclesiastes/pacotes-nativos.js");
+const { ajusteAcertoGolpePessoal, alcanceExtraGolpePessoal, custoGolpePessoal, desferirGolpePessoal, salvaGolpePessoal,
+  conjuraGolpePessoal, confirmaGolpePessoal } =
+  await import("../src/systems/eclesiastes/combatente/golpe-pessoal.js");
 
 let total = 0;
 function confere(real, esperado, rotulo) {
@@ -37,10 +45,16 @@ function ficha(nivel, poderes = [], regras = "player") {
 const ecl = (...args) => prepararFichaEclesiastes(ficha(...args));
 const regular = HABILIDADES_COMBATENTE_ECL.filter((h) => h.tipo === "nivel" && !h.aprimoramento);
 const bases = HABILIDADES_COMBATENTE_ECL.filter((h) => h.automatica);
-confere(regular.length, 193, "186 do catálogo e Armadilhas, sem o Dragão e com os 7 poderes da revisão de 09/12/2026");
+confere(regular.length, 193, "Fluxo Perfeito entra, Autossuficiente passa a base, sai o Dragão e entram os 7 de 09/12/2026");
 confere(bases.map((h) => [h.nome, h.nivel]), [
-  ["Duelo", 2], ["Durão", 3], ["Artes do Combate", 1], ["Golpe Especial", 4], ["Ataque Extra", 5],
+  ["Duelo", 5], ["Durão", 13], ["Artes do Combate", 1], ["Autossuficiente", 20],
 ]);
+for (const sistema of ["player", "afty"]) {
+  const grupoBase = gruposDeHabilidade("combatente", ecl(20, [], sistema)).find((g) => g.id === "base");
+  confere(grupoBase.habilidades.map((h) => [h.nome, h.nivel]), [
+    ["Artes do Combate", 1], ["Duelo", 5], ["Durão", 13], ["Autossuficiente", 20],
+  ]);
+}
 confere(regular.some((h) => /Alma Livre/.test(h.descricao)), false);
 confere(regular.flatMap((h) => h.requisitos.filter((r) => r.tipo === "nota").map((r) => r.texto)),
   ["Treinado em Guerra", "Treinado em Guerra", "Talento Surto de Ação"], "Únicos requisitos manuais do catálogo");
@@ -52,16 +66,16 @@ for (const sistema of ["player", "afty"]) {
   for (let nivel = 1; nivel <= 5; nivel++) {
     const d = deriveAfty(ecl(nivel, [], sistema));
     confere(d.habilidades.concedidas.filter((p) => p.startsWith("ecl_cmb_")), bases.filter((h) => h.nivel <= nivel).map((h) => h.id));
-    confere(d.golpeEspecial.disponivel, nivel >= 4);
+    confere(d.golpeEspecial.disponivel, false);
     confere(d.habilidades.efetivas.includes("cmb_artes_do_combate"), false);
   }
 }
-confere(deriveAfty(ecl(5)).pontosPreparo, 8);
+const combatente5 = deriveAfty(ecl(5));
+confere(combatente5.pontosPreparo, 5 + combatente5.contextoDsl.bt);
 const multi = ecl(12);
 multi.especializacoes = [{ id: "combatente", nivel: 4 }, { id: "lutador", nivel: 8 }];
-confere(deriveAfty(multi).pontosPreparo, 7, "Preparo usa nível real da classe");
-const golpePenetrante = deriveAfty({ ...multi, combate: { ativo: true, golpePenetrante: true } });
-confere(golpePenetrante.dano.entradas.find((a) => a.id === "basico")?.ignoraRD, 2, "Penetrante usa N / 2");
+const comMulti = deriveAfty(multi);
+confere(comMulti.pontosPreparo, 4 + comMulti.contextoDsl.bt, "Preparo usa nível real da classe");
 const golpeDeUmPe = { combate: { golpeAtroz: true }, golpeEspecial: {} };
 confere(custoDoGolpeDaSessao(golpeDeUmPe, { golpeEspecial: { autossuficiente: true, minimoProprio: 1 } }).aPagar, 1);
 confere(custoDoGolpeDaSessao(golpeDeUmPe, { golpeEspecial: { autossuficiente: true } }).aPagar, 0);
@@ -95,6 +109,88 @@ confere(deriveAfty(guerreiro).habilidades.efetivas.includes(id("c088")), false,
   "O seletor antigo não substitui Arma Amaldiçoada");
 guerreiro.habilidades.push(id("c043"));
 confere(deriveAfty(guerreiro).habilidades.efetivas.includes(id("c088")), true);
+const cadeiaGuerreiro = ["c043", "c088", "c135", "c173", "c192"].map(id);
+for (const sistema of ["player", "afty"]) {
+  const cadeia = ecl(17, cadeiaGuerreiro, sistema);
+  confere(deriveAfty(cadeia).habilidades.inacessiveis.filter((p) => cadeiaGuerreiro.includes(p)), cadeiaGuerreiro.slice(1),
+    "Perder treino em Feitiçaria invalida os poderes dependentes do Estilo");
+  confere(deriveAfty({ ...cadeia, pericias: { feiticaria: "treinado" } })
+    .habilidades.inacessiveis.filter((p) => cadeiaGuerreiro.includes(p)), []);
+}
+
+const arts13 = ecl(13, [id("c016"), id("fluxo_perfeito")]);
+const arts = deriveAfty(arts13);
+const emCombate = { ...sessaoEmBranco(arts), rodada: 1, preparoAtual: 3 };
+const fim = (s) => encerraTurnoFicha(s, arts);
+const inicio = (s) => iniciaTurnoFicha(s, arts);
+const ataque = (s) => registraAtaqueCombatente(s, arts);
+confere(preparoTempDe(inicio(fim(emCombate))), 0);
+confere(preparoTempDe(inicio(fim(ataque(emCombate)))), 2);
+const fluxo5 = inicio(fim(confirmaAcertosCombatente(ataque(ataque(emCombate)))));
+confere(preparoTempDe(fluxo5), 5);
+confere(preparoTempDe(inicio(fim(confirmaAcertosCombatente(ataque(fluxo5))))), 5, "Fluxo renova para o próximo turno");
+confere(preparoTempDe(fim(fluxo5)), 0);
+const pagouPP = alteraPreparo(fluxo5, -4, arts.pontosPreparo);
+confere([preparoTempDe(pagouPP), pagouPP.preparoAtual], [1, 3]);
+confere([maximoDuelo(5), maximoDuelo(9), danoDuelo(2), danoDuelo(4)], [2, 3, 15, 19]);
+
+const resistente = { ...arts, defesasDano: { porTipo: { im: { rd: 20, estados: ["resistente"] } } } };
+const ferido = { ...emCombate, hpAtual: 100, peAtual: 10 };
+const pedidoDurao = { total: 100, tipo: "im", durao: true };
+const comDurao = aplicaDanoRecebido(ferido, resistente, pedidoDurao, { opId: "durao" });
+confere(comDurao.calculo.passos.map((p) => [p.id, p.para]), [["durao", 50], ["reducao", 30], ["resistencia", 15]]);
+confere([comDurao.sessao.hpAtual, comDurao.sessao.peAtual], [85, 4]);
+confere(aplicaDanoRecebido(comDurao.sessao, resistente, pedidoDurao, { opId: "durao" }).repetida, true);
+
+const lutadorComTalento = prepararFichaEclesiastes(ficha(5));
+lutadorComTalento.especializacoes = [{ id: "lutador", nivel: 5 }];
+lutadorComTalento.talentos = [ID_TALENTO_ATAQUE_EXTRA_ECL];
+const lutadorAtaques = deriveAfty(lutadorComTalento);
+const ataqueBasico = lutadorAtaques.dano.entradas.find((linha) => linha.id === "basico");
+const antesDeAtacar = { ...sessaoEmBranco(lutadorAtaques), rodada: 1, peAtual: 9 };
+confere(executaAtaqueEcl(antesDeAtacar, lutadorAtaques, ataqueBasico, "extra"), antesDeAtacar);
+const atacou = executaAtaqueEcl(antesDeAtacar, lutadorAtaques, ataqueBasico);
+const pagouExtra = executaAtaqueEcl(atacou, lutadorAtaques, ataqueBasico, "extra");
+confere(pagouExtra.peAtual, 6);
+confere(executaAtaqueEcl(pagouExtra, lutadorAtaques, ataqueBasico, "extra"), pagouExtra);
+confere(executaAtaqueEcl(pagouExtra, lutadorAtaques, ataqueBasico, "relampago").peAtual, 3);
+
+const magia = { id: "magia", custoPE: 4 };
+const artesComMagia = { ...arts, feiticos: { lista: [magia], ecl: [{
+  f: { id: magia.id, nd: 2, tipo: "comum", acao: "comum", alcance: { modo: "toque" } },
+  calc: { valido: true },
+}] } };
+const armaPessoal = arts.dano.entradas.find((linha) => linha.id === "basico");
+const configPessoal = { armaId: armaPessoal.id, propriedades: { conjurador: true, atroz: true, sacrificio: true },
+  elementos: {}, feiticoId: magia.id };
+const fundoPessoal = { ...fluxo5, peAtual: 10, hpAtual: 100, preparoAtual: 8 };
+const montado = salvaGolpePessoal(fundoPessoal, artesComMagia, configPessoal);
+confere(salvaGolpePessoal(montado, artesComMagia, configPessoal), montado, "Reconstrução exige nível novo ou interlúdio");
+confere(custoGolpePessoal(configPessoal, armaPessoal), 10);
+for (const [quantidade, acerto, custo] of [[0, 0, 10], [1, -4, 8], [3, -12, 4], [4, -12, 4]]) {
+  const desfocado = { ...configPessoal, propriedades: { ...configPessoal.propriedades, desfocado: quantidade } };
+  confere([ajusteAcertoGolpePessoal(desfocado), custoGolpePessoal(desfocado, armaPessoal)], [acerto, custo]);
+}
+confere(custoGolpePessoal({ propriedades: { desfocado: 3 } }, armaPessoal), 1);
+for (const sistema of ["player", "afty"]) {
+  const fichaArmada = ecl(13, [], sistema);
+  fichaArmada.equipamentos.itens = ["lanca", "dardo", "arco_curto"].map((id) => ({
+    uid: id, tipo: "arma", refId: `arm_${id}`, equipado: true, qtd: 1,
+  }));
+  const armas = deriveAfty(fichaArmada).dano.entradas;
+  for (const [id, custo, metros] of [["lanca", 1, 1.5], ["dardo", 3, 9], ["arco_curto", 3, 9]]) {
+    const linha = armas.find((a) => a.chaveArma === id);
+    confere([custoGolpePessoal({ propriedades: { longo: 1 } }, linha), alcanceExtraGolpePessoal(linha)], [custo, metros]);
+  }
+}
+const executado = desferirGolpePessoal(montado, artesComMagia, armaPessoal);
+confere([preparoTempDe(executado), executado.preparoAtual, executado.hpAtual, executado.peAtual], [0, 3, 90, 10]);
+confere(desferirGolpePessoal(executado, artesComMagia, armaPessoal), executado, "Um Golpe Pessoal por rodada");
+confere(conjuraGolpePessoal(executado, artesComMagia, magia.id), executado, "Conjurador depende de acerto");
+const acertouGolpe = confirmaGolpePessoal(executado, true);
+const conjurou = conjuraGolpePessoal(acertouGolpe, artesComMagia, magia.id);
+confere(conjurou.peAtual, 6);
+confere(conjuraGolpePessoal(conjurou, artesComMagia, magia.id), conjurou, "O Feitiço só é pago e conjurado uma vez");
 const alma = resolveHabilidades(ecl(21, [id("c193")]), [{ id: "suporte", nivel: 21 }], 0, 5, 0, 0,
   { nd: 21, almaLivreEspecializacao: "combatente", sistema: "player" });
 confere(alma.almaLivre, null);
@@ -132,7 +228,9 @@ confere(naPostura.defesa - semPostura.defesa, -4);
 confere(golpe(naPostura).acerto - golpe(semPostura).acerto, 3);
 confere(golpe(deriveAfty(ecl(17, [id("c039"), id("c086"), id("c129")]), { combatenteEcl: { posturas: [id("c129")] } })).acerto
   - golpe(deriveAfty(ecl(17, [id("c039"), id("c086"), id("c129")]))).acerto, 4, "Sol sobe +1 a cada quatro níveis após o 13º");
-confere(golpe(semPostura).bonusDueloEcl, 1, "Duelo fornece T só contra o próprio alvo");
+confere(golpe(naPostura).bonusDueloEcl, undefined, "Duelo da V6 fornece Dano, sem parcela própria de Acerto");
+const durao = (hpAtual, poderes) => custoDurao({ hpAtual }, { hp: 100, habilidades: { efetivas: poderes, inacessiveis: [] } });
+confere([durao(1000, [id("c151")]), durao(1, [id("c151")]), durao(1, [])], [6, 4, 6], "Determinação tira 2 PE de Durão");
 confere(proximasPosturas({}, semPostura, id("c129")), [id("c129")]);
 
 // Entradas em PP da tabela A12.2 e o desconto de Estilo Único.
