@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Dices, FileText, Share2, Swords, Trash2, Users } from "lucide-react";
 
 import { Aviso, Dialogo, Retrato, Vazio } from "../../systems/afty/encontros/telas/pecas-encontro";
@@ -6,6 +6,8 @@ import { FASE } from "../sala-cliente";
 import { idDoPersonagem } from "../sala-oculto";
 import { enviarIniciativa, rolarIniciativaDe } from "../sala-jogador";
 import { PontoOnline } from "./PecasSala";
+import { argumentosDeTrazer, comRede, opNovo, redeDaSala } from "../sala-lance";
+import { MODELO_SALA } from "../../systems/afty/encontros/vtt/contrato-sala";
 
 /**
  * ============================================================
@@ -15,6 +17,9 @@ import { PontoOnline } from "./PecasSala";
  * embaixo, D-24), cada uma com a iniciativa: o campo vazio rola o d20 na entrada, e o botão de dados rola e mostra antes. A ficha
  * que já está na Sala mostra Abrir Ficha, Compartilhar, Rolar Iniciativa e Tirar da Sala. A ficha é a de verdade, ligada nos dois
  * sentidos (o espelho está em `sala-espelho.js`).
+ *
+ * Numa Sala do modelo 2 (VTT, T-31) o personagem entra no Encontro do banco por `trazer_personagem` (com a iniciativa) e sai
+ * por `retirar_personagem`. Cada clique tem o seu `op`: sem rede a chamada vai de novo com o mesmo, e não entra duas vezes.
  * ============================================================
  */
 
@@ -60,13 +65,46 @@ export default function EscolhaDeFichas({ retrato, cliente, personagens, meus, o
   const [iniciativas, setIniciativas] = useState({});
   const [ocupado, setOcupado] = useState(false);
   const [compartilhando, setCompartilhando] = useState(null);
-  const pronta = retrato.fase === FASE.PRONTA;
+  /* O modelo da Sala: os botões esperam por ele (no modelo 2 o cadastro antigo é recusado). */
+  const [modelo, setModelo] = useState(null);
+  useEffect(() => {
+    let vivo = true;
+    redeDaSala().modeloDaSala(cliente.salaId).then((m) => { if (vivo) setModelo(m); }).catch(() => { if (vivo) setModelo(MODELO_SALA.LEGADO); });
+    return () => { vivo = false; };
+  }, [cliente.salaId]);
+  const doBanco = modelo === MODELO_SALA.VTT;
+  const pronta = retrato.fase === FASE.PRONTA && modelo !== null;
   const planejando = retrato.estado?.status !== "ativo";
 
   const marcar = (id) => setMarcadas((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const rolar = (f) => setIniciativas((m) => ({ ...m, [f.id]: String(rolarIniciativaDe(f).total) }));
 
+  /* Modelo 2: o servidor monta o combatente com a iniciativa (a escrita vale como manual, a vazia rola agora). */
+  const trazer = async (f) => {
+    const rede = redeDaSala();
+    const digitado = iniciativas[f.id];
+    const rolagem = rolarIniciativaDe(f);
+    let id = idDoPersonagem(f.id);
+    for (let i = 0; i < 3 && id; i += 1) {
+      const op = opNovo("trazer");
+      try {
+        await comRede(() => rede.trazerPersonagem(cliente.salaId, argumentosDeTrazer({ op, combatente: id, nome: f.name || "Personagem", digitado, rolagem })));
+        await cliente.relerTudo();
+        return;
+      } catch (e) {
+        if (e?.codigo !== "Combatente Repetido") throw e;
+        id = idDoPersonagem(f.id, sufixoNovo());
+      }
+    }
+  };
+
+  const retirar = (combatente) => {
+    const op = opNovo("retirar");
+    return comRede(() => redeDaSala().retirarPersonagem(cliente.salaId, op, combatente)).then(() => cliente.relerTudo());
+  };
+
   const poNaSala = async (f) => {
+    if (doBanco) { await trazer(f); return; }
     let id = idDoPersonagem(f.id);
     for (let i = 0; i < 3 && id; i += 1) {
       try {
@@ -129,7 +167,11 @@ export default function EscolhaDeFichas({ retrato, cliente, personagens, meus, o
                     <button type="button" className="afty-botao" onClick={() => onAbrirFicha(String(f.id))}><FileText aria-hidden="true" />Abrir Ficha</button>
                     <button type="button" className="afty-botao" onClick={() => setCompartilhando({ combatente: comb.combatente, nome })}><Share2 aria-hidden="true" />Compartilhar</button>
                     <button type="button" className="afty-botao" disabled={!planejando && !pronta} onClick={() => enviarIniciativa(cliente, { combatente: comb.combatente, ficha: f }).catch((e) => onErro?.(e?.codigo ?? "Falha na Sala"))}><Dices aria-hidden="true" />Rolar Iniciativa</button>
-                    <button type="button" className="afty-botao ec-icone" aria-label={`Tirar ${nome} da Sala`} title={`Tirar ${nome} da Sala`} onClick={() => cliente.removerCombatente(comb.combatente).then(() => cliente.relerTudo()).catch((e) => onErro?.(e?.codigo ?? "Falha na Sala"))}><Trash2 aria-hidden="true" /></button>
+                    {doBanco ? (
+                      <button type="button" className="afty-botao ec-icone" disabled={!pronta} aria-label={`Retirar ${nome} da Sala`} title={`Retirar ${nome} da Sala`} onClick={() => retirar(comb.combatente).catch((e) => onErro?.(e?.codigo ?? "Falha na Sala"))}><Trash2 aria-hidden="true" /></button>
+                    ) : (
+                      <button type="button" className="afty-botao ec-icone" aria-label={`Tirar ${nome} da Sala`} title={`Tirar ${nome} da Sala`} onClick={() => cliente.removerCombatente(comb.combatente).then(() => cliente.relerTudo()).catch((e) => onErro?.(e?.codigo ?? "Falha na Sala"))}><Trash2 aria-hidden="true" /></button>
+                    )}
                   </>
                 ) : (
                   <label className="ec-rotulado ec-rotulado-linha">

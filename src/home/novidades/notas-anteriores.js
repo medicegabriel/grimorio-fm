@@ -1,6 +1,14 @@
 /* O histórico das Novidades, da versão mais nova para a mais antiga. Só é baixado no toque em "Ver Atualizações
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
+  /* Piso de reversão do armazenamento do VTT (T-62). */
+  {
+    versao: "0.19.3",
+    titulo: "Piso de Reversão",
+    notas: [
+      { data: "2026-12-08", texto: "Uma preparação para as próximas versões do site, sem mudança nas telas. Esta versão passa a ser o piso de reversão: se uma atualização futura precisar ser desfeita, o site não volta para antes dela." },
+    ],
+  },
   {
     versao: "0.19.2",
     titulo: "Mais Proteção para a Conta",
