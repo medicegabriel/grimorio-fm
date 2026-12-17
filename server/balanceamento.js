@@ -19,7 +19,7 @@ const resolucao = registerHooks({
     }
   },
 });
-const { ACEITE_POR_VERSAO, CATEGORIAS, MAX_NIVEL, PERIODOS, VERSOES_RESUMO, resumoValido } = await (async () => {
+const { ACEITE_POR_VERSAO, PERIODOS, VERSOES_RESUMO, resumoValido } = await (async () => {
   try {
     return await import("../src/systems/afty/balanceamento/resumo.js");
   } finally {
@@ -107,24 +107,6 @@ export async function receberContribuicao(request, supabase, agora = Date.now())
   return new Response(null, { status: 204, headers });
 }
 
-function lerFiltros(url) {
-  const q = new URL(url).searchParams;
-  const dias = Number(q.get("dias") ?? 30);
-  const nivel = q.has("nivel") ? Number(q.get("nivel")) : null;
-  const origem = q.get("origem");
-  const especializacao = q.get("especializacao");
-  const addons = q.get("addons");
-  if (!PERIODOS.includes(dias)
-      || (nivel !== null && (!Number.isInteger(nivel) || nivel < 1 || nivel > MAX_NIVEL))
-      || (origem !== null && !Object.hasOwn(CATEGORIAS.origens, origem))
-      || (especializacao !== null && !Object.hasOwn(CATEGORIAS.especializacoes, especializacao))
-      || (addons !== null && !["com", "sem"].includes(addons))) return null;
-  return {
-    p_dias: dias, p_nivel: nivel, p_origem: origem, p_especializacao: especializacao,
-    p_addons: addons === null ? null : addons === "com",
-  };
-}
-
 // Só a conta autorizada lê o painel. Devolve a resposta de recusa, ou nulo quando a conta é a do proprietário.
 async function recusaDoPainel(request, supabase, proprietario) {
   if (!supabase || !proprietario) return erro(404);
@@ -136,22 +118,6 @@ async function recusaDoPainel(request, supabase, proprietario) {
   if (erroSessao || !data?.user) return erro(401);
   if (data.user.id !== proprietario) return erro(403);
   return null;
-}
-
-/* O relatório agrupado do painel 1. Fica até o painel 2 ir ao ar: o bloco de limpeza do SQL apaga a função dele
-   depois do deploy (docs/nuvem-supabase.md, Balanceamento de Jogador). */
-export async function obterRelatorio(request, supabase, proprietario) {
-  const recusa = await recusaDoPainel(request, supabase, proprietario);
-  if (recusa) return recusa;
-
-  const filtros = lerFiltros(request.url);
-  if (!filtros) return erro(400);
-  const { data: relatorio, error } = await supabase.rpc("balanceamento_relatorio", filtros);
-  if (error) {
-    console.error("balanceamento_relatorio", error.code);
-    return erro(503);
-  }
-  return Response.json(relatorio, { headers });
 }
 
 /* A AMOSTRA do painel 2 (2026-12-16, decisão 1 do autor: as contas são feitas no painel). Uma página de resumos

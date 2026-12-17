@@ -24135,4 +24135,6 @@ já tinha mandado vão de novo no resumo 2, uma por vez, com o mesmo código (`a
 `ConviteDeBalanceamento`). A política de privacidade ganhou a frase. Na mesma entrega, a seta dos campos de escolha do
 painel passou a ser desenhada com respiro da borda.
 
-**Falta.** A limpeza (`a-fazer.md`, seção Balanceamento 2).
+**Limpeza.** Depois da conferência do autor com as fichas reais, a função `balanceamento_relatorio` foi apagada no
+Supabase, e a rota do relatório, o `obterRelatorio` e o `balanceamento-limpeza.sql` saíram. O `balanceamento.sql` agora
+apaga a função antiga ao ser reaplicado. Nada mais pendente do Balanceamento 2.

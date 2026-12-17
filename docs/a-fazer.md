@@ -470,16 +470,6 @@ formato das chaves. Nenhuma tela o usa ainda.
 **Precisa:** T-20 e T-24 avisarem que a importação está andando, e T-24 abrir nos outros navegadores junto com os casos do EXIF.
 **Anotado:** 2026-12-08, T-09
 
-## Balanceamento 2: o que a coleta deixou para o painel e para o banco (2026-12-16)
-
-- [ ] **Ordem do autor no Supabase.** Colar `supabase/balanceamento.sql` (cria `balanceamento_amostra`, mantém o relatório
-  antigo), depois publicar o site. O código aguenta o intervalo: o servidor aceita resumo 1 e 2, e se o site novo chegar
-  antes do SQL o painel mostra "O painel está indisponível" (a rota da amostra responde 404) enquanto a coleta segue.
-- [ ] **Limpeza depois do painel 2.** Decisão do autor (2026-12-16): assim que ele abrir o painel novo com as fichas
-  de verdade e conferir que bate, colar
-  `supabase/balanceamento-limpeza.sql`, que apaga `balanceamento_relatorio`. Na mesma entrega, tirar `obterRelatorio` de
-  `server/balanceamento.js` e `api/balanceamento/relatorio.js`.
-
 ## Nuvem pessoal: o download de uma abertura sem armazém pode voltar mais velho (achado em 2026-12-07)
 
 Inferência pela leitura do código, sem reprodução. Numa abertura em que o armazém não liga num aparelho já migrado, o

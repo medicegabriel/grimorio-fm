@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 // A entrada do servidor prepara a resolução dos módulos do catálogo no Node.
 import {
-  LINHAS_POR_PAGINA, MAX_BYTES, TETO_RESPOSTA, obterAmostra, obterRelatorio, receberContribuicao, servicoSupabase,
+  LINHAS_POR_PAGINA, MAX_BYTES, TETO_RESPOSTA, obterAmostra, receberContribuicao, servicoSupabase,
 } from "../server/balanceamento.js";
 import {
   CHAVE_PREFERENCIA, INTERVALO_REENVIO_MS, atualizarFichasJaEnviadas, enviarResumoDaFicha, fichasParaAtualizar,
@@ -278,19 +278,10 @@ t((await receberContribuicao(contribuicao({ ...primeiro, chave: randomUUID(), re
 t((await receberContribuicao(contribuicao({ ...primeiro, salvoEm: "2000-01-01T00:00:00.000Z" }), banco, agora)).status, 400);
 t((await receberContribuicao(contribuicao({ ...primeiro, chave: randomUUID(), resumo: resumoCheio }), banco, agora)).status, 204);
 
-/* ---------- Servidor: relatório antigo e amostra ---------- */
+/* ---------- Servidor: amostra ---------- */
 const painel = (rota, token, filtros = "") => new Request(`${origem}/api/balanceamento/${rota}${filtros}`, {
   headers: token ? { Authorization: `Bearer ${token}` } : {},
 });
-t((await obterRelatorio(painel("relatorio"), banco, "autor")).status, 401);
-t((await obterRelatorio(painel("relatorio", "invalido"), banco, "autor")).status, 401);
-t((await obterRelatorio(painel("relatorio", "visitante"), banco, "autor")).status, 403);
-t((await obterRelatorio(painel("relatorio", "autor", "?dias=47"), banco, "autor")).status, 400);
-const resposta = await obterRelatorio(painel("relatorio", "autor", "?dias=7&nivel=4&especializacao=lutador&addons=sem"), banco, "autor");
-t(resposta.status, 200);
-t(resposta.headers.get("cache-control"), "private, no-store");
-t(ultimaRpc.params, { p_dias: 7, p_nivel: 4, p_origem: null, p_especializacao: "lutador", p_addons: false });
-
 t((await obterAmostra(painel("amostra"), banco, "autor", agora)).status, 401);
 t((await obterAmostra(painel("amostra", "visitante"), banco, "autor", agora)).status, 403);
 t((await obterAmostra(painel("amostra", "autor"), banco, null, agora)).status, 404);
