@@ -1,6 +1,15 @@
 /* O histórico das Novidades, da versão mais nova para a mais antiga. Só é baixado no toque em "Ver Atualizações
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
+  {
+    versao: "0.19.4",
+    titulo: "Era de Ouro com o Visual do Site e Classe na Identidade",
+    notas: [
+      { data: "2026-12-10", texto: "No computador, a lista de fichas e os Encontros da Era de Ouro ganharam o mesmo visual de Jogador e Criatura, com a barra lateral do site. No celular nada muda.", onde: { rotulo: "Era de Ouro", href: "/EraDeOuro" } },
+      { data: "2026-12-10", texto: "No criador do Jogador, do Afty e da Era de Ouro, a Especialização agora também se escolhe na aba Identidade, logo depois dos Valores Básicos. As Habilidades e o resto da classe continuam na aba Especializações.", onde: { rotulo: "Criador, Identidade", href: "/Jogador" } },
+      { data: "2026-12-10", texto: "Enquanto o personagem não tem Especialização, a prévia do criador mostra o aviso Sem Especialização. Um clique nele leva até a escolha." },
+    ],
+  },
   /* Piso de reversão do armazenamento do VTT (T-62). */
   {
     versao: "0.19.3",

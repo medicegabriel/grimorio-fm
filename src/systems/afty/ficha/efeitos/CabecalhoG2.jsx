@@ -12,7 +12,7 @@
    ao lado.
    ============================================================ */
 import React, { useCallback, useRef, useState } from "react";
-import { AlertTriangle, ChevronLeft, ChevronRight, MoreHorizontal, Search, Sparkles, SunMoon, Swords } from "lucide-react";
+import { AlertTriangle, ChevronLeft, ChevronRight, CircleDot, MoreHorizontal, Search, Sparkles, SunMoon, Swords } from "lucide-react";
 import { statsDaFicha, aplicaPreferencia } from "./estatisticas";
 import { Retrato, Medidor, PainelVital, Flutuante, Valor } from "./pecas";
 import { recursos, linhaDeIdentidade, useQuantosCabem } from "./pecas-logica";
@@ -154,12 +154,34 @@ function Agora({ m, acesso, total, atencao, embutida = false, atalhoEfeito = nul
   );
 }
 
+/* O FIO DO MEDIDOR DO TEMA (autor, 2026-12-16). Peça própria para o arrasto renderizar só o fio: a prévia vai direto à raiz pelo
+   `onPrevia`, e o valor só é gravado no fim do gesto (soltar o ponteiro, soltar a tecla, sair do foco), nunca a cada passo. */
+function MedidorDoTema({ valor, onPrevia, onGrava }) {
+  const [atual, setAtual] = useState(valor);
+  const [visto, setVisto] = useState(valor);
+  if (valor !== visto) { setVisto(valor); setAtual(valor); }
+  const pendente = useRef(false);
+  const grava = (e) => {
+    if (!pendente.current) return;
+    pendente.current = false;
+    onGrava(Number(e.currentTarget.value));
+  };
+  return (
+    <input type="range" className="afty-medidor e-medidor" min={0} max={100} step={1} value={atual}
+      aria-label="Medidor do Tema" aria-valuetext={`${atual} de 100`}
+      onChange={(e) => { const v = Number(e.target.value); setAtual(v); pendente.current = true; onPrevia(v); }}
+      onPointerUp={grava} onKeyUp={grava} onBlur={grava} />
+  );
+}
+
+const rotuloDoInterruptor = (nome) => nome.split("-").filter(Boolean).map((p) => p[0].toUpperCase() + p.slice(1)).join(" ");
+
 /* `acoesDaFicha`: o que só a Ficha sabe fazer (voltar, buscar, editar, aparência, densidade, cofre). O Cabeçalho não decide nenhum deles. */
 export default function Cabecalho({
   m, acesso, total, atencao, onHistorico = () => {}, preferencia = null, onPreferencia = () => {}, acoesDaFicha, pedidoVital = null, atalhoEfeito = null, controleMesa = null,
 }) {
   const { ficha, derived } = m;
-  const { onVoltar, onBusca, onEditar, onAparencia, densidade, onDensidade, cofre, apresentacaoAnterior, face = null, onSalvarRecursoProprio = null, embutida = false, onCompartilhar = null } = acoesDaFicha;
+  const { onVoltar, onBusca, onEditar, onAparencia, densidade, onDensidade, cofre, apresentacaoAnterior, face = null, medidor = null, interruptores = null, onSalvarRecursoProprio = null, embutida = false, onCompartilhar = null } = acoesDaFicha;
   const [proprioConfig, setProprioConfig] = useState(null);
   const fechaProprio = useCallback(() => setProprioConfig(null), []);
   const [vital, setVital] = useState(null);
@@ -191,7 +213,18 @@ export default function Cabecalho({
         <div className="e-placa">
           {onVoltar && <button type="button" className="afty-botao e-icone e-voltar" onClick={onVoltar} aria-label="Voltar"><ChevronLeft aria-hidden="true" /></button>}
           <div className="e-ident">
-            <h1 className="afty-nome e-nome">{ficha.name || "Sem nome"}</h1>
+            {interruptores ? (
+              /* Os interruptores do tema ficam colados ao nome (a cruz do Chrollo é um selo dele), e só nessa ficha a linha vira fileira. */
+              <div className="e-nome-linha">
+                <h1 className="afty-nome e-nome">{ficha.name || "Sem nome"}</h1>
+                {interruptores.nomes.map((nome) => (
+                  <button key={nome} type="button" className="afty-botao e-icone afty-interruptor-botao" data-afty-interruptor-nome={nome}
+                    aria-pressed={!!interruptores.ligados[nome]} onClick={() => interruptores.alterna(nome)}
+                    title={rotuloDoInterruptor(nome)} aria-label={rotuloDoInterruptor(nome)}><CircleDot aria-hidden="true" /></button>
+                ))}
+              </div>
+            ) : <h1 className="afty-nome e-nome">{ficha.name || "Sem nome"}</h1>}
+            {medidor && <MedidorDoTema valor={medidor.valor} onPrevia={medidor.onPrevia} onGrava={medidor.onGrava} />}
             <p className="e-linhagem">
               {id.principal.map((x, i) => <span key={x.texto} className={i === 0 ? "e-classe" : undefined} title={x.title}>{x.texto}</span>)}
               {id.extra.map((x) => (

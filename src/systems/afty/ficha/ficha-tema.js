@@ -338,6 +338,8 @@ export function temaEmBranco() {
     css: "",
     ligado: true,
     face: "1",                // qual das duas faces do CSS livre está valendo. Ver `temDuasFaces`
+    medidor: 0,               // o fio da placa, de 0 a 100. Ver `temMedidor`
+    interruptores: {},        // { nome: true } dos botões que o CSS declara. Ver `interruptoresDoTema`
   };
 }
 
@@ -372,6 +374,65 @@ export const segueATransformacao = (tema) => {
 /** A outra face. */
 export const outraFace = (face) => (face === "2" ? "1" : "2");
 
+/* ============================================================ */
+/* O CONTROLE DO TEMA (autor, 2026-12-16, a ficha do Chrollo)    */
+/* ============================================================ */
+
+/**
+ * Duas peças que o tema pede e o jogador mexe na placa, no mesmo princípio das duas faces: QUEM DECLARA É O PRÓPRIO CSS, e uma ficha sem
+ * elas não ganha controle morto.
+ *
+ *   • O MEDIDOR: um número de 0 a 100 que o jogador arrasta num fio sob o nome. O tema o declara citando `var(--afty-medidor` e lê a
+ *     raiz do G2: `--afty-medidor` de 0 a 1 para a cor andar aos poucos, e `data-afty-medidor-faixa` de 0 a 10 para o que não interpola.
+ *     O autor pediu o Chrollo escurecendo "de pouquinho em pouquinho e não de uma única vez", o que duas faces não dão.
+ *   • OS INTERRUPTORES: o tema cita `[data-afty-interruptor~="roda"]` e ganha um botão `.afty-interruptor-botao` que liga e desliga
+ *     aquele nome. Os ligados vão para a raiz em `data-afty-interruptor`, separados por espaço. O ícone é do tema.
+ *
+ * Os dois moram no tema (`aparencia.medidor`, `aparencia.interruptores`) e viajam no export com o CSS que os lê.
+ */
+const cssSemComentario = (t) => saneiaCss(t.css).replace(/\/\*[\s\S]*?\*\//g, "");
+
+/** O medidor gravado, inteiro de 0 a 100. Lixo vira 0. */
+export function medidorDe(valor) {
+  const n = Number(valor);
+  return Number.isFinite(n) ? Math.min(100, Math.max(0, Math.round(n))) : 0;
+}
+
+/** A faixa do medidor, de 0 a 10, para o tema que precisa de degrau. */
+export const faixaDoMedidor = (valor) => Math.floor(medidorDe(valor) / 10);
+
+export const temMedidor = (tema) => {
+  const t = normalizaTema(tema);
+  /* ⚠ O nome tem de acabar ali: `--afty-medidor-qualquer` é outra variável. */
+  return t.ligado && /var\(\s*--afty-medidor(?![\w-])/.test(cssSemComentario(t));
+};
+
+/** Minúsculas, sem acento e com hífen, a forma em que o nome vai para a raiz e para o botão. */
+export const nomeDeInterruptor = (texto) => String(texto ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "")
+  .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+/** Teto de botões: é uma fileira na placa, ao lado da busca. */
+const MAX_INTERRUPTORES = 4;
+
+/** Os interruptores que o CSS livre ligado declara, na ordem em que aparecem, sem repetir. */
+export function interruptoresDoTema(tema) {
+  const t = normalizaTema(tema);
+  if (!t.ligado) return [];
+  const nomes = [];
+  for (const m of cssSemComentario(t).matchAll(/\[\s*data-afty-interruptor\s*~=\s*(?:"([^"\]]+)"|'([^'\]]+)'|([^"'\]\s]+))\s*\]/g)) {
+    const nome = nomeDeInterruptor(m[1] ?? m[2] ?? m[3]);
+    if (nome && !nomes.includes(nome)) nomes.push(nome);
+  }
+  return nomes.slice(0, MAX_INTERRUPTORES);
+}
+
+/** O valor de `data-afty-interruptor`: os declarados que estão ligados, ou nulo. */
+export function interruptoresLigados(tema) {
+  const t = normalizaTema(tema);
+  const ligados = interruptoresDoTema(t).filter((n) => t.interruptores[n] === true);
+  return ligados.length ? ligados.join(" ") : null;
+}
+
 /**
  * Quanto dura a virada, em milissegundos, lido do token `--afty-face-virada` que o tema escreve na raiz (`2600ms` ou `2.6s`). Zero, ausente ou
  * ilegível vira troca imediata. O teto de 8 segundos existe porque a ficha fica coberta pela camada `.afty-virada` enquanto vira.
@@ -398,6 +459,10 @@ export function normalizaTema(bruto) {
     fonte: FONTES_ACEITAS.has(bruto.fonte) ? bruto.fonte : null,
     ligado: bruto.ligado !== false,
     face: bruto.face === "2" ? "2" : "1",
+    medidor: medidorDe(bruto.medidor),
+    /* Só `true` sob um nome já na forma da raiz: o valor vai para um atributo, e texto livre ali não entra. */
+    interruptores: Object.fromEntries(Object.entries(bruto.interruptores && typeof bruto.interruptores === "object" ? bruto.interruptores : {})
+      .filter(([nome, ligado]) => ligado === true && nome && nomeDeInterruptor(nome) === nome)),
     imagem: {
       ...base.imagem,
       ...img,
@@ -809,7 +874,17 @@ ${FONTES_WEB.map((f) => `   - ${f.id}`).join("\n")}`
    escreva. Para vinheta, brilho ou gif por cima da ficha, use a camada \`.afty-camada-efeito\`: tela
    cheia, sem clique, nunca pintada pelo app, com \`::before\` e \`::after\` livres. Imagem e gif entram
    por URL pública \`https\`, nunca \`data:\`. A camada para as animações sozinha quando o sistema pede
-   menos movimento, mas um gif não para: prefira \`@keyframes\` de \`opacity\` e \`transform\`.`
+   menos movimento, mas um gif não para: prefira \`@keyframes\` de \`opacity\` e \`transform\`.
+18. O Controle do Tema (opcional): um medidor e até quatro interruptores que o jogador mexe na placa. Citar
+   \`var(--afty-medidor\` no CSS cria um fio sob o nome (\`.afty-medidor\`) que vai de 0 a 100, e a raiz recebe
+   \`--afty-medidor\` de 0 a 1 (sempre com reserva: \`var(--afty-medidor, 0)\`) e \`data-afty-medidor-faixa\` de \`0\` a
+   \`10\`. Use para a cor andar aos poucos entre duas aparências, por exemplo
+   \`color-mix(in oklab, #1a2340, #050506 calc(var(--afty-medidor, 0) * 100%))\`. Para o movimento mudar com ele, mude o
+   PERCURSO dentro do \`@keyframes\` e não a \`animation-duration\`, que faz a animação pular a cada arrasto. Citar
+   \`[data-afty-interruptor~="roda"]\` cria um botão \`.afty-interruptor-botao[data-afty-interruptor-nome="roda"]\` ao lado da
+   busca, e ligado a raiz leva \`data-afty-interruptor="roda"\` (vários nomes separados por espaço). O botão vem com o ícone
+   do app, e o tema pode desenhar o próprio no \`::before\` escondendo o \`svg\`. O medidor e os interruptores são gravados
+   junto do tema e viajam com a ficha.`
     : "";
 
   const alvo = naFicha
@@ -1099,6 +1174,9 @@ const SUPERFICIES_G2 = [
   { grupo: "Efeitos", seletor: ".afty-catalogo-painel", oque: "o painel da opção escolhida no Adicionar" },
   /* As duas faces (2026-11-16). Só existem em ficha cujo CSS cita `[data-afty-face`. */
   { grupo: "Duas Faces", seletor: ".afty-face-botao", oque: "o botão do cabeçalho que troca a face. Só existe em tema de duas faces" },
+  /* O Controle do Tema (2026-12-16). Só existem em ficha cujo CSS cita `var(--afty-medidor` ou `[data-afty-interruptor~=`. */
+  { grupo: "Controle do Tema", seletor: ".afty-medidor", oque: "o fio sob o nome que vai de 0 a 100 (um input range). Só existe quando o CSS lê var(--afty-medidor)" },
+  { grupo: "Controle do Tema", seletor: ".afty-interruptor-botao", oque: "um botão do cabeçalho que liga e desliga um interruptor do tema. O nome está em data-afty-interruptor-nome, e o ligado tem aria-pressed=\"true\"" },
   { grupo: "Duas Faces", seletor: ".afty-virada", oque: "camada de tela cheia, por cima de tudo, que só existe enquanto a face vira. Sem estilo próprio: é a cortina do tema" },
   /* O estado da ficha (2026-11-26). A camada existe sempre que o tema está ligado, e o app nunca a pinta. */
   { grupo: "Estado", seletor: ".afty-camada-efeito", oque: "camada de tela cheia, sem clique, acima do cabeçalho e abaixo dos painéis, que o app nunca pinta: é onde o tema põe vinheta, brilho ou gif que reage ao estado da ficha. ::before e ::after livres" },
@@ -1172,6 +1250,10 @@ export const ATRIBUTOS_DOC = [
   { seletor: "[data-afty-condicoes~=\"sangramento\"]", oque: "a raiz com aquela Condição ativa. A lista leva os nomes em minúsculas, sem acento e com hífen, separados por espaço" },
   { seletor: "[data-afty-dominio]", oque: "a raiz com a Expansão de Domínio no ar. O valor é a fase: `ativa`, `confronto`, `estendido`, `contestando`" },
   { seletor: "[data-afty-exaustao=\"3\"]", oque: "a raiz pelo Nível de Exaustão, de 1 a 6. Ausente sem Exaustão" },
+  /* O Controle do Tema (2026-12-16, `temMedidor` e `interruptoresDoTema`). Só existem quando o CSS os cita. */
+  { seletor: "var(--afty-medidor)", oque: "o medidor do tema, de 0 a 1, que o jogador arrasta no fio sob o nome. Citar esta variável é o que cria o fio. Só leitura" },
+  { seletor: "[data-afty-medidor-faixa=\"5\"]", oque: "a raiz pela faixa do medidor, de 0 a 10, para o que não interpola" },
+  { seletor: "[data-afty-interruptor~=\"roda\"]", oque: "a raiz com aquele interruptor do tema ligado. Citar o nome no CSS é o que cria o botão dele (até quatro)" },
   { seletor: "var(--afty-pv-fracao)", oque: "variável que a ficha escreve na raiz: a Vida de 0 a 1. Também `--afty-pe-fracao` e `--afty-alma-fracao`. Só leitura" },
 ];
 
@@ -1183,7 +1265,7 @@ export function atributosDaEstrutura(estrutura = "classica") {
   return ATRIBUTOS_DOC.filter(a => !/data-afty-(compacto|com-retrato)[=\]~]/.test(a.seletor));
 }
 /* As duas faces e o estado da ficha são do G2: a clássica e a invocação não têm o botão, a camada nem esses atributos. */
-const SO_G2 = /data-afty-(estrutura|face|virando|nivel-pv|nivel-pe|nivel-alma|pv-temporario|estado-vital|estado-alma|combate|transformacao|condicoes|dominio|exaustao)[=\]~]|--afty-(pv|pe|alma)-fracao/;
+const SO_G2 = /data-afty-(estrutura|face|virando|nivel-pv|nivel-pe|nivel-alma|pv-temporario|estado-vital|estado-alma|combate|transformacao|condicoes|dominio|exaustao|medidor-faixa|interruptor)[=\]~]|--afty-(pv|pe|alma)-fracao|--afty-medidor/;
 
 /**
  * O mapa da página, para a IA saber que existe um CORPO.
