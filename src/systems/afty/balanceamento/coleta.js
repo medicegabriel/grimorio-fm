@@ -52,12 +52,25 @@ export function ouvirPreferencia(fn) {
   };
 }
 
+const fichaDoJogador = (ficha) => ficha?.id && ficha.rulesVersion === "player"
+  && ficha.edicaoDeRegras == null && ficha.mesa == null && !ficha.isBuiltIn
+  && Array.isArray(ficha.especializacoes) && ficha.especializacoes.length > 0;
+
 export function fichasParaIncluir(fichas, armazenamento) {
   try {
     const local = armazenamento ?? localStorage;
-    return fichas.filter((ficha) => ficha?.id && ficha.rulesVersion === "player"
-      && ficha.edicaoDeRegras == null && ficha.mesa == null && !ficha.isBuiltIn
-      && Array.isArray(ficha.especializacoes) && ficha.especializacoes.length > 0
+    return fichas.filter((ficha) => fichaDoJogador(ficha) && !local.getItem(chaveDeInclusao(ficha.id)));
+  } catch {
+    return [];
+  }
+}
+
+/* As fichas que este navegador JÁ mandou (têm o código por ficha) e que ainda não foram no resumo atual. São as que o
+   reenvio automático atualiza: a linha delas já está na amostra, e o resumo novo só a substitui (2026-12-16). */
+export function fichasParaAtualizar(fichas, armazenamento) {
+  try {
+    const local = armazenamento ?? localStorage;
+    return fichas.filter((ficha) => fichaDoJogador(ficha) && local.getItem(chaveDaFicha(ficha.id))
       && !local.getItem(chaveDeInclusao(ficha.id)));
   } catch {
     return [];
@@ -73,7 +86,7 @@ function identificarFicha(armazenamento, local, resumo, gerarChave) {
 }
 
 async function enviarProjecao(ficha, salvoEm, {
-  armazenamento, permitido, enviar, gerarChave, signal, aceiteLote = false,
+  armazenamento, permitido, enviar, gerarChave, signal, aceiteLote = false, segundoPlano = false,
 }) {
   if (!permitido()) return "interrompida";
   const { resumirFicha, ehJogadorDoBalanceamento, VERSAO_RESUMO, VERSAO_ACEITE_LOTE } = await import("./resumo.js");
@@ -93,7 +106,7 @@ async function enviarProjecao(ficha, salvoEm, {
   const corpo = { versao: VERSAO_RESUMO, chave, salvoEm, resumo };
   if (aceiteLote) corpo.aceiteLote = VERSAO_ACEITE_LOTE;
   const resposta = await enviar("/api/balanceamento/contribuicao", {
-    method: "POST", credentials: "omit", keepalive: !aceiteLote, signal,
+    method: "POST", credentials: "omit", keepalive: !aceiteLote && !segundoPlano, signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(corpo),
   });
@@ -153,6 +166,41 @@ export async function incluirFichasJaSalvas(fichas, {
       else return { estado: resultado, enviadas };
       conferidas += 1;
       onProgresso?.({ conferidas, total: pendentes.length });
+    }
+    return { estado: "concluida", enviadas };
+  } catch {
+    return { estado: signal?.aborted ? "interrompida" : "incompleta", enviadas };
+  }
+}
+
+/* Reenvio automático (decisão do autor, 2026-12-16): ao abrir o /Jogador, as fichas que este navegador já tinha mandado
+   vão de novo no resumo atual, uma por vez e com o navegador parado, sem duplicar (o código por ficha é o mesmo). Só com
+   a coleta ativa, e uma vez por ficha: a marca de inclusão do resumo atual encerra. O intervalo entre envios fica acima
+   do limite de 60 por minuto do Firewall, e um 429 ou erro de rede para o lote, que recomeça na próxima visita. */
+export const INTERVALO_REENVIO_MS = 1100;
+
+export async function atualizarFichasJaEnviadas(fichas, {
+  ativo = coletaLigada,
+  obterArmazenamento = () => localStorage,
+  enviar = fetch,
+  esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  signal,
+} = {}) {
+  let enviadas = 0;
+  try {
+    const armazenamento = obterArmazenamento();
+    const permitido = () => ativo && !signal?.aborted && lerPreferencia(armazenamento) === "ativa";
+    if (!permitido()) return { estado: "interrompida", enviadas };
+    const pendentes = fichasParaAtualizar(fichas, armazenamento);
+    for (const [i, ficha] of pendentes.entries()) {
+      if (i > 0) await esperar(INTERVALO_REENVIO_MS);
+      const resultado = await enviarProjecao(ficha, new Date().toISOString(), {
+        // O código já existe: o reenvio nunca cria um novo.
+        armazenamento, permitido, enviar, signal, segundoPlano: true, gerarChave: () => null,
+      });
+      if (resultado === "enviada") enviadas += 1;
+      else if (resultado === "ignorada") marcarInclusao(armazenamento, ficha.id, "sem_resumo");
+      else return { estado: resultado, enviadas };
     }
     return { estado: "concluida", enviadas };
   } catch {

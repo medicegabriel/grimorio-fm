@@ -6,7 +6,8 @@ import {
   LINHAS_POR_PAGINA, MAX_BYTES, TETO_RESPOSTA, obterAmostra, obterRelatorio, receberContribuicao, servicoSupabase,
 } from "../server/balanceamento.js";
 import {
-  CHAVE_PREFERENCIA, enviarResumoDaFicha, fichasParaIncluir, incluirFichasJaSalvas,
+  CHAVE_PREFERENCIA, INTERVALO_REENVIO_MS, atualizarFichasJaEnviadas, enviarResumoDaFicha, fichasParaAtualizar,
+  fichasParaIncluir, incluirFichasJaSalvas,
 } from "../src/systems/afty/balanceamento/coleta.js";
 
 const R = await import("../src/systems/afty/balanceamento/resumo.js");
@@ -317,4 +318,57 @@ console.error = () => {};
 t((await obterAmostra(painel("amostra", "autor"), semFuncao, "autor", agora)).status, 404);
 t((await obterAmostra(painel("amostra", "autor"), comFalha, "autor", agora)).status, 503);
 console.error = silencio;
+/* ---------- Reenvio automático das fichas já enviadas (2026-12-16) ---------- */
+{
+  const mapa = new Map();
+  const loja = { getItem: (k) => mapa.get(k) ?? null, setItem: (k, v) => mapa.set(k, v), removeItem: (k) => mapa.delete(k) };
+  const ja = { ...ficha, id: "ja-enviada" }, outra = { ...ficha, id: "ja-enviada-2" }, nova = { ...ficha, id: "nunca-enviada" };
+  const lista = [ja, outra, nova, { ...ficha, id: "eclesiastes", edicaoDeRegras: "eclesiastes" }];
+  mapa.set("balanceamento_ficha_ja-enviada_aparelho_v1", randomUUID());
+  mapa.set("balanceamento_ficha_ja-enviada-2_aparelho_v1", randomUUID());
+  mapa.set("balanceamento_ficha_eclesiastes_aparelho_v1", randomUUID());
+  // Só as que já têm o código por ficha: a nunca enviada e a de outra edição ficam de fora.
+  t(fichasParaAtualizar(lista, loja).map((c) => c.id), ["ja-enviada", "ja-enviada-2"]);
+  const mandados = [];
+  const esperas = [];
+  const base = { ativo: true, obterArmazenamento: () => loja, esperar: async (ms) => { esperas.push(ms); },
+    enviar: async (_url, req) => { mandados.push(req); return { ok: true, status: 204 }; } };
+  // Sem a coleta ativa neste navegador, nada sai (nem com a preferência ainda não decidida).
+  t(await atualizarFichasJaEnviadas(lista, base), { estado: "interrompida", enviadas: 0 });
+  mapa.set(CHAVE_PREFERENCIA, "ativa");
+  t(await atualizarFichasJaEnviadas(lista, { ...base, ativo: false }), { estado: "interrompida", enviadas: 0 });
+  t(mandados.length, 0);
+  t(await atualizarFichasJaEnviadas(lista, base), { estado: "concluida", enviadas: 2 });
+  const corpos = mandados.map((m) => JSON.parse(m.body));
+  // O mesmo código de antes, sem aceite de lote, no resumo atual, e sem keepalive (segundo plano).
+  t(corpos.map((c) => c.chave), [mapa.get("balanceamento_ficha_ja-enviada_aparelho_v1"), mapa.get("balanceamento_ficha_ja-enviada-2_aparelho_v1")]);
+  t(corpos.every((c) => c.versao === 2 && !("aceiteLote" in c) && c.resumo), true);
+  t(mandados.every((m) => m.keepalive === false && m.credentials === "omit"), true);
+  t(esperas, [INTERVALO_REENVIO_MS]);
+  t(INTERVALO_REENVIO_MS * 60 > 60_000, true);
+  // A ficha nunca enviada não ganhou código, e o convite continua oferecendo só ela.
+  t(mapa.has("balanceamento_ficha_nunca-enviada_aparelho_v1"), false);
+  t(fichasParaIncluir(lista, loja).map((c) => c.id), ["nunca-enviada"]);
+  // Uma vez só: na visita seguinte não há o que reenviar.
+  t(fichasParaAtualizar(lista, loja), []);
+  t(await atualizarFichasJaEnviadas(lista, base), { estado: "concluida", enviadas: 0 });
+  t(mandados.length, 2);
+  // O 429 para o lote e deixa o resto para a próxima visita.
+  mapa.delete("balanceamento_inclusao_ja-enviada_aparelho_v2");
+  mapa.delete("balanceamento_inclusao_ja-enviada-2_aparelho_v2");
+  t(await atualizarFichasJaEnviadas(lista, { ...base, enviar: async () => ({ ok: false, status: 429 }) }), { estado: "limite", enviadas: 0 });
+  t(fichasParaAtualizar(lista, loja).length, 2);
+  // Desligar a coleta no meio para o reenvio.
+  const meio = { ...base, enviar: async (_u, req) => { mandados.push(req); mapa.set(CHAVE_PREFERENCIA, "desativada"); return { ok: true, status: 204 }; } };
+  t(await atualizarFichasJaEnviadas(lista, meio), { estado: "interrompida", enviadas: 1 });
+  // O que o servidor recebe do reenvio passa na validação, com o salvoEm de agora.
+  mapa.set(CHAVE_PREFERENCIA, "ativa");
+  const reqs = [];
+  await atualizarFichasJaEnviadas(lista, { ...base, enviar: async (url, req) => { reqs.push(new Request("https://fichafm.test" + url, { ...req, headers: { ...req.headers, Origin: "https://fichafm.test" } })); return { ok: true, status: 204 }; } });
+  const gravados = [];
+  const bancoReenvio = { rpc: async (nome, args) => { gravados.push({ nome, args }); return { error: null }; } };
+  t((await receberContribuicao(reqs[0], bancoReenvio, Date.now())).status, 204);
+  t(gravados[0].args.p_chave.length, 64);
+}
+
 console.log(`TODOS OS ${ok} ASSERTS PASSARAM`);

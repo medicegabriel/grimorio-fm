@@ -134,7 +134,20 @@
   font-weight: 500;
   padding: 6px 10px;
 }
-.bal-campo select { text-overflow: ellipsis; }
+/* A seta nativa colava na borda: a seta passa a ser desenhada, com o mesmo respiro do texto à esquerda. */
+.bal-campo select {
+  appearance: none;
+  text-overflow: ellipsis;
+  padding-inline-end: 2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2716%27 height=%2716%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%2394a3b8%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 16px;
+}
+.bal-campo select option, .bal-campo select optgroup { background: var(--bal-poco); color: var(--bal-texto); }
+@media (forced-colors: active) {
+  .bal-campo select { appearance: auto; background-image: none; padding-inline-end: 10px; }
+}
 .bal-campo :is(select, input):hover:not(:disabled) { border-color: var(--bal-suave); }
 .bal-campo input:disabled { opacity: 0.45; }
 .bal-campo-curto input { font-variant-numeric: tabular-nums; }

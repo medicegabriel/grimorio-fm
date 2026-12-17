@@ -24129,4 +24129,10 @@ lateral e sem erro no console. Nada gravado no banco real.
 CPU 4x mais lenta, sem Worker nem fatias). A grade Origem e Especialização segue rolando para o lado no celular. A limpeza
 entra assim que o autor conferir o painel novo com as fichas de verdade.
 
+**Reenvio automático (pedido do autor no mesmo dia).** O servidor não tem as fichas, só os resumos antigos, e não liga
+um resumo a uma ficha. Quem atualiza é o navegador: ao abrir a lista do `/Jogador` com a coleta ativa, as fichas que ele
+já tinha mandado vão de novo no resumo 2, uma por vez, com o mesmo código (`atualizarFichasJaEnviadas`, chamado pelo
+`ConviteDeBalanceamento`). A política de privacidade ganhou a frase. Na mesma entrega, a seta dos campos de escolha do
+painel passou a ser desenhada com respiro da borda.
+
 **Falta.** A limpeza (`a-fazer.md`, seção Balanceamento 2).

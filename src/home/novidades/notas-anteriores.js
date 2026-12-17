@@ -2,6 +2,14 @@
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
   {
+    versao: "0.19.6",
+    titulo: "Medidor e Interruptores no Tema da Ficha",
+    notas: [
+      { data: "2026-12-16", texto: "Na Ficha, um CSS Personalizado agora pode ganhar um medidor: um fio logo abaixo do nome que você arrasta para o visual mudar aos poucos, de uma ponta à outra. A posição fica guardada na ficha e viaja com ela.", onde: { rotulo: "Ficha do Jogador", href: "/Jogador" } },
+      { data: "2026-12-16", texto: "O CSS também pode pedir até quatro interruptores, botões ao lado do nome que ligam e desligam partes do tema, como um efeito que só aparece quando você quiser." },
+    ],
+  },
+  {
     versao: "0.19.5",
     titulo: "Piso de Reversão das Salas Modelo 2",
     notas: [

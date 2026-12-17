@@ -21,6 +21,11 @@ sem escolher, as automáticas à parte, o que ela ainda podia pegar (a régua de
 os números derivados numa cópia em repouso e antes do ajuste manual, e as criações só como tipo, grau e números. O servidor
 aceita a versão 1 e a 2, porque aba antiga aberta segue mandando a 1. O código por ficha não mudou: o resumo 2 substitui a
 linha do 1. A chave de inclusão passou a `_aparelho_v2`, então o convite de incluir fichas já salvas volta uma vez.
+Além disso (decisão do autor, 2026-12-16), ao abrir a lista do `/Jogador` com a coleta ativa, o navegador reenvia
+sozinho no resumo atual as fichas que já tinham mandado (as que têm o código por ficha), uma a cada 1,1 s com o navegador
+parado, sem aceite de lote e uma vez por ficha (`atualizarFichasJaEnviadas` em `coleta.js`). O reenvio regrava o
+`recebido_em`, então a semana da atualização aparece com um pico em Fichas Recebidas por Semana e o prazo de 90 dias
+dessas fichas recomeça.
 
 **Ordem de entrega.** Colar `supabase/balanceamento.sql` (cria `balanceamento_amostra` e mantém o relatório antigo), depois
 publicar o site. Se o deploy chegar antes do SQL, a rota da amostra responde 404 e o painel mostra "O painel está
