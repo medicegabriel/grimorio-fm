@@ -57,7 +57,7 @@ export default function ConviteDeBalanceamento({ fichas }) {
 
   return (
     <aside aria-labelledby="balanceamento-convite-titulo"
-      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-30 max-w-88 rounded-xl border border-violet-400/35 bg-slate-900 px-3.5 pb-1 pt-2 text-slate-100 shadow-xl shadow-slate-950/70 sm:right-auto sm:bottom-5 sm:left-5 sm:w-88 print:hidden">
+      className="convite-balanceamento fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-30 max-w-88 rounded-xl border border-violet-400/35 bg-slate-900 px-3.5 pb-1 pt-2 text-slate-100 shadow-xl shadow-slate-950/70 sm:right-auto sm:bottom-5 sm:left-5 sm:w-88 print:hidden">
       <div className="flex items-center gap-2">
         <span className="grid size-7 shrink-0 place-items-center rounded-md bg-violet-400/10 text-violet-200" aria-hidden="true">
           {concluido ? <Check size={16} /> : <BarChart3 size={16} />}
