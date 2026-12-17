@@ -1,4 +1,6 @@
 -- Execute no SQL Editor como proprietário do projeto. Pode ser reaplicado.
+-- Ordem do Balanceamento 2 (2026-12-16): cole este arquivo, depois publique o site. O relatório antigo fica até o
+-- painel 2 ir ao ar, e só então cole supabase/balanceamento-limpeza.sql.
 begin;
 
 create schema if not exists balanceamento_interno;
@@ -89,12 +91,46 @@ as $$
   );
 $$;
 
+-- A amostra do painel 2 (2026-12-16): uma página de resumos crus, sem a chave. As contas são feitas no painel.
+-- p_ate congela o recorte na primeira página, e a ordem é pela chave, que nunca muda. Uma linha que sai do recorte no
+-- meio da leitura (regravada depois do p_ate, ou apagada pelo prazo de 90 dias) puxa as seguintes uma posição para trás,
+-- e uma linha some na virada de página. A perda é de poucas linhas num recorte de centenas, e o painel mostra o total.
+create or replace function public.balanceamento_amostra(
+  p_dias integer, p_ate timestamptz, p_pagina integer, p_limite integer
+) returns jsonb
+language sql stable security invoker set search_path = ''
+as $$
+  with recorte as (
+    select chave, recebido_em, resumo
+    from balanceamento_interno.fichas
+    where p_dias in (7, 30, 90)
+      and p_pagina between 0 and 1000
+      and p_limite between 1 and 120
+      and recebido_em >= p_ate - make_interval(days => p_dias)
+      and recebido_em <= p_ate
+      and resumo is not null
+  ), pagina as (
+    select recebido_em, resumo
+    from recorte
+    order by chave
+    offset p_pagina * p_limite
+    limit p_limite
+  )
+  select jsonb_build_object(
+    'total', (select count(*) from recorte),
+    'linhas', coalesce((select jsonb_agg(jsonb_build_object('recebidoEm', recebido_em, 'resumo', resumo)) from pagina), '[]'::jsonb)
+  );
+$$;
+
 revoke all on function public.balanceamento_gravar(text, timestamptz, jsonb)
   from public, anon, authenticated;
 revoke all on function public.balanceamento_relatorio(integer, integer, text, text, boolean)
   from public, anon, authenticated;
 grant execute on function public.balanceamento_gravar(text, timestamptz, jsonb) to service_role;
 grant execute on function public.balanceamento_relatorio(integer, integer, text, text, boolean) to service_role;
+revoke all on function public.balanceamento_amostra(integer, timestamptz, integer, integer)
+  from public, anon, authenticated;
+grant execute on function public.balanceamento_amostra(integer, timestamptz, integer, integer) to service_role;
 
 create extension if not exists pg_cron with schema pg_catalog;
 select cron.schedule(

@@ -2,6 +2,13 @@
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
   {
+    versao: "0.19.5",
+    titulo: "Piso de Reversão das Salas Modelo 2",
+    notas: [
+      { data: "2026-12-15", texto: "Esta versão é o piso de reversão das Salas modelo 2. Ela mantém essas Salas jogáveis na Visão Compacta, inclusive quando o mapa estiver desligado. Enquanto houver uma Sala modelo 2 aberta, o site só pode voltar até esta versão." },
+    ],
+  },
+  {
     versao: "0.19.4",
     titulo: "Era de Ouro com o Visual do Site e Classe na Identidade",
     notas: [

@@ -1,285 +1,266 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, BarChart3, ChevronDown, ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  ArrowLeft, BarChart3, ChevronDown, Download, Gift, Grid3x3, LayoutDashboard, LineChart, ListChecks, RefreshCw, SlidersHorizontal,
+  Sparkles, TrendingUp, X,
+} from "lucide-react";
 import ContaNuvem from "../../../nuvem/ContaNuvem.jsx";
 import { cliente, lerEstadoNuvem, ouvirNuvem } from "../../../nuvem/nuvem-sync.js";
 import { coletaLigada } from "./coleta.js";
-import { ATRIBUTOS, CATEGORIAS, MAX_NIVEL, PERIODOS } from "./resumo.js";
+import { CATEGORIAS, MAX_NIVEL, PERIODOS } from "./resumo.js";
+import {
+  FILTROS_INICIAIS, ROTULOS, csvDoRecorte, filtrar, filtrosDaUrl, mediana, nomeDaOpcao, prepararAmostra, separarChave,
+  urlDosFiltros,
+} from "./painel-dados.js";
+import { carregarAmostra } from "./painel-carga.js";
+import { ComBase } from "./painel-graficos.jsx";
+import { baixarArquivo, fmtInteiro, num } from "./painel-formato.js";
+import {
+  Adesao, BuscaDeOpcao, Combinacoes, ConcedidasEAutomaticas, Criacoes, Evolucao, Numeros, Seletor, VisaoGeral,
+} from "./painel-areas.jsx";
 import "./painel.css";
 
-const categorias = {
-  origens: "Origens", clas: "Clãs", especializacoes: "Especializações", metodos: "Métodos de Atributos",
-  pericias: "Perícias", talentos: "Talentos", habilidades: "Habilidades", aptidoes: "Aptidões Amaldiçoadas",
-  trilhas: "Trilhas de Aptidão", treinamentos: "Treinamentos", treinosEspeciais: "Treinos Especiais", feiticos: "Feitiços",
-};
-const distribuicoes = { base: "Atributos Base", nivel: "Pontos de Nível", origem: "Bônus de Origem" };
-const extras = {
-  especializacoes: "Média de Níveis", trilhas: "Média de Níveis",
-  treinamentos: "Média de Etapas", feiticos: "Feitiços",
-};
-const filtrosIniciais = { dias: "30", nivel: "", origem: "", especializacao: "", addons: "" };
-const opcoesPorPagina = 12;
-const numero = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
-const percentual = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 1 });
-const br = (n) => numero.format(n);
-const mesmosFiltros = (a, b) => Object.keys(filtrosIniciais).every((campo) => a[campo] === b[campo]);
+/* O PAINEL DE BALANCEAMENTO 2 (2026-12-16). Carrega a amostra anônima dos 90 dias em páginas e faz todas as contas aqui
+   (painel-dados.js). Filtros, área, família, opção aberta e número escolhido moram no endereço da página, para voltar ao
+   mesmo recorte. Nenhuma chave nova no aparelho. */
 
-function Campo({ titulo, value, onChange, children }) {
+const AREAS = [
+  ["visao", "Visão Geral", LayoutDashboard], ["adesao", "Adesão", ListChecks], ["concedidas", "Concedidas e Automáticas", Gift],
+  ["numeros", "Números", LineChart], ["combinacoes", "Combinações", Grid3x3], ["criacoes", "Feitiços e Criações", Sparkles],
+  ["evolucao", "Evolução", TrendingUp],
+];
+const AREA_PADRAO = "visao";
+
+function estadoInicial() {
+  const lido = filtrosDaUrl(typeof location === "undefined" ? "" : location.search);
+  return {
+    filtros: lido.filtros,
+    area: AREAS.some(([id]) => id === lido.area) ? lido.area : AREA_PADRAO,
+    familia: Object.hasOwn(CATEGORIAS, lido.familia) ? lido.familia : "habilidades",
+    opcao: lido.opcao,
+    numero: lido.numero || "pv",
+  };
+}
+
+const inteiroDoCampo = (v) => (v === "" ? null : Math.max(1, Math.min(MAX_NIVEL, Math.floor(Number(v)) || 1)));
+
+function CampoNumero({ titulo, value, onChange, disabled }) {
   return (
-    <label className="bal-campo">
+    <label className="bal-campo bal-campo-curto">
       <span>{titulo}</span>
-      <span className="bal-seletor">
-        <select value={value} onChange={(e) => onChange(e.target.value)}>{children}</select>
-        <ChevronDown className="bal-seta" aria-hidden="true" size={16} />
-      </span>
+      <input type="number" inputMode="numeric" min={1} max={MAX_NIVEL} value={value ?? ""} placeholder="Todos" disabled={disabled}
+        onChange={(e) => onChange(inteiroDoCampo(e.target.value))} />
     </label>
   );
 }
 
-function Opcoes({ itens, vazio }) {
+function Opcoes({ cat, vazio }) {
   return <>
-    {vazio && <option value="">{vazio}</option>}
-    {Object.entries(itens).sort((a, b) => a[1].localeCompare(b[1], "pt-BR")).map(([id, rotulo]) =>
-      <option key={id} value={id}>{rotulo}</option>)}
+    <option value="">{vazio}</option>
+    {Object.entries(CATEGORIAS[cat]).sort((a, b) => a[1].localeCompare(b[1], "pt-BR")).map(([id, nome]) =>
+      <option key={id} value={id}>{nome}</option>)}
   </>;
 }
 
-function Filtros({ ativos, campos, setCampos, onAplicar, carregando }) {
-  const campo = (id) => ({ value: campos[id], onChange: (valor) => setCampos((antes) => ({ ...antes, [id]: valor })) });
+function Filtros({ filtros, setFiltros }) {
+  const campo = (id) => (valor) => setFiltros((f) => ({ ...f, [id]: valor }));
+  const sujo = JSON.stringify(filtros) !== JSON.stringify(FILTROS_INICIAIS);
+  const condicao = (chave, valor) => setFiltros((f) => ({
+    ...f, tem: valor === "tem" ? [...new Set([...f.tem, chave])] : f.tem.filter((k) => k !== chave),
+    naoTem: valor === "naoTem" ? [...new Set([...f.naoTem, chave])] : f.naoTem.filter((k) => k !== chave),
+  }));
+  const tirar = (chave) => setFiltros((f) => ({ ...f, tem: f.tem.filter((k) => k !== chave), naoTem: f.naoTem.filter((k) => k !== chave) }));
+  const condicoes = [...filtros.tem.map((k) => [k, "Tem"]), ...filtros.naoTem.map((k) => [k, "Não Tem"])];
+  // No celular os campos começam recolhidos: abertos, eles ocupam a primeira tela inteira.
+  const [aberto, setAberto] = useState(() => typeof matchMedia === "undefined" || !matchMedia("(max-width: 560px)").matches);
+  const ativos = ["nivelMin", "nivelMax", "espMin", "espMax"].filter((k) => filtros[k] != null).length
+    + ["especializacao", "origem", "cla", "addons"].filter((k) => filtros[k]).length + (filtros.dias !== 90 ? 1 : 0);
   return (
-    <form className="bal-filtros" aria-label="Filtros da Amostra" onSubmit={(e) => { e.preventDefault(); onAplicar(campos); }}>
+    <section className="bal-filtros" aria-label="Filtros do Recorte">
       <div className="bal-filtros-topo">
-        <h2><SlidersHorizontal size={16} aria-hidden="true" /> Filtros</h2>
-        {(!mesmosFiltros(campos, filtrosIniciais) || !mesmosFiltros(ativos, filtrosIniciais)) && (
-          <button className="bal-link" type="button" onClick={() => onAplicar(filtrosIniciais)}>Limpar Filtros</button>
-        )}
-      </div>
-      <div className="bal-filtros-campos">
-        <Campo titulo="Período" {...campo("dias")}>
-          {PERIODOS.map((dias) => <option key={dias} value={dias}>{dias} dias</option>)}
-        </Campo>
-        <label className="bal-campo">
-          <span>Nível</span>
-          <input type="number" value={campos.nivel} min={1} max={MAX_NIVEL} placeholder="Todos"
-            onChange={(e) => campo("nivel").onChange(e.target.value)} />
-        </label>
-        <Campo titulo="Origem" {...campo("origem")}><Opcoes itens={CATEGORIAS.origens} vazio="Todas" /></Campo>
-        <Campo titulo="Especialização" {...campo("especializacao")}>
-          <Opcoes itens={CATEGORIAS.especializacoes} vazio="Todas" />
-        </Campo>
-        <Campo titulo="Addons" {...campo("addons")}>
-          <option value="">Todos</option>
-          <option value="sem">Sem Addons</option>
-          <option value="com">Com Addons</option>
-        </Campo>
-        <button className="bal-acao" type="submit" disabled={carregando || mesmosFiltros(campos, ativos)}>Aplicar Filtros</button>
-      </div>
-    </form>
-  );
-}
-
-function Tabela({ nome, linhas, total, cabecalho = "Opção", extra, paginar = false }) {
-  const [pagina, setPagina] = useState(0);
-  if (!linhas.length) return <p className="bal-sem-linhas">Nenhuma ocorrência neste recorte.</p>;
-  const ultima = paginar ? Math.ceil(linhas.length / opcoesPorPagina) - 1 : 0;
-  const atual = Math.min(pagina, ultima);
-  const de = atual * opcoesPorPagina;
-  const ate = paginar ? Math.min(de + opcoesPorPagina, linhas.length) : linhas.length;
-  return (
-    <>
-      <table aria-label={nome}>
-        <colgroup><col /><col className="bal-col-contagem" /><col className="bal-col-taxa" />{extra && <col className="bal-col-extra" />}</colgroup>
-        <thead><tr><th scope="col">{cabecalho}</th><th scope="col">Fichas</th><th scope="col">% da Amostra</th>
-          {extra && <th scope="col">{extra}</th>}</tr></thead>
-        <tbody>
-          {linhas.slice(de, ate).map(({ id, nome, fichas, valorExtra }) => (
-            <tr key={id}>
-              <th scope="row">{nome}</th>
-              <td className={fichas ? undefined : "bal-zero"}>{br(fichas)}</td>
-              <td><div className="bal-taxa">
-                <span className="bal-regua" aria-hidden="true">
-                  <span style={{ inlineSize: `${(fichas / total) * 100}%` }} />
-                </span>
-                <span className={fichas ? undefined : "bal-zero"}>{percentual.format(fichas / total)}</span>
-              </div></td>
-              {extra && <td>{valorExtra === null ? <span className="bal-zero" aria-label="Sem dados">·</span> : br(valorExtra)}</td>}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {ultima > 0 && <div className="bal-paginacao">
-        <span aria-live="polite">{br(de + 1)} a {br(ate)} de {br(linhas.length)} opções</span>
-        <div className="bal-paginacao-botoes">
-          <button type="button" aria-label="Página Anterior" disabled={atual === 0} onClick={() => setPagina(atual - 1)}>
-            <ChevronLeft size={17} aria-hidden="true" />
+        <h2>
+          <button type="button" className="bal-alternar" aria-expanded={aberto} aria-controls="bal-filtros-campos"
+            onClick={() => setAberto(!aberto)}>
+            <SlidersHorizontal size={15} aria-hidden="true" /> Recorte
+            {ativos > 0 && <span className="bal-base-texto">{ativos} {ativos === 1 ? "Filtro" : "Filtros"}</span>}
+            <ChevronDown size={15} aria-hidden="true" className={aberto ? "bal-girado" : undefined} />
           </button>
-          <button type="button" aria-label="Próxima Página" disabled={atual === ultima} onClick={() => setPagina(atual + 1)}>
-            <ChevronRight size={17} aria-hidden="true" />
-          </button>
-        </div>
-      </div>}
-    </>
-  );
-}
-
-function Distribuicoes({ relatorio, visual, onVisual }) {
-  const { distribuicao, atributo } = visual;
-  const atributos = relatorio.atributos.filter((linha) => linha.distribuicao === distribuicao && linha.id === atributo);
-  const baseAtributo = atributos.reduce((soma, linha) => soma + linha.fichas, 0);
-  const valores = (linhas) => linhas.map(({ valor, fichas }) => ({ id: valor, nome: br(valor), fichas }));
-  return (
-    <div className="bal-distribuicoes">
-      <section className="bal-painel" aria-labelledby="bal-niveis">
-        <div className="bal-secao-topo"><h2 id="bal-niveis">Distribuição de Níveis</h2></div>
-        <Tabela nome="Distribuição de Níveis" cabecalho="Nível" linhas={valores(relatorio.niveis)} total={relatorio.total} />
-      </section>
-      <section className="bal-painel" aria-labelledby="bal-atributos">
-        <div className="bal-secao-topo"><h2 id="bal-atributos">Distribuição de Atributos</h2></div>
-        <div className="bal-controles">
-          <Campo titulo="Distribuição" value={distribuicao} onChange={(valor) => onVisual("distribuicao", valor)}>
-            <Opcoes itens={distribuicoes} />
-          </Campo>
-          <Campo titulo="Atributo" value={atributo} onChange={(valor) => onVisual("atributo", valor)}><Opcoes itens={ATRIBUTOS} /></Campo>
-        </div>
-        <p className="bal-amostra-local">{br(baseAtributo)} {baseAtributo === 1 ? "ficha com este atributo" : "fichas com este atributo"}</p>
-        <Tabela nome="Distribuição de Atributos" cabecalho="Pontos" linhas={valores(atributos)} total={baseAtributo} />
-      </section>
-    </div>
-  );
-}
-
-function Rankings({ relatorio, visual, onVisual }) {
-  const { categoria, ordem } = visual;
-  const dados = new Map(relatorio.escolhas.filter((row) => row.categoria === categoria).map((row) => [row.id, row]));
-  const linhas = Object.entries(CATEGORIAS[categoria]).map(([id, nome]) => {
-    const { fichas = 0, soma = 0 } = dados.get(id) ?? {};
-    const valorExtra = categoria === "feiticos" ? soma : fichas ? soma / fichas : null;
-    return { id, nome, fichas, valorExtra };
-  }).sort((a, b) => (ordem === "mais" ? b.fichas - a.fichas : a.fichas - b.fichas)
-    || a.nome.localeCompare(b.nome, "pt-BR"));
-  return (
-    <section className="bal-painel" aria-labelledby="bal-rankings">
-      <div className="bal-secao-topo bal-ranking-topo">
-        <h2 id="bal-rankings">{categorias[categoria]}</h2>
-        <div className="bal-controles">
-          <Campo titulo="Categoria" value={categoria} onChange={(valor) => onVisual("categoria", valor)}><Opcoes itens={categorias} /></Campo>
-          <Campo titulo="Ordem" value={ordem} onChange={(valor) => onVisual("ordem", valor)}>
-            <option value="mais">Mais Escolhidas</option><option value="menos">Menos Escolhidas</option>
-          </Campo>
-        </div>
+        </h2>
+        {sujo && <button type="button" className="bal-link" onClick={() => setFiltros(FILTROS_INICIAIS)}>Limpar Filtros</button>}
       </div>
-      <Tabela key={`${categoria}/${ordem}`} nome={categorias[categoria]} linhas={linhas} total={relatorio.total}
-        extra={extras[categoria]} paginar />
+      <div className="bal-filtros-campos" id="bal-filtros-campos" hidden={!aberto}>
+        <Seletor titulo="Período" value={String(filtros.dias)} onChange={(v) => campo("dias")(Number(v))}>
+          {PERIODOS.map((d) => <option key={d} value={d}>Últimos {d} Dias</option>)}
+        </Seletor>
+        <CampoNumero titulo="Nível Mín." value={filtros.nivelMin} onChange={campo("nivelMin")} />
+        <CampoNumero titulo="Nível Máx." value={filtros.nivelMax} onChange={campo("nivelMax")} />
+        <Seletor titulo="Especialização" value={filtros.especializacao}
+          onChange={(v) => setFiltros((f) => ({ ...f, especializacao: v, ...(v ? {} : { espMin: null, espMax: null }) }))}>
+          <Opcoes cat="especializacoes" vazio="Todas" />
+        </Seletor>
+        <CampoNumero titulo="Nível Nela Mín." value={filtros.espMin} onChange={campo("espMin")} disabled={!filtros.especializacao} />
+        <CampoNumero titulo="Nível Nela Máx." value={filtros.espMax} onChange={campo("espMax")} disabled={!filtros.especializacao} />
+        <Seletor titulo="Origem" value={filtros.origem} onChange={campo("origem")}><Opcoes cat="origens" vazio="Todas" /></Seletor>
+        <Seletor titulo="Clã" value={filtros.cla} onChange={campo("cla")}><Opcoes cat="clas" vazio="Todos" /></Seletor>
+        <Seletor titulo="Addons" value={filtros.addons} onChange={campo("addons")}>
+          <option value="">Todos</option><option value="com">Com Addons</option><option value="sem">Sem Addons</option>
+        </Seletor>
+        <BuscaDeOpcao rotulo="Tem ou Não Tem" acoes={[["Tem", "tem"], ["Não Tem", "naoTem"]]} aoEscolher={condicao} />
+      </div>
+      {condicoes.length > 0 && (
+        <ul className="bal-condicoes" aria-label="Condições do Recorte">
+          {condicoes.map(([k, tipo]) => {
+            const [cat, id] = separarChave(k);
+            return (
+              <li key={`${tipo}/${k}`} className="bal-etiqueta">
+                <strong>{tipo}</strong> {nomeDaOpcao(cat, id)} <span className="bal-base-texto">{ROTULOS[cat]}</span>
+                <button type="button" aria-label={`Tirar ${tipo} ${nomeDaOpcao(cat, id)}`} onClick={() => tirar(k)}>
+                  <X size={13} aria-hidden="true" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }
 
-function Combinacoes({ relatorio }) {
-  const { origens, especializacoes } = CATEGORIAS;
-  const pares = relatorio.origemEspecializacao.map(({ origem, especializacao, fichas }) => ({
-    id: `${origem}/${especializacao}`, nome: `${origens[origem] ?? origem} + ${especializacoes[especializacao] ?? especializacao}`, fichas,
-  }));
-  const multiclasses = relatorio.multiclasse.map(({ especializacoes: ids, fichas }) => ({
-    id: ids.join("/"), nome: ids.map((id) => especializacoes[id] ?? id).join(" + "), fichas,
-  }));
+function Indicadores({ linhas, noPeriodo, total, aoExportar }) {
+  const n = linhas.length;
+  const multiclasse = linhas.filter((l) => l.especializacoes.length > 1).length;
+  const comAddons = linhas.filter((l) => l.addons).length;
+  const v2 = linhas.filter((l) => l.versao === 2).length;
   return (
-    <div className="bal-distribuicoes">
-      <section className="bal-painel" aria-labelledby="bal-origens-especializacoes">
-        <div className="bal-secao-topo"><h2 id="bal-origens-especializacoes">Origem e Especialização</h2></div>
-        <Tabela nome="Origem e Especialização" cabecalho="Combinação" linhas={pares} total={relatorio.total} />
-      </section>
-      <section className="bal-painel" aria-labelledby="bal-multiclasse">
-        <div className="bal-secao-topo"><h2 id="bal-multiclasse">Multiclasse</h2></div>
-        <Tabela nome="Multiclasse" cabecalho="Combinação" linhas={multiclasses} total={relatorio.total} />
-      </section>
-    </div>
+    <section className="bal-indicadores-faixa" aria-label="Indicadores do Recorte">
+      <dl className="bal-indicadores">
+      <div className="bal-indicador-principal">
+        <dt>Fichas no Recorte</dt>
+        <dd><strong>{fmtInteiro.format(n)}</strong><span className="bal-base-texto">de {fmtInteiro.format(noPeriodo)} no período, {fmtInteiro.format(total)} em 90 dias</span></dd>
+      </div>
+      <div><dt>Nível Mediano</dt><dd><strong>{num(mediana(linhas.map((l) => l.nivel)))}</strong></dd></div>
+      <div><dt>Multiclasse</dt><dd><ComBase taxa={n ? multiclasse / n : null} escolheram={multiclasse} base={n} /></dd></div>
+      <div><dt>Com Addons</dt><dd><ComBase taxa={n ? comAddons / n : null} escolheram={comAddons} base={n} /></dd></div>
+      <div><dt>Com Resumo 2</dt><dd><ComBase taxa={n ? v2 / n : null} escolheram={v2} base={n} /></dd></div>
+      </dl>
+      <button type="button" className="bal-botao-icone bal-exportar" onClick={aoExportar} disabled={!n}>
+        <Download size={15} aria-hidden="true" /> Exportar Recorte
+      </button>
+    </section>
   );
 }
 
-const secoes = { rankings: ["Rankings", Rankings], distribuicoes: ["Distribuições", Distribuicoes], combinacoes: ["Combinações", Combinacoes] };
-
-async function carregarRelatorio(filtros, signal) {
+async function tokenDaSessao() {
   const sb = await cliente();
   const { data } = await sb.auth.getSession();
-  if (!data?.session?.access_token) return { status: 401 };
-  const q = new URLSearchParams(Object.entries(filtros).filter(([, valor]) => valor !== ""));
-  const resposta = await fetch(`/api/balanceamento/relatorio?${q}`, {
-    headers: { Authorization: `Bearer ${data.session.access_token}` }, cache: "no-store", signal,
-  });
-  return { status: resposta.status, relatorio: resposta.ok ? await resposta.json() : null };
+  return data?.session?.access_token ?? null;
 }
 
-function RelatorioPrivado() {
-  const [filtros, setFiltros] = useState(filtrosIniciais);
-  const [campos, setCampos] = useState(filtrosIniciais);
-  const [secao, setSecao] = useState("rankings");
-  const [visual, setVisual] = useState({ categoria: "origens", ordem: "mais", distribuicao: "base", atributo: "forca" });
-  const [revisao, recarregar] = useState(0);
-  const [resultado, setResultado] = useState(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    carregarRelatorio(filtros, controller.signal)
-      .then((retorno) => {
-        if (!controller.signal.aborted) setResultado({ ...retorno, filtros, revisao });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setResultado({ status: 503, filtros, revisao });
-      });
-    return () => controller.abort();
-  }, [filtros, revisao]);
+function Painel() {
+  const [estado, setEstado] = useState(estadoInicial);
+  const { filtros, area, familia, opcao, numero } = estado;
+  const mudar = (campo) => (valor) => setEstado((e) => ({ ...e, [campo]: typeof valor === "function" ? valor(e[campo]) : valor }));
+  const setFiltros = mudar("filtros");
+  const [revisao, setRevisao] = useState(0);
+  const [carga, setCarga] = useState({ status: "carregando", feitas: 0, total: 0 });
 
-  const carregando = resultado?.filtros !== filtros || resultado?.revisao !== revisao;
-  const relatorio = carregando ? null : resultado.relatorio;
-  const autorizado = resultado?.status === 200 || carregando;
-  const [, Conteudo] = secoes[secao];
-  const aplicar = (novos) => {
-    setCampos(novos);
-    if (!mesmosFiltros(filtros, novos)) setFiltros(novos);
+  useEffect(() => {
+    const controle = new AbortController();
+    (async () => {
+      const token = await tokenDaSessao();
+      if (!token) return { status: 401 };
+      return carregarAmostra({ token, signal: controle.signal,
+        aoProgredir: (feitas, total) => setCarga((c) => ({ ...c, feitas, total })) });
+    })().then((r) => {
+      if (controle.signal.aborted) return;
+      if (r.status !== 200) return setCarga({ status: r.status, feitas: 0, total: 0 });
+      // A amostra nova troca a anterior de uma vez: durante a recarga a tela segue com a de antes, apagada.
+      setCarga({ status: 200, amostra: prepararAmostra(r.linhas), total: r.total, agora: Date.parse(r.ate) || Date.now() });
+    }).catch(() => { if (!controle.signal.aborted) setCarga({ status: 503, feitas: 0, total: 0 }); });
+    return () => controle.abort();
+  }, [revisao]);
+
+  useEffect(() => {
+    const destino = `${location.pathname}${urlDosFiltros(estado)}`;
+    if (destino !== `${location.pathname}${location.search}`) history.replaceState(history.state, "", destino);
+  }, [estado]);
+
+  const recarregar = () => {
+    setCarga((c) => ({ ...c, recarregando: true }));
+    setRevisao((r) => r + 1);
   };
-  const outrosFiltros = Boolean(filtros.nivel || filtros.origem || filtros.especializacao || filtros.addons);
-  return (
-    <>
-      {autorizado && <Filtros ativos={filtros} campos={campos} setCampos={setCampos} onAplicar={aplicar} carregando={carregando} />}
-      {carregando && <div className="bal-painel bal-carregando" role="status">
-        <span>Carregando amostra…</span><div aria-hidden="true" /><div aria-hidden="true" /><div aria-hidden="true" />
-      </div>}
-      {!carregando && !relatorio && (
-        <div className="bal-estado" role="status">
-          {resultado.status === 403 ? "Esta conta não tem acesso ao painel."
-            : resultado.status === 401 ? "Entre com a conta autorizada para consultar o painel."
-              : resultado.status === 404 ? "O painel está indisponível."
-                : "Não foi possível carregar a amostra."}
-          {resultado.status >= 500 && <button type="button" className="bal-acao" onClick={() => recarregar(revisao + 1)}>Tentar Novamente</button>}
+  const amostra = carga.amostra ?? null;
+  const agora = carga.agora ?? 0;
+  const noPeriodo = useMemo(() => (amostra ? filtrar(amostra, { ...FILTROS_INICIAIS, dias: filtros.dias }, agora).length : 0),
+    [amostra, agora, filtros.dias]);
+  const linhas = useMemo(() => (amostra ? filtrar(amostra, filtros, agora) : []), [amostra, agora, filtros]);
+
+  if (!amostra) {
+    if (carga.status === "carregando") {
+      return (
+        <div className="bal-painel bal-carregando" role="status">
+          <span>{carga.total ? `Carregando ${fmtInteiro.format(carga.feitas)} de ${fmtInteiro.format(carga.total)} Fichas` : "Carregando Amostra"}</span>
+          <div className="bal-progresso" aria-hidden="true"><span style={{ inlineSize: carga.total ? `${(carga.feitas / carga.total) * 100}%` : "8%" }} /></div>
         </div>
-      )}
-      {relatorio && (
-        <>
-          <div className="bal-faixa">
-            {relatorio.total > 0 && <nav aria-label="Visualizações da Amostra">
-              {Object.entries(secoes).map(([id, [nome]]) => (
-                <button key={id} type="button" aria-pressed={id === secao} onClick={() => setSecao(id)}>{nome}</button>
-              ))}
-            </nav>}
-            <p className="bal-amostra" aria-live="polite">
-              <span><strong>{br(relatorio.total)}</strong> {relatorio.total === 1 ? "ficha na amostra" : "fichas na amostra"}</span>
-              <span>Últimos {filtros.dias} dias</span>
-            </p>
-          </div>
-          {relatorio.total > 0 ? (
-            <Conteudo relatorio={relatorio} visual={visual}
-              onVisual={(campo, valor) => setVisual((antes) => ({ ...antes, [campo]: valor }))} />
-          ) : (
-            <section className="bal-painel bal-vazio" aria-labelledby="bal-vazio-titulo">
-              <BarChart3 size={23} aria-hidden="true" />
-              <h2 id="bal-vazio-titulo">Nenhuma ficha neste recorte</h2>
-              <p>{outrosFiltros ? "Limpe os filtros para ampliar a amostra."
-                : "Os resultados aparecem conforme as fichas são salvas em Jogador."}</p>
-              {!outrosFiltros && filtros.dias !== "90" && <button className="bal-acao bal-acao-secundaria" type="button"
-                  onClick={() => aplicar({ ...filtros, dias: "90" })}>Ver Últimos 90 Dias</button>}
-            </section>
-          )}
-        </>
-      )}
-    </>
+      );
+    }
+    return (
+      <div className="bal-estado" role="status">
+        {carga.status === 403 ? "Esta conta não tem acesso ao painel."
+          : carga.status === 401 ? "Entre com a conta autorizada para consultar o painel."
+            : carga.status === 404 ? "O painel está indisponível."
+              : "Não foi possível carregar a amostra."}
+        {carga.status >= 500 && <button type="button" className="bal-acao" onClick={() => {
+          setCarga({ status: "carregando", feitas: 0, total: 0 });
+          setRevisao((r) => r + 1);
+        }}>Tentar Novamente</button>}
+      </div>
+    );
+  }
+
+  const aoFiltrar = (tipo, chave) => setFiltros((f) => ({
+    ...f, tem: tipo === "tem" ? [...new Set([...f.tem, chave])] : f.tem.filter((k) => k !== chave),
+    naoTem: tipo === "naoTem" ? [...new Set([...f.naoTem, chave])] : f.naoTem.filter((k) => k !== chave),
+  }));
+  const vazio = linhas.length === 0;
+  const props = { linhas };
+  return (
+    <div className="bal-quadro">
+      <nav className="bal-navegacao" aria-label="Áreas do Painel">
+        {AREAS.map(([id, nome, Icone]) => (
+          <button key={id} type="button" aria-current={area === id ? "page" : undefined} onClick={() => mudar("area")(id)}>
+            <Icone size={16} aria-hidden="true" /> {nome}
+          </button>
+        ))}
+        <button type="button" className="bal-recarregar" disabled={carga.recarregando} onClick={recarregar}>
+          <RefreshCw size={15} aria-hidden="true" /> Recarregar
+        </button>
+      </nav>
+      <div className="bal-principal" aria-busy={carga.recarregando ? "true" : undefined}>
+        <Filtros filtros={filtros} setFiltros={setFiltros} />
+        <Indicadores linhas={linhas} noPeriodo={noPeriodo} total={amostra.length}
+          aoExportar={() => baixarArquivo("recorte-balanceamento.csv", csvDoRecorte(linhas))} />
+        {vazio ? (
+          <section className="bal-painel bal-vazio" aria-label="Recorte Vazio">
+            <BarChart3 size={23} aria-hidden="true" />
+            <h2>Nenhuma Ficha neste Recorte</h2>
+            {JSON.stringify(filtros) !== JSON.stringify(FILTROS_INICIAIS) && (
+              <button type="button" className="bal-acao bal-acao-secundaria" onClick={() => setFiltros(FILTROS_INICIAIS)}>Limpar Filtros</button>
+            )}
+          </section>
+        ) : (
+          <>
+            {area === "visao" && <VisaoGeral {...props} noPeriodo={noPeriodo} />}
+            {area === "adesao" && <Adesao {...props} familia={familia} setFamilia={mudar("familia")} opcao={opcao}
+              setOpcao={mudar("opcao")} aoFiltrar={aoFiltrar} />}
+            {area === "concedidas" && <ConcedidasEAutomaticas {...props} />}
+            {area === "numeros" && <Numeros {...props} numero={numero} setNumero={mudar("numero")} />}
+            {area === "combinacoes" && <Combinacoes {...props} />}
+            {area === "criacoes" && <Criacoes {...props} />}
+            {area === "evolucao" && <Evolucao {...props} agora={agora} dias={filtros.dias} opcao={opcao} setOpcao={mudar("opcao")} />}
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -289,12 +270,12 @@ export default function PainelBalanceamento() {
     <div className="bal-pagina">
       <header className="bal-cabecalho">
         <a href="/Jogador"><ArrowLeft size={16} aria-hidden="true" /> Jogador</a>
+        <h1>Balanceamento</h1>
         {coletaLigada && <ContaNuvem />}
       </header>
       <main className="bal-conteudo">
-        <h1>Balanceamento</h1>
         {!coletaLigada ? <p className="bal-estado">O painel está indisponível.</p>
-          : usuario ? <RelatorioPrivado key={usuario.id} />
+          : usuario ? <Painel key={usuario.id} />
             : <p className="bal-estado" role="status">{fase === "sincronizando" ? "Verificando Sessão…"
               : "Entre com a conta autorizada para consultar o painel."}</p>}
       </main>

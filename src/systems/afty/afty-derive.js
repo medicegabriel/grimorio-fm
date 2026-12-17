@@ -350,6 +350,15 @@ const acertoDosEncantamentos = (fa) =>
  * os remendos dos pacotes que ESTA ficha carrega. Sem isto, no Encontro misto, o
  * `substitui` de um combatente mudava o número do vizinho. Ver `comEscopoDaFicha`.
  */
+/* O contexto com que os requisitos de Habilidade, Talento e Alto Nível foram reavaliados na passada. Sai para o
+   Balanceamento (`balanceamento/resumo.js`) medir o que a ficha PODIA pegar com a mesma régua que o criador trava, em vez
+   de remontar o contexto à mão (2026-12-16). Nenhuma tela lê. ⚠ Fica NÃO ENUMERÁVEL de propósito: o contexto carrega a
+   ficha inteira, e nem o `JSON.stringify` dos asserts que comparam dois derives, nem o `structuredClone`, nem o espalhar
+   (`{ ...derivado }`) podem levá-lo. Quem espalha o resultado de uma passada recoloca a propriedade com este ajudante. */
+function comContextoRequisitos(derivado, contexto) {
+  return Object.defineProperty(derivado, "contextoRequisitos", { value: contexto, enumerable: false });
+}
+
 export function deriveAfty(creature, opcoes = {}) {
   return ehFichaEclesiastes(creature)
     ? derivarEclesiastes(creature, opcoes, derivarFichaBase)
@@ -398,9 +407,10 @@ function derivarFichaBase(creature, opcoes) {
         trilhaDaAptidao: getCategoriaAptidao(a.categoria)?.trilha,
       }).ok);
     });
-    return { ...resultado, ...(auraOrigem ? { aptidaoAuraOrigem: auraOrigem } : {}),
+    return comContextoRequisitos({ ...resultado, ...(auraOrigem ? { aptidaoAuraOrigem: auraOrigem } : {}),
       aptidao: { ...resultado.aptidao, excedentes: base.aptidao.excedentes,
-        contextoExcedentes: contexto, escolhasExcedentes: escolhas, disponiveisConteudo }, aptidoesConcedidasExcedentes: escolhas };
+        contextoExcedentes: contexto, escolhasExcedentes: escolhas, disponiveisConteudo }, aptidoesConcedidasExcedentes: escolhas },
+      resultado.contextoRequisitos);
   });
 }
 
@@ -5619,7 +5629,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     partes.hp.push({ label: `Estágio de Vida ${estagios.estagio}`, valor: stats.hp - mahoraga.pvBase });
   }
 
-  return {
+  const derivado = {
     ...stats,
     ...(mahoraga ? { mahoraga } : {}),
     dominioInato: dominioInato ? { ...dominioInato,
@@ -5990,6 +6000,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       falhasAoCair: falhasAoCairPorExaustao(nivelExaustao),
     },
   };
+  return comContextoRequisitos(derivado, ctxRequisitos);
 }
 
 /* O degrau do revestimento do uniforme vestido, para a variável `uniforme_revestimento` do DSL (P7, 2026-11-28). Vale o id da

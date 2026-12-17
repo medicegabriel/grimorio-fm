@@ -14,6 +14,39 @@ Os períodos do painel usam a data em que o último resumo chegou ao servidor. F
 
 O convite **Incluir Fichas Já Salvas** envia as fichas elegíveis disponíveis no navegador após o clique no botão. Ele reaproveita o código por ficha do salvamento individual e inclui a versão e a data do aceite no resumo recebido. O envio em sequência respeita o limite da API. Em caso de interrupção, o botão de tentativa envia apenas as fichas pendentes. As Preferências de Privacidade desativam os próximos envios neste navegador.
 
+### Balanceamento 2 (2026-12-16)
+
+O resumo passou à versão 2 (`src/systems/afty/balanceamento/resumo.js`): todas as escolhas do catálogo, o que a ficha recebe
+sem escolher, as automáticas à parte, o que ela ainda podia pegar (a régua de requisitos do criador, calculada no aparelho),
+os números derivados numa cópia em repouso e antes do ajuste manual, e as criações só como tipo, grau e números. O servidor
+aceita a versão 1 e a 2, porque aba antiga aberta segue mandando a 1. O código por ficha não mudou: o resumo 2 substitui a
+linha do 1. A chave de inclusão passou a `_aparelho_v2`, então o convite de incluir fichas já salvas volta uma vez.
+
+**Ordem de entrega.** Colar `supabase/balanceamento.sql` (cria `balanceamento_amostra` e mantém o relatório antigo), depois
+publicar o site. Se o deploy chegar antes do SQL, a rota da amostra responde 404 e o painel mostra "O painel está
+indisponível", e a coleta segue gravando. Só com o painel novo no ar, colar `supabase/balanceamento-limpeza.sql`, que apaga
+`balanceamento_relatorio`.
+
+**Painel.** `/Jogador/balanceamento` lê `/api/balanceamento/amostra` (`api/balanceamento/amostra.js`): resumos anônimos dos 90
+dias, sem a `chave`, em páginas de 120 (o teto de resposta da Vercel é 4,5 MB e um resumo vai até 32 KB). A primeira página
+devolve o `ate` que congela o recorte, e as seguintes o mandam de volta (`painel-carga.js`). Todas as contas são feitas no
+navegador (`painel-dados.js`, decisão do autor), e os períodos de 7 e 30 dias e a Evolução saem do mesmo conjunto, pela data
+do último envio. Os filtros moram no endereço da página, e o painel não grava nada no aparelho.
+
+- Toda métrica divide só pelas fichas que informam aquele bloco: a linha do resumo 1 conta na Visão Geral e nas famílias sem
+  concessão, mas fica fora da adesão das famílias com elegibilidade, dos números, das concedidas e das criações.
+- A base da adesão de cada família: quem pegou mais quem podia pegar (Habilidades, Talentos, Aptidões, Gerais, Melhorias,
+  Lendárias, Ápice), as fichas com Ferramenta Amaldiçoada do tipo (Encantamentos e graus), as fichas com a linha de
+  Treinamento (alvos), as fichas que têm a Habilidade, o Talento ou a Aptidão de que sai a escolha interna, as fichas com a
+  Origem ou o Clã dono da escolha, e todas as fichas nas demais. Base abaixo de 30 leva o aviso Base Pequena.
+- O filtro Tem e Não Tem olha o que a ficha tem (escolhido, recebido ou automático). Nas famílias com concessão, só a linha
+  do resumo 2 responde.
+- Fora da Curva usa a cerca de Tukey a 3 intervalos interquartis por nível com 8 fichas ou mais, porque o percentil 99 por
+  nível seria só o maior valor com a amostra de hoje.
+- Teste de tela sem banco: `asserts/balanceamento-ficticio.mjs` gera a amostra com semente fixa, e o
+  `asserts/t-balanceamento-painel.mjs` confere as contas, a carga paginada e o custo com 3 mil fichas (o assert reprova acima de 1,5 s, e em 2026-12-16 a
+  preparação levou cerca de 240 ms e cada área menos de 160 ms).
+
 Implementado em 2026-11-16. O código fica INERTE até as variáveis de ambiente existirem: sem elas o
 site é o de sempre, só com localStorage, e a biblioteca do Supabase nem é baixada.
 

@@ -24096,3 +24096,37 @@ O autor mandou aplicar a Parte A do `Eclesiastes_Combatente_Planejamento_Unifica
 - `requisitos.js`: "uma postura ou poder de A ou B" aceita mais de uma linhagem (Postura da Lua).
 - Fica de fora das Novidades por ser só de Eclesiastes (AGENTS.md).
 - Provas: `t-eclesiastes-combatente.mjs` (104, com entradas, Estilo Único, Sol, Muralha, En Garde, Lua, perícias, N17 novos e a migração), a suíte inteira e o navegador numa ficha de Combatente.
+
+## 2026-12-16: Balanceamento 2, a coleta completa e o painel novo
+
+Pedido do autor: transformar `/Jogador/balanceamento` num checkup do sistema, com coleta ampla das fichas de Jogador e um
+painel com gráficos para decidir balanceamento ("das fichas que podem ter Surto de Ação, quantas pegaram?"). Só fichas de
+Jogador (`rulesVersion: "player"`, sem `edicaoDeRegras` e sem `mesa`). Plano em
+`C:/Projetos/Grimorio/PLANO-BALANCEAMENTO-2-20261216.md`.
+
+**Coleta (resumo 2).** `balanceamento/resumo.js` guarda todas as escolhas do catálogo, o que a ficha recebe sem escolher, as
+automáticas à parte, o que ela podia pegar (a régua de requisitos do criador, por `comContextoRequisitos` no `afty-derive.js`,
+que deixa o contexto não enumerável), os números numa cópia em repouso e as criações só como tipo, grau e números. Servidor
+aceita o resumo 1 e o 2. A rota nova `api/balanceamento/amostra.js` entrega os resumos dos 90 dias sem a `chave`, em páginas
+de 120 com o `ate` congelado, pela função `balanceamento_amostra` de `supabase/balanceamento.sql`. Função ausente no banco
+(PostgREST `PGRST202`) vira 404, então o deploy antes do SQL mostra "O painel está indisponível" em vez de erro.
+
+**Painel.** Reescrito em `PainelBalanceamento.jsx`, com as contas puras em `painel-dados.js`, a carga em `painel-carga.js`,
+os formatos em `painel-formato.js`, os gráficos em SVG próprio em `painel-graficos.jsx` e as áreas em `painel-areas.jsx`. Sete
+áreas: Visão Geral, Adesão (com o detalhe da opção, adesão por nível dentro da Especialização e Aparece Junto), Concedidas e
+Automáticas, Números (curva por nível com mediana e faixas, pequenos múltiplos por Especialização e Fora da Curva), Combinações
+(grade Origem e Especialização, multiclasse, pares mais ligados), Feitiços e Criações, Evolução. Filtros no endereço da página
+(nível, Especialização e nível nela, Origem, Clã, Addons, Tem e Não Tem de qualquer opção), CSV em toda tabela e do recorte,
+toda porcentagem com a base ao lado e o aviso Base Pequena abaixo de 30, toda figura com tabela gêmea.
+
+**Provas.** `t-balanceamento.mjs` (161), `t-balanceamento-painel.mjs` (85, com a amostra fictícia de
+`asserts/balanceamento-ficticio.mjs`), `t-ordem-modulos`, `t-app-entradas`, eslint da pasta. Navegador num build isolado com
+Supabase fictício e a rota da amostra interceptada: estados 401, 403, 404 e 503, carga de 949 fichas em 8 páginas (cerca de
+0,4 s), o exemplo do Surto de Ação, recorte que sobrevive à recarga, CSV, troca de filtro em 80 ms, 1440 e 390 px sem rolagem
+lateral e sem erro no console. Nada gravado no banco real.
+
+**Decisões do autor no fechamento.** O custo do resumo no aparelho lento fica aceito (de 48 a 74 ms numa tarefa só com a
+CPU 4x mais lenta, sem Worker nem fatias). A grade Origem e Especialização segue rolando para o lado no celular. A limpeza
+entra assim que o autor conferir o painel novo com as fichas de verdade.
+
+**Falta.** A limpeza (`a-fazer.md`, seção Balanceamento 2).
