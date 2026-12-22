@@ -442,6 +442,19 @@ Mover dá posição, nome e movimento da criatura Oculta só ao delegado, além 
 
 Ao mudar a época, `vista_do_controle` descarta a faixa e o retrato anteriores ao reaproveitar a linha. Revogar invalida a leitura da ficha, dos blocos, da área e da vista antiga. O cliente precisa descartar também as cópias locais e respostas atrasadas. Ver [interfaces da T-55](vtt-etapa-6.md#onda-7).
 
+### Perda de acesso (T-68, 2026-12-22)
+
+Tudo sai na transação que tira o acesso, sem esperar o projetor. `subir_epocas(sala, direito, lugar)` sobe a `epoca_vista` de cada conta uma vez só, apaga a área e os blocos dela, e deixa na vista só o que ela controla, na posição do banco. São dois tipos de perda:
+
+- **Direito**: delegação encerrada ou suspensa, rebaixar, remover, dono trocado, Visão Compartilhada desligada. A memória do mapa explorado morre junto. A marca fica em `sala_ordem_mestre.memorias` (`{ conta: época }`), que só os Mestres leem: na linha do membro ela contaria a todos o fim da delegação de uma Oculta.
+- **Lugar**: névoa que volta a cobrir, piso ou cena trocados, Tirar da Cena, combatente que saiu, piso que saiu da cena, luz do grupo apagada, arte de Padrão para Estrita. A memória fica.
+
+Rebaixar troca o tópico dos Mestres. Remover troca o dos Mestres e o de todos. Ninguém escreve em `realtime.messages`: o `emitir` escolhe o tópico da época de agora, e quem ficou no antigo não recebe mais nada. No aparelho, a época nova apaga a vista guardada, o rebaixado perde a memória do projetor, a fila e os retratos, e o removido perde tudo da Sala, mesmo que só volte a abrir uma Sala dias depois. Trocar de conta no mesmo aparelho não é perda: cada conta só apaga o que é dela.
+
+O Registro segue a mesma regra: o que alguém escreveu como Mestre (a coluna `papel` de `sala_operacoes`) só se lê inteiro como Mestre. Rebaixado, ele fica com a versão pública.
+
+RPC nova que tira acesso chama `subir_epocas` com as contas medidas ANTES da mudança (`contas_do_olho`, `contas_com_vista`). A prova e o roteiro com três contas estão em `supabase/prova-acesso-pglite.mjs`.
+
 ### Histórico da Sala
 
 Estado em 2026-11-18: o banco (`supabase/salas.sql`, etapa 7a), o cliente (`src/nuvem/sala-*.js`, 7b) e as telas (`src/nuvem/sala-ui/`, 7c) estão
@@ -817,7 +830,7 @@ A lista procura Salas fechadas do criador mesmo sem `dev_vtt`. A RPC do dono dev
   `online`, aba visível, leitura periódica que responde ou cliente Pronto) manda o MESMO corpo com o MESMO `opId`. Depois de
   recarregar, o guardado da mesma conta vai igual: o banco devolve `repetido` se já tinha gravado, e uma recusa (Versão
   Mudou, Turno Já Passou) não é refeita, porque a ação (`fn`) não sobrevive à recarga. As ações que estavam atrás dele se
-  perdem e avisam Ações Não Enviadas. Outra conta no aparelho descarta o registro sem enviar.
+  perdem e avisam Ações Não Enviadas. Com outra conta no aparelho o registro não sai nem some: espera a conta dele (T-68).
 - **A versão do cliente**: `entrar_na_sala` leva `p_build` (`BUILD_DA_SALA`) SEMPRE, com ou sem `dev_vtt`
   (`entrarComBuild` em `sala-rede.js`, que cai na assinatura antiga só com PGRST202 ou 42883). O `dev_vtt` decide só em que
   modelo a Sala NOVA nasce. O build do piso T-67 (4afb3d5) manda `p_build` só com `dev_vtt`: com o mínimo em 1, o Mestre

@@ -3924,12 +3924,6 @@ Esconder a Luz e Névoa é só de exibição no aparelho do Mestre: o corte do q
 **Precisa:** T-19 ligar a `cena` da moldura ao `ouvir` da loja, e passar `conta`, `diagonal` (da chave do VTT) e os ganchos de ping. T-39 ligar o alvo em área a `aoMarcarArea` e ao `resultadoDaArea` de `ferramentas/estado.js`, com `celulasDoGabarito` e `alturaDoCilindro` de `gabaritos.js`.
 **Anotado:** 2026-12-09, T-15
 
-### Na Sala, desenhar e anotar passa pelo banco
-**Onde:** `src/nuvem/sala-vtt.js` (T-32), `src/nuvem/sala-notas.js` (T-45), `supabase/salas.sql` (T-28)
-**Situação:** fora da Sala o Mestre grava a cena direto. Na Sala o jogador desenha e anota (D-15), e essa escrita tem de passar por uma RPC que confira o papel e o piso. A ferramenta já entrega o passo puro por `contexto.editarCena`, mas a RPC dela não existe. O jogador só apaga o desenho que ele fez, e só edita a nota dele (`podeApagarDesenho` e `podeEditarNota` em `ferramentas/edicao.js`), e isso precisa valer também no servidor.
-**Precisa:** T-32 e T-45 conectarem `editarCena` à RPC, e T-28 repetir os tetos abaixo no banco. A nota do jogador leva `autor`, campo que a C-06 não tem e o normalizador guarda como extra (deve entrar na próxima revisão do plano).
-**Anotado:** 2026-12-09, T-15
-
 ### Tetos de desenho e nota que a T-15 escolheu
 **Onde:** `ferramentas/edicao.js` (`LIMITES_DE_EDICAO`)
 **Situação:** a T-03 manteve só os tetos da cena inteira. T-15 fixou: 1.000 desenhos por cena, 500 notas por cena, 400 pontos num traço (simplificado antes de gravar), 64 pontos num polígono, 200 caracteres no texto de um desenho, 120 no título de uma nota e 4.000 no texto dela. Passar de qualquer um recusa com aviso e nunca corta. O assert prende cada ponta.
@@ -4395,12 +4389,6 @@ Entradas antigas que esta entrega fecha: Ligar a mídia na Sala (T-33), Cena aci
 **Precisa:** a faixa aceitar o combatente delegado, e o autor dizer se o jogador também vê o registro.
 **Anotado:** 2026-12-22, T-32
 
-### Desenho e nota do jogador na Sala
-**Onde:** `contexto.editarCena` em `MapaDoJogador.jsx`
-**Situação:** as ferramentas aparecem para o jogador, e a escrita responde Indisponível na Sala.
-**Precisa:** T-45 ligar pela porta de `registrarAcaoDaSala`.
-**Anotado:** 2026-12-22, T-32
-
 ### As cinco ligações das macros na Sala continuam abertas
 **Onde:** a entrada O que a Sala ainda não liga (T-46)
 **Situação:** nenhuma das cinco foi ligada nesta entrega. A macro segue só no aparelho que a tem.
@@ -4442,3 +4430,203 @@ Entradas antigas que esta entrega fecha: Ligar a mídia na Sala (T-33), Cena aci
 **Situação:** o botão roxo cobre os dois últimos botões da coluna de zoom.
 **Precisa:** a coluna subir no celular quando o mapa está por cima da Tela do Jogador, sem mexer no botão.
 **Anotado:** 2026-12-22, T-32
+
+## VTT, T-49: política de privacidade do mapa (2026-12-22)
+
+O texto das Salas com mapa está em `public/privacidade.html` (seção Salas com mapa, mais os ajustes em Login e sincronização, Salas de jogo online e Armazenamento e exclusão). A metade de privacidade das entradas "Guia da Sala e privacidade" (T-28) e "Lápide no guia da nuvem e na privacidade" (T-63) está escrita. O guia da nuvem segue com a T-50.
+
+### Aprovar o texto antes de publicar
+**Onde:** `public/privacidade.html`
+**Situação:** o plano (seção 4.7) pede a aprovação do autor e a publicação no mesmo deploy da liberação. O arquivo está só na árvore de trabalho.
+**Precisa:** ficar fora de qualquer commit com push antes da aprovação. No dia da liberação (T-52), acertar a data Atualizada em.
+**Anotado:** 2026-12-22, T-49
+
+### Rever o texto depois de T-45, T-47 e T-68
+**Onde:** parágrafos Extensões, Desenhos, notas, materiais, sinais e caminhos, e No seu aparelho
+**Situação:** as três tarefas ainda rodavam. As extensões foram descritas pelo que o banco já faz e pela D-09, sem prova do isolamento.
+**Precisa:** conferir o texto contra `sala-extensoes.js`, `sala-notas.js` e a perda de acesso entregues. Se a extensão com código tiver rede ou armazenamento próprio, dizer isso.
+**Anotado:** 2026-12-22, T-49
+
+### PERGUNTA: o que fica no servidor depois de recuperar o Encontro
+**Onde:** `confirmar_recuperacao` e `sala_interno.varrer` em `supabase/salas.sql`
+**Situação:** a seção 4.7 diz que o Encontro fica até o criador recuperar, no máximo 14 dias. O SQL só apaga as imagens na recuperação: o Encontro, as cenas, as posições, as vistas e as fichas dos Mestres ficam os 14 dias inteiros. O texto descreve o SQL.
+**Precisa:** o autor escolher entre manter os 14 dias (como está) e apagar na recuperação (muda o `salas.sql` e o texto).
+**Anotado:** 2026-12-22, T-49
+
+## VTT, T-36 e T-60: o que a medição deixou (2026-12-22)
+
+### Orçamento de tempo real reprovado
+**Onde:** `docs/vtt-t36-medicao.md` e `asserts/medicao/tempo-real.mjs`
+**Situação:** pico de 168 mensagens em 1 s (entre 92 e 168 conforme a fila do Registro, aceite 30) e 39.899 na sessão de 3 horas simulada (35.381 por cliente, pico 156; aceite 10.000). No Pro (D-04) cabem cerca de 125 sessões por mês, e o teto de gasto ligado bloqueia o Realtime depois disso.
+**Precisa:** o autor decidir entre aceitar o orçamento maior, aplicar os cortes (donos: T-68. Testado só o do `finalizado_em`: 38.095 e pico 164. Os quatro, simulados: 28.629 e pico 140, e os cortes 3 e 4 quebram coisa se feitos sem substituto) ou trocar o desenho do tempo real, e se o teto de gasto fica ligado. Depois, rodar o roteiro do relatório numa Sala de teste.
+**Anotado:** 2026-12-22, T-36
+
+### Troca de mapa enche a Sala só com mapa grande e detalhado
+**Onde:** `docs/vtt-t60-hospedagem.md`
+**Situação:** responde a entrada "Mídia de Sala aberta não tem como sair". Com mapas como os do RP-1 cabem de 19 a 80 trocas. Com mapa denso de 4096 px no Estrito, 4 pisos de cena enchem os 40 MB.
+**Precisa:** decisão do autor sobre a saída B (RPC de Mestre que tira a mídia de uma cena da Sala aberta).
+**Anotado:** 2026-12-22, T-60
+
+### Blocos do mapa baixados de novo a cada recarga
+**Onde:** `src/nuvem/sala-midia.js` (`SEM_CACHE`) e `sala-vtt.js` (cache só em memória)
+**Situação:** o plano 4.10 contava com o cache por SHA-256 entre sessões, e ele não existe.
+**Precisa:** decisão do autor (guardar no aparelho ou manter). A tabela de hospedagem já conta sem cache.
+**Anotado:** 2026-12-22, T-60
+
+### Aceite da T-36 e da T-60 espera o projeto real
+**Onde:** roteiros no fim de `docs/vtt-t36-medicao.md` e `docs/vtt-t60-hospedagem.md`
+**Situação:** nada foi medido em produção, e o Worker ainda não foi publicado.
+**Precisa:** o autor rodar os dois roteiros. Refazer a tabela de mídia com um mapa real detalhado.
+**Anotado:** 2026-12-22, T-60
+
+## VTT, T-45: notas e materiais com público (2026-12-22)
+
+Entregue: `src/nuvem/sala-notas.js`, os painéis Lista de Notas e Materiais (`encontros/vtt/telas/`), `sala-ui/usar-notas.js` e `sala-ui/MateriaisNaSala.jsx`. Provas: `t-sala-notas`, `supabase/prova-notas-pglite.mjs` e o roteiro `docs/vtt-t45-roteiro.md`. Sem SQL novo.
+
+### O painel Ferramentas mostra público escolhido como Só o Mestre
+**Onde:** `ferramentas/PainelDasFerramentas.jsx` (T-15), a edição da nota
+**Situação:** ele só oferece Só o Mestre e Todos. Uma nota para jogadores escolhidos ou a privada de um jogador aparece como Só o Mestre, sem o autor: o Mestre pode escrever nela achando que é dele, e o jogador lê. Tocar na opção troca o público.
+**Precisa:** tirar a edição de nota dali, ou usar `EscolhaDePublico` e `publico-da-mesa`.
+**Anotado:** 2026-12-22, T-45
+
+### Nota, desenho e material do jogador não voltam da Sala fechada
+**Onde:** `sala_desenhos` e `sala_materiais`, contra a recuperação do Encontro
+**Situação:** a nota do Mestre e os desenhos dele ficam na cena e voltam. O que o jogador escreveu e os materiais somem com a Sala.
+**Precisa:** decisão do autor (somem com a Sala, ou a recuperação os traz para a cena).
+**Anotado:** 2026-12-22, T-45
+
+### Espectador que era jogador continua no público
+**Onde:** `sala_interno.no_publico` em `supabase/salas.sql`
+**Situação:** o público é uma lista de contas e não olha o papel. Quem passou a espectador segue lendo o que foi endereçado a ele.
+**Precisa:** decisão do autor. Se for para cortar, é uma condição de papel no banco.
+**Anotado:** 2026-12-22, T-45
+
+### O banco não confere os tetos de texto da nota e do material
+**Onde:** `gravar_desenho` e `mostrar_material`
+**Situação:** o banco limita só o tamanho do JSON (32 KB e 64 KB). Os 120 e 4.000 caracteres são do cliente, que ignora a linha que passa deles.
+**Precisa:** repetir os tetos no SQL numa próxima rodada do `salas.sql`, se o autor quiser.
+**Anotado:** 2026-12-22, T-45
+
+### Desenho do Mestre feito antes de abrir a Sala não chega ao jogador
+**Onde:** `cena.desenhos` e `sala-notas.js`
+**Situação:** só o desenho feito com a Sala aberta ganha a linha que o jogador lê. A nota antiga do Mestre chega, porque vai pela vista.
+**Precisa:** decidir se a abertura da Sala sobe os desenhos da camada pública, ou se o Mestre os refaz.
+**Anotado:** 2026-12-22, T-45
+
+### O botão Fechar da janela tem 24 px
+**Onde:** `Dialogo` em `encontros/telas/pecas-encontro.jsx`, usado pela janela do material
+**Situação:** é a peça comum do Encontro, abaixo dos 36 px de toque dos painéis.
+**Precisa:** o dono da peça aumentar o alvo, que vale para todos os diálogos.
+**Anotado:** 2026-12-22, T-45
+
+## VTT, T-47: extensões na Sala (2026-12-22)
+
+Entregue: `src/systems/afty/encontros/vtt/extensoes.js`, `src/nuvem/sala-extensoes.js` e a extensão de referência Luzes e Condições Visuais. Provas: `t-vtt-extensao`, `supabase/prova-extensoes-pglite.mjs` e o roteiro `docs/vtt-t47-roteiro.md`. A decisão D-09 (código isolado) está cumprida: iframe sem a origem do site, Worker, sem rede e sem armazenamento.
+
+### Dano Anulado repetido entre dois Mestres: resposta da T-47
+**Onde:** `gravar_operacao` em `supabase/salas.sql`
+**Situação:** as extensões não produzem o caso: só o aparelho que gravou o lance despacha. Continua possível numa macro que dois Mestres executem à mão com o mesmo id e fichas divergentes.
+**Precisa:** T-68 recusar no `gravar_operacao` a rolagem de um passo que já tem operação, e o contrário.
+**Anotado:** 2026-12-22, T-47
+
+### Macro de evento perdida quando o aparelho cai
+**Onde:** `aoLance` em `src/nuvem/sala-extensoes.js`
+**Situação:** quem executa é o Mestre que gravou o lance. Se o aparelho dele fechar entre o lance e a macro, ninguém executa aquela vez. A escolha evita o dano em dobro, e o preço é um dano a menos.
+**Precisa:** o autor dizer se basta (o Mestre dá o dano à mão) ou se outro Mestre deve assumir.
+**Anotado:** 2026-12-22, T-47
+
+### Eventos que as extensões ainda não recebem
+**Onde:** `eventosParaMacro` em `vtt/extensoes.js`
+**Situação:** chegam Fim do Turno, Início do Turno, Nova Rodada e os que o lance trouxer. Token movido, porta e operação aplicada não estão no lance da Sala. Com um só combatente na luta a rodada vira sem turno, e não há Fim do Turno.
+**Precisa:** decidir quais entram quando alguma extensão pedir.
+**Anotado:** 2026-12-22, T-47
+
+### Extensão que chega inválida não se desliga pela tela
+**Onde:** `sala-extensoes.js` e a lista em `ExtensoesNaSala.jsx`
+**Situação:** a linha ativa que chega inválida ao aparelho some da lista com aviso, e a tela não consegue desligá-la. O teto de dez já conta só as ativas (T-68).
+**Precisa:** uma ação de desligar pela linha, sem depender do pacote.
+**Anotado:** 2026-12-22, T-47
+
+### Duas marcas de Queimando no mesmo instante
+**Onde:** `marcar` em `src/nuvem/sala-extensoes.js` e `ativar_extensao` em `supabase/salas.sql`
+**Situação:** marcar relê a lista e grava o pacote inteiro. Dois Mestres marcando no mesmo segundo podem perder uma das marcas, e marcar no instante em que o outro desativa liga a extensão de novo.
+**Precisa:** T-68 conferir a versão da linha no banco, ou uma RPC só das marcas.
+**Anotado:** 2026-12-22, T-47
+
+### Tocha num combatente Oculto
+**Onde:** `luzesDaVista` em `vtt/projecao.js` (vale para qualquer luz presa) e a lista Tocha em `ExtensoesNaSala.jsx`
+**Situação:** o jogador não recebe id nem nome, mas recebe o centro da luz, que é a posição exata do token.
+**Precisa:** o autor dizer se a luz acesa num Oculto deve aparecer.
+**Anotado:** 2026-12-22, T-47
+
+### Isolamento do código só provado no Chrome
+**Onde:** `montarNoIframe` em `vtt/extensoes.js`
+**Situação:** as 19 tentativas de fuga foram barradas no Chrome. Firefox e Safari não foram testados.
+**Precisa:** conferir na etapa V4, com o passo 6 do `docs/vtt-t47-roteiro.md`.
+**Anotado:** 2026-12-22, T-47
+
+### Definição de macro em linhas gravadas antes de 2026-12-22
+**Onde:** `sala_fichas` e `sala_operacoes` (e o histórico das sessões)
+**Situação:** até o conserto em `vtt/macros.js`, a primeira operação de uma macro do Mestre levava a macro inteira, e o dono do alvo a lia. Os lances novos não levam. O que já foi gravado continua lá, e só existe em Sala testada com `dev_vtt`. O id da macro segue no `operacao_id`, porque o `gravar_operacao` o exige: por isso o id não deve contar segredo.
+**Precisa:** antes da liberação (T-52), apagar as Salas de teste, ou limpar `entrada.macro.definicao` das linhas.
+**Anotado:** 2026-12-22, T-47
+
+### Marcador de condição sem ícone próprio
+**Onde:** `marcasDasExtensoes` em `vtt/extensoes.js`
+**Situação:** o marcador sai como texto ao lado do nome do token. O contrato só aceita ícone por imagem enviada (sha256), e a referência não leva imagem. O desenhista corta o texto pela largura do token: "Lobo (Paralisado)" sai "Lobo (Parali...".
+**Precisa:** o autor dizer se quer ícones, e de onde vêm.
+**Anotado:** 2026-12-22, T-47
+
+## VTT, T-68: a perda de acesso (2026-12-22)
+
+Entregue: a perda na mesma transação em `supabase/salas.sql` (`subir_epocas`) e a limpeza do aparelho em `sala-cliente.js`, `sala-rede.js`, `sala-vtt.js`, `sala-lance.js` e `SalaPagina.jsx`. Provas: `supabase/prova-acesso-pglite.mjs`, com o roteiro de três contas no cabeçalho, e `t-sala-acesso`. Trocar de conta no mesmo aparelho não é perda: cada conta só apaga o que é dela. O mapa explorado de quem só troca de lugar ficou resolvido com `T-68-ligacao.mjs`.
+
+O teto de dez extensões por Sala conta só as ativas, e ao ligar uma nova com dez guardadas sai a desligada há mais tempo, com as marcas dela. Em Orçamento de tempo real reprovado (T-36), o corte do `finalizado_em` está feito, e sobram os outros três.
+
+### Rodar o roteiro da perda de acesso com três contas
+**Onde:** o cabeçalho de `supabase/prova-acesso-pglite.mjs`
+**Situação:** o `salas.sql` desta entrega foi aplicado em produção antes do site. O PGlite não tem o tempo real, a aba Rede nem o login: esses casos estão no roteiro (passos 5 a 16).
+**Precisa:** rodar o roteiro numa Sala de teste, na etapa V4.
+**Anotado:** 2026-12-22, T-68
+
+### Quanto do mapa explorado acaba junto com a delegação ou a Visão Compartilhada
+**Onde:** `v_direito` em `aplicar_documento` e `esquecer_mapa`, em `supabase/salas.sql`
+**Situação:** hoje o jogador esquece tudo, também o que explorou com o próprio personagem: a memória é uma por conta e não diz por quem cada pedaço foi visto.
+**Precisa:** o autor escolher: A, como está. B, ninguém esquece (as contas passam de `v_direito` para `v_lugar`). C, esquece só o que viu pelos outros (duas memórias por conta no projetor).
+**Anotado:** 2026-12-22, T-68
+
+### Marca perdida e Dano Anulado repetido: por que a T-68 não fez no banco
+**Onde:** `marcar` em `sala-extensoes.js`, `gravar_operacao` em `supabase/salas.sql`, `registrarDaAcao` em `sala-encontro.js`
+**Situação:** resposta a duas entradas da T-47. A marca perdida pede que o cliente mande a versão que leu: só no banco não há como saber. O Dano Anulado: na Sala a operação só é registrada depois que o lance entrou (`depoisDoLance`). Recusá-la porque outro Mestre gravou Dano Anulado deixaria o dano no Encontro sem linha no Registro e sem Desfazer.
+**Precisa:** a T-47 mandar `atualizado_em` da linha em `ativar_extensao` (um parâmetro novo, com padrão nulo). No Dano Anulado, nada, até a macro da Sala gravar o passo antes de aplicar.
+**Anotado:** 2026-12-22, T-68
+
+### Intervir não recusa o pedido de operação que já estava na fila
+**Onde:** `intervir` em `supabase/salas.sql`
+**Situação:** a intervenção recusa os pedidos de movimento do delegado e fecha a vista e a ficha dele. O pedido de Dano ou Cura que ele mandou antes, em nome da criatura, continua na fila, e o Mestre decide. Encerrar a delegação recusa os dois.
+**Precisa:** o autor dizer se Intervir deve recusar também. É uma linha.
+**Anotado:** 2026-12-22, T-68
+
+### O que ainda sobra para quem saiu ou observa
+**Onde:** `salasDeQueSai` em `sala-rede.js`, `useRetratos` em `MapaDoJogador.jsx`, `sala_membros.epoca_vista`, a política de `sala_operacoes`
+**Situação:** quatro restos, e só o último aparece na tela. (1) Quem foi removido com o site fechado guarda a cópia da Sala até abrir qualquer Sala de novo. (2) A aba aberta segura na memória as imagens dos retratos que já baixou, até recarregar. (3) Todo membro lê a época dos outros (T-28): na aba Rede dá para ver que o Rui perdeu alguma coisa, nunca o quê. (4) O ex-delegado segue lendo no Registro as rolagens e os pedidos que ele mesmo fez pela criatura, e a trilha de quando a movia: o plano fixa esse público na hora em que a linha nasce. O co-Mestre rebaixado não: o que ele escreveu como Mestre vira só a versão pública.
+**Precisa:** nada para a estreia.
+**Anotado:** 2026-12-22, T-68
+
+### Leitura vazia da lista de membros conta como remoção
+**Onde:** `sala-cliente.js`, o estado removido
+**Situação:** uma leitura de `sala_membros` sem erro e sem linha passou a ser definitiva, e apaga a cópia da Sala no aparelho. Se um dia uma falha do banco devolver vazio sem erro, o aparelho apaga sem a pessoa ter saído.
+**Precisa:** nada para a estreia. Conferir no roteiro com o projeto real.
+**Anotado:** 2026-12-22, T-68
+
+### Dono perde o histórico da delegação quando o personagem sai do Encontro
+**Onde:** a política de leitura de `sala_delegacoes` em `supabase/salas.sql`
+**Situação:** quem não é Mestre nem delegado só lê a delegação enquanto for o dono do combatente. Retirado o personagem, o dono deixa de ler aquelas linhas. Só o modelo 2.
+**Precisa:** o autor dizer se o dono deve continuar lendo depois de retirar.
+**Anotado:** 2026-12-22, T-68
+
+### Editar o desenho de um co-Mestre rebaixado apaga o espelho sem recriar
+**Onde:** `editarCena` em `src/nuvem/sala-notas.js`
+**Situação:** quando o Mestre muda na cena um desenho cuja linha é de quem deixou de ser Mestre, a linha é apagada e não volta, então o jogador deixa de ver aquele desenho.
+**Precisa:** recriar a linha em nome de quem editou.
+**Anotado:** 2026-12-22, T-45

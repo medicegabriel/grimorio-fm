@@ -302,6 +302,14 @@
     }
   ],
   "modulosAdicionais": {
+    "encontros/vtt/telas/notas-e-materiais.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-45 (2026-12-22): registro dos painéis Lista de Notas e Materiais, sem catálogo de regra do Livro."
+    },
+    "encontros/vtt/telas/publico-da-mesa.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, T-45 (2026-12-22): contas do público de nota e material, sem catálogo de regra do Livro."
+    },
     "balanceamento/coleta.js": {
       "modo": "INTERFACE",
       "justificativa": "Preferência local e envio dos resumos de balanceamento de Jogador"
@@ -733,6 +741,10 @@
     "encontros/vtt/macros-execucoes.js": {
       "modo": "INTERFACE",
       "justificativa": "VTT: o registro das execuções de macro no Encontro e as peças puras da Sala (gravar, ler e desfazer), sem número de regra próprio (T-46)."
+    },
+    "encontros/vtt/extensoes.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: o pacote das extensões, o que elas desenham e o ambiente isolado do código, sem número de regra próprio (T-47)."
     },
     "encontros/vtt/cena-loja.js": {
       "modo": "INTERFACE",
