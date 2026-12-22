@@ -722,6 +722,10 @@
       "modo": "INTERFACE",
       "justificativa": "VTT: o item Atacar do menu do token, que abre a tela do ataque no mapa (T-38)."
     },
+    "encontros/vtt/menu/item-delegacao.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: os itens da delegação no menu do token, sem número de regra próprio (T-34)."
+    },
     "encontros/vtt/macros.js": {
       "modo": "INTERFACE",
       "justificativa": "VTT: o intérprete das macros do Mestre (C-12), que executa passos pelos verbos do motor, sem número de regra próprio (T-46)."

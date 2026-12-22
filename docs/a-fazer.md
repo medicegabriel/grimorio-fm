@@ -4240,12 +4240,6 @@ Usar os [contratos da Onda 7](vtt-etapa-6.md#onda-7) no Worker da Sala. Ligar ma
 **Precisa:** T-54 passar as três entradas que faltam, trocar o nome do campo e medir como o banco.
 **Anotado:** 2026-12-21, T-55
 
-### T-69: a borda vai inteira até a máscara entrar
-**Onde:** encaixe `criarMascara` no cabeçalho de `src/nuvem/sala-projetor.js`
-**Situação:** sem `src/nuvem/sala-mascara.js` o bloco que a visão corta no meio é concedido inteiro, então o jogador pode ver até 512 px além da parede. A página procura o arquivo sozinha, e basta ele existir para entrar.
-**Precisa:** T-69 criar `sala-mascara.js` com `criarMascara`. Não abrir a Sala do modelo 2 sem `dev_vtt` antes disso.
-**Anotado:** 2026-12-21, T-55
-
 ## VTT, T-48: verificações restantes
 
 ### Voltar durante a gravação
@@ -4310,3 +4304,141 @@ A matriz está em `asserts/t-vtt-automacao-motores.mjs`. Os itens abaixo estão 
 **Situação:** o canal aparece em Ataque e Dano para qualquer efeito, mas só o Servo da Guerra o lê. Nas linhas de ataque da criatura e do personagem ele não muda nada. A matriz prova o multiplicador 3 com o Servo no Afty, e nas linhas de Player e Eclesiastes com um grupo montado à mão.
 **Precisa:** o autor dizer se o canal deve valer também nas armas, ou se é só dos Servos.
 **Anotado:** 2026-12-21, T-57
+
+## VTT, T-34: o que a delegação deixou para ligar e decidir (2026-12-21)
+
+### Ligar a delegação na Sala
+**Onde:** `src/nuvem/SalaPagina.jsx` e `src/nuvem/sala-vtt.js` (T-32), `encontros/telas/EncontroTela.jsx` (T-32 nesta onda)
+**Situação:** `src/nuvem/sala-delegacao.js` e os itens do menu do token estão prontos e provados sobre o `salas.sql`, mas nenhuma tela cria a loja ainda. Sem `contexto.delegacao` os itens não aparecem.
+**Precisa:** criar a loja na Sala do modelo 2, passar `loja.ler().menu` como `contexto.delegacao` do menu do token (jogador e Mestre), desenhar a marca Delegado (`marcas`), as linhas do Registro (`registro`) e o `aviso`, e passar as escritas do delegado por `loja.escritas` e `loja.comControle`. Depois, rodar o roteiro do cabeçalho de `supabase/prova-delegacao-pglite.mjs`.
+**Anotado:** 2026-12-21, T-34
+
+### A ficha do delegado na mão de quem recebeu
+**Onde:** `src/nuvem/sala-ui/TelaDoJogador.jsx` (`FichaDoColega`)
+**Situação:** com Mover e Agir o banco entrega a ficha ao delegado e aceita a sessão, o resumo, a operação e o pedido dele. A tela só tem a leitura do colega, e o espelho (`sala-espelho.js`) liga apenas os combatentes do dono. Ações e Condições no menu do delegado dependem disso.
+**Precisa:** uma ficha editável do delegado que grave por `loja.escritas`, com `autor.combatente` igual ao delegado em todo pedido (é por ele que a retomada encontra o pedido pendente).
+**Anotado:** 2026-12-21, T-34
+
+### Revogar Delegação no painel Ordem
+**Onde:** `encontros/telas/EncontroTela.jsx` (`PainelDaOrdem`)
+**Situação:** o plano (seção 2.7) pede Revogar Delegação também no painel Ordem. Só existe no menu do token, então um combatente delegado que está fora da cena não tem por onde ser revogado.
+**Precisa:** um botão na linha do combatente delegado que chame `contexto.delegacao.encerrar(id)`.
+**Anotado:** 2026-12-21, T-34
+
+### Registrar item-delegacao.js no escopo da revisão
+**Onde:** `docs/revisao-automacao/escopo.json`
+**Situação:** o `t-reconciliacao-g00` e o `t-revisao-g00`, que já falhavam, passam a citar também `encontros/vtt/menu/item-delegacao.js` como módulo sem proprietário.
+**Precisa:** acrescentar a entrada dele com o modo INTERFACE, como a de `item-atacar.js`.
+**Anotado:** 2026-12-21, T-34
+
+### PERGUNTA: Fim do Turno conta de qual turno?
+**Onde:** `supabase/salas.sql` (`aplicar_documento`)
+**Situação:** a delegação com Fim do Turno acaba quando a vez que corria na hora da concessão passa. Delegada na vez do Orc, ela acaba antes de chegar a vez do personagem delegado.
+**Precisa:** o autor dizer se fica assim ou se deve durar até o fim do próximo turno do personagem delegado.
+**Anotado:** 2026-12-21, T-34
+
+## VTT, T-69: o que a máscara da arte deixou (2026-12-21)
+
+Entregue: `src/nuvem/sala-mascara.js` e `src/nuvem/sala-arte.js` pelo encaixe do projetor, com o caminho fixo por conta e bloco (saída A), e o interruptor Esconder a Borda da Visão nos Controles da Sala. Assert `t-vtt-mascara`.
+
+### Conferir a máscara com o Worker de verdade
+**Onde:** `src/nuvem/sala-mascara.js`, `VITE_SALA_MIDIA_URL`
+**Situação:** sem o endereço do Worker nada sobe, e o bloco da borda fica sem arte para o jogador. O recorte foi conferido no Chrome (33 blocos, nenhum pixel fora da máscara) e o envio só contra um R2 de mentira.
+**Precisa:** publicar o Worker, definir a variável e olhar a aba Rede do jogador na etapa V4: bloco da borda só no caminho `vistas/<conta>`, e 403 no bloco compartilhado.
+**Anotado:** 2026-12-21, T-69
+
+### Mapa girado ou esticado fica sem arte na Sala
+**Onde:** `gradeDaMidia` em `src/nuvem/sala-midia.js`, `geometriaDaArte` em `src/nuvem/sala-mascara.js`
+**Situação:** a grade dos blocos ignora a rotação e a altura do mapa, então o índice concederia outro lugar da imagem. A máscara não concede nenhum bloco nesses mapas, nos dois modos, e o Mestre não recebe aviso.
+**Precisa:** a grade levar a rotação (projeção, mídia e tela do jogador juntas), ou a importação girar a imagem antes de guardar.
+**Anotado:** 2026-12-21, T-69
+
+### Parede e porta fora da linha da grade somem na borda da visão
+**Onde:** `paredesDaVista` e `portasDaVista` em `encontros/vtt/projecao.js` (T-54)
+**Situação:** a parede que limita a visão, em cima da borda direita ou de baixo da área, só chega ao jogador quando encosta numa célula da memória. Com a parede em x = 600 e células de 64 px, o jogador à esquerda não recebeu a parede nem a porta fechada nela. Em x = 640 recebeu as duas.
+**Precisa:** T-54 contar a borda da área como dentro, dos quatro lados.
+**Anotado:** 2026-12-21, T-69
+
+### PERGUNTA: segurar a vista quando o arquivo velho não apaga
+**Onde:** `apagarAntes` e `PRAZO_DO_VAZIO_MS` em `src/nuvem/sala-mascara.js`
+**Situação:** quando o jogador perde o que lembrava, o arquivo mascarado velho é apagado antes da vista nova. Com o R2 fora do ar a espera acaba em 5 s, a vista vai e o arquivo velho segue legível até o envio dar certo. As contas esperam juntas, e o lugar em que o prazo venceu não espera de novo até o vazio chegar. Ao assumir sem conseguir ler a lista da mídia, a vista também segue depois de três leituras falhas (até uns 22 s com a chamada pendurada). Um primeiro envio ainda a caminho nessa hora também pode chegar logo depois da vista nova, e a correção vem em seguida.
+**Precisa:** o autor escolher entre soltar a vista em 5 s (como está) e segurar até apagar.
+**Anotado:** 2026-12-21, T-69
+
+### A Prévia de Jogador não recorta a borda
+**Onde:** `telas/PreviaDeJogador.jsx` em `encontros/vtt`, `resultadoDe` em `src/nuvem/sala-mascara.js`
+**Situação:** a prévia do Mestre mostra a projeção antes da máscara: os blocos da borda contam como concedidos e a porta aparece inteira. No Estrito o jogador recebe a borda recortada em quadrados de 16 px e a porta só no trecho visível, então o Mestre vê na prévia um pouco mais do que o jogador vê. Nada vaza, a diferença é só na tela do Mestre.
+**Precisa:** a prévia passar a vista pela mesma conta da máscara, que hoje mora em `src/nuvem` e o mapa não importa.
+**Anotado:** 2026-12-22, fiscal da T-69
+
+### PERGUNTA: a porta visível só em parte
+**Onde:** `recortarPorta` em `src/nuvem/sala-mascara.js`
+**Situação:** a porta chega ao jogador só com o trecho que ele vê ou lembra, e com o maior quando são dois. O recorte aceita até 1,5 px de distância da borda, por causa do arredondamento. Região pública continua inteira quando toca a área.
+**Precisa:** o autor dizer se a porta pode ir inteira quando uma parte dela aparece.
+**Anotado:** 2026-12-21, T-69
+
+## VTT, T-32: o mapa na Sala (2026-12-22)
+
+Entregue: `src/nuvem/sala-vtt.js` (com o registro de ações por onde T-45 e T-47 entram), `src/nuvem/sala-ui/MapaDoJogador.jsx` e `PecasDoMapa.jsx`, ligados na `SalaPagina.jsx`. Provas: `t-sala-vtt`, `supabase/prova-mapa-pglite.mjs` e o roteiro `docs/vtt-t32-roteiro.md`.
+
+Entradas antigas que esta entrega fecha: Ligar a mídia na Sala (T-33), Cena acima de 1 MB na Sala (T-31), O que espera tarefa que ainda não existe (T-58), O que o projetor entrega para a tela do jogador (T-55, menos o `levados`), Aparelho de Mestre sem a imagem do mapa (T-55), Dois casos vermelhos na prova do lance (T-56), Ligar a delegação na Sala e Registrar item-delegacao.js no escopo (T-34). A de Entradas órfãs da fila (T-56) fecha pela metade: a fila sai quando a Sala fecha, e as macros ficam de propósito, porque podem ser a única cópia.
+
+### Pedido recebido pelo delegado
+**Onde:** `src/nuvem/sala-ui/PainelDaSala.jsx` (as chamadas de `aceitarPedidoRecebido` e `recusarPedidoRecebido`)
+**Situação:** o delegado vê o pedido, mas o Aceitar grava com as escritas do cliente comum, sem o controle da delegação. O painel também não tem a ficha e a sessão da criatura delegada.
+**Precisa:** passar `{ ...cliente, ...loja.escritas }` (que tem `responderPedido`) quando o alvo é delegado, junto da ficha editável do delegado (T-34).
+**Anotado:** 2026-12-22, T-32
+
+### Delegado sem Encerrar Turno e jogador sem o registro da delegação
+**Onde:** `src/nuvem/sala-ui/TelaDoJogador.jsx` (`FaixaDaLuta`) e `RegistroDaDelegacao` em `PecasDoMapa.jsx`
+**Situação:** o botão Encerrar Meu Turno só vale para o combatente do dono. O registro da delegação aparece só para o Mestre.
+**Precisa:** a faixa aceitar o combatente delegado, e o autor dizer se o jogador também vê o registro.
+**Anotado:** 2026-12-22, T-32
+
+### Desenho e nota do jogador na Sala
+**Onde:** `contexto.editarCena` em `MapaDoJogador.jsx`
+**Situação:** as ferramentas aparecem para o jogador, e a escrita responde Indisponível na Sala.
+**Precisa:** T-45 ligar pela porta de `registrarAcaoDaSala`.
+**Anotado:** 2026-12-22, T-32
+
+### As cinco ligações das macros na Sala continuam abertas
+**Onde:** a entrada O que a Sala ainda não liga (T-46)
+**Situação:** nenhuma das cinco foi ligada nesta entrega. A macro segue só no aparelho que a tem.
+**Precisa:** T-47 ligar pelo registro de ações.
+**Anotado:** 2026-12-22, T-32
+
+### Terreno Difícil fora da régua do jogador
+**Onde:** `medir` em `MapaDoJogador.jsx`
+**Situação:** o custo que o jogador vê e manda conta a distância, sem o terreno. O banco não confere o custo contra o terreno.
+**Precisa:** mandar as regiões públicas ao medidor, como na mesa local.
+**Anotado:** 2026-12-22, T-32
+
+### Levar um jogador para outro piso sem mover o token dele
+**Onde:** `levados`, no estado local do projetor
+**Situação:** a projeção aceita, e nenhuma tela produz. O jogador vê os pisos onde tem token ou memória.
+**Precisa:** o autor dizer se a mesa quer esse botão.
+**Anotado:** 2026-12-22, T-32
+
+### Cena e imagem que chegam depois
+**Onde:** `subirCena` e `mapaLigado` em `src/nuvem/sala-vtt.js`
+**Situação:** a imagem reposta com a Sala aberta só sobe na próxima abertura dela. O mapa desligado no servidor é notado ao abrir, ao voltar para a aba, numa recusa ou em até dois minutos. As Cenas Salvas do co-Mestre mostram só as do aparelho dele.
+**Precisa:** ver na etapa V4 se incomoda.
+**Anotado:** 2026-12-22, T-32
+
+### Faixa mais clara embaixo do mapa quando a barra some
+**Onde:** o desenhista em `encontros/vtt/telas/desenhista-pixi.js` e `desenho-comum.js`
+**Situação:** quando a barra de cima desaparece (o jogador se afasta da porta), o mapa cresce uns 45 px e a camada escura não cobre a parte nova até o próximo desenho. Só aparência.
+**Precisa:** redesenhar a camada quando a medida muda.
+**Anotado:** 2026-12-22, T-32
+
+### Reações na tela do mapa em contas reais
+**Onde:** `ReacoesDoJogador.jsx` e o mapa do jogador
+**Situação:** os pedidos de reação continuam na Tela do Jogador, fora da área do mapa. A bancada desta entrega não disparou nenhum.
+**Precisa:** conferir na etapa V4, com o roteiro.
+**Anotado:** 2026-12-22, T-32
+
+### Botão dos Livros por cima dos controles do mapa no celular
+**Onde:** o mapa do jogador em 390 px, `MapaDoJogador.jsx` e o botão flutuante dos Livros (2.5.2, não se edita)
+**Situação:** o botão roxo cobre os dois últimos botões da coluna de zoom.
+**Precisa:** a coluna subir no celular quando o mapa está por cima da Tela do Jogador, sem mexer no botão.
+**Anotado:** 2026-12-22, T-32
