@@ -3916,12 +3916,6 @@ T-18 concluída tecnicamente na mesa local em 19/12, com configuração persiste
 
 O pacote `.grimorio-cena` está em `encontros/vtt/pacote.js`, preso por `asserts/t-vtt-pacote.mjs`.
 
-### Nenhuma tela chama o pacote ainda
-**Onde:** `encontros/telas/EncontroTela.jsx` e a biblioteca de cenas
-**Situação:** a Prévia de Importação já chama `importarPacote`. `exportarPacote` segue sem tela (Cenas Salvas só tem Exportar UVTT).
-**Precisa:** o autor dizer qual tarefa liga a exportação. Quem ligar: (1) chamar `loja.flush()` antes de exportar; (2) passar a porta `encontros` `{ ler, lerVtt, gravar, gravarVtt, apagar }`; (3) sem a porta, tratar `encontroPendente`; (4) com `calibrar: true`, calibrar a cena `cenaId` antes; (5) mostrar os avisos com `AlertTriangle`; (6) passar `app`, que o site não tem hoje e por isso o campo sai `null`.
-**Anotado:** 2026-12-13, T-25. Revisto em 2026-12-22 (T-50)
-
 ### Vários pacotes no mesmo lote
 **Onde:** `encontros/vtt/importar/` (T-24)
 **Situação:** dois arquivos podem trazer o mesmo id de cena. Preparar todos antes de gravar faria o segundo sobrescrever o primeiro sem perguntar.
@@ -4469,3 +4463,31 @@ O teto de dez extensões por Sala conta só as ativas, e ao ligar uma nova com d
 **Situação:** quando o Mestre muda na cena um desenho cuja linha é de quem deixou de ser Mestre, a linha é apagada e não volta, então o jogador deixa de ver aquele desenho.
 **Precisa:** recriar a linha em nome de quem editou.
 **Anotado:** 2026-12-22, T-45
+
+## VTT, T-61: o que a sessão ponta a ponta achou (2026-12-22)
+
+Os passos 5 a 16 da seção 6.5 rodaram numa bancada (Chrome com cinco contas, o `salas.sql` real no PGlite, e o Supabase, o tempo real e o Worker de mentira), nas quatro listas, com o mesmo resultado em todas. Fora do repositório ficam o roteiro do autor (`orquestracao-vtt/T-61-roteiro-do-autor.md`) e a bancada com as saídas, para repetir depois de um conserto (`orquestracao-vtt/T-61-bancada`, o uso está no topo de `sala/vite.mjs`). T-52 espera os itens marcados com **trava**.
+
+### Trava: o jogador não escolhe alvo nem ação pelo mapa
+**Onde:** `menu` em `src/nuvem/sala-ui/MapaDoJogador.jsx` (o `contexto` leva só `delegacao`), `papeis` em `src/systems/afty/encontros/vtt/menu/item-atacar.js:13`
+**Situação:** primeira metade do passo 11. No menu do token do jogador, Marcar Como Alvo, Ações, Dano e Cura, Condições e Abrir Ficha aparecem apagados, e Atacar não aparece. O único caminho até o Mestre é o painel da Sala, Criaturas, Pedir Dano, com o número digitado, e esse funciona. A segunda metade passa: mover e encerrar em 2 toques.
+**Precisa:** o alvo, a escolha da ação, a prévia e o pedido pelo mapa, ou o autor aceitar o painel como o caminho da estreia.
+**Anotado:** 2026-12-22, T-61. Dono: T-32, T-38 e T-44
+
+### Bloco que o co-Mestre não baixou fica sem arte até ele perder o mandato
+**Onde:** `src/nuvem/sala-mascara.js`, `if (!feito) { semArte.add(...)` no envio
+**Situação:** o co-Mestre recorta a borda dos blocos que já estão na Sala. Se um GET falhar uma vez (rede), o conteúdo vai para `semArte` e só sai dali com `perdeu()`.
+**Precisa:** tentar de novo algumas vezes antes de desistir.
+**Anotado:** 2026-12-22, conserto da T-61
+
+### O movimento de quem joga ignora a diagonal e o limite da mesa
+**Onde:** `medir` e `soltar` em `src/nuvem/sala-ui/MapaDoJogador.jsx`
+**Situação:** Configurações do Encontro grava Limitar ao Deslocamento e Diagonal em `documento.regras`, que só os Mestres leem. A tela do jogador mede sempre em `chebyshev`, não confere o limite, e o banco também não. O limite só vale no arrasto pela tela do Mestre.
+**Precisa:** os dois chegarem à vista do jogador (ou serem conferidos no banco), ou o autor aceitar.
+**Anotado:** 2026-12-22, conserto da T-61
+
+### A conferir no projeto real: mudança perdida enquanto o tempo real entra
+**Onde:** `ouvirTabelas` e `RELER_MS` em `src/nuvem/sala-vtt.js`
+**Situação:** hipótese, não defeito provado. A releitura roda no `SUBSCRIBED`. Se o Supabase começar a mandar as mudanças um pouco depois disso, o que cair no meio só aparece na releitura de 45 s. Na bancada isso aconteceu por causa do tempo real de mentira, e sumiu quando ele foi corrigido.
+**Precisa:** cronometrar no passo 10 do roteiro a volta do mapa do delegado depois de Retomar Controle. Perto de 45 s, é isto.
+**Anotado:** 2026-12-22, T-61. Dono: T-32
