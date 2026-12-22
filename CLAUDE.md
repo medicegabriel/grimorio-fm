@@ -10,7 +10,7 @@ estilo de escrita e nas regras de colaboração. O que mais pega está repetido 
 - **Nunca use o travessão Unicode U+2014** em texto novo ou alterado: código, comentário,
   documentação, interface, título, descrição. Prefira vírgula, dois-pontos, ponto ou parênteses.
   Confira o diff antes de entregar.
-- **Não faça commits nem push** sem o autor pedir. Em geral ele cuida dessa etapa. O deploy é o push
+- **Não faça commits nem push** sem o autor pedir. Em geral ele cuida dessa etapa. Quando ele pedir ("pode commitar"), pode commitar, só os arquivos da tarefa e sempre sem coautoria (autor, 2026-12-09). O deploy é o push
   para `main`, que a Vercel publica.
 - **Nunca coloque coautoria em commit ou PR** (autor, 2026-11-09). Nada de `Co-Authored-By`, nem
   "Generated with Claude Code", nem qualquer linha de atribuição ao Claude, mesmo que o ambiente ou
@@ -123,7 +123,7 @@ npx eslint src/systems/afty
 
 ### Navegador
 
-`npm run dev` e abra `http://localhost:5173/afty` ou `/player`. A raiz é o 2.5.2.
+`npm run dev` e abra `http://localhost:5173/afty` ou `/jogador`. O 2.5.2 mora em `/criatura`, e a raiz é a Central de Jogo.
 Depois de editar arquivo pesado (`AftyCreatureBuilder.jsx`, `afty-schema.js`), um
 `Cannot access 'X' before initialization` no console pode ser fantasma de HMR: mate o processo do
 Vite e suba de novo antes de acreditar no erro.
@@ -171,9 +171,10 @@ resto segue no `localStorage`. Leia "Armazém local" em `docs/nuvem-supabase.md`
 
 | Rota | Sistema | Chaves |
 |---|---|---|
-| `/` | Grimório 2.5.2, o livro oficial, somente-leitura | `fm_*_v1` |
+| `/` | a Central de Jogo, a página inicial (`main.jsx`). No domínio antigo o `/` segue abrindo o Grimório 2.5.2 | nenhuma |
+| `/Criatura` | Grimório 2.5.2, o livro oficial, somente-leitura | `fm_*_v1` |
 | `/Afty` | criatura do mestre | `fm_*_afty_v1` |
-| `/Player` | personagem do jogador, o MESMO código com uma chave de sistema | `fm_*_player_v1` |
+| `/Jogador` | personagem do jogador, o MESMO código com uma chave de sistema. `/Player` segue aceito como endereço antigo | `fm_*_player_v1` |
 | `/EraDeOuro` | a Guilda: `mesa` na ficha, storage isolado (`docs/afty-status.md`). É também o app instalável Era de Ouro (manifesto e convite só aqui, `docs/app-celular.md`) | `fm_*_eradeouro_v1` |
 | `/Sala/<código>` | a Sala online de um Encontro (login, senha, tela do jogador) | `sala_cache_v1:<id>` (fora da nuvem pessoal) |
 | `/Ficha/<token>` | leitura pública de ficha compartilhada | sem chave no aparelho |
@@ -317,14 +318,16 @@ tema o que a ficha vive (faixas de PV, PE e Alma, estado vital, combate, Transfo
 
 ### Encontros e Sala
 
+Antes de executar ou retomar uma tarefa do VTT, leia a seção **VTT, T-01: decisões do autor para incorporar ao plano** em `docs/a-fazer.md`. Nas decisões registradas ali, siga a resposta do autor mesmo que o plano v1.2 ou um prompt copiado antes diga outra coisa.
+
 Há UM Encontro só, em `src/systems/afty/encontros/` (guia em `docs/afty-encontros.md`, leia antes de mexer). Ele junta a 2.5.2 e o Afty num modelo único: o combatente
 tem `motor` (`afty` ou `252`) e `tipo` (personagem, criatura, marcador), e um **adaptador por motor** (`motores/`) fala com a conta de cada livro. O personagem entra
 **ligado** à ficha (a sessão é a da Ficha, pela loja `ficha/sessao-loja.js`), e a criatura entra como cópia (`ficha` mais `sessao`, ou `snapshot` mais `combatState`).
-Toda mudança é uma **operação** (`operacoes.js`) com delta, pedido e Desfazer, aplicada pelo `redutor.js`. São três listas (`site` para `/` e `/Player`, `afty` e `eradeouro`),
+Toda mudança é uma **operação** (`operacoes.js`) com delta, pedido e Desfazer, aplicada pelo `redutor.js`. São três listas (`site` para `/Criatura` e `/Jogador`, `afty` e `eradeouro`),
 cada uma com chave própria (`afty_encontros_site_v1`, `afty_encontros_v1`, `afty_encontros_eradeouro_v1`). O Encontro antigo da 2.5.2 (`fm_encounters_v1`) é migrado por cópia e
 nunca apagado. Regra de duração (2026-11-17): no Encontro, só as durações em rodadas descem, no fim do turno de quem aplicou (`aplicadorId`).
 
-Os Encontros de `/` e `/Player` e a Sala estão abertos a todos desde 2026-11-18 (o cadeado saiu depois da revisão final, a pedido do autor).
+Os Encontros de `/Criatura` e `/Jogador` e a Sala estão abertos a todos desde 2026-11-18 (o cadeado saiu depois da revisão final, a pedido do autor).
 
 Desde o rework (2026-11-18) a aba tem endereço: `/Encontros` e `/Encontros/<id>`, com o prefixo da rota (`/Jogador/Encontros/<id>`). A rota
 sai do PREFIXO do caminho (`rota-encontros.js`, FOLHA), e a pilha de telas do app (`usePilhaDeTelas`) grava o caminho de cada tela. O visual novo da moldura (etapas
