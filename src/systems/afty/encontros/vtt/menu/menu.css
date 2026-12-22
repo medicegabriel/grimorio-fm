@@ -56,6 +56,9 @@
 }
 .vtt-menu-aplicar { color: var(--afty-texto); }
 
+.vtt-menu-grupo { display: flex; flex-direction: column; gap: 2px; padding-bottom: 4px; border-bottom: 1px solid var(--afty-borda); }
+.vtt-menu-grupo > p { margin: 0; padding: 4px 8px 0; color: var(--afty-texto-suave); font-size: 0.75rem; font-weight: 600; line-height: 1.3; }
+
 @media (pointer: coarse) {
   .vtt-menu-item, .vtt-menu-elevacao input { min-height: 44px; }
 }

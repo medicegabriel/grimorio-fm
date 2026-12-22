@@ -36,8 +36,8 @@ import { sessaoParaODono, sessaoDoMestre } from "./sala-oculto";
 import { sinaisDoJogador, guardarSinais, rolagensNovas, rolagemParaASala, nomesDosMembros,
   pedidoComEfeito, sinaisDeAliados } from "./sala-telas";
 import { registroParaGuardar, idDoFinalizado, marcarRecebida } from "./sala-fechamento";
-import { lerTabela } from "./sala-rede";
-import { eventosEntre, encontroDoDocumento, locaisDoEncontro, publicarEncontro, redeDaSala } from "./sala-lance";
+import { cliente as clienteDaNuvem, lerTabela } from "./sala-rede";
+import { eventosEntre, encontroDoDocumento, locaisDoEncontro, publicarEncontro, redeDaSala, transporteSupabase } from "./sala-lance";
 import { vttLigado } from "../systems/afty/encontros/vtt/telas/preferencia";
 import { MODELO_SALA } from "../systems/afty/encontros/vtt/contrato-sala";
 
@@ -856,21 +856,46 @@ function segredoNovo() {
   }
 }
 
-/* As regras de movimento da mesa que o lance leva em `documento.regras` (o banco as copia para `sala_encontro.regras`): o modo e
-   as exceções da chave do VTT do aparelho. Sem chave, o banco usa o padrão. */
+/* As regras da mesa que o lance leva em `documento.regras` (o banco copia o modo e as exceções para `sala_encontro.regras`): o
+   modo e as exceções do movimento e a visão, da chave do VTT do aparelho. Sem chave, o banco usa o padrão. */
 const MODOS_DA_SALA = ["livre", "naVez", "aprovacao"];
 function regrasDoVtt(chave) {
   const mov = chave?.movimento;
   if (!mov || !MODOS_DA_SALA.includes(mov.modo)) return null;
   const excecoes = Object.fromEntries(Object.entries(mov.excecoes ?? {}).filter(([, v]) => MODOS_DA_SALA.includes(v)));
-  return { modo: mov.modo, excecoes };
+  return { modo: mov.modo, excecoes, ...(chave.visao ? { visao: chave.visao } : {}) };
 }
 
-/** O Encontro do aparelho pronto para a publicação: com as regras de movimento da chave do VTT, quando há. */
+/** O Encontro do aparelho pronto para a publicação: com as regras da chave do VTT, quando há. O que as regras já traziam e a
+ *  chave não conhece (a arte do mapa, T-69, e a mesa, T-32) fica. */
 export function comRegrasDoVtt(encontro, armazem = globalThis.localStorage) {
   const regras = regrasDoVtt(lerVttDoEncontro(encontro.id, armazem).chave);
-  return regras ? { ...encontro, regras } : encontro;
+  return regras ? { ...encontro, regras: { ...encontro.regras, ...regras } } : encontro;
 }
+
+/**
+ * O gancho do mapa (T-32): sobe as cenas e os blocos do Encontro ANTES da publicação e devolve o Encontro com a mesa do mapa em
+ * `regras`. Tudo chega por `import()`, só com `dev_vtt` e com cena na chave. Qualquer falha devolve o Encontro como veio.
+ */
+export async function prepararMapaNaSala({ salaId, encontro, armazem = globalThis.localStorage }) {
+  const chave = vttLigado(armazem) ? lerVttDoEncontro(encontro.id, armazem).chave : null;
+  if (!chave) return encontro;
+  try {
+    const [vtt, cenas, midia, { baseDaMidia }] = await Promise.all([
+      import("./sala-vtt"), import("../systems/afty/encontros/vtt/cena-loja"), import("../systems/afty/encontros/vtt/midia"), import("./sala-recuperacao"),
+    ]);
+    const { rpc } = transporteSupabase();
+    return await vtt.prepararMapaDaSala({
+      salaId, encontro, chave, rpc, lojaDeCenas: cenas.lojaDeCenasDoAparelho(), deposito: midia.depositoDoAparelho(),
+      midia: vtt.criarMidiaDaSala({ salaId, rpc, base: baseDaMidia(), token: tokenDaSessao }),
+    });
+  } catch (e) {
+    console.warn("[sala] mapa na abertura", e?.codigo ?? e);
+    return encontro;
+  }
+}
+/** O JWT de agora, que o Worker da mídia confere no banco a cada pedido. */
+export const tokenDaSessao = async () => (await (await clienteDaNuvem())?.auth.getSession())?.data?.session?.access_token ?? null;
 
 /**
  * As fichas que a fonte da Sala cobre no modelo 2, pelo `fichaRef.id`: a do banco de cada personagem ligado, salvo o do
@@ -916,7 +941,7 @@ function fichasDosLigados(encontro, lerFicha) {
  * entrar, e o Encontro do aparelho guarda só `{ id, codigo, modelo }` (o segredo é do servidor).
  */
 export async function abrirSalaDoEncontro({ lista, encontroId, senha, criarSala, verSala = null, armazem = globalThis.localStorage,
-  redeVtt = null, lerSessaoLocal = lerDaLoja, lerFicha = null }) {
+  redeVtt = null, lerSessaoLocal = lerDaLoja, lerFicha = null, prepararMapa = redeVtt ? null : prepararMapaNaSala }) {
   const e = lista.encontros.find((x) => x.id === encontroId);
   if (!e) throw new Error("Encontro Ausente");
   // A Sala que o Encontro guarda só é reaproveitada se ainda está aberta (ela pode ter fechado sozinha, parada).
@@ -932,9 +957,10 @@ export async function abrirSalaDoEncontro({ lista, encontroId, senha, criarSala,
     if (modelo === MODELO_SALA.VTT) {
       const segredo = await rede.segredoDaSala(nova.sala_id);
       lista.atualizar(encontroId, (atual) => ({ ...atual, sala: { id: nova.sala_id, codigo: nova.codigo, modelo: MODELO_SALA.VTT } }));
+      const comRegras = comRegrasDoVtt({ ...e, sala: { id: nova.sala_id, codigo: nova.codigo, modelo: MODELO_SALA.VTT } }, armazem);
       await publicarEncontro({
         salaId: nova.sala_id, rede,
-        encontro: comRegrasDoVtt({ ...e, sala: { id: nova.sala_id, codigo: nova.codigo, modelo: MODELO_SALA.VTT } }, armazem),
+        encontro: prepararMapa ? await prepararMapa({ salaId: nova.sala_id, encontro: comRegras, armazem }) : comRegras,
         segredo, lerSessaoLocal, fichasLocais: fichasDosLigados(e, lerFicha),
       });
       return { salaId: nova.sala_id, codigo: nova.codigo, modelo: MODELO_SALA.VTT };

@@ -6,8 +6,8 @@ import {
 import { operarNoMapa, tamanhoTemPegada, TAMANHOS, VISAO_ORDEM, VISAO_ROTULO } from "../tokens.js";
 import { assinarItensDoMenu, itensDoEncaixe } from "./itens.js";
 import {
-  montarMenu, MOTIVOS_DO_MENU, ROTULO_APLICAR, ROTULO_AUTOMATICO, ROTULO_DO_MENU, ROTULO_METROS, ROTULO_VOLTAR,
-  ROTULOS_DE_TAMANHO,
+  camposDoItem, montarMenu, MOTIVOS_DO_MENU, ROTULO_APLICAR, ROTULO_AUTOMATICO, ROTULO_DO_MENU, ROTULO_METROS, ROTULO_VOLTAR,
+  ROTULOS_DE_TAMANHO, valoresDosCampos,
 } from "./menu-do-token.js";
 import "./menu.css";
 
@@ -19,7 +19,7 @@ import "./menu.css";
    Como Alvo chamam o que a tela mandar, e sem isso ficam Indisponível. Esconder, Elevação, Tamanho Manual e Tirar da
    Cena mudam só a chave do VTT, pelas ações do redutor. Visão e Dono são ações do Encontro.
 
-   Os itens de fora (T-34) chegam pelo encaixe de ./itens.js. */
+   Os itens de fora (T-34) chegam pelo encaixe de ./itens.js. O que declara `campos` abre um submenu de escolhas aqui. */
 
 const ICONES = Object.freeze({
   abrirFicha: FileText, marcarAlvo: Crosshair, acoes: Swords, danoECura: HeartPulse, condicoes: Activity, visao: Eye,
@@ -65,12 +65,7 @@ export default function MenuDoToken({
   const combatente = encontro?.combatentes?.find((c) => c.id === id) ?? null;
   const token = vtt?.tokens?.[id] ?? null;
   const [elevacao, setElevacao] = useState(() => String(token?.elevacao ?? 0));
-
-  useEffect(() => {
-    caixa.current?.querySelector("button:not(:disabled), input")?.focus();
-  }, [sub]);
-
-  if (!combatente) return null;
+  const [escolhas, setEscolhas] = useState({});
 
   const chamadas = { aoAbrirFicha, aoMarcarAlvo, aoAbrirAcoes, aoDanoECura, aoCondicoes };
   const ligados = {
@@ -78,7 +73,17 @@ export default function MenuDoToken({
     opcoesDeDono: Array.isArray(opcoesDeDono) && opcoesDeDono.length > 0,
   };
   const ctx = { id, papel, ehDono, naVez, combatente, token, ligados, contexto };
-  const itens = montarMenu(ctx, extras);
+  const itens = combatente ? montarMenu(ctx, extras) : [];
+
+  /* O submenu aberto. Se o item saiu do menu enquanto isso (a delegação acabou), volta a lista. */
+  const deFora = sub ? itens.find((i) => i.id === sub && i.doEncaixe && !i.motivo)?.doEncaixe ?? null : null;
+  const aberto = deFora || itens.some((i) => i.id === sub && !i.doEncaixe) ? sub : null;
+
+  useEffect(() => {
+    caixa.current?.querySelector("button:not(:disabled), input")?.focus();
+  }, [aberto]);
+
+  if (!combatente) return null;
 
   const mapa = (acao) => operarNoMapa(acoes, { ...acao, id });
   const feito = (f) => () => {
@@ -88,8 +93,11 @@ export default function MenuDoToken({
 
   const agir = (item) => {
     if (item.motivo) return;
+    if (item.submenu) {
+      setEscolhas({});
+      return setSub(item.id);
+    }
     if (item.doEncaixe) return feito(() => item.doEncaixe.aoAcionar(ctx))();
-    if (item.submenu) return setSub(item.id);
     const fazer = {
       abrirFicha: () => aoAbrirFicha(id),
       marcarAlvo: () => aoMarcarAlvo(id),
@@ -104,24 +112,47 @@ export default function MenuDoToken({
 
   const voltar = <Item icone={ChevronLeft} rotulo={ROTULO_VOLTAR} onClick={() => setSub(null)} />;
   let corpo;
-  if (sub === "visao") {
+  if (deFora) {
+    const campos = camposDoItem(deFora, ctx);
+    const valores = valoresDosCampos(campos, escolhas);
+    corpo = (
+      <>
+        {campos.map((c) => (
+          <div key={c.id} className="vtt-menu-grupo" role="group" aria-label={c.rotulo}>
+            <p>{c.rotulo}</p>
+            {c.opcoes.map((o) => (
+              <Item key={o.valor} rotulo={o.rotulo} marcado={valores[c.id] === o.valor}
+                onClick={() => setEscolhas((v) => ({ ...v, [c.id]: o.valor }))} />
+            ))}
+          </div>
+        ))}
+        <button
+          type="button" className="vtt-menu-item vtt-menu-aplicar" role="menuitem" disabled={campos.some((c) => valores[c.id] === null)}
+          onClick={feito(() => deFora.aoAcionar(ctx, valores))}
+        >
+          <Check size={16} aria-hidden="true" />
+          <span>{deFora.rotuloDoEnvio}</span>
+        </button>
+      </>
+    );
+  } else if (aberto === "visao") {
     corpo = VISAO_ORDEM.map((v) => (
       <Item key={v} rotulo={VISAO_ROTULO[v]} marcado={combatente.visao === v}
         onClick={feito(() => acoes.despachar({ tipo: "DEFINIR_VISAO", id, visao: v }))} />
     ));
-  } else if (sub === "dono") {
+  } else if (aberto === "dono") {
     corpo = (opcoesDeDono ?? []).map((o) => (
       <Item key={o.id ?? o.rotulo} rotulo={o.rotulo} marcado={!!o.atual}
         onClick={feito(() => acoes.despachar({ tipo: "DEFINIR_DONO", id, dono: o.dono }))} />
     ));
-  } else if (sub === "tamanho") {
+  } else if (aberto === "tamanho") {
     corpo = [null, ...TAMANHOS].map((t) => (
       <Item key={t ?? "automatico"} rotulo={t ? ROTULOS_DE_TAMANHO[t] : ROTULO_AUTOMATICO}
         marcado={(token?.tamanhoManual ?? null) === t}
         motivo={t && !tamanhoTemPegada(t) ? MOTIVOS_DO_MENU.SEM_PEGADA : null}
         onClick={feito(() => mapa({ tipo: "AJUSTAR_TOKEN", campos: { tamanhoManual: t } }))} />
     ));
-  } else if (sub === "elevacao") {
+  } else if (aberto === "elevacao") {
     const valor = Number(elevacao.replace(",", "."));
     const valido = elevacao.trim() !== "" && Number.isFinite(valor);
     corpo = (
@@ -149,11 +180,11 @@ export default function MenuDoToken({
     ));
   }
 
-  const titulo = sub ? itens.find((i) => i.id === sub)?.rotulo : combatente.nome;
+  const titulo = aberto ? itens.find((i) => i.id === aberto)?.rotulo : combatente.nome;
   return (
     <div ref={caixa} className="vtt-menu-token" aria-label={ROTULO_DO_MENU} onKeyDown={teclar}>
       <p className="vtt-menu-titulo" title={titulo}>{titulo}</p>
-      {sub && voltar}
+      {aberto && voltar}
       {corpo}
     </div>
   );

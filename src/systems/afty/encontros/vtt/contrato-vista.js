@@ -128,6 +128,14 @@ export function normalizarMemoria(bruto) {
   return { celulaPx: bruto.celulaPx, faixas: fundidas };
 }
 
+/* A grade dos blocos da imagem (`gradeDaMidia`), em px da cena (T-32). Só entra quando o projetor a conhece. */
+function gradeDosBlocos(b) {
+  if (!ehObjeto(b) || !ehNumero(b.x) || !ehNumero(b.y) || !ehNumero(b.pxPorBloco) || !(b.pxPorBloco > 0)) return {};
+  const quantos = (v) => Number.isInteger(v) && v >= 1 && v <= 8;
+  return { blocos: { x: b.x, y: b.y, pxPorBloco: b.pxPorBloco,
+    ...(quantos(b.colunas) && quantos(b.linhas) ? { colunas: b.colunas, linhas: b.linhas } : {}) } };
+}
+
 function cabecalhoDe(b) {
   if (!ehObjeto(b)) return null;
   const cenaId = idOuNull(b.cenaId);
@@ -151,6 +159,7 @@ function cabecalhoDe(b) {
     },
     largura: Number.isInteger(b.largura) && b.largura >= 1 ? b.largura : null,
     altura: Number.isInteger(b.altura) && b.altura >= 1 ? b.altura : null,
+    ...gradeDosBlocos(b.blocos),
   };
 }
 

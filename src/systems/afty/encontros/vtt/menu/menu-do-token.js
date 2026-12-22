@@ -9,10 +9,15 @@
 
    ENCAIXE (seção 6.3: o menu é de T-13, depois T-34). Item de fora entra por `registrarItemDoMenu`, num arquivo
    próprio importado por ./itens.js (uma linha por tarefa):
-     { id, rotulo, icone, ordem, papeis, visivel?(ctx), indisponivel?(ctx), aoAcionar(ctx) }
+     { id, rotulo, icone, ordem, papeis, visivel?(ctx), indisponivel?(ctx), campos?(ctx), rotuloDoEnvio?, aoAcionar(ctx, valores?) }
    `ctx` é `{ id, papel, ehDono, naVez, combatente, token, contexto }`, com `contexto` o que a tela mandou ao menu
    (a Sala manda o dela). `indisponivel` devolve o motivo em Title Case, ou null. `ordem` 75 fica junto de Dono
-   (Dono e Delegar), entre Dono (70) e Esconder no Mapa (80). `papeis` ausente é só o Mestre. */
+   (Dono e Delegar), entre Dono (70) e Esconder no Mapa (80). `papeis` ausente é só o Mestre.
+   `campos` (T-34) abre um submenu com escolhas antes de agir: `[{ id, rotulo, padrao, opcoes: [{ valor, rotulo }] }]`, e o
+   `aoAcionar` recebe `{ [id]: valor }` quando todos têm valor.
+
+   DELEGADO (T-34): o que é do dono (`doDono`) também vale para quem recebeu a delegação, conforme a permissão que o item pede em
+   `escopo`. Quem diz é `contexto.delegacao.escopoMeu(id)` da Sala, que volta null durante a Intervenção. */
 
 export const PAPEIS_DO_MENU = Object.freeze(["mestre", "jogador", "espectador"]);
 const SO_MESTRE = Object.freeze(["mestre"]);
@@ -23,18 +28,19 @@ export const MOTIVOS_DO_MENU = Object.freeze({
   SEM_PEGADA: "Sem Pegada Definida",
 });
 
-/* `precisa`: o item só funciona se a tela mandou o que ele chama. `doDono`: o jogador só vê no que é dele.
+/* `precisa`: o item só funciona se a tela mandou o que ele chama. `doDono`: o jogador só vê no que é dele ou, com o `escopo`
+   que o item pede ("mover" ou "moverEAgir"), no que lhe delegaram.
    `submenu`: abre uma lista dentro do menu. `noMapa`: pede o token na cena. */
 export const ITENS_DO_MENU = Object.freeze([
   { id: "abrirFicha", rotulo: "Abrir Ficha", ordem: 10, papeis: ["mestre", "jogador", "espectador"], precisa: "aoAbrirFicha" },
   { id: "marcarAlvo", rotulo: "Marcar Como Alvo", ordem: 20, papeis: ["mestre", "jogador"], precisa: "aoMarcarAlvo" },
-  { id: "acoes", rotulo: "Ações", ordem: 30, papeis: ["mestre", "jogador"], doDono: true, precisa: "aoAbrirAcoes" },
+  { id: "acoes", rotulo: "Ações", ordem: 30, papeis: ["mestre", "jogador"], doDono: true, escopo: "moverEAgir", precisa: "aoAbrirAcoes" },
   { id: "danoECura", rotulo: "Dano e Cura", ordem: 40, papeis: ["mestre", "jogador"], precisa: "aoDanoECura" },
-  { id: "condicoes", rotulo: "Condições", ordem: 50, papeis: ["mestre", "jogador"], doDono: true, precisa: "aoCondicoes" },
+  { id: "condicoes", rotulo: "Condições", ordem: 50, papeis: ["mestre", "jogador"], doDono: true, escopo: "moverEAgir", precisa: "aoCondicoes" },
   { id: "visao", rotulo: "Visão", ordem: 60, papeis: ["mestre"], submenu: true },
   { id: "dono", rotulo: "Dono", ordem: 70, papeis: ["mestre"], submenu: true, precisa: "opcoesDeDono" },
   { id: "esconder", rotulo: "Esconder no Mapa", ordem: 80, papeis: ["mestre"], noMapa: true },
-  { id: "elevacao", rotulo: "Elevação", ordem: 90, papeis: ["mestre", "jogador"], doDono: true, submenu: true, noMapa: true },
+  { id: "elevacao", rotulo: "Elevação", ordem: 90, papeis: ["mestre", "jogador"], doDono: true, escopo: "mover", submenu: true, noMapa: true },
   { id: "tamanho", rotulo: "Tamanho Manual", ordem: 100, papeis: ["mestre"], submenu: true, noMapa: true },
   { id: "tirar", rotulo: "Tirar da Cena", ordem: 110, papeis: ["mestre"], noMapa: true },
 ].map((i) => Object.freeze(i)));
@@ -64,6 +70,7 @@ function refazer() {
 /** Registra um item de fora. O mesmo id troca o anterior. Devolve quem o tira. */
 export function registrarItemDoMenu(item) {
   if (!texto(item?.id) || !texto(item.rotulo) || !item.icone || typeof item.aoAcionar !== "function"
+    || (item.campos !== undefined && (typeof item.campos !== "function" || !texto(item.rotuloDoEnvio)))
     || ITENS_DO_MENU.some((i) => i.id === item.id)) {
     throw new Error(`Item Inválido: ${item?.id ?? "sem id"}`);
   }
@@ -98,6 +105,20 @@ const chamar = (f, ctx, padrao) => {
   }
 };
 
+/** Os campos do submenu de um item de fora, ou lista vazia. */
+export const camposDoItem = (item, ctx) => {
+  const lista = item?.campos ? chamar(item.campos, ctx, []) : [];
+  return Array.isArray(lista) ? lista : [];
+};
+
+/** O valor de cada campo: o escolhido enquanto ainda está entre as opções, senão o padrão, senão null. */
+export function valoresDosCampos(campos, escolhidos = {}) {
+  return Object.fromEntries(campos.map((c) => {
+    const tem = (v) => v != null && c.opcoes.some((o) => o.valor === v);
+    return [c.id, tem(escolhidos[c.id]) ? escolhidos[c.id] : tem(c.padrao) ? c.padrao : null];
+  }));
+}
+
 /**
  * Os itens do menu, na ordem, para um papel e um token. Cada um: `{ id, rotulo, motivo, submenu, doEncaixe }`, com
  * `motivo` null quando está livre e o item de fora em `doEncaixe`.
@@ -108,7 +129,9 @@ const chamar = (f, ctx, padrao) => {
 export function montarMenu(ctx = {}, extras = itensDoEncaixe()) {
   const papel = PAPEIS_DO_MENU.includes(ctx.papel) ? ctx.papel : "espectador";
   const ligados = ctx.ligados ?? {};
-  const doPapel = (i) => i.papeis.includes(papel) && !(i.doDono && papel === "jogador" && !ctx.ehDono);
+  const delegado = papel === "jogador" && ctx.contexto?.delegacao ? chamar((c) => c.contexto.delegacao.escopoMeu(c.id), ctx, null) : null;
+  const controla = (i) => ctx.ehDono || delegado === "moverEAgir" || (delegado === "mover" && i.escopo === "mover");
+  const doPapel = (i) => i.papeis.includes(papel) && !(i.doDono && papel === "jogador" && !controla(i));
   const lista = [];
   for (const i of ITENS_DO_MENU) {
     if (!doPapel(i)) continue;
@@ -123,7 +146,7 @@ export function montarMenu(ctx = {}, extras = itensDoEncaixe()) {
     if (!e.papeis.includes(papel)) continue;
     if (e.visivel && !chamar(e.visivel, ctx, false)) continue;
     const motivo = e.indisponivel ? chamar(e.indisponivel, ctx, MOTIVOS_DO_MENU.INDISPONIVEL) ?? null : null;
-    lista.push({ id: e.id, rotulo: e.rotulo, motivo, submenu: false, ordem: e.ordem, doEncaixe: e });
+    lista.push({ id: e.id, rotulo: e.rotulo, motivo, submenu: !!e.campos, ordem: e.ordem, doEncaixe: e });
   }
   return lista.sort((a, b) => a.ordem - b.ordem || a.id.localeCompare(b.id));
 }

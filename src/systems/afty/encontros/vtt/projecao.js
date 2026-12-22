@@ -615,7 +615,8 @@ function projetar(canonico, participanteBruto, opcoesBrutas, cache, desenho = nu
   }
 
   const elementos = {
-    cabecalho: cabecalhoDa(cena, piso.id),
+    // Onde a grade dos blocos começa (T-32): o jogador tem a concessão do bloco e precisa saber onde desenhar a imagem.
+    cabecalho: { ...cabecalhoDa(cena, piso.id), blocos: canonico.blocos },
     paredes: paredesDaVista(piso, zona),
     portas: portasDaVista(piso, zona, opcoes.elementosAnteriores),
     luzes: luzesDaVista(piso, vista.area?.luzes ?? []),

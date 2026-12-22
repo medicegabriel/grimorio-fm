@@ -455,7 +455,7 @@ const docDe = (loja) => loja.ler().encontros[0];
 /* ================================================================ 5b. abrir a Sala */
 
 {
-  const { gravarVttDoEncontro } = await import(E + "usar-encontro.js");
+  const { gravarVttDoEncontro, lerVttDoEncontro } = await import(E + "usar-encontro.js");
   const preparado = encontroPreparado();
   const semSala = { ...preparado, sala: null };
   const fazerLista = () => {
@@ -480,7 +480,11 @@ const docDe = (loja) => loja.ler().encontros[0];
   const l2 = fazerLista();
   const r = await SE.abrirSalaDoEncontro({ lista: l2, encontroId: semSala.id, senha: "abcd", criarSala, redeVtt, lerSessaoLocal: () => null });
   t("com dev_vtt: modelo 2 e publicado antes de devolver o código", [r.modelo, r.codigo, lances.length, lances[0]?.opId], [2, "WXYZ", 1, `pub:${SALA}`]);
-  t("a publicação leva as regras de movimento", lances[0].documento.regras, { modo: "livre", excecoes: { lobo: "naVez" } });
+  t("a publicação leva as regras de movimento e a visão", lances[0].documento.regras,
+    { modo: "livre", excecoes: { lobo: "naVez" }, visao: lerVttDoEncontro(semSala.id).chave.visao });
+  t("a visão vai inteira", [typeof lances[0].documento.regras.visao, lances[0].documento.regras.visao.compartilhadaEntreJogadores], ["object", false]);
+  t("o que as regras já traziam fica (a arte do mapa)", SE.comRegrasDoVtt({ ...semSala, regras: { modo: "naVez", excecoes: {}, arteDoMapa: "padrao" } }).regras,
+    { modo: "livre", excecoes: { lobo: "naVez" }, arteDoMapa: "padrao", visao: lances[0].documento.regras.visao });
   t("o Encontro do aparelho guarda a Sala sem segredo", l2.encontros[0].sala, { id: SALA, codigo: "WXYZ", modelo: 2 });
   mem.delete("dev_vtt");
   mem.delete(`afty_vtt_v1:${semSala.id}`);

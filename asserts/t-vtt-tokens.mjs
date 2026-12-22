@@ -543,8 +543,8 @@ const cena = { id: "c1", grade: { metrosPorCelula: 1.5 }, pisos: [{ id: "p1", or
   t("o redutor só traz do VTT a folha da chave", importsDe(fontes.redutor).filter((i) => i.includes("vtt/")), ["./vtt/contrato-chave"]);
   t("tokens.js: os motores primeiro", importsDe(fontes.tokens)[0], "../motores/index");
   t("o menu puro é folha", importsDe(fontes.menu), []);
-  // Cada item de fora acrescenta uma linha (T-38, T-41 e T-42: Atacar).
-  t("o carregador reexporta o encaixe e importa os itens de fora", importsDe(fontes.itens), ["./menu-do-token.js", "./item-atacar.js"]);
+  // Cada item de fora acrescenta uma linha (T-38, T-41 e T-42: Atacar. T-34: a delegação).
+  t("o carregador reexporta o encaixe e importa os itens de fora", importsDe(fontes.itens), ["./menu-do-token.js", "./item-atacar.js", "./item-delegacao.js"]);
   t("o menu na tela entra por tokens.js antes do resto", importsDe(fontes.tela).filter((i) => i.startsWith(".")), ["../tokens.js", "./itens.js", "./menu-do-token.js", "./menu.css"]);
   t("o redutor do VTT não escreve versao nem removidos", /\bversao\s*:|removidos\s*:/.test(fontes.redutor.slice(fontes.redutor.indexOf("AS AÇÕES DO VTT (tarefa T-13"))), false);
   t("o menu nunca grava a chave por conta própria", /afty_vtt_v1:|setItem/.test(fontes.tela + fontes.menu), false);

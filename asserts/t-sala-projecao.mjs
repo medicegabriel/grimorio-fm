@@ -219,8 +219,8 @@ t("tudo numa transação", /^\s*begin;/m.test(sql) && /commit;\s*$/.test(sql), t
 const tabelas = [...sql.matchAll(/create table if not exists ([a-z_]+\.[a-z_]+)/g)].map((m) => m[1]);
 t("toda tabela é if not exists", (sql.match(/create table /g) ?? []).length, tabelas.length);
 t("nenhuma tabela criada duas vezes", unicos(tabelas).length, tabelas.length);
-// 13 do modelo 1 (as nove do plano e as quatro internas) e 25 do modelo 2 (T-28).
-t("as 13 do modelo 1 mais as 25 do modelo 2", tabelas.length, 38);
+// 13 do modelo 1 (as nove do plano e as quatro internas) e 26 do modelo 2 (25 da T-28 e a vez da delegação, da T-32).
+t("as 13 do modelo 1 mais as 26 do modelo 2", tabelas.length, 39);
 t("RLS em toda tabela", tabelas.filter((x) => !sql.includes(`alter table ${x} enable row level security;`)), []);
 
 const politicas = [...sql.matchAll(/create policy ("[^"]+") on ([a-z_.]+)/g)];
@@ -242,6 +242,9 @@ t("as RPCs pedidas existem", ["ver_sala", "criar_sala", "entrar_na_sala", "troca
   "promover_mestre", "fechar_sala", "gravar_operacao", "responder_pedido"].filter((r) => !rpcs.includes(r)), []);
 t("toda RPC é security definer", funcoes.filter((m) => m[1].startsWith("public.") && !m[2].includes("security definer")).map((m) => m[1]), []);
 t("revoke em todas as internas", sql.includes("revoke all on all functions in schema sala_interno from public, anon, authenticated;"), true);
+// O revoke das tabelas só alcança as que já existem quando ele roda: o último vem depois da última tabela interna.
+t("revoke em toda tabela interna", tabelas.filter((x) => x.startsWith("sala_interno.")
+  && sql.lastIndexOf("revoke all on all tables in schema sala_interno from public, anon, authenticated;") < sql.indexOf(`create table if not exists ${x} (`)), []);
 
 t("nenhum grant de escrita", /grant (all|insert|update|delete|truncate)/i.test(sql), false);
 const colunasSalas = [...trecho(/create table if not exists public\.salas \(([\s\S]*?)constraint/, "colunas de salas")

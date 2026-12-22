@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { Crown, DoorClosed, KeyRound, Lock, Unlock, Users, X } from "lucide-react";
+import { Crown, DoorClosed, EyeOff, KeyRound, Lock, Map as MapaIcone, Unlock, Users, X } from "lucide-react";
 
 import { Aviso, Confirmar, Dialogo } from "../../systems/afty/encontros/telas/pecas-encontro";
+import { ARTE_DO_MAPA } from "../sala-arte";
 import { Avatar, CampoCopiavel, PontoOnline } from "./PecasSala";
 import { ROTULO_PAPEL, linkDaSala } from "./sala-ui-dados";
 
@@ -12,6 +13,9 @@ import { ROTULO_PAPEL, linkDaSala } from "./sala-ui-dados";
  * Código e link para copiar, quem está na Sala (Remover, Promover a Mestre), Trocar a Senha, Trancar a Sala e Fechar a Sala.
  * Fechar e Remover pedem confirmação, que diz o que acontece (D-25). Quem pode o quê é do banco: o que ele recusa volta como
  * aviso aqui, perto do controle. A tela mostra os controles a quem é Mestre, e Promover só a quem criou a Sala.
+ *
+ * O Padrão por Sala da arte do mapa (T-69, D-19) só aparece com `arteDoMapa`, `{ modo, mudar }`, que a SalaPagina passa na Sala
+ * com mapa. Esconder a Borda da Visão ligado é o modo Estrito, o de toda Sala nova.
  * ============================================================
  */
 
@@ -28,7 +32,7 @@ function Interruptor({ ligado, onMudar, rotulo, icone: Icone, desabilitado = fal
   );
 }
 
-export default function ControlesDaSala({ retrato, cliente, onFechar, onFecharSala }) {
+export default function ControlesDaSala({ retrato, cliente, onFechar, onFecharSala, arteDoMapa = null }) {
   const [erro, setErro] = useState(null);
   const [aviso, setAviso] = useState(null);
   const [senha, setSenha] = useState("");
@@ -109,6 +113,16 @@ export default function ControlesDaSala({ retrato, cliente, onFechar, onFecharSa
         </form>
         {aviso && <p className="sl-resultado" role="status">{aviso}</p>}
       </section>
+
+      {arteDoMapa && (
+        <section className="ec-config-grupo" aria-label="Mapa">
+          <h3 className="ec-config-titulo"><MapaIcone aria-hidden="true" />Mapa</h3>
+          <Interruptor
+            rotulo="Esconder a Borda da Visão" icone={EyeOff} ligado={arteDoMapa.modo !== ARTE_DO_MAPA.PADRAO}
+            onMudar={(v) => rodar(() => arteDoMapa.mudar(v ? ARTE_DO_MAPA.ESTRITO : ARTE_DO_MAPA.PADRAO))}
+          />
+        </section>
+      )}
 
       <section className="sl-perigo" aria-label="Fechar">
         <button type="button" className="afty-botao" data-afty-tom="perigo" onClick={() => setConfirmarFechar(true)} disabled={fechando}><DoorClosed aria-hidden="true" />Fechar a Sala</button>

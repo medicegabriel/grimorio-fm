@@ -26,6 +26,12 @@
                      borda, que vai mascarado pelo caminho da conta). Se falhar, a conta não grava nada naquele ciclo
      gravada({ ...o mesmo, item })     depois que o banco aceitou o item
      desligar()                        ao sair
+   Os outros são opcionais:
+     ligar({ relogio, aoMudar })       na criação. `aoMudar(aviso)` põe o aviso dela na tela do Mestre, e null o tira
+     ciclo({ documento, contas, cenas })  no começo de cada ciclo. O que devolve entra na assinatura do piso: o modo da Sala
+                     que mudou refaz as vistas
+     perdeu()                          quando o mandato se vai: nada mais sai daqui em nome dela
+   `preparar` também pode devolver `assinatura`, um texto que faz o item ir de novo quando muda.
    Quem precisa de outra volta (a máscara que ficou pronta, o modo que mudou) chama `pedirCiclo({ tudo: true })`, que
    chega na criação. Sem máscara o bloco da borda vai inteiro, que é o modo Padrão.
 
@@ -591,6 +597,7 @@ export function criarProjetorDaSala({
   /* ---------- parar, perder e errar ---------- */
 
   function perder() {
+    if (temMandato) mascara?.perdeu?.();
     temMandato = false;
     enviados.clear();
     pisosFeitos.clear();
@@ -796,7 +803,7 @@ export function criarProjetorDaSala({
   }
 
   /* As entradas de cada cena e piso. Piso com a mesma entrada do último ciclo gravado não é calculado de novo. */
-  function montarPisos(leitura, participantes, gradeDo) {
+  function montarPisos(leitura, participantes, gradeDo, daMascara) {
     const encontro = encontroDoBanco(leitura.documento, leitura.resumos);
     const chave = chaveDosTokens(leitura.tokens);
     const versaoDoToken = new Map(leitura.tokens.map((t) => [t.combatente, Number(t.versao)]));
@@ -817,13 +824,13 @@ export function criarProjetorDaSala({
         const canonico = {
           ...resto,
           tokens: tokens.map((t) => ({ ...t, retrato: local.retratos?.[t.id] ?? null })),
-          ...(grade ? { blocos: { x: grade.x, y: grade.y, pxPorBloco: grade.pxPorBloco } } : {}),
+          ...(grade ? { blocos: { x: grade.x, y: grade.y, pxPorBloco: grade.pxPorBloco, colunas: grade.colunas, linhas: grade.linhas } } : {}),
         };
         const levadosAqui = new Set(Object.entries(paraOnde)
           .filter(([, onde]) => (onde ?? []).some((o) => o?.cenaId === cenaId && o?.piso === piso.id)).map(([c]) => c));
         const assinatura = JSON.stringify([
           versao, nevoa?.versao ?? 0, canonico, marcas(tokens.map((t) => t.id)), opcoes, [...levadosAqui],
-          participantes.map((p) => [p.participante.conta, p.participante.papel, p.epoca]),
+          participantes.map((p) => [p.participante.conta, p.participante.papel, p.epoca]), daMascara,
         ]);
         const onde = chaveDe(cenaId, piso.id);
         pisos.push({
@@ -874,10 +881,12 @@ export function criarProjetorDaSala({
   /* O item pronto para gravar, ou a razão de não ir. */
   async function prepararItem(p, piso, vista) {
     let v = vista;
+    let daMascara = null;
     v = { ...v, blocos: blocosDaImagem(v.blocos, piso.grade) };
     const contexto = { salaId, conta: p.participante.conta, epoca: p.epoca, papel: p.participante.papel, cena: piso.cena, piso: piso.piso, grade: piso.grade, vista: v };
     if (mascara?.preparar && v.area) {
       const m = await mascara.preparar(contexto);
+      daMascara = m?.assinatura ?? null;
       const permitidos = new Set(v.blocos);
       v = {
         ...v,
@@ -894,7 +903,7 @@ export function criarProjetorDaSala({
       memoria: chaveDaMemoria(p, piso.cenaId, piso.piso),
       // Esconder e Mostrar na mesma janela zera a linha no banco e deixa o item igual: a versão do token e a hora do resumo
       // (visão, nome, faixa) entram na conta para a linha voltar.
-      assinatura: JSON.stringify([p.participante.papel, item, piso.marcas(item.tokens.map((t) => t.combatenteId))]),
+      assinatura: JSON.stringify([p.participante.papel, item, piso.marcas(item.tokens.map((t) => t.combatenteId)), daMascara]),
     };
   }
 
@@ -915,7 +924,8 @@ export function criarProjetorDaSala({
     if (!leitura.documento) return null;
     await carregarMemorias(participantes);
     if (podarMemorias(participantes, leitura.cenas)) guardarDepois();
-    const pisos = montarPisos(leitura, participantes, await gradesDosPisos(leitura.cenas));
+    const daMascara = mascara?.ciclo?.({ documento: leitura.documento, contas: participantes.map((p) => p.participante.conta), cenas: leitura.cenas }) ?? null;
+    const pisos = montarPisos(leitura, participantes, await gradesDosPisos(leitura.cenas), daMascara);
     mudar({ semImagem: pisos.some((p) => p.semImagem) });
     const aFazer = pisos.filter((p) => !p.feito);
     if (!aFazer.length || !participantes.length) { mudar({ contas: [] }); return "feito"; }
@@ -926,27 +936,27 @@ export function criarProjetorDaSala({
     const porPiso = new Map(aFazer.map((p) => [p.onde, new Map()]));
     vistas.forEach((lista, i) => { for (const { conta: c, vista } of lista) porPiso.get(donos[i].onde).set(c, vista); });
 
+    // Todas as contas e pisos juntos: a máscara pode esperar por cada um, e as esperas não podem somar.
+    const preparados = await Promise.all(participantes.map((p) => Promise.all(aFazer.map(async (piso) => {
+      const vista = piso.vazio ? { area: null, tokens: [], blocos: [] } : porPiso.get(piso.onde).get(p.participante.conta);
+      try {
+        return vista ? await prepararItem(p, piso, vista) : { falha: "calculo" };
+      } catch (e) {
+        console.warn("[sala] máscara", e?.codigo ?? e?.message ?? e);
+        return { falha: "calculo" };
+      }
+    }))));
+    if (desligado) return null;
+
     // Tudo ou nada por conta: um piso que falhou segura os outros dela.
     const problemas = new Map();
     const contas = [];
-    for (const p of participantes) {
+    participantes.forEach((p, i) => {
       const quem = p.participante.conta;
-      const prontos = [];
-      for (const piso of aFazer) {
-        const vista = piso.vazio ? { area: null, tokens: [], blocos: [] } : porPiso.get(piso.onde).get(quem);
-        let pronto;
-        try {
-          pronto = vista ? await prepararItem(p, piso, vista) : { falha: "calculo" };
-        } catch (e) {
-          console.warn("[sala] máscara", e?.codigo ?? e?.message ?? e);
-          pronto = { falha: "calculo" };
-        }
-        if (pronto.falha) { problemas.set(quem, pronto.falha); break; }
-        prontos.push(pronto);
-      }
-      if (desligado) return null;
-      if (!problemas.has(quem)) contas.push({ conta: quem, envios: prontos.filter((x) => enviados.get(x.chave) !== x.assinatura) });
-    }
+      const falha = preparados[i].find((x) => x.falha)?.falha;
+      if (falha) problemas.set(quem, falha);
+      else contas.push({ conta: quem, envios: preparados[i].filter((x) => enviados.get(x.chave) !== x.assinatura) });
+    });
 
     let gravadas = 0;
     const aceitar = (envios) => {
@@ -955,6 +965,8 @@ export function criarProjetorDaSala({
         // A da projeção, e não a que a máscara devolveu: é dela que o próximo cálculo parte.
         const area = e.contexto.vista.area;
         if (area) memorias.set(e.memoria, { memoria: area.memoria, portas: area.elementos?.portas ?? [] });
+        // Com o mandato perdido no meio, a máscara já largou tudo, e o ciclo seguinte grava de novo.
+        if (g !== geracao || !temMandato) continue;
         try { mascara?.gravada?.({ ...e.contexto, item: e.item }); } catch (x) { console.warn("[sala] máscara", x?.message ?? x); }
       }
       if (envios.length) guardarDepois();
@@ -1016,6 +1028,7 @@ export function criarProjetorDaSala({
     pedir();
   }
 
+  mascara?.ligar?.({ relogio, aoMudar: (aviso) => mudar({ aviso }) });
   ouvirBanco(minhaEpoca);
   lerParaPrevia();
   pulso();

@@ -807,8 +807,35 @@ function montar(armazem, gancho = useEncontro, opcoes = {}) {
 {
   const sql = lerFonte("../supabase/salas.sql");
   t("cache da Sala: a chave do cache não é do VTT e não passa pelo caminho dele", [N.ehChaveVtt("sala_cache_v1:x"), N.ehChaveVtt(KEY), N.ehChaveVtt(CCENA.chaveDaCena("c"))], [false, true, true]);
-  aSerFeito("T-32", "cache da Sala no modelo 2 guarda só a vista do próprio participante, relida pela versão, e perder o acesso limpa a vista do cache",
-    "src/nuvem/sala-cliente.js e sala-vtt.js (T-32) ainda não guardam vista no cache: provar quando existirem");
+  // T-32 (2026-12-22): o cliente do mapa da Sala existe. A prova inteira está em t-sala-vtt.mjs e supabase/prova-mapa-pglite.mjs.
+  const VS = await import("../src/nuvem/sala-vtt.js");
+  const vistaCom = async ({ epoca, codigo, armazem }) => {
+    const linhas = {
+      salas: [{ id: "s", epoca_todos: 0 }], sala_vista_tokens: [{ combatente: "lia", cena_id: "c", piso: "p", x: 1, y: 2, versao: 3, nome: "Lia" }],
+      sala_vista_area: [], sala_acesso_blocos: [], sala_pedidos_movimento: [],
+    };
+    const lidas = [];
+    const v = VS.criarVistaDaSala({
+      salaId: "s", conta: "eu", papel: "jogador", epocaVista: () => epoca.valor, armazem, midia: { ligada: () => false },
+      relogio: { agora: () => 0, depois: () => () => {}, aCada: () => () => {} },
+      transporte: {
+        rpc: async () => { throw Object.assign(new Error(codigo.valor), { codigo: codigo.valor }); },
+        ler: async (tabela, _c, { igual }) => { lidas.push([tabela, igual.conta ?? igual.autor ?? null]); return linhas[tabela]; },
+        ouvirTabelas: async () => () => {}, ouvirEventos: async () => () => {},
+      },
+    });
+    await v.pronto;
+    return { v, lidas };
+  };
+  const epoca = { valor: 1 };
+  const codigo = { valor: "Operação Inválida" };
+  const armazem = new Armazem({});
+  const { v, lidas } = await vistaCom({ epoca, codigo, armazem });
+  t("cache da Sala: a vista guardada é só a da própria conta", [JSON.parse(armazem.getItem(VS.CHAVE_DA_VISTA("s"))).conta, lidas.filter(([tab]) => tab !== "salas").every(([, conta]) => conta === "eu")], ["eu", true]);
+  epoca.valor = 2;
+  v.conferirEpoca();
+  t("cache da Sala: perder o acesso (época nova) limpa a vista da tela e do aparelho", [v.ler().tokens, armazem.getItem(VS.CHAVE_DA_VISTA("s"))], [[], null]);
+  v.desligar();
   t("vtt_mapa desligado: a RPC do mapa recusa com Mapa Desligado e só quando pede o mapa", /if p_mapa and not coalesce\(\(select t\.vtt_mapa from sala_interno\.tetos t where t\.id\), false\) then\s+raise exception 'Mapa Desligado'/.test(sql), true);
   t("vtt_mapa desligado: o interruptor nasce desligado", /add column if not exists vtt_mapa boolean not null default false/.test(sql), true);
   // T-56 (Onda 7, 2026-12-21): o banco de verdade está em supabase/prova-lance-pglite.mjs, seções 2 a 4b (o lance com o
@@ -821,8 +848,10 @@ function montar(armazem, gancho = useEncontro, opcoes = {}) {
       .test(corpo("sala_interno.pode_ler_midia")), true);
   const lance = lerFonte("../src/nuvem/sala-lance.js");
   t("vtt_mapa desligado: o cliente do lance não depende do interruptor nem do dev_vtt", [/vtt_mapa|vttLigado|dev_vtt/.test(lance.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ""))], [false]);
-  aSerFeito("T-32", "vtt_mapa desligado com Sala aberta: o jogador cai na Visão Compacta (o cliente do mapa da Sala ainda não existe)",
-    "o banco e o lance estão provados por T-56 em supabase/prova-lance-pglite.mjs: falta só a tela do jogador de T-32");
+  codigo.valor = "Mapa Desligado";
+  const semMapa = await vistaCom({ epoca, codigo, armazem: new Armazem({}) });
+  t("vtt_mapa desligado com Sala aberta: o jogador cai na Visão Compacta, sem ler vista nenhuma", [semMapa.v.ler().ligado, semMapa.lidas], [false, []]);
+  semMapa.v.desligar();
 }
 
 /* ============================================================ */
