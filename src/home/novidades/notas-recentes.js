@@ -3,20 +3,18 @@
    `notas-anteriores.js`. Publicar só mudança confirmada, escrita para quem usa o site. `data` em AAAA-MM-DD, da mais
    nova para a mais antiga. */
 export const NOVIDADES_RECENTES = [
-  /* 0.19.3 é o PISO DE REVERSÃO do VTT dos Encontros: o front-end nunca volta para um build anterior a ela. */
   {
-    versao: "0.19.3",
-    titulo: "Piso de Reversão",
+    versao: "0.19.9",
+    titulo: "Convite do Balanceamento Visível",
     notas: [
-      { data: "2026-12-08", texto: "Uma preparação para as próximas versões do site, sem mudança nas telas. Esta versão passa a ser o piso de reversão: se uma atualização futura precisar ser desfeita, o site não volta para antes dela." },
+      { data: "2026-12-17", texto: "O convite Incluir Fichas Já Salvas, que pede ajuda para balancear o sistema, ficava escondido atrás do menu lateral no computador. Agora ele aparece inteiro ao lado do menu.", onde: { rotulo: "Jogador", href: "/Jogador" } },
     ],
   },
   {
-    versao: "0.19.2",
-    titulo: "Mais Proteção para a Conta",
+    versao: "0.19.8",
+    titulo: "Fichas Enviadas Atualizadas Sozinhas",
     notas: [
-      { data: "2026-12-07", texto: "Mais uma proteção para quem usa conta, pensada para as próximas versões do site: uma aba que já abriu nesta versão, se ficar esquecida aberta quando o site for atualizado de novo, não apaga da sua conta o que só a versão mais nova sabe ler. Quando essa aba é atualizada, ela baixa o que mudou nesse meio tempo. Abas abertas antes desta versão ainda não têm essa proteção." },
-      { data: "2026-12-07", texto: "Se numa visita o navegador não conseguir abrir o que o site guarda no aparelho, o que você mudar ainda vai para a sua conta, mas os pedidos para apagar ficam retidos nessa visita e nada some da conta. Antes, uma lista com uma ou duas fichas podia sumir da conta e dos seus outros aparelhos." },
+      { data: "2026-12-16", texto: "Para quem ajuda a balancear o sistema, as fichas de Jogador que já tinham sido enviadas passam sozinhas para o resumo novo na próxima vez que você abrir a página de Jogador, uma por vez e sem atrapalhar o uso. Cada ficha vai uma vez só, e nada sai se você desligou a coleta.", onde: { rotulo: "Jogador", href: "/Jogador" } },
     ],
   },
 ];

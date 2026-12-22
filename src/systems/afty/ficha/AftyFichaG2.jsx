@@ -62,6 +62,7 @@ import { conteudoDaFicha, equipamentosDaFicha, alvosDeBusca } from "./ficha-cont
 import {
   carregarTema, salvarTemaGlobal, cssDasVars, cssDoUsuario, temCssLivre, carregarDensidade, salvarDensidade,
   normalizaTema, escopoDaInvocacao, SEM_CSS, temDuasFaces, outraFace, duracaoDaVirada, segueATransformacao,
+  temMedidor, medidorDe, faixaDoMedidor, interruptoresDoTema, interruptoresLigados,
 } from "./ficha-tema";
 import { estadoParaTema, transformacaoLigada } from "./ficha-estado-tema";
 import PainelDeRolagens from "./PainelDeRolagens";
@@ -1106,6 +1107,28 @@ export default function AftyFicha({
     viraPara(outraFace(faceRef.current));
   }, [viraPara]);
 
+  /* O CONTROLE DO TEMA (autor, 2026-12-16, a ficha do Chrollo). O CSS declara: `var(--afty-medidor` cria o fio sob o nome, e
+     `[data-afty-interruptor~="nome"]` cria um botão. Os dois gravam no tema, como a face. ⚠ O FIO NÃO RENDERIZA A FICHA AO ARRASTAR:
+     a prévia escreve a variável direto na raiz, e só o fim do gesto passa pelo `setTema` (e pela gravação de 600 ms). Re-render da
+     G2 inteira a cada passo do arrasto travaria justamente o tema que mais anima. */
+  const medidorAtivo = useMemo(() => !semTema && temMedidor(tema), [tema, semTema]);
+  const nomesInterruptor = useMemo(() => (semTema ? [] : interruptoresDoTema(tema)), [tema, semTema]);
+  const ligadosInterruptor = semTema ? null : interruptoresLigados(tema);
+  const valorMedidor = medidorDe(tema.medidor);
+  const previaMedidor = useCallback((valor) => {
+    const raiz = raizRef.current;
+    if (!raiz) return;
+    raiz.style.setProperty("--afty-medidor", String(medidorDe(valor) / 100));
+    raiz.setAttribute("data-afty-medidor-faixa", String(faixaDoMedidor(valor)));
+  }, []);
+  const gravaMedidor = useCallback((valor) => setTema((t) => ({ ...t, medidor: medidorDe(valor) })), []);
+  const alternaInterruptor = useCallback((nome) => setTema((t) => {
+    const atuais = { ...normalizaTema(t).interruptores };
+    if (atuais[nome]) delete atuais[nome];
+    else atuais[nome] = true;
+    return { ...t, interruptores: atuais };
+  }), []);
+
   /* A FACE SEGUE A TRANSFORMAÇÃO (autor, 2026-11-26, a ficha da Li Bao). Opt-in pelo tema (`--afty-face-segue: transformacao`,
      ver `segueATransformacao`). Ligar uma Transformação vira para a face 2 pela virada, desligar volta para a 1. Vale o
      interruptor GRAVADO, com ou sem combate (`transformacaoLigada`). O botão continua trocando à mão: a Transformação manda só
@@ -1141,6 +1164,10 @@ export default function AftyFicha({
     dominio: expansaoNaSessao(sessao)?.fase ?? null,
     exaustao: derived.exaustao?.nivel,
   })), [semTema, sessao, derived, transformada]);
+  /* A variável do medidor vai no MESMO objeto do estado: um `style` separado seria apagado pelo próximo render. */
+  const estiloRaiz = useMemo(() => (medidorAtivo
+    ? { ...(estadoTema?.estilo ?? {}), "--afty-medidor": String(valorMedidor / 100) }
+    : estadoTema?.estilo), [medidorAtivo, estadoTema, valorMedidor]);
 
   return (
     /* As primitivas de Addon que ESTA criatura enxerga. Sem provedor, ninguém
@@ -1151,7 +1178,8 @@ export default function AftyFicha({
     <HistoricoCtx.Provider value={ctxHistorico}>
     <div ref={raizRef} className="afty-ficha e-ficha-g2" id="afty-ficha" data-afty-estrutura="g2" data-afty-embutida={embutida ? "sim" : undefined} data-afty-fonte={tema.fonte ? "personalizada" : undefined} data-afty-densidade={densidade} data-g2-painel={ui.compacta ? "aberto" : undefined}
       data-afty-face={duasFaces ? tema.face : undefined} data-afty-virando={duasFaces && virando ? virando : undefined}
-      {...estadoTema?.atributos} style={estadoTema?.estilo}>
+      data-afty-medidor-faixa={medidorAtivo ? faixaDoMedidor(valorMedidor) : undefined} data-afty-interruptor={ligadosInterruptor ?? undefined}
+      {...estadoTema?.atributos} style={estiloRaiz}>
       <CamadasDeCorrupcao corrupcao={derived.corrupcao} />
       {/* A camada de efeito do tema: sempre presente com tema ligado, nunca pintada pelo app (`ficha.css`). */}
       {!semTema && <div className="afty-camada-efeito" aria-hidden="true" />}
@@ -1184,6 +1212,8 @@ export default function AftyFicha({
                 onCompartilhar: (embutida || naSala) ? null : onCompartilhar ?? null,
                 densidade, onDensidade: trocaDensidade,
                 face: duasFaces ? { atual: tema.face, alterna: alternaFace } : null,
+                medidor: medidorAtivo ? { valor: valorMedidor, onPrevia: previaMedidor, onGrava: gravaMedidor } : null,
+                interruptores: nomesInterruptor.length ? { nomes: nomesInterruptor, ligados: normalizaTema(tema).interruptores, alterna: alternaInterruptor } : null,
                 /* O recurso próprio grava na criatura, como as preferências. Sem o gravador (ficha aberta fora da rota), o item do menu não existe. */
                 onSalvarRecursoProprio: onSalvarRecursoProprio ?? null,
                 cofre: !soLeitura && cofreTrancado(ficha) ? { aberto: !!cofreAberto, onAbrir: () => setCofrePainel(true) } : null,

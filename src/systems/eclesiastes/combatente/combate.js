@@ -1,4 +1,4 @@
-import { COMBATENTE_ECL_POR_ID, idCombatenteEcl } from "./catalogo";
+import { COMBATENTE_ECL_POR_ID, ESTILO_UNICO_ID, idCombatenteEcl } from "./catalogo";
 import { faixasCombatente } from "./progressao";
 import { pertenceALinhagem } from "./requisitos";
 
@@ -7,8 +7,9 @@ export const temPoderCombatente = (derived, ref) => {
   return derived?.habilidades?.efetivas?.includes(id) && !derived.habilidades.inacessiveis?.includes(id);
 };
 
+// Determinação Inabalável tira 2 PE com metade dos PV ou menos (revisão de 09/12/2026).
 export const custoDurao = (sessao, derived) =>
-  6 - Number(temPoderCombatente(derived, "c151") && sessao.hpAtual <= derived.hp / 2);
+  Math.max(1, 6 - 2 * Number(temPoderCombatente(derived, "c151") && sessao.hpAtual <= derived.hp / 2));
 
 export const ARTES_COMBATENTE = [
   { id: "arremesso", nome: "Arremesso Ágil", custo: 1, nivel: 1 },
@@ -57,6 +58,20 @@ export function posturasDisponiveis(derived) {
     p?.postura && !derived.habilidades.inacessiveis?.includes(p.id));
 }
 
+/**
+ * PP para assumir a postura (revisão de 09/12/2026, tabela A12.2). Estilo Único
+ * tira 2 PP da postura escolhida, com mínimo zero. Sem `entrada` vale o 1 PP antigo.
+ */
+export function entradaDaPostura(derived, id) {
+  const base = COMBATENTE_ECL_POR_ID[id]?.entrada ?? 1;
+  const escolhida = derived?.habilidades?.escolhas?.mapa?.[ESTILO_UNICO_ID] ?? [];
+  const desconto = temPoderCombatente(derived, "n205") && escolhida.includes(id) ? 2 : 0;
+  return Math.max(0, base - desconto);
+}
+
+/** Castigo de Ferro se encerra depois da retaliação, salvo se pagar 1 PP na hora. */
+export const MANTER_CASTIGO_PP = 1;
+
 export function proximasPosturas(estado, derived, id) {
   const anteriores = Array.isArray(estado.posturas) ? estado.posturas : [];
   if (anteriores.includes(id)) return anteriores.filter((p) => p !== id);
@@ -82,9 +97,10 @@ export function variaveisCombatenteEcl({ estado, habilidades, nivel, bt, modTecn
   const faixas = faixasCombatente(nivel, bt, modTecnica);
   const posturas = incapacitado ? [] : estado?.posturas ?? [];
   const ativas = posturas.filter((id) => habilidades.efetivas.includes(id));
+  // Desde 09/12/2026 só poderes de Guardião contam para o B de Defesa da Torre.
   const antecedentesDaTorre = habilidades.efetivas.map((id) => COMBATENTE_ECL_POR_ID[id]).filter((p) =>
     p?.tipo === "nivel" && !p.aprimoramento && p.id !== idCombatenteEcl("c085")
-    && (pertenceALinhagem(p, "Posturas") || pertenceALinhagem(p, "Guardião"))).length;
+    && pertenceALinhagem(p, "Guardião")).length;
   return {
     nivel_combatente: nivel,
     ecl_cmb_armadura_pesada: Number(armaduraPesada),
@@ -94,7 +110,7 @@ export function variaveisCombatenteEcl({ estado, habilidades, nivel, bt, modTecn
     ecl_cmb_impeto: Number(!!estado?.impeto),
     ecl_cmb_torre_antecedentes: Number(antecedentesDaTorre >= 3),
     ...Object.fromEntries(Object.entries(faixas).map(([letra, valor]) => [`ecl_cmb_faixa_${letra.toLowerCase()}`, valor])),
-    ...Object.fromEntries(["c085", "c129", "c130", "c131", "c172"].map((ref) =>
+    ...Object.fromEntries(["c042", "c085", "c086", "c115", "c129", "c130", "c131", "c172"].map((ref) =>
       [`ecl_cmb_postura_${ref}`, Number(ativas.includes(idCombatenteEcl(ref)))])),
   };
 }

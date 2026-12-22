@@ -2,6 +2,54 @@
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
   {
+    versao: "0.19.7",
+    titulo: "Resumo de Balanceamento Mais Completo",
+    notas: [
+      { data: "2026-12-16", texto: "Para quem aceitou ajudar a balancear o sistema, o resumo enviado ao salvar uma ficha de Jogador ficou mais completo: agora ele traz as escolhas feitas dentro das habilidades e dos equipamentos, o que a ficha recebe sem escolher, o que ela ainda poderia pegar e os números calculados, como Vida, Energia e Defesa. Continua sem nome, texto, imagem ou a ficha inteira, e a política de privacidade foi atualizada com a lista completa.", onde: { rotulo: "Política de Privacidade", href: "/privacidade.html" } },
+      { data: "2026-12-16", texto: "O convite Incluir Fichas Já Salvas aparece mais uma vez, para quem quiser mandar também as fichas antigas no resumo novo." },
+    ],
+  },
+  {
+    versao: "0.19.6",
+    titulo: "Medidor e Interruptores no Tema da Ficha",
+    notas: [
+      { data: "2026-12-16", texto: "Na Ficha, um CSS Personalizado agora pode ganhar um medidor: um fio logo abaixo do nome que você arrasta para o visual mudar aos poucos, de uma ponta à outra. A posição fica guardada na ficha e viaja com ela.", onde: { rotulo: "Ficha do Jogador", href: "/Jogador" } },
+      { data: "2026-12-16", texto: "O CSS também pode pedir até quatro interruptores, botões ao lado do nome que ligam e desligam partes do tema, como um efeito que só aparece quando você quiser." },
+    ],
+  },
+  {
+    versao: "0.19.5",
+    titulo: "Piso de Reversão das Salas Modelo 2",
+    notas: [
+      { data: "2026-12-15", texto: "Esta versão é o piso de reversão das Salas modelo 2. Ela mantém essas Salas jogáveis na Visão Compacta, inclusive quando o mapa estiver desligado. Enquanto houver uma Sala modelo 2 aberta, o site só pode voltar até esta versão." },
+    ],
+  },
+  {
+    versao: "0.19.4",
+    titulo: "Era de Ouro com o Visual do Site e Classe na Identidade",
+    notas: [
+      { data: "2026-12-10", texto: "No computador, a lista de fichas e os Encontros da Era de Ouro ganharam o mesmo visual de Jogador e Criatura, com a barra lateral do site. No celular nada muda.", onde: { rotulo: "Era de Ouro", href: "/EraDeOuro" } },
+      { data: "2026-12-10", texto: "No criador do Jogador, do Afty e da Era de Ouro, a Especialização agora também se escolhe na aba Identidade, logo depois dos Valores Básicos. As Habilidades e o resto da classe continuam na aba Especializações.", onde: { rotulo: "Criador, Identidade", href: "/Jogador" } },
+      { data: "2026-12-10", texto: "Enquanto o personagem não tem Especialização, a prévia do criador mostra o aviso Sem Especialização. Um clique nele leva até a escolha." },
+    ],
+  },
+  /* Piso de reversão do armazenamento do VTT (T-62). */
+  {
+    versao: "0.19.3",
+    titulo: "Piso de Reversão",
+    notas: [
+      { data: "2026-12-08", texto: "Uma preparação para as próximas versões do site, sem mudança nas telas. Esta versão passa a ser o piso de reversão: se uma atualização futura precisar ser desfeita, o site não volta para antes dela." },
+    ],
+  },
+  {
+    versao: "0.19.2",
+    titulo: "Mais Proteção para a Conta",
+    notas: [
+      { data: "2026-12-07", texto: "Mais uma proteção para quem usa conta, pensada para as próximas versões do site: uma aba que já abriu nesta versão, se ficar esquecida aberta quando o site for atualizado de novo, não apaga da sua conta o que só a versão mais nova sabe ler. Quando essa aba é atualizada, ela baixa o que mudou nesse meio tempo. Abas abertas antes desta versão ainda não têm essa proteção." },
+      { data: "2026-12-07", texto: "Se numa visita o navegador não conseguir abrir o que o site guarda no aparelho, o que você mudar ainda vai para a sua conta, mas os pedidos para apagar ficam retidos nessa visita e nada some da conta. Antes, uma lista com uma ou duas fichas podia sumir da conta e dos seus outros aparelhos." },
+    ],
+  },
+  {
     versao: "0.19.1",
     titulo: "Ficha Mais Rápida e Alma ao Subir de Nível",
     notas: [

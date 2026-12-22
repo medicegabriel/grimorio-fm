@@ -24153,6 +24153,37 @@ restrição é tirar essa condição. O painel ganhou a prop opcional `modelos`,
 ligado à mão (Domínio, combate, Transformação, Sangramento, Alma instável, Vida baixa), a virada do Itadori e a volta, o botão de
 face sumindo ao trocar de modelo, o painel em 375 px e nenhum erro no console.
 
+## 2026-12-05: a Era de Ouro no computador com a moldura do site
+
+O autor pediu que a lista da Guilda no computador ficasse igual à de `/Jogador` e `/Criatura`, que já usavam a moldura nova (barra lateral, cores `--central-*`, painel da lista).
+
+- `App.jsx`: `molduraDaGuilda` liga a mesma moldura em `/EraDeOuro` na lista de fichas e na lista de Encontros, só quando a casca do celular (`cascaNoCelular`) não está na tela e fora da Sala. No celular nada muda.
+- Só o visual muda. A biblioteca mista, a escolha Criatura ou Personagem do Nova Ficha, o vocabulário de fichas, o Entrar na Sala no cabeçalho e os pacotes nativos seguem os da Guilda. A conta sai do cabeçalho e fica na barra lateral, como nas rotas públicas.
+- `BarraLateralSite.jsx`: prop opcional `guilda` (`href`, `onIr`). Com ela a barra mostra Era de Ouro no lugar de Jogador e Criatura, que são outros produtos, e Encontros abre os Encontros da Guilda.
+- O Encontro aberto (`encounter`) continua sem a moldura na Guilda, como antes.
+- Conferido no navegador a 1366 px (lista, Nova Ficha, Encontros pela barra, volta pela barra) e a 375 px (casca intacta), sem erro no console.
+
+## 2026-12-05: a Especialização à vista na Identidade
+
+Saiu da análise de usabilidade: no personagem novo a Classe ficava na 4ª aba, com os chips sem cara de botão, e a prévia mostrava Vida 0 e Energia 0 sem dizer por quê.
+
+- `AftyCreatureBuilder.jsx`: o seletor (chips, avisos de recusa e de requisito de Multiclasse, toggle e ±) saiu de `TabEspecializacoes` para `SeletorDeEspecializacao`, sem mudar regra. A aba Especializações o usa como antes.
+- A aba Identidade ganhou o cartão Especialização (`#criador-especializacao`), depois de Valores Básicos, com `contorno` (borda nos chips inativos). Vale no personagem e na criatura do Afty e da Era de Ouro (autor, 2026-12-05). As Habilidades e o resto da classe ficam na aba própria (autor).
+- `AftyPreview`: aviso âmbar Sem Especialização só no personagem (a criatura tem Vida pelo Tipo). No computador ele abre a Identidade e rola até o cartão (`irParaEspecializacao`). Na folha do celular ele só aparece.
+- O /Criatura (criador da 2.5.2) não passa por aqui e ficou igual (autor: produto pronto, nunca mexer).
+- Conferido no navegador: personagem a 1366 px e 375 px, criatura do Afty sem o aviso, /Criatura sem mudança, console limpo.
+
+## 2026-12-10: a revisão de 09/12 do Combatente de Eclesiastes
+
+O autor mandou aplicar a Parte A do `Eclesiastes_Combatente_Planejamento_Unificado_09-12-2026_V2_Posturas.md` e decidir sozinho o que estivesse pendente. O resumo e cada decisão estão em `docs/eclesiastes-combatente.md`, seção "Revisão de 09/12/2026".
+
+- `combatente/catalogo.json`: textos, níveis e requisitos de cerca de 60 poderes, Postura do Dragão removida, a antiga Tempestade virou Aríete Sísmico e entraram sete poderes (`n201` a `n207`). Postura passa a ser quem tem `entrada` em PP, o que inclui En Garde. São 193 poderes regulares e 17 posturas.
+- `catalogo.js`: efeitos com progressão a cada quatro níveis (`aCada4`) para Escalada, Equilíbrio, Sombra, Muralha, Armamento, En Garde, Sol, Lua, Terra, Céu e Especialização em Armadura. Sol e Lua deixaram a faixa T. A escolha de Estilo Único lista as posturas. `migrarCombatenteEcl` tira o Dragão e os aprimoramentos e os põe no aviso do criador, com o nome por `nomeCombatenteRemovido`.
+- `progressao.js`: `APRIMORAMENTOS_COMBATENTE` vazia (Especialização Avançada, Maestria e Domínio saíram).
+- `combate.js` e `PainelCombatente.jsx`: `entradaDaPostura` cobra a entrada da tabela A12.2 com o desconto de Estilo Único, Castigo de Ferro ganhou Retaliar e Encerrar e Retaliar e Manter (1 PP), Durão com Determinação custa 2 PE a menos, e a Torre conta só Guardião para o B de Defesa.
+- `requisitos.js`: "uma postura ou poder de A ou B" aceita mais de uma linhagem (Postura da Lua).
+- Fica de fora das Novidades por ser só de Eclesiastes (AGENTS.md).
+- Provas: `t-eclesiastes-combatente.mjs` (104, com entradas, Estilo Único, Sol, Muralha, En Garde, Lua, perícias, N17 novos e a migração), a suíte inteira e o navegador numa ficha de Combatente.
 
 ## 2026-12-16: Balanceamento 2, a coleta completa e o painel novo
 
@@ -24192,7 +24223,9 @@ já tinha mandado vão de novo no resumo 2, uma por vez, com o mesmo código (`a
 `ConviteDeBalanceamento`). A política de privacidade ganhou a frase. Na mesma entrega, a seta dos campos de escolha do
 painel passou a ser desenhada com respiro da borda.
 
-**Falta.** A limpeza (`a-fazer.md`, seção Balanceamento 2).
+**Limpeza.** Depois da conferência do autor com as fichas reais, a função `balanceamento_relatorio` foi apagada no
+Supabase, e a rota do relatório, o `obterRelatorio` e o `balanceamento-limpeza.sql` saíram. O `balanceamento.sql` agora
+apaga a função antiga ao ser reaplicado. Nada mais pendente do Balanceamento 2.
 
 ## 2026-12-21: VTT, T-38, T-41 e T-42 ligadas ao mapa (sem commit)
 

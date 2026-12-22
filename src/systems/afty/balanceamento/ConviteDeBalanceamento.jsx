@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, BarChart3, Check, X } from "lucide-react";
 import {
-  fichasParaIncluir, incluirFichasJaSalvas, lerPreferencia, ouvirPreferencia,
+  atualizarFichasJaEnviadas, fichasParaIncluir, incluirFichasJaSalvas, lerPreferencia, ouvirPreferencia,
   ID_PREFERENCIAS_BALANCEAMENTO, LINK_PREFERENCIAS_BALANCEAMENTO,
 } from "./coleta.js";
 
@@ -12,6 +12,22 @@ export default function ConviteDeBalanceamento({ fichas }) {
   const [resultado, setResultado] = useState(null);
   const [fechado, setFechado] = useState(() => location.hash === `#${ID_PREFERENCIAS_BALANCEAMENTO}`);
   const envio = useRef(null);
+  const fichasAtuais = useRef(fichas);
+  useEffect(() => { fichasAtuais.current = fichas; }, [fichas]);
+
+  /* Reenvio automático das fichas que este navegador já mandou, no resumo atual. Começa uns segundos depois de abrir a
+     lista, para não disputar a primeira pintura, e para ao sair da lista. Recomeça na próxima visita do ponto onde ficou. */
+  useEffect(() => {
+    if (preferencia !== "ativa") return undefined;
+    const controller = new AbortController();
+    const espera = setTimeout(() => {
+      void atualizarFichasJaEnviadas(fichasAtuais.current, { signal: controller.signal });
+    }, 5000);
+    return () => {
+      clearTimeout(espera);
+      controller.abort();
+    };
+  }, [preferencia]);
 
   useEffect(() => () => {
     envio.current?.abort();
@@ -41,7 +57,7 @@ export default function ConviteDeBalanceamento({ fichas }) {
 
   return (
     <aside aria-labelledby="balanceamento-convite-titulo"
-      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-30 max-w-88 rounded-xl border border-violet-400/35 bg-slate-900 px-3.5 pb-1 pt-2 text-slate-100 shadow-xl shadow-slate-950/70 sm:right-auto sm:bottom-5 sm:left-5 sm:w-88 print:hidden">
+      className="convite-balanceamento fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-30 max-w-88 rounded-xl border border-violet-400/35 bg-slate-900 px-3.5 pb-1 pt-2 text-slate-100 shadow-xl shadow-slate-950/70 sm:right-auto sm:bottom-5 sm:left-5 sm:w-88 print:hidden">
       <div className="flex items-center gap-2">
         <span className="grid size-7 shrink-0 place-items-center rounded-md bg-violet-400/10 text-violet-200" aria-hidden="true">
           {concluido ? <Check size={16} /> : <BarChart3 size={16} />}

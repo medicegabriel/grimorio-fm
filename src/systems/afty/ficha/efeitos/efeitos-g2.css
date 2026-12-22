@@ -82,6 +82,12 @@
   }
 .e-g2 .e-ident { min-width: 0; justify-self: start; max-width: 100%; }
 .e-g2 .e-nome { margin: 0; }
+/* O Controle do Tema (2026-12-16): a fileira do nome com os interruptores, e o fio do medidor. Só existem quando o CSS do tema os pede, e a
+   aparência fina é do tema: aqui só o que faz a peça funcionar e caber. */
+.e-g2 .e-nome-linha { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.e-g2 .e-nome-linha .e-nome { min-width: 0; }
+.e-g2 .e-medidor { display: block; width: min(100%, 220px); margin: 6px 0 0; accent-color: var(--afty-destaque); cursor: pointer; }
+@media print { .e-g2 .e-medidor { display: none; } }
 :where(.e-g2) .e-nome { font: 600 26px/1.08 var(--e-display); font-stretch: semi-condensed; letter-spacing: .005em; overflow-wrap: anywhere;
   }
 .e-g2 .e-linhagem { margin: 4px 0 0; display: flex; flex-wrap: wrap; column-gap: 7px; font-size: var(--e-fs-corpo, 13.5px); color: var(--e-t2); }

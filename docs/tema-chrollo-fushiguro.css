@@ -1,0 +1,645 @@
+/* ============================================================
+   CHROLLO FUSHIGURO, AS DEZ SOMBRAS  ·  v3  ·  2026-12-16
+   ------------------------------------------------------------
+   COMO SABER SE ESTE É O CSS QUE ESTÁ VALENDO: procure "v3" na
+   primeira linha do campo de CSS da aba Aparência. Para atualizar,
+   apague o campo inteiro e cole de novo (importar cria outra ficha).
+   ------------------------------------------------------------
+   Ficha de PERSONAGEM em /Jogador, estrutura G2.
+
+   O OLHAR. Os olhos dele são azuis e o sorriso é ingênuo. Conforme
+   o que ele sente, o olhar escurece, melancólico e apático. Isto é
+   TRISTEZA, nunca ameaça: nada aqui fica vermelho, agressivo ou
+   rápido. O que muda é luz, cor e calma.
+
+   O MEDIDOR. O fio sob o nome vai de 0 a 100, aos poucos:
+     0    Noite Profunda. Quase preto azulado, estrelas nítidas, o
+          azul dos olhos em tudo que é vivo e na luz das arestas.
+     100  Breu. Escuro como pintura. O azul apagou em cinza fosco,
+          as estrelas se foram, a sombra subiu e a luz das arestas
+          ficou branca e fria.
+   As duas pontas têm quase a mesma claridade (autor, v2): a
+   diferença está no azul e nas estrelas.
+
+   A SOMBRA LÍQUIDA. Uma poça negra de superfície ondulada no pé
+   da tela, como a técnica abrindo o chão, e acima dela um
+   escurecer macio que sobe. (As línguas em pico saíram na v2:
+   o autor as achou parecidas com dedos.) Ela é
+   MAIS escura que o fundo, e se lê pelo brilho molhado da borda e
+   pela luz ambiente do meio da tela que ela engole. Cresce com o
+   medidor.
+
+   A LUZ LATERAL. Cada cartão tem a aresta da esquerda acesa: azul
+   na Noite Profunda, branco frio no Breu.
+
+   SÓ A ENERGIA TEM COR, e ela resiste acesa no Breu. A Vida é
+   branca. A Alma é uma barra negra com contorno branco.
+
+   A CRUZ ao lado do nome é o selo da testa, e é também o botão que
+   manifesta a Roda Dharma: a roda está sempre na margem, apagada e
+   parada, e acende e gira um dente por vez quando manifestada.
+   O segundo botão, a rodinha, deixa a Roda preta e inativa
+   (Amplificação de Domínio, Exaustão de Técnica). Ela vence a
+   manifestada quando as duas estão ligadas.
+
+   O DOMÍNIO. Com a Expansão no ar a sombra alaga até a metade da
+   tela, e os cartões boiam por cima.
+
+   BOTÕES PARA REGULAR, no segundo bloco:
+     --cf-papel        quanto o cartão é opaco
+     --cf-roda-tam     o tamanho da Roda
+   Quem pede "menos movimento" ao sistema recebe a ficha parada.
+   ============================================================ */
+
+/* ============================================================
+   1. OS TOKENS. Cada cor é a mistura das duas pontas, pesada
+   pelo medidor (0 a 1, escrito pelo app em `--afty-medidor`).
+   ============================================================ */
+:scope#afty-ficha,
+#afty-ficha#afty-ficha {
+  --cf-p: calc(var(--afty-medidor, 0) * 100%);
+
+  --afty-fundo: color-mix(in oklab, #060912, #050506 var(--cf-p));
+  --afty-fundo-brilho: none;
+  --afty-card: color-mix(in oklab, #0b0f1b, #0d0d0f var(--cf-p));
+  --afty-poco: color-mix(in oklab, #04060d, #040405 var(--cf-p));
+  --afty-borda: color-mix(in oklab, #151b2b, #1a1a1d var(--cf-p));
+  --afty-borda-forte: color-mix(in oklab, #27314b, #2c2c31 var(--cf-p));
+  --afty-texto: color-mix(in oklab, #eef1fa, #e4e5e8 var(--cf-p));
+  --afty-texto-suave: color-mix(in oklab, #bcc6e0, #a8aab0 var(--cf-p));
+  --afty-texto-fraco: color-mix(in oklab, #8f9bbb, #85878e var(--cf-p));
+  /* O azul dos olhos, que apaga até cinza fosco. */
+  --afty-destaque: color-mix(in oklab, #8fb4ff, #7f828a var(--cf-p));
+  --afty-destaque-texto: color-mix(in oklab, #bcd2ff, #b4b6bc var(--cf-p));
+  --afty-destaque-fundo: color-mix(in srgb, var(--afty-destaque) 16%, transparent);
+  /* Os recursos NÃO entram na mistura. */
+  --afty-pv: #f3f5fa;
+  --afty-pe: #5ea8ff;
+  --afty-pvtemp: #c4cee4;
+  --afty-alma: #09090b;
+  --afty-proprio: #c9d2e6;
+  --afty-cura: #a9d9c8;
+  --afty-aviso: #ecd08b;
+  --afty-veu: rgb(2 3 6 / 0.72);
+  --afty-raio: 2px;
+  --afty-raio-peq: 2px;
+  --afty-sombra: 0 18px 34px -24px rgb(0 0 0 / 0.95);
+  --afty-fonte: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --afty-fonte-titulo: "Shippori Mincho", "Yu Mincho", Georgia, serif;
+  --afty-fonte-num: "Inter", ui-sans-serif, system-ui, sans-serif;
+  /* As barras que grudam ao rolar: véu por cima da lista, peças opacas. */
+  --afty-fundo-grudado: color-mix(in srgb, var(--afty-fundo) 85%, transparent);
+  --afty-peca-grudada: var(--afty-card);
+}
+
+/* As variáveis próprias do tema. */
+:is(:scope#afty-ficha, #afty-ficha#afty-ficha) {
+  color-scheme: dark;
+  /* ---------- botões para regular ---------- */
+  --cf-papel: 86%;
+  --cf-roda-tam: 78vmin;
+
+  /* ---------- o que o medidor move ---------- */
+  /* O percurso de todo movimento: 1 na Noite Profunda, 0,2 no Breu. */
+  --cf-amp: calc(1 - var(--afty-medidor, 0) * 0.8);
+  /* As estrelas, em três grupos que apagam um depois do outro. */
+  --cf-e1: clamp(0, calc((0.3 - var(--afty-medidor, 0)) / 0.3), 1);
+  --cf-e2: clamp(0, calc((0.55 - var(--afty-medidor, 0)) / 0.3), 1);
+  --cf-e3: clamp(0, calc((0.8 - var(--afty-medidor, 0)) / 0.3), 1);
+  /* A luz das arestas: azul na Noite Profunda, branco frio no Breu, e mais forte no fim. */
+  --cf-luz: color-mix(in oklab, #7fa8ff, #d4def2 var(--cf-p));
+  --cf-luz-forca: calc(0.72 + var(--afty-medidor, 0) * 0.28);
+  /* A sombra líquida: negra, com o brilho molhado da borda, e a luz ambiente que ela engole. */
+  --cf-breu: #000000;
+  --cf-molhado: color-mix(in oklab, rgb(112 148 235 / 0.26), rgb(176 182 196 / 0.2) var(--cf-p));
+  --cf-ambiente: color-mix(in oklab, rgb(34 54 120 / 0.55), rgb(58 60 68 / 0.34) var(--cf-p));
+  /* A Roda. */
+  --cf-roda-cor: rgb(214 220 232 / 0.9);
+}
+
+/* ============================================================
+   2. AS CAMADAS DE FUNDO. Fixas, atrás dos cartões, e só mexem
+   `transform` e `opacity`.
+     raiz ::before    a luz ambiente que a sombra engole
+     raiz ::after     as estrelas
+     corpo ::before   a Roda Dharma
+     corpo ::after    a sombra líquida (e o alagamento do Domínio)
+     efeito ::before  a sombra que fecha as bordas
+   ============================================================ */
+
+@media screen {
+  /* A LUZ AMBIENTE. Um horizonte índigo baixo, no pé da tela (cinza no Breu): a sombra sobe em silhueta contra ele. */
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha)::before {
+    background-image:
+      radial-gradient(95% 42% at 50% 96%, var(--cf-ambiente), transparent 78%),
+      linear-gradient(180deg, color-mix(in srgb, #0f1838 calc((1 - var(--afty-medidor, 0)) * 60%), transparent) 0%, transparent 42%);
+  }
+
+  /* AS ESTRELAS. Cada cor é presa a um limiar do medidor, então
+     elas apagam uma a uma. Paradas: a camada só cintila de leve. */
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha)::after {
+    content: "";
+    position: fixed;
+    inset: 0 0 25% 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(circle, rgb(240 244 255 / var(--cf-e1)) 0 0.9px, transparent 2.2px),
+      radial-gradient(circle, rgb(200 216 255 / var(--cf-e1)) 0 1.3px, rgb(143 180 255 / calc(var(--cf-e1) * 0.3)) 2.6px, transparent 5px),
+      radial-gradient(circle, rgb(240 244 255 / var(--cf-e2)) 0 0.8px, transparent 2px),
+      radial-gradient(circle, rgb(220 228 255 / var(--cf-e2)) 0 1.5px, rgb(143 180 255 / calc(var(--cf-e2) * 0.25)) 3px, transparent 6px),
+      radial-gradient(circle, rgb(240 244 255 / var(--cf-e3)) 0 1px, transparent 2.4px),
+      radial-gradient(circle, rgb(230 236 255 / var(--cf-e3)) 0 0.7px, transparent 1.8px),
+      radial-gradient(circle, rgb(236 240 255 / var(--cf-e1)) 0 0.7px, transparent 1.8px),
+      radial-gradient(circle, rgb(236 240 255 / var(--cf-e3)) 0 0.9px, transparent 2.1px);
+    /* Ladrilhos grandes e de lados primos: pequenos, eles formavam uma grade à vista nas áreas vazias. */
+    background-size: 487px 541px, 761px 617px, 619px 383px, 941px 677px, 433px 577px, 853px 709px, 389px 331px, 557px 463px;
+    background-position: 20px 40px, 190px 170px, 360px 120px, 300px 260px, 110px 295px, 650px 215px, 170px 90px, 470px 330px;
+    animation: cf-cintila 14s ease-in-out infinite alternate;
+  }
+
+  /* A RODA DHARMA. Oito raios largos e macios, um aro e o cubo,
+     com metade do corpo para fora da tela, na margem direita.
+     Em repouso fica apagada e parada. */
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-ficha-corpo::before {
+    position: fixed;
+    inset: 50% auto auto auto;
+    right: calc(var(--cf-roda-tam) * -0.5);
+    width: var(--cf-roda-tam);
+    height: var(--cf-roda-tam);
+    min-height: 0;
+    translate: 0 -50%;
+    background-image:
+      radial-gradient(circle closest-side, var(--cf-roda-cor) 0 7%, transparent 9.5%, transparent 13%, var(--cf-roda-cor) 15% 18%, transparent 21%),
+      radial-gradient(circle closest-side, transparent 0 66%, var(--cf-roda-cor) 70% 76%, transparent 80%),
+      linear-gradient(0deg, transparent calc(50% - 9px), var(--cf-roda-cor) calc(50% - 4px) calc(50% + 4px), transparent calc(50% + 9px)),
+      linear-gradient(45deg, transparent calc(50% - 9px), var(--cf-roda-cor) calc(50% - 4px) calc(50% + 4px), transparent calc(50% + 9px)),
+      linear-gradient(90deg, transparent calc(50% - 9px), var(--cf-roda-cor) calc(50% - 4px) calc(50% + 4px), transparent calc(50% + 9px)),
+      linear-gradient(135deg, transparent calc(50% - 9px), var(--cf-roda-cor) calc(50% - 4px) calc(50% + 4px), transparent calc(50% + 9px));
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+    -webkit-mask-image: radial-gradient(circle closest-side, #000 0 86%, transparent 97%);
+    mask-image: radial-gradient(circle closest-side, #000 0 86%, transparent 97%);
+    opacity: 0.07;
+    transition: opacity 2.4s ease;
+  }
+
+  /* Manifestada pela Cruz: acende e gira um dente (45 graus) por vez.
+     A roda tem oito raios iguais, então o laço fecha sem emenda. */
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha)[data-afty-interruptor~="roda"] .afty-ficha-corpo::before {
+    --cf-roda-cor: rgb(236 241 252 / 0.95);
+    opacity: 0.22;
+    animation: cf-dente 20s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+
+  /* A RODA INATIVA (Amplificação de Domínio, Exaustão de Técnica): preta e parada, com só um
+     contorno cinza para não sumir no escuro. Vence a manifestada quando as duas estão ligadas. */
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha)[data-afty-interruptor~="roda-inativa"] .afty-ficha-corpo::before {
+    --cf-roda-cor: rgb(0 0 0 / 0.96);
+    opacity: 0.9;
+    animation: none;
+    filter: drop-shadow(0 0 1px rgb(160 166 178 / 0.7)) drop-shadow(0 0 7px rgb(130 136 150 / 0.35));
+  }
+
+  /* A SOMBRA LÍQUIDA. A poça fica presa ao pé da tela e cresce com o medidor. O
+     movimento é a maré: a camada sobe e estica um pouco, devagar, a partir do chão. */
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-ficha-corpo::after {
+    content: "";
+    position: fixed;
+    inset: auto -4vw 0 -4vw;
+    height: calc(30vh + var(--afty-medidor, 0) * 26vh);
+    z-index: 0;
+    pointer-events: none;
+    transform-origin: 50% 100%;
+    background-image:
+      radial-gradient(24% 33% at 6% 100%, var(--cf-breu) 0 55%, transparent 64%),
+      radial-gradient(14% 20% at 17% 100%, var(--cf-breu) 0 55%, transparent 64%),
+      radial-gradient(20% 24% at 27% 100%, var(--cf-breu) 0 55%, transparent 64%),
+      radial-gradient(16% 22% at 39% 100%, var(--cf-breu) 0 55%, transparent 64%),
+      radial-gradient(28% 30% at 50% 100%, var(--cf-breu) 0 55%, transparent 64%),
+      radial-gradient(12% 17% at 62% 100%, var(--cf-breu) 0 55%, transparent 64%),
+      radial-gradient(22% 38% at 74% 100%, var(--cf-breu) 0 55%, transparent 64%),
+      radial-gradient(15% 20% at 86% 100%, var(--cf-breu) 0 55%, transparent 64%),
+      radial-gradient(18% 27% at 96% 100%, var(--cf-breu) 0 55%, transparent 64%),
+      linear-gradient(0deg, var(--cf-breu) 0 9%, rgb(0 0 0 / 0.55) 18%, rgb(0 0 0 / 0.22) 34%, transparent 56%),
+      radial-gradient(24% 33% at 6% 100%, var(--cf-breu) 0 55%, var(--cf-molhado) 64%, transparent 80%),
+      radial-gradient(14% 20% at 17% 100%, var(--cf-breu) 0 55%, var(--cf-molhado) 64%, transparent 80%),
+      radial-gradient(20% 24% at 27% 100%, var(--cf-breu) 0 55%, var(--cf-molhado) 64%, transparent 80%),
+      radial-gradient(16% 22% at 39% 100%, var(--cf-breu) 0 55%, var(--cf-molhado) 64%, transparent 80%),
+      radial-gradient(28% 30% at 50% 100%, var(--cf-breu) 0 55%, var(--cf-molhado) 64%, transparent 80%),
+      radial-gradient(12% 17% at 62% 100%, var(--cf-breu) 0 55%, var(--cf-molhado) 64%, transparent 80%),
+      radial-gradient(22% 38% at 74% 100%, var(--cf-breu) 0 55%, var(--cf-molhado) 64%, transparent 80%),
+      radial-gradient(15% 20% at 86% 100%, var(--cf-breu) 0 55%, var(--cf-molhado) 64%, transparent 80%),
+      radial-gradient(18% 27% at 96% 100%, var(--cf-breu) 0 55%, var(--cf-molhado) 64%, transparent 80%);
+    background-repeat: no-repeat;
+    animation: cf-mare 18s ease-in-out infinite alternate;
+  }
+
+  /* No Domínio o horizonte sobe para a linha do alagamento: é contra ele que a superfície da poça aparece. */
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha)[data-afty-dominio]::before {
+    background-image:
+      radial-gradient(95% 34% at 50% 50%, var(--cf-ambiente), transparent 78%),
+      linear-gradient(180deg, color-mix(in srgb, #0f1838 calc((1 - var(--afty-medidor, 0)) * 60%), transparent) 0%, transparent 42%);
+  }
+
+  /* O DOMÍNIO. A mesma sombra, alagando até a metade da tela. */
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha)[data-afty-dominio] .afty-ficha-corpo::after {
+    height: 78vh;
+    background-image:
+      radial-gradient(24% 33% at 6% 100%, var(--cf-breu) 0 55%, transparent 64%),
+      radial-gradient(14% 20% at 17% 100%, var(--cf-breu) 0 55%, transparent 64%),
+      radial-gradient(20% 24% at 27% 100%, var(--cf-breu) 0 55%, transparent 64%),
+      radial-gradient(16% 22% at 39% 100%, var(--cf-breu) 0 55%, transparent 64%),
+      radial-gradient(28% 30% at 50% 100%, var(--cf-breu) 0 55%, transparent 64%),
+      radial-gradient(12% 17% at 62% 100%, var(--cf-breu) 0 55%, transparent 64%),
+      radial-gradient(22% 38% at 74% 100%, var(--cf-breu) 0 55%, transparent 64%),
+      radial-gradient(15% 20% at 86% 100%, var(--cf-breu) 0 55%, transparent 64%),
+      radial-gradient(18% 27% at 96% 100%, var(--cf-breu) 0 55%, transparent 64%),
+      linear-gradient(0deg, var(--cf-breu) 0 40%, rgb(0 0 0 / 0.75) 50%, rgb(0 0 0 / 0.3) 60%, transparent 72%),
+      radial-gradient(24% 33% at 6% 100%, var(--cf-breu) 0 55%, var(--cf-molhado) 64%, transparent 80%),
+      radial-gradient(14% 20% at 17% 100%, var(--cf-breu) 0 55%, var(--cf-molhado) 64%, transparent 80%),
+      radial-gradient(20% 24% at 27% 100%, var(--cf-breu) 0 55%, var(--cf-molhado) 64%, transparent 80%),
+      radial-gradient(16% 22% at 39% 100%, var(--cf-breu) 0 55%, var(--cf-molhado) 64%, transparent 80%),
+      radial-gradient(28% 30% at 50% 100%, var(--cf-breu) 0 55%, var(--cf-molhado) 64%, transparent 80%),
+      radial-gradient(12% 17% at 62% 100%, var(--cf-breu) 0 55%, var(--cf-molhado) 64%, transparent 80%),
+      radial-gradient(22% 38% at 74% 100%, var(--cf-breu) 0 55%, var(--cf-molhado) 64%, transparent 80%),
+      radial-gradient(15% 20% at 86% 100%, var(--cf-breu) 0 55%, var(--cf-molhado) 64%, transparent 80%),
+      radial-gradient(18% 27% at 96% 100%, var(--cf-breu) 0 55%, var(--cf-molhado) 64%, transparent 80%);
+  }
+
+  /* A SOMBRA QUE FECHA AS BORDAS. Por cima de tudo, mas só nas
+     bordas e no pé da tela, nunca no meio. */
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha) > .afty-camada-efeito::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(ellipse 78% 74% at 50% 42%, transparent 58%, rgb(0 0 0 / 0.88) 100%),
+      linear-gradient(0deg, rgb(0 0 0 / 0.55), transparent 14%);
+    opacity: calc(var(--afty-medidor, 0) * 0.85);
+  }
+}
+
+@keyframes cf-cintila {
+  from { opacity: 0.72; }
+  to { opacity: 1; }
+}
+
+@keyframes cf-dente {
+  0%, 82% { rotate: 0deg; }
+  100% { rotate: 45deg; }
+}
+
+/* A maré: mesmo ritmo nas duas pontas, menos percurso no Breu. */
+@keyframes cf-mare {
+  from { translate: 0 0; scale: 1 1; }
+  to {
+    translate: calc(var(--cf-amp) * 0.6vw) calc(var(--cf-amp) * -1.4vh);
+    scale: 1 calc(1 + var(--cf-amp) * 0.08);
+  }
+}
+
+/* A FAIXA DO CABEÇALHO. O app deixa 6px transparentes acima da placa, e ali aparecia o céu com
+   estrelas (ou a lista rolando por baixo), numa tira de cor diferente da faixa. Aqui a faixa é uma
+   peça só, do topo da tela até a linha das abas. */
+:is(:scope#afty-ficha, #afty-ficha#afty-ficha) > header.afty-cabecalho {
+  background: var(--afty-fundo);
+}
+
+/* ============================================================
+   3. O NOME, A CRUZ E O FIO
+   ============================================================ */
+
+/* A sombra escorre das letras, e a luz lateral acende a aresta delas. */
+.afty-nome {
+  font-family: var(--afty-fonte-titulo);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--afty-texto);
+  text-shadow:
+    -1px 0 0 color-mix(in srgb, var(--cf-luz) calc(var(--cf-luz-forca) * 55%), transparent),
+    0 4px 10px rgb(0 0 0 / 0.95),
+    0 12px 22px rgb(0 0 0 / 0.8),
+    -6px 0 18px color-mix(in srgb, var(--cf-luz) calc(var(--cf-luz-forca) * 28%), transparent);
+}
+
+/* A CRUZ DA TESTA. O app põe um ícone no botão: ele some e a cruz
+   é desenhada por cima. Acesa, ela é a Roda manifestada. */
+:is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-interruptor-botao {
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: var(--afty-raio-peq);
+  background: transparent;
+  transition: border-color 0.4s ease, box-shadow 0.6s ease;
+}
+
+:is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-interruptor-botao svg {
+  opacity: 0;
+}
+
+:is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-interruptor-botao::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 12px;
+  height: 18px;
+  background:
+    linear-gradient(currentColor, currentColor) 50% 0 / 2.5px 100% no-repeat,
+    linear-gradient(currentColor, currentColor) 50% 32% / 100% 2.5px no-repeat;
+  color: var(--afty-texto-suave);
+  opacity: 0.75;
+  transition: opacity 0.6s ease, color 0.6s ease, filter 0.6s ease;
+}
+
+:is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-interruptor-botao:hover::before {
+  opacity: 1;
+  color: var(--afty-texto);
+}
+
+:is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-interruptor-botao[aria-pressed="true"]::before {
+  opacity: 1;
+  color: #f4f7ff;
+  filter: drop-shadow(0 0 4px rgb(220 230 255 / 0.85)) drop-shadow(0 0 10px var(--afty-destaque));
+}
+
+/* O segundo botão é a Roda Inativa: uma rodinha de quatro raios. Acesa, ela fica negra com contorno cinza. */
+:is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-interruptor-botao[data-afty-interruptor-nome="roda-inativa"]::before {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, currentColor 0 22%, transparent 30%),
+    radial-gradient(circle closest-side, transparent 0 68%, currentColor 74% 92%, transparent 97%),
+    linear-gradient(currentColor, currentColor) 50% 50% / 1.5px 100% no-repeat,
+    linear-gradient(currentColor, currentColor) 50% 50% / 100% 1.5px no-repeat;
+}
+
+:is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-interruptor-botao[data-afty-interruptor-nome="roda-inativa"][aria-pressed="true"]::before {
+  color: #050506;
+  filter: drop-shadow(0 0 1px rgb(205 210 220 / 0.95)) drop-shadow(0 0 4px rgb(160 166 178 / 0.55));
+}
+
+:is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-interruptor-botao:focus-visible {
+  outline: 2px solid var(--afty-destaque-texto);
+  outline-offset: 2px;
+}
+
+/* O FIO DO MEDIDOR. Quase invisível, mais forte no hover e no foco. */
+:is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-medidor {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 14px;
+  background: transparent;
+  opacity: 0.4;
+  transition: opacity 0.4s ease;
+}
+
+:is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-medidor:hover,
+:is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-medidor:focus-visible {
+  opacity: 1;
+  outline: none;
+}
+
+:is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-medidor::-webkit-slider-runnable-track {
+  height: 1px;
+  background: linear-gradient(90deg, #8fb4ff, #6f7380 55%, #2a2b30);
+}
+
+:is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-medidor::-moz-range-track {
+  height: 1px;
+  background: linear-gradient(90deg, #8fb4ff, #6f7380 55%, #2a2b30);
+}
+
+:is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-medidor::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 7px;
+  height: 7px;
+  margin-top: -3px;
+  border: 1px solid var(--afty-texto);
+  border-radius: 0;
+  background: var(--afty-fundo);
+}
+
+:is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-medidor::-moz-range-thumb {
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--afty-texto);
+  border-radius: 0;
+  background: var(--afty-fundo);
+}
+
+:is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-medidor:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--afty-destaque-texto);
+}
+
+/* ============================================================
+   4. RECURSOS. Só a Energia tem cor, e ela resiste no Breu.
+   ============================================================ */
+
+.afty-vital[data-afty-vital="pe"] .afty-vital-numero {
+  color: var(--afty-pe);
+  text-shadow: 0 0 calc(4px + var(--afty-medidor, 0) * 10px) color-mix(in srgb, var(--afty-pe) calc(35% + var(--afty-medidor, 0) * 35%), transparent);
+}
+
+/* O número da Alma não usa a cor da barra, que é negra. */
+.afty-vital[data-afty-vital="alma"] .afty-vital-numero {
+  color: var(--afty-texto);
+}
+
+/* A ALMA: barra negra com contorno branco, sobre um trilho cinza
+   para o cheio nunca se confundir com o vazio. */
+:is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-vital-trilho[data-recurso="alma"] {
+  background: #5a5d68;
+}
+
+:is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-vital-trilho[data-recurso="alma"] .m-barra-cheia {
+  box-shadow: inset 0 0 0 1px #eef0f5;
+}
+
+/* ============================================================
+   5. ABAS E TÍTULOS em Shippori Mincho.
+   ⚠ A largura das seis abas é orçamento: em 1200px de tela elas
+   têm de caber em ~630px, ou a rolagem cai para a linha de baixo.
+   ============================================================ */
+
+.afty-aba {
+  font-family: var(--afty-fonte-titulo);
+  font-weight: 600;
+  font-size: 13.5px;
+  letter-spacing: 0.02em;
+}
+
+.afty-aba:hover {
+  color: var(--afty-texto);
+}
+
+.afty-aba[aria-selected="true"] {
+  color: var(--afty-destaque-texto);
+  border-bottom-color: var(--afty-destaque);
+  background-image: radial-gradient(70% 90% at 50% 100%, color-mix(in srgb, var(--afty-destaque) 26%, transparent), transparent 72%);
+}
+
+/* O traço de pincel na frente de cada título. Largura FIXA: o título
+   nem sempre é o único filho da linha dele. */
+.afty-card-titulo {
+  font-family: var(--afty-fonte-titulo);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--afty-texto-suave);
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.afty-card-titulo::before {
+  content: "";
+  width: 16px;
+  height: 3px;
+  flex: none;
+  background: linear-gradient(90deg, var(--afty-destaque) 0 30%, color-mix(in srgb, var(--afty-destaque) 55%, transparent) 70%, transparent);
+  clip-path: polygon(0 0, 100% 35%, 100% 65%, 0 100%);
+}
+
+/* ============================================================
+   6. CARTÕES. Canto reto, fio fino quase invisível, e a aresta da
+   esquerda acesa pela luz lateral. Translúcidos, para a sombra
+   atravessar.
+   ============================================================ */
+
+.afty-card {
+  border: 1px solid var(--afty-borda);
+  border-radius: var(--afty-raio);
+  background-color: color-mix(in srgb, var(--afty-card) var(--cf-papel), transparent);
+  box-shadow:
+    var(--afty-sombra),
+    inset 1px 0 0 color-mix(in srgb, var(--cf-luz) calc(var(--cf-luz-forca) * 75%), transparent),
+    -10px 0 26px -18px color-mix(in srgb, var(--cf-luz) calc(var(--cf-luz-forca) * 55%), transparent);
+}
+
+/* A barra do título acompanha o canto do cartão. */
+.afty-card > :first-child:not(.afty-atributo) {
+  border-top-left-radius: calc(var(--afty-raio) - 1px);
+  border-top-right-radius: calc(var(--afty-raio) - 1px);
+}
+
+/* ============================================================
+   7. LINHAS, VALORES E FOCO. No G2 a linha é faixa: só cor.
+   ============================================================ */
+
+.afty-linha:hover {
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--afty-destaque) 14%, transparent), transparent 70%);
+}
+
+.afty-linha[data-afty-destacada="sim"] {
+  background-color: var(--afty-destaque-fundo);
+}
+
+.afty-rolavel:hover {
+  color: var(--afty-destaque-texto);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--afty-destaque) 60%, transparent);
+}
+
+.afty-aba:focus-visible,
+.afty-botao:focus-visible,
+.afty-passo:focus-visible,
+.afty-rolavel:focus-visible,
+.afty-estrela:focus-visible {
+  outline: 2px solid var(--afty-destaque-texto);
+  outline-offset: 2px;
+}
+
+/* Camadas flutuantes: opacas, lidas por cima da ficha. */
+.afty-fontes,
+.afty-canal-painel,
+.afty-busca {
+  background: var(--afty-card);
+  border: 1px solid var(--afty-borda-forte);
+  box-shadow: 0 18px 40px -10px rgb(0 0 0 / 0.9);
+}
+
+/* ============================================================
+   MENOS MOVIMENTO
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha)::before,
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha)::after,
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-ficha-corpo::before,
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-ficha-corpo::after,
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha)[data-afty-interruptor~="roda"] .afty-ficha-corpo::before,
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha)[data-afty-dominio] .afty-ficha-corpo::after {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ============================================================
+   IMPRESSÃO. O app devolve fundo, cartão, borda e texto ao preto
+   no branco, mas este arquivo vence por especificidade: o reset
+   se repete aqui, com destaque e recursos, e as camadas somem.
+   ============================================================ */
+
+@media print {
+  :scope#afty-ficha,
+  #afty-ficha#afty-ficha {
+    --afty-fundo: #ffffff;
+    --afty-card: #ffffff;
+    --afty-poco: #f8fafc;
+    --afty-borda: #cbd5e1;
+    --afty-borda-forte: #94a3b8;
+    --afty-texto: #0f172a;
+    --afty-texto-suave: #334155;
+    --afty-texto-fraco: #475569;
+    --afty-destaque: #334155;
+    --afty-destaque-texto: #0f172a;
+    --afty-destaque-fundo: transparent;
+    --afty-pv: #0f172a;
+    --afty-pe: #0f172a;
+    --afty-pvtemp: #334155;
+    --afty-alma: #0f172a;
+    --afty-proprio: #0f172a;
+    --afty-cura: #0f172a;
+    --afty-aviso: #0f172a;
+    --cf-luz-forca: 0;
+  }
+
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha)::before,
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha)::after,
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-ficha-corpo::before,
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-ficha-corpo::after,
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-interruptor-botao,
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-medidor {
+    display: none;
+  }
+
+  .afty-card {
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    background-image: none;
+    box-shadow: none;
+  }
+
+  .afty-nome {
+    text-shadow: none;
+    color: #0f172a;
+  }
+
+  .afty-aba[aria-selected="true"] {
+    background-image: none;
+  }
+
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-vital-trilho[data-recurso="alma"] {
+    background: #e2e8f0;
+  }
+
+  :is(:scope#afty-ficha, #afty-ficha#afty-ficha) .afty-vital-trilho[data-recurso="alma"] .m-barra-cheia {
+    box-shadow: none;
+  }
+
+  .afty-vital[data-afty-vital="pe"] .afty-vital-numero {
+    text-shadow: none;
+  }
+}

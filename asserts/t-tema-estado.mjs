@@ -109,13 +109,40 @@ t("a camada está no contrato do G2 e só nele",
   [T.contratoDaEstrutura("g2").some((c) => c.seletor === ".afty-camada-efeito"), T.contratoDaEstrutura("classica").some((c) => c.seletor === ".afty-camada-efeito")], [true, false]);
 
 /* ------------------------------------------------------------ */
+/* O CONTROLE DO TEMA: MEDIDOR E INTERRUPTORES (2026-12-16)      */
+/* ------------------------------------------------------------ */
+const MEDIDOR = ':is(:scope#afty-ficha) { --afty-fundo: color-mix(in oklab, #123, #000 calc(var(--afty-medidor, 0) * 100%)); }';
+t("o medidor nasce do CSS que lê a variável", [T.temMedidor(tema(MEDIDOR)), T.temMedidor(tema("a{}")), T.temMedidor(tema(MEDIDOR, false))], [true, false, false]);
+t("variável em comentário ou de outro nome não conta",
+  [T.temMedidor(tema("/* var(--afty-medidor) */ a{}")), T.temMedidor(tema("a { opacity: var(--afty-medidor-velho); }")), T.temMedidor(tema("a { opacity: var( --afty-medidor ); }"))], [false, false, true]);
+t("o valor fica inteiro de 0 a 100", [-5, 0, 37.6, 100, 140, "42", "abc", null, undefined].map(T.medidorDe), [0, 0, 38, 100, 100, 42, 0, 0, 0]);
+t("a faixa vai de 0 a 10", [0, 9, 10, 55, 99, 100].map(T.faixaDoMedidor), [0, 0, 1, 5, 9, 10]);
+const INTER = '[data-afty-interruptor~="roda"] a{} [data-afty-interruptor~=\'Mar Negro\'] b{} [data-afty-interruptor~=roda] c{} /* [data-afty-interruptor~="velho"] */';
+t("os interruptores declarados, sem repetir e na forma da raiz", T.interruptoresDoTema(tema(INTER)), ["roda", "mar-negro"]);
+t("tema desligado não tem interruptor", T.interruptoresDoTema(tema(INTER, false)), []);
+t("no máximo quatro", T.interruptoresDoTema(tema("abcdef".split("").map((x) => `[data-afty-interruptor~="${x}"]{}`).join(" "))).length, 4);
+t("só os declarados e ligados vão para a raiz",
+  [T.interruptoresLigados({ ...tema(INTER), interruptores: { roda: true, "mar-negro": true, sumido: true } }), T.interruptoresLigados(tema(INTER))], ["roda mar-negro", null]);
+t("a normalização guarda só true sob nome limpo",
+  T.normalizaTema({ medidor: 250, interruptores: { roda: true, "Mar Negro": true, sombra: "sim", "x\"]": true } }), { ...T.normalizaTema({}), medidor: 100, interruptores: { roda: true } });
+t("o tema em branco começa zerado", [T.temaEmBranco().medidor, T.temaEmBranco().interruptores], [0, {}]);
+t("os três ganchos são só do G2", seletores("classica").filter((s) => /medidor|interruptor/.test(s)), []);
+t("as duas peças estão no contrato",
+  [".afty-medidor", ".afty-interruptor-botao"].map((x) => T.contratoDaEstrutura("g2").some((c) => c.seletor === x)), [true, true]);
+t("o prompt do G2 ensina o controle", T.promptParaIA(T.temaEmBranco(), { estrutura: "g2" }).includes("18. O Controle do Tema"), true);
+
+/* ------------------------------------------------------------ */
 /* A LIGAÇÃO NA FICHA                                            */
 /* ------------------------------------------------------------ */
 const G2 = le("../src/systems/afty/ficha/AftyFichaG2.jsx");
 const PECAS = le("../src/systems/afty/ficha/efeitos/pecas.jsx");
 const CSS = le("../src/systems/afty/ficha/ficha.css");
 t("a Ficha segue a Transformação pelo tema", [G2.includes("segueATransformacao(tema)"), G2.includes("transformacaoLigada(ficha.feiticos, sessao.combate)")], [true, true]);
-t("os ganchos vão na raiz, sem tema nada", [G2.includes("{...estadoTema?.atributos} style={estadoTema?.estilo}"), G2.includes("semTema ? null : estadoParaTema(")], [true, true]);
+t("os ganchos vão na raiz, sem tema nada", [G2.includes("{...estadoTema?.atributos} style={estiloRaiz}"), G2.includes("semTema ? null : estadoParaTema(")], [true, true]);
+const CAB = le("../src/systems/afty/ficha/efeitos/CabecalhoG2.jsx");
+t("o medidor vai no mesmo style do estado, e sem tema não existe",
+  [G2.includes("{ ...(estadoTema?.estilo ?? {}), \"--afty-medidor\": String(valorMedidor / 100) }"), G2.includes("!semTema && temMedidor(tema)"), G2.includes("semTema ? [] : interruptoresDoTema(tema)")], [true, true, true]);
+t("o arrasto não grava a cada passo", [CAB.includes("onPointerUp={grava} onKeyUp={grava} onBlur={grava}"), G2.includes('raiz.style.setProperty("--afty-medidor"')], [true, true]);
 t("a camada existe com tema ligado", G2.includes('{!semTema && <div className="afty-camada-efeito" aria-hidden="true" />}'), true);
 t("o botão continua trocando à mão", G2.includes("face: duasFaces ? { atual: tema.face, alterna: alternaFace } : null"), true);
 t("a barra usa o mesmo nível", PECAS.includes("const nivel = nivelDoMedidor(r.atual, r.max);"), true);

@@ -220,7 +220,7 @@ const comPostura = deriveAfty({ ...fichaEcl, attributes: Object.fromEntries(Obje
   concedido: sessaoEcl.concedido, adaptacoes: sessaoEcl.adaptacoes, combatenteEcl: { posturas: ["ecl_cmb_c129"] },
 });
 t("Postura do Sol ativa usa nível-base e preserva bônus e penalidade", comPostura.efeitos.detalhes
-  .filter((e) => e.origem === "ecl_cmb_c129").map((e) => [e.canal, e.valor]), [["bonusAcerto", 2], ["defesa", -4], ["dadosDano", 1]]);
+  .filter((e) => e.origem === "ecl_cmb_c129").map((e) => [e.canal, e.valor]), [["bonusAcerto", 3], ["defesa", -4], ["dadosDano", 1]]);
 t("Eclesiastes aplica faixa de Combatente sem exigir níveis investidos na classe", dEcl.efeitos.detalhes.some((e) =>
   e.origem === "ecl_cmb_c104" && e.canal === "acertoArma" && e.valor === Math.floor(dEcl.maestria / 2)), true);
 t("Concessão comum continua sem liberar poder de Combatente", derivarEcl({

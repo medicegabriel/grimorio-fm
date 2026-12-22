@@ -4,7 +4,7 @@
 
 A coleta fica desligada por padrão. Os dados das fichas e os resumos de balanceamento usam tabelas distintas. O painel privado fica em `/Jogador/balanceamento` e usa o login já disponível no site.
 
-1. Em um projeto de teste, execute [`supabase/balanceamento.sql`](../supabase/balanceamento.sql) pelo SQL Editor. Confira que o job `balanceamento-apagar-expiradas` aparece em Cron. Ele apaga os resumos vencidos de hora em hora. O relatório aplica o corte de 90 dias mesmo entre execuções do job.
+1. Em um projeto de teste, execute [`supabase/balanceamento.sql`](../supabase/balanceamento.sql) pelo SQL Editor. Confira que o job `balanceamento-apagar-expiradas` aparece em Cron. Ele apaga os resumos vencidos de hora em hora. A amostra do painel aplica o corte de 90 dias mesmo entre execuções do job.
 2. Use Node.js 24.x nas funções da Vercel. Em Preview, configure a URL de teste em `SUPABASE_URL` e a chave secreta desse projeto em `SUPABASE_SECRET_KEY`. Ambas são variáveis de servidor. Para o login do painel, configure também as variáveis públicas da nuvem descritas mais abaixo, apontando para o mesmo projeto de teste. Use `BALANCEAMENTO_ADMIN_ID` com o UID da conta autorizada, disponível em Authentication → Users no Supabase. O UID depende da conta e do projeto. Escolha a conta do provedor que será usada para consultar o painel.
 3. No Firewall da Vercel, configure uma regra de limite para `POST /api/balanceamento/contribuicao`, por IP, com 60 requisições por minuto e resposta 429. O IP é usado para o limite na Vercel. O resumo e o banco de balanceamento dispensam esse dado.
 4. Ative `BALANCEAMENTO_ATIVO=1` no servidor e `VITE_BALANCEAMENTO_ATIVO=1` no site da prévia. Publique a prévia com essas variáveis e confira um salvamento de Jogador sem login, a recusa pelo aviso, e o painel com a conta autorizada e com outra conta. Verifique a amostra em duas edições da mesma ficha.
@@ -27,10 +27,10 @@ parado, sem aceite de lote e uma vez por ficha (`atualizarFichasJaEnviadas` em `
 `recebido_em`, então a semana da atualização aparece com um pico em Fichas Recebidas por Semana e o prazo de 90 dias
 dessas fichas recomeça.
 
-**Ordem de entrega.** Colar `supabase/balanceamento.sql` (cria `balanceamento_amostra` e mantém o relatório antigo), depois
-publicar o site. Se o deploy chegar antes do SQL, a rota da amostra responde 404 e o painel mostra "O painel está
-indisponível", e a coleta segue gravando. Só com o painel novo no ar, colar `supabase/balanceamento-limpeza.sql`, que apaga
-`balanceamento_relatorio`.
+**Entrega (2026-12-16).** O SQL entrou antes do site, e o relatório agrupado do painel 1 saiu depois da conferência
+do autor com as fichas reais: a função `balanceamento_relatorio` foi apagada (o `balanceamento.sql` a apaga também ao ser
+reaplicado), e a rota `api/balanceamento/relatorio.js` e o `obterRelatorio` saíram do servidor. Sem a função da amostra
+no banco (PostgREST `PGRST202`), a rota responde 404 e o painel mostra "O painel está indisponível".
 
 **Painel.** `/Jogador/balanceamento` lê `/api/balanceamento/amostra` (`api/balanceamento/amostra.js`): resumos anônimos dos 90
 dias, sem a `chave`, em páginas de 120 (o teto de resposta da Vercel é 4,5 MB e um resumo vai até 32 KB). A primeira página

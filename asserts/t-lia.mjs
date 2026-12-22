@@ -175,7 +175,7 @@ t("ND Adaptativo começa no ND real, esgota Passivas antes da primeira Ativa e s
   rodaNatural.adaptacoes[chave].ganhos.find((g) => g.habilidadeId === "ecl_lut_furia")?.giro,
   rodaNatural.adaptacoes[chave].ganhos.filter((g) => g.ndAdaptativo).map((g) => [g.giro, g.ndAdaptativo]),
   ganho13.giro,
-], [8, 6, [[7, 9], [11, 10], [12, 11], [13, 12], [14, 13]], 16]);
+], [8, 6, [[7, 9], [9, 10], [11, 11], [12, 12], [13, 13]], 14]);
 t("O quinto giro não aumenta o ND Adaptativo mesmo sem poderes elegíveis", rodaNatural.adaptacoes[chave].ganhos
   .filter((g) => g.giro % 5 === 0), []);
 const dependenciasOlhar = rodaNatural.adaptacoes[chave].ganhos.filter((g) => g.alvoId === "ecl_cnj_cj091");

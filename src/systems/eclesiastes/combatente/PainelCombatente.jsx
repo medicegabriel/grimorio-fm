@@ -9,9 +9,11 @@ import { NumeroComFontes } from "../../afty/ui/fontes";
 import { sinalDe } from "../../afty/ui/formato";
 import { COMBATENTE_ECL_POR_ID } from "./catalogo";
 import {
-  ARTES_COMBATENTE, combateCombatente, confirmaAcertosCombatente, custoDurao, danoDuelo, maximoDuelo, posturasDisponiveis,
-  proximasPosturas, registraAtaqueCombatente, temPoderCombatente,
+  ARTES_COMBATENTE, MANTER_CASTIGO_PP, combateCombatente, confirmaAcertosCombatente, custoDurao, danoDuelo,
+  entradaDaPostura, maximoDuelo, posturasDisponiveis, proximasPosturas, registraAtaqueCombatente, temPoderCombatente,
 } from "./combate";
+
+const CASTIGO_DE_FERRO = "ecl_cmb_c040";
 
 export function PosturasCombatente({ derived, sessao, onSessao, daRoda = false, ids }) {
   const status = derived.habilidades?.combatenteEcl;
@@ -31,17 +33,32 @@ export function PosturasCombatente({ derived, sessao, onSessao, daRoda = false, 
     const anterior = combateCombatente(atual);
     const desligando = anterior.posturas?.includes(id);
     const proximas = proximasPosturas(anterior, derived, id);
-    if (!proximas || (!desligando && (saldo(atual) < 1 || trocouPostura(anterior)))) return atual;
-    const paga = desligando ? atual : alteraPreparo(atual, -1, preparo);
+    // Cada postura cobra a própria entrada (revisão de 09/12/2026), com o desconto de Estilo Único.
+    const entrada = entradaDaPostura(derived, id);
+    if (!proximas || (!desligando && (saldo(atual) < entrada || trocouPostura(anterior)))) return atual;
+    const paga = desligando || !entrada ? atual : alteraPreparo(atual, -entrada, preparo);
     return { ...paga, combatenteEcl: { ...anterior, posturas: proximas, trocouPostura: anterior.trocouPostura || !desligando } };
+  });
+  // Castigo de Ferro: a retaliação encerra a postura, a menos que pague 1 PP para mantê-la.
+  const retaliar = (manter) => onSessao((atual) => {
+    const anterior = combateCombatente(atual);
+    if (!emCombateNaSessao(atual) || !anterior.posturas?.includes(CASTIGO_DE_FERRO)) return atual;
+    if (manter) return saldo(atual) < MANTER_CASTIGO_PP ? atual : alteraPreparo(atual, -MANTER_CASTIGO_PP, preparo);
+    return { ...atual, combatenteEcl: { ...anterior, posturas: anterior.posturas.filter((p) => p !== CASTIGO_DE_FERRO) } };
   });
   return <div className="flex flex-wrap gap-2" role="group" aria-label="Posturas de Combatente">
     {posturas.map((p) => {
       const ativa = ativas.includes(p.id);
+      const entrada = entradaDaPostura(derived, p.id);
       return <button key={p.id} className="afty-botao" type="button" aria-pressed={ativa} title={p.descricao}
-        disabled={!emCombate || (!ativa && (status.incapacitado || saldo(sessao) < 1 || !proximasPosturas(estado, derived, p.id)
-          || trocouPostura(estado)))} onClick={() => muda(p.id)}>{p.nome}{ativa ? " · ativa" : " · 1 PP"}</button>;
+        disabled={!emCombate || (!ativa && (status.incapacitado || saldo(sessao) < entrada || !proximasPosturas(estado, derived, p.id)
+          || trocouPostura(estado)))} onClick={() => muda(p.id)}>{p.nome}{ativa ? " · ativa" : ` · ${entrada} PP`}</button>;
     })}
+    {emCombate && ativas.includes(CASTIGO_DE_FERRO) && posturas.some((p) => p.id === CASTIGO_DE_FERRO) && <>
+      <button type="button" className="afty-botao" onClick={() => retaliar(false)}>Retaliar e Encerrar</button>
+      <button type="button" className="afty-botao" disabled={saldo(sessao) < MANTER_CASTIGO_PP}
+        onClick={() => retaliar(true)}>Retaliar e Manter · {MANTER_CASTIGO_PP} PP</button>
+    </>}
     {emCombate && ativas.includes("ecl_cmb_c039") && posturas.some((p) => p.id === "ecl_cmb_c039") && (
       <button type="button" className="afty-botao" disabled={estado.moveu}
         onClick={() => onSessao((s) => ({ ...s, combatenteEcl: { ...combateCombatente(s), moveu: true } }))}>Registrar deslocamento</button>

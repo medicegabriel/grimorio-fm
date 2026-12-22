@@ -1,12 +1,13 @@
 import { lazy, Suspense, useId, useRef, useState } from "react";
-import { DoorOpen, Ghost, HeartHandshake, Home, LibraryBig, Menu, MessagesSquare, Swords, UserRound, X } from "lucide-react";
+import { Crown, DoorOpen, Ghost, HeartHandshake, Home, LibraryBig, Menu, MessagesSquare, Swords, UserRound, X } from "lucide-react";
 import { nuvemAtiva } from "../nuvem/nuvem-config";
 import MarcaFichaFm from "./MarcaFichaFm";
 import "./barra-lateral-site.css";
 
 const ContaNuvem = lazy(() => import("../nuvem/ContaNuvem"));
 
-export default function BarraLateralSite({ atual, inicio = "/", encontros = "/Criatura/Encontros", onEncontros }) {
+/* `guilda` (2026-12-05): na Era de Ouro a barra leva a própria mesa no lugar de Jogador e Criatura, que são outros produtos. */
+export default function BarraLateralSite({ atual, inicio = "/", encontros = "/Criatura/Encontros", onEncontros, guilda = null }) {
   const [aberto, setAberto] = useState(false);
   const botao = useRef(null);
   const id = useId();
@@ -14,8 +15,10 @@ export default function BarraLateralSite({ atual, inicio = "/", encontros = "/Cr
   const grupos = [
     [
       { id: "inicio", rotulo: "Início", href: inicio, Icone: Home },
-      { id: "player", rotulo: "Jogador", href: "/Jogador", Icone: UserRound },
-      { id: "criatura", rotulo: "Criatura", href: "/Criatura", Icone: Ghost },
+      ...(guilda ? [{ id: "eradeouro", rotulo: "Era de Ouro", href: guilda.href, Icone: Crown, onIr: guilda.onIr }] : [
+        { id: "player", rotulo: "Jogador", href: "/Jogador", Icone: UserRound },
+        { id: "criatura", rotulo: "Criatura", href: "/Criatura", Icone: Ghost },
+      ]),
       { id: "encontros", rotulo: "Encontros", href: encontros, Icone: Swords, onIr: onEncontros },
     ],
     [

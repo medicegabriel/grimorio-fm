@@ -120,6 +120,20 @@ Só a estrutura G2, em `/Afty` e `/Player`. Detalhe na sessão do dia em `docs/a
 - **Recurso próprio.** `creature.recursoProprio = { nome, max }` é uma barra a mais, sempre a última, editada em Mais Opções, Recurso
   Próprio. O corrente é da sessão (`proprioAtual`), gasta e recupera só pelo painel da barra, e nenhum descanso mexe nele. Ganchos de tema:
   `[data-afty-vital="proprio"]`, `[data-afty-proprio="<nome>"]` e o token `--afty-proprio`.
+- **O Controle do Tema (2026-12-16, a ficha do Chrollo).** Duas peças que o tema declara pelo próprio CSS, no mesmo princípio das duas
+  faces, e que o jogador mexe na placa. Decisões do autor: vale para criatura e personagem, só no G2, e o valor mora no tema e viaja com a
+  ficha (nuvem, export e link).
+  - **Medidor.** Um CSS que cita `var(--afty-medidor` cria o fio `.afty-medidor` (um `input range` de 0 a 100) logo abaixo do nome. A
+    raiz leva `--afty-medidor` de 0 a 1 e `data-afty-medidor-faixa` de 0 a 10. O valor mora em `aparencia.medidor`. Ao arrastar, o fio
+    escreve a variável direto na raiz (sem re-render da Ficha) e só o fim do gesto (soltar, tecla, sair do foco) passa pelo `setTema` e pela
+    gravação de 600 ms. O autor pediu a passagem "de pouquinho em pouquinho", que as duas faces não davam.
+  - **Interruptores.** Um CSS que cita `[data-afty-interruptor~="roda"]` cria o botão `.afty-interruptor-botao` com
+    `data-afty-interruptor-nome="roda"` ao lado do nome (até quatro, na ordem do CSS). Ligado, a raiz leva `data-afty-interruptor="roda"`,
+    vários nomes separados por espaço. Os ligados moram em `aparencia.interruptores`, só `true` sob nome já em slug. O ícone é do app
+    (`CircleDot`) e o tema pode desenhar o próprio.
+  - Embutida, sem tema e `?semcss` não têm nenhum dos dois. Lógica em `ficha-tema.js` (`temMedidor`, `medidorDe`, `faixaDoMedidor`,
+    `interruptoresDoTema`, `interruptoresLigados`), regra 18 do Prompt IA, asserts em `asserts/t-tema-estado.mjs`. Exemplo:
+    `docs/tema-chrollo-fushiguro.css`.
 
 ### Tema sobre fundo não chapado (2026-11-14, A1 a A7 de `docs/tema-g2-problemas.md`)
 

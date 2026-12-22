@@ -70,7 +70,7 @@ t("os arquivos com hash ficam em cache longo",
   VERCEL.headers?.find((h) => h.source === "/assets/(.*)")?.headers?.[0]?.value, "public, max-age=31536000, immutable");
 const rewrite = new RegExp(`^${VERCEL.rewrites[0].source}$`);
 t("a reescrita cobre a tela e preserva assets e API",
-  ["/Jogador/balanceamento", "/assets/chunk.js", "/api/balanceamento/relatorio"].map((path) => rewrite.test(path)),
+  ["/Jogador/balanceamento", "/assets/chunk.js", "/api/balanceamento/amostra"].map((path) => rewrite.test(path)),
   [true, false, false]);
 
 /* 2026-11-20: o ficha.css entra na abertura. Sob demanda ele chegava DEPOIS do CSS do Encontro na Sala, e
