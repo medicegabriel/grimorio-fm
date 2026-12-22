@@ -982,7 +982,7 @@ let CODIGO2;
     Ay.lista.desligar();
   }
 
-  // O lance guardado é da conta que o gravou: outra conta no mesmo aparelho descarta, sem enviar.
+  // O lance guardado é da conta que o gravou: com outra conta no mesmo aparelho ele não sai, e espera a dele (T-68).
   {
     const Ax = await aparelho(U.M, S2);
     Ax.tr.falhas.push("pedido", "pedido", "pedido", "pedido");
@@ -991,9 +991,14 @@ let CODIGO2;
     Ax.lista.desligar();
     d = await docDo(S2);
     const Bx = await aparelho(U.C, S2, { armazem: Ax.armazem });
-    await ate(() => !L.lerFilaGuardada(Bx.armazem, S2));
-    t("recarga com outra conta: o lance de A não é enviado por C e sai do aparelho", [(await docDo(S2)).versao - d.versao, Bx.aviso()], [0, null]);
+    await Bx.lista.esperar();
+    t("recarga com outra conta: o lance de A não é enviado por C e espera no aparelho",
+      [(await docDo(S2)).versao - d.versao, Bx.aviso(), L.lerFilaGuardada(Bx.armazem, S2)?.conta], [0, null, U.M]);
     Bx.lista.desligar();
+    const Ay = await aparelho(U.M, S2, { armazem: Ax.armazem });
+    await ate(() => !L.lerFilaGuardada(Ay.armazem, S2) && Ay.lista.ler().pendentes === 0);
+    t("recarga com outra conta: e vai quando A volta", [(await docDo(S2)).versao - d.versao, Ay.aviso()], [1, null]);
+    Ay.lista.desligar();
   }
   await A1.lista.reler();
 

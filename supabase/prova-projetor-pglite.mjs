@@ -451,6 +451,7 @@ class WorkerDeMentira {
   terminate() { this.fora = true; }
 }
 const epocaDe = async (conta) => Number((await su("select epoca_vista from public.sala_membros where sala_id = $1 and conta = $2", [S, conta]))[0].epoca_vista);
+const memoriaDe = async (conta) => Number((await su("select memorias ->> $2::text as e from public.sala_ordem_mestre where sala_id = $1", [S, conta]))[0].e) || 0;
 const armazemNovo = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k), m }; };
 
 /* O Encontro da tela do Mestre: o documento do banco com a Vida que o motor calcula. */
@@ -491,7 +492,7 @@ const fotografia = async () => J(await su(`select 't' as q, conta, combatente as
     guarda a memória como o painel aberto desde o começo, por conta, papel, época, cena e piso. */
 const anterioresDaPrevia = new Map();
 async function previaDe(conta, piso, papel = "jogador") {
-  const chaveDaPrevia = J([conta, papel, await epocaDe(conta), piso]);
+  const chaveDaPrevia = J([conta, papel, await memoriaDe(conta), piso]);
   const anterior = anterioresDaPrevia.get(chaveDaPrevia);
   const { documento } = await atual();
   const encontro = encontroDoDocumento({ id: "e1", ...documento }); // como a tela do Mestre monta
@@ -787,7 +788,7 @@ c1.projetor.desligar();
 await vencer();
 {
   const vistos = [];
-  const todos = await blocosDe(U.J1); // com o que Lia lembra do outro lado da porta
+  const todos = await blocosDe(U.J1);
   let modo = "tirar";
   const mascara = {
     async preparar(ctx) {
@@ -806,7 +807,7 @@ await vencer();
   m.projetor.receber(localDaTela((await atual()).documento));
   await relogio.avancar(400);
   t("8. a máscara recebe o que precisa", vistos[0], "cena,conta,epoca,grade,papel,piso,salaId,vista");
-  t("8. o bloco que a máscara segurou não é concedido", [todos.length > 8 && todos.includes(0), await blocosDe(U.J1)], [true, todos.filter((b) => b !== 0)]);
+  t("8. o bloco que a máscara segurou não é concedido", [todos.includes(0), await blocosDe(U.J1)], [true, todos.filter((b) => b !== 0)]);
   t("8. e ela sabe o que foi gravado", mascara.gravadas.some(([c, p]) => c === U.J1 && p === "p1"), true);
   modo = "somar";
   m.projetor.pedir({ tudo: true });
