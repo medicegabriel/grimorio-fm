@@ -4,6 +4,9 @@ Guia do Encontro novo, que junta a 2.5.2 e o Afty num modelo só e serve de base
 O plano aprovado está em `C:/Projetos/Grimorio/PLANO-APROVADO-ENCONTRO-UNIFICADO-SALA.md`, fora do
 repositório, e o andamento por etapa em `PROGRESSO-ENCONTRO-UNIFICADO-SALA.md`, ao lado dele.
 
+O **mapa dos Encontros (VTT)**, feito em dezembro de 2026, fica atrás da chave de aparelho `dev_vtt` e tem seção própria:
+"O mapa (VTT)".
+
 Estado em 2026-11-18: as etapas 1 a 7c estão prontas e esta documentação foi conferida contra o código na 8a. **As telas novas estão ligadas**
 nas listas de cada biblioteca (ver "As telas") e a **Sala online** funciona sobre elas (ver "O Encontro na Sala" e "As telas da Sala", e o guia de banco e cliente
 em `docs/nuvem-supabase.md`). O cadeado de `/` e `/Player` saiu em 2026-11-18, depois da revisão final (etapa 8b), a pedido do autor: os Encontros
@@ -137,13 +140,13 @@ Dados:
 | `ignorados` | `log`, `historico`, `atualizadoEm` | `combatLog`, `historico` |
 
 Verbos (`VERBOS_DO_MOTOR`): `estadoInicial`, `normalizarEstado`, `derivar`, `aparar`,
-`aplicarDano`, `aplicarCura`, `gastarPe`, `recuperarPe`, `descansar`, `alma`, `condicao`,
+`aplicarDano`, `aplicarCura`, `gastarPe`, `recuperarPe`, `descansar`, `alma`, `perdaDeVida`, `condicao`,
 `iniciaCombate`, `encerraCombate`, `retomaCombate`, `iniciaTurno`, `encerraTurno`, `viraRodada`,
 `desceDuracoesDe`, `marcarAplicador`, `repassarAplicador`, `resumo`, `limite`, `espacoDe`.
-São 23. Os dez do plano estão aí. Oito existem porque o Encontro de hoje já os usa (aparar,
+São 24. Os dez do plano estão aí. Oito existem porque o Encontro de hoje já os usa (aparar,
 Descansar, Recuperar PE, abrir e fechar o combate) ou porque o Desfazer precisa do máximo
-(`limite`). Depois vieram os três da duração por quem aplicou, o `retomaCombate` do Reabrir e o
-`espacoDe` do VTT.
+(`limite`). Depois vieram os três da duração por quem aplicou, o `retomaCombate` do Reabrir, o
+`espacoDe` do VTT e o `perdaDeVida`.
 
 O adaptador do Afty só embrulha o que já existe: `aplicarCura` com o teto de `derived.hp`, como a
 Mesa do Mestre fazia, `recuperarPe` copiado de `aplicarNaMesa`, `encerraTurno` com o fim de turno
@@ -159,7 +162,7 @@ das armas, `viraRodada` devolvendo `{ estado, expirou, registro }`, e `resumo` c
 `metrosOcupados`, `alcanceCorpoM`, `deslocamentoM` (caminhada, voo, escalada), `sentidosM` e `fontes`.
 O que o motor não sabe volta `null`, nunca um padrão, e zero só quando o motor diz zero. Quem consome
 chama `espacoDoCombatente`, que também atende o marcador sem Vida (`motorDe` devolve `null` para ele).
-Nada na tela usa ainda.
+O mapa usa: o tamanho dos tokens, o alcance e o deslocamento saem daqui.
 
 | Campo | Afty | 2.5.2 | Marcador |
 |---|---|---|---|
@@ -416,6 +419,8 @@ Incitar Vigor, Mobilidade Avançada e o Comando Inumaki no caminho de Origens. O
 - Luta: `COMECAR { rolagens? }`, `PROXIMO_TURNO`, `NOVA_RODADA`, `VOLTAR_TURNO`, `ENCERRAR`, `REABRIR`, `LEVANTAR_TODOS`,
   `REGISTRAR`.
 
+As ações do mapa são outra lista, `ACOES_DO_VTT`, sem nome em comum com esta (ver "O mapa (VTT)").
+
 O fluxo de turno é o do redutor antigo, verbo por verbo, agora pelo adaptador. O personagem ligado
 recebe a sessão do mapa na vista e devolve ao mapa no fim. O assert roda a mesma luta nos dois
 redutores e compara as sessões e as mensagens. A rolagem chega pronta na ação (`rolagem`, `rolagens`), e sem ela o d20 rola no
@@ -494,12 +499,50 @@ Atrás de `dev_vtt`, o Mestre ataca pelo item Atacar do menu do token (`vtt/menu
   único bloqueia o Rolar (p.294).
 - **O uso:** a linha da Ficha do Afty (`usoDaLinhaAfty`) ou a Ação da 2.5.2 (`usoDaAcao252`). A mesa pode dizer Acertou ou Errou,
   e aí o d20 não é rolado e o item de ataque fica Manual.
-- **Os itens:** cada passo sai pelo modo da mesa. Automático aplica na hora por `acoes.automacao(passo)`
+- **Os itens:** cada passo sai pelo modo da mesa (ressalvas em "O mapa (VTT)"). Automático aplica na hora por `acoes.automacao(passo)`
   (`operarPassoDeAutomacao`), Sugerir mostra Aplicar, Desligado fica com a mesa. O Registro ganha uma linha com as rolagens.
 - **Reações:** o movimento passa pelo item Reações (`passoDasReacoes`, com quem já gastou a reação lido da Ficha). Os pedidos
   ficam numa fila da tela (não em `encontro.pedidos`): Sugerir mostra Enviar e Dispensar, depois Aceitar e Dispensar. O aceite
-  gasta a reação na Ficha do Afty e abre o golpe medido do ponto de saída, só com usos corpo a corpo. A Sala ainda não leva o
-  pedido ao jogador (formas prontas em `reacoes.js`, transporte com T-32).
+  gasta a reação na Ficha do Afty e abre o golpe medido do ponto de saída, só com usos corpo a corpo. Na Sala modelo 2 o
+  pedido vai ao controlador (`src/nuvem/sala-reacoes.js`) e o jogador responde pela tela
+  `sala-ui/ReacoesDoJogador.jsx`, com `dev_vtt`.
+
+## O mapa (VTT)
+
+Mapa com tokens dentro do Encontro, em `src/systems/afty/encontros/vtt/`. Tudo atrás da chave de aparelho
+`localStorage.dev_vtt` (`vttLigado`, `rota-encontros.js`) até a liberação (T-52). O sistema continua vindo da ficha, e nada do
+mapa entra em `config` nem no combatente. Os contratos entre as partes são os `contrato-*.js`.
+
+| Pasta ou arquivo | O que tem |
+|---|---|
+| `telas/` | a porta (`MapaDoEncontro.jsx`), a moldura, os dois desenhistas (Canvas 2D e PixiJS), gestos, câmera e os painéis |
+| `ferramentas/` | Medir, Área (gabaritos), Desenhar, Notas, Ping, Paredes, Luzes, Névoa, camadas, a visão e o Revelar ao Ser Visto |
+| `automacao/` | alcance e linha de visão, área em vários alvos, ataque, cobertura e flanco, reações, com o catálogo e os modos |
+| `menu/` | o menu do token e os itens de fora (Atacar, delegação) |
+| `importar/`, `exportar/`, `pacote.js` | UVTT, Foundry do Dungeon Alchemist, imagem com calibração manual, os tetos (`limites.js`), a volta para UVTT e o pacote `.grimorio-cena` |
+| `cena-loja.js`, `midia.js` | a cena (`afty_cena_v1:<id>`), a biblioteca de cenas e o depósito das imagens (IndexedDB `grimorio_midia_v1`) |
+| `tokens.js`, `movimento.js`, `grade.js`, `paredes.js`, `pisos.js`, `projecao.js`, `visao-worker*.js` | as contas puras: token, movimento, medida, paredes, pisos, a vista de cada participante e a visão |
+| `macros.js`, `macros-execucoes.js`, `extensoes.js` | macros, a retomada delas e as extensões (dado declarativo, e código de terceiro isolado) |
+
+- **Cena e chave.** A posição dos tokens mora na chave do VTT do Encontro (acima). A cena (paredes, portas, luzes, regiões,
+  névoa, desenhos, notas e os pisos) mora em `afty_cena_v1:<id>` e várias lutas podem abrir a mesma. No cabeçalho, o Mestre
+  tem Criar Cena, Importar Mapa (desligado no toque), Mapa e Cenas Salvas, onde fica o Exportar UVTT.
+- **Ações e movimento.** `ACOES_DO_VTT` (`redutor.js`) mexe só na chave: `acoes.vtt(passoDoVtt(acao))`. O movimento tem Desfazer
+  próprio pela trilha. Voltar Turno e Desfazer do Encontro não movem token.
+- **Visão.** O polígono de visão, a luz, a névoa manual e a memória explorada são calculados num Worker (`visao-worker.js`). A
+  Prévia de Jogador roda a mesma projeção que a Sala usa.
+- **O que ainda não faz.** Esconder uma camada no painel Ferramentas só guarda a escolha, o desenho não muda. O pacote
+  `.grimorio-cena` tem tela para importar, não para exportar. Ordem, Ficha e Registro não são painéis do mapa.
+- **Automação.** Os itens têm o modo da mesa (Automático, Sugerir ou Desligado), com duas ressalvas abertas em
+  `docs/a-fazer.md` (T-57): desligar Tipo de Dano Entre Motores não muda o ataque pelo mapa, e no ataque com arma de Afty para
+  Afty o dano é sempre confirmado pela Ficha. Os itens não são chamados um a um: a tela
+  importa `automacao/itens.js`, e o mesmo padrão de carregador vale para `ferramentas/itens.js`, `telas/paineis.js` e
+  `menu/itens.js`.
+- **Na Sala** (modelo 2): o Encontro passa a morar no banco e todo Mestre conduz. Um aparelho de Mestre é o projetor, que
+  calcula o que cada jogador vê, no modo de imagem Padrão ou Estrito. Há delegação de combatente, notas e materiais,
+  extensões, macros e reações. O banco, o cliente, a mídia e os interruptores estão em `docs/nuvem-supabase.md`.
+- **O que não passou.** O orçamento de tempo real (T-36) reprovou, e o Worker da mídia ainda não foi publicado (os dois no
+  guia da nuvem). O que ficou aberto está em `docs/a-fazer.md`, nas seções "VTT".
 
 ## Migração
 
@@ -687,8 +730,9 @@ mudança de modelo destrava sozinha (o Começar sem trava de iniciativa e o Reab
 - Rework visual e de usabilidade: "Rework visual e de usabilidade" (etapas 1 e 2 feitas, etapas 3 a 8 no plano).
 - Sala: "O Encontro na Sala" e "As telas da Sala". O banco e o cliente têm guia próprio em `docs/nuvem-supabase.md`.
 - A operação é o formato que a Sala grava no banco: a RPC confere a pré-condição do delta, e a `visao` decide o que a versão pública mostra.
-- **Ainda não existe** (`docs/a-fazer.md`): a automação completa (Fase 2), o VTT com mapa e tokens (Fase 3), o pedido com vários alvos,
-  o co-Mestre conduzindo a luta e o modo de leitura de verdade na G2.
+- Mapa: "O mapa (VTT)", atrás de `dev_vtt`.
+- **Ainda não existe** (`docs/a-fazer.md`): o pedido com vários alvos e o modo de leitura de verdade na G2. O co-Mestre
+  conduz a luta só na Sala modelo 2, que ainda está desligada.
 
 ## O motor da 2.5.2
 
@@ -823,6 +867,9 @@ diferença é que a marca do turno some nessa descida. Conferido byte a byte con
 
 ## O Encontro na Sala (etapa 7b, 2026-11-18)
 
+Esta seção e a seguinte descrevem a Sala **modelo 1**, o padrão de hoje: o Mestre que criou é quem conduz. No modelo 2 (VTT) o
+Encontro mora no banco e a ligação é outra (`docs/nuvem-supabase.md`, "O banco no modelo 2", e `src/nuvem/sala-lance.js`).
+
 O cliente da Sala mora em `src/nuvem/sala-*.js` (guia em `docs/nuvem-supabase.md`, "O cliente da Sala"). Para o Encontro, mudou:
 
 - **`useEncontro` aceita `fonte` e `aoExecutar`.** O personagem de um jogador entra no Encontro do Mestre ligado à Sala
@@ -887,7 +934,7 @@ Luta do Mestre, que tem a sessão do alvo. O [guia da Sala](nuvem-supabase.md#us
 - Pedido com vários alvos ficou de fora, mesmo depois da 7b (`docs/a-fazer.md`).
 - O Encontro do Afty de antes vai para o site só se tem pelo menos um personagem.
 - Etapas seguintes: sem Dano Rápido por linha (6a), `aplicadorId` e não `aplicadoPor` (5), o jogador sem número de iniciativa e o co-Mestre sem tela
-  de luta (7c), a Ficha de colega só leitura pela G2 embutida (7c). Os motivos estão nas seções de cada etapa e em `PROGRESSO-ENCONTRO-UNIFICADO-SALA.md`.
+  de luta (7c, no modelo 1), a Ficha de colega só leitura pela G2 embutida (7c). Os motivos estão nas seções de cada etapa e em `PROGRESSO-ENCONTRO-UNIFICADO-SALA.md`.
 
 ## Asserts
 
@@ -902,6 +949,7 @@ Todos em `asserts/` e rodados por `npm run asserts`. Os da Sala estão descritos
   da Sala só das quatro rotas e do mesmo código, módulo FOLHA).
 - `asserts/t-encontro-rework-modelo.mjs`: a etapa 2 do rework (marcador com Vida, pilha do Mestre, Começar com vazias, Registro em ordem
   com lotes no mesmo milissegundo, Voltar Turno com durações e conflitos, Reabrir exato e sem retorno, evento da Sala, Criaturas Base).
+- Os demais `asserts/t-vtt-*.mjs` e `t-sala-*.mjs` (mapa e Sala modelo 2) estão na tabela de `asserts/LEIA.md`.
 - `asserts/t-sala-projecao.mjs`, `t-sala-cliente.mjs`, `t-sala-telas.mjs`, `t-sala-jogador.mjs`: os cortes por visão (com o SQL), o cliente, a lógica das telas
   e as escritas do jogador.
 

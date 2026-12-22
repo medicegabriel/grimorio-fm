@@ -323,8 +323,9 @@ Antes de executar ou retomar uma tarefa do VTT, leia a seção **VTT, T-01: deci
 Há UM Encontro só, em `src/systems/afty/encontros/` (guia em `docs/afty-encontros.md`, leia antes de mexer). Ele junta a 2.5.2 e o Afty num modelo único: o combatente
 tem `motor` (`afty` ou `252`) e `tipo` (personagem, criatura, marcador), e um **adaptador por motor** (`motores/`) fala com a conta de cada livro. O personagem entra
 **ligado** à ficha (a sessão é a da Ficha, pela loja `ficha/sessao-loja.js`), e a criatura entra como cópia (`ficha` mais `sessao`, ou `snapshot` mais `combatState`).
-Toda mudança é uma **operação** (`operacoes.js`) com delta, pedido e Desfazer, aplicada pelo `redutor.js`. São três listas (`site` para `/Criatura` e `/Jogador`, `afty` e `eradeouro`),
-cada uma com chave própria (`afty_encontros_site_v1`, `afty_encontros_v1`, `afty_encontros_eradeouro_v1`). O Encontro antigo da 2.5.2 (`fm_encounters_v1`) é migrado por cópia e
+Toda mudança é uma **operação** (`operacoes.js`) com delta, pedido e Desfazer, aplicada pelo `redutor.js`. São quatro listas (`site` para `/Criatura` e `/Jogador`, `afty`, `eradeouro` e
+`eclesiastes`), cada uma com chave própria (`afty_encontros_site_v1`, `afty_encontros_v1`, `afty_encontros_eradeouro_v1`,
+`afty_encontros_eclesiastes_v1`). O Encontro antigo da 2.5.2 (`fm_encounters_v1`) é migrado por cópia e
 nunca apagado. Regra de duração (2026-11-17): no Encontro, só as durações em rodadas descem, no fim do turno de quem aplicou (`aplicadorId`).
 
 Os Encontros de `/Criatura` e `/Jogador` e a Sala estão abertos a todos desde 2026-11-18 (o cadeado saiu depois da revisão final, a pedido do autor).
@@ -336,7 +337,13 @@ embutida. Plano e estado em `docs/afty-encontros.md`, seção "Rework visual e d
 
 A **Sala** (`src/nuvem/`) é um Encontro com várias contas: o Mestre abre pelo botão Abrir Sala, os jogadores entram por `/Sala/<código>` com senha. Todo corte do que cada um pode
 ver é feito NO BANCO (RLS e RPCs em `supabase/salas.sql`, espelho puro em `sala-projecao.js`), nunca só na tela. Toda escrita é RPC. Nunca rode o SQL no banco: o autor cola.
-Guia de banco, cliente, telas e manutenção em `docs/nuvem-supabase.md`. ⚠ Com um `.env.local` o `npm run dev` fala com o Supabase de PRODUÇÃO (o arquivo não existe hoje).
+Guia de banco, cliente, telas e manutenção em `docs/nuvem-supabase.md`. ⚠ Com um `.env.local` o `npm run dev` fala com o Supabase de PRODUÇÃO (confira se o arquivo existe antes de rodar).
+
+O **mapa (VTT)** mora em `src/systems/afty/encontros/vtt/` e a Sala **modelo 2** em `src/nuvem/sala-*.js`. A chave de aparelho
+`dev_vtt` liga o mapa e decide o modelo da Sala nova (numa Sala que já é modelo 2 o Encontro funciona sem ela), e o banco tem
+os seus interruptores. O alcance exato está nos dois guias ("O mapa (VTT)" em
+`docs/afty-encontros.md`, "O banco no modelo 2" em `docs/nuvem-supabase.md`). As chaves `afty_vtt_v1:` e `afty_cena_v1:` só
+vão para a nuvem pelas RPCs próprias.
 
 ### Onde procurar uma tela
 
@@ -353,6 +360,7 @@ A interface do Afty está em alguns lugares, e saber qual poupa uma busca:
 | `criador-celular/` (no afty) | o criador no celular (etapa E6): o cabeçalho de uma linha, a faixa de resumo, a folha das seções e a camada de CSS presa a `[data-criador]`. A origem por toque longo do criador mora em `ui/fontes-toque.js` |
 | `src/systems/eradeouro/app/` | a casca da Guilda no celular (etapa E8): a barra de baixo, a lista de fichas do celular, a aba Sala e o Mais. Só `/EraDeOuro` e só no telefone (`cascaNoCelular` no `App.jsx`) |
 | `encontros/telas/` | as telas do Encontro (lista, planejamento, luta do Mestre, painel da criatura 2.5.2) e `encontro-g2.css` |
+| `encontros/vtt/telas/`, `vtt/ferramentas/` | o mapa: moldura, desenhistas, painéis e ferramentas (`dev_vtt`) |
 | `src/nuvem/sala-ui/` | as telas da Sala (Abrir Sala, Controles, entrada, tela do jogador, painel) e `sala-ui.css` |
 
 A Ficha G2 também é renderizada dentro do Encontro (modo embutido, props `sessao` e `onSessao`, e `naSala` na Sala), então ela tem dois donos e mede por
@@ -383,7 +391,9 @@ abaixo é só o que não segue essa regra, ou o que se lê antes de tudo.
 | `ficha/AftyFicha.jsx` | a Ficha Final |
 | `encontros/modelo.js`, `operacoes.js`, `redutor.js`, `motores/` | o Encontro: combatente, operações, redutor e os adaptadores de motor |
 | `src/nuvem/sala-cliente.js`, `sala-encontro.js`, `sala-espelho.js` | o cliente da Sala (tempo real, ligação do Mestre, espelho do jogador) |
+| `src/nuvem/sala-lance.js`, `sala-vtt.js`, `sala-projetor.js` | a Sala modelo 2: o Encontro no banco, o mapa e o projetor |
 | `supabase/salas.sql` | o banco da Sala: tabelas, RLS e RPCs |
+| `supabase/sala-midia.sql`, `cloudflare/sala-midia/` | a mídia da Sala modelo 2 no R2 (o Worker ainda não foi publicado em 2026-12-22) |
 
 O compartilhamento de fichas usa `src/nuvem/link-*.js` e `supabase/migrations/20261202191424_fichas_por_link.sql`, com contrato em `docs/fichas-por-link.md`.
 

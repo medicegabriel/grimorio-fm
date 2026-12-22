@@ -77,7 +77,9 @@ site é o de sempre, só com localStorage, e a biblioteca do Supabase nem é bai
 - Linha recusada pelo banco (grande demais) não trava a fila: as outras sobem, o ícone da Conta
   fica âmbar e a recusada só é tentada de novo quando mudar. Limite de 1,9 MB por linha.
 - Uma chave inteira apagada em outro aparelho não some deste (a tabela `chaves` não marca
-  apagamento). Fichas marcam.
+  apagamento). Fichas marcam. As chaves do VTT são a exceção (ver abaixo).
+- As duas famílias do VTT dos Encontros (`afty_vtt_v1:` e `afty_cena_v1:`) NUNCA passam pela sincronização genérica,
+  com ou sem a chave `dev_vtt`. Ver "Chaves do VTT na nuvem".
 - Conflito: ficha igual nos dois lados fica a de `updatedAt` mais novo. Ficha apagada em outro
   aparelho sai daqui, salvo se foi editada aqui depois do apagamento.
 - Sair da conta mantém as fichas no aparelho.
@@ -101,7 +103,8 @@ aparelho continuava guardando tudo.
   `_aparelho_vN`, `fm_creatures_meta_*`) fica no localStorage.
   - **Piso de reversão do VTT** (2026-12-08, Novidades 0.19.3, commit `4408a46`). Os dois prefixos foram publicados num push
     só deles, antes de qualquer código que grave essas chaves. O front-end nunca volta para um build anterior a esse commit.
-    Antes da primeira gravação falta ainda a guarda da nuvem no servidor.
+    A guarda da nuvem no servidor, que faltava antes da primeira gravação, foi aplicada em 2026-12-08 (ver "Chaves do VTT
+    na nuvem").
 - Ele intercepta `getItem`, `setItem`, `removeItem`, `clear`, `key` e `length` do `Storage.prototype`, só para o
   `localStorage`. Nenhum leitor mudou, nem os de `src/components/`. Leitura sai de um `Map` na memória; escrita vai ao `Map`
   na hora e ao banco em segundo plano. Acesso por propriedade (`localStorage[k]`, `for...in`) NÃO enxerga o armazém.
@@ -432,6 +435,20 @@ from link_interno.links;
 O contrato entre banco e telas, a lista dos campos retirados e as decisões da frente estão em
 [fichas-por-link.md](fichas-por-link.md).
 
+## Chaves do VTT na nuvem (C-22, 2026-12-08)
+
+A guarda está em `supabase/migrations/20261208190132_guarda_chaves_vtt.sql`, aplicada no projeto em 2026-12-08. Ela vale para
+todo build, inclusive os antigos, e só muda as linhas de `public.chaves` cujo nome começa em `afty_vtt_v1:` ou `afty_cena_v1:`:
+o `select`, o `delete` e a gravação genéricos não alcançam a linha, sem erro. O caminho delas são três RPCs:
+`gravar_chave_vtt`, `apagar_chave_vtt` e `ler_chaves_vtt`, com versão por chave. No cliente (`nuvem-sync.js`) elas só são
+chamadas com `dev_vtt`, e o retrato do VTT fica em `nuvem_vtt_estado_v1`, fora da sincronização. Conflito não é erro: a chave
+funde por token. Apagar só por ação explícita (`apagarChaveVtt`).
+
+**Lápide.** Apagar uma chave do VTT grava em `public.chaves_apagadas` o nome da chave, a última versão e a hora, sem o conteúdo.
+Só o dono lê, e a linha fica guardada sem prazo, até a conta sair. É ela que impede o aparelho que editou sem rede de trazer a
+chave apagada de volta. A tabela de decisão (versão base contra lápide) está no topo da migração, e a prova local é
+`supabase/prova-chaves-pglite.mjs`.
+
 ## Sala Online (2026-11-17 e 2026-11-18)
 
 ### Vista de criatura delegada
@@ -459,7 +476,9 @@ RPC nova que tira acesso chama `subir_epocas` com as contas medidas ANTES da mud
 
 Estado em 2026-11-18: o banco (`supabase/salas.sql`, etapa 7a), o cliente (`src/nuvem/sala-*.js`, 7b) e as telas (`src/nuvem/sala-ui/`, 7c) estão
 prontos, e o `salas.sql` está no projeto de produção desde 2026-11-18. A Sala está aberta a todos desde 2026-11-18 (o cadeado
-saiu depois da revisão final, a pedido do autor). A ordem desta seção: o banco, os tetos, o que o SQL cria, o passo a passo do banco,
+saiu depois da revisão final, a pedido do autor). As versões das ondas 9 e 10 do VTT do mesmo arquivo foram aplicadas no
+projeto em 2026-12-22 (pelo agente maestro, com autorização do autor), com os interruptores do VTT no padrão (ver "Os
+interruptores do VTT"). A ordem desta seção: o banco, os tetos, o que o SQL cria, o passo a passo do banco,
 o cliente, as telas, **como usar a Sala**, a manutenção e como testar.
 
 O banco da Sala está em `supabase/salas.sql`, separado do `esquema.sql`, e não toca em `fichas` nem
@@ -496,6 +515,25 @@ mil, umas 200 sessões por mês no site todo. Os tetos (autor, 2026-11-17) ficam
 update sala_interno.tetos set horas_parada = 8;
 ```
 
+### Os interruptores do VTT
+
+Na mesma linha de `sala_interno.tetos`, mudados pelo autor sem deploy (constantes em `vtt/contrato-sala.js`, `INTERRUPTORES`):
+
+| Interruptor | Padrão | O que faz |
+|---|---|---|
+| `modelo_maximo_salas_novas` | 1 | maior modelo que uma Sala NOVA pode ter. Com 2, quem abre com `dev_vtt` pede o modelo 2. Sala já aberta não muda |
+| `vtt_mapa` | `false` | liga o mapa na Sala modelo 2. Desligado, recusam com Mapa Desligado o `emitir` e as RPCs do mapa (cena, token, movimento, porta, névoa, desenho, material, mídia e projetor), e a mídia só se lê como Mestre. O lance continua |
+| `versao_minima_cliente` | 0 | no modelo 2, o Mestre com `p_build` menor é recusado na entrada |
+| `versao_minima_projetor` | 1 | `assumir_projetor` recusa algoritmo de visão mais velho |
+
+Situação em 2026-12-22: os padrões. Para ligar o modelo 2 são `modelo_maximo_salas_novas = 2` e `vtt_mapa = true`, só quando a
+liberação (T-52) mandar.
+
+**Ordem de reversão** (seção 4.8 do plano): 1) `vtt_mapa` desligado; 2) `modelo_maximo_salas_novas` de volta a 1; 3) só então
+reverter o site. O site NUNCA volta para antes do piso de armazenamento (commit `4408a46`, os prefixos do VTT em
+`PREFIXOS_PESADOS`). Enquanto houver Sala modelo 2 aberta, também não volta para antes do piso do co-Mestre (commit `4afb3d5`,
+0.19.5). Sala modelo 2 aberta continua no modelo 2 até fechar.
+
 Decisões do autor na mesma data: Barra de Vida em cinco faixas (Inteira, Acima da Metade, Até a
 Metade, Até um Quarto, Caída), em Só Nome e Barra o Registro mostra só o valor rolado de Dano e Cura,
 a rolagem escondida não gera linha pública, todo mundo entra com conta (o espectador também, e a
@@ -507,15 +545,61 @@ conta anônima é recusada), e a tabela `salas` fica fora da publicação do tem
   `sala_membros`, `sala_estado`, `sala_ordem_mestre`, `sala_resumos`, `sala_fichas` (ficha e sessão em
   linhas separadas), `sala_compartilhamentos`, `sala_operacoes`, `sala_operacoes_publicas`. Em
   `sala_interno` (fora da Data API, sem grant): `tetos`, `varredura`, `resumos_completos`, `tentativas`.
+- O **modelo 2** (VTT) tem mais tabelas, na lista de "O banco no modelo 2". A lista acima é a do modelo 1.
 - **Nenhuma escrita direta.** Tudo passa por RPC: `ver_sala`, `criar_sala`, `entrar_na_sala`,
   `minhas_salas`, `trocar_senha`, `trancar`, `remover_membro`, `promover_mestre`, `fechar_sala`,
   `adicionar_combatente`, `remover_combatente`, `definir_visao`, `definir_dono`, `publicar_resumo`,
   `gravar_ficha`, `compartilhar_ficha`, `gravar_estado`, `gravar_operacao`, `responder_pedido`.
-- **Publicação** `supabase_realtime`: as tabelas da Sala menos `salas`. A publicação passa a mandar só
+- **Publicação** `supabase_realtime`: 25 tabelas, as 8 do modelo 1 e as 17 do modelo 2, sem `salas`. A publicação passa a mandar só
   insert e update (nenhum DELETE sai do banco). Hoje nada mais do projeto usa o tempo real.
-- **Presence** em `realtime.messages`, canal privado `sala:<id>`, só para membro.
+- **Presence** em `realtime.messages`, canal privado `sala:<id>`, só para membro. Os avisos (Broadcast) do modelo 2 usam
+  outros tópicos (ver abaixo).
 - **pg_cron**: a tarefa `sala_varrer` a cada 15 minutos (fecha as paradas, apaga as velhas). Sem
   pg_cron, as RPCs de entrada varrem sozinhas, no máximo a cada 5 minutos.
+
+### O banco no modelo 2
+
+O bloco do modelo 2 fica no mesmo `salas.sql`, depois do modelo 1, e é idempotente como o resto. `salas.modelo` diz qual vale.
+
+- **Encontro no banco.** O documento do Encontro mora em `sala_encontro` e toda ação de Mestre é um **lance** (`gravar_encontro`,
+  com versão). Todo Mestre conduz. Numa Sala modelo 2, `gravar_estado`, `adicionar_combatente`, `remover_combatente`,
+  `definir_visao` e `definir_dono` recusam, e `gravar_operacao` recusa evento de sistema.
+- **Tabelas novas** (17): `sala_encontro`, `sala_cenas`, `sala_cena_blocos`, `sala_tokens`, `sala_nevoa`, `sala_vista_tokens`,
+  `sala_vista_area`, `sala_acesso_blocos`, `sala_projetor`, `sala_desenhos`, `sala_materiais`, `sala_extensoes`,
+  `sala_extensoes_mestre`, `sala_delegacoes`, `sala_pedidos_movimento`, `sala_movimentos`, `sala_midia`.
+- **RPCs novas**: `gravar_encontro`, `segredo_da_sala`, `trazer_personagem`, `retirar_personagem`, `recuperar_encontro`,
+  `confirmar_recuperacao`, `gravar_cena`, `colocar_token`, `mover_token`, `tirar_token`, `pedir_movimento`,
+  `responder_movimento`, `abrir_porta`, `gravar_nevoa`, `gravar_desenho`, `apagar_desenho`, `mostrar_material`, `delegar`,
+  `encerrar_delegacao`, `intervir`, `assumir_projetor`, `gravar_vistas`, `registrar_midia`, `ativar_extensao`,
+  `desativar_extensao` e `emitir`. `criar_sala` ganhou `p_modelo`, limitado pelo interruptor, e `entrar_na_sala` ganhou
+  `p_build`.
+- **Avisos.** `emitir` é a única saída de Broadcast: ninguém escreve em `realtime.messages`. Os tópicos levam uma época
+  (`sala:<id>:mestres:<época>`, `sala:<id>:todos:<época>` e o pessoal `sala:<id>:p:<conta>:<época>`), pela política `sala: le o
+  topico com epoca`. `emitir` exige modelo 2 aberto e `vtt_mapa`. Fora o Mestre, só manda `ping` para os Mestres.
+- **Projetor.** O aparelho de um Mestre calcula o que cada jogador enxerga (`assumir_projetor`, `gravar_vistas`). O banco confere
+  o mandato, a versão do algoritmo e a versão canônica, e é a RLS que entrega a cada um só a própria vista.
+
+Todo corte continua no banco. O que o jogador não pode ver não sai dele.
+
+### Mídia do modelo 2 (Cloudflare R2 e Worker)
+
+Os mapas e tokens da Sala não ficam no Supabase: vão para o bucket R2 privado `sala-midia`, servido pelo Worker de
+`cloudflare/sala-midia/` (lógica em `src/nuvem/sala-midia.js`). O SQL é `supabase/sala-midia.sql`, aditivo, depois do `salas.sql`,
+aplicado no projeto em 2026-12-21. O R2 não tem RLS: a cada leitura o Worker pergunta `midia_pode_ler` com o JWT de quem
+pediu, e a cada envio `midia_pode_enviar`, que exige o registro feito por `registrar_midia` (WebP, mesmo SHA-256, 40 MB por Sala).
+A cada 15 minutos o gatilho do Worker esvazia a fila (`midia_fila_pegar`, `midia_fila_concluir`) com um segredo próprio da
+faxina, de que o banco guarda só o SHA-256. O Worker usa o vínculo do bucket, sem chave do R2, e a chave anon do Supabase;
+`SUPABASE_ANON_KEY` e `SEGREDO_FAXINA` entram por `npx wrangler secret put`. O site acha o Worker por `VITE_SALA_MIDIA_URL`.
+
+**Situação em 2026-12-22: o Worker ainda não foi publicado.** Sem ele a imagem não sobe nem desce pela Sala, e a fila de
+apagar não tem quem a esvazie (o segredo da faxina também não foi configurado). O roteiro do autor está em `docs/vtt-t33-roteiro.md`.
+
+### Custo do tempo real no modelo 2 (T-36, 2026-12-22)
+
+A medição **reprovou** o orçamento: pico de 168 mensagens em 1 s (entre 92 e 168 conforme a rede; o aceite era 30) e 39.899
+numa sessão simulada de 3 horas (o aceite era 10.000). O pico pode passar dos 100 por segundo do plano grátis, que é o plano de
+hoje. A decisão D-04 do autor é o Supabase Pro (cerca de 125 sessões por mês), ainda não assinado. Os cortes propostos estão em
+`docs/vtt-t36-medicao.md` e a hospedagem com os gatilhos em `docs/vtt-t60-hospedagem.md`.
 
 ### O que o cliente precisa saber do banco
 
@@ -554,14 +638,14 @@ conta anônima é recusada), e a tabela `salas` fica fora da publicação do tem
 ### Conferências de estrutura (como postgres)
 
 ```sql
--- 1. Publicação: oito tabelas, sem salas, sem DELETE.
+-- 1. Publicação: as tabelas da Sala, sem salas, sem DELETE.
 select (select string_agg(tablename, ', ' order by tablename) from pg_publication_tables
         where pubname = 'supabase_realtime') as tabelas,
        pubdelete, pubtruncate
 from pg_publication where pubname = 'supabase_realtime';
 ```
 
-Esperado: as oito `sala_*` (sem `salas`), `pubdelete` e `pubtruncate` falsos.
+Esperado: as 25 `sala_*` (8 do modelo 1 e 17 do modelo 2, sem `salas`), `pubdelete` e `pubtruncate` falsos.
 
 ```sql
 -- 2. RLS ligada em todas e privilégios certos (tudo tem de dar o valor esperado ao lado).
@@ -723,7 +807,8 @@ delete from public.salas where nome = 'Prova da RLS';
 `supabase/prova-salas-pglite.mjs` roda o `salas.sql` duas vezes num Postgres em WebAssembly (PGlite,
 que NÃO é dependência do site) com os esquemas do Supabase imitados no pior caso de grant, passa por
 todos os papéis e roda os casos de `asserts/sala-projecao-casos.json` nas funções do SQL, comparando
-com o JavaScript. Em 2026-11-18: 351 conferências, todas verdes. Para rodar:
+com o JavaScript. Em 2026-12-22 sobra uma reprovação antiga, o caso "tabelas publicadas", que ainda espera só as 8 tabelas do
+modelo 1 (`docs/a-fazer.md`). Para rodar:
 
 ```bash
 npm install --prefix ../pglite-prova @electric-sql/pglite@0.5.15
@@ -735,6 +820,9 @@ node supabase/prova-salas-pglite.mjs ../pglite-prova/node_modules/@electric-sql/
 
 O que ela não cobre: o pg_cron, o tempo real em si (evento, filtro, Presence ao vivo) e o seletor de
 papel do Editor. Esses ficam para o roteiro acima e para a 7b.
+
+Do modelo 2 e do resto do banco, com o mesmo comando trocando o arquivo: `supabase/prova-` `acesso`, `chaves`, `comunidade`,
+`delegacao`, `extensoes`, `lance`, `links`, `mapa`, `midia`, `notas`, `projetor` e `vtt`, todos com o final `-pglite.mjs`.
 
 ### O cliente da Sala (etapa 7b, 2026-11-18)
 
@@ -754,6 +842,24 @@ sessão de login, nenhuma chave nova. A rota `/Sala/<código>` abre para todos.
 | `sala-telas.js`, `sala-frases.js` | FOLHAS, a lógica pura das telas (faixa, colegas, Registro, sinais) e as frases do Registro |
 | `sala-jogador.js` | as escritas do jogador: pedir, aceitar, recusar, Desfazer, iniciativa, Encerrar Meu Turno, chat e rolagem escondida |
 | `sala-ui/` | as telas (Abrir Sala, Controles, entrada, escolha de fichas, tela do jogador, painel) e `sala-ui.css` |
+
+Do modelo 2 (VTT):
+
+| Arquivo | O que faz |
+|---|---|
+| `sala-lance.js` | o Encontro que mora no banco: o lance, a fila e o que fica guardado sem rede |
+| `sala-vtt.js` | o mapa e o VTT na Sala: cenas, tokens, vista e mídia no cliente |
+| `sala-projetor.js`, `sala-mascara.js`, `sala-arte.js` | o projetor do aparelho do Mestre, o corte da imagem no modo Estrito e a arte que sobe |
+| `sala-midia.js` | a lógica do Worker e o cliente da mídia |
+| `sala-delegacao.js`, `sala-notas.js`, `sala-extensoes.js`, `sala-macros.js`, `sala-reacoes.js` | delegação, notas e materiais, extensões, macros e reações |
+| `sala-recuperacao.js` | a recuperação do criador ausente |
+| `sala-ui/MapaDoJogador.jsx`, `PecasDoMapa.jsx`, `ReacoesDoJogador.jsx`, `ExtensoesNaSala.jsx`, `MateriaisNaSala.jsx` | o mapa do jogador e as peças que só aparecem com `dev_vtt` |
+
+**O que a chave de aparelho `dev_vtt` decide.** Em que modelo a Sala NOVA nasce, e se o aparelho liga o mapa, o projetor, a
+delegação, as notas e materiais, as extensões e as macros. Numa Sala que já é modelo 2, o Encontro pelo lance funciona sem
+ela. Também não dependem dela a perda de acesso (abaixo) e o `p_build` mandado na entrada. A recuperação do criador ausente
+depende em parte: sem a chave vêm só o Finalizado e a sessão própria, e cena, posição e mídia pedem `dev_vtt` (ver "Modelo 2:
+recuperação do criador ausente").
 
 **Conferido no projeto (2026-11-18).** O canal privado `sala:<id>` com as `postgres_changes` e o Presence
 juntos entra com "Allow public access" desligado, e os eventos chegam. A primeira inscrição pode cair com
@@ -812,10 +918,12 @@ As telas moram em `src/nuvem/sala-ui/` (guia delas em `docs/afty-encontros.md`, 
 - **Escrita que desiste**: `useSalaDoEncontro` devolve `falhas` e `tentarDeNovo`, e a tela do Mestre mostra o aviso.
 - **Perda de Vida** (T-46, 2026-12-21) é tipo próprio nas duas `gravar_operacao` e na `publica` (o valor aparece em toda visão, como o Dano). O Dano pela Metade gravado como
   `dano` leva `entrada.metade`, e a `publica` o projeta em `metade: true` (frase Dano pela Metade). O dano pela entrada completa da ficha grava em `entrada.recebido` e
-  `entrada.calculo` o bruto e cada etapa da conta. O SQL mudou só no texto (`supabase/salas.sql`): o autor cola.
-- **Macros na Sala** (T-46, peças prontas, sem tela ligada): os passos Escolher, Rolar, Registrar e o Dano Anulado gravam espécie `rolagem` (o Registrar e o Dano Anulado como
+  `entrada.calculo` o bruto e cada etapa da conta. O SQL dessa mudança (`supabase/salas.sql`) foi aplicado no projeto com as
+  ondas seguintes.
+- **Macros na Sala** (T-46, ligadas em parte com `dev_vtt`: `sala-encontro.js` publica o catálogo e a execução aos outros
+  Mestres e emite os eventos a partir do lance): os passos Escolher, Rolar, Registrar e o Dano Anulado gravam espécie `rolagem` (o Registrar e o Dano Anulado como
   `rolagem.tipo: "info"`, a escolha do Mestre escondida), o Operar grava `operacao` ou `pedido`. O primeiro registro leva a definição da macro, e a retomada por outro Mestre
-  relê as linhas por `operacao_id like <execução>:%` (`lerExecucaoDaSala`). O que falta ligar está em `docs/a-fazer.md`, seção da T-46.
+  relê as linhas por `operacao_id like <execução>:%` (`lerExecucaoDaSala`). O que ainda falta ligar (retomada e Desfazer pela Sala) está em `docs/a-fazer.md`, seção da T-46.
 
 ### Modelo 2: recuperação do criador ausente
 
@@ -844,7 +952,7 @@ A lista procura Salas fechadas do criador mesmo sem `dev_vtt`. A RPC do dono dev
 - **Reações** (`src/nuvem/sala-reacoes.js`, C-15): a ida é o `emitir` com o evento `reacao` ao tópico pessoal do
   controlador (ou ao dos Mestres), o Automático ao nascer e o Sugerir depois do Enviar. A volta é uma rolagem `info` com
   `reacao` e id determinístico (`idDaResposta`). Quem aceita gasta a reação na sessão que controla, e o Mestre só troca o
-  estado na fila. A tela do controlador no mapa da Sala é de T-32.
+  estado na fila. No mapa da Sala o controlador responde por `sala-ui/ReacoesDoJogador.jsx`.
 - **Blocos**: a Sala passa sempre `canonico.blocos` da `gradeDaMidia` (`sala-midia.js`), a mesma grade do corte que sobe ao
   Worker e da remontagem. A regra padrão de `gradeDeBlocos` só acerta mapa sem escala.
 
@@ -910,12 +1018,16 @@ Sala fica no Encontro Finalizado para consulta.
   de entrada varrem sozinhas (no máximo a cada 5 minutos).
 - **Cota**: o banco do plano grátis é o mesmo das fichas (500 MB). Uma ficha completa em `sala_fichas` chega a 2 MB e sai quando a Sala fecha.
 - **O que cresce sem teto**: `afty_salas_recebidas_v1` (um `{ id }` por Sala fechada que o aparelho recebeu, na nuvem pessoal). Ver `docs/a-fazer.md`.
+- **Mídia no R2** (modelo 2): a fila de apagar é esvaziada pelo Worker. Conferir o gatilho no painel da Cloudflare quando ele
+  estiver publicado.
 - **Privacidade**: o que a Sala mostra aos outros membros está descrito em `public/privacidade.html`. Mudou o que viaja ou o que é guardado, mude a página junto.
 
 ### Testar no computador
 
 ⚠ **Com o `.env.local` o `npm run dev` fala com o Supabase de PRODUÇÃO**, e a nuvem pessoal sincroniza no dev para a conta logada. Use contas de teste. O arquivo não
-fica no repositório (ignorado pelo git) e foi apagado em 2026-11-18, a pedido do autor, depois da prova da 7c: recrie-o só para testar.
+fica no repositório (ignorado pelo git). Ele foi apagado em 2026-11-18 e voltou a existir desde então: confira antes de rodar o
+dev. Para ver no navegador sem tocar a produção, faça um build isolado (`npx vite build --outDir <pasta fora do repositório>`)
+com `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` vazias no ambiente do processo.
 
 1. `grimorio-tracker/.env.local` com `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (a chave publishable que o
    site no ar já usa), e `npm run dev`.
