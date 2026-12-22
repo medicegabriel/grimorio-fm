@@ -310,6 +310,21 @@ t("o espectador não lê ficha nenhuma no modelo 2", await fichas(U.E), []);
 t("o colega lê só a da Aberta", await fichas(U.J2), ["lobo"]);
 t("o Mestre lê todas", await fichas(U.M), ["lobo", "orc", "pj1"]);
 
+/* publicar_resumo no modelo 2 (Onda 7, T-56): publica quem controla o combatente com Mover e Agir, o corte é o do VTT. */
+const pj1Antes = (await su("select r.publico, c.completo from public.sala_resumos r left join sala_interno.resumos_completos c on c.resumo_id = r.id "
+  + "where r.sala_id = $1 and r.combatente = 'pj1'", [S]))[0];
+const pubR = (conta, c, r = { pv: 1, pvMax: 2 }) => erro(conta, "select public.publicar_resumo($1,$2,$3::jsonb)", [S, c, J(r)]);
+t("publicar_resumo modelo 2: o co-Mestre publica a criatura", await pubR(U.C, "lobo", { pv: 30, pvMax: 40 }), null);
+t("publicar_resumo modelo 2: o dono publica o próprio", await pubR(U.J1, "pj1", { pv: 9, pvMax: 10 }), null);
+t("publicar_resumo modelo 2: o colega sem delegação não", await pubR(U.J2, "pj1"), "Sem Permissão");
+t("publicar_resumo modelo 2: o jogador não publica a criatura", await pubR(U.J1, "lobo"), "Sem Permissão");
+t("publicar_resumo modelo 2: o espectador não", await pubR(U.E, "pj1"), "Sem Permissão");
+t("publicar_resumo modelo 2: a Oculta não existe para o jogador", await pubR(U.J1, "orc"), "Combatente Ausente");
+t("publicar_resumo modelo 2: marcador não tem ficha", await pubR(U.M, "fogo"), "Combatente sem Ficha");
+t("publicar_resumo modelo 2: o corte público é o do VTT", (await su("select publico = sala_interno.resumo_por_visao_vtt(c.completo, r.tipo, r.visao) as ok "
+  + "from public.sala_resumos r join sala_interno.resumos_completos c on c.resumo_id = r.id where r.sala_id = $1 and r.combatente in ('lobo','pj1')", [S]))
+  .map((r) => r.ok), [true, true]);
+
 /* ---------------------------------------------------------------- as legadas recusadas no modelo 2 */
 
 for (const [nome, sql] of [
@@ -367,6 +382,11 @@ t("o colega não delega o que não é dele", (await deleg(U.J2, "d0", "pj1", U.J
 t("não delega a espectador", (await deleg(U.J1, "d0", "pj1", U.E, "mover", "revogar")).erro, "Membro Ausente");
 t("o jogador não delega a Oculta (nem a acha)", (await deleg(U.J1, "d0", "orc", U.J2, "mover", "revogar")).erro, "Combatente Ausente");
 t("J1 delega a J2 até o fim do turno", (await deleg(U.J1, "d1", "pj1", U.J2, "moverEAgir", "fimDoTurno")).rows?.[0]?.r?.repetido, false);
+t("publicar_resumo modelo 2: o delegado com Mover e Agir publica", await pubR(U.J2, "pj1", { pv: 3, pvMax: 10 }), null);
+// Devolve o resumo de pj1 ao que era, porque a vista do mapa adiante confere a barra dele sem resumo publicado.
+await su("update public.sala_resumos set publico = $2 where sala_id = $1 and combatente = 'pj1'", [S, pj1Antes.publico]);
+if (pj1Antes.completo == null) await su("delete from sala_interno.resumos_completos where resumo_id = (select id from public.sala_resumos where sala_id = $1 and combatente = 'pj1')", [S]);
+else await su("update sala_interno.resumos_completos set completo = $2 where resumo_id = (select id from public.sala_resumos where sala_id = $1 and combatente = 'pj1')", [S, pj1Antes.completo]);
 t("uma ativa por combatente", (await deleg(U.M, "d2", "pj1", U.J2, "mover", "revogar")).erro, "Já Delegado");
 t("o delegado não redelega", (await deleg(U.J2, "d3", "pj1", U.J1, "mover", "revogar")).erro, "Sem Permissão");
 t("o delegado lê a ficha delegada (Mover e Agir)", await fichas(U.J2), ["lobo", "pj1"]);
@@ -382,6 +402,7 @@ t("o delegado vê a Oculta (D-12)", (await resumos(U.J2)).map((r) => r.combatent
 t("o outro jogador não", (await resumos(U.J1)).map((r) => r.combatente), ["fogo", "lobo", "pj1"]);
 t("só Mover não grava a sessão", await erro(U.J2, "select public.gravar_ficha($1,'orc','sessao','{}'::jsonb,1)", [S]), "Sem Permissão");
 t("só Mover não lê a ficha", (await fichas(U.J2)).includes("orc"), false);
+t("publicar_resumo modelo 2: o delegado só no Mover não publica a Oculta", await pubR(U.J2, "orc"), "Sem Permissão");
 doc = (await atual()).documento;
 await lance(U.M, { opId: "L6", esperado: { versao: 6 }, documento: { ...doc, ativoId: "lobo" },
   eventos: [{ tipo: "fimDoTurno", dados: {} }, { tipo: "turno", dados: {} }] });
@@ -393,6 +414,11 @@ doc = (await atual()).documento;
 await lance(U.M, { opId: "L7", esperado: { versao: 7 }, documento: { ...doc, rodada: 2, ativoId: "pj1" }, eventos: [{ tipo: "rodada" }] });
 t("a rodada nova expira o Fim da Rodada", (await su("select motivo from public.sala_delegacoes where sala_id = $1 and combatente = 'orc'", [S]))[0].motivo, "expirada");
 t("e a Oculta some do ex-delegado", (await resumos(U.J2)).map((r) => r.combatente), ["fogo", "lobo", "pj1"]);
+await deleg(U.M, "dpr1", "orc", U.J2, "moverEAgir", "revogar");
+t("publicar_resumo modelo 2: o delegado com Mover e Agir publica a Oculta", await pubR(U.J2, "orc", { pv: 20, pvMax: 50 }), null);
+t("publicar_resumo modelo 2: o outro jogador segue sem achar a Oculta", await pubR(U.J1, "orc"), "Combatente Ausente");
+await encerrar(U.M, "epr1", "orc", "revogada");
+t("publicar_resumo modelo 2: revogada, o ex-delegado não publica", await pubR(U.J2, "orc"), "Combatente Ausente");
 await deleg(U.J1, "d5", "pj1", U.J2, "mover", "revogar");
 t("o jogador não revoga", (await encerrar(U.J1, "e1", "pj1", "revogada")).erro, "Sem Permissão");
 t("o delegado não retoma", (await encerrar(U.J2, "e1", "pj1", "retomada")).erro, "Sem Permissão");
@@ -493,17 +519,22 @@ doc = (await atual()).documento;
 await lance(U.M, { opId: "L11", esperado: { versao: 11 }, documento: { ...doc, regras: { modo: "naVez", excecoes: { pj1: "aprovacao" } } } });
 t("Com Aprovação recusa a chamada direta", await mover(U.J1, "m5", "pj1", 4, 160, 100), "Precisa de Aprovação");
 t("a chamada direta não moveu", await tok("pj1"), 4);
-const pedir = (conta, op, c, versao, x, y, caminho = null) => r0(conta, "pedir_movimento", [S, op, c, versao, x, y, caminho == null ? null : J(caminho)]);
+const pedir = (conta, op, c, versao, x, y, caminho = null, custo = null, elevacao = null) => r0(conta, "pedir_movimento", [S, op, c, versao, x, y, caminho == null ? null : J(caminho), custo, elevacao]);
 const responder = (conta, op, pedido, aceitar) => r0(conta, "responder_movimento", [S, op, pedido, aceitar]);
 t("o Mestre não pede", await pedir(U.M, "pm0", "pj1", 4, 160, 100), "Sem Permissão");
 t("pedido pela parede recusa já", await pedir(U.J1, "pm0", "pj1", 4, 300, 50), "Caminho Bloqueado");
-t("o pedido grava sem mover", await pedir(U.J1, "pm1", "pj1", 4, 160, 100), { pedido: "pm1", repetido: false });
+t("pedido recusa custo negativo", await pedir(U.J1, "pm0", "pj1", 4, 160, 100, null, -1), "Operação Inválida");
+t("o pedido grava sem mover", await pedir(U.J1, "pm1", "pj1", 4, 160, 100, null, 4.5, 3), { pedido: "pm1", repetido: false });
 t("o pedido, quem pediu e os Mestres leem", [(await linhas(U.J1, "select 1 from public.sala_pedidos_movimento")).length,
   (await linhas(U.C, "select 1 from public.sala_pedidos_movimento")).length, (await linhas(U.J2, "select 1 from public.sala_pedidos_movimento")).length], [1, 1, 0]);
 t("o jogador não responde", await responder(U.J1, "rm1", "pm1", true), "Sem Permissão");
 t("o co-Mestre aceita e move", await responder(U.C, "rm1", "pm1", true), { estado: "aceito", versao: 5, repetido: false });
 t("a trilha guarda quem pediu e quem aprovou", (await su("select autor, aprovado_por from public.sala_movimentos where sala_id = $1 and op_id = 'rm1'", [S]))[0],
   { autor: U.J1, aprovado_por: U.C });
+t("a aprovação preserva custo e elevação na trilha", (await su(
+  "select custo_m::text as custo, de ->> 'elevacao' as de, para ->> 'elevacao' as para from public.sala_movimentos where sala_id = $1 and op_id = 'rm1'", [S],
+))[0], { custo: "4.5", de: "0", para: "3" });
+t("o token recebe a elevação aprovada", (await su("select elevacao::text as altura from public.sala_tokens where sala_id = $1 and combatente = 'pj1'", [S]))[0].altura, "3");
 t("responder de novo", await responder(U.M, "rm2", "pm1", true), "Pedido Respondido");
 t("pedido que não existe", await responder(U.M, "rm3", "nada", true), "Pedido Ausente");
 await pedir(U.J1, "pm2", "pj1", 5, 170, 100);
@@ -621,6 +652,27 @@ await vistas(U.M, "a1", await canon(), [await itemJ1([tk("pj1", 100, 100)], { bl
 t("o token que saiu da vista fica com posição nula, sem apagar a linha", (await su("select x from public.sala_vista_tokens where sala_id = $1 and conta = $2 and combatente = 'lobo'", [S, U.J1]))[0], { x: null });
 t("a concessão que saiu é apagada", (await linhas(U.J1, "select 1 from public.sala_cena_blocos")).length, 0);
 await vistas(U.M, "a1", await canon(), [await itemJ1([tk("pj1", 100, 100), tk("lobo", 1, 1)])]);
+// A barra da Sala é uma faixa. O mapa só pode completar os PV pela ficha autorizada.
+for (const escopo of ["moverEAgir", "mover"]) {
+  const agir = escopo === "moverEAgir";
+  t("delegar Oculta no mapa " + escopo, (await deleg(U.M, "dar-" + escopo, "orc", U.J2, escopo, "revogar")).erro, undefined);
+  const orcNaVista = async (conta) => (await vistaCompleta(conta)).find((r) => r.combatente === "orc");
+  t("nenhuma faixa de uma delegação anterior " + escopo, (await orcNaVista(U.J2))?.barra, null);
+  const item = { conta: U.J2, cenaId: "c1", piso: "p1", epoca: await epoca(U.J2),
+    area: { poligono: [] }, tokens: [tk("orc", 1, 1)], blocos: [0] };
+  const espectador = { ...item, conta: U.E, epoca: await epoca(U.E), area: null, blocos: [] };
+  t("projetar delegação " + escopo, (await vistas(U.M, "a1", await canon(), [item, espectador])).gravadas, 2);
+  t("posição e faixa " + escopo, await orcNaVista(U.J2),
+    { combatente: "orc", x: "300", nome: "Orc", barra: agir ? "ate_a_metade" : null, retrato: null });
+  t("sessão com PV só para agir " + escopo, await linhas(U.J2,
+    "select dados -> 'pv' as pv from public.sala_fichas where sala_id = $1 and combatente = 'orc' and parte = 'sessao'", [S]), agir ? [{ pv: 20 }] : []);
+  t("ninguém mais recebe a Oculta " + escopo, [await orcNaVista(U.E), await orcNaVista(U.J1)], [undefined, undefined]);
+  t("revogar no mapa " + escopo, (await encerrar(U.M, "tirar-" + escopo, "orc", "revogada")).rows?.[0]?.r?.encerrada, true);
+  t("sem linha, área, mídia ou ficha após revogar " + escopo, await linhas(U.J2,
+    "select 1 from public.sala_vista_tokens where combatente='orc' union all select 1 from public.sala_vista_area " +
+    "union all select 1 from public.sala_cena_blocos union all select 1 from public.sala_fichas where combatente='orc'"), []);
+  t("lote da época antiga não devolve o acesso " + escopo, (await vistas(U.M, "a1", await canon(), [item])).gravadas, 0);
+}
 t("mandato vencido", (await su("update public.sala_projetor set vence_em = now() - interval '1 second' where sala_id = $1", [S]),
   await vistas(U.M, "a1", await canon(), [])), "Sem Permissão");
 t("vencido, outro aparelho assume", (await assumir(U.C, "a2", 1))?.mandato, true);
