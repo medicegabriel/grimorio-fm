@@ -130,7 +130,7 @@ export const COLUNAS = {
   salas: "id,codigo,grupo,nome,dono,trancada,status,criada_em,ultima_atividade,fechada_em,fechada_por",
   sala_membros: "id,sala_id,conta,papel,nome,avatar,entrou_em,removido_em,epoca_vista",
   sala_estado: "sala_id,status,rodada,config,versao,atualizado_em",
-  sala_ordem_mestre: "sala_id,ordem,vez,atualizado_em",
+  sala_ordem_mestre: "*", // com `memorias` (T-68) quando o banco já a tem: o site pode subir antes do SQL
   sala_resumos: "id,sala_id,combatente,tipo,dono,visao,nome,lado,posicao,na_vez,publico,atualizado_em",
   sala_fichas: "id,sala_id,combatente,parte,dados,versao,atualizado_em,atualizado_por",
   sala_compartilhamentos: "id,sala_id,combatente,para,criado_em",
@@ -159,6 +159,71 @@ export async function lerTabela(tabela, salaId, { filtro = null, ordem = null } 
 export async function lerParte(salaId, combatente, parte) {
   const linhas = await lerTabela("sala_fichas", salaId, { filtro: (q) => q.eq("combatente", combatente).eq("parte", parte) });
   return linhas[0] ?? null;
+}
+
+/** As Salas de que a conta da sessão foi removida: `[{ salaId, conta }]`. A própria linha de membro é a única coisa que ela ainda lê
+ *  delas. A conta vai junto porque quem chama apaga em nome dela, e a página pode ainda achar que está com outra. */
+export async function salasDeQueSai() {
+  const sb = await sbOuErro();
+  const conta = (await sb.auth.getSession()).data?.session?.user?.id;
+  if (!conta) return [];
+  const r = await sb.from("sala_membros").select("sala_id").eq("conta", conta).not("removido_em", "is", null);
+  if (r.error) throw erroDe(r.error);
+  return r.data.map((l) => ({ salaId: l.sala_id, conta }));
+}
+
+/* ---------- a época dos Mestres (VTT, T-68) ---------- */
+
+/* Quem está na Sala, com a época de cada Mestre, ou "" quando esta conta não é (ou deixou de ser) Mestre. Quem joga entra na conta
+   porque remover QUALQUER membro sobe a época dos Mestres, e não só rebaixar um deles. */
+function sinalDosMestres({ membros, eu }) {
+  const minha = membros?.[eu?.conta];
+  if (minha ? minha.papel !== "mestre" || minha.removido_em : eu?.papel !== "mestre") return "";
+  return ["m", ...Object.values(membros ?? {}).filter((m) => !m.removido_em)
+    .map((m) => (m.papel === "mestre" ? `${m.conta}:${m.epoca_vista}` : m.conta)).sort()].join("|");
+}
+
+/**
+ * Mantém aberto o tópico `sala:<id>:mestres:<época>` da época de agora. Rebaixar um Mestre ou remover alguém sobe a época, e daí em diante
+ * o banco só manda no tópico novo: quem ficou e continuasse no velho pararia de receber sem erro nenhum. O sinal é a lista de
+ * membros do retrato (`cliente`), que muda no mesmo lance, e a época vem de `lerSala`. `abrir(época)` abre o tópico e devolve a
+ * função que sai dele, e `aoTrocar` pede a leitura do que passou entre um e outro. Quem deixou de ser Mestre sai e não tenta o
+ * novo. Sem rede, a próxima mudança do retrato confere de novo. Devolve a função que para de seguir.
+ */
+export function seguirMestres({ salaId, cliente: daSala, lerSala, abrir, aoTrocar = null }) {
+  let epoca = null;
+  let sair = null;
+  let visto = null;
+  let conferindo = false;
+  let parado = false;
+  const largar = () => { const s = sair; sair = null; epoca = null; s?.(); };
+
+  async function conferir() {
+    const agora = sinalDosMestres(daSala.ler());
+    if (parado || conferindo || agora === visto) return;
+    if (!agora) { visto = agora; largar(); return; }
+    conferindo = true;
+    try {
+      const sala = await lerSala(salaId);
+      const nova = Number(sala?.epoca_mestres) || 0;
+      if (sala && nova !== epoca && !parado && sinalDosMestres(daSala.ler())) {
+        const daNova = await abrir(nova);
+        const velho = sair;
+        const trocou = epoca !== null;
+        [sair, epoca] = [daNova, nova];
+        velho?.();
+        if (parado) largar();
+        else if (trocou) aoTrocar?.();
+      }
+      visto = agora;
+    } catch (e) {
+      console.warn("[sala] época dos Mestres", e?.codigo ?? e);
+    } finally { conferindo = false; }
+    if (sinalDosMestres(daSala.ler()) !== agora) conferir();
+  }
+  const deixar = daSala.ouvir(conferir);
+  conferir();
+  return () => { parado = true; deixar(); largar(); };
 }
 
 export { cliente };

@@ -213,7 +213,8 @@ export function transporteDoMapa({ cliente, rpc }) {
     /**
      * Os eventos de Broadcast de um tópico que outra parte da Sala também usa. A outra parte fecha e abre o canal quando quer (as
      * Reações, a cada rodada), então a ligação é conferida de tempo em tempo e refeita, e `aoReligar` avisa que algo pode ter
-     * passado. Com `soExistente` o canal nunca nasce aqui: o dono dele ainda vai pôr escuta de tabela.
+     * passado. Com `soExistente` o canal nunca nasce aqui: o dono dele ainda vai pôr escuta de tabela. E quando o dono sai dele,
+     * `aoReligar` avisa também: a época pode ter andado, e quem escuta confere o endereço.
      */
     async ouvirEventos(topico, eventos, fn, { soExistente = false, aoReligar = null } = {}) {
       const sb = await pegar();
@@ -222,10 +223,16 @@ export function transporteDoMapa({ cliente, rpc }) {
       let vivo = true;
       let canal = null;
       let meu = false;
+      let fora = false;
       const ligar = () => {
         const existente = (sb.getChannels?.() ?? []).find((c) => c.topic === `realtime:${topico}`) ?? null;
         if (canal && existente === canal) return;
-        if (!existente && soExistente) { canal = null; return; }
+        if (!existente && soExistente) {
+          if (canal && !fora) aoReligar?.();
+          fora = true;
+          return;
+        }
+        fora = false;
         const outraVez = canal !== null;
         canal = existente ?? sb.channel(topico, { config: { private: true } });
         meu = !existente;
@@ -506,6 +513,31 @@ export function pisosSoComNevoa(antes, depois) {
   const semNevoa = (c) => ({ ...c, atualizadoEm: null, pisos: (c.pisos ?? []).map((p) => ({ ...p, nevoa: null })) });
   if (!igual(semNevoa(antes), semNevoa(depois))) return null;
   return depois.pisos.filter((p) => !igual(p.nevoa, antes.pisos.find((q) => q.id === p.id)?.nevoa));
+}
+
+const LONGE = 1e6; // além de qualquer cena
+const TUDO_REVELADO = { modo: "revelar", forma: { tipo: "retangulo", pontos: [[-LONGE, -LONGE], [LONGE, LONGE]] } };
+const revelaTudo = ({ forma }) => igual(forma, TUDO_REVELADO.forma) || (forma?.tipo === "poligono" && forma.pontos.length === 4
+  && new Set(forma.pontos.filter((p) => p.every((v) => Math.abs(v) === LONGE)).map(String)).size === 4);
+
+/**
+ * Os pisos em que as edições só REVELAM. Elas são refeitas numa cópia da cena com tudo revelado: se nada ficou coberto ali, nada
+ * foi coberto na de verdade. Só este lado sabe disso quando o Pincel junta os passos num desenho novo (`compactarNevoa`) ou o
+ * Revelar Tudo troca a lista. Sem o aviso `soRevela` o banco conta como cobrir, e a vista de quem joga sai e volta (T-68).
+ */
+export function pisosSoRevelados(antes, depois, edicoes) {
+  let sonda = {
+    ...antes,
+    pisos: antes.pisos.map((p) => ({
+      ...p, nevoa: { ...p.nevoa, ligada: true, passos: [TUDO_REVELADO] },
+      paredes: [...p.paredes, { id: "sonda", a: [-LONGE, -LONGE], b: [LONGE, LONGE] }], // a caixa do piso passa a ser a do retângulo
+    })),
+  };
+  try { for (const passo of edicoes) sonda = passo(sonda) ?? sonda; } catch { return new Set(); }
+  const ligada = (cena, id) => cena.pisos.find((p) => p.id === id)?.nevoa?.ligada === true;
+  return new Set(sonda.pisos.filter(({ id, nevoa }) => nevoa.passos.every((p) => p.modo === "revelar") && nevoa.passos.some(revelaTudo)
+    // Ligar a névoa esconde o que aparecia com ela desligada.
+    && (ligada(antes, id) || !ligada(depois, id))).map((p) => p.id));
 }
 
 /**
@@ -800,10 +832,12 @@ export function criarMapaDaSala({
       try {
         if (!igual(antes, depois)) {
           const soNevoa = pisosSoComNevoa(antes, depois);
+          const revelados = pisosSoRevelados(antes, depois, p.lista.slice(0, indo));
+          const daNevoa = ({ id: piso, nevoa }) => (revelados.has(piso) ? { ...nevoa, soRevela: true } : nevoa);
           if (soNevoa) {
             for (const piso of soNevoa) {
               const k = chaveDe(id, piso.id);
-              const r = await acoes.executar("gravarNevoa", { cenaId: id, piso: piso.id, versao: nevoas.get(k)?.versao ?? 0, dados: piso.nevoa });
+              const r = await acoes.executar("gravarNevoa", { cenaId: id, piso: piso.id, versao: nevoas.get(k)?.versao ?? 0, dados: daNevoa(piso) });
               nevoas.set(k, { versao: Number(r?.versao) || 1, dados: piso.nevoa });
               tocarNevoa(id);
             }
@@ -816,7 +850,7 @@ export function criarMapaDaSala({
             for (const piso of depois.pisos) {
               const k = chaveDe(id, piso.id);
               if (!nevoas.has(k) || igual(piso.nevoa, nevoas.get(k).dados)) continue;
-              const n = await acoes.executar("gravarNevoa", { cenaId: id, piso: piso.id, versao: nevoas.get(k).versao, dados: piso.nevoa });
+              const n = await acoes.executar("gravarNevoa", { cenaId: id, piso: piso.id, versao: nevoas.get(k).versao, dados: daNevoa(piso) });
               nevoas.set(k, { versao: Number(n?.versao) || 1, dados: piso.nevoa });
             }
             cenas.set(id, { versao: Number(r?.versao) || cenas.get(id).versao + 1, cena: normalizarCena({ ...dados, id }), revisaoDaNevoa: {} });
@@ -1037,12 +1071,12 @@ export function criarMapaDaSala({
   /** A época que muda (um co-Mestre promovido ou removido) troca o tópico: sai do velho e entra no de agora. */
   async function acompanharEpoca() {
     const [sala] = await transporte.ler("salas", "id,epoca_todos", { igual: { id: salaId }, ordem: "id" });
-    if (!sala) return; // a conta saiu da Sala: não há tópico para ela
-    const nova = Number(sala?.epoca_todos) || 0;
+    const nova = sala ? Number(sala.epoca_todos) || 0 : null; // null: a conta saiu da Sala, e sai do tópico também
     if (nova === epoca || desligado) return;
     epoca = nova;
     sairDasTabelas?.();
     sairDasTabelas = null;
+    if (!sala) return;
     try {
       const sair = await transporte.ouvirTabelas(`sala:${salaId}:todos:${nova}`, TABELAS_DO_MESTRE, salaId, pedirLeitura, pedirLeitura);
       if (desligado || epoca !== nova) sair(); else sairDasTabelas = sair;
@@ -1276,10 +1310,10 @@ export const CHAVE_DA_VISTA = (salaId) => `sala_cache_v1:${salaId}:vista`;
 const VERSAO_DO_CACHE = 1;
 const FAIXAS = Object.freeze({ inteira: 1, acima_da_metade: 0.75, ate_a_metade: 0.5, ate_um_quarto: 0.25, caida: 0 });
 
-/** Apaga o que o aparelho guardou de uma Sala que fechou ou de que a conta saiu. As macros ficam: o Finalizado não as leva, e a
- *  cópia de `:macros` pode ser a única. */
+/** Apaga o que o aparelho guardou de uma Sala que fechou. As macros ficam: o Finalizado não as leva, e a cópia de `:macros` pode
+ *  ser a única. Quem saiu da Sala, ou deixou de ser Mestre, passa por `esquecerNoAparelho` (sala-cliente.js). */
 export function esquecerMapa(salaId, armazem = globalThis.localStorage) {
-  for (const parte of ["vista", "retratos", "fila"]) {
+  for (const parte of ["vista", "retratos", "fila", "projetor", "mestres"]) {
     try { armazem?.removeItem(`sala_cache_v1:${salaId}:${parte}`); } catch { /* sem armazém */ }
   }
 }
@@ -1478,16 +1512,16 @@ export function criarVistaDaSala({
   /** Os dois tópicos desta conta: as mudanças da vista e os eventos (ping e a borda refeita). */
   async function acompanharEpoca() {
     const [sala] = await transporte.ler("salas", "id,epoca_todos", { igual: { id: salaId }, ordem: "id" });
-    if (!sala) return; // a conta saiu da Sala: não há tópico para ela
-    const nova = chaveDe(Number(sala?.epoca_todos) || 0, epocaVista());
+    const nova = sala ? chaveDe(Number(sala.epoca_todos) || 0, epocaVista()) : null; // null: a conta saiu da Sala, e sai dos dois
     if (nova === epocaDoTopico || desligado) return;
     epocaDoTopico = nova;
     sairDasTabelas?.();
     sairDosEventos?.();
     sairDasTabelas = sairDosEventos = null;
+    if (!sala) return;
     try {
       const [a, b] = await Promise.all([
-        transporte.ouvirTabelas(`sala:${salaId}:todos:${Number(sala?.epoca_todos) || 0}`, TABELAS_DO_JOGADOR, salaId, pedirLeitura, pedirLeitura),
+        transporte.ouvirTabelas(`sala:${salaId}:todos:${Number(sala.epoca_todos) || 0}`, TABELAS_DO_JOGADOR, salaId, pedirLeitura, pedirLeitura),
         transporte.ouvirEventos(`sala:${salaId}:p:${conta}:${epocaVista()}`, ["ping", EVENTO_DA_MASCARA], receberEvento, { aoReligar: refazerBordas }),
       ]);
       if (desligado || epocaDoTopico !== nova) { a(); b(); } else { sairDasTabelas = a; sairDosEventos = b; }

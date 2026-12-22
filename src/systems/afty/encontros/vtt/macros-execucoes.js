@@ -337,6 +337,7 @@ export const padraoDaExecucao = (idExecucao) => `${String(idExecucao).replace(/[
 export function execucaoDasLinhas(linhas, idExecucao) {
   const prefixo = `${idExecucao}:`;
   const passos = [];
+  let abertura = null; // a linha escondida do Mestre, com a definição e os parâmetros (não é passo)
   const desfeitas = new Set();
   const ordenadas = [...(Array.isArray(linhas) ? linhas : [])].sort((a, b) => (a?.seq ?? 0) - (b?.seq ?? 0));
   for (const l of ordenadas) {
@@ -348,14 +349,18 @@ export function execucaoDasLinhas(linhas, idExecucao) {
       continue;
     }
     if (!id.startsWith(prefixo)) continue;
+    if (dados.abertura === true) { abertura = dados; continue; }
     const resultado = l.especie === "pedido" ? { ...dados, pedido: { estado: "pendente", em: dados.quando ?? null } } : dados;
     passos.push({ opId: id, resultado });
   }
   const base = normalizarExecucao({ idExecucao, passos });
   if (!base) return null;
-  const primeiro = base.passos[0]?.resultado;
-  const macro = normalizarMacro(primeiro?.macro ?? primeiro?.entrada?.macro?.definicao);
-  const parametros = primeiro?.parametros ?? primeiro?.entrada?.macro?.parametros ?? {};
+  // Em qualquer linha, e não só na primeira: na Sala a operação entra antes da Escolha, que é quem traz os dois. Por último a
+  // `entrada.macro` da operação: as linhas de um jogador, e as gravadas antes de 2026-12-22.
+  const lidos = [abertura, ...base.passos.map((p) => p.resultado)];
+  const doMeta = (campo) => lidos.map((r) => r?.entrada?.macro?.[campo]).find(Boolean);
+  const macro = normalizarMacro(lidos.map((r) => r?.macro).find(Boolean) ?? doMeta("definicao"));
+  const parametros = lidos.map((r) => r?.parametros).find(Boolean) ?? doMeta("parametros") ?? {};
   return { ...base, macro, parametros, desfeitas: [...desfeitas], macroId: macro?.id ?? null, versao: macro?.versao ?? null };
 }
 

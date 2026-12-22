@@ -7,8 +7,9 @@
      3. a queda: depois das três esperas a fila PARA no lance, guarda o corpo, mostra Sem Conexão, o `esperar` recusa, e a
         rede de volta (evento do navegador, leitura periódica ou o cliente Pronto) manda o MESMO corpo com o MESMO `opId`;
      4. a resposta perdida depois de gravar: o reenvio volta `repetido` e a ação vale uma vez;
-     5. a recarga: o lance guardado vai igual, o de outra conta é descartado, o recusado não é refeito, e as ações que
-        ficaram atrás dele avisam Ações Não Enviadas.
+     5. a recarga: o lance guardado vai igual, o de outra conta espera por ela, o recusado não é refeito, e as ações que
+        ficaram atrás dele avisam Ações Não Enviadas;
+     6. a conta trocada ou a tela fechada no meio das esperas: o lance não sai em nome de outra conta e não se perde (T-68).
 
    A mesma fila contra o `supabase/salas.sql` de verdade está em `supabase/prova-lance-pglite.mjs` (seção 4). */
 import { register } from "node:module";
@@ -301,7 +302,7 @@ async function recarga({ gravouAntes = false, outroMexe = null, conta = "mestra"
 }
 {
   const r = await recarga({ conta: "outra" });
-  t("recarga com outra conta no aparelho: o registro é descartado sem sair", [r.novos.length, r.dv, r.guardou], [0, 0, false]);
+  t("recarga com outra conta no aparelho: o registro não sai, e espera a conta dele", [r.novos.length, r.dv, r.guardou], [0, 0, true]);
 }
 {
   const r = await recarga({ pendentes: 2 });
@@ -324,6 +325,59 @@ async function recarga({ gravouAntes = false, outroMexe = null, conta = "mestra"
   await b.lista.esperar();
   t("a conta chegou: o guardado vai", [srv.st.versao, srv.st.gravados.at(-1), arm.m.has(CHAVE)], [2, "lance_guardado", false]);
   b.lista.desligar();
+}
+
+/* ================================================================ 6. a conta trocada ou a tela fechada no meio das esperas */
+
+for (const [nome, { trocar, sair }] of Object.entries({
+  "a tela fecha sem rede, com a mesma conta": { sair: true },
+  "outra conta entra, e a tela fecha": { trocar: "outra", sair: true },
+  "outra conta entra, e a tela ainda não soube": { trocar: "outra", sair: false },
+})) {
+  const srv = servidorFalso();
+  await L.publicarEncontro({ salaId: SALA, rede: redeDe(srv), encontro: encontroPreparado(), segredo: "seg" });
+  const arm = armazem();
+  const sessao = { conta: "mestra" };
+  const enviados = [];
+  // O banco recusa quem não é Mestre, como o de verdade.
+  const rede = { ...redeDe(srv), contaDaSessao: async () => sessao.conta,
+    gravarEncontro: async (s, l) => { enviados.push(sessao.conta); if (sessao.conta !== "mestra") throw new ErroDaSala("Sem Permissão"); return srv.gravarEncontro(s, l); } };
+  let soltar = null;
+  const abrir = (esperar) => L.criarListaDaSala({ salaId: SALA, cliente: clienteFalso("mestra"), rede, grupo: "site", esperar, intervalo: 3_600_000, armazem: arm, ouvirRede: () => () => {} });
+  const lista = abrir(() => new Promise((ok_) => { soltar = ok_; }));
+  await lista.pronto;
+  srv.st.semRede = trocar ? 1 : 99;
+  lista.atualizar(docDe(lista).id, comecar);
+  await voltas();
+  const op = guardado(arm)?.lance.opId;
+  if (trocar) sessao.conta = trocar;
+  if (sair) lista.desligar();
+  for (let i = 0; i < 5; i += 1) { soltar?.(); await voltas(10); }
+  t(`${nome}: o lance segue guardado, e nada saiu em nome de outra`, [!!op, guardado(arm)?.lance.opId === op, enviados.filter((c) => c !== "mestra").length, lista.semConexao()], [true, true, 0, !sair]);
+  if (!sair) lista.desligar();
+  sessao.conta = "mestra";
+  srv.st.semRede = 0;
+  const volta = abrir(sem);
+  await volta.pronto;
+  await voltas();
+  t(`${nome}: na volta ele vai uma vez só`, [srv.st.doc.status, srv.st.gravados.filter((x) => x === op).length, arm.m.has(CHAVE)], ["ativo", 1, false]);
+  volta.desligar();
+}
+{
+  // Dois Mestres no mesmo aparelho, cada um com um lance parado: o de quem abriu vai, mesmo sendo o mais novo, e o do outro fica.
+  const srv = servidorFalso();
+  await L.publicarEncontro({ salaId: SALA, rede: redeDe(srv), encontro: encontroPreparado(), segredo: "seg" });
+  const arm = armazem();
+  const d = clone(srv.st.doc);
+  const guardar = (conta, opId) => L.guardarFila(arm, SALA, { conta, pendentes: 0, lance: { opId, esperado: { versao: 1, status: d.status, rodada: d.rodada, ativoId: d.ativoId }, documento: renomear(conta)(d), sessoes: [], eventos: [] } });
+  guardar("outra", "lance_da_outra");
+  await new Promise((ok_) => { setTimeout(ok_, 5); });
+  guardar("mestra", "lance_da_mestra");
+  const ap = aparelho(srv, { arm });
+  await ap.lista.pronto;
+  await voltas();
+  t("dois Mestres no aparelho: cada lance espera a conta dele", [srv.st.gravados.at(-1), L.lerFilasGuardadas(arm, SALA).map((g) => g.lance.opId)], ["lance_da_mestra", ["lance_da_outra"]]);
+  ap.lista.desligar();
 }
 
 /* ================================================================ 5a. duas abas da mesma Sala no mesmo aparelho */

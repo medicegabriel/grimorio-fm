@@ -1,5 +1,6 @@
 import { macrosDoEncontro, gravadorDaSala } from "../systems/afty/encontros/vtt/macros-execucoes";
-import { execucoesDoLance } from "../systems/afty/encontros/vtt/macros";
+import { idDaExecucao } from "../systems/afty/encontros/vtt/contrato-macro";
+import { eventosParaMacro } from "../systems/afty/encontros/vtt/extensoes";
 
 // A definição, as escolhas de alvos e o contexto ficam nas linhas privadas dos Mestres.
 export async function publicarMacros(cliente, antes, saida, novoId) {
@@ -35,12 +36,17 @@ export function receberMacros(operacoes, locais) {
   return macrosDoEncontro({ macros: { ...atual, ...catalogo, execucoes: [...registros, ...atual.execucoes] } });
 }
 
+// O lance da Sala só traz `turno` e `rodada`: `eventosParaMacro` os traduz em Fim do Turno, Início do Turno e Nova Rodada (T-47).
 export function eventosDaSala(lance, encontro, autor, acoes) {
   if (!lance || !acoes || !encontro?.macros?.eventos) return;
   const { lista, execucoes } = macrosDoEncontro(encontro);
-  const concluidas = execucoes.map((e) => e.idExecucao);
-  for (const { evento, macro } of execucoesDoLance(lance, lista, { encontroId: encontro.id, autor, concluidas })) {
-    const token = evento.dados?.combatente;
-    acoes.macro({ macro, origem: evento.id, executor: token, contexto: token ? { token, alvos: [token] } : {} });
+  const concluidas = new Set(execucoes.map((e) => e.idExecucao));
+  for (const evento of eventosParaMacro(lance, { encontroId: encontro.id, autor })) {
+    for (const macro of lista) {
+      const id = macro.gatilho === evento.tipo ? idDaExecucao(evento.id, macro) : null;
+      if (!id || concluidas.has(id)) continue;
+      const token = evento.dados?.combatente;
+      acoes.macro({ macro, origem: evento.id, executor: token, contexto: token ? { token, alvos: [token] } : {} });
+    }
   }
 }

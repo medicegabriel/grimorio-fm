@@ -1,0 +1,53 @@
+/* VTT dos Encontros, os painéis Notas e Materiais e a janela do material (T-45). Só tokens --afty-*. Os botões herdam
+   `.vtt-botao` e o aviso `.vtt-aviso` da moldura (vtt.css), que a janela da Sala também carrega por aqui. Alvo de toque de
+   36 px, e os cinco estados (repouso, hover, foco, ativo e desativado). */
+
+.vtt-notas { display: flex; flex-direction: column; gap: 10px; padding: 10px; min-height: 0; overflow-y: auto; }
+.vtt-notas .vtt-botao, .vtt-notas-corpo .vtt-botao { min-height: 36px; }
+.vtt-notas .vtt-botao:focus-visible,
+.vtt-notas-campo input:focus-visible,
+.vtt-notas-campo textarea:focus-visible,
+.vtt-notas-opcao input:focus-visible { outline: 2px solid var(--afty-destaque); outline-offset: 2px; }
+.vtt-notas .vtt-botao:active:not(:disabled) { transform: translateY(1px); }
+.vtt-notas-perigo { border-color: var(--afty-aviso); }
+
+.vtt-notas-lista { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.vtt-notas-item { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.vtt-notas .vtt-notas-titulo { width: 100%; justify-content: flex-start; flex-wrap: wrap; text-align: left; }
+.vtt-notas-nome { min-width: 0; overflow-wrap: anywhere; color: var(--afty-texto); }
+.vtt-notas-meta { margin-left: auto; min-width: 0; overflow-wrap: anywhere; color: var(--afty-texto-suave); font-size: 0.75rem; font-weight: 500; }
+.vtt-notas-vazio { margin: 0; color: var(--afty-texto-suave); font-size: 0.8125rem; }
+
+.vtt-notas-corpo { display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.vtt-notas-imagem { display: block; max-width: 100%; max-height: 60vh; margin: 0 auto; object-fit: contain; border-radius: var(--afty-raio-peq); }
+.vtt-notas-botoes { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.vtt-notas-formulario { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.vtt-notas-campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; color: var(--afty-texto-suave); font-size: 0.8125rem; }
+.vtt-notas-campo input,
+.vtt-notas-campo textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid var(--afty-borda-controle);
+  border-radius: var(--afty-raio-peq);
+  background: var(--afty-card);
+  color: var(--afty-texto);
+  font: inherit;
+}
+.vtt-notas-campo textarea { min-height: 96px; resize: vertical; }
+.vtt-notas-campo input:hover:not(:disabled),
+.vtt-notas-campo textarea:hover:not(:disabled) { border-color: var(--afty-destaque); }
+.vtt-notas-campo input:disabled,
+.vtt-notas-campo textarea:disabled { opacity: 0.45; }
+
+.vtt-notas-publico { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.vtt-notas-publico legend { padding: 0; color: var(--afty-texto-suave); font-size: 0.75rem; font-weight: 700; }
+.vtt-notas-publico:disabled { opacity: 0.45; }
+.vtt-notas-opcao { display: flex; align-items: center; gap: 8px; min-height: 36px; color: var(--afty-texto); font-size: 0.8125rem; cursor: pointer; overflow-wrap: anywhere; }
+.vtt-notas-opcao input { flex: none; width: 18px; height: 18px; accent-color: var(--afty-destaque); }
+.vtt-notas-contas { display: flex; flex-direction: column; padding-left: 26px; }
+
+/* O botão flutuante da Sala sai de cena enquanto a folha de baixo do mapa está aberta: ela mora dentro do mapa, por baixo dele. */
+body:has(.vtt-folha .fm-folha) .vtt-notas-flutuante { display: none; }

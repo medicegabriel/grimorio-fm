@@ -55,7 +55,7 @@ export function olharDaPrevia(escolhido, delegacoes = []) {
   const { conta, papel } = escolhido.participante;
   const ativas = delegacoes.filter((d) => d?.para === conta && d.encerradaEm == null && !d.intervencao)
     .map((d) => [d.id, d.combatente, d.escopo]);
-  return JSON.stringify([conta, papel, escolhido.epoca, ativas]);
+  return JSON.stringify([conta, papel, escolhido.memoria ?? escolhido.epoca, ativas]);
 }
 
 const FRACAO = { inteira: 1, acima_da_metade: 0.75, ate_a_metade: 0.5, ate_um_quarto: 0.25, caida: 0 };

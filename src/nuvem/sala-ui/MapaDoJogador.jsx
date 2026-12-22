@@ -59,6 +59,9 @@ function useVistaDaSala({ cliente, retrato, conta, papel, delegacao }) {
   }, [cliente, conta, papel]);
   const epoca = retrato.membros?.[conta]?.epoca_vista;
   useEffect(() => { vista?.conferirEpoca(); }, [vista, epoca]);
+  // Remover alguém troca o tópico de todos: quem fica passa para o novo já, sem esperar a próxima releitura (T-68).
+  const naSala = Object.values(retrato.membros ?? {}).filter((m) => !m.removido_em).length;
+  useEffect(() => { vista?.reler().catch(() => {}); }, [vista, naSala]);
   return vista;
 }
 
@@ -139,11 +142,16 @@ const distanciaAoSegmento = (p, [ax, ay], [bx, by]) => {
   return Math.hypot(p.x - ax - t * dx, p.y - ay - t * dy);
 };
 
-export default function MapaDoJogador({ cliente, retrato, delegacao = null }) {
+const lerSemNotas = () => null;
+
+const mesmasMarcas = (marcas) => marcas;
+
+export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas, delegacao = null, notas = null }) {
   const { conta, papel } = retrato.eu;
   const vista = useVistaDaSala({ cliente, retrato, conta, papel, delegacao });
   const estado = useSyncExternalStore(vista?.ouvir ?? semOuvir, vista?.ler ?? lerSemVista);
   const daDelegacao = useSyncExternalStore(delegacao?.ouvir ?? semOuvir, delegacao?.ler ?? lerSemDelegacao);
+  useSyncExternalStore(notas?.ouvir ?? semOuvir, notas?.ler ?? lerSemNotas);
   const [aberto, setAberto] = useState(true);
   const [escolhido, setEscolhido] = useState(null);
   const [selecao, setSelecao] = useState([]);
@@ -168,7 +176,8 @@ export default function MapaDoJogador({ cliente, retrato, delegacao = null }) {
   }), [estado.areas, estado.tokens, controla, retrato.resumos]);
   const atual = pisos.find((p) => p.chave === escolhido) ?? pisos.find((p) => p.meus.length) ?? pisos[0] ?? null;
   const doPiso = atual && vista && estado.ligado !== false ? vista.vistaDoPiso(atual.cenaId, atual.piso) : null;
-  const cena = doPiso?.cena ?? null;
+  const cenaDaVista = doPiso?.cena ?? null;
+  const cena = cenaDaVista && notas ? notas.cenaCom(cenaDaVista) : cenaDaVista;
   const visivel = !!cena && aberto;
 
   const lugar = useLugar(visivel);
@@ -183,12 +192,13 @@ export default function MapaDoJogador({ cliente, retrato, delegacao = null }) {
       lados: Object.fromEntries(Object.values(retrato.resumos ?? {}).map((r) => [r.combatente, r.lado])),
       personagens: Object.fromEntries(Object.values(retrato.resumos ?? {}).map((r) => [r.combatente, r.tipo === "personagem"])),
     });
+    const marcas = marcar(daDelegacao.marcas);
     return lista.map((t) => {
-      const marca = daDelegacao.marcas[t.id];
+      const marca = marcas[t.id];
       const nome = marca ? `${t.nome} (${marca.intervencao ? "Intervenção" : marca.rotulo})` : t.nome;
       return estado.saindo?.id === t.id ? { ...t, nome, x: estado.saindo.x, y: estado.saindo.y } : { ...t, nome };
     });
-  }, [atual, estado.tokens, estado.saindo, retratos, cores, retrato.resumos, daDelegacao.marcas]);
+  }, [atual, estado.tokens, estado.saindo, retratos, cores, retrato.resumos, daDelegacao.marcas, marcar]);
 
   if (!cena || !vista) return null;
   if (!aberto) {
@@ -259,7 +269,7 @@ export default function MapaDoJogador({ cliente, retrato, delegacao = null }) {
           return Number.isFinite(metros) ? { de, ate, texto: textoMetros(metros) } : null;
         }}
         renderMenuDoToken={menu} pings={estado.pings.filter((p) => p.cenaId === atual.cenaId && p.piso === atual.piso)}
-        contexto={{ naSala: true, conta, editarCena: semEdicao, aoPing: mostrar, delegacao: menuDaDelegacao }}
+        contexto={{ naSala: true, conta, editarCena: notas ? (passo) => notas.editar(cenaDaVista, passo) : semEdicao, aoPing: mostrar, delegacao: menuDaDelegacao, ...notas?.contexto }}
         controlesDaCena={pisos.length > 1 || portas.length ? (
           <div className="vtt-controles-cena">
             {pisos.length > 1 && (

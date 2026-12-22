@@ -2,6 +2,13 @@
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
   {
+    versao: "0.19.8",
+    titulo: "Fichas Enviadas Atualizadas Sozinhas",
+    notas: [
+      { data: "2026-12-16", texto: "Para quem ajuda a balancear o sistema, as fichas de Jogador que já tinham sido enviadas passam sozinhas para o resumo novo na próxima vez que você abrir a página de Jogador, uma por vez e sem atrapalhar o uso. Cada ficha vai uma vez só, e nada sai se você desligou a coleta.", onde: { rotulo: "Jogador", href: "/Jogador" } },
+    ],
+  },
+  {
     versao: "0.19.7",
     titulo: "Resumo de Balanceamento Mais Completo",
     notas: [

@@ -74,6 +74,7 @@ const ehDaSala = (c) => c?.tipo === TIPO.PERSONAGEM && c?.fichaRef?.chave === CH
 const ehObjeto = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const espera = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
 const ESPERAS_DE_REDE = [800, 2000, 5000];
+const CONTA_TROCADA = "Conta Trocada";
 const umaLinha = (data) => (Array.isArray(data) ? data[0] ?? null : data ?? null);
 
 /** Um `opId` novo, no alfabeto que o banco aceita. */
@@ -108,6 +109,8 @@ export function transporteSupabase() {
     return s;
   };
   return {
+    /** A conta da sessão de agora. É uma só para o navegador inteiro, e outra aba pode trocá-la. */
+    conta: async () => (await (await sb()).auth.getSession()).data?.session?.user?.id ?? null,
     async rpc(nome, args) {
       const s = await sb();
       let r;
@@ -142,6 +145,7 @@ export function criarRede(tr = transporteSupabase()) {
   const modelos = new Map();
   const rpc = (nome, ...valores) => tr.rpc(nome, corpoDaRpc(nome, ...valores));
   const rede = {
+    contaDaSessao: async () => tr.conta?.(),
     gravarEncontro: (salaId, lance) => rpc("gravar_encontro", salaId, lance),
     trazerPersonagem: (salaId, a) => rpc("trazer_personagem", salaId, a.op, a.combatente, a.fichaRef, a.nome, a.iniciativa),
     retirarPersonagem: (salaId, op, combatente) => rpc("retirar_personagem", salaId, op, combatente),
@@ -601,12 +605,14 @@ export function criarListaDaSala({
    */
   function recuperarGuardado() {
     if (recuperou || desligado) return;
-    const guardado = lerFilaGuardada(armazem, salaId);
-    if (!guardado) { recuperou = true; return; }
+    const guardados = lerFilasGuardadas(armazem, salaId);
+    if (!guardados.length) { recuperou = true; return; }
     const conta = contaAtual();
     if (!conta) return;
     recuperou = true;
-    if (guardado.conta && guardado.conta !== conta) { apagarDaFila(armazem, salaId, [guardado.lance.opId]); return; }
+    // O de outra conta fica: trocar de conta no aparelho não é desistir da ação (T-68).
+    const guardado = guardados.find((g) => !g.conta || g.conta === conta);
+    if (!guardado) return;
     const item = {
       opId: guardado.lance.opId, fn: null, base: null, novo: null, passos: new Map(), depois: [], silencioso: false,
       baseDe: null, versaoBase: null, recusas: 0, lance: guardado.lance, conta, recuperado: true,
@@ -689,6 +695,13 @@ export function criarListaDaSala({
     await Promise.all([lerEncontro(), cliente.relerTudo?.().catch(() => {})]);
   }
 
+  /* O lance é de quem o fez. Com outra conta na sessão ele não sai: iria em nome dela, e a recusa o apagaria (T-68). */
+  async function gravarComoDono(item, lance) {
+    const agora = await rede.contaDaSessao?.();
+    if (agora !== undefined && item.conta && agora !== item.conta) throw new ErroDaSala(CONTA_TROCADA);
+    return rede.gravarEncontro(salaId, lance);
+  }
+
   /*
    * Envia o item da cabeça. `item.lance` é o corpo que já saiu (ou está saindo): enquanto ele existe, vai IGUAL, com o mesmo
    * `opId`, porque a resposta pode ter se perdido depois de gravar. Só uma recusa do banco (Versão Mudou, Sessão Mudou)
@@ -721,7 +734,7 @@ export function criarListaDaSala({
       // Guardado ANTES de sair: a recarga no meio do caminho reenvia o mesmo corpo.
       persistir();
       try {
-        const r = await comRede(() => rede.gravarEncontro(salaId, lance), { esperar });
+        const r = await comRede(() => gravarComoDono(item, lance), { esperar });
         const versao = Number(r?.versao);
         if (r?.repetido || !Number.isFinite(versao)) await reler().catch(() => {});
         else {
@@ -759,9 +772,12 @@ export function criarListaDaSala({
         try {
           ok = await enviar(item);
         } catch (e) {
-          // Sem rede depois das três esperas: a fila para AQUI, com o lance guardado. Nada sai da fila nem é desfeito.
-          if (e?.rede && !desligado) { parar(item); break; }
-          avisar(e?.codigo ?? "Falha na Sala", item);
+          // Sem rede depois das três esperas, ou com outra conta no aparelho: a fila para AQUI, com o lance guardado. Nada sai da fila
+          // nem é desfeito. Com a tela já fechada ela acaba, e o guardado deixa de ser desta lista: vai na próxima abertura.
+          if (e?.rede || e?.codigo === CONTA_TROCADA) {
+            if (!desligado) { parar(item); break; }
+            escritos.clear();
+          } else avisar(e?.codigo ?? "Falha na Sala", item);
         }
         fila.shift();
         persistir();

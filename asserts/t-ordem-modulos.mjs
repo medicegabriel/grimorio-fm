@@ -301,6 +301,7 @@ const VTT_QUE_CARREGAM_SOZINHOS = [
   // T-54: a projeção pura da vista (importa a visão e os contratos) e o registro da Prévia de Jogador.
   "encontros/vtt/projecao.js", "encontros/vtt/telas/previa-de-jogador.js",
   "encontros/vtt/macros.js", // T-46: o intérprete das macros (o motor primeiro, depois as operações e os itens de T-39 e T-40).
+  "encontros/vtt/extensoes.js", // T-47: as extensões e o ambiente isolado (só os contratos).
 ];
 for (const arquivo of VTT_QUE_CARREGAM_SOZINHOS) {
   const codigo = `import { register } from "node:module";`

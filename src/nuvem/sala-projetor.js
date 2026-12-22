@@ -305,12 +305,14 @@ export function transporteDoProjetor({ cliente, rpc }) {
 /**
  * Quem recebe vista, na forma da Prévia (`sala.previaDeJogador.participantes`): os membros ativos que não são Mestre.
  * `controla` vai vazio: o dono e a delegação de agora decidem, nunca uma lista copiada de uma vista passada.
+ * `memorias` (`sala_ordem_mestre`, T-68) diz desde que época vale o que cada conta explorou: quem só deixou o lugar fica com o mapa.
  */
-export function participantesDoBanco(membros) {
+export function participantesDoBanco(membros, memorias = null) {
   return Object.values(membros ?? {})
     .filter((m) => m?.conta && !m.removido_em && (m.papel === "jogador" || m.papel === "espectador"))
     .map((m) => ({
       id: m.conta, rotulo: m.nome || "Participante", epoca: Number(m.epoca_vista) || 0,
+      memoria: Number(memorias ? memorias[m.conta] : m.epoca_vista) || 0,
       participante: { conta: m.conta, papel: m.papel, controla: [] },
     }))
     .sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -372,7 +374,7 @@ export function localDoEstado(estado, espacosDoEncontro) {
 /* As tabelas canônicas. O documento, a cena e a névoa só são baixados quando a versão deles muda (`guardado`). */
 async function lerCanonico(tr, salaId, guardado) {
   const igual = { sala_id: salaId };
-  const [encontros, cenas, tokens, nevoas, membros, resumos, delegacoes] = await Promise.all([
+  const [encontros, cenas, tokens, nevoas, membros, resumos, delegacoes, ordens] = await Promise.all([
     tr.ler("sala_encontro", "versao", { igual, ordem: "sala_id" }),
     tr.ler("sala_cenas", "cena_id,versao", { igual, ordem: "cena_id" }),
     tr.ler("sala_tokens", "combatente,cena_id,piso,x,y,elevacao,escondido,versao", { igual, ordem: "combatente" }),
@@ -380,6 +382,7 @@ async function lerCanonico(tr, salaId, guardado) {
     tr.ler("sala_membros", "conta,papel,nome,epoca_vista,removido_em", { igual, ordem: "conta" }),
     tr.ler("sala_resumos", "combatente,tipo,dono,visao,nome,atualizado_em", { igual, ordem: "combatente" }),
     lerDelegacoes(tr, salaId),
+    tr.ler("sala_ordem_mestre", "*", { igual, ordem: "sala_id" }),
   ]);
   const versaoDoEncontro = encontros[0] ? Number(encontros[0].versao) : null;
   const cenasMudadas = cenas.filter((c) => guardado.cenas.get(c.cena_id)?.versao !== Number(c.versao)).map((c) => c.cena_id);
@@ -405,7 +408,7 @@ async function lerCanonico(tr, salaId, guardado) {
     cenas: [...guardado.cenas].map(([id, c]) => ({ id, ...c })).filter((c) => c.cena),
     nevoas: guardado.nevoas,
     tokens: tokens.filter((t) => t.cena_id && numero(t.x) !== null && numero(t.y) !== null),
-    membros, resumos, delegacoes,
+    membros, memorias: ordens?.[0]?.memorias ?? null, resumos, delegacoes,
   };
 }
 
@@ -487,7 +490,7 @@ export function dividirEmLotes(contas, { itens = ITENS_POR_LOTE, bytes = BYTES_P
 /* A MEMÓRIA GUARDADA                                            */
 /* ============================================================ */
 
-const chaveDaMemoria = (p, cenaId, piso) => chaveDe(p.participante.conta, p.participante.papel, p.epoca, cenaId, piso);
+const chaveDaMemoria = (p, cenaId, piso) => chaveDe(p.participante.conta, p.participante.papel, p.memoria, cenaId, piso);
 
 function lerGuardado(armazem, salaId) {
   try {
@@ -770,7 +773,7 @@ export function criarProjetorDaSala({
     }
   }
 
-  /* Quem saiu, trocou de papel ou teve a época mudada (revogação, retomada, intervenção) perde a memória e as portas. */
+  /* Quem saiu, trocou de papel ou perdeu o direito de ver (revogação, retomada, intervenção) perde a memória e as portas. */
   function podarMemorias(participantes, cenas) {
     const valem = new Set();
     for (const p of participantes) for (const c of cenas) for (const piso of c.cena.pisos) valem.add(chaveDaMemoria(p, c.id, piso.id));
@@ -916,7 +919,7 @@ export function criarProjetorDaSala({
     versaoVista = versao;
     const leitura = await lerCanonico(tr, salaId, guardado);
     if (desligado) return null;
-    const participantes = participantesDoBanco(leitura.membros);
+    const participantes = participantesDoBanco(leitura.membros, leitura.memorias);
     mudar({ delegacoes: leitura.delegacoes });
     const eu = leitura.membros.find((m) => m.conta === conta);
     if (eu) minhaEpoca = Number(eu.epoca_vista) || 0;

@@ -1,10 +1,12 @@
-import React, { useState } from "react";
+import React, { lazy, Suspense, useState } from "react";
 import { Crown, DoorClosed, EyeOff, KeyRound, Lock, Map as MapaIcone, Unlock, Users, X } from "lucide-react";
 
 import { Aviso, Confirmar, Dialogo } from "../../systems/afty/encontros/telas/pecas-encontro";
 import { ARTE_DO_MAPA } from "../sala-arte";
 import { Avatar, CampoCopiavel, PontoOnline } from "./PecasSala";
 import { ROTULO_PAPEL, linkDaSala } from "./sala-ui-dados";
+
+const ExtensoesNaSala = lazy(() => import("./ExtensoesNaSala")); // só com dev_vtt (T-47)
 
 /**
  * ============================================================
@@ -32,7 +34,7 @@ function Interruptor({ ligado, onMudar, rotulo, icone: Icone, desabilitado = fal
   );
 }
 
-export default function ControlesDaSala({ retrato, cliente, onFechar, onFecharSala, arteDoMapa = null }) {
+export default function ControlesDaSala({ retrato, cliente, onFechar, onFecharSala, arteDoMapa = null, extensoes = null }) {
   const [erro, setErro] = useState(null);
   const [aviso, setAviso] = useState(null);
   const [senha, setSenha] = useState("");
@@ -123,6 +125,8 @@ export default function ControlesDaSala({ retrato, cliente, onFechar, onFecharSa
           />
         </section>
       )}
+
+      {extensoes && <Suspense fallback={null}><ExtensoesNaSala {...extensoes} /></Suspense>}
 
       <section className="sl-perigo" aria-label="Fechar">
         <button type="button" className="afty-botao" data-afty-tom="perigo" onClick={() => setConfirmarFechar(true)} disabled={fechando}><DoorClosed aria-hidden="true" />Fechar a Sala</button>

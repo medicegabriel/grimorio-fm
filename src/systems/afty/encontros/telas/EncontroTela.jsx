@@ -445,6 +445,8 @@ function useManifestos(cena, revisaoMidia, fonte = null) {
 const lerBlocoDoAparelho = (midia, nome) => doMapa.midia.depositoDoAparelho().lerBloco(midia, nome);
 
 const SEM_DELEGACOES = Object.freeze({ delegacoes: [] });
+const semOuvirNotas = () => () => {};
+const lerSemNotas = () => null;
 
 const SEM_VINCULOS = Object.freeze({});
 
@@ -495,6 +497,9 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
 
   // O mapa da Sala (T-32). Fora dela, e na Sala sem `fonteVtt`, tudo é null e vale o aparelho.
   const naSala = sala?.fonteVtt ? sala : null;
+  const notas = naSala?.notas ?? null;
+  useSyncExternalStore(notas?.ouvir ?? semOuvirNotas, notas?.ler ?? lerSemNotas);
+  const cenaDaTela = notas ? notas.cenaCom(cena) : cena;
   const manifestos = useManifestos(cena, revisaoMidia + (naSala?.revisaoDaMidia ?? 0), naSala?.fonteDeMidia ?? null);
   const retratos = useRetratos(encontro.combatentes, fichas);
   const espacos = useMemo(
@@ -736,7 +741,8 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
     mesa,
     // O Finalizado é só de leitura também para o que grava na cena (plano, seção 2.2).
     ...(finalizado ? { editarCena: () => ({ ok: false, erro: "Encontro Finalizado" }) }
-      : naSala && { naSala: true, editarCena: (passo) => loja.editar(cena.id, passo) }),
+      : naSala && { naSala: true, editarCena: (passo) => (notas ? notas.editar(cena, passo, (p) => loja.editar(cena.id, p)) : loja.editar(cena.id, passo)) }),
+    ...notas?.contexto,
     encontros: portaDoPacote,
     conta: naSala?.conta ?? null,
     delegacao: sala?.delegacao ?? null,
@@ -778,7 +784,7 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
   return (
     <div ref={raiz} className="ec-mapa" style={{ flex: "1 1 0", minHeight: 0, "--vtt-altura": "100%" }}>
       <MapaDoEncontro
-        cena={cena} pisoId={pisoId} tokens={tokensVisiveis} papel="mestre" lerBloco={naSala?.fonteDeMidia.lerBloco ?? lerBlocoDoAparelho} manifestos={manifestos}
+        cena={cenaDaTela} pisoId={pisoId} tokens={tokensVisiveis} papel="mestre" lerBloco={naSala?.fonteDeMidia.lerBloco ?? lerBlocoDoAparelho} manifestos={manifestos}
         somenteLeitura={finalizado ? "Encontro Finalizado" : null}
         acaoDoVazio={!finalizado && encontro.combatentes.length === 0
           ? { rotulo: "Adicionar Combatentes", icone: UserPlus, aoAcionar: () => onVerLista(null) } : null}

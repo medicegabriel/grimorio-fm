@@ -11,7 +11,14 @@
    o buraco de uma queda de conexão.
 
    ⚠ O CACHE LOCAL usa a chave `sala_cache_v1:<id>`, fora de `fm_` e `afty_`: o nuvem-sync.js intercepta o `setItem` e
-   mandaria para a nuvem PESSOAL o que é da Sala (a ficha de outra pessoa, a criatura do Mestre).
+   mandaria para a nuvem PESSOAL o que é da Sala (a ficha de outra pessoa, a criatura do Mestre). Ele só volta à tela depois de
+   conferidas a conta, o papel e a época: outra conta no mesmo aparelho, ou a perda que veio com ele fechado, começa do zero.
+
+   ⚠ QUEM PERDE O ACESSO NÃO FICA COM O QUE JÁ LEU (VTT, T-68). A releitura troca tudo, menos o Registro, que só cresce:
+   quem deixa de ser Mestre o solta inteiro e lê de novo. Quem é removido fica sem retrato, sem cache e fora do canal.
+
+   ⚠ TROCAR DE CONTA NÃO É PERDER O ACESSO. O aparelho guarda uma sessão só, e outra aba a troca por baixo desta: o que a outra
+   conta lê, ou não lê, não diz nada da de antes. O cliente é da conta com que abriu, para quando ela muda, e só apaga o que é dela.
 
    ⚠ A ESCRITA COM VERSÃO. `gravarParte(combatente, parte, transformar)` lê a versão que conhece, aplica `transformar`
    sobre os dados dela e grava com a versão esperada. "Versão Mudou" relê a linha e aplica `transformar` de novo, sobre
@@ -40,6 +47,60 @@ const ESPERAS_DE_REDE = [1000, 2000, 4000, 8000, 15000, 30000, 60000];
 
 const ehObjeto = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 
+/* ---------- o que fica no aparelho ---------- */
+
+/* O que está guardado na chave, ou null: nada, texto torto ou sem armazém. */
+const lerGuardado = (armazem, chave) => { try { return JSON.parse(armazem?.getItem(chave) ?? "null"); } catch { return null; } };
+function gravarGuardado(armazem, chave, valor) {
+  try { if (valor) armazem?.setItem(chave, JSON.stringify(valor)); else armazem?.removeItem(chave); } catch { /* sem armazém */ }
+}
+
+/* As contas que conduzem a Sala por este aparelho (`:mestres`). A memória do projetor e os retratos enviados não dizem de quem são. */
+const mestresDaqui = (salaId, armazem) => {
+  const contas = lerGuardado(armazem, `${CHAVE_CACHE(salaId)}:mestres`);
+  return Array.isArray(contas) ? contas : [];
+};
+function anotarMestre(salaId, conta, armazem) {
+  const contas = mestresDaqui(salaId, armazem);
+  if (!contas.includes(conta)) gravarGuardado(armazem, `${CHAVE_CACHE(salaId)}:mestres`, [...contas, conta]);
+}
+/* O aparelho que vem do site de antes não tem a lista: quem conduzia dele está no retrato guardado. Vale a linha de membro, porque aquele
+   site punha a conta de fora por cima do papel do Mestre. */
+function anotarODoRetrato(salaId, armazem) {
+  const c = lerGuardado(armazem, CHAVE_CACHE(salaId));
+  const eu = c?.membros?.[c.eu?.conta];
+  if (eu?.papel === "mestre") anotarMestre(salaId, eu.conta, armazem);
+}
+
+/**
+ * Apaga do aparelho o que `conta` não pode mais ver de uma Sala, e só o que é dela: outra conta do mesmo aparelho não perdeu nada.
+ * Sem `tudo`, o que só um Mestre guarda: o lance em voo (que leva o documento inteiro), a memória do projetor e os retratos
+ * enviados. Com `tudo`, quem saiu da Sala: o retrato e a vista também. O que não diz de quem é sai. As macros (`:macros`) ficam:
+ * o Finalizado não as leva, e a cópia daqui pode ser a única.
+ */
+export function esquecerNoAparelho(salaId, { conta, tudo = false, armazem = globalThis.localStorage } = {}) {
+  if (!conta) return;
+  const chave = CHAVE_CACHE(salaId);
+  const dela = (dono) => !dono || dono === conta;
+  const fila = lerGuardado(armazem, `${chave}:fila`);
+  const deOutras = Object.entries(ehObjeto(fila?.itens) ? fila.itens : {}).filter(([, item]) => !dela(item?.conta));
+  gravarGuardado(armazem, `${chave}:fila`, deOutras.length ? { ...fila, itens: Object.fromEntries(deOutras) } : null);
+  // A memória do projetor e os retratos servem a todo Mestre que conduz daqui, e saem com o último.
+  anotarODoRetrato(salaId, armazem);
+  const mestres = mestresDaqui(salaId, armazem).filter((c) => c !== conta);
+  gravarGuardado(armazem, `${chave}:mestres`, mestres.length ? mestres : null);
+  if (!mestres.length) for (const parte of [":projetor", ":retratos"]) gravarGuardado(armazem, chave + parte, null);
+  if (!tudo) return;
+  if (dela(lerGuardado(armazem, chave)?.eu?.conta)) gravarGuardado(armazem, chave, null);
+  if (dela(lerGuardado(armazem, `${chave}:vista`)?.conta)) gravarGuardado(armazem, `${chave}:vista`, null);
+}
+
+/** O que a conta do retrato perdeu sai do aparelho: tudo, se foi removida, e o que só um Mestre guarda, se não é (ou deixou de ser) um. */
+export function esquecerOPerdido({ salaId, fase, eu }, armazem = globalThis.localStorage) {
+  if (fase === FASE.REMOVIDO) esquecerNoAparelho(salaId, { conta: eu?.conta, tudo: true, armazem });
+  else if (eu?.papel && eu.papel !== "mestre") esquecerNoAparelho(salaId, { conta: eu.conta, armazem });
+}
+
 /* Texto estável (chaves em ordem) para dizer se dois dados são o mesmo, venha o objeto de onde vier. */
 export function estavel(v) {
   if (v === null || typeof v !== "object") return JSON.stringify(v) ?? "null";
@@ -56,6 +117,8 @@ export const contasDoPresence = (estado) =>
   Object.entries(estado ?? {}).filter(([, metas]) => Array.isArray(metas) && metas.length > 0).map(([conta]) => conta).sort();
 
 const porChave = (linhas, chave) => Object.fromEntries(linhas.map((l) => [l[chave], l]));
+/* Quem está na Sala, mais a própria linha, que diz se esta conta foi removida. */
+const membrosDaSala = (linhas, conta) => porChave(linhas.filter((m) => !m.removido_em || m.conta === conta), "conta");
 const maiorSeq = (mapa) => Object.keys(mapa ?? {}).reduce((m, k) => Math.max(m, Number(k) || 0), 0);
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -137,6 +200,9 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
   const ouvintes = new Set();
   let canal = null;
   let sb = null;
+  let conta = null;   // a da sessão com que este cliente abriu
+  let largarConta = null;
+  let acabou = false; // a conta saiu da Sala, ou outra entrou no aparelho: este cliente não volta
   let fechado = false;
   let relendo = null;
   let releituraPedida = false;
@@ -157,6 +223,7 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
   let timerCache = null;
   function gravarCache() {
     clearTimeout(timerCache);
+    if (!r.eu?.papel || acabou) return;
     timerCache = setTimeout(() => {
       try {
         const { recebidasAoVivo: _v, ...resto } = r;
@@ -165,15 +232,56 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
     }, 400);
   }
   function lerCache() {
-    try {
-      const c = JSON.parse(armazem?.getItem(CHAVE_CACHE(salaId)) ?? "null");
-      if (ehObjeto(c) && c.salaId === salaId) r = { ...retratoVazio(salaId), ...c, fase: FASE.CONECTANDO, online: [] };
-    } catch { /* cache quebrado: começa do zero */ }
+    const c = lerGuardado(armazem, CHAVE_CACHE(salaId)); // quebrado, ou de outra conta: começa do zero
+    if (ehObjeto(c) && c.salaId === salaId && c.eu?.conta === conta) r = { ...retratoVazio(salaId), ...c, fase: FASE.CONECTANDO, online: [] };
+  }
+
+  /* ---------- o fim: a conta perdeu a Sala, ou o aparelho trocou de conta ---------- */
+
+  function encerrar(fim) {
+    if (acabou) return;
+    acabou = true;
+    const velho = canal;
+    canal = null;
+    clearTimeout(timerCanal);
+    clearTimeout(timerCache);
+    definir({ ...retratoVazio(salaId), ...fim });
+    if (velho) Promise.resolve(sb.removeChannel(velho)).catch(() => {});
+  }
+  /* A conta saiu da Sala: o que o aparelho tinha dela sai do retrato e do guardado, e o canal fecha. */
+  function esvaziar() {
+    if (acabou) return;
+    esquecerNoAparelho(salaId, { conta, tudo: true, armazem });
+    encerrar({ eu: { ...r.eu, conta, removido: true }, fase: FASE.REMOVIDO });
+  }
+  /* Outra conta entrou neste aparelho, ou a daqui saiu. Ninguém perdeu acesso: o guardado fica, com o lance que ainda não saiu, e volta
+     com a conta. Parar já importa: dali em diante, o que a tela mandasse iria em nome da outra. */
+  function trocarDeConta(agora) {
+    encerrar({ fase: FASE.ERRO, erro: agora ? "Conta Trocada, Atualize a Página" : "Conta Necessária" });
+  }
+
+  const contaDaSessao = async () => (await sb.auth.getSession()).data?.session?.user?.id ?? null;
+  /* O que acabou de ser lido foi lido por esta conta? A linha que falta só diz alguma coisa se foi. */
+  async function leuEstaConta() {
+    const agora = await contaDaSessao();
+    if (!agora) throw new rede.ErroDaSala("Conta Necessária");
+    if (agora !== conta) trocarDeConta(agora);
+    return !acabou;
+  }
+  /* A troca feita em outra aba chega como aviso, antes de qualquer leitura. */
+  function seguirConta() {
+    const escuta = sb.auth.onAuthStateChange?.((evento, sessao) => {
+      const agora = sessao?.user?.id ?? null;
+      if (agora ? agora !== conta : evento === "SIGNED_OUT") trocarDeConta(agora);
+    });
+    largarConta = () => escuta?.data?.subscription?.unsubscribe();
+    if (fechado) largarConta();
   }
 
   /* ---------- a leitura inteira ---------- */
 
   async function relerTudo() {
+    if (acabou) return undefined;
     if (relendo) { releituraPedida = true; return relendo; }
     relendo = (async () => {
       do {
@@ -192,7 +300,10 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
           rede.lerTabela("sala_operacoes", salaId, { ordem: "seq", filtro: (q) => q.gt("seq", maiorSeq(r.operacoes)) }),
           rede.lerTabela("sala_operacoes_publicas", salaId, { ordem: "seq", filtro: (q) => q.gt("seq", maiorSeq(r.publicas)) }),
         ]);
+        if (!await leuEstaConta()) return; // saiu da Sala, ou outra conta entrou, enquanto lia: o que chegou não vale
         const eu = membros.find((m) => m.conta === r.eu?.conta) ?? null;
+        if (eu?.papel === "mestre") anotarMestre(salaId, conta, armazem);
+        const rebaixado = leuOrdem && !!eu && eu.papel !== "mestre";
         const porComb = {};
         for (const f of fichas) (porComb[f.combatente] ??= {})[f.parte] = f;
         const sala = salas[0] ?? null;
@@ -200,17 +311,19 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
           ...x,
           sala,
           eu: x.eu ? { ...x.eu, papel: eu?.papel ?? x.eu.papel, removido: !!eu?.removido_em || !eu } : x.eu,
-          membros: porChave(membros.filter((m) => !m.removido_em || m.conta === x.eu?.conta), "conta"),
+          membros: membrosDaSala(membros, x.eu?.conta),
           estado: estados[0] ?? null,
-          ordem: ordens[0] ?? null,
+          ordem: rebaixado ? null : ordens[0] ?? null,
           resumos: porChave(resumos, "combatente"),
           fichas: porComb,
           compartilhamentos: comps,
-          operacoes: ops.length ? { ...x.operacoes, ...porChave(ops, "seq") } : x.operacoes,
+          operacoes: rebaixado ? {} : ops.length ? { ...x.operacoes, ...porChave(ops, "seq") } : x.operacoes,
+          recebidasAoVivo: rebaixado ? {} : x.recebidasAoVivo,
           publicas: pubs.length ? { ...x.publicas, ...porChave(pubs, "seq") } : x.publicas,
         }));
-        // Promovido a co-Mestre nesta leitura: a ordem completa passa a ser lida, na próxima volta.
-        if (eu?.papel === "mestre" && !leuOrdem) releituraPedida = true;
+        // Promovido a co-Mestre nesta leitura: a ordem completa passa a ser lida, na próxima volta. Rebaixado: a próxima volta lê o
+        // que a RLS deixa agora, porque parte desta pode ser de antes de o papel mudar.
+        if (rebaixado || (eu?.papel === "mestre" && !leuOrdem)) releituraPedida = true;
       } while (releituraPedida);
       atualizarFase();
     })().finally(() => { relendo = null; });
@@ -218,11 +331,11 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
   }
 
   function atualizarFase() {
+    if (acabou) return;
+    if (r.eu?.removido) { esvaziar(); return; }
     const fechada = r.sala?.status === "fechada";
-    const removido = !!r.eu?.removido;
     let fase = r.fase;
-    if (removido) fase = FASE.REMOVIDO;
-    else if (fechada) fase = FASE.FECHADA;
+    if (fechada) fase = FASE.FECHADA;
     else if (canal && r.fase !== FASE.SEM_CONEXAO) fase = FASE.PRONTA;
     if (fase !== r.fase) mudar((x) => ({ ...x, fase }));
     if (fechada && !avisouFechada) {
@@ -235,7 +348,7 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
 
   function aoEvento(tabela, p) {
     const n = p.new;
-    if (!ehObjeto(n) || n.sala_id !== salaId) return;
+    if (!ehObjeto(n) || n.sala_id !== salaId || acabou) return;
     switch (tabela) {
       case "sala_estado": {
         const antes = r.estado?.versao ?? 0;
@@ -285,10 +398,10 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
   }
 
   function falhaDeRede(e) {
-    if (fechado) return;
+    if (fechado || acabou) return;
     console.warn("[sala]", e?.codigo ?? e);
     if (e?.rede) mudar((x) => ({ ...x, fase: FASE.SEM_CONEXAO }));
-    else if (e?.codigo === "Sala Ausente") mudar((x) => ({ ...x, fase: FASE.REMOVIDO }));
+    else if (e?.codigo === "Sala Ausente") esvaziar();
   }
 
   /* Canal privado `sala:<id>` com as postgres_changes e o Presence juntos: com "Allow public access" desligado todo
@@ -307,6 +420,7 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
     // reinscrição que derruba o canal novo segundos depois (e o seguinte, e assim por diante).
     if (canal) { const velho = canal; canal = null; try { await sb.removeChannel(velho); } catch { /* já caiu */ } }
     await sb.realtime.setAuth();
+    if (fechado || acabou) return;
     const c = sb.channel(`sala:${salaId}`, { config: { private: true, presence: { key: r.eu.conta } } });
     for (const t of TABELAS_DO_CANAL) {
       c.on("postgres_changes", { event: "*", schema: "public", table: t, filter: `sala_id=eq.${salaId}` }, (p) => aoEvento(t, p));
@@ -351,26 +465,32 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
   };
 
   async function conectar() {
-    lerCache();
-    definir(r);
     sb = await rede.cliente();
     if (!sb) throw new rede.ErroDaSala("Nuvem Desligada");
-    const { data } = await sb.auth.getSession();
-    const user = data?.session?.user;
-    if (!user) throw new rede.ErroDaSala("Conta Necessária");
-    mudar((x) => ({ ...x, eu: { ...(x.eu ?? {}), conta: user.id } }));
-    // O papel vem da linha de membro, que a leitura traz.
+    conta = await contaDaSessao();
+    if (!conta) throw new rede.ErroDaSala("Conta Necessária");
+    seguirConta();
+    anotarODoRetrato(salaId, armazem); // antes que o retrato desta conta vá por cima do dele
+    lerCache();
+    // O papel e a época vêm da linha de membro, e o guardado só volta à tela depois dela.
     const membros = await rede.lerTabela("sala_membros", salaId);
-    const eu = membros.find((m) => m.conta === user.id);
+    if (!await leuEstaConta()) return;
+    const eu = membros.find((m) => m.conta === conta);
     if (!eu) throw new rede.ErroDaSala("Sala Ausente");
-    mudar((x) => ({ ...x, eu: { conta: user.id, papel: eu.papel, nome: eu.nome, removido: !!eu.removido_em } }));
+    if (eu.removido_em) { esvaziar(); return; }
+    // A conta perdeu alguma coisa com o aparelho fechado (a época dela andou): o guardado é de antes. O Registro só cresce e fica, menos o
+    // de quem deixou de ser Mestre.
+    const rebaixado = r.eu?.papel === "mestre" && eu.papel !== "mestre";
+    const perdeu = rebaixado || r.membros[conta]?.epoca_vista !== eu.epoca_vista;
+    const base = !perdeu ? r : { ...retratoVazio(salaId), ...(rebaixado ? null : { operacoes: r.operacoes, publicas: r.publicas }) };
+    definir({ ...base, membros: membrosDaSala(membros, conta), eu: { conta, papel: eu.papel, nome: eu.nome, removido: false } });
     await relerTudo();
     if (typeof window !== "undefined") {
       window.addEventListener("online", aoVoltarARede);
       window.addEventListener("offline", aoSairDaRede);
       document.addEventListener("visibilitychange", aoVoltarAVista);
     }
-    if (r.fase !== FASE.FECHADA && r.fase !== FASE.REMOVIDO) await inscrever();
+    if (r.fase !== FASE.FECHADA && !acabou) await inscrever();
   }
 
   /* ---------- as escritas ---------- */
@@ -440,6 +560,7 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
 
   async function fechar() {
     fechado = true;
+    largarConta?.();
     clearTimeout(timerCanal);
     clearTimeout(timerCache);
     if (typeof window !== "undefined") {
@@ -481,7 +602,8 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
     desligar: fechar,
   };
   api.pronto = conectar().catch((e) => {
-    mudar((x) => ({ ...x, fase: e?.codigo === "Sala Ausente" ? FASE.REMOVIDO : FASE.ERRO, erro: e?.codigo ?? String(e) }));
+    if (e?.codigo === "Sala Ausente") esvaziar();
+    else if (!acabou) mudar((x) => ({ ...x, fase: FASE.ERRO, erro: e?.codigo ?? String(e) }));
     throw e;
   });
   api.pronto.catch(() => {});

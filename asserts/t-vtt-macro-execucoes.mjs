@@ -373,6 +373,53 @@ t("gravadorDaSala: id, escondida, repetido e erro", [chamadas[0], g1, g2, g3], [
 const assinc = await MC.executarMacroAssincrona(W0, { macro: perder, origem: "clq_as", autor: MESTRE, contexto: { alvos: ["c_ogro"] }, gravar: async (opId, r, o) => sala().gravador({ conta: "a" })(opId, r, o) }, ctxDe(W0));
 t("o condutor assíncrono com o gravador da Sala", [assinc.ok, VIDA0[1] - vida(assinc.mundo)[1]], [true, 9]);
 
+/* T-47 (2026-12-22). A macro do Mestre que não começa por Escolher: a operação vai ao dono do alvo e não leva a definição nem os
+   parâmetros. Os dois vão na linha escondida da abertura, e é dela que outro Mestre retoma. */
+const DO_MESTRE = CM.normalizarMacro({ id: "segredo", nome: "NOME_SECRETO", versao: 1, gatilho: "manual", passos: [
+  { operar: { tipo: "dano", valor: "bonus_dele", tipoDano: "ct", porAlvo: false } }, { registrar: { texto: "TEXTO_SECRETO" } }] });
+const rodarSegredo = (w, s, conta, extra = {}, caiAntes = Infinity) => MX.executarNoEncontro(w, { macro: DO_MESTRE, origem: "clq_sg", autor: { ...MESTRE_LIA, conta }, parametros: { bonus_dele: 40 },
+  gravar: s.gravador({ conta, caiAntes }), ...extra }, ctxDe(w));
+const IDSG = "clq_sg#segredo@1";
+const sG = sala();
+const caiuSg = rodarSegredo(W0, sG, "a", {}, 2); // a abertura e o dano entram, o Registrar cai
+const visiveis = (s) => s.linhas().filter((l) => !s.escondidas.has(l.operacao_id));
+t("abertura: escondida, primeira, no id depois do último passo", [caiuSg.erro, sG.linhas().map((l) => [l.operacao_id, sG.escondidas.has(l.operacao_id)])],
+  ["Conexão Perdida", [[`${IDSG}:2`, true], [`${IDSG}:0`, false]]]);
+t("o dano entrou como operação na ficha do alvo", [visiveis(sG)[0]?.especie, vida(caiuSg.mundo)[2] < VIDA0[2]], ["operacao", true]);
+t("o que a mesa pode ler não traz a definição nem os parâmetros", [visiveis(sG).length, ["SECRETO", "definicao", "bonus_dele", "parametros"].filter((x) => JSON.stringify(visiveis(sG)).includes(x))], [1, []]);
+t("nem o histórico da ficha do alvo", ["SECRETO", "definicao", "bonus_dele"].filter((x) => JSON.stringify(estadoDe(caiuSg.mundo, "c_lia")).includes(x)), []);
+const lidaSg = MX.execucaoDasLinhas(sG.linhas(), IDSG);
+t("outro Mestre acha a macro e os parâmetros na abertura, que não conta como passo", [lidaSg.macro?.nome, lidaSg.parametros, lidaSg.passos.length], ["NOME_SECRETO", { bonus_dele: 40 }, 1]);
+const voltaSg = MC.executarMacro(caiuSg.mundo, { macro: lidaSg.macro, origem: "clq_sg", autor: { ...MESTRE_LIA, conta: "b" }, parametros: {}, execucao: lidaSg, gravar: sG.gravador({ conta: "b" }) }, ctxDe(caiuSg.mundo));
+t("e retoma: o dano não entra de novo, e o texto sai", [voltaSg.ok, voltaSg.parametros, vida(voltaSg.mundo), sG.loja.size], [true, { bonus_dele: 40 }, vida(caiuSg.mundo), 3]);
+const sN = sala();
+rodarSegredo(W0, sN, "a", {}, 1); // cai logo depois da abertura
+t("queda antes do primeiro passo: a macro já está guardada", [sN.loja.size, MX.execucaoDasLinhas(sN.linhas(), IDSG).macro?.nome, MX.execucaoDasLinhas(sN.linhas(), IDSG).passos.length], [1, "NOME_SECRETO", 0]);
+const antigas = [{ seq: 1, especie: "operacao", operacao_id: `${IDSG}:0`, dados: { id: `${IDSG}:0`, tipo: "dano", alvo: "c_lia", delta: [], entrada: { macro: { definicao: DO_MESTRE, parametros: { bonus_dele: 4 } } } } }];
+t("a execução gravada antes do conserto ainda se lê", [MX.execucaoDasLinhas(antigas, IDSG).macro?.nome, MX.execucaoDasLinhas(antigas, IDSG).parametros], ["NOME_SECRETO", { bonus_dele: 4 }]);
+
+/* Na Sala a operação entra antes da Escolha (o lance grava a operação, e só depois saem os passos escondidos). */
+const linhaDe = (n, especie, passo, dados) => ({ seq: n, especie, operacao_id: `${IDSG}:${passo}`, dados: { id: `${IDSG}:${passo}`, ...dados } });
+const aoVivo = MX.execucaoDasLinhas([linhaDe(1, "operacao", "1:0", { tipo: "dano", alvo: "c_lia", delta: [], entrada: { macro: { execucao: IDSG, passo: 1, alvo: 0, tipo: "dano" } } }),
+  linhaDe(2, "rolagem", "0", { tipo: "escolha", rolagem: { tipo: "escolha", alvos: ["c_lia"] }, macro: DO_MESTRE, parametros: { bonus_dele: 40 } })], IDSG);
+t("a macro e os parâmetros se acham mesmo com a operação antes da Escolha", [aoVivo.macro?.nome, aoVivo.parametros, aoVivo.passos.length], ["NOME_SECRETO", { bonus_dele: 40 }, 2]);
+/* Todo tipo de Operar: nem a operação nem a ficha do alvo levam o nome, o texto ou os parâmetros. */
+const vazou = {};
+const fez = [];
+for (const b of [{ tipo: "dano", valor: "bonus_dele", tipoDano: "ct" }, { tipo: "danoMetade", valor: "bonus_dele + 60", tipoDano: "ct" }, { tipo: "cura", valor: "bonus_dele" }, { tipo: "gastarPe", valor: "3 + bonus_dele * 0" },
+  { tipo: "recuperarPe", valor: "2 + bonus_dele * 0" }, { tipo: "alma", valor: "bonus_dele" }, { tipo: "perdaDeVida", valor: "bonus_dele" }, { tipo: "condicao", valor: "1 + bonus_dele * 0", condicao: { nome: "Cego" } }]) {
+  const pre = O.operar(W0, { tipo: "perdaDeVida", alvo: "c_lia", autor: MESTRE, id: "op_pre", entrada: { valor: 50 } }, ctxDe(W0)).mundo;
+  const w1 = b.tipo === "recuperarPe" ? O.operar(pre, { tipo: "gastarPe", alvo: "c_lia", autor: MESTRE, id: "op_pe", entrada: { valor: 5 } }, ctxDe(pre)).mundo : b.tipo === "cura" ? pre : W0;
+  const macro = CM.normalizarMacro({ ...DO_MESTRE, passos: [{ operar: { porAlvo: false, ...b } }, DO_MESTRE.passos[1]] });
+  const s = sala();
+  const r = rodarSegredo(w1, s, "a", { macro });
+  if (r.operacoes.length === 1) fez.push(b.tipo); else vazou[b.tipo] = r.erro ?? r.linhas.map((l) => l.aviso);
+  const legivel = JSON.stringify([r.operacoes, s.linhas().filter((l) => l.especie === "operacao"), estadoDe(r.mundo, "c_lia")]);
+  const achados = ["SECRETO", "definicao", "bonus_dele", "parametros"].filter((x) => legivel.includes(x));
+  if (achados.length) vazou[b.tipo] = achados;
+}
+t("todo tipo de Operar entra e nenhum leva o que é do Mestre", [fez.length, vazou], [8, {}]);
+
 /* ---------------------------------------------------------------- 9. o Encontro: tetos, cópia, documento da Sala */
 
 let enc = W0.encontro;

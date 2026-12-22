@@ -23,8 +23,10 @@
      `operacao`, ou o pedido, na `pedido`, que o SQL guarda sem o campo `pedido`). Se e Registrar não gravam: saem do que
      já foi gravado. EXCETO (T-46, 2026-12-21): Registrar e a linha Dano Anulado (o alvo cujo dano as defesas absorveram
      inteiro, sem operação) gravam como rolagem informativa (`rolagem: { tipo: "info", rotulo, total: 0 }`), a forma que o
-     Registro da Sala já mostra. A Escolha do Mestre grava escondida. O primeiro registro leva a definição da macro (`macro`
-     na rolagem, `entrada.macro.definicao` na operação), para outro Mestre retomar sem tê-la. A execução com
+     Registro da Sala já mostra. A Escolha do Mestre grava escondida. A definição da macro e os parâmetros são do
+     MESTRE, e a operação chega a quem é dono do alvo (T-47, 2026-12-22): nunca vão nela. Vão na Escolha, que é escondida, ou,
+     na macro que não começa por Escolher, na ABERTURA, uma linha escondida com o id do passo seguinte ao último. É por elas
+     que outro Mestre retoma sem ter a macro. Na de um jogador a definição é dele e segue no primeiro registro. A execução com
      `execucao.desfeita` não roda de novo, a operação desfeita nunca é reaplicada pelo reenvio, e a origem fora do
      alfabeto da Sala (`origemDaSala`) recusa a execução.
    - RETOMAR. Outro Mestre que roda a mesma execução recebe os passos gravados como repetidos e segue com os mesmos alvos, os
@@ -386,11 +388,12 @@ function* correr(mundoInicial, args, ctx) {
   if (args?.execucao?.desfeita === true) return vazio(AVISOS_DA_MACRO.EXECUCAO_DESFEITA, { idExecucao });
   const gravadosAntes = new Map((normalizarExecucao(args?.execucao)?.passos ?? []).map((p) => [p.opId, p.resultado]));
   // Quem retoma lê os parâmetros do registro gravado (`execucao`, relido da Sala), que vencem os locais.
-  let parametros = parametrosDoRegistro(args?.execucao) ?? normalizarParametros(paramsBrutos);
+  let parametros = parametrosDoRegistro(args?.execucao) ?? normalizarParametros(args?.execucao?.parametros ?? paramsBrutos);
   const conferencia = conferirExpressoes(macro, parametros);
   if (conferencia) return vazio(conferencia.aviso, { idExecucao, passo: conferencia.passo, detalhe: conferencia.detalhe ?? null });
 
   const autor = normalizarAutor(autorBruto);
+  const doMestre = autor.papel === "mestre";
   let mundo = mundoInicial;
   const registro = [];
   const operacoes = [];
@@ -404,8 +407,13 @@ function* correr(mundoInicial, args, ctx) {
   /* Grava um passo. Volta `{ resultado, repetido }` ou `{ erro }` (a queda). O primeiro gravado de quem começou fixa os
      parâmetros: quem retoma adota os dele. */
   function* gravarPasso(opId, resultadoBruto, especie, { escondida = false } = {}) {
-    // O primeiro registro de quem começou leva a definição da macro: outro Mestre retoma sem tê-la na lista dele.
-    const resultado = !registro.length && especie === "rolagem" ? { ...resultadoBruto, macro } : resultadoBruto;
+    // O primeiro registro leva a definição da macro, para outro Mestre retomar. A do Mestre só vai em registro escondido.
+    // Os parâmetros dele também: na linha que a mesa lê, saem.
+    const { parametros: numeros, ...semNumeros } = resultadoBruto;
+    const privado = escondida || !doMestre;
+    const resultado = {
+      ...semNumeros, ...(privado && numeros ? { parametros: numeros } : {}), ...(privado && !registro.length && especie === "rolagem" ? { macro } : {}),
+    };
     let resposta;
     try {
       resposta = yield { opId, resultado, especie, escondida };
@@ -422,6 +430,24 @@ function* correr(mundoInicial, args, ctx) {
       if (p) parametros = p;
     }
     return { resultado: gravado, repetido: !!resposta.repetido };
+  }
+
+  /* A linha escondida que guarda a definição e os parâmetros. Não é passo: não entra em `execucao.passos` nem em `repetidos`. */
+  function* abrir() {
+    const opId = opIdDoPasso(idExecucao, macro.passos.length);
+    let resposta;
+    try {
+      resposta = yield {
+        opId, especie: "rolagem", escondida: true,
+        resultado: { tipo: "info", abertura: true, rolagem: { tipo: "info", rotulo: "Macros", total: 0 }, macro, parametros },
+      };
+    } catch (e) {
+      return { erro: e?.message || AVISOS_DA_MACRO.GRAVACAO_FALHOU, parouEm: opId };
+    }
+    if (!ehObjeto(resposta) || resposta.erro) return { erro: resposta?.erro || AVISOS_DA_MACRO.GRAVACAO_FALHOU, parouEm: opId };
+    if (resposta.repetido) parametros = parametrosDe(resposta.resultado) ?? parametros;
+    parametrosAdotados = true;
+    return {};
   }
 
   const fim = (extra = {}) => ({
@@ -450,7 +476,6 @@ function* correr(mundoInicial, args, ctx) {
     const texto = `Dano Anulado em ${nome}`;
     // Com o combatente, a Sala dá o nome dele pela visão de quem lê, e o rótulo não repete o nome. Só o Mestre o põe: a
     // rolagem com combatente que o jogador não controla é recusada.
-    const doMestre = autor.papel === "mestre";
     const info = { tipo: "info", anulado: true, alvo: alvoId, ...(doMestre ? { combatente: alvoId } : {}),
       rolagem: { tipo: "info", rotulo: doMestre ? "Dano Anulado" : texto, total: 0 }, parametros };
     const g = yield* gravarPasso(opId, info, "rolagem");
@@ -510,7 +535,10 @@ function* correr(mundoInicial, args, ctx) {
     if (intencao.nada) { linha.ok = true; return {}; }
     // O registro guardado já disse que o dano deste alvo foi anulado: a mesma linha, sem medir de novo.
     if (gravadosAntes.get(opId)?.anulado) return yield* anular(opId, alvoId, linha);
-    const meta = { execucao: idExecucao, passo: i, alvo: idx, tipo: b.tipo, parametros, ...(!registro.length ? { definicao: macro } : {}) };
+    const meta = {
+      execucao: idExecucao, passo: i, alvo: idx, tipo: b.tipo,
+      ...(doMestre ? {} : { parametros, ...(!registro.length ? { definicao: macro } : {}) }),
+    };
     const r = operar(mundo, {
       tipo: intencao.tipo, passo: intencao.passo, alvo: alvoId, autor, id: opId, quando: agora(), grupo: idExecucao,
       entrada: { ...intencao.entrada, macro: meta },
@@ -552,6 +580,10 @@ function* correr(mundoInicial, args, ctx) {
     return {};
   }
 
+  if (doMestre && !macro.passos[0].escolher) {
+    const aberta = yield* abrir();
+    if (aberta.erro) return fim(aberta);
+  }
   const ataquesPagos = new Set();
   for (let i = 0; i < macro.passos.length; i++) {
     const passo = macro.passos[i];
@@ -568,7 +600,7 @@ function* correr(mundoInicial, args, ctx) {
       // Vai como rolagem: o `gravar_operacao` exige o objeto `rolagem` nessa espécie.
       const escolha = { tipo: "escolha", alvos: e.alvos, ...(e.origem ? { origem: e.origem } : {}) };
       // A escolha diz quem estava na área, inclusive o escondido: só o Mestre a lê (`escondida`, que só o Mestre grava).
-      const g = yield* gravarPasso(opId, { tipo: "escolha", rolagem: escolha, parametros }, "rolagem", { escondida: autor.papel === "mestre" });
+      const g = yield* gravarPasso(opId, { tipo: "escolha", rolagem: escolha, parametros }, "rolagem", { escondida: doMestre });
       if (g.erro) return fim({ erro: g.erro, parouEm: opId });
       const lidos = g.resultado?.rolagem?.alvos;
       const gravados = Array.isArray(lidos) ? lidos.filter((a) => typeof a === "string") : [];
