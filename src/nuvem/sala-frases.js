@@ -32,7 +32,8 @@ export function fraseDaPublica(p, nomes = {}) {
       const nome = pub.combatente?.nome ?? quem;
       // A rolagem de tipo "info" (Encerrar Meu Turno) não tem total que se diga.
       const total = pub.tipo === "info" ? "" : pub.total ?? "";
-      return `${nome}: ${pub.rotulo || (pub.tipo === "dano" ? "Dano" : pub.tipo === "info" ? "Registro" : "Rolagem")} ${total}.`.replace(/\s+\./, ".");
+      const marca = pub.tipo === "dano" && pub.critico === true ? " (Crítico)" : "";
+      return `${nome}: ${pub.rotulo || (pub.tipo === "dano" ? "Dano" : pub.tipo === "info" ? "Registro" : "Rolagem")} ${total}${marca}.`.replace(/\s+\./, ".");
     }
     default: {
       const alvo = pub.alvo?.nome ?? "Combatente";
@@ -67,7 +68,7 @@ export function publicaDaCompleta(o, { combatentes = {} } = {}) {
     case "sistema": return { autor, evento: d.evento, rodada: d.rodada, ...(ref(d.combatente) ? { combatente: ref(d.combatente) } : {}) };
     case "rolagem": {
       const r = ehObjeto(d.rolagem) ? d.rolagem : {};
-      return { autor, ...(ref(d.combatente) ? { combatente: ref(d.combatente) } : {}), tipo: r.tipo, rotulo: r.rotulo, total: r.total };
+      return { autor, ...(ref(d.combatente) ? { combatente: ref(d.combatente) } : {}), tipo: r.tipo, rotulo: r.rotulo, total: r.total, ...(r.critico === true ? { critico: true } : {}) };
     }
     default: return { autor, tipo: d.tipo, alvo: ref(d.alvo), ...(d.entrada?.valor != null ? { valor: Math.max(0, Math.trunc(Number(d.entrada.valor) || 0)) } : {}),
       ...(d.tipo === "dano" && d.entrada?.metade === true ? { metade: true } : {}) };

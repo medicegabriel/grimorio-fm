@@ -545,6 +545,13 @@ t("visões, lados e versão do Encontro são os do modelo",
   [true, true, 2]);
 t("a estrutura exportada é um Encontro que o modelo lê sem mudar", P.jsonCanonico(M.normalizarEncontro(pacoteMestre.encontro.estrutura).combatentes), P.jsonCanonico(pacoteMestre.encontro.estrutura.combatentes));
 
+/* T-61: Cenas Salvas exporta o pacote. */
+{
+  const tela = fonte("../src/systems/afty/encontros/telas/EncontroTela.jsx");
+  t("T-61. Cenas Salvas tem o botão do pacote, com o Encontro só na cena que ele usa, e a recusa vira aviso",
+    [tela.includes("onClick={() => exportarDoPacote(e.id)}>Exportar Pacote</button>"), tela.includes("encontro: comEncontro ? encontro : null, vtt: comEncontro ? vtt.chave : null"), tela.includes("else setErroDaCena(r.aviso ??")], [true, true, true]);
+}
+
 if (bad.length) {
   console.log(`FALHAS (${bad.length}):`);
   for (const b of bad) console.log("  " + b);

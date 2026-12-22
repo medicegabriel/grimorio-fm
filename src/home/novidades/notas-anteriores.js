@@ -2,6 +2,13 @@
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
   {
+    versao: "0.19.9",
+    titulo: "Convite do Balanceamento Visível",
+    notas: [
+      { data: "2026-12-17", texto: "O convite Incluir Fichas Já Salvas, que pede ajuda para balancear o sistema, ficava escondido atrás do menu lateral no computador. Agora ele aparece inteiro ao lado do menu.", onde: { rotulo: "Jogador", href: "/Jogador" } },
+    ],
+  },
+  {
     versao: "0.19.8",
     titulo: "Fichas Enviadas Atualizadas Sozinhas",
     notas: [

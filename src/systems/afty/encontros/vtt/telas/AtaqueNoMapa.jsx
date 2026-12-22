@@ -79,7 +79,7 @@ function ConfirmarNoMapa({ atacante, alvoId, nomeAlvo, uso, resultado, acoes, fa
   if (!ataque) return <Aviso>Ataque Indisponível</Aviso>;
   const sorte = ataque.sorte;
   return <>
-    <Campo rotulo="Acerto"><span>{ataque.total}{resultado.dado ? " · d" + faces + " da Camuflagem " + resultado.dado : ""}</span></Campo>
+    <Campo rotulo="Acerto"><span>{ataque.total}{ataque.critico || dano?.critico ? " · Crítico" : ""}{resultado.dado ? " · d" + faces + " da Camuflagem " + resultado.dado : ""}</span></Campo>
     {dano && <Campo rotulo="Dano"><span>{dano.total}</span></Campo>}
     {feito ? <Aviso>Ataque Confirmado</Aviso> : janela
       ? <EscolhaDeReacao key={janela.chave} janela={janela} nomeAlvo={nomeAlvo} onResponder={resolver} onCancelar={() => setJanela(null)} />

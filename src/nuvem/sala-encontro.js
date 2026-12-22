@@ -932,6 +932,17 @@ function fichasDosLigados(encontro, lerFicha) {
   return out;
 }
 
+/* Os Encontros cuja Sala este aparelho ainda está abrindo. O Encontro ganha a Sala antes de os blocos do mapa subirem, e a
+   tela só pode mostrar o código depois: sair da página no meio corta o envio (T-61). */
+const abrindo = new Set();
+const ouvintesDoAbrindo = new Set();
+export const salaAbrindo = (encontroId) => abrindo.has(encontroId);
+export const ouvirSalasAbrindo = (fn) => { ouvintesDoAbrindo.add(fn); return () => ouvintesDoAbrindo.delete(fn); };
+function marcarAbrindo(encontroId, sim) {
+  if (sim) abrindo.add(encontroId); else abrindo.delete(encontroId);
+  for (const fn of [...ouvintesDoAbrindo]) fn();
+}
+
 /**
  * Cria a Sala para um Encontro do Mestre e marca o Encontro com ela. `criarSala` é a RPC (sala-rede.js). A tela da 7c
  * chama isto pelo botão Abrir Sala. Devolve `{ salaId, codigo }`.
@@ -947,26 +958,31 @@ export async function abrirSalaDoEncontro({ lista, encontroId, senha, criarSala,
   // A Sala que o Encontro guarda só é reaproveitada se ainda está aberta (ela pode ter fechado sozinha, parada).
   if (e.sala?.id && !e.sala.fechadaEm && (!verSala || await verSala(e.sala.codigo))) return { salaId: e.sala.id, codigo: e.sala.codigo };
   if (vttLigado(armazem)) {
-    const rede = redeVtt ?? redeDaSala();
-    // O banco sem o SQL do VTT não conhece o `p_modelo` (PostgREST PGRST202): a Sala nasce no legado.
-    const nova = await rede.criarSala(lista.grupo, senha, e.nome, MODELO_SALA.VTT).catch((err) => {
-      if (err?.original?.code !== "PGRST202") throw err;
-      return criarSala(lista.grupo, senha, e.nome);
-    });
-    const modelo = await rede.modeloDaSala(nova.sala_id);
-    if (modelo === MODELO_SALA.VTT) {
-      const segredo = await rede.segredoDaSala(nova.sala_id);
-      lista.atualizar(encontroId, (atual) => ({ ...atual, sala: { id: nova.sala_id, codigo: nova.codigo, modelo: MODELO_SALA.VTT } }));
-      const comRegras = comRegrasDoVtt({ ...e, sala: { id: nova.sala_id, codigo: nova.codigo, modelo: MODELO_SALA.VTT } }, armazem);
-      await publicarEncontro({
-        salaId: nova.sala_id, rede,
-        encontro: prepararMapa ? await prepararMapa({ salaId: nova.sala_id, encontro: comRegras, armazem }) : comRegras,
-        segredo, lerSessaoLocal, fichasLocais: fichasDosLigados(e, lerFicha),
+    marcarAbrindo(encontroId, true);
+    try {
+      const rede = redeVtt ?? redeDaSala();
+      // O banco sem o SQL do VTT não conhece o `p_modelo` (PostgREST PGRST202): a Sala nasce no legado.
+      const nova = await rede.criarSala(lista.grupo, senha, e.nome, MODELO_SALA.VTT).catch((err) => {
+        if (err?.original?.code !== "PGRST202") throw err;
+        return criarSala(lista.grupo, senha, e.nome);
       });
-      return { salaId: nova.sala_id, codigo: nova.codigo, modelo: MODELO_SALA.VTT };
+      const modelo = await rede.modeloDaSala(nova.sala_id);
+      if (modelo === MODELO_SALA.VTT) {
+        const segredo = await rede.segredoDaSala(nova.sala_id);
+        lista.atualizar(encontroId, (atual) => ({ ...atual, sala: { id: nova.sala_id, codigo: nova.codigo, modelo: MODELO_SALA.VTT } }));
+        const comRegras = comRegrasDoVtt({ ...e, sala: { id: nova.sala_id, codigo: nova.codigo, modelo: MODELO_SALA.VTT } }, armazem);
+        await publicarEncontro({
+          salaId: nova.sala_id, rede,
+          encontro: prepararMapa ? await prepararMapa({ salaId: nova.sala_id, encontro: comRegras, armazem }) : comRegras,
+          segredo, lerSessaoLocal, fichasLocais: fichasDosLigados(e, lerFicha),
+        });
+        return { salaId: nova.sala_id, codigo: nova.codigo, modelo: MODELO_SALA.VTT };
+      }
+      lista.atualizar(encontroId, (atual) => ({ ...atual, sala: { id: nova.sala_id, codigo: nova.codigo, segredo: segredoNovo() } }));
+      return { salaId: nova.sala_id, codigo: nova.codigo };
+    } finally {
+      marcarAbrindo(encontroId, false);
     }
-    lista.atualizar(encontroId, (atual) => ({ ...atual, sala: { id: nova.sala_id, codigo: nova.codigo, segredo: segredoNovo() } }));
-    return { salaId: nova.sala_id, codigo: nova.codigo };
   }
   const nova = await criarSala(lista.grupo, senha, e.nome);
   lista.atualizar(encontroId, (atual) => ({ ...atual, sala: { id: nova.sala_id, codigo: nova.codigo, segredo: segredoNovo() } }));

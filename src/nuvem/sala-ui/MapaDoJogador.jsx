@@ -179,6 +179,9 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
   const cenaDaVista = doPiso?.cena ?? null;
   const cena = cenaDaVista && notas ? notas.cenaCom(cenaDaVista) : cenaDaVista;
   const visivel = !!cena && aberto;
+  // Quem tinha o mapa e ficou sem área (o delegado que perde a delegação) precisa saber por quê (T-61).
+  const [teveCena, setTeveCena] = useState(false);
+  if (cena && !teveCena) setTeveCena(true);
 
   const lugar = useLugar(visivel);
   const retratos = useRetratos(vista, estado.tokens);
@@ -200,7 +203,15 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
     });
   }, [atual, estado.tokens, estado.saindo, retratos, cores, retrato.resumos, daDelegacao.marcas, marcar]);
 
-  if (!cena || !vista) return null;
+  if (!vista) return null;
+  if (!cena) {
+    if (!teveCena || !semMestre(retrato)) return null;
+    return (
+      <div className="afty-ficha ec-raiz" style={{ position: "fixed", left: 16, bottom: 16, zIndex: 41, minHeight: 0, background: "none" }}>
+        <Aviso>{AVISOS_DO_PROJETOR.SEM_MESTRE}</Aviso>
+      </div>
+    );
+  }
   if (!aberto) {
     return (
       <div className="afty-ficha ec-raiz" style={{ position: "fixed", left: 16, bottom: 16, zIndex: 41, minHeight: 0, background: "none" }}>

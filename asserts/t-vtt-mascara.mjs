@@ -632,6 +632,21 @@ for (const [nome, opcoes, blocos] of [["sem o endereço do Worker", { base: null
   w.projetor.desligar();
 }
 
+/* ---------------------------------------------------------------- o co-Mestre sem a imagem no aparelho (T-61) */
+{
+  const sha = "a".repeat(64);
+  const cena = { pisos: [{ id: "p", mapas: [{ midia: sha, x: 0, y: 0, largura: 1024, altura: 1024, rotacao: 0 }] }] };
+  const vista = { area: { poligono: [quadro(0, 0, 1024, 1024)], memoria: NADA }, blocos: [0, 1, 8, 9] };
+  const daSala = { lado: 512, largura: 1024, altura: 1024, niveis: [{ colunas: 2, linhas: 2 }] }; // o manifesto de fonteDeMidia
+  const blocos = async (manifestos) => {
+    const mascara = M.criarMascara({ salaId: "s", transporte: {}, base: null, deposito: () => ({ manifestos: async () => manifestos, lerBloco: async () => null }) });
+    return (await mascara.preparar({ conta: "c", epoca: 1, cena: { id: "c1", ...cena }, piso: "p", grade: { nivel: 0 }, vista })).blocos;
+  };
+  t("T-61. sem a imagem no aparelho a vista sai sem bloco, com o manifesto da Sala sai com eles", [await blocos({}), await blocos({ [sha]: daSala })], [[], [0, 1, 8, 9]]);
+  t("T-61. o projetor entrega à máscara a fonte de imagens da Sala, não só o aparelho",
+    /criarMascara\?\.\(\{[^\n]*deposito: \(\) => mapa\.fonteDeMidia/.test(ler("../src/nuvem/SalaPagina.jsx")), true);
+}
+
 /* ---------------------------------------------------------------- fim */
 
 if (bad.length) {

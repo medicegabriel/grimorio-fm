@@ -89,7 +89,8 @@ async function abrirProjetor({ salaId, conta, epoca, mapa }) {
   const carregarMascara = import.meta.glob("./sala-mascara.js")["./sala-mascara.js"];
   const { criarMascara } = carregarMascara ? await carregarMascara() : {};
   let projetor = null;
-  const mascara = criarMascara?.({ salaId, transporte, pedirCiclo: (opcoes) => projetor?.pedir(opcoes) }) ?? null;
+  /* O Mestre sem a imagem no aparelho (o co-Mestre) recorta dos blocos que a Sala já tem (T-61). */
+  const mascara = criarMascara?.({ salaId, transporte, deposito: () => mapa.fonteDeMidia, pedirCiclo: (opcoes) => projetor?.pedir(opcoes) }) ?? null;
   projetor = modulo.criarProjetorDaSala({
     salaId, conta, epoca, transporte, tokensDoMapa: apoio.tokensDoMapa, canonicoDaPrevia, mascara,
     lerManifestos: mapa.manifestosDoProjetor,

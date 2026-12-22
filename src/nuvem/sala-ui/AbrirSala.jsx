@@ -4,7 +4,7 @@ import { DoorOpen, LogIn } from "lucide-react";
 import { nuvemAtiva } from "../nuvem-config";
 import { entrar, lerEstadoNuvem, ouvirNuvem } from "../nuvem-sync";
 import * as rede from "../sala-rede";
-import { abrirSalaDoEncontro } from "../sala-encontro";
+import { abrirSalaDoEncontro, ouvirSalasAbrindo, salaAbrindo } from "../sala-encontro";
 import { Aviso, Dialogo } from "../../systems/afty/encontros/telas/pecas-encontro";
 import { CampoCopiavel } from "./PecasSala";
 import { linkDaSala } from "./sala-ui-dados";
@@ -27,13 +27,14 @@ const senhaValida = (s) => s.length >= 4 && s.length <= 64;
 
 export function AbrirSalaDialogo({ lista, encontroId, onFechar }) {
   const nuvem = useSyncExternalStore(ouvirNuvem, lerEstadoNuvem);
+  const enviando = useSyncExternalStore(ouvirSalasAbrindo, () => salaAbrindo(encontroId));
   const encontro = lista.encontros.find((e) => e.id === encontroId) ?? null;
   const salaAberta = encontro?.sala?.id && !encontro.sala.fechadaEm ? encontro.sala : null;
   const [senha, setSenha] = useState("");
   const [criada, setCriada] = useState(null);
   const [erro, setErro] = useState(null);
   const [criando, setCriando] = useState(false);
-  const codigo = criada?.codigo ?? salaAberta?.codigo ?? null;
+  const codigo = enviando ? null : criada?.codigo ?? salaAberta?.codigo ?? null;
 
   const abrir = async (ev) => {
     ev.preventDefault();
@@ -61,6 +62,8 @@ export function AbrirSalaDialogo({ lista, encontroId, onFechar }) {
         <button type="button" className="afty-botao" onClick={() => entrar("discord")}><LogIn aria-hidden="true" />Entrar com Discord</button>
       </div>
     );
+  } else if (enviando) {
+    corpo = <p className="sl-campo-linha" role="status">Enviando</p>;
   } else if (codigo) {
     corpo = (
       <div className="sl-codigo-bloco">
@@ -89,7 +92,7 @@ export function AbrirSalaDialogo({ lista, encontroId, onFechar }) {
           <button type="button" className="afty-botao" onClick={onFechar}>Fechar</button>
           {codigo ? (
             <button type="button" className="afty-botao" data-afty-tom="destaque" onClick={() => { guardarOrigemDaSala(codigo, location.pathname); location.assign(`/Sala/${codigo}`); }}><DoorOpen aria-hidden="true" />Entrar na Sala</button>
-          ) : nuvem.usuario && nuvemAtiva ? (
+          ) : !enviando && nuvem.usuario && nuvemAtiva ? (
             <button type="submit" form="form-abrir-sala" className="afty-botao" data-afty-tom="destaque" disabled={!senhaValida(senha) || criando}><DoorOpen aria-hidden="true" />Abrir Sala</button>
           ) : null}
         </>
@@ -104,13 +107,14 @@ export function AbrirSalaDialogo({ lista, encontroId, onFechar }) {
 /** O botão do cabeçalho. Sem Encontro, ou com o Encontro já Finalizado, não aparece. */
 export default function BotaoAbrirSala({ lista, encontroId }) {
   const [aberto, setAberto] = useState(false);
+  const enviando = useSyncExternalStore(ouvirSalasAbrindo, () => salaAbrindo(encontroId));
   const encontro = lista.encontros.find((e) => e.id === encontroId) ?? null;
   if (!encontro || encontro.status === "finalizado") return null;
   const aberta = encontro.sala?.id && !encontro.sala.fechadaEm;
   return (
     <>
       <button type="button" className="afty-botao" onClick={() => setAberto(true)} aria-haspopup="dialog">
-        <DoorOpen aria-hidden="true" />{aberta ? `Sala ${encontro.sala.codigo}` : "Abrir Sala"}
+        <DoorOpen aria-hidden="true" />{enviando ? "Enviando" : aberta ? `Sala ${encontro.sala.codigo}` : "Abrir Sala"}
       </button>
       {aberto && <AbrirSalaDialogo lista={lista} encontroId={encontroId} onFechar={() => setAberto(false)} />}
     </>

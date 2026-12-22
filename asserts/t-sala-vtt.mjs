@@ -25,6 +25,7 @@ globalThis.localStorage = {
 await import("../src/systems/afty/afty-derive.js");
 const V = await import("../src/nuvem/sala-vtt.js");
 const SE = await import("../src/nuvem/sala-encontro.js");
+const S_M = await import("../src/nuvem/sala-midia.js");
 const { ErroDaSala } = await import("../src/nuvem/sala-rede.js");
 const { arteDoMapa, comArteDoMapa } = await import("../src/nuvem/sala-arte.js");
 const { manifestoDaImagem } = await import("../src/systems/afty/encontros/vtt/telas/mapas.js");
@@ -147,6 +148,20 @@ const chaveCheia = normalizarChaveVtt({
     arteDoMapa({ regras: V.regrasComChave(comArteDoMapa({ regras }, "estrito").regras, chaveCheia, depois) }), "estrito");
 }
 
+/* T-61: os três campos de movimento de Configurações do Encontro chegam à Sala, e um não apaga o outro. */
+{
+  const { aplicarAcaoDoVtt } = await import("../src/systems/afty/encontros/redutor.js");
+  let chave = chaveCheia;
+  for (const movimento of [{ modo: "livre" }, { limitar: "automatico" }, { diagonal: "euclidiana" }]) chave = aplicarAcaoDoVtt(chave, { tipo: "CONFIGURAR_VTT", movimento }).chave;
+  const regras = V.regrasComChave(V.regrasComChave({}, null, chaveCheia), chaveCheia, chave);
+  const volta = V.chaveDaSala({ encontroId: "enc1", regras });
+  t("T-61. modo, limite e diagonal vão às regras da Sala e voltam, com a exceção por token",
+    [regras.modo, regras.mesa.movimento.limitar, regras.mesa.movimento.diagonal, volta.movimento.modo, volta.movimento.limitar, volta.movimento.diagonal, volta.movimento.excecoes],
+    ["livre", "automatico", "euclidiana", "livre", "automatico", "euclidiana", { lobo: "livre" }]);
+  const tela = readFileSync(new URL("../src/systems/afty/encontros/telas/EncontroTela.jsx", import.meta.url), "utf8");
+  t("T-61. Configurações do Encontro manda o movimento pelo CONFIGURAR_VTT", /tipo: "CONFIGURAR_VTT", movimento: \{ \[campo\]: e\.target\.value \}/.test(tela), true);
+}
+
 /* ============================================================ */
 /* 4. A abertura                                                 */
 /* ============================================================ */
@@ -182,6 +197,48 @@ const mudos = { lojaDeCenas: { lerCena: (id) => (id === "c1" ? cenaBase : null) 
   const com = await publicar(async ({ encontro: x }) => ({ ...x, regras: { ...x.regras, mesa: { cenaAtiva: "c1" } } }));
   t("sem gancho a publicação é a de antes: sem mesa", [sem.passos, "mesa" in sem.regras], [["criar", "publicar"], false]);
   t("com gancho a cena sobe entre a criação da Sala e a publicação", [com.passos, com.regras.mesa], [["criar", "mapa", "publicar"], { cenaAtiva: "c1" }]);
+
+  /* T-61: o código só aparece depois do envio. */
+  const durante = [];
+  let avisos = 0;
+  const sair = SE.ouvirSalasAbrindo(() => { avisos++; });
+  await publicar(async ({ encontro: x }) => { durante.push(SE.salaAbrindo("enc1"), SE.salaAbrindo("enc2")); return x; });
+  t("T-61. a Sala está abrindo enquanto a cena sobe, só a deste Encontro, e deixa de estar depois", [durante, SE.salaAbrindo("enc1"), avisos], [[true, false], false, 2]);
+  await publicar(async () => { throw new Error("caiu"); }).catch(() => {});
+  t("T-61. a abertura que falha não fica abrindo", SE.salaAbrindo("enc1"), false);
+  sair();
+}
+
+/* ---------- T-61: o bloco registrado cujo arquivo falta sobe de novo ---------- */
+{
+  const midiaDe = (status) => V.criarMidiaDaSala({
+    salaId: S, rpc: async () => ({}), base: "http://m", token: async () => "tok",
+    faltando: (a) => S_M.faltaNoWorker({ ...a, buscar: async () => { if (status === 0) throw new Error("rede"); return { status, body: { cancel: async () => {} } }; } }),
+  });
+  const caminho = `${S}/c1/p1/0.webp`;
+  t("T-61. só o 404 diz que o arquivo falta", await Promise.all([404, 200, 401, 403, 503, 0].map((x) => midiaDe(x).falta(caminho))), [true, false, false, false, false, false]);
+
+  const caminhoDe = (n) => `${S}/c1/p1/${n}.webp`;
+  const todos = [0, 1, 2, 3, 8, 9, 10, 11].map(caminhoDe);
+  const reenviados = async (falta) => {
+    const b = bancoFalso();
+    b.tabelas.sala_cenas = [{ cena_id: "c1", versao: 1, dados: V.materialDaCena(cenaBase, { [SHA]: manifestoDaImagem(2048, 1024) }).dados }];
+    b.tabelas.sala_midia = todos.map((x) => ({ caminho: x }));
+    const enviados = [];
+    const mapa = V.criarMapaDaSala({
+      salaId: S, encontroId: "enc1", transporte: b.transporte, aplicarNoVtt, relogio: relogioFalso(), lojaLocal: { lerCena: () => null, flush: async () => ({ ok: true }) },
+      lista: { ler: () => ({ encontros: [{ id: "enc1", regras: {}, combatentes: [] }] }), ouvir: () => () => {}, atualizar() {} },
+      deposito: { manifestos: async () => ({ [SHA]: manifestoDaImagem(2048, 1024) }), lerBloco: async () => new Blob(["x"]) },
+      recortar: async () => ({ ok: true, bytes: new Uint8Array(1) }), papelDe: () => "mestre",
+      midia: { ligada: () => true, baixar: async () => null, enviar: async (x) => { enviados.push(x); return { ok: true }; }, falta },
+    });
+    await mapa.pronto;
+    for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+    mapa.desligar();
+    return enviados;
+  };
+  t("T-61. ao abrir a Sala, o registrado sem arquivo sobe de novo, e só ele", await reenviados(async (x) => x === caminhoDe(9)), [caminhoDe(9)]);
+  t("T-61. com todos os arquivos lá, nada sobe", await reenviados(async () => false), []);
 }
 
 /* ============================================================ */
@@ -438,6 +495,19 @@ const areaDe = (x0, x1, extra = {}) => ({
   t("a tela do jogador não importa o recorte da borda nem tabela de Mestre", [/sala-mascara/.test(jogador), /sala_tokens|sala_cenas|sala_nevoa|sala_encontro/.test(jogador)], [false, false]);
   const lado = mapa.slice(mapa.indexOf("export const TABELAS_DO_JOGADOR"));
   t("o lado do jogador só lê o que é da conta", [...new Set([...lado.matchAll(/ler\("([a-z_]+)"/g)].map((m) => m[1]))].sort(), ["sala_acesso_blocos", "sala_pedidos_movimento", "sala_vista_area", "sala_vista_tokens", "salas"]);
+}
+
+/* T-61, os menores. */
+{
+  const FR = await import("../src/nuvem/sala-frases.js");
+  const linha = (tipo, critico) => FR.fraseDaCompleta({ especie: "rolagem", dados: { combatente: "c", rolagem: { tipo, rotulo: "Adaga", total: 30, critico } } }, { combatentes: { c: "Lia" } });
+  t("T-61. o Registro diz Crítico no dano, e não no teste nem sem crítico", [linha("dano", true), linha("dano", false), linha("teste", true)], ["Lia: Adaga 30 (Crítico).", "Lia: Adaga 30.", "Lia: Adaga 30."]);
+  const tela = fonte("systems/afty/encontros/telas/EncontroTela.jsx");
+  t("T-61. o Finalizado e o mapa do Mestre recebem os botões da Sala",
+    [tela.includes("acoesSala={botoesDaSala} trilha={trilha} itensDoMapa={itensDoMapa} />;"), tela.includes("acoesDaSala={sala?.acoesTopo ?? acoesSala}"), tela.includes("acaoPrincipal={acaoPrincipal} acoesDaSala={acoesDaSala}")], [true, true, true]);
+  t("T-61. quem perde o mapa sem Mestre é avisado, e a Sala que nunca teve cena não",
+    fonte("nuvem/sala-ui/MapaDoJogador.jsx").includes("if (!teveCena || !semMestre(retrato)) return null;"), true);
+  t("T-61. o diálogo do ataque diz Crítico", fonte("systems/afty/encontros/vtt/telas/AtaqueNoMapa.jsx").includes('{ataque.critico || dano?.critico ? " · Crítico" : ""}'), true);
 }
 
 if (bad.length) { console.log(`${bad.length} FALHARAM, ${ok} passaram:\n` + bad.map((x) => "  - " + x).join("\n")); process.exit(1); }

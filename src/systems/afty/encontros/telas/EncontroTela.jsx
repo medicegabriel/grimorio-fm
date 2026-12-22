@@ -18,6 +18,7 @@ import {
 /* O catálogo da automação (T-37). `itens` é o carregador que registra cada item (decisão do autor de 2026-12-08). */
 import { ITENS_DE_AUTOMACAO, EQUIVALENCIA_FUTURAS, MODO, ROTULOS_DE_MODO, comModoDaMesa, comPausa, automacaoPausada } from "../vtt/automacao/catalogo";
 import { estadoNaMesa } from "../vtt/automacao/itens";
+import { DIAGONAL, LIMITAR_DESLOCAMENTO, MODO_MOVIMENTO, PADRAO_MOVIMENTO } from "../vtt/contrato-chave";
 import { passoDaArea, selecaoDaArea } from "../vtt/automacao/area";
 import { desfazerMovimentoLocal, operarMovimentoLocal, planejarMovimento } from "../vtt/movimento";
 import {
@@ -77,6 +78,13 @@ function Interruptor({ ligado, onMudar, rotulo, desabilitado = false, chip = nul
 
 const MODOS_DA_MESA = [MODO.DESLIGADO, MODO.SUGERIR, MODO.AUTOMATICO];
 
+/* Quem pode mover (D-13), o limite do deslocamento e a conta da diagonal (D-01). */
+const CAMPOS_DE_MOVIMENTO = [
+  ["modo", "Modo de Movimento", [[MODO_MOVIMENTO.LIVRE, "Livre"], [MODO_MOVIMENTO.NA_VEZ, "Só na Vez"], [MODO_MOVIMENTO.APROVACAO, "Com Aprovação"]]],
+  ["limitar", "Limitar ao Deslocamento", [[LIMITAR_DESLOCAMENTO.NAO, "Desligado"], [LIMITAR_DESLOCAMENTO.SUGERIR, "Sugerir"], [LIMITAR_DESLOCAMENTO.AUTOMATICO, "Automático"]]],
+  ["diagonal", "Diagonal", [[DIAGONAL.CHEBYSHEV, "Chebyshev"], [DIAGONAL.ALTERNADA, "Alternada"], [DIAGONAL.EUCLIDIANA, "Euclidiana"]]],
+];
+
 /* As automações são as do catálogo (T-37). Sem o VTT, as cinco linhas de antes, apagadas no lugar (o estado
    Indisponível). Com o VTT, o modo de cada item na mesa, gravado na chave do VTT. O item que ainda não tem arquivo
    fica Desligado e apagado. */
@@ -131,6 +139,22 @@ export function ConfiguracoesDoEncontro({ encontro, acoes, vtt = null, onFechar 
         )}
       </section>
       {vtt?.ativo && (
+        <section className="ec-config-grupo" aria-label="Movimento">
+          <h3 className="ec-config-titulo">Movimento</h3>
+          {CAMPOS_DE_MOVIMENTO.map(([campo, rotulo, opcoes]) => (
+            <div key={campo} className="ec-config-linha">
+              <span className="ec-config-rotulo">{rotulo}</span>
+              <select
+                className="ec-campo" aria-label={rotulo} disabled={vtt.futura || vtt.ilegivel} value={vtt.chave?.movimento?.[campo] ?? PADRAO_MOVIMENTO[campo]}
+                onChange={(e) => acoes.vtt(passoDoVtt({ tipo: "CONFIGURAR_VTT", movimento: { [campo]: e.target.value } }))}
+              >
+                {opcoes.map(([valor, nome]) => <option key={valor} value={valor}>{nome}</option>)}
+              </select>
+            </div>
+          ))}
+        </section>
+      )}
+      {vtt?.ativo && (
         <section className="ec-config-grupo" aria-label="Visão do Mapa">
           <h3 className="ec-config-titulo">Visão do Mapa</h3>
           <Interruptor
@@ -151,7 +175,7 @@ export function ConfiguracoesDoEncontro({ encontro, acoes, vtt = null, onFechar 
 
 /* ---------- finalizado ---------- */
 
-function Finalizado({ estado, onVoltar, onDuplicar, trilha = null, itensDoMapa = [] }) {
+function Finalizado({ estado, onVoltar, onDuplicar, acoesSala = null, trilha = null, itensDoMapa = [] }) {
   const { encontro, derivado, sessoes, acoes } = estado;
   // O Encontro Finalizado de quem esteve numa Sala como jogador ou espectador é só para ler: reabrir a luta é do Mestre.
   const soLeitura = !!encontro.sala?.papel && encontro.sala.papel !== "mestre";
@@ -170,6 +194,7 @@ function Finalizado({ estado, onVoltar, onDuplicar, trilha = null, itensDoMapa =
           <p className="ec-subtitulo"><span>Finalizado</span>{encontro.sala?.codigo && <span>Sala {encontro.sala.codigo}</span>}<span>{contagem(encontro.rodada, "Rodada", "Rodadas")}</span><span>{contagem(derivado.abatidos, "Abatido", "Abatidos")}</span></p>
         </div>
         <div className="ec-topo-acoes">
+          {acoesSala}
           <BotoesDoMapa itens={itensDoMapa} />
           <button type="button" className="afty-botao" onClick={onDuplicar}><Copy aria-hidden="true" />Duplicar</button>
           {!soLeitura && fichas.some((c) => c.sessao) && (
@@ -450,7 +475,7 @@ const lerSemNotas = () => null;
 
 const SEM_VINCULOS = Object.freeze({});
 
-function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConfig, onEncerrar, aoProcurarArquivo, aoAbrirBiblioteca, revisaoMidia, portaDoPacote }) {
+function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConfig, onEncerrar, aoProcurarArquivo, aoAbrirBiblioteca, revisaoMidia, portaDoPacote, acoesDaSala = null }) {
   const { encontro, derivado, acoes, mundo, sessoes, fichas, inventario, vtt } = estado;
   const { MapaDoEncontro, MenuDoToken, AtaqueNoMapa, ataque: ponteDoAtaque } = doMapa;
   const ativo = encontro.status === ENCONTRO_STATUS.ATIVO;
@@ -790,7 +815,7 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
           ? { rotulo: "Adicionar Combatentes", icone: UserPlus, aoAcionar: () => onVerLista(null) } : null}
         visao={previaVisao ? vistaDoPiso.visao ?? { area: { poligono: [], luzes: [] }, memoria: null } : null}
         titulo={encontro.nome} subtitulo={cena.nome && cena.nome !== encontro.nome ? cena.nome : null}
-        onVoltar={onVoltar} acaoPrincipal={acaoPrincipal}
+        onVoltar={onVoltar} acaoPrincipal={acaoPrincipal} acoesDaSala={acoesDaSala}
         vezTokenId={ativo ? encontro.ativoId : null} rodada={ativo ? encontro.rodada : null} vezNome={ativo ? derivado.ativo?.nome ?? null : null}
         selecao={selecaoViva} aoSelecionar={selecionar} ordemDoTeclado={derivado.ordem.map((c) => c.id)}
         aoSoltarToken={finalizado || previaVisao ? null : soltar} encaixar={encaixar} reguaDoArrasto={reguaDoArrasto}
@@ -1111,6 +1136,30 @@ export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, 
     } catch { setErroDaCena("Não Foi Possível Exportar UVTT"); }
     finally { setExportando(false); }
   };
+  /* O pacote da cena (T-25). A cena que este Encontro usa sai com as outras dele, o Encontro e os tokens. As demais saem
+     sozinhas. Sem a imagem neste aparelho o módulo recusa (Imagem Ausente), em vez de gerar um pacote sem ela. */
+  const exportarDoPacote = async (id) => {
+    const lojaLocal = biblioteca.loja;
+    setExportando(true);
+    try {
+      const [{ depositoDoAparelho }, { exportarPacote }] = await Promise.all([import("../vtt/midia"), import("../vtt/pacote")]);
+      const doEncontro = new Set([vtt.chave?.cenaAtiva, ...Object.values(vtt.chave?.tokens ?? {}).map((t) => t.cenaId)].filter(Boolean));
+      const comEncontro = doEncontro.has(id);
+      const cenas = [];
+      for (const cada of comEncontro ? doEncontro : [id]) {
+        const gravada = await lojaLocal.flush(cada);
+        if (gravada?.ok === false) throw new Error(gravada.erro);
+        const lida = sala?.lojaDeCenas?.lerCena(cada) ?? lojaLocal.lerCena(cada);
+        if (lida) cenas.push(lida);
+      }
+      const r = await exportarPacote({
+        cenas, encontro: comEncontro ? encontro : null, vtt: comEncontro ? vtt.chave : null, deposito: depositoDoAparelho(),
+      });
+      if (r.ok) { setBiblioteca(null); setExportados({ titulo: "Exportar Pacote", avisos: [], foraDoArquivo: [], arquivos: [r] }); }
+      else setErroDaCena(r.aviso ?? (r.calibrar ? "Calibre a Grade Antes de Exportar" : "Não Foi Possível Exportar o Pacote"));
+    } catch { setErroDaCena("Não Foi Possível Exportar o Pacote"); }
+    finally { setExportando(false); }
+  };
   let itensDoMapa = [];
   if (mapaDoMestre && !avisoDoMapa && !carregando) {
     if (cena) itensDoMapa = [{ rotulo: "Mapa", icone: IconeDoMapa, onClick: verMapa }];
@@ -1163,7 +1212,7 @@ export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, 
         <TelaDoMapa
           key={cena.id} estado={estado} sala={sala} cena={cena} loja={loja} onVoltar={onVoltar} onVerLista={verLista}
           onConfig={abrirConfig} onEncerrar={() => setEncerrar(true)}
-          aoAbrirBiblioteca={abrirBiblioteca} revisaoMidia={revisaoMidia} portaDoPacote={portaDoPacote}
+          aoAbrirBiblioteca={abrirBiblioteca} revisaoMidia={revisaoMidia} portaDoPacote={portaDoPacote} acoesDaSala={sala?.acoesTopo ?? acoesSala}
           aoProcurarArquivo={(pisoId) => { pisoDaMidia.current = pisoId; arquivoDaMidia.current?.click(); }}
         />
       </Suspense>
@@ -1171,7 +1220,7 @@ export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, 
   } else if (encontro.status === ENCONTRO_STATUS.ATIVO) {
     tela = <LutaDoMestre estado={estado} onVoltar={onVoltar} onConfig={abrirConfig} onEncerrar={() => setEncerrar(true)} acoesSala={botoesDaSala} painelSala={sala?.painel ?? null} trilha={trilha} focoInicial={vistaAtual.foco} itensDoMapa={itensDoMapa} />;
   } else if (encontro.status === ENCONTRO_STATUS.FINALIZADO) {
-    tela = <Finalizado estado={estado} onVoltar={onVoltar} onDuplicar={() => onDuplicar?.(encontro.id)} trilha={trilha} itensDoMapa={itensDoMapa} />;
+    tela = <Finalizado estado={estado} onVoltar={onVoltar} onDuplicar={() => onDuplicar?.(encontro.id)} acoesSala={botoesDaSala} trilha={trilha} itensDoMapa={itensDoMapa} />;
   } else {
     // O Planejamento não muda (não é desta tarefa): os botões do mapa entram pelo lugar dos botões da Sala.
     const topo = itensDoMapa.length ? <>{botoesDaSala}<BotoesDoMapa itens={itensDoMapa} /></> : botoesDaSala;
@@ -1212,6 +1261,7 @@ export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, 
                     </>
                   ) : <button type="button" className="afty-botao" disabled={semTroca} onClick={() => { if (abrirImportada(e.id)) setBiblioteca(null); }}>Abrir Cena</button>)}
                   <button type="button" className="afty-botao" disabled={indisponivel || !e.mapas} onClick={() => exportarCena(e.id)}>Exportar UVTT</button>
+                  <button type="button" className="afty-botao" disabled={indisponivel} onClick={() => exportarDoPacote(e.id)}>Exportar Pacote</button>
                 </li>
               );
             })}
@@ -1219,7 +1269,7 @@ export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, 
         </Dialogo>
       )}
       {exportados && (
-        <Dialogo titulo="Exportar UVTT" onFechar={() => setExportados(null)}>
+        <Dialogo titulo={exportados.titulo ?? "Exportar UVTT"} onFechar={() => setExportados(null)}>
           {[...exportados.avisos, ...exportados.foraDoArquivo].map((aviso) => <Aviso key={aviso}>{aviso}</Aviso>)}
           {exportados.arquivos.map(({ nome, blob }) => (
             <button key={nome} type="button" className="afty-botao" onClick={() => {

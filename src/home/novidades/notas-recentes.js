@@ -4,18 +4,19 @@
    nova para a mais antiga. */
 export const NOVIDADES_RECENTES = [
   {
+    versao: "0.19.11",
+    titulo: "Depois do Fim do Encontro",
+    notas: [
+      { data: "2026-12-22", texto: "Na Sala, o Encontro Finalizado continua com o botão da Sala, para você poder fechá-la depois de Encerrar." },
+      { data: "2026-12-22", texto: "O Registro da Sala agora marca (Crítico) nas rolagens de dano críticas." },
+    ],
+  },
+  {
     versao: "0.19.10",
     titulo: "Acesso à Sala",
     notas: [
       { data: "2026-12-22", texto: "Quem é removido de uma Sala deixa de ter as fichas e o Registro daquela mesa guardados no aparelho, na hora ou quando tentar voltar a ela. Quem deixa de ser Mestre fica só com o que um jogador vê." },
       { data: "2026-12-22", texto: "Se outra conta entrar em outra aba enquanto a Sala está aberta, a tela para e pede para atualizar a página." },
-    ],
-  },
-  {
-    versao: "0.19.9",
-    titulo: "Convite do Balanceamento Visível",
-    notas: [
-      { data: "2026-12-17", texto: "O convite Incluir Fichas Já Salvas, que pede ajuda para balancear o sistema, ficava escondido atrás do menu lateral no computador. Agora ele aparece inteiro ao lado do menu.", onde: { rotulo: "Jogador", href: "/Jogador" } },
     ],
   },
 ];

@@ -272,6 +272,19 @@ export async function baixarMidia({ base, token, caminho, buscar = globalThis.fe
   return { ok: true, blob: await r.blob() };
 }
 
+/** O arquivo registrado não está no R2. Só o 404 diz isso: sem rede, sem acesso e com o Worker fora a resposta é não. O
+ *  corpo do que existe é largado sem baixar. */
+export async function faltaNoWorker({ base, token, caminho, buscar = globalThis.fetch }) {
+  if (!base || !lerCaminho(caminho)) return false;
+  try {
+    const r = await buscar(urlDaMidia(base, caminho), { method: "GET", headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+    await r.body?.cancel();
+    return r.status === 404;
+  } catch {
+    return false;
+  }
+}
+
 /* ------------------------------------------------------------------ o Worker: atender o pedido */
 
 const RE_TOKEN = /^[A-Za-z0-9._~+/=-]{1,8192}$/;

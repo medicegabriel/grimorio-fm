@@ -33,8 +33,8 @@ import { normalizarChaveVtt, TRILHA_MAX } from "../systems/afty/encontros/vtt/co
 import { LADO_DO_BLOCO as LADO_LOCAL, manifestoDaImagem, nomeDoBloco, pisoDaCena } from "../systems/afty/encontros/vtt/telas/mapas.js";
 import { caminhoMascarado, EVENTO_DA_MASCARA } from "./sala-arte.js";
 import {
-  baixarMidia, BLOCOS_POR_LINHA, caminhoDoBloco, caminhoDoRetrato, enviarMidia, gradeDaMidia, indiceDoBloco, LADO_DO_BLOCO,
-  paraWebp, sha256Hex,
+  baixarMidia, BLOCOS_POR_LINHA, caminhoDoBloco, caminhoDoRetrato, enviarMidia, faltaNoWorker, gradeDaMidia, indiceDoBloco,
+  LADO_DO_BLOCO, paraWebp, sha256Hex,
 } from "./sala-midia.js";
 
 export const AVISOS_DO_MAPA = Object.freeze({
@@ -266,9 +266,12 @@ export async function mapaLigado({ rpc, salaId }) {
 }
 
 /** A mídia de uma Sala: `enviar` e `baixar`, sem endereço do Worker nada sobe e nada desce. `token()` é o JWT de agora. */
-export function criarMidiaDaSala({ salaId, rpc, base, token, enviar = enviarMidia, baixar = baixarMidia }) {
+export function criarMidiaDaSala({ salaId, rpc, base, token, enviar = enviarMidia, baixar = baixarMidia, faltando = faltaNoWorker }) {
   return {
     ligada: () => !!base,
+    async falta(caminho) {
+      return base ? faltando({ base, token: await token(), caminho }) : false;
+    },
     async enviar(caminho, bytes, largura = null, altura = null) {
       if (!base) return { ok: false, aviso: A.SEM_IMAGENS };
       return enviar({
@@ -382,6 +385,19 @@ export async function enviarImagensDaCena({ salaId, cenaId, imagens, deposito, m
     if (aviso) break;
   }
   return { enviados, aviso };
+}
+
+/**
+ * Os blocos registrados cujo arquivo não chegou (a aba fechou no meio do envio). `registrar_midia` vem antes do PUT, então a
+ * linha sozinha não prova que o arquivo está lá, e sem isto ele nunca subiria (T-61).
+ */
+export async function blocosSemArquivo({ salaId, cenaId, imagens, midia, registrados }) {
+  const faltam = new Set();
+  if (!midia.falta) return faltam;
+  const caminhos = imagens.flatMap((i) => recortesDaImagem(i).map((r) => caminhoDoBloco(salaId, cenaId, i.piso, r.bloco)))
+    .filter((c) => c && registrados.has(c));
+  await emParalelo(caminhos, ENVIOS_JUNTOS, async (c) => { if (await midia.falta(c).catch(() => false)) faltam.add(c); });
+  return faltam;
 }
 
 /** As cenas que uma chave do VTT usa: a ativa primeiro, e as dos tokens. */
@@ -799,16 +815,21 @@ export function criarMapaDaSala({
   const conferidas = new Map(); // cena -> as mídias já conferidas
   async function completarImagens(id, trocou = null) {
     const cena = daCena(id);
-    if (!cena || !midia.ligada() || !deposito) return;
+    if (!cena || !midia.ligada() || !deposito || (!trocou && subidas.has(id))) return; // subindo agora: tudo ainda falta
     const shas = cena.pisos.map((p) => mapaComLugar(p)?.midia).filter(Boolean);
     const marca = shas.join("|");
     if (!shas.length || (!trocou && conferidas.get(id) === marca)) return;
     conferidas.set(id, marca);
     const manifestos = await deposito.manifestos(shas).catch(() => ({}));
     const { imagens } = materialDaCena(cena, manifestos);
+    const faltam = trocou ? null : await blocosSemArquivo({ salaId, cenaId: id, imagens, midia, registrados: caminhos });
+    if (desligado) return;
+    // O piso pode ter trocado de imagem durante as esperas: o bloco velho não sobe por cima do novo.
+    const deAgora = materialDaCena(daCena(id) ?? { pisos: [] }, manifestos).imagens;
+    const atuais = imagens.filter((i) => deAgora.some((a) => a.piso === i.piso && a.midia === i.midia));
     const r = await enviarImagensDaCena({
-      salaId, cenaId: id, deposito, midia, recortar, imagens: trocou ? imagens.filter((i) => trocou.has(i.piso)) : imagens,
-      jaTem: (c) => !trocou && caminhos.has(c),
+      salaId, cenaId: id, deposito, midia, recortar, imagens: trocou ? atuais.filter((i) => trocou.has(i.piso)) : atuais,
+      jaTem: (c) => !trocou && caminhos.has(c) && !faltam.has(c),
     });
     if (desligado) return;
     if (r.aviso) avisar(r.aviso);
@@ -1610,6 +1631,8 @@ export function criarVistaDaSala({
       if (!alvo) return Promise.resolve(null);
       imagens.set(chave, (async () => {
         const blob = await midia.baixar(alvo.caminho);
+        // O bloco que ainda não chegou não fica guardado: reabrir o mapa pede de novo (T-61).
+        if (!blob && !alvo.borda) imagens.delete(chave);
         return blob || alvo.borda ? completar(blob) : null;
       })());
       if (alvo.borda) for (const outra of imagens.keys()) if (outra !== chave && outra.startsWith(`${chave.slice(0, chave.lastIndexOf(":"))}:`)) imagens.delete(outra);
