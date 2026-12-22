@@ -188,7 +188,9 @@ A operação é JSON puro, do jeito que a Sala grava no banco (etapa 7a) e que a
 ```
 
 - **Tipos** (`TIPO_OPERACAO`): `dano`, `danoMetade`, `cura`, `gastarPe`, `recuperarPe`,
-  `descansar`, `alma`, `condicao` (os tipados), `sessao` (a genérica) e `desfazer`.
+  `descansar`, `alma`, `condicao`, `perdaDeVida` (os tipados), `sessao` (a genérica) e `desfazer`.
+  A Perda de Vida (T-46, 2026-12-21, Livro 2.5.2 p.316) tem o verbo `perdaDeVida` em cada motor: sem RD nem
+  Resistência, e no Afty pela Perda de Vida do CL1, sem teste de Concentração.
 - **`delta`** é a diferença ESTRUTURAL no estado do alvo, só nos caminhos tocados. Cada mudança
   traz o `antes` e o `depois` daquele caminho, e `soma` quando os dois são números. Chave que some
   ou nasce é `AUSENTE` (`{ $ausente: true }`), porque o JSON apaga `undefined`. Listas e objetos
@@ -206,6 +208,16 @@ Descansar e Alma recusam sem derivado (`"Ficha sem Cálculo"`). Mudança nenhuma
 `aplicarOperacao(mundo, op)` é um remendo puro, com pré-condição por VALOR: cada caminho precisa
 estar com o `antes`, senão nada entra e volta `{ ok: false, conflitos }`. É a conferência do
 `PATCH_SESSOES`, agora válida depois do JSON e entre aparelhos. `aplicarOperacoes` é tudo ou nada.
+
+**O dano pela entrada completa da ficha** (T-46, 2026-12-21, decisão do autor). Um `dano` ou `danoMetade` com
+`entrada.recebido` (a entrada do `aplicaDanoRecebido` do CL1: `total`, `tipo`, `tr`, `ataqueId`, `acertou`, `durao`,
+`ataque`, `removeResistencia` e os outros de `CAMPOS_DO_RECEBIDO`) num alvo do Afty passa pelo `aplicarDanoRecebido` do
+motor, com o `opId` da operação: Resistência, Imunidade, RD, Concentração, Fúria, proteção do primeiro acerto, Durão,
+Sequência de Ataques (`registraAtaqueRecebido`) e a marca em `uso.ops`. O Dano pela Metade vira `tr` com efeito metade, a
+metade antes das defesas, e a operação gravada é `dano` com `entrada.metade`. A operação guarda `entrada.calculo` (bruto,
+final e cada etapa) e o `valor` final. Erro da Ficha (Durão Indisponível, por exemplo) volta como erro da operação, e o dano
+que a ficha zera sem mudar nada além da marca volta "Dano Anulado", sem operação. O Registro diz "Dano: 10 em Ogro (Bruto
+20)." ou "Dano pela Metade: ...".
 
 Toda operação aplicada escreve uma linha no Registro do Encontro (`mensagemDaOperacao`, por
 exemplo "Dano: 20 em Lia.") com `operacaoId`.
@@ -300,6 +312,13 @@ Regra do autor (2026-11-17): **relativo nos números**.
   conflitos e o motivo de cada um: `mudou`, `foraDoLimite` ou `semCalculo`.
 
 Outros erros: `"Sem Permissão"`, `"Operação Ausente"`, `"Já Desfeita"`, `"Não Desfazível"`.
+
+**O Desfazer de uma operação conhecida** (T-46, 2026-12-21). `prepararDesfazerDaOperacao(mundo, original, autor, ctx)`
+desfaz uma operação que a tela já tem (do registro de uma macro, das linhas da Sala), sem precisar achá-la no histórico nem na
+pilha do Mestre. É o que deixa o Desfazer da execução inteira de uma macro alcançar mais de 50 operações do Mestre (o teto da
+pilha). As execuções moram em `encontro.macros` (`vtt/macros-execucoes.js`): a lista das macros, a chave das macros de
+evento, o contador do lance local e até 20 execuções com os passos gravados, os parâmetros e as desfeitas. A cópia do
+Encontro leva a lista e não as execuções, e o documento da Sala não leva nada disso.
 
 ## Ações em grupo
 
@@ -463,6 +482,24 @@ com o VTT. Ao contrário das listas, esta chave não vai para a nuvem pessoal pe
   aparelho. O Finalizado e a recuperação da Sala gravam a chave pronta por `gravarVttDoEncontro(id, () => chave)`, sem podar órfão.
 
 O que ficou em aberto está em `docs/a-fazer.md`, "VTT, T-04".
+
+### O ataque no mapa (VTT, T-38, T-41 e T-42, 2026-12-21)
+
+Atrás de `dev_vtt`, o Mestre ataca pelo item Atacar do menu do token (`vtt/menu/item-atacar.js`), que abre
+`vtt/telas/AtaqueNoMapa.jsx`. A tela só desenha: as contas são dos itens de `vtt/automacao/`, juntados pela ponte
+`ataque-no-mapa.js` (as telas do VTT não importam o modelo nem os motores, assert `t-vtt-telas`).
+
+- **O que o mapa diz:** distância, Fora de Alcance e Sem Linha de Visão (`alcance.js`, paredes e portas), Cobertura, Camuflagem e
+  Flanqueado sugeridos (`cobertura.js`, editáveis antes de rolar) e a desvantagem por distância (p.306). Cobertura Total em alvo
+  único bloqueia o Rolar (p.294).
+- **O uso:** a linha da Ficha do Afty (`usoDaLinhaAfty`) ou a Ação da 2.5.2 (`usoDaAcao252`). A mesa pode dizer Acertou ou Errou,
+  e aí o d20 não é rolado e o item de ataque fica Manual.
+- **Os itens:** cada passo sai pelo modo da mesa. Automático aplica na hora por `acoes.automacao(passo)`
+  (`operarPassoDeAutomacao`), Sugerir mostra Aplicar, Desligado fica com a mesa. O Registro ganha uma linha com as rolagens.
+- **Reações:** o movimento passa pelo item Reações (`passoDasReacoes`, com quem já gastou a reação lido da Ficha). Os pedidos
+  ficam numa fila da tela (não em `encontro.pedidos`): Sugerir mostra Enviar e Dispensar, depois Aceitar e Dispensar. O aceite
+  gasta a reação na Ficha do Afty e abre o golpe medido do ponto de saída, só com usos corpo a corpo. A Sala ainda não leva o
+  pedido ao jogador (formas prontas em `reacoes.js`, transporte com T-32).
 
 ## Migração
 

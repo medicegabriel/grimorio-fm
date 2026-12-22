@@ -652,7 +652,7 @@
     },
     "encontros/vtt/telas/preferencia.js": {
       "modo": "INTERFACE",
-      "justificativa": "VTT, T-11 (2026-12-08): preferência de aparelho do desenhista e a chave dev_vtt, sem catálogo de regra do Livro. FOLHA"
+      "justificativa": "VTT, T-11 e T-51: preferência de aparelho do desenhista e acesso à chave única em rota-encontros.js."
     },
     "encontros/vtt/telas/selecao.js": {
       "modo": "INTERFACE",
@@ -697,6 +697,178 @@
     "encontros/vtt/importar/limites.js": {
       "modo": "INTERFACE",
       "justificativa": "VTT, T-59 (2026-12-08): guarda de importação C-20, sem número de regra do Livro. Importa só as folhas contrato-limites.js e contrato-cena.js"
+    },
+    "encontros/vtt/automacao/alcance.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: avisos Fora de Alcance e Sem Linha de Visão, com o alcance lido do motor e sem número de regra próprio (T-38)."
+    },
+    "encontros/vtt/automacao/area.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: seleção de alvos no gabarito e entrega dos ids à barra de grupo (T-39)."
+    },
+    "encontros/vtt/automacao/reacoes.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: o Ataque de Oportunidade vira pedido de reação a quem controla o inimigo, sem golpe automático e sem número de regra próprio (T-42)."
+    },
+    "encontros/vtt/automacao/cobertura.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: Cobertura, Camuflagem e Flanco como sugestão pela geometria do mapa, com os números lidos de ficha-ataque.js e sem catálogo de regra próprio (T-41)."
+    },
+    "encontros/vtt/automacao/ataque-no-mapa.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: ponte do mapa com o ataque de T-40 (linha de ataque, alcance corpo a corpo, reação gasta no aceite), sem número de regra próprio (T-38, T-41 e T-42)."
+    },
+    "encontros/vtt/menu/item-atacar.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: o item Atacar do menu do token, que abre a tela do ataque no mapa (T-38)."
+    },
+    "encontros/vtt/macros.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: o intérprete das macros do Mestre (C-12), que executa passos pelos verbos do motor, sem número de regra próprio (T-46)."
+    },
+    "encontros/vtt/macros-execucoes.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: o registro das execuções de macro no Encontro e as peças puras da Sala (gravar, ler e desfazer), sem número de regra próprio (T-46)."
+    },
+    "encontros/vtt/cena-loja.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: guarda da biblioteca de cenas e índice local (T-10)."
+    },
+    "encontros/vtt/exportar/uvtt.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: conversão de cenas para Universal VTT (T-26)."
+    },
+    "encontros/vtt/ferramentas/area.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: interação do gabarito com o mapa (T-15 e T-39)."
+    },
+    "encontros/vtt/ferramentas/camadas.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: controle das camadas do mapa (T-15)."
+    },
+    "encontros/vtt/ferramentas/comum.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: encaixes compartilhados das ferramentas do mapa (T-15)."
+    },
+    "encontros/vtt/ferramentas/desenhar.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: ferramentas de desenho no mapa (T-15)."
+    },
+    "encontros/vtt/ferramentas/edicao-paredes.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: edição geométrica de paredes e luzes (T-16)."
+    },
+    "encontros/vtt/ferramentas/edicao.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: edição dos elementos da cena (T-15)."
+    },
+    "encontros/vtt/ferramentas/estado.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: estado de interface das ferramentas (T-15)."
+    },
+    "encontros/vtt/ferramentas/gabaritos.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: geometria de formas em quadrados e projeção da área (T-15 e T-39)."
+    },
+    "encontros/vtt/ferramentas/medir.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: ferramenta da régua do mapa (T-15)."
+    },
+    "encontros/vtt/ferramentas/nevoa.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: edição da névoa manual (T-17)."
+    },
+    "encontros/vtt/ferramentas/notas.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: edição das notas do mapa (T-15)."
+    },
+    "encontros/vtt/ferramentas/painel.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: painéis e opções das ferramentas (T-15)."
+    },
+    "encontros/vtt/ferramentas/paredes-e-luzes.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: ferramentas de paredes e luzes (T-16)."
+    },
+    "encontros/vtt/ferramentas/ping.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: sinal efêmero sobre o mapa (T-15)."
+    },
+    "encontros/vtt/ferramentas/revelar-ao-ser-visto.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: encaixe que sugere revelar um alvo autorizado quando visto (T-17)."
+    },
+    "encontros/vtt/ferramentas/visao.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: cliente do cálculo de visão e memória local por observador e piso (T-17)."
+    },
+    "encontros/vtt/grade.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: geometria e medição das células conforme a opção da mesa (T-12)."
+    },
+    "encontros/vtt/importar/foundry-da.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: leitura de cenas Foundry do Dungeon Alchemist (T-23)."
+    },
+    "encontros/vtt/importar/imagem.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: calibração e importação de imagem local (T-24)."
+    },
+    "encontros/vtt/importar/uvtt.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: leitura Universal VTT, orçamentos e organização dos pisos (T-20 e T-21)."
+    },
+    "encontros/vtt/menu/itens.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: registro das ações do menu de token (T-13)."
+    },
+    "encontros/vtt/menu/menu-do-token.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: composição das opções no menu de token (T-13)."
+    },
+    "encontros/vtt/movimento.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: integração do deslocamento derivado, geometria da cena, custos e trilha do Encontro (T-14). Livro 2.5.2, p.291 a 293 e 301."
+    },
+    "encontros/vtt/pacote.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: formato portátil e importação transacional de cenas e Encontros (T-25)."
+    },
+    "encontros/vtt/paredes.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: geometria de bloqueio de visão, luz e movimento (T-16 e T-17)."
+    },
+    "encontros/vtt/pisos.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: navegação, passagens e troca de cenas por piso (T-18)."
+    },
+    "encontros/vtt/projecao.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: recorte da vista autorizada do mapa por participante, cena e piso (T-54)."
+    },
+    "encontros/vtt/telas/importacao-dados.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: escolhas da prévia, contagens e gravação pelo depósito (T-22)."
+    },
+    "encontros/vtt/telas/importacao.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: registro sob demanda do painel de importação (T-22)."
+    },
+    "encontros/vtt/telas/previa-de-jogador.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: registro do painel e adaptação da vista para a prévia local (T-54)."
+    },
+    "encontros/vtt/tokens.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: ligação de combatentes, posições e desenho da bandeja (T-13)."
+    },
+    "encontros/vtt/visao-worker-mapa.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: entrada do Worker local de visão e prévia (T-17 e T-54)."
+    },
+    "encontros/vtt/visao-worker.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: geometria do recorte de visão, névoa e cálculo de vistos (T-17)."
     },
     "encontros/motores/afty.js": {
       "modo": "INTERFACE",

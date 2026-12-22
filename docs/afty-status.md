@@ -1,5 +1,83 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-21 · DECISÕES DO MAPA, MACROS E RECUPERAÇÃO
+
+O autor escolheu recuperar o Finalizado sem a chave do VTT, consumir por padrão o uso das macros com opção por passo, medir a ameaça pelo alvo, permitir exceção do Mestre além do alcance e selecionar a arma por combatente. A Chance de Falha soma origens diferentes até 75% (d4). Ver [fórmulas](afty-formulas-base.md#chance-de-falha-no-mapa-e-consumo-dos-usos).
+
+O Encontro conta reações da 2.5.2 pela rodada e pelo total da ficha. O mapa usa a confirmação nativa entre fichas do Afty e o Golpe de Oportunidade da ficha com os talentos aplicáveis. Perceber permite dois golpes com saldo para ambos. O mapa mantém a escolha de arma enquanto está aberto. Os ataques entre motores diferentes continuam na ponte de T-40.
+
+Verificação local com build isolado e Chrome. Movimento, reação, confirmação e macros em 1280 e 390 px (3 cenários), estados (168), Prévia (26) e duas abas (30) passaram. Recuperação com PGlite passou em 89 asserts. Suíte com 428 de 433 arquivos aprovados. Mesmas falhas da linha de base da T-56 em t-especialista-estilo, t-guarda, t-reconciliacao-g00, t-revisao-g00 e t-sistema. Após acrescentar três cenários de custo da 2.5.2, o teste de execuções de macros passou em 119 asserts. ESLint dos arquivos tocados passou. Sem teste de celular físico ou de contas reais.
+
+## SESSÃO DE 2026-12-21 · SALA E REGISTRO
+
+O autor confirmou que a Perda de Vida mostra o valor como Dano. Em Só Nome e Barra, “Ogro perdeu 8 PV”. Barra também informa a faixa antes e depois. Somar perdas permite estimativas. A operação continua ausente em Oculta. Na 2.5.2, por decisão do autor, a Perda de Vida consome primeiro a Vida Temporária e depois a Vida atual, ignorando Guarda, RD e resistências. Com 30 PV, 2 temporários e 3 de Guarda, perder 8 deixa 24 PV, zero temporários e 3 de Guarda. O Afty mantém a regra do CL1.
+
+Aplicada uma vez em produção a migração `salas_onda_7_compatibilidade_e_visibilidade` de `supabase/salas.sql` (SHA-256 6566070AAB30BD08E24C156EEE15A44365E1AF86382ABC5C1AFFFFD74C264315). Conferência por leitura após a aplicação confirmou modelo máximo 1, mapa desligado, versão mínima 0, nenhuma Sala modelo 2 e nenhuma sobrecarga nas RPCs verificadas. A segunda execução em produção do passo -1 não foi feita. Testes de cliente reservados para o fim.
+
+## SESSÃO DE 2026-12-21 · VTT, ONDA 7: SALA, PERSISTÊNCIA, RECONEXÃO E COMPATIBILIDADE (T-56)
+
+Decisões do autor aplicadas: o build atualizado sem `dev_vtt` entra nas Salas compatíveis pela interface de sempre dos Encontros, o build anterior segue barrado pela versão mínima do modelo 2, o desempenho da projeção foi aceito para a estreia, e o pedido de reação automático vai direto ao controlador e só gasta a reação no aceite.
+
+Feito. A fila do lance (`sala-lance.js`) não desiste mais sem rede: depois das três esperas ela PARA no lance com o aviso Sem Conexão com a Sala (Tentar de Novo), guarda o corpo em `sala_cache_v1:<sala>:fila` e, na volta da rede (evento `online`, aba visível, leitura periódica ou cliente Pronto), manda o mesmo corpo com o mesmo `opId`. Na recarga o guardado da mesma conta vai igual e nunca é refeito, e o `esperar` recusa com Sem Conexão (o Fechar Sala para antes do banco). O `p_build` vai em toda entrada (`entrarComBuild` em `sala-rede.js`, com a queda para a assinatura antiga). O `publicar_resumo` do modelo 2 usa `visivel_vtt`, `controla(..., 'moverEAgir')` e o corte do VTT. O `pode_ler_midia` recusa a mídia a quem não é Mestre com `vtt_mapa` desligado. O Sem Conexão aparece no topo do Mestre e no mapa, que segue usável. O transporte das reações pelo C-15 mora em `src/nuvem/sala-reacoes.js` (a tela do controlador espera T-32). A grade dos blocos entre projeção, Worker e recuperação é `gradeDaMidia` de `sala-midia.js`. A privacidade e `docs/nuvem-supabase.md` foram atualizadas. As macros do Mestre sumiam da lista da Sala no primeiro lance (o documento não as leva e a montagem vinha só do banco): agora a lista guarda as do aparelho (em `sala_cache_v1:<sala>:macros`, começando pelas do Encontro preparado), e Retomar e Desfazer funcionam no aparelho que executou, também depois de recarregar. A retomada por outro Mestre e a lista nos co-Mestres seguem com T-32 e T-47. O registro da fila é um mapa por `opId`, e outra aba da mesma Sala não apaga mais o lance que esta parou. A cópia local foi conferida contra o 4afb3d5 (T-67): faltava só a volta para `gravarFinalizadoDoMembro` quando `finalizarDoCriador` falha, e ela voltou. O G00 ganhou as cinco entradas do VTT que a Onda 7 criou (cobertura, ataque no mapa, item Atacar e as duas das macros).
+
+Provas: `t-sala-fila` novo (52), `t-sala-reacoes` novo (30), `t-sala-blocos` novo (27), `t-sala-co-mestre` 83 sem PGlite e 110 com ele, `t-vtt-migracao` 130 (o pendente da T-56 virou assert, sobra o da Visão Compacta para T-32), `t-sala-midia` 64, `t-ordem-modulos` 162, `t-app-entradas` 53. PGlite: `prova-lance` 104, `prova-vtt` 496, `prova-midia` 113, `prova-chaves` 268, `prova-salas` 350 de 351 (a contagem das tabelas publicadas, já anotada por T-28 em `a-fazer.md`). Playwright no build isolado: `vtt-estados` 168, `vtt-duas-abas` 30 casos, `vtt-movimento` 2 casos. ESLint limpo nos arquivos tocados, build isolado aprovado. Suíte completa: 428 de 433 arquivos, as mesmas 5 falhas da linha de base. `t-especialista-estilo`, `t-sistema` e `t-guarda` falham também numa cópia limpa do `origin/main`. Os dois do G00 acusavam cinco módulos do VTT das outras tarefas da Onda 7, já classificados no `escopo.json`, e seguem só pelos módulos do Slime, do Usando em Mesa e do painel do Balanceamento, que vieram do remoto.
+
+Resta validar o roteiro de `prova-lance-pglite.mjs` com 0760905, 4afb3d5 e o novo build, incluindo 5b no computador e 5c no celular físico. Subir `versao_minima_cliente` para 1 só depois da publicação do novo build. Isso barra também o Mestre do 4afb3d5 sem `dev_vtt` e torna o novo build o piso de reversão.
+
+## SESSÃO DE 2026-12-21 · VTT, PENDÊNCIAS DA T-46 (MACROS)
+
+Decisões do autor feitas: Perda de Vida é operação própria (`perdaDeVida` nos três motores, Livro p.316, sem RD nem Resistência). O dano com `entrada.recebido` no Afty passa pelo `aplicaDanoRecebido` inteiro do CL1 com o `opId` (Concentração, Fúria, primeiro acerto, Durão, Sequência). Dano pela Metade grava como `dano` com `entrada.metade` e o Registro diz Dano pela Metade. A C-12 ganhou Operar Condição (`condicao`, `modo`). O Rolar aceita `ataque:` e `dano:` dos usos da ponte do mapa. As execuções moram em `encontro.macros` (`vtt/macros-execucoes.js`), com retomada, reenvio, duplicada e o Desfazer da execução inteira além das 50 da pilha do Mestre. Macros de evento rodam no passo da ação. Registrar e Dano Anulado gravam como rolagem informativa. Tela: botão Macros na luta do Mestre (`PainelDeMacros.jsx`, sob demanda), o gancho carrega as macros por `import()`.
+
+Provas: `t-vtt-macro-execucoes` novo (106), `t-vtt-macro` 88, `t-vtt-contrato`, `t-vtt-ataque`, `t-vtt-preserva` 236, `t-vtt-telas` 96, `t-ordem-modulos` 162, `t-app-entradas` 53, operações e Sala, eslint nos arquivos tocados, build isolado sem Supabase. Navegador (build isolado, computador): painel abre, importa, executa, guarda a execução e escreve o Registro. Suíte completa: as falhas antigas da linha de base (especialista-estilo, guarda, reconciliacao-g00, revisao-g00, sistema). SQL só no texto, sem commit. Pendências e perguntas em `docs/a-fazer.md`, seção da T-46.
+
+## SESSÃO DE 2026-12-20 · VTT, ONDA 7
+
+A T-17 e a T-54 usam o mesmo recuo da pegada junto à parede, inclusive para Revelar ao Ser Visto. O seletor do Encontro e o painel Prévia de Jogador usam a mesma projeção por participante. A C-16 nasce com visão individual. A C-04 distingue a luz escondida da criatura escondida e permite ao Mestre conceder visão até a penumbra. A luz percebida segue o token sem entregar o vínculo nem o id original. O autor aceitou o tempo da projeção para a estreia. As medições anteriores e o contrato para T-55 estão no [registro da Onda 7](vtt-etapa-6.md#onda-7).
+
+Criatura Oculta aparece só aos Mestres e ao delegado ativo. Mover não libera a ficha nem os PV da Oculta. Mover e Agir libera ambos. A prova local do modelo 2 reproduziu o vazamento da faixa no cálculo e na troca de escopo. O SQL local corrige os dois casos. Os 483 asserts do PGlite passaram, inclusive a perda de acesso após revogar. Sem aplicação no Supabase.
+
+A T-48 fez as abas quebrarem linha, trouxe estados vazios e erros com Recarregar, retorno de foco, menu por teclado, rolagem até o token focado e ping sem movimento com a preferência de movimento reduzido. O botão de documentos sai da tabulação no mapa. A elevação conserva as teclas do campo e o Encontro Finalizado mantém só leitura. O nome comprido da Prévia, o seletor e o aviso de Revelar agora usam reticências. A T-21 confirmou os avisos de grade ou ambiente diferente e de pisos grandes demais nas duas cenas de cada lote.
+
+Validação em builds isolados com Chrome. Passaram 18 casos de importação com RP-1, 26 asserts da Prévia, 168 de estados, 30 casos de duas abas, 4 de passagens e 2 de movimento. O roteiro de desempenho da visão também rodou. Passaram os 32 arquivos VTT com RP-1 (4.543 asserts), os 11 da Sala (773), a ordem dos módulos (162) e ESLint nos arquivos verificados. Permanecem as falhas anteriores de `t-especialista-estilo`, `t-guarda`, `t-reconciliacao-g00`, `t-revisao-g00` e `t-sistema`. Conferência física e integração real da Sala continuam na fila.
+
+## SESSÃO DE 2026-12-20 · CONCLUSÃO TÉCNICA DA T-14
+
+O Ataque de Oportunidade entra no Registro do Encontro após a gravação do movimento local, com os nomes dos participantes e os pedidos pendentes, sem atacar ou gastar PE. O contexto do arrasto passa a sessão do combatente para reconhecer Desengajar e Técnicas de Mobilidade. Repetir a mesma operação não duplica o registro e um pedido de movimento recusado não cria reação. T-42 recebe o resultado estruturado da T-14 e implementa a automação da reação. A integração e os pedidos remotos ficam em T-32, pelo contrato C-15. Os testes manuais e ajustes de design ficam para a revisão final do autor.
+
+Verificações: T-14, T-12 e T-13 partiram de 365 asserts aprovados. A suíte de 28 arquivos VTT passou com 4.199 asserts, incluindo 96 de movimento. A prova adicional de dois inimigos distintos foi acrescentada depois e o movimento passou com 97 asserts. Ordem dos módulos (160), ESLint dos arquivos tocados, build isolado e Playwright de movimento (2 casos, persistência do pedido e Desengajar) aprovados. A Fila foi conferida ao fim: T-14 está Concluída e T-42 Liberada. Sem commit.
+
+## SESSÃO DE 2026-12-19 E 20 · FECHAMENTO TÉCNICO DA ETAPA 6 DO VTT
+
+T-18, T-22 e T-23 concluídas tecnicamente. Passagens têm os modos Desligado, Sugerir e Automático, com persistência, respeito à pausa das automações, confirmação e Desfazer (4 casos Playwright aprovados na sessão anterior). A prévia de importação, a recuperação pelo SHA-256 e o pacote com Encontro passam no navegador. RP-1 tem os arquivos reais A Universal, Foundry Legacy com JPEG separado, Foundry V14 com imagem embutida em `levels[0].background.src` e B Universal com dois pisos. O exportador V14 substituiu o V10 na versão atual do Dungeon Alchemist. A prova de leitor confirma a ordem, a geometria e as mídias dos dois pisos do B, sem inventar passagens, e a prévia alerta sobre sua ausência. O Playwright confirma a persistência do B e do Foundry V14. A opção temporária de inicialização do Dungeon Alchemist foi restaurada ao valor vazio e conferida após a Steam reiniciar.
+
+Verificação atual: 26 arquivos VTT, 4.036 asserts, incluindo 68 de UVTT e 80 de Foundry com amostras reais, e 16 casos Playwright de importação, todos aprovados. Build isolado e lint do VTT passaram. Na sessão anterior também passaram 157 asserts de ordem dos módulos, 69 da Sala e 30 casos de duas abas. A Fila marcou T-17, T-18, T-22 e T-23 concluídas tecnicamente. Etapa 7 liberou T-21, T-38, T-41, T-48 e T-54, além das T-46 e T-56 já liberadas. T-42 segue aguardando T-14. O Android físico, ajustes de design e testes manuais ficam com o autor na revisão final, e as provas da Sala continuam nas tarefas correspondentes. Preservada a decisão de visão exata, P95 de até 8 ms por token no aberto escuro e 30 ms do lote de oito vistas independentes na T-54. Ver [evidências da etapa 6](vtt-etapa-6.md).
+
+## SESSÃO DE 2026-12-15 · DESEMPENHO DA VISÃO DO VTT (T-17)
+
+O Worker de visão (`encontros/vtt/visao-worker.js`) ficou cerca de duas vezes mais rápido com a mesma saída, byte a byte, em 5.478 casos contra a versão anterior. No Chrome, mediana dos P95 de ida e volta do ciclo de oito: referência de 22,1 para 13,7 ms, mapa aberto escuro de 91,9 para 49,5 ms e mapa aberto claro de 42,5 para 23,2 ms. O mapa aberto escuro segue acima dos 30 ms (V1 bloqueado). O roteiro `asserts/playwright/vtt-visao-desktop.mjs` passou a medir o Worker de verdade, e não o pedaço que a tela importa. O arranjo expõe `isoladas`, e o estresse do `t-vtt-visao` confere que o caminho do Worker e o arranjo completo dão a mesma área. Tabela, mudanças e gargalo em [VTT dos Encontros, etapa 6](vtt-etapa-6.md).
+
+`t-vtt-visao` 127, `t-ordem-modulos` 157, eslint limpo no Worker e no roteiro. `npm run asserts` na árvore de trabalho: 5 de 421 arquivos falhavam antes e os mesmos 5 depois, nenhum do VTT (os do G00 apontam Slime e Modo Mesa). Sem commit.
+
+Segunda rodada, no mesmo dia: corte, encadeamento e anéis das luzes em vetores tipados, com saída idêntica em 8.636 casos. Oito corridas alternadas no Chrome, mediana dos P95 de ida e volta: referência de 14,2 para 13,8 ms, mapa aberto escuro de 49,8 para 46,2 ms e mapa aberto claro de 23,2 para 22,3 ms. O mapa aberto claro do patch passou de 30 ms em duas corridas, numa janela de interferência que também atingiu o controle. O mapa aberto escuro segue acima da meta (V1 pendente). Nenhum chamador pede hoje oito vistas independentes no mesmo ciclo (o projetor é a T-54), então não houve segundo Worker. A grade de raios fina e o arranjo comum entre observadores foram medidos e rejeitados. Tabela, divisão por fase e custo restante em [VTT dos Encontros, etapa 6](vtt-etapa-6.md), "Segunda rodada da T-17". Sem commit.
+
+Terceira rodada, prova de bancada do lote da T-54, sem mudar o repositório. Dois Workers levam a ida e volta do aberto escuro a cerca de 31 ms com cache quente, ainda acima dos 30 ms, e o token sobe de 7% a 13% por disputa de processador. Logo após uma edição da cena (porta, luz, névoa, parede), nenhum modo cabe em 30 ms, nem na referência, porque o cache do Worker é chaveado pela identidade do piso e a cena chega como cópia: a edição refaz paredes, luzes e névoa em cada Worker. O movimento de token não paga esse custo. O despachante de bancada (fila, revisão, cancelamento, queda e encerramento) deu vistas idênticas à execução sequencial em 1.968 casos. O aberto claro com um Worker cumpriu as duas metas nas oito corridas do roteiro oficial, mas passou de 30 ms em 1 de 6 corridas com revisões intercaladas (31,2 ms, por cálculo), então segue não confirmado. V1 segue pendente. Roteiros em `C:\Projetos\Grimorio\t17-lote\`, números em [VTT dos Encontros, etapa 6](vtt-etapa-6.md), "Terceira rodada da T-17".
+
+Quarta rodada, cache por parte da cena no Worker. A cena chega ao Worker como cópia, e antes qualquer edição refazia tudo. Agora a caixa, os dois índices (visão e luz), o anel de cada luz, a união das luzes fixas e a névoa são reconhecidos pelo conteúdo e refeitos só quando a dependência deles muda. Abrir e fechar a mesma porta volta a um estado guardado. Só `visao-worker.js` mudou. A saída é idêntica: 6.032 casos em quatro caminhos no Node, 8.636 contra o Worker original e 1.968 vistas no Chrome com revisão em voo e reinício. Nove mutações do cache foram reprovadas. No aberto escuro, o ciclo logo após névoa, nota ou porta que volta caiu de 64 a 65 para cerca de 49 ms de ida e volta, e na referência de 28 para 18 ms. Parede e porta nova custam o mesmo (refazem todas as luzes), e luz custa um pouco menos. O ciclo quente não mudou: o aberto escuro segue em cerca de 48 ms, fora da meta de 30, e V1 segue pendente. Números e o que falta em [VTT dos Encontros, etapa 6](vtt-etapa-6.md), "Quarta rodada da T-17". Sem commit.
+
+Quinta rodada, custo do arranjo com cache quente. O perfil no Chrome com o Worker da quarta rodada dá, no aberto escuro, 5,0 ms por token: 1,65 em preparar o arranjo (1,50 no corte), 1,56 em classificar e 1,26 em montar o olhar, mais cerca de 4,8 ms de fila e cópia por ciclo. Para 30 ms cada conta precisa cair 2,6 ms. A hipótese de propagar a pertinência ao longo de cada aresta cortada foi medida em modo sombra: 785 de 2.789 pedaços por vista seriam propagáveis, mas a propagação discorda do teste mesmo com as guardas de colinear, pixel quente e ângulo, e o teto justo do ganho é 0,36 ms por vista no Node. Mesmo zerando também os trechos caros do corte e o polígono do observador, a conta cai cerca de 2,4 ms por token, abaixo do necessário. A vista coletiva não foi medida. Decisão do autor em 2026-12-16: a visão segue exata. No V1, o aberto escuro cobra só o P95 de até 8 ms por token, a referência e o aberto claro mantêm as duas metas, e os 30 ms do lote de oito vistas independentes passam para a T-54. Antes de aprovar o V1 falta medir no desktop a prévia individual e a compartilhada ao mover tokens e logo após editar a cena (`docs/a-fazer.md`, seção da T-17). Registrado no bloco de decisões da T-01, sem mudança de código. Nenhum patch, o Worker segue o da quarta rodada (`04108207`). Bancadas em `C:\Projetos\Grimorio\t17-lote\r5\` e números em [VTT dos Encontros, etapa 6](vtt-etapa-6.md), "Quinta rodada da T-17". Sem commit.
+
+## SESSÃO DE 2026-12-16 · PRÉVIA DESKTOP E COMPATIBILIDADE DO V1
+
+Medição de 600 vistas no Chrome com o Worker da quarta rodada. No aberto escuro, mover o token levou 32,7 ms no P95 até o desenho na prévia individual e 157,3 ms na compartilhada. Após edição, 65,4 a 76,0 ms na individual e 176,7 a 185,7 ms na compartilhada. Três corridas do roteiro oficial cumprem as metas de 16/12 para o V1. A comparação com 0.19.5 cobriu 30 pares de capturas nas cinco rotas, com 15 pares iguais pixel a pixel quando o VTT está desligado. Próximo Turno repetiu o resultado nos dez pares ativos. Ver [o registro da prévia do Encontro](vtt-etapa-6.md#prévia-do-encontro-e-comparação-do-v1-no-desktop-1612). Android físico e projeção da Sala continuam pendentes.
+
+## SESSÃO DE 2026-12-15 · ETAPA 6 DO VTT DOS ENCONTROS
+
+A guarda e a lista preservam remoções versionadas, duplicam as referências de tokens e apagam a chave do Encontro pelo caminho autorizado (T-04, T-05, T-63 e T-58). O Encontro ganhou arrasto com trilha e Desfazer, visão por piso, edição de Regiões, passagem sugerida, biblioteca de cenas, importação e exportação UVTT e gabaritos ligados à barra de grupo.
+
+Na nuvem, a Visão Compacta recebeu marcadores do modelo 2 e a lista passou a exibir o resultado da recuperação. O SQL local conserva custo e elevação entre pedido e aceite do movimento. A versão 0.19.5 foi publicada como piso do modelo 2 em um push exclusivo. As demais mudanças seguem na árvore local.
+
+Os módulos do VTT da etapa e suas dependências foram classificados no G00. Os diagnósticos restantes são de `afty-slime.js`, `ficha/ficha-modo-mesa.js` e `ficha/slime-sessao.js`. Decisões aceitas, evidências, pendências V1 a V7 e testes de Android estão em [VTT dos Encontros, etapa 6](vtt-etapa-6.md).
+
 ## SESSÃO DE 2026-12-09 · TOKENS LIGADOS AOS COMBATENTES E AÇÕES DO VTT NO REDUTOR (T-13)
 
 As ações do VTT moram no fim de `encontros/redutor.js` (`redutorDoVtt`, `aplicarAcaoDoVtt`, `passoDoVtt`), numa lista separada da do Encontro (`ACOES_DO_VTT`, sem nome em comum com `ACOES_DO_REDUTOR`), e a tela chega nelas por `acoes.vtt(passoDoVtt(acao))`, o caminho da T-04. São doze: `COLOCAR_TOKEN`, `MOVER_TOKEN`, `TIRAR_TOKEN`, `AJUSTAR_TOKEN`, `TROCAR_CENA`, `TROCAR_PISO`, `DESFAZER_MOVIMENTO`, as quatro dos avulsos e `CONFIGURAR_VTT`. Nenhuma escreve `versao` nem `removidos` (é o gancho), e a ação que não muda nada devolve o mesmo objeto, sem gravação. O movimento entra na trilha da C-09 com `tokenId`, `de` e `para`, e o `opId` repetido não move de novo. Pela seção 6.3, ninguém edita o redutor do VTT depois da T-13.
@@ -24074,3 +24152,90 @@ restrição é tirar essa condição. O painel ganhou a prop opcional `modelos`,
 `ficha/`, e navegador numa ficha da Guilda: os oito aplicados pelo painel, fonte baixada, cada efeito conferido com o estado
 ligado à mão (Domínio, combate, Transformação, Sangramento, Alma instável, Vida baixa), a virada do Itadori e a volta, o botão de
 face sumindo ao trocar de modelo, o painel em 375 px e nenhum erro no console.
+
+
+## 2026-12-16: Balanceamento 2, a coleta completa e o painel novo
+
+Pedido do autor: transformar `/Jogador/balanceamento` num checkup do sistema, com coleta ampla das fichas de Jogador e um
+painel com gráficos para decidir balanceamento ("das fichas que podem ter Surto de Ação, quantas pegaram?"). Só fichas de
+Jogador (`rulesVersion: "player"`, sem `edicaoDeRegras` e sem `mesa`). Plano em
+`C:/Projetos/Grimorio/PLANO-BALANCEAMENTO-2-20261216.md`.
+
+**Coleta (resumo 2).** `balanceamento/resumo.js` guarda todas as escolhas do catálogo, o que a ficha recebe sem escolher, as
+automáticas à parte, o que ela podia pegar (a régua de requisitos do criador, por `comContextoRequisitos` no `afty-derive.js`,
+que deixa o contexto não enumerável), os números numa cópia em repouso e as criações só como tipo, grau e números. Servidor
+aceita o resumo 1 e o 2. A rota nova `api/balanceamento/amostra.js` entrega os resumos dos 90 dias sem a `chave`, em páginas
+de 120 com o `ate` congelado, pela função `balanceamento_amostra` de `supabase/balanceamento.sql`. Função ausente no banco
+(PostgREST `PGRST202`) vira 404, então o deploy antes do SQL mostra "O painel está indisponível" em vez de erro.
+
+**Painel.** Reescrito em `PainelBalanceamento.jsx`, com as contas puras em `painel-dados.js`, a carga em `painel-carga.js`,
+os formatos em `painel-formato.js`, os gráficos em SVG próprio em `painel-graficos.jsx` e as áreas em `painel-areas.jsx`. Sete
+áreas: Visão Geral, Adesão (com o detalhe da opção, adesão por nível dentro da Especialização e Aparece Junto), Concedidas e
+Automáticas, Números (curva por nível com mediana e faixas, pequenos múltiplos por Especialização e Fora da Curva), Combinações
+(grade Origem e Especialização, multiclasse, pares mais ligados), Feitiços e Criações, Evolução. Filtros no endereço da página
+(nível, Especialização e nível nela, Origem, Clã, Addons, Tem e Não Tem de qualquer opção), CSV em toda tabela e do recorte,
+toda porcentagem com a base ao lado e o aviso Base Pequena abaixo de 30, toda figura com tabela gêmea.
+
+**Provas.** `t-balanceamento.mjs` (161), `t-balanceamento-painel.mjs` (85, com a amostra fictícia de
+`asserts/balanceamento-ficticio.mjs`), `t-ordem-modulos`, `t-app-entradas`, eslint da pasta. Navegador num build isolado com
+Supabase fictício e a rota da amostra interceptada: estados 401, 403, 404 e 503, carga de 949 fichas em 8 páginas (cerca de
+0,4 s), o exemplo do Surto de Ação, recorte que sobrevive à recarga, CSV, troca de filtro em 80 ms, 1440 e 390 px sem rolagem
+lateral e sem erro no console. Nada gravado no banco real.
+
+**Decisões do autor no fechamento.** O custo do resumo no aparelho lento fica aceito (de 48 a 74 ms numa tarefa só com a
+CPU 4x mais lenta, sem Worker nem fatias). A grade Origem e Especialização segue rolando para o lado no celular. A limpeza
+entra assim que o autor conferir o painel novo com as fichas de verdade.
+
+**Reenvio automático (pedido do autor no mesmo dia).** O servidor não tem as fichas, só os resumos antigos, e não liga
+um resumo a uma ficha. Quem atualiza é o navegador: ao abrir a lista do `/Jogador` com a coleta ativa, as fichas que ele
+já tinha mandado vão de novo no resumo 2, uma por vez, com o mesmo código (`atualizarFichasJaEnviadas`, chamado pelo
+`ConviteDeBalanceamento`). A política de privacidade ganhou a frase. Na mesma entrega, a seta dos campos de escolha do
+painel passou a ser desenhada com respiro da borda.
+
+**Falta.** A limpeza (`a-fazer.md`, seção Balanceamento 2).
+
+## 2026-12-21: VTT, T-38, T-41 e T-42 ligadas ao mapa (sem commit)
+
+**Pedido.** Concluir as pendências de T-38 (alcance e linha de visão), T-41 (cobertura, camuflagem e flanco) e T-42 (reações), com
+as integrações em T-19 (tela do mapa), T-40 (ataque) e T-14 (movimento). Tudo segue atrás de `dev_vtt`. Livro 2.5.2, fonte
+1d0713d52c818a9ab9f47b883d9887a0d227d174d30ffcce358874669a7a733a.
+
+**Decisões do autor (2026-12-21).** (1) O obstáculo só cobre o alvo quando está mais perto dele que do atacante
+(`maisPertoDoAlvo` em `cobertura.js`), e a linha de visão segue as regras dela. (2) O flanco só beneficia o atacante corpo a corpo
+que participa do flanco (`estaFlanqueado` com `atacanteId`, `categoriaDoUso`). (3) Reações em Automático vão direto ao
+controlador, e a reação só é gasta no aceite. Sugerir mostra a prévia ao Mestre antes do envio. (4) A linha de visão olha paredes
+e portas, e a escuridão é camuflagem. (5) A tabela de materiais e as frações de cobertura ficam como estavam. As três perguntas
+correspondentes saíram de `docs/a-fazer.md`.
+
+**O que entrou.**
+- `alcance.js`: `desvantagemPorDistancia` (p.306), além do alcance normal e arma a distância ou de arremesso contra alvo no
+  alcance corpo a corpo de quem ataca.
+- `cobertura.js`: as decisões 1 e 2, a camuflagem da própria ficha (`contexto.alvo.camuflagemPropria`, a maior entre ficha, luz
+  e terreno), o marcador fora da cobertura e do flanco (`tokens.js` passou a dizer `marcador`).
+- `ataque.js` (T-40): +2 e +4 da cobertura no TR de Reflexos, Cobertura Total recusando efeito de alvo único (p.294) em todos os
+  itens com o aviso Cobertura Total Impede o Ataque (a área segue), Perda de Vida como operação `perdaDeVida` e o dano no Afty
+  pela entrada completa (`recebido`), que a T-46 aplica pelo `aplicaDanoRecebido`. A posição leva só a chave da cobertura, nunca
+  o `bonusDefesa`, para a Defesa não subir duas vezes.
+- `ataque-no-mapa.js` (novo): a ponte da linha de ataque do Afty para `contexto.uso` (`usoDaLinhaAfty`), os usos de cada
+  combatente nos dois motores, o alcance corpo a corpo de cada um, quem já gastou a reação (`bloqueioDeAcao` da Ficha), o gasto
+  no aceite (`gastaAcao` com `golpe-oportunidade:<n>`), a Aura Embaçada (`auraEmbacadaAtiva`, nova em
+  `ficha-conteudo-acesso.js` e usada também em `ficha-conteudo-combate.js`), a análise e os passos dos itens.
+- `reacoes.js`: estados prévia, pendente, aceito e dispensado, fila, envio, resposta com permissão e as formas da Sala
+  (`pedidoParaSala`, `pedidoDaSala`, `respostaParaSala`, `respostaDaSala`). O pedido leva o ponto de `saida` do movimento
+  (`movimento.js`), de onde o golpe é medido. A diagonal da T-14 ficou como estava, e o assert do movimento confere que alcance,
+  engajamento e movimento contam a diagonal igual nos três modos.
+- Tela: `vtt/telas/AtaqueNoMapa.jsx` (alvo, uso, distância, avisos, cobertura, camuflagem e flanco sugeridos e editáveis, modo,
+  resultado dito pela mesa, d10 da camuflagem, Rolar, Aplicar nos itens em Sugerir e linha no Registro), aberta pelo item Atacar do
+  menu do token (`vtt/menu/item-atacar.js`) e pelo aceite do Ataque de Oportunidade. No `MapaNoEncontro`, o filtro de reações no
+  movimento, a fila com Enviar, Aceitar e Dispensar e o `alcancesCorpoM` no contexto do movimento. `usar-encontro.js` ganhou
+  `acoes.automacao(passo)`, pelo `operarPassoDeAutomacao`.
+
+**Provas.** `t-vtt-alcance` (93), `t-vtt-cobertura` (143), `t-vtt-ataque` (132), `t-vtt-reacoes` (72), `t-vtt-movimento` (114),
+`t-vtt-ataque-no-mapa` (novo, 46), `t-vtt-automacao` (96), `t-vtt-tokens` (195), `t-vtt-telas` (96), `t-ordem-modulos`,
+`t-app-entradas`, `npx eslint src/systems/afty` sem erro. A suíte completa rodou antes dos últimos ajustes da tela (só falharam os de antes, t-especialista-estilo,
+t-guarda, t-reconciliacao-g00, t-revisao-g00, t-sistema, e o t-vtt-preserva que a T-46 já consertou), e falta repetir. No build isolado sem Supabase, `asserts/playwright/vtt-movimento.mjs`
+passou, e um roteiro de conferência abriu o Atacar pelo menu, rolou, aplicou o dano (Vida de 126 para 104) e fez o Ataque de
+Oportunidade inteiro (Enviar, Aceitar, reação gasta na sessão, diálogo medido da saída e Registro).
+
+**Falta.** As pendências com responsável estão em `docs/a-fazer.md`, seção "VTT, T-38, T-41 e T-42: o que a integração com o mapa
+deixou em aberto".

@@ -10,6 +10,16 @@ FLOOR, `INT`=parte inteira, `MAIOR(intervalo;k)`=k-ésimo maior, `VERDADEIRO`=TR
 
 ---
 
+## Chance de Falha no mapa e consumo dos usos
+
+A Chance de Falha soma uma contribuição por origem até 75%. Cópias da mesma Aura Embaçada contam uma vez. Aura e penumbra valem 20% cada, juntas falham de 1 a 4 no d10. Camuflagem Aprimorada da Invocação acrescenta 10%. Ponto Cego no espaço inimigo dá 20%, substituídos por 40% contra aquele atacante a partir do nível 10 com Furtividade superior à Atenção. Com Camuflagem Total, 40% + 50% chega ao teto. Nesse caso, falha de 1 a 3 no d4, inclusive diante de um 20 natural.
+
+A desvantagem no tiro e arremesso usa o alcance corpo a corpo do alvo. O Mestre pode excepcionar o alcance máximo para a jogada. A exceção não remove Cobertura Total. O alcance de engajamento e flanco usa a arma selecionada, por padrão o Ataque Básico ou o alcance da criatura da 2.5.2.
+
+A macro cobra o uso de quem a executa por padrão. Em C-12, `rolar.consumir: false` dispensa a cobrança daquele passo. O Acerto pago cobre o Dano seguinte do mesmo uso. A operação de sessão de custo tem sufixo `:custo`, está no grupo da execução e entra no Desfazer. Uma rolagem por alvo do mesmo passo paga um uso.
+
+Na 2.5.2, a Perda de Vida usa primeiro os PV temporários sem consumir Guarda, RD nem resistência. Com 30 PV, 2 temporários e 3 de Guarda, perder 8 deixa 24 PV e a Guarda intacta.
+
 ## Escala de Nível e ND em Eclesiastes
 
 ### Lutador unificado

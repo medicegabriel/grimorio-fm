@@ -14,6 +14,44 @@ Os períodos do painel usam a data em que o último resumo chegou ao servidor. F
 
 O convite **Incluir Fichas Já Salvas** envia as fichas elegíveis disponíveis no navegador após o clique no botão. Ele reaproveita o código por ficha do salvamento individual e inclui a versão e a data do aceite no resumo recebido. O envio em sequência respeita o limite da API. Em caso de interrupção, o botão de tentativa envia apenas as fichas pendentes. As Preferências de Privacidade desativam os próximos envios neste navegador.
 
+### Balanceamento 2 (2026-12-16)
+
+O resumo passou à versão 2 (`src/systems/afty/balanceamento/resumo.js`): todas as escolhas do catálogo, o que a ficha recebe
+sem escolher, as automáticas à parte, o que ela ainda podia pegar (a régua de requisitos do criador, calculada no aparelho),
+os números derivados numa cópia em repouso e antes do ajuste manual, e as criações só como tipo, grau e números. O servidor
+aceita a versão 1 e a 2, porque aba antiga aberta segue mandando a 1. O código por ficha não mudou: o resumo 2 substitui a
+linha do 1. A chave de inclusão passou a `_aparelho_v2`, então o convite de incluir fichas já salvas volta uma vez.
+Além disso (decisão do autor, 2026-12-16), ao abrir a lista do `/Jogador` com a coleta ativa, o navegador reenvia
+sozinho no resumo atual as fichas que já tinham mandado (as que têm o código por ficha), uma a cada 1,1 s com o navegador
+parado, sem aceite de lote e uma vez por ficha (`atualizarFichasJaEnviadas` em `coleta.js`). O reenvio regrava o
+`recebido_em`, então a semana da atualização aparece com um pico em Fichas Recebidas por Semana e o prazo de 90 dias
+dessas fichas recomeça.
+
+**Ordem de entrega.** Colar `supabase/balanceamento.sql` (cria `balanceamento_amostra` e mantém o relatório antigo), depois
+publicar o site. Se o deploy chegar antes do SQL, a rota da amostra responde 404 e o painel mostra "O painel está
+indisponível", e a coleta segue gravando. Só com o painel novo no ar, colar `supabase/balanceamento-limpeza.sql`, que apaga
+`balanceamento_relatorio`.
+
+**Painel.** `/Jogador/balanceamento` lê `/api/balanceamento/amostra` (`api/balanceamento/amostra.js`): resumos anônimos dos 90
+dias, sem a `chave`, em páginas de 120 (o teto de resposta da Vercel é 4,5 MB e um resumo vai até 32 KB). A primeira página
+devolve o `ate` que congela o recorte, e as seguintes o mandam de volta (`painel-carga.js`). Todas as contas são feitas no
+navegador (`painel-dados.js`, decisão do autor), e os períodos de 7 e 30 dias e a Evolução saem do mesmo conjunto, pela data
+do último envio. Os filtros moram no endereço da página, e o painel não grava nada no aparelho.
+
+- Toda métrica divide só pelas fichas que informam aquele bloco: a linha do resumo 1 conta na Visão Geral e nas famílias sem
+  concessão, mas fica fora da adesão das famílias com elegibilidade, dos números, das concedidas e das criações.
+- A base da adesão de cada família: quem pegou mais quem podia pegar (Habilidades, Talentos, Aptidões, Gerais, Melhorias,
+  Lendárias, Ápice), as fichas com Ferramenta Amaldiçoada do tipo (Encantamentos e graus), as fichas com a linha de
+  Treinamento (alvos), as fichas que têm a Habilidade, o Talento ou a Aptidão de que sai a escolha interna, as fichas com a
+  Origem ou o Clã dono da escolha, e todas as fichas nas demais. Base abaixo de 30 leva o aviso Base Pequena.
+- O filtro Tem e Não Tem olha o que a ficha tem (escolhido, recebido ou automático). Nas famílias com concessão, só a linha
+  do resumo 2 responde.
+- Fora da Curva usa a cerca de Tukey a 3 intervalos interquartis por nível com 8 fichas ou mais, porque o percentil 99 por
+  nível seria só o maior valor com a amostra de hoje.
+- Teste de tela sem banco: `asserts/balanceamento-ficticio.mjs` gera a amostra com semente fixa, e o
+  `asserts/t-balanceamento-painel.mjs` confere as contas, a carga paginada e o custo com 3 mil fichas (o assert reprova acima de 1,5 s, e em 2026-12-16 a
+  preparação levou cerca de 240 ms e cada área menos de 160 ms).
+
 Implementado em 2026-11-16. O código fica INERTE até as variáveis de ambiente existirem: sem elas o
 site é o de sempre, só com localStorage, e a biblioteca do Supabase nem é baixada.
 
@@ -396,6 +434,16 @@ O contrato entre banco e telas, a lista dos campos retirados e as decisões da f
 
 ## Sala Online (2026-11-17 e 2026-11-18)
 
+### Vista de criatura delegada
+
+Em 2026-12-21, a migração da Onda 7 foi aplicada no Supabase com Salas novas no modelo 1, mapa desligado e versão mínima 0. O Registro mostra o valor da Perda de Vida como o do Dano em Só Nome e Barra. Barra também recebe as faixas de Vida. Os PV exatos continuam restritos e Oculta omite a operação.
+
+Mover dá posição, nome e movimento da criatura Oculta só ao delegado, além dos Mestres. A função `gravar_vistas` só acrescenta faixa de Vida por delegação com Mover e Agir. O banco continua recalculando a faixa pelo resumo completo. A C-16 permite os PV exatos nesse escopo. A tela da Sala usa a leitura já autorizada de ficha e sessão para obtê-los, sem gravar uma cópia extra na vista.
+
+Ao mudar a época, `vista_do_controle` descarta a faixa e o retrato anteriores ao reaproveitar a linha. Revogar invalida a leitura da ficha, dos blocos, da área e da vista antiga. O cliente precisa descartar também as cópias locais e respostas atrasadas. Ver [interfaces da T-55](vtt-etapa-6.md#onda-7).
+
+### Histórico da Sala
+
 Estado em 2026-11-18: o banco (`supabase/salas.sql`, etapa 7a), o cliente (`src/nuvem/sala-*.js`, 7b) e as telas (`src/nuvem/sala-ui/`, 7c) estão
 prontos, e o `salas.sql` está no projeto de produção desde 2026-11-18. A Sala está aberta a todos desde 2026-11-18 (o cadeado
 saiu depois da revisão final, a pedido do autor). A ordem desta seção: o banco, os tetos, o que o SQL cria, o passo a passo do banco,
@@ -749,6 +797,46 @@ As telas moram em `src/nuvem/sala-ui/` (guia delas em `docs/afty-encontros.md`, 
   de uma criatura ganhou. A rolagem escondida é só do Mestre (`escondida: true`).
 - **Pedido do jogador**: `registrar("pedido", ...)` com a intenção e `delta: []`. O dono do alvo responde por `responder_pedido` com a operação medida no aparelho dele.
 - **Escrita que desiste**: `useSalaDoEncontro` devolve `falhas` e `tentarDeNovo`, e a tela do Mestre mostra o aviso.
+- **Perda de Vida** (T-46, 2026-12-21) é tipo próprio nas duas `gravar_operacao` e na `publica` (o valor aparece em toda visão, como o Dano). O Dano pela Metade gravado como
+  `dano` leva `entrada.metade`, e a `publica` o projeta em `metade: true` (frase Dano pela Metade). O dano pela entrada completa da ficha grava em `entrada.recebido` e
+  `entrada.calculo` o bruto e cada etapa da conta. O SQL mudou só no texto (`supabase/salas.sql`): o autor cola.
+- **Macros na Sala** (T-46, peças prontas, sem tela ligada): os passos Escolher, Rolar, Registrar e o Dano Anulado gravam espécie `rolagem` (o Registrar e o Dano Anulado como
+  `rolagem.tipo: "info"`, a escolha do Mestre escondida), o Operar grava `operacao` ou `pedido`. O primeiro registro leva a definição da macro, e a retomada por outro Mestre
+  relê as linhas por `operacao_id like <execução>:%` (`lerExecucaoDaSala`). O que falta ligar está em `docs/a-fazer.md`, seção da T-46.
+
+### Modelo 2: recuperação do criador ausente
+
+A lista procura Salas fechadas do criador mesmo sem `dev_vtt`. A RPC do dono devolve o documento de recuperação. Sem a chave, o cliente grava o Finalizado e recupera a sessão própria mais recente. Não grava cenas, posição ou nevoeiro, não baixa mídia e não confirma a recuperação no servidor. Com a chave, completa a mesma entrada antes de confirmar. Vale a janela normal de recuperação da Sala.
+
+### Modelo 2: fila sem rede, versão do cliente, reações e blocos (Onda 7, T-56, 2026-12-21)
+
+- **A fila do lance** (`criarListaDaSala`, `src/nuvem/sala-lance.js`). Sem rede depois da primeira tentativa e das três esperas
+  (0,8, 2 e 5 s), a fila PARA no lance, sem desfazer nada: o aviso é Sem Conexão com a Sala (com Tentar de Novo, no topo e
+  no mapa, que segue usável) e o `esperar` recusa com Sem Conexão (o Fechar Sala para antes do banco). O lance em voo fica em
+  `sala_cache_v1:<sala>:fila` (`{ v, conta, lance, pendentes, em }`, fora da nuvem pessoal) e a volta da rede (evento
+  `online`, aba visível, leitura periódica que responde ou cliente Pronto) manda o MESMO corpo com o MESMO `opId`. Depois de
+  recarregar, o guardado da mesma conta vai igual: o banco devolve `repetido` se já tinha gravado, e uma recusa (Versão
+  Mudou, Turno Já Passou) não é refeita, porque a ação (`fn`) não sobrevive à recarga. As ações que estavam atrás dele se
+  perdem e avisam Ações Não Enviadas. Outra conta no aparelho descarta o registro sem enviar.
+- **A versão do cliente**: `entrar_na_sala` leva `p_build` (`BUILD_DA_SALA`) SEMPRE, com ou sem `dev_vtt`
+  (`entrarComBuild` em `sala-rede.js`, que cai na assinatura antiga só com PGRST202 ou 42883). O `dev_vtt` decide só em que
+  modelo a Sala NOVA nasce. O build do piso T-67 (4afb3d5) manda `p_build` só com `dev_vtt`: com o mínimo em 1, o Mestre
+  dele sem a chave é barrado como o build anterior.
+- **`publicar_resumo` no modelo 2**: publica quem controla o combatente com Mover e Agir (Mestre, dono ou delegado
+  ativo, inclusive a Oculta delegada), e o corte público é o `resumo_por_visao_vtt`. O espectador e o delegado só no
+  Mover recebem Sem Permissão. O modelo 1 segue igual.
+- **`vtt_mapa` desligado com a Sala aberta**: o lance continua, a vista para (`gravar_vistas` pede o mapa) e
+  `pode_ler_midia` recusa a mídia a quem não é Mestre, mesmo com a concessão já gravada. O Mestre segue lendo (a
+  recuperação depende disso).
+- **Reações** (`src/nuvem/sala-reacoes.js`, C-15): a ida é o `emitir` com o evento `reacao` ao tópico pessoal do
+  controlador (ou ao dos Mestres), o Automático ao nascer e o Sugerir depois do Enviar. A volta é uma rolagem `info` com
+  `reacao` e id determinístico (`idDaResposta`). Quem aceita gasta a reação na sessão que controla, e o Mestre só troca o
+  estado na fila. A tela do controlador no mapa da Sala é de T-32.
+- **Blocos**: a Sala passa sempre `canonico.blocos` da `gradeDaMidia` (`sala-midia.js`), a mesma grade do corte que sobe ao
+  Worker e da remontagem. A regra padrão de `gradeDeBlocos` só acerta mapa sem escala.
+
+Provas: `asserts/t-sala-fila.mjs`, `t-sala-reacoes.mjs`, `t-sala-blocos.mjs` e `supabase/prova-lance-pglite.mjs` (com o
+roteiro no projeto real no cabeçalho).
 
 ### Usos em Aliados na Sala (P5, 2026-11-28)
 

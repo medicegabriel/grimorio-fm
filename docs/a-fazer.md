@@ -13,18 +13,24 @@ Arquivo ÚNICO de coisas a fazer. Vale para o Grimório 2.5.2, para o Afty e par
 - **D-08:** Revelar ao Ser Visto nasce em Sugerir.
 - **D-09:** a estreia inclui extensões declarativas e extensões da comunidade que executam código isolado. Revisar T-47 e o portão T-61 para incluir o ambiente isolado, as permissões da API de extensões e os testes de acesso a dados privados e de revogação ao desativar.
 - **D-10:** uma cena pode ser usada em mais de um Encontro. Revisar propriedade, referências, edição e exclusão de uma cena usada por vários Encontros.
-- **D-11 e D-12:** arrasto ao vivo desligado por padrão. Criatura Oculta delegada aparece só ao delegado.
+- **D-11 e D-12:** arrasto ao vivo desligado por padrão. Criatura Oculta delegada aparece só aos Mestres e ao delegado. Mover dá visão e movimento. Mover e Agir também dá os PV no mapa e uso da ficha enquanto a delegação valer.
 - **D-13:** movimento Livre fora da luta e Só na Vez durante a luta.
 - **D-14:** aplicar as recomendações de DR-02 a DR-09 e de DR-11 a DR-16. Em **DR-10**, a grade do VTT é quadrada, com Médio em 1 quadrado, Grande em 4 e Enorme em 9, seguindo a progressão de tamanhos. Retirar a pegada hexagonal do plano e rever as referências a essa grade.
 - **DR-10, Colossal (2026-12-09, na T-13):** o Colossal ocupa 6 por 6 quadrados, pelos 9 m do livro (p.297), no tamanho automático e no Tamanho Manual.
 - **DR-17:** Cobertura Total em área segue resolvida manualmente na estreia. O Mestre acompanha o dano à estrutura em mesa.
 - **DR-18:** usar tabela explícita de equivalências de tipos de dano entre motores. Quando não houver par, exibir Tipo Sem Equivalente e deixar o dano manual.
 - **D-15 e D-16:** jogador pode criar as próprias notas, visíveis ao público autorizado que tem área no piso. Blocos do mapa com 512 px.
-- **D-17:** cada jogador tem visão individual por padrão. O Mestre pode ligar Visão Compartilhada e criar objetos de visão compartilhados entre todos os jogadores, como fontes de iluminação.
+- **D-17:** cada jogador tem visão individual por padrão. O Mestre pode ligar Visão Compartilhada e criar objetos de visão compartilhados entre todos os jogadores, como fontes de iluminação. Na C-04, `visaoCompartilhada` e `escondida` nascem desligadas. Uma luz percebida chega mesmo com o portador oculto, sem identificá-lo. Esconder a própria luz interrompe iluminação, visão e entrega.
 - **D-18:** delegação nasce em Mover e Agir, até o fim do Encontro, só para jogador ativo.
 - **T-03:** Limitar ao Deslocamento nasce Desligado. Campos desconhecidos são preservados nos dados pessoais e filtrados pelo contrato nas fronteiras ou em dados de terceiros. `__proto__` é descartado sempre.
 - **T-37:** Alvos pelo Mapa nasce Automático e passa a Sugerir durante a pausa. Revelar ao Ser Visto guarda o modo em `visao.revelarAoSerVisto`. Sempre Perguntar Aqui sobre uma mesa Desligada dá Sugerir durante a pausa. O critério de aceite deve impedir apenas a subida para Automático durante a pausa. Buffs em Aliados fica com T-40. A T-19 importa `automacao/itens.js` e cada tarefa de item acrescenta um import explícito nesse arquivo.
 - **Confirmações técnicas:** manter os tetos e as unidades de T-03 para validar com as tarefas donas. Registrar os campos, identificadores e desvios de implementação na revisão do plano. T-04 e T-10 recusam gravar chaves e cenas de versão futura. RP-2 fica com o Import Data nativo do Foundry.
+- **T-31 (2026-12-14):** com dois Mestres na Sala, os dois aparelhos tratam sozinhos os sinais do jogador (o banco aceita um só). A ficha do personagem do Mestre editada durante a Sala sobe sozinha para o banco. O `BUILD_DA_SALA` (`p_build`) sobe à mão na tarefa que mudar o formato do lance ou do documento, e o autor sobe `versao_minima_cliente` quando quiser barrar abas velhas. O desempate da iniciativa no redutor passa a ser o do banco (`compararComoC`).
+- **T-17 e T-54 (Onda 7, 20/12):** manter a visão exata. Percepção às Cegas e Visão no Escuro respeitam paredes. Escuridão mágica fica Total, com opção do Mestre para Visão no Escuro reduzir para Leve. Uma parede bloqueia o olhar que começa sobre o traço. Sentido Sísmico marca só a posição. A memória separa Encontro, participante, cena e piso. No V1, referência e aberto claro têm metas de P95 de 8 ms por token e 30 ms de ida e volta de oito. No aberto escuro vale só a primeira. O autor aceitou para a estreia a projeção de oito vistas mesmo acima de 30 ms nos mapas abertos. [Medições e contrato da T-55](vtt-etapa-6.md#onda-7).
+- **T-26 (2026-12-15):** na exportação UVTT, porta secreta vira parede, Terreno e parede Invisível saem, luz apagada ou presa a token sai, a penumbra define o alcance, JPEG vira WebP ou PNG acima do limite de WebP e a chave de formato original é preservada.
+- **T-39 (2026-12-15):** qualquer quadrado atingido inclui a criatura na seleção do gabarito.
+- **T-58 (2026-12-15):** modo estrito sob demanda por `VTT_MIGRACAO_ESTRITO=1`.
+- **T-66 (2026-12-15):** a Versão para Jogadores basta na recuperação. Se fechar por inatividade, cada jogador encerra o combate na própria ficha.
 
 ## VTT, T-03: escolhas dos contratos para confirmar (2026-12-07)
 
@@ -35,19 +41,19 @@ assert juntos.
 ### Tetos novos que o plano não dava
 **Onde:** `contrato-chave.js` (`CAMINHO_MAX` 64, `ID_MAX` 128, `OPID_MAX` 512) e `contrato-macro.js` (`PASSOS_MAX` 64, `TEXTO_MAX` 500, `FORMULA_MAX` 200, id de macro até 64)
 **Situação:** escolhidos para 50 movimentos no teto caberem folgados nos 200.000 caracteres da chave (o assert prova) e para o nome da chave ficar abaixo dos 300 de `chaves_nome`. Caminho acima do teto é recusado inteiro.
-**Precisa:** T-14 e T-46 confirmarem ao implementar (T-14 simplifica o caminho antes de gravar).
+**Precisa:** T-14 confirmar ao implementar (simplifica o caminho antes de gravar). A T-46 confirmou os tetos da macro em 2026-12-21: a execução de 60 passos do `t-vtt-macro-execucoes` cabe, e o id de passo mais longo fica em 599 dos 600 do SQL.
 **Anotado:** 2026-12-07, T-03
 
 ### Campos que T-03 acrescentou à forma da seção 4.4
 **Onde:** `contrato-chave.js`, `contrato-cena.js` e `contrato-vista.js`
-**Situação:** `trilha` na chave do VTT (a C-09 não tinha onde morar, e nada do VTT entra no Encontro), `piso` no desenho e na nota e `texto` no desenho (projeção por piso e ferramenta Texto), a forma da névoa manual (`{ ligada, passos }`), `paredes` nos elementos da vista e `epoca` em cada item do lote de vistas (que `gravar_vistas` confere).
+**Situação:** `trilha` na chave do VTT (a C-09 não tinha onde morar, e nada do VTT entra no Encontro), `piso` no desenho e na nota e `texto` no desenho (projeção por piso e ferramenta Texto), os campos de luz `escondida` e `visaoCompartilhada`, a forma da névoa manual (`{ ligada, passos }`), `paredes` nos elementos da vista e `epoca` em cada item do lote de vistas (que `gravar_vistas` confere).
 **Precisa:** o plano ganhar esses campos na próxima revisão, ou as tarefas donas (T-10, T-14, T-28, T-54) pedirem outra forma.
 **Anotado:** 2026-12-07, T-03
 
 ### Id do evento, da execução e do passo de macro
 **Onde:** `contrato-macro.js`, cabeçalho
 **Situação:** evento `<opId>:<tipo>:<posicao>` (posição a partir de zero, então o `with ordinality` do SQL subtrai 1), execução `<origem>#<macroId>@<versao>` e passo `<execucao>:<passo>`, mais `:<alvo>` no passo por alvo. Isso refina a seção 3.10, em que o evento canônico era só o `opId`.
-**Precisa:** T-28 e T-46 usarem a mesma regra (o assert prova o lado do JavaScript), e o plano ganhar a regra na próxima revisão.
+**Precisa:** T-28 usar a mesma regra (o assert prova o lado do JavaScript), e o plano ganhar a regra na próxima revisão. A T-46 já usa (2026-12-21), inclusive no evento do aparelho (`ev_<n>:<tipo>:<posicao>`).
 **Anotado:** 2026-12-07, T-03
 
 ### Gravar por cima de versão mais nova
@@ -188,33 +194,10 @@ O gancho do Encontro (`src/systems/afty/encontros/usar-encontro.js`, assert `t-v
 A metade de T-04 do item "Gravar por cima de versão mais nova" (seção T-03) está feita: a chave de versão futura é só
 leitura (Mapa de Versão Mais Nova). Falta a metade de T-10, na cena.
 
-### A fusão da nuvem ainda perde a remoção do token
-**Onde:** `fundirChaveVtt` em `src/nuvem/nuvem-sync.js` (dono da fusão: T-63)
-**Situação:** T-04 grava `removidos: { [combatenteId]: { versao, em } }` na chave, com a versão uma acima da do token que
-saiu, e a leitura do gancho esconde o token de versão menor ou igual. A fusão de hoje pega da nuvem tudo que não é `tokens`,
-então no Conflito o `removidos` daqui é trocado pelo de lá, e o token tirado aqui volta pela cópia de lá.
-**Precisa:** a fusão unir os dois `removidos` pela versão maior de cada id (sem `__proto__`), tirar todo token cuja `versao`
-seja menor ou igual à da remoção unida, e apagar a remoção quando o token que fica tem versão maior (a recolocação). O
-teste vai no `prova-chaves-pglite` e na ida e volta de T-58.
-**Anotado:** 2026-12-09, T-04
-
 ### O campo `removidos` na C-01
 **Onde:** `src/systems/afty/encontros/vtt/contrato-chave.js` (dono: T-03) e a C-01 do plano
-**Situação:** o normalizador guarda `removidos` como campo desconhecido, sem filtrar `__proto__` dentro dele e sem teto. O
-gancho normaliza por conta própria (`normalizarRemovidos`: versão inteira a partir de 1, `em` inteiro ou null) e guarda no
-máximo 500 remoções (`REMOVIDOS_MAX`), a mais velha sai primeiro. A versão de todo token que muda sobe no gancho, não no passo.
-**Precisa:** T-03 incorporar o campo, o teto e a regra ao contrato, e a próxima revisão do plano escrever na C-01.
-**Anotado:** 2026-12-09, T-04
-
-### Apagar Encontro ainda não apaga a chave do VTT
-**Onde:** `removerVarios` em `src/systems/afty/encontros/usar-lista-encontros.js`
-**Situação:** o pedido da seção T-63 ("chamarem `globalThis.__fmNuvemVtt?.apagar(chave)` ao apagar um Encontro") tem a
-função pronta, `apagarVttDoEncontro(id, { armazem })` em `usar-encontro.js`: vai pela ponte quando o armazém é o do
-navegador e, sem ela, só tira a chave do aparelho. Sem `dev_vtt` não apaga. A lista não é arquivo de T-04, então ninguém
-chama ainda, e a chave do Encontro apagado fica órfã no aparelho e na nuvem.
-**Precisa:** quem cuida da lista (ou T-58) chamar `apagarVttDoEncontro` para cada id de `removerVarios`, importando de
-`usar-encontro.js`. Medido em 2026-12-09: a lista já carrega 195 módulos e o import acrescenta 6 (o gancho, `redutor.js`,
-`operacoes.js`, `ficha/sessao-loja.js` e as duas folhas do VTT), sem ciclo, porque o gancho não importa a lista.
+**Situação:** a C-01 no código normaliza `removidos`, com versão inteira a partir de 1, `em` inteiro ou nulo e teto de 500. A mesma regra serve ao gancho e à fusão da nuvem.
+**Precisa:** registrar o campo, o teto e a precedência por versão na próxima revisão do plano.
 **Anotado:** 2026-12-09, T-04
 
 ### Os encaixes do gancho para o mapa e para a Sala
@@ -226,16 +209,97 @@ recuperação (T-31 e T-66) gravam a chave pronta por `gravarVttDoEncontro(id, (
 **Precisa:** T-13, T-31, T-32 e T-66 usarem esses encaixes, ou pedirem outra forma ao autor antes de começar.
 **Anotado:** 2026-12-09, T-04
 
+## VTT, T-10: o que a loja de cenas deixou para as tarefas vizinhas (2026-12-09)
+
+A loja mora em `encontros/vtt/cena-loja.js` (assert `t-vtt-cenas`): grava `afty_cena_v1:<id>` só pelo `localStorage` do
+navegador (o gancho da nuvem a leva pela RPC, C-22), mede e recusa no teto de 1.200.000, edita com atraso de 300 ms e
+deriva o índice no IndexedDB (loja `indice`), sem nunca o escrever no `localStorage`. A metade de T-10 do item "Gravar por
+cima de versão mais nova" (seções T-03 e T-04) está feita: cena de versão mais nova ou ilegível é só leitura (Cena de
+Versão Mais Nova, Cena Ilegível). Nenhuma tela a usa ainda.
+
+### Ligar o recolhimento da mídia
+**Onde:** `src/main.jsx`, ao lado de `limparOrfaos`
+**Situação:** `recolherMidiaSemUso()` da loja grava as edições esperando e chama o `recolher` de T-09. Ninguém o chama, e o
+`main.jsx` não é arquivo de T-10.
+**Precisa:** o dono do `main.jsx` chamar `lojaDeCenasDoAparelho().recolherMidiaSemUso()` por `import()` dinâmico, depois do
+`armazemPronto` e da leitura da nuvem (o mesmo `podeLimpar` da limpeza de órfãos). Sem `dev_vtt` ela não faz nada.
+**Anotado:** 2026-12-09, T-10
+
+### Chave da memória de exploração
+**Onde:** loja `exploracao` de `grimorio_midia_v1` (T-17)
+**Situação:** Apagar Cena leva as entradas da exploração da cena. Para isso a chave é `chaveDaExploracao(cenaId, pisoId)`, o
+par em JSON (`["<cenaId>","<pisoId>"]`), que não confunde a cena `a` com a `a:b`.
+**Precisa:** T-17 gravar a loja `exploracao` com essa chave (exportada por `cena-loja.js`), ou pedir outra forma e mudar
+`ehExploracaoDaCena` junto. Sem isso a exploração de uma cena apagada fica órfã.
+**Anotado:** 2026-12-09, T-10
+
+### Apagar uma cena usada por vários Encontros
+**Onde:** `usosDaCena(id)` e `apagar(id, { forcar })` da loja (D-10)
+**Situação:** a loja lê as chaves `afty_vtt_v1:` do aparelho e recusa Apagar com Cena em Uso e a lista dos Encontros que citam
+a cena (`cenaAtiva`, token ou avulso). Com `forcar` apaga, e a chave do Encontro não é tocada: o token fica com `cenaId` de uma
+cena que não existe. Só vê os Encontros deste aparelho.
+**Decidido:** o autor (2026-12-09) deixou como está: avisa Cena em Uso e oferece a opção de forçar a exclusão.
+**Precisa:** T-19 desenhar o aviso com o ícone AlertTriangle, a lista dos Encontros e o botão que apaga com `forcar`. T-13 e T-14
+tratarem `cenaId` inexistente como bandeja.
+**Anotado:** 2026-12-09, T-10
+
+### Avisos de conflito da cena na tela
+**Onde:** `avisosDaCena(id)` da loja
+**Situação:** devolve os avisos da nuvem pessoal (Mudou em Outro Aparelho, Apagada em Outro Aparelho) que citam a chave da cena,
+pela ponte `__fmNuvemVtt.avisos`. A tela é de quem desenha a biblioteca.
+**Precisa:** T-19 ou T-58 mostrarem o aviso junto da cena, com o ícone AlertTriangle, e `ultimoErro(id)` quando a gravação
+com atraso for recusada depois de a edição ter voltado `ok`.
+**Anotado:** 2026-12-09, T-10
+
+### Escolhas da biblioteca para confirmar
+**Onde:** `filtrarIndice` e `criar` em `cena-loja.js`
+**Situação:** a cena sem lista (`grupo` nulo) aparece em todas as listas, para nunca sumir da biblioteca. Com Pisos quer dizer
+mais de um piso. Cena nova nasce com um piso, Piso 1. Duplicar acrescenta (Cópia) ao nome. As quatro são escolha da tarefa, não do plano.
+**Decidido:** o autor confirmou as quatro em 2026-12-09, sem mudar nada.
+**Precisa:** o plano ganhar as quatro na próxima revisão, e T-19 desenhar a biblioteca assim.
+**Anotado:** 2026-12-09, T-10
+
+### Ligar a loja ao gravarLote e o passo que não muda a cena
+**Onde:** `gravarLote` de T-59 (T-20, T-23, T-24, T-25) e as ferramentas de T-15 a T-18
+**Situação:** o `deposito` do lote é `{ lerCena: loja.lerCena, gravarCena: loja.gravarCena, apagarCena: (id) => loja.apagar(id) }`
+(o assert prova a ida e o desfazer byte a byte). O passo de `editar(id, passo)` recebe a cena e devolve a próxima, sem mudar a
+recebida, que é a mesma que a tela está lendo. Parede e porta devem sair de `novoId` da loja, para os ids nunca repetirem (item de T-28).
+**Precisa:** quem ligar usar essas formas.
+**Anotado:** 2026-12-09, T-10
+
+### Teto de 40 MB de cenas por conta (para testar)
+**Onde:** `cena-loja.js` (`TETO_DA_CONTA`, `AVISO_DA_CONTA`, `usoDaConta`)
+**Situação:** decisão do autor de 2026-12-09, com o Supabase Pro e a Cloudflare: o teto passou de 20 MB para 40 MB (40.000.000
+caracteres somados de todas as cenas do aparelho), com aviso a partir de 32.000.000. A loja recusa a gravação que FAZ a cena
+crescer e ultrapassa o teto (Biblioteca no Limite), e deixa passar encolher, editar sem crescer e apagar mesmo com a conta cheia.
+`usoDaConta()` devolve `{ caracteres, teto, estado, aviso }`, e a gravação devolve `conta` quando já está no aviso.
+**Precisa:** a tela da biblioteca (T-19 ou T-58) mostrar o uso e o aviso, e testar de verdade com cenas pesadas. Se 40 MB não bastar
+ou pesar na nuvem, só mudar a constante. O plano (seções 4.2, 4.10 e a tabela de riscos) ainda diz 20 MB e ganha 40 MB na próxima revisão.
+**Anotado:** 2026-12-09, T-10
+
+### Mapas Indisponíveis na tela
+**Onde:** `gravarVttDoEncontro` e `apagarVttDoEncontro` em `usar-encontro.js` (T-04), aviso `AVISOS_VTT_DO_ENCONTRO.ARMAZEM`
+**Situação:** feito em 2026-12-09 por decisão do autor: com o aparelho migrado e o armazém fora do ar, o mapa do Encontro não
+grava nem apaga (mesma regra da nuvem e da loja de cenas), e responde Mapas Indisponíveis. Assert em `t-vtt-preserva`. A leitura
+do mapa não foi mexida.
+**Precisa:** T-19 mostrar o aviso Mapas Indisponíveis (e Cenas Indisponíveis, da loja) com o ícone AlertTriangle, e dizer que
+recarregar a página resolve.
+**Anotado:** 2026-12-09, T-10
+
+### Registrar a T-10 em docs/afty-status.md
+**Onde:** `docs/afty-status.md` (log de sessões)
+**Situação:** o arquivo não estava entre os que a T-10 podia editar, então a entrada não foi escrita. Conteúdo para ela: loja de
+cenas `cena-loja.js` (assert `t-vtt-cenas`), índice derivado no IndexedDB, edição com atraso de 300 ms (espera máxima de 2 s),
+teto da cena de 1.200.000 e aviso em 1.000.000, teto da conta de 40 MB com aviso em 32 MB, conferência do armazém no mapa do
+Encontro. Portão da T-62: o commit 4408a46 está em origin/main, mas toca 4 arquivos, não só o `armazem.js`. Portão da T-64:
+aceita pelo autor em 2026-12-09.
+**Precisa:** quem for o dono do log acrescentar a entrada e apagar este item.
+**Anotado:** 2026-12-09, T-10
+
 ## VTT, T-06: o que o espaço do motor não sabe dizer (2026-12-08)
 
 O `espacoDe` (C-08) mora em `encontros/motores/` (assert `t-vtt-espaco`). Quem consome usa `espacoDoCombatente`, de
 `motores/index.js`, que também atende o marcador sem Vida. O que o motor não sabe volta nulo e o item fica Manual.
-
-### Alcance corpo a corpo sai sem os bônus
-**Onde:** `alcanceCorpoM` em `motores/afty.js`
-**Situação:** é o `tamanhoEspacoAlcance`, como a C-08 e o aceite de T-06 mandam. A DR-08 define engajado por `tamanhoEspacoAlcance` e bônus, e os bônus (canal `alcanceArma` e multiplicador de postura) só existem por linha de ataque. A do desarmado é `derivado.dano.entradas.find((e) => e.id === "basico").alcance.curto`.
-**Precisa:** T-14 (Ataque de Oportunidade) e T-38 (alcance) decidirem se somam o bônus, e qual linha vale com arma na mão.
-**Anotado:** 2026-12-08, T-06
 
 ### Sentidos e escalada sem número
 **Onde:** `sentidosM` e `deslocamentoM.escalada`
@@ -258,24 +322,6 @@ Os oito itens (ataque, crítico, TR, dano por tipo, tipo entre motores, dano e c
 **Onde:** `vtt/contrato-automacao.js` (C-19, de T-03) e `ataque.js`
 **Situação:** o passo não tem campo de acerto, erro, desastre nem do resultado do TR. O item os devolve em `avisos` (Acertou, Errou, Desastre, Sucesso no TR, Falha no TR), que o registro repassa, mas o normalizador da C-19 não os guarda no passo.
 **Precisa:** a próxima revisão do plano decidir se a C-19 ganha `resultado.acertou` e `resultado.tr`, e T-19 ler os avisos enquanto isso.
-**Anotado:** 2026-12-09, T-40
-
-### Quem monta o uso do Afty
-**Onde:** `contexto.uso` dos itens de `ataque.js`
-**Situação:** para a 2.5.2 o uso sai pronto da Ação (`usoDaAcao252`, com Acerto e CD ao vivo, custo, notação e tipo). Para o Afty a forma é a mesma, mas quem preenche (bônus, margem, categoria "corpo" ou "distancia", grupos de dano, tipo, CD, efeito do TR, custo, `efeitosAlvo`, `condicoes` e `raioNegro: { limiar }`, 19 com Abençoado pelas Faíscas Negras) é a linha da Ficha, e o TR do alvo do Afty chega rolado pela Ficha dele. Não existe ponte da linha de ataque do derivado para o uso.
-**Precisa:** T-19 (ou T-46) escrever essa ponte junto da tela que chama os itens.
-**Anotado:** 2026-12-09, T-40
-
-### Perda de Vida sem verbo no Encontro
-**Onde:** `danoNoAlvo` em `ataque.js`
-**Situação:** Perda de Vida (`dano.modo: "perdaDeVida"`) não tem verbo no Encontro, e Dano e Cura Aplicados fica Manual com Perda de Vida Sem Verbo.
-**Precisa:** T-46 decidir se Perda de Vida ganha operação própria.
-**Anotado:** 2026-12-09, T-40
-
-### Dano no alvo do Afty passa pelo verbo, não pela entrada completa do CL1
-**Onde:** `danoNoAlvo` em `ataque.js` e o `aplicarDano` de `motores/afty.js`
-**Situação:** o valor final vem do `preparaDanoRecebido` (a mesma conta do CL1), mas a operação termina no `aplicaDano`, como todo dano do Encontro de hoje. O que o `aplicaDanoRecebido` faria a mais fica de fora: o teste de Concentração pendente, o gatilho da Fúria do Lutador do Eclesiastes, a marca do primeiro dano (proteção do primeiro acerto, que pede o `ataqueId`), o Durão e o evento de dano. O `registraAtaqueRecebido` da Sequência de Ataques também não é chamado.
-**Precisa:** T-46 (ou quem ligar a prévia à tela) decidir se o passo de dano no Afty vira uma operação que chama o `aplicaDanoRecebido` inteiro, com `opId`.
 **Anotado:** 2026-12-09, T-40
 
 ### Buffs em Aliados por pedido medem na hora do pedido
@@ -309,12 +355,6 @@ Em 2026-12-08 o autor liberou começar a T-11 com o repasse provisório da T-08.
 **Precisa:** T-11 acrescentar a dependência, carregada só por `import()`, com `t-app-entradas` verde. Decidir se o contexto perdido volta ao PixiJS ou fica no Canvas 2D até recarregar.
 **Anotado:** 2026-12-08, T-08
 
-### O que o protótipo não desenhou
-**Onde:** `RELATORIO.md`, seções Repasse para T-11 e O que é substituto
-**Situação:** a área de C-16 é uma lista de anéis com buracos (par e ímpar), e o protótipo desenha um anel só. A projeção medida é um laço do protótipo, não o `projetarVista`.
-**Precisa:** T-11 desenhar todos os anéis nos dois desenhistas e medir. T-54 repetir a medida dos 8 participantes com a função de verdade.
-**Anotado:** 2026-12-08, T-08
-
 ### Canvas 2D sem aceleração fica abaixo de 55 quadros
 **Onde:** `desenhista-canvas.js` do protótipo
 **Situação:** com a GPU desligada, 31 a 38 quadros por segundo em 1920 x 1080, com 14 a 21 ms de desenho por quadro.
@@ -323,16 +363,8 @@ Em 2026-12-08 o autor liberou começar a T-11 com o repasse provisório da T-08.
 
 ## VTT, T-11: o que o renderizador e a moldura deixaram em aberto (2026-12-08)
 
-Código em `src/systems/afty/encontros/vtt/telas/` e `ferramentas/`, atrás da chave de aparelho `dev_vtt`, e nenhuma tela do
-app o monta ainda. Medido só no computador, numa bancada fora do repositório com a cena de referência da T-08 (visão
-calculada uma vez): PixiJS e Canvas 2D a 60 quadros em 1920 x 1080. Da entrada "O que o protótipo não desenhou" (T-08),
-a parte da T-11 está feita: os dois desenhistas pintam todos os anéis. Com 101 anéis a medida não mudou. A parte da T-54 segue.
-
-### Ligar o mapa ao Encontro
-**Onde:** `telas/MapaDoEncontro.jsx` e `encontros/telas/LutaDoMestre.jsx`
-**Situação:** a porta pronta é o `MapaDoEncontro`, que não desenha nada sem `dev_vtt`. Os painéis do Encontro de hoje (`ColunaOrdem`, `PainelDoEscolhido`) não são exportados, então ainda não entram pelos encaixes.
-**Precisa:** T-19 montar o `MapaDoEncontro` por `import()`, e T-19 ou T-43 exportar os painéis e registrá-los em `telas/paineis.js`.
-**Anotado:** 2026-12-08, T-11
+Código em `src/systems/afty/encontros/vtt/telas/` e `ferramentas/`, atrás da chave de aparelho `dev_vtt`. Medido só no computador, numa bancada fora do repositório com a cena de referência da T-08 (visão
+calculada uma vez): PixiJS e Canvas 2D a 60 quadros em 1920 x 1080. Os dois pintam todos os anéis e a medição com 101 anéis não mudou.
 
 ### PixiJS no que o app guarda no celular
 **Onde:** `src/celular/sw-regras.js`, `FORA_DO_APP`
@@ -470,6 +502,163 @@ formato das chaves. Nenhuma tela o usa ainda.
 **Situação:** o recorte sai do `createImageBitmap` (resposta ao recado de T-59). Num Chrome com janela, um 8192 x 8192 levou de 5 a 6 s, a aba subiu uns 300 MB (a decodificação) e a placa de vídeo de 93 a 139 MB, contra 297 MB desenhando o original inteiro. Não foi rodado em Worker, Firefox, Safari nem Android.
 **Precisa:** T-20 e T-24 avisarem que a importação está andando, e T-24 abrir nos outros navegadores junto com os casos do EXIF.
 **Anotado:** 2026-12-08, T-09
+
+## VTT, T-33: o que a mídia da Sala no R2 deixou para as tarefas vizinhas (2026-12-09)
+
+A lógica mora em `src/nuvem/sala-midia.js` (FOLHA, assert `t-sala-midia`): o aparelho converte para WebP, registra
+pela `registrar_midia` e sobe ao Worker. O Worker da Cloudflare confere a assinatura WebP e o SHA-256 e pergunta ao
+banco em toda leitura e todo envio. O gatilho de horário dele apaga a fila no R2, confere e conclui. O SQL que liga isso
+(perguntas do Worker, faxina com segredo e gatilho de apagamento em `salas`) mora em `supabase/sala-midia.sql`, a prova no
+PGlite (113 casos) em `supabase/prova-midia-pglite.mjs` e a casca do Worker em `cloudflare/sala-midia/`, caminhos novos
+aprovados pelo autor em 2026-12-09. O roteiro do projeto real está em `docs/vtt-t33-roteiro.md`.
+
+### Aplicar o SQL, publicar o Worker e rodar o roteiro
+**Onde:** `supabase/sala-midia.sql` (depois do `salas.sql`) e `cloudflare/sala-midia/` (`worker.js` e `wrangler.toml`)
+**Situação:** `salas.sql` é da T-28 e fechado (seção 6.3). O SQL novo é aditivo, roda depois dele e não muda nenhuma função de lá. Põe um gatilho `before delete` em `public.salas`, porque a conta apagada leva a Sala em cascata sem passar pela fila. O bucket, o Worker e o segredo da faxina ainda não existem.
+**Precisa:** o autor criar o bucket privado, publicar o Worker, colar o SQL, gravar o SHA-256 do segredo e rodar `docs/vtt-t33-roteiro.md`. Feito isso, esta entrada e a "Fila de mídia sem quem a esvazie" da T-28 podem sair.
+**Anotado:** 2026-12-09, T-33
+
+### Mídia de Sala aberta não tem como sair
+**Onde:** `public.sala_midia` e o `check` de `motivo` em `sala_interno.fila_apagar_midia` (só `recuperada` e `janela`)
+**Situação:** nenhuma RPC tira um arquivo de uma Sala aberta. A cena trocada e o bloco mascarado (o nome leva a máscara, então cada máscara nova é um caminho novo) ficam registrados e somam na cota de 40 MB até a Sala fechar.
+**Decidido:** o autor escolheu em 2026-12-09 o caminho estável por bloco (saída A). A T-69 grava o bloco mascarado sempre no mesmo caminho, `<sala>/vistas/<conta>/<cena>/<piso>/<bloco>-<máscara>.webp` com uma máscara FIXA por conta e bloco (oito ou mais hexadecimais, que `ler_caminho` exige), por cima do anterior. `registrar_midia` já substitui a linha do mesmo caminho sem somar de novo na cota, e o PUT do Worker sobrescreve o arquivo, então nada muda no banco. A troca de mapa segue somando até a Sala fechar.
+**Precisa:** T-69 seguir a saída A. A saída B (RPC de Mestre que apaga a linha e enfileira o arquivo, com um motivo novo no `check` da T-28) só entra se a medição da T-60 mostrar que a troca de mapa enche a Sala, e aí pede o aval do autor.
+**Anotado:** 2026-12-09, T-33
+
+### Ligar a mídia na Sala
+**Onde:** T-32 (`sala-vtt.js`, `SalaPagina.jsx`)
+**Situação:** nada no site chama `enviarMidia` nem `baixarMidia` ainda, e o endereço do Worker não existe nas variáveis do build.
+**Precisa:** T-32 criar a variável do endereço do Worker (ao lado das `VITE_SUPABASE_*`), subir os blocos de 512 px e o retrato por `enviarMidia` e mostrar por `baixarMidia` com `URL.createObjectURL`, nunca `<img src>` no Worker. O Fechar não apaga nada: a mídia espera a recuperação, e a faxina tira. Se T-32 guardar os blocos baixados no depósito da T-09, somar o prefixo da chave a `PREFIXOS_DE_USO`.
+**Anotado:** 2026-12-09, T-33
+
+### Guia da nuvem sem a mídia no R2
+**Onde:** `docs/nuvem-supabase.md`, fora da lista da T-33
+**Situação:** a Cloudflare passa a guardar as imagens da Sala (mapas, retratos e materiais), que saem depois da recuperação ou até 14 dias depois de a Sala fechar. A política de privacidade já diz isso desde 2026-12-09, a pedido do autor.
+**Precisa:** quem publicar a etapa acrescentar ao guia o parágrafo proposto no fim de `docs/vtt-t33-roteiro.md`, antes de ligar o mapa na Sala (T-52).
+**Anotado:** 2026-12-09, T-33
+
+## VTT, T-31: o que o Encontro da Sala pelo lance deixou em aberto (2026-12-14)
+
+O modelo 2 do cliente mora em `src/nuvem/sala-lance.js` (a lista da Sala, o lance, a publicação, `trazer_personagem` e
+`retirar_personagem`) e no ramo do modelo 2 de `sala-encontro.js`, `SalaPagina.jsx` e `EscolhaDeFichas.jsx`. Tudo atrás de
+`dev_vtt` e do interruptor `modelo_maximo_salas_novas`, que segue em 1. Prova: `asserts/t-sala-co-mestre.mjs` (com o dist do
+PGlite no argumento, o roteiro roda contra o `salas.sql`). A entrada "O cliente ainda não fala o modelo 2" do T-28 está atendida
+nas RPCs e no `documento.regras` da publicação. O Broadcast com época (`emitir`) fica com T-32 e T-35.
+
+### Roteiro de duas contas e o portão T-29
+**Onde:** projeto `fichafm`, com `modelo_maximo_salas_novas = 2` só no teste
+**Situação:** o tempo real de `sala_encontro` pelo tópico `sala:<id>:mestres:<época>`, o canal privado e a leitura periódica de 5 s não rodam no PGlite.
+**Precisa:** o autor rodar o roteiro de duas contas da entrega do T-31 (aba Network) e devolver o interruptor a 1.
+**Anotado:** 2026-12-14, T-31
+
+### Sala em Preparo crua no formulário de entrada
+**Onde:** `src/nuvem/sala-ui/EntradaNaSala.jsx` (`FormularioDeEntrada` mostra `e.codigo`)
+**Situação:** quem entra por senha antes da publicação vê "Sala em Preparo". A volta de membro já mostra Sala Abrindo e tenta de novo a cada 4 s (`SalaPagina.jsx`).
+**Precisa:** o dono da tela trocar o texto por Sala Abrindo e tentar de novo sozinho, como a página faz.
+**Anotado:** 2026-12-14, T-31
+
+### Desempate da ordem segue no redutor
+**Onde:** `ordenarPorIniciativa` em `encontros/afty-encontro.js` e `proximoTurno` em `encontros/modelo.js`
+**Situação:** no modelo 2 a vez (`ativoId`) sai do redutor do Mestre, e a ordem do banco sai de `collate "C"`. Em empate com maiúscula e minúscula a ordem da tela do Mestre e a faixa do jogador podem divergir. T-31 não edita esses arquivos (ver a entrada do T-30 acima). O autor decidiu em 2026-12-14 trocar o desempate (vale também fora da Sala).
+**Precisa:** o dono do redutor usar `compararComoC` no desempate de `ordenarPorIniciativa`, com assert do empate em maiúscula, acento e emoji.
+**Anotado:** 2026-12-14, T-31
+
+### Personagem do próprio Mestre com a Sala fechada sem ele
+**Onde:** `finalizarDoCriador` em `sala-encontro.js` e `recuperarSalasFechadas`
+**Situação:** a sessão do personagem que o Mestre pôs mora no banco durante a Sala e volta para a Ficha dele no Finalizado. A ficha editada no aparelho sobe sozinha (decisão de 2026-12-14). Se a Sala fecha com o Mestre que criou fora, o Finalizado e a sessão só voltam pela recuperação.
+**Precisa:** T-66 tratar a recuperação do modelo 2 (`recuperarSalasFechadas` ainda é a do modelo 1).
+**Anotado:** 2026-12-14, T-31
+
+### Cena acima de 1 MB na Sala
+**Onde:** a leitura da cena na Sala
+**Situação:** a entrada do T-28 pede ao T-31 reler a cena pela versão canônica. T-31 não lê cena: o mapa na Sala é de T-32. O documento do Encontro já é relido quando o aviso chega sem ele.
+**Precisa:** T-32 assumir a releitura da cena.
+**Anotado:** 2026-12-14, T-31
+
+## VTT, T-58: o que a migração, as duas abas e o teto deixaram em aberto (2026-12-15)
+
+Prova: `asserts/t-vtt-migracao.mjs` (um bloco por linha da seção 4.6) e `asserts/playwright/vtt-duas-abas.mjs` (duas abas no build
+isolado). Os casos que dependem de arquivo de outra tarefa estão como `pendente(...)` no assert: não derrubam a suíte, e viram
+assert comum sozinhos quando o dono corrige. Com `VTT_MIGRACAO_ESTRITO=1` derrubam.
+
+### O que espera tarefa que ainda não existe
+**Onde:** `t-vtt-migracao.mjs`, bloco Cache da Sala e vtt_mapa desligado
+**Situação:** o cache do modelo 2 (só a vista do próprio participante, relida pela versão, limpa ao perder o acesso) é de T-32. Do `vtt_mapa` desligado com Sala aberta, a T-56 entregou o banco e o lance na Onda 7 (a vista para, a política dos blocos recusa quem não é Mestre, o lance continua: asserts no bloco e prova em `prova-lance-pglite.mjs`). Falta só a Visão Compacta do jogador, que depende do cliente do mapa da Sala
+**Precisa:** T-32 acrescentar esses dois casos ao `t-vtt-migracao.mjs` quando entregar
+**Anotado:** 2026-12-15, T-58. Revisto em 2026-12-21 (T-56)
+
+## VTT, T-46: o que as macros deixaram em aberto (2026-12-20, revisto em 2026-12-21)
+
+O intérprete e a Explosão em Área moram em `src/systems/afty/encontros/vtt/macros.js`, as execuções guardadas no Encontro,
+a retomada, o Desfazer da execução inteira e as macros de evento em `vtt/macros-execucoes.js`, e a tela em
+`vtt/telas/PainelDeMacros.jsx` (botão Macros da luta do Mestre, atrás de `dev_vtt`). Asserts `t-vtt-macro` e
+`t-vtt-macro-execucoes`. As decisões do autor de 2026-12-21 (Dano pela Metade gravado como Dano com a marca, Operar
+Condição, Rolar pelo uso da ficha, Perda de Vida como operação, o dano pela entrada completa da ficha e o Desfazer da
+execução inteira) estão feitas e registradas em `docs/afty-status.md`. As duas entradas da T-40 dirigidas à T-46 saíram.
+
+### O que a Sala ainda não liga (T-32 e T-47)
+**Onde:** `gravadorDaSala`, `lerExecucaoDaSala`, `execucaoDasLinhas`, `padraoDaExecucao` e `desfazerParaASala` em `vtt/macros-execucoes.js`, `executarMacroAssincrona` em `macros.js`
+**Situação:** no aparelho a macro executa, guarda o registro no Encontro (`encontro.macros.execucoes`, fora do documento da Sala e da cópia do Encontro), retoma e desfaz. As peças da Sala estão prontas e provadas contra o gravador falso que copia o `gravar_operacao` do modelo 2, mas nenhuma tela as chama: (1) o Mestre na Sala executar pelo `executarMacroAssincrona` com o `gravadorDaSala(sala_gravar_operacao, salaId)`, (2) quem retoma em outro aparelho ler as linhas com `lerExecucaoDaSala` (o `LIKE` de `padraoDaExecucao` sobre `operacao_id` e sobre o `desfaz`, em `sala_operacoes`) e passar o resultado em `args.execucao`, (3) o Desfazer da execução gravar cada operação de `desfazerParaASala` como espécie `operacao`, (4) a lista de macros do Encontro chegar aos co-Mestres (ela mora no Encontro do aparelho, e o documento da Sala não a leva), (5) a macro de evento na Sala usar o `opId` do lance do servidor em vez do `ev_<n>` do aparelho, para dois Mestres darem o mesmo id ao mesmo evento.
+Desde a Onda 7 (T-56) a lista da Sala do Mestre guarda as macros do aparelho (começando pelas do Encontro preparado) e as devolve a cada montagem, guardadas em `sala_cache_v1:<sala>:macros`, então a execução, o Retomar e o Desfazer no aparelho que executou sobrevivem ao lance e à recarga (`t-sala-fila`, seção 5b). Outro aparelho do mesmo Mestre não as tem. As cinco acima seguem iguais.
+**Precisa:** T-32 e T-47 ligarem as cinco, e conferirem com duas contas o que o assert já prova sozinho.
+**Anotado:** 2026-12-21, T-46. Revisto em 2026-12-21 (T-56, Onda 7)
+
+### Dano Anulado e operação com o mesmo id entre dois Mestres
+**Onde:** `anular` em `macros.js`
+**Situação:** quando a ficha anula o dano, o passo grava uma rolagem informativa (Dano Anulado) e nenhuma operação. Se dois Mestres executam o mesmo passo com fichas divergentes (um anula e o outro aplica), as duas linhas entram, porque o repetido do SQL é por `(operacao_id, especie)`. O intérprete, ao receber a gravada, aplica a operação se ela existir, mas o Registro da Sala mostra as duas.
+**Precisa:** T-47 decidir se o `gravar_operacao` recusa a rolagem de um passo que já tem operação (e vice-versa).
+**Anotado:** 2026-12-21, T-46
+
+### Prova com duas contas e no celular
+**Onde:** `vtt/telas/PainelDeMacros.jsx`
+**Situação:** o painel passou em 1280 e 390 px no Chrome, incluindo a opção de consumo e a contagem de operações.
+**Precisa:** a revisão final do autor (V5 da T-51) conferir no celular e, com T-32, em duas contas.
+**Anotado:** 2026-12-21, T-46
+
+## VTT, T-56: o que a prova do lance e o build anterior deixaram em aberto (2026-12-20)
+
+Prova: `supabase/prova-lance-pglite.mjs`, fora do lançador (precisa do dist do PGlite no argumento e do git, porque o build
+anterior sai de `git show 4259477`). O roteiro do projeto real está no cabeçalho dela.
+
+### Roteiro no projeto real (portão do autor)
+**Onde:** cabeçalho de `supabase/prova-lance-pglite.mjs`, projeto `fichafm`, numa Sala de teste
+**Situação:** o PGlite tem um processo só e enfileira as transações. A prova intercala os dois lances no pior ponto, e a espera na trava de linha, o tempo real, a tela, a aba Rede, os builds servidos pela Vercel e o celular de verdade ficam para o roteiro.
+**Precisa:** o SQL foi aplicado uma vez e conferido por leitura. A repetição do passo -1 em produção não foi executada. Validar os passos 0 a 7 (com 5b, sem rede e recarga, e 5c, o celular) com os builds V (0760905), T (4afb3d5) e N (o desta entrega) e devolver os interruptores aos valores anotados no passo 0.
+**Anotado:** 2026-12-20, T-56. Revisto em 2026-12-21 (Onda 7)
+
+### O mínimo em 1 barra o Mestre do build T-67 sem dev_vtt
+**Onde:** `sala_interno.tetos.versao_minima_cliente` e o build de produção 4afb3d5
+**Situação:** com o mínimo em 0, o Mestre e o co-Mestre de build anterior entram numa Sala do modelo 2 e leem, e toda escrita de estrutura recusa com Atualize a Página (a sessão segue por versão e o lance seguinte a relê). Subir para 1 barra o build anterior, como o plano pede. Mas o build T-67 de produção só manda `p_build` com `dev_vtt`, então o Mestre dele sem a chave também é barrado (provado em `prova-lance-pglite.mjs`, seção 5). O build da Onda 7 manda sempre, e com o mínimo em 1 o piso de volta do modelo 2 passa a ser ele.
+**Precisa:** o autor subir `versao_minima_cliente` para 1 só depois do build da Onda 7 no ar, antes de abrir Salas do modelo 2 a testadores (passo 6 do roteiro), e tratar esse build como o novo piso de reversão enquanto houver Sala do modelo 2 aberta.
+**Anotado:** 2026-12-21, T-56 (Onda 7)
+
+### Entradas órfãs da fila do lance no aparelho
+**Onde:** `sala_cache_v1:<sala>:fila` e `recuperarGuardado` em `src/nuvem/sala-lance.js`
+**Situação:** o registro é um mapa por `opId`, e cada aba grava e apaga só a sua entrada (`t-sala-fila`, seção 5a). Duas sobras ficam: a recarga recupera só a entrada mais antiga (a de uma segunda aba que fechou parada espera a próxima abertura da Sala), e a entrada de uma Sala que fechou com a fila parada nunca é apagada, porque ninguém abre de novo aquela Sala no modo de condução. O dado é pequeno, fica só no navegador e o reenvio dele é idempotente.
+**Precisa:** quem mexer na limpeza da Sala no aparelho (T-66 ou T-32) apagar a chave da fila e a das macros (`sala_cache_v1:<sala>:macros`, que também fica depois do fechamento) ao ver a Sala fechada, e recuperar as entradas restantes em sequência, ou o autor aceitar a sobra.
+**Anotado:** 2026-12-21, T-56 (Onda 7)
+
+### A projeção concede blocos fora da imagem
+**Onde:** `blocosDaZona` em `encontros/vtt/projecao.js`
+**Situação:** a projeção varre os 8 por 8 blocos da grade e concede todo bloco que toca A ∪ M, inclusive os que passam da borda da imagem (uma imagem de 3200 px tem 7 colunas). O Worker só serve bloco que existe, então nada vaza, mas a concessão fica com índices sem arquivo. `gradeDaMidia` (`sala-midia.js`) já devolve `colunas` e `linhas`.
+**Precisa:** T-55, ao ligar a projeção no Worker da Sala, passar `colunas` e `linhas` na grade e cortar os índices de fora (ou aceitar a concessão sobrando).
+**Anotado:** 2026-12-21, T-56 (Onda 7)
+
+### Duas conexões no PGlite (próxima revisão do plano)
+**Onde:** seção 4.5 do plano v1.2, linha "Dois Mestres apertam Próximo Turno juntos"
+**Situação:** o plano pede duas conexões no pglite, e o PGlite tem uma só. A prova intercala os dois lances depois das duas leituras, confere no texto das funções a trava de linha (`for update` em `abrir()` e em `gravar_encontro`) e deixa a espera de verdade para o roteiro.
+**Precisa:** a próxima revisão do plano trocar "duas conexões no pglite" por esse arranjo.
+**Anotado:** 2026-12-20, T-56
+
+## Balanceamento 2: o que a coleta deixou para o painel e para o banco (2026-12-16)
+
+- [ ] **Ordem do autor no Supabase.** Colar `supabase/balanceamento.sql` (cria `balanceamento_amostra`, mantém o relatório
+  antigo), depois publicar o site. O código aguenta o intervalo: o servidor aceita resumo 1 e 2, e se o site novo chegar
+  antes do SQL o painel mostra "O painel está indisponível" (a rota da amostra responde 404) enquanto a coleta segue.
+- [ ] **Limpeza depois do painel 2.** Decisão do autor (2026-12-16): assim que ele abrir o painel novo com as fichas
+  de verdade e conferir que bate, colar
+  `supabase/balanceamento-limpeza.sql`, que apaga `balanceamento_relatorio`. Na mesma entrega, tirar `obterRelatorio` de
+  `server/balanceamento.js` e `api/balanceamento/relatorio.js`.
 
 ## Nuvem pessoal: o download de uma abertura sem armazém pode voltar mais velho (achado em 2026-12-07)
 
@@ -3757,6 +3946,10 @@ Esconder a Luz e Névoa é só de exibição no aparelho do Mestre: o corte do q
 **Precisa:** a T-39, ao ligar o alvo em área, trocar a lista pelo tamanho do token escolhido (`LADO_POR_TAMANHO` de `gabaritos.js` já traduz Médio, Grande e Enorme em lado) e começar o gesto no centro dele.
 **Anotado:** 2026-12-09, T-15
 
+### O Colossal nos gabaritos, feito
+**Situação (2026-12-13):** `LADO_POR_TAMANHO` e a lista Origem do painel Área ganharam o Colossal em 6 por 6 (`gabaritos.js`, `estado.js`), com casos de Esfera, Cone e Linha na tabela de `t-vtt-area`. A entrada "O Colossal na lista de lados dos gabaritos" (VTT, T-13) está resolvida e pode sair da fila.
+**Anotado:** 2026-12-13, T-15
+
 ## VTT, T-13: o que os tokens e o redutor do VTT deixaram para as tarefas vizinhas (2026-12-09)
 
 As ações do VTT moram no fim de `src/systems/afty/encontros/redutor.js` (`redutorDoVtt`, `aplicarAcaoDoVtt`,
@@ -3806,3 +3999,304 @@ o redutor. O item Dono e Delegar da seção 2.4 virou Dono (Mestre) mais os iten
 na ordem 75, junto dele.
 **Precisa:** a próxima revisão do plano escrever as ações, o lugar do menu e o encaixe.
 **Anotado:** 2026-12-09, T-13
+
+## VTT, T-16: integração de paredes, portas e luzes (2026-12-13)
+
+- **T-19 e T-32:** a edição grava o vínculo em `luz.presaA` (C-04). Coordenar o espelho `luzId` com `AJUSTAR_TOKEN` (T-13), inclusive ao soltar, excluir ou trocar de piso. A Sala precisa fornecer `contexto.naSala` e `contexto.editarCena` ligado à RPC autorizada. Abrir portas públicas durante o jogo e as permissões de co-Mestre e jogador precisam do fluxo da Sala. O editor usa o papel `mestre` que a moldura reconhece.
+- **Inventário G00:** incluir `encontros/vtt/paredes.js`, `encontros/vtt/ferramentas/edicao-paredes.js` e `encontros/vtt/ferramentas/paredes-e-luzes.js` na classificação de `docs/revisao-automacao/escopo.json` junto dos outros módulos VTT já apontados pelos asserts de revisão.
+
+## VTT, T-18: pisos e passagens na Sala (2026-12-15)
+
+T-18 concluída tecnicamente na mesa local em 19/12, com configuração persistente Desligado, Sugerir e Automático, pausa das automações, confirmação, travessia e Desfazer. T-32 e T-55 ainda precisam usar o mesmo recorte por participante, validar a Passagem no servidor e repetir a prova com Mestre e dois jogadores em pisos diferentes nos dois modos de visão.
+
+## VTT, T-20: aceite da importação UVTT (2026-12-13)
+
+- **Inventário G00:** classificar `encontros/vtt/importar/uvtt.js` como `INTERFACE` em `docs/revisao-automacao/escopo.json`, junto de `importar/limites.js`. O leitor do mapa não contém regras do Livro.
+
+## VTT, T-19: o que a Visão Compacta e o Mapa e Lista deixaram para as vizinhas (2026-12-13)
+
+### Defeitos e faltas da moldura do mapa
+**Onde:** `encontros/vtt/telas/MolduraDoMapa.jsx` e `vtt.css` (T-11 e T-43)
+**Situação:** (2) Não há como abrir ou trocar o painel de fora, então Abrir Ficha, Ações, Dano e Cura e Condições levam à Lista, e só durante a luta. (3) A ficha embutida precisa de uns 530 px e o painel tem 340: a tela do Encontro o alarga para 560 com uma regra `:has([data-ficha-do-mapa])`, que fica melhor no `vtt.css`. (4) O botão flutuante dos Livros cobria os controles da câmera: a tela do Encontro põe o mapa por cima dele (`z-index: 41`), e no mapa o botão some. (5) A câmera não é entregue à bandeja: não dá para arrastar dela até o mapa, o toque coloca na primeira célula livre.
+**Precisa:** o dono da moldura decidir os quatro itens restantes.
+**Anotado:** 2026-12-13, T-19
+
+### Importar Mapa está apagado e os dois arquivos ficaram sem dono
+**Onde:** `EncontroTela.jsx`, `itensDoMapa`
+**Situação:** o botão Importar Mapa aparece no lugar, apagado. O plano encerra a posse de `EncontroTela.jsx` e `LutaDoMestre.jsx` em T-19, e nenhuma tarefa de importação (T-20 a T-24) pode ligá-lo. Procurar Arquivo (`aoProcurarArquivo`) também não está ligado.
+**Precisa:** o autor dizer qual tarefa liga o importador nesses dois arquivos (a de T-22 é a candidata).
+**Anotado:** 2026-12-13, T-19
+
+### O que o mapa do Mestre ainda não liga
+**Onde:** `EncontroTela.jsx`, `MapaNoEncontro`
+**Situação:** ficam de fora Dono (`opcoesDeDono`), Marcar Como Alvo e `aoMarcarArea` (T-39), Regras de Movimento e trilha (T-14: o Mestre move livre, sem registro), troca de piso (T-18: só o primeiro), trocar ou remover a cena, e tudo da Sala (T-32: `contexto.naSala`, `contexto.editarCena`, ping compartilhado, `versaoEsperada` e o espelho `luz.presaA` com `luzId`, pedido por T-16). O pedido de T-16 de `contexto.tokensDoPiso` está atendido.
+**Precisa:** cada tarefa dona ligar a sua parte. Como os dois arquivos de tela não têm mais dono, quem precisar mexer neles pede ao autor.
+**Anotado:** 2026-12-13, T-19
+
+## VTT, T-25: o que o pacote nativo deixou para as tarefas vizinhas (2026-12-13)
+
+O pacote `.grimorio-cena` está em `encontros/vtt/pacote.js`, preso por `asserts/t-vtt-pacote.mjs`.
+
+### Nenhuma tela chama o pacote ainda
+**Onde:** `encontros/telas/EncontroTela.jsx` e a biblioteca de cenas (a posse dos dois arquivos de tela acabou em T-19)
+**Situação:** `exportarPacote` e `importarPacote` funcionam sozinhos. Falta quem os chame.
+**Precisa:** quem ligar: (1) chamar `loja.flush()` antes de exportar; (2) passar a porta `encontros` `{ ler, lerVtt, gravar, gravarVtt, apagar }`, com `gravarVtt` ligado a `gravarVttDoEncontro(id, () => chave)`; (3) sem a porta, tratar `encontroPendente`; (4) com `perguntar: true`, oferecer Substituir e Importar Como Cópia e repetir com `decisoes`; (5) com `calibrar: true`, abrir a calibração da cena `cenaId` antes de exportar; (6) mostrar os avisos com `AlertTriangle`; (7) passar `app`, que o site não tem hoje e por isso o campo sai `null`. O autor precisa dizer qual tarefa liga.
+**Anotado:** 2026-12-13, T-25
+
+### Vários pacotes no mesmo lote
+**Onde:** `encontros/vtt/importar/` (T-24)
+**Situação:** dois arquivos podem trazer o mesmo id de cena. Preparar todos antes de gravar faria o segundo sobrescrever o primeiro sem perguntar.
+**Precisa:** passar todos por `conferirLote(arquivos, inspecionarPacote)` e depois, um de cada vez, `prepararImportacao` seguido de `gravarImportacao`. Cada arquivo é tudo ou nada: se o segundo falhar, o primeiro fica.
+**Anotado:** 2026-12-13, T-25
+
+### A ponte da nuvem não diz o que foi apagado
+**Onde:** `src/nuvem/nuvem-sync.js`, `globalThis.__fmNuvemVtt` (T-63)
+**Situação:** para dar id novo a uma cena ou Encontro já apagado na conta, `pacote.js` lê a chave `nuvem_vtt_estado_v1` direto (o assert confere o nome).
+**Precisa:** a ponte ganhar `foiApagada(chave)`, e `pacote.js` passar a usá-la.
+**Anotado:** 2026-12-13, T-25
+
+### Inventário G00 e registro da sessão
+**Onde:** `docs/revisao-automacao/escopo.json` e `docs/afty-status.md`
+**Situação:** `encontros/vtt/pacote.js` entra na lista de "Módulo de subpasta sem classificação" do `t-revisao-g00` (que já falhava por causa dos outros módulos do VTT). A sessão da T-25 não foi registrada no `afty-status.md`.
+**Precisa:** classificar como `INTERFACE` (não tem regra do Livro). Texto para o log: "2026-12-13, T-25: pacote nativo `.grimorio-cena` do VTT (`encontros/vtt/pacote.js`, `t-vtt-pacote`), com exportação para o Mestre e para jogadores, reimportação sem repetir, Importar Como Cópia e Substituir. Sem tela, atrás de `dev_vtt`."
+**Anotado:** 2026-12-13, T-25
+
+## VTT, T-44: o que o toque no celular deixou em aberto (2026-12-13)
+
+O toque mora em `encontros/vtt/telas/usar-gestos.js` (assert `t-vtt-toque`), com o CSS em `vtt.css`. Conferido no app, num
+build isolado com o Supabase vazio e Playwright com toque emulado: celular de 375 x 812, tablet de 900 e 1280 e computador
+com mouse. Nada foi provado num aparelho de verdade.
+
+### Roteiro num celular de verdade
+**Onde:** o mapa, com `dev_vtt`
+**Situação:** faltam as duas medidas que a emulação não dá: pan e zoom a 30 quadros ou mais num Android intermediário com a cena de referência, e os gestos com o dedo (pinça, toque longo, toque duplo, Voltar do aparelho). No iPhone, também o toque longo num botão Indisponível, que o Safari pode não entregar, e o zoom ao tocar em campo.
+**Precisa:** o autor passar o roteiro e anotar o que falhar.
+**Anotado:** 2026-12-13, T-44
+
+### As outras duas perguntas da T-11
+**Onde:** `telas/desenho-comum.js` e `telas/selecao.js`
+**Situação:** Canvas 2D sem aceleração (45 a 47 quadros no computador) fica como está, porque a seção 2.10 pede 30. Placa de vídeo perdida continua no Canvas 2D até recarregar: o mapa segue inteiro e avisa, e tentar o PixiJS de novo não dá para provar sem aparelho. No Android o contexto cai quando o app vai para o fundo, então o roteiro deve olhar isso.
+**Precisa:** o autor reabrir se o Canvas 2D for lento no aparelho.
+**Anotado:** 2026-12-13, T-44
+
+### Forma da régua do arrasto
+**Onde:** `EncontroTela.jsx`, `reguaDoArrasto`, e o cabeçalho de `telas/desenho-comum.js`
+**Situação:** a tela devolve `de` e `ate` como `{ x, y }` e os dois desenhistas só leem `[x, y]`, então cada quadro do arrasto de um token estourava no PixiJS (e a régua não aparecia). A moldura passou a converter (`emPares`), e nenhum arquivo do dono mudou. O comentário do desenhista não diz a forma do ponto.
+**Precisa:** quem mexer no desenhista escrever a forma no cabeçalho.
+**Anotado:** 2026-12-13, T-44
+
+### Barra de grupo dentro do mapa
+**Onde:** `vtt.css`, sobre a `.ec-grupo` de `encontro-g2.css`
+**Situação:** a barra nasce `position: fixed` para a lista e, no mapa, cobria os botões. O CSS da moldura a prende no rodapé, com até 40% da altura da tela. Se a barra mudar de classe, a regra deixa de valer.
+**Precisa:** nada agora, só saber que a regra existe.
+**Anotado:** 2026-12-13, T-44
+
+### Inventário G00 e registro da sessão
+**Onde:** `docs/afty-status.md`
+**Situação:** a sessão da T-44 não foi registrada no `afty-status.md`, que não está entre os arquivos da tarefa. A T-44 não criou módulo novo, então nada entra no `escopo.json`.
+**Precisa:** quem fechar a etapa copiar: "2026-12-13, T-44: toque no celular do mapa do VTT (toque longo, toque duplo, pinça, alvo de 44 px, texto do hover no toque longo, Voltar em camadas, Selecionar Vários), com `t-vtt-toque`. Atrás de `dev_vtt`. O autor manteve o botão Selecionar Vários (2026-12-14) como o gesto de seleção múltipla por toque."
+**Anotado:** 2026-12-13, T-44
+
+## VTT, T-24: o que a imagem com calibração deixou em aberto (2026-12-13)
+
+A calibração e a importação moram em `encontros/vtt/importar/imagem.js` (assert `t-vtt-calibracao`), e o cabeçalho dele
+traz a ordem das chamadas. Nenhuma tela as usa ainda. A prova no navegador rodou fora do repositório, sobre os módulos
+crus, com mapas desenhados no próprio roteiro (PNG, JPEG e WEBP, até 8192 x 8192), em Chrome e no WebKit do Playwright.
+
+### A tela da calibração não tem dono
+**Onde:** `EncontroTela.jsx` (Importar Mapa apagado), `ferramentas/` e `telas/paineis.js`
+**Situação:** a T-24 só tinha `importar/imagem.js`, e nenhuma tarefa do plano desenha os passos 1 a 4 da seção 3.8.
+**Precisa:** o autor dizer qual tarefa faz a tela. Ela: (1) chama `inspecionarMapa` e mostra o `aviso`; (2) deixa arrastar o quadrado com zoom, sem arredondar o ponto (`camera.paraMundo`); (3) `marcaDoArrasto(a, b, MARCAR.TRES)` e, uma vez, `refinarMarcaNoArquivo`; (4) setas em `ajustarMarca` (1 px por toque), com `gradeDaMarca` desenhada por cima; (5) Metros por Célula, e Livre por `gradeLivre`; (6) `importarImagem`, com o `aoAvancar` mostrando que está andando, porque um mapa de 8192 levou de 6 s (Chrome) a 19 s (WebKit).
+**Anotado:** 2026-12-13, T-24
+
+### O ajuste pelas linhas nem sempre pega
+**Onde:** `refinarMarca`
+**Situação:** sem ele o critério não fecha com arrasto a olho (1 px no lado de 3 células são 6,7 px na linha 20). Em cerca de 1 arrasto em 100 sobre os mapas da prova ele não achou linhas que concordassem e a marca ficou crua, e aí o erro depende da mão e pode passar de 0,1 célula. Mapas reais (Dungeon Alchemist, Inkarnate, foto) não foram testados.
+**Precisa:** a tela dizer quando `ajustada` voltou falso, ou quando `eixos` voltou com um só, e o autor testar com mapas dele.
+**Anotado:** 2026-12-13, T-24
+
+### PNG com giro no EXIF é recusado no WebKit
+**Onde:** `lerCabecalho` em `importar/limites.js` (T-59)
+**Situação:** respondendo ao item de T-59: no Chrome os oito casos (JPEG, PNG com eXIf antes e depois dos pixels, WEBP, orientações 6 e 8) concordam com a guarda. No WebKit do Playwright no Windows, o PNG com eXIf antes dos pixels não gira, a guarda diz que gira, e a importação recusa com Dimensão Não Confere. Os outros seis concordam.
+**Precisa:** o chat da T-59 decidir (aceitar as duas medidas para PNG e usar a do navegador é uma saída). Firefox e Safari de verdade seguem sem prova: o Firefox do Playwright não está instalado.
+**Anotado:** 2026-12-13, T-24
+
+### Calibração hexagonal fora do plano
+**Onde:** plano `PLANO-VTT-GRIMORIO-v1.2`, seção 3.8, passo 5
+**Situação:** a D-14 tirou a grade hexagonal e o desenhista só desenha a quadrada, então a T-24 fez Quadrada e Livre. `grade.js` e o contrato da cena ainda aceitam hex.
+**Precisa:** a próxima revisão do plano tirar os centros de dois hexes.
+**Anotado:** 2026-12-13, T-24
+
+### Inventário G00 e registro da sessão
+**Onde:** `docs/revisao-automacao/escopo.json` e `docs/afty-status.md`
+**Situação:** `encontros/vtt/importar/imagem.js` entra na lista de "Módulo de subpasta sem classificação" do `t-revisao-g00` (que já falhava pelos outros módulos do VTT). Os dois arquivos não são da tarefa.
+**Precisa:** classificar como `INTERFACE` (não tem regra do Livro). Texto para o log: "2026-12-13, T-24: imagem estática com calibração manual do VTT (`encontros/vtt/importar/imagem.js`, `t-vtt-calibracao`), com Uma e Três Células, Livre, ajuste pelas linhas desenhadas e importação tudo ou nada. Sem tela, atrás de `dev_vtt`."
+**Anotado:** 2026-12-13, T-24
+
+### Importar falha em contexto efêmero do WebKit
+**Onde:** `guardar` em `encontros/vtt/midia.js` (depósito de mídia)
+**Situação:** no WebKit do Playwright com contexto efêmero, toda importação terminou em "Armazenamento Indisponível" (gravação de Blob no IndexedDB). Com perfil gravado em disco, passou. A janela privada do Safari de verdade pode fazer o mesmo, e não foi testada.
+**Precisa:** o chat do depósito testar no Safari de verdade, em janela privada, e decidir se guarda os bytes em outro formato.
+**Anotado:** 2026-12-13, T-24
+
+## VTT, T-32 e T-42: integração do movimento e das reações
+
+T-14 concluída tecnicamente em 20/12. O Encontro local usa a sessão do combatente para reconhecer Desengajar e registra os pedidos de Ataque de Oportunidade após gravar o movimento, sem resolver o ataque. T-32 precisa ligar pedido de movimento, prévia pendente, resposta e Desfazer ao mapa da Sala pelo contrato C-15. O PGlite já confirma custo, elevação e autoria no aceite pelo co-Mestre. As provas manuais e de contas reais ficam para a revisão final do autor. Fonte da regra: Livro 2.5.2, p.291 a 293 e 301.
+
+## VTT, revisão final de importação (T-21, T-22, T-23 e V2)
+
+T-21, T-22 e T-23 concluídas tecnicamente. Conferir manualmente a matriz de RP-1 (escala, origem, paredes, janelas, obstáculos, escuridão e iluminação), os avisos da prévia, reposição de mídia e pacote com Encontro durante a revisão final do autor. Os testes de navegador e do leitor já foram aprovados com os arquivos reais. Ver [evidências da etapa 6](vtt-etapa-6.md).
+
+## VTT, T-17: integração com a Sala e Android
+
+T-32 e T-55 precisam usar a configuração de escuridão mágica e a partição por participante, cena e piso. Se o lance da Sala precisar aplicar Revelar ao Ser Visto pelo catálogo, incluir a operação na T-37. O lote da T-54 foi aceito pelo autor para a estreia.
+
+**Desktop (16/12):** 600 vistas medidas na prévia individual e compartilhada, incluindo movimento e edições de parede, porta, luz e névoa. Três corridas do benchmark oficial cumprem os critérios de 16/12. A comparação com 0.19.5 usou 30 pares de capturas, com os 15 pares sem VTT iguais pixel a pixel. Ver [o registro da prévia do Encontro](vtt-etapa-6.md#prévia-do-encontro-e-comparação-do-v1-no-desktop-1612). O roteiro do Android continua pendente.
+
+
+## VTT, T-35: marcadores no mapa autorizado da Sala (2026-12-15)
+
+A Visão Compacta do modelo 2 usa o resumo do banco para marcadores. Eles ficam fora dos alvos de pedidos e dos controles de ficha. A prova local cobre Aberta, Barra, Só Nome e Oculta. Falta T-32/T-55 exibir os tokens autorizados no mapa da Sala e a prova em duas contas de atualização da Vida e perda de visão em tempo real.
+
+## VTT, T-51: chave de aparelho e roteiro de liberação V1 a V7 (2026-12-15)
+
+### Integração da chave
+
+Em `encontros/rota-encontros.js`, `CHAVE_DEV_VTT` identifica a chave e `vttLigado` lê o armazenamento do aparelho. Nos perfis de teste, executar `localStorage.setItem("dev_vtt", "1")` na origem do build e recarregar. Para voltar à Visão Compacta, executar `localStorage.removeItem("dev_vtt")` e recarregar. A chave vale para toda a origem e fica fora da nuvem pessoal.
+
+`encontros/vtt/telas/preferencia.js` reexporta a chave e o leitor de `rota-encontros.js`. A nuvem e o gatilho de recuperação leem a mesma chave. Quando T-32 ligar `fonteVtt`, conferir a condição da chave do aparelho e dos interruptores da Sala.
+
+### Roteiro e critérios de saída da seção 4.8
+
+Usar perfis distintos com e sem a chave e guardar evidência por etapa, build, lista e papel. As quatro listas são `site` (`/Criatura` e `/Jogador`), `/Afty`, `/EraDeOuro` e `/Eclesiastes`. Confirmar o piso T-62 e a guarda C-22 de V0 antes de qualquer gravação do VTT.
+
+| Etapa | Execução e evidência para fechar |
+| --- | --- |
+| V1 | Em cada lista, abrir Encontros antigos com a chave ausente e ativa. Comparar capturas com a Visão Compacta anterior, conferir links legados, criar cena local e alternar Mapa e Lista com a chave ligada. Fechar os casos locais da seção 4.6 (incluindo persistência, duas abas, duplicação, remoção e Desfazer) e anexar o benchmark aprovado de T-08/T-54 em build isolado, incluindo o Android de referência. |
+| V2 | Com RP-1, confrontar o mapa A e o mapa B com dois pisos e os pares Foundry com a matriz da seção 3.6. Conferir prévia, avisos, escala, origem, pisos, calibração e recusa de lote sem alteração parcial. Exportar o pacote nativo e reimportar em outro perfil, com mídia e sem duplicar na segunda importação. |
+| V3 | O autor aplica o SQL com o front-end público no ar e publica T-67 no push próprio. Manter `modelo_maximo_salas_novas` em 1 até o piso estar no ar. Executar T-56 no projeto real com os dois perfis: sem chave, criar modelo 1 e confirmar que as Salas legadas seguem iguais. Com chave e teto 2, criar modelo 2 e provar, no roteiro de duas contas, o co-Mestre conduzindo e o jogador trazendo e retirando o próprio personagem. Exigir T-58 verde. |
+| V4 | Em Sala de teste com três contas, rodar T-55/T-66/T-68/T-69, alternando papéis para conferir Mestre, co-Mestre, jogador e espectador. Inspecionar a rede por papel, cena e piso. Conferir Estrito com blocos de 512 px, recorte dos pixels e segmentos nas bordas, mídia WebP no R2, cota de 40 MB por Sala e concessões de leitura. Desligar o projetor, revogar acesso e verificar a perda imediata. O co-Mestre fecha com o criador ausente. O criador recupera e reabre com mídia, cuja retenção só termina depois da recuperação. |
+| V5 | Exigir T-57 verde e rodar sessões por motor, com misturas só em `site`. Conferir alvos pelo mapa, alcance, área, cobertura, ataque, custo, RD, reações e Desfazer. Pausar e verificar que os modos respeitam o limite Sugerir. |
+| V6 | Executar a seção 2.10 no Chrome em 375 x 812 e no Android de referência. Medir ausência de rolagem lateral, alvos de 44 px e tamanhos de texto. Conferir toque longo de 450 ms, pan, pinça, toque duplo, arrasto, Voltar em camadas, alternativas ao hover, mover e encerrar em até 3 toques e fluidez de pelo menos 30 fps. |
+| V7 | T-61 executa os 16 passos da seção 6.5 em cada lista, com Mestre, co-Mestre, dois jogadores (um no celular) e espectador. Guardar captura e inspeção do tráfego nos passos em rede. Incluir extensão declarativa e código de terceiros isolado, permissões do manifesto, acesso a dados privados e revogação ao desativar. Encaminhar à T-52 só com as quatro listas aprovadas. |
+
+Na reversão, desligar primeiro `vtt_mapa` e comprovar que a Sala volta à Visão Compacta. Depois voltar `modelo_maximo_salas_novas` a 1 e, se necessário, reverter o front-end. Respeitar T-62 e, enquanto houver Sala do modelo 2 aberta, T-67. Preservar o SQL aditivo, a guarda C-22, as chaves e as cenas.
+
+O piso T-67 está no ar. O autor reservou V3 ao ambiente de teste que vai indicar. Os portões restantes e os resultados por etapa estão em [VTT dos Encontros, etapa 6](vtt-etapa-6.md).
+
+## VTT, T-66: recuperação da Sala real com mídia (2026-12-15)
+
+A lista aprovada continua sendo o gatilho e mostra sucesso, falha e Recuperar. A recuperação legada pula quem é dono de uma Sala modelo 2. Worker e recuperador compartilham a geometria de blocos de 512 px, com oito índices por linha. O produtor T-32 precisa usar o mesmo índice e o endereço `VITE_SALA_MIDIA_URL`.
+
+O PGlite prova fechamento pelo co-Mestre, recuperação de cena e mídia, reabertura e um único Encerrar. Faltam Realtime e Worker com R2 para repetir com duas contas. A Versão para Jogadores foi aprovada. Ao expirar a Sala, o jogador encerra na própria ficha.
+
+## VTT, T-55: integrar a vista autorizada na Sala
+
+Usar os [contratos da Onda 7](vtt-etapa-6.md#onda-7) no Worker da Sala. Ligar mandato, épocas, delegações, memória, geometria e gravação das vistas. Confirmar a origem dos blocos com T-28/T-32 e a separação das paredes de borda com T-69. Conferir revogação, troca de papel e grupo dividido em contas reais.
+
+### T-55 entregue no código, falta o roteiro com três contas
+**Onde:** `src/nuvem/sala-projetor.js`, `src/nuvem/SalaPagina.jsx`, `supabase/prova-projetor-pglite.mjs`
+**Situação:** mandato, Vista Velha, épocas, delegação, memória, blocos e perda de acesso provados no PGlite (189 casos) e na tela do Mestre em build isolado. O corte dos blocos fora da imagem, pedido na entrada "A projeção concede blocos fora da imagem", foi feito no projetor (`blocosDaImagem`).
+**Precisa:** o autor rodar o roteiro do cabeçalho da prova numa Sala de teste (etapa V4). Antes, precisam estar no ar o `supabase/salas.sql` atual (o passo -1 da `prova-lance-pglite.mjs`) e um build publicado com esta entrega. A T-55 não mudou o SQL.
+**Anotado:** 2026-12-21, T-55
+
+### T-56: dois casos vermelhos na prova do lance
+**Onde:** `supabase/prova-lance-pglite.mjs`
+**Situação:** um caso já falhava antes da T-55: ele compara os argumentos das RPCs do `sala-rede.js` com os do build anterior, e o `emitir` novo não está na lista. O outro começou com a T-55: "o build novo sem dev_vtt manda o p_build" exige que a palavra `vttLigado` não apareça em `SalaPagina.jsx`, e agora o projetor a usa. A entrada na Sala continua sem depender da chave (as outras três partes do caso passam).
+**Precisa:** T-56 pôr o `emitir` na lista e trocar a busca pela palavra por uma na linha da entrada (`vttLigado(globalThis.localStorage) ? redeDaSala().entrarNaSala`, a forma do piso T-67).
+**Anotado:** 2026-12-21, T-55
+
+### T-32: o que o projetor entrega para a tela do jogador
+**Onde:** `semMestre` e `AVISOS_DO_PROJETOR` em `src/nuvem/sala-projetor.js`, `regrasDoVtt` em `src/nuvem/sala-encontro.js`
+**Situação:** o jogador ainda não vê que a vista parou, e a Sala não leva a regra de visão no documento (`documento.regras.visao`), então Visão Compartilhada e Visão no Escuro em escuridão mágica ficam sempre desligadas na Sala. Também não há produtor do piso para onde o Mestre leva um jogador (`levados`) nem do retrato por combatente (`local.retratos`).
+**Precisa:** T-32 mostrar Vista Pausada Sem Mestre com `semMestre(retrato)`, incluir `visao` em `regrasDoVtt` e ligar os dois encaixes.
+**Anotado:** 2026-12-21, T-55
+
+### A memória do jogador não passa de um aparelho do Mestre para outro
+**Onde:** RLS de `sala_vista_area` em `supabase/salas.sql` (T-28)
+**Situação:** cada conta só lê a própria linha, e o Mestre também. O projetor guarda a memória em `sala_cache_v1:<sala>:projetor`, que não sai do aparelho. Quando outro aparelho assume, o que o jogador já tinha explorado some do mapa dele, e só o que ele vê agora continua.
+**Precisa:** T-28 abrir a leitura de `sala_vista_area` ao Mestre da Sala, e o projetor ler essa memória ao assumir, ou o autor aceitar a perda.
+**Anotado:** 2026-12-21, T-55
+
+### Aparelho de Mestre sem a imagem do mapa
+**Onde:** `lerManifestos` em `src/nuvem/SalaPagina.jsx`, `vtt/midia.js`
+**Situação:** a grade dos blocos sai do manifesto da imagem, que só existe no aparelho que a importou. O co-Mestre que assume sem ela entrega áreas e tokens, mas nenhum bloco, e vê o aviso Imagem Ausente Neste Aparelho, Jogadores Sem Mapa.
+**Precisa:** quem baixa a mídia da Sala no aparelho do Mestre (T-32 ou T-66) guardar o manifesto, ou o tamanho da imagem ir na cena.
+**Anotado:** 2026-12-21, T-55
+
+### T-54: a Prévia de Jogador na Sala
+**Onde:** `encontros/vtt/telas/PreviaDeJogador.jsx` e `previa-de-jogador.js`
+**Situação:** com as mesmas entradas a Prévia é igual às linhas entregues (provado). Na tela ela não recebe a névoa da Sala, os blocos nem o retrato, lê `epoca` em vez de `epoca_vista` e começa a memória quando abre, então a memória pode diferir da do jogador. `medirVista` também mede sem os espaços do `jsonb::text` do banco, e o projetor usa a conta dele (`cabeNoBanco`).
+**Precisa:** T-54 passar as três entradas que faltam, trocar o nome do campo e medir como o banco.
+**Anotado:** 2026-12-21, T-55
+
+### T-69: a borda vai inteira até a máscara entrar
+**Onde:** encaixe `criarMascara` no cabeçalho de `src/nuvem/sala-projetor.js`
+**Situação:** sem `src/nuvem/sala-mascara.js` o bloco que a visão corta no meio é concedido inteiro, então o jogador pode ver até 512 px além da parede. A página procura o arquivo sozinha, e basta ele existir para entrar.
+**Precisa:** T-69 criar `sala-mascara.js` com `criarMascara`. Não abrir a Sala do modelo 2 sem `dev_vtt` antes disso.
+**Anotado:** 2026-12-21, T-55
+
+## VTT, T-48: verificações restantes
+
+### Voltar durante a gravação
+Na gaveta ocupada, conferir a sequência de dois comandos Voltar. O primeiro pode consumir a entrada do histórico e o segundo sair do Encontro com a gaveta aberta. Falta prova dessa sequência.
+
+### Painel Ordem com tema forçado
+**Onde:** `encontros/telas/LutaDoMestre.jsx`, `ColunaOrdem`
+**Situação:** com um tema claro forçado na moldura (Pergaminho), o título e o lado do painel Ordem têm contraste de 2,3. Hoje o app não pinta o mapa com tema, então ninguém vê.
+**Precisa:** quem ligar o tema no mapa corrigir a Ordem junto.
+
+### O que só aparelho de verdade mostra
+**Precisa:** o autor conferir num celular, com `dev_vtt` ligado: (1) abrir Ferramentas, escolher Medir e medir, depois o voltar do aparelho; (2) segurar um token e usar o menu; (3) com leitor de tela, passar pelo Mapa e pela lista de tokens; (4) girar o celular e conferir que câmera e barra não se cobrem. Desde a Onda 7 (T-56) a Sala leva o Sem Conexão ao mapa do Mestre como aviso, e o mapa segue usável: conferir no passo 5c do roteiro de `prova-lance-pglite.mjs`.
+
+## VTT, T-38, T-41 e T-42: o que a integração com o mapa deixou em aberto (2026-12-21)
+
+Os itens moram em `encontros/vtt/automacao/`: `alcance.js` (T-38), `cobertura.js` (T-41) e `reacoes.js` (T-42), com asserts
+`t-vtt-alcance`, `t-vtt-cobertura` e `t-vtt-reacoes`. A ponte com o mapa e com o ataque de T-40 é `ataque-no-mapa.js` (assert
+`t-vtt-ataque-no-mapa`), e a tela é `vtt/telas/AtaqueNoMapa.jsx`, aberta pelo item Atacar do menu do token (`vtt/menu/item-atacar.js`)
+e pelo aceite do Ataque de Oportunidade no `MapaNoEncontro`. Tudo segue atrás de `dev_vtt`. As decisões do autor de 2026-12-21
+estão em `docs/afty-status.md` e nos cabeçalhos dos módulos. Livro 2.5.2, fonte 1d0713d52c818a9ab9f47b883d9887a0d227d174d30ffcce358874669a7a733a.
+
+### A tela do controlador ainda não recebe o pedido de reação
+**Onde:** `automacao/reacoes.js`, `src/nuvem/sala-reacoes.js` (Onda 7) e a Sala de T-32
+**Situação:** o transporte pelo C-15 existe e está provado (`t-sala-reacoes` e a seção 4b de `prova-lance-pglite.mjs`): o `emitir` leva o pedido ao tópico pessoal do controlador (o Automático ao nascer, o Sugerir depois do Enviar), a resposta volta como rolagem `info` com id determinístico, e o Mestre só troca o estado na fila. Falta a tela: o mapa da Sala do jogador não existe, e o `MapaNoEncontro` do Mestre ainda responde pelo controlador no aparelho dele.
+**Precisa:** T-32 ouvir o evento `reacao` no tópico pessoal (`pedidoRecebido`), mostrar Aceitar e Dispensar ao controlador, gastar a reação na ficha de quem aceitou (`passoDeConsumirReacao`) e gravar o `sinal` de `responderNoControlador`. No aparelho do Mestre, mandar com `enviarPedidoPelaSala` e ler as respostas do retrato com `aplicarRespostasDaSala`, sem gastar.
+**Anotado:** 2026-12-21, T-42. Revisto em 2026-12-21 (T-56, Onda 7)
+
+### Ataques com motores diferentes e feitiços
+
+A confirmação completa da ficha atende ataques de uma linha do Afty contra um alvo do Afty. Para alvos da 2.5.2, conservar a tradução de tipos e a resolução do motor de destino. Falta separar as parcelas de dano misto nessa ponte e levar os feitiços ao menu Atacar. A Invocação com Camuflagem Aprimorada é indicada pelo Mestre até haver vínculo no mapa com o Controlador.
+
+### Prova no aparelho e com duas contas
+**Onde:** `vtt/telas/AtaqueNoMapa.jsx` e os avisos de reação do `MapaNoEncontro`
+**Situação:** a tela passou no Chrome em 1280 e 390 px, incluindo Aceitar, Rolar e Confirmar Ataque.
+**Precisa:** a revisão final do autor (V5 da T-51) conferir no celular e, com T-32, em duas contas.
+**Anotado:** 2026-12-21, T-42
+
+## VTT, T-57: o que a matriz de automação achou (2026-12-21)
+
+A matriz está em `asserts/t-vtt-automacao-motores.mjs`. Os itens abaixo estão em arquivos de outras tarefas e nada neles foi mudado.
+
+### Desligar Tipo de Dano Entre Motores não muda o ataque pelo mapa
+**Onde:** `encontros/vtt/automacao/ataque-no-mapa.js` (`ITENS_EM_ORDEM`) e `ataque.js` (`danoNoAlvo`), de T-40 e T-38
+**Situação:** o item `tipoEntreMotores` calcula certo quando chamado pelo registro, mas não entra nos passos do ataque pelo mapa. A tradução do tipo (DR-18) acontece dentro do item de dano, qualquer que seja o modo dele.
+**Precisa:** decidir se a configuração deve segurar a tradução (dano Manual quando Desligado num ataque entre motores) ou se sai da lista de automações.
+**Anotado:** 2026-12-21, T-57
+
+### De Afty para Afty, o ataque com arma não passa pelos modos dos itens
+**Onde:** `encontros/vtt/telas/AtaqueNoMapa.jsx` (`rolar` e `ConfirmarNoMapa`), de T-38 e T-46
+**Situação:** com alvo do Afty, o ataque com arma abre a confirmação da Ficha (`confirmaAtaqueConteudo`). Crítico, Raio Negro, RD e Desfazer funcionam, mas Automático, Sugerir e Desligado de Rolar Contra a Defesa, Crítico, Dano por Tipo e Dano e Cura não mudam nada nesse caminho: o dano é sempre confirmado à mão.
+**Precisa:** o autor dizer se é assim que ele quer. Se não, o dono decide como o modo Automático confirma sozinho.
+**Anotado:** 2026-12-21, T-57
+
+### PERGUNTA: condição posta por ataque do Mestre conta no turno de quem?
+**Onde:** `encontros/vtt/automacao/ataque.js` (`condicoesNoAlvo`) e `encontros/operacoes.js` (`comAplicador`)
+**Situação:** a condição que entra pela falha no TR vai sem `aplicadorId`. Quando o Mestre ataca pelo mapa, a duração desce no fim do turno do alvo (a regra "Do Alvo, Salvo Escolha" da etapa 5). A seção 2.9 do plano fala no fim do turno de quem aplicou, e no ataque pelo mapa quem aplicou é conhecido.
+**Precisa:** o autor dizer. Se for de quem atacou, a operação `condicao` passa a levar `aplicadorId`, como Buffs em Aliados já leva.
+**Anotado:** 2026-12-21, T-57
+
+### Aumento do Multiplicador de Crítico só vale nos Servos da Guerra
+**Onde:** `afty-derive.js` (canal `criticoMultBonus`) e `afty-efeitos.js`
+**Situação:** o canal aparece em Ataque e Dano para qualquer efeito, mas só o Servo da Guerra o lê. Nas linhas de ataque da criatura e do personagem ele não muda nada. A matriz prova o multiplicador 3 com o Servo no Afty, e nas linhas de Player e Eclesiastes com um grupo montado à mão.
+**Precisa:** o autor dizer se o canal deve valer também nas armas, ou se é só dos Servos.
+**Anotado:** 2026-12-21, T-57
