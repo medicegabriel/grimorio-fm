@@ -505,7 +505,7 @@ async function previaDe(conta, piso, papel = "jogador") {
   const tokensDoPiso = tokensDoMapa({ encontro, chave, cena, pisoId: piso, resumos: vidas, espacos });
   const sentidos = Object.fromEntries(Object.entries(espacos).map(([id, e]) => [id, e?.sentidosM ?? null]));
   const canonico = canonicoDaPrevia({ cena, piso, encontro, tokensDoPiso, resumos: vidas, sentidos, sala: { delegacoes } });
-  const v = projetarVista({ ...canonico, ...(nevoa ? { nevoa } : {}), ...(piso === "p1" ? { blocos: { x: GRADE.x, y: GRADE.y, pxPorBloco: GRADE.pxPorBloco } } : {}) },
+  const v = projetarVista({ ...canonico, ...(nevoa ? { nevoa } : {}), ...(piso === "p1" ? { blocos: { x: GRADE.x, y: GRADE.y, pxPorBloco: GRADE.pxPorBloco, colunas: GRADE.colunas, linhas: GRADE.linhas } } : {}) },
     { conta, papel, controla: [] }, { visaoCompartilhada: documento.regras?.visao?.compartilhadaEntreJogadores === true,
       memoriaAnterior: anterior?.memoria ?? null, elementosAnteriores: anterior?.elementos ?? null });
   if (v.area) anterioresDaPrevia.set(chaveDaPrevia, { memoria: v.area.memoria, elementos: v.area.elementos });

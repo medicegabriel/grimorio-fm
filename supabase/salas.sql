@@ -1906,6 +1906,11 @@ create table if not exists public.sala_vista_tokens (
   constraint sala_vista_tokens_retrato check (retrato is null or retrato ~ '^[0-9a-f]{64}$')
 );
 create index if not exists sala_vista_tokens_por_conta on public.sala_vista_tokens (sala_id, conta, epoca);
+-- T-32 (2026-12-21): versao é a do token em sala_tokens, posta SÓ pelo servidor e
+-- SÓ na linha de quem controla (o p_versao de mover_token e pedir_movimento).
+-- Nula nas outras. lado é o lado da pegada em quadrados, vindo do projetor.
+alter table public.sala_vista_tokens add column if not exists versao bigint;
+alter table public.sala_vista_tokens add column if not exists lado numeric check (lado is null or (lado > 0 and lado <= 64));
 
 create table if not exists public.sala_vista_area (
   id            uuid        primary key default gen_random_uuid(),
@@ -2017,7 +2022,7 @@ create table if not exists public.sala_delegacoes (
   escopo       text        not null,
   ate          text        not null,
   desde_rodada integer     not null,
-  desde_vez    text,
+  desde_vez    text, -- sempre nula desde a T-32: a vez da concessão mora em sala_interno.delegacoes_vez
   intervencao  boolean     not null default false,
   op_id        text,
   criada_em    timestamptz not null default now(),
@@ -2116,6 +2121,17 @@ create table if not exists sala_interno.canonico (
   sala_id uuid   primary key references public.salas (id) on delete cascade,
   versao  bigint not null default 1
 );
+
+-- A vez em que cada delegação foi concedida, para a expiração do Fim do Turno. Fora da linha que o dono e o delegado leem:
+-- a vez pode ser de uma criatura Oculta (T-34, T-32). A linha antiga entrega a dela aqui e fica nula.
+create table if not exists sala_interno.delegacoes_vez (
+  delegacao uuid primary key references public.sala_delegacoes (id) on delete cascade,
+  vez       text not null
+);
+insert into sala_interno.delegacoes_vez (delegacao, vez)
+select d.id, d.desde_vez from public.sala_delegacoes d where d.desde_vez is not null
+on conflict (delegacao) do nothing;
+update public.sala_delegacoes d set desde_vez = null where d.desde_vez is not null;
 
 -- O op_id das RPCs do mapa, da delegação e da mídia: repetir devolve o gravado.
 create table if not exists sala_interno.ops (
@@ -2231,6 +2247,7 @@ alter table public.sala_midia enable row level security;
 alter table sala_interno.lances enable row level security;
 alter table sala_interno.segredos enable row level security;
 alter table sala_interno.canonico enable row level security;
+alter table sala_interno.delegacoes_vez enable row level security;
 alter table sala_interno.ops enable row level security;
 alter table sala_interno.eventos enable row level security;
 alter table sala_interno.execucoes enable row level security;
@@ -2389,7 +2406,7 @@ end $$;
 -- linha de quem controla o token fica.
 create or replace function sala_interno.tirar_da_vista(p_sala uuid, p_combatente text, p_poupar boolean)
 returns void language sql security definer set search_path = '' as $$
-  update public.sala_vista_tokens v set cena_id = null, piso = null, x = null, y = null, elevacao = null, atualizado_em = now()
+  update public.sala_vista_tokens v set cena_id = null, piso = null, x = null, y = null, elevacao = null, versao = null, atualizado_em = now()
   where v.sala_id = p_sala and v.combatente = p_combatente and v.x is not null
     and not (p_poupar and sala_interno.controla_conta(p_sala, v.conta, p_combatente, 'mover'))
 $$;
@@ -2398,21 +2415,23 @@ $$;
 -- Mestres, que leem o canônico), na época atual de cada conta.
 create or replace function sala_interno.vista_do_controle(p_sala uuid, p_combatente text)
 returns void language sql security definer set search_path = '' as $$
-  insert into public.sala_vista_tokens as v (sala_id, conta, combatente, cena_id, piso, x, y, elevacao, nome, epoca)
-  select p_sala, m.conta, p_combatente, t.cena_id, t.piso, t.x, t.y, t.elevacao, r.nome, m.epoca_vista
+  insert into public.sala_vista_tokens as v (sala_id, conta, combatente, cena_id, piso, x, y, elevacao, versao, nome, epoca)
+  select p_sala, m.conta, p_combatente, t.cena_id, t.piso, t.x, t.y, t.elevacao, t.versao, r.nome, m.epoca_vista
   from public.sala_membros m
   join public.sala_tokens t on t.sala_id = p_sala and t.combatente = p_combatente and t.cena_id is not null
   join public.sala_resumos r on r.sala_id = p_sala and r.combatente = p_combatente
   where m.sala_id = p_sala and m.removido_em is null and m.papel = 'jogador'
     and sala_interno.controla_conta(p_sala, m.conta, p_combatente, 'mover')
   on conflict (sala_id, conta, combatente) do update set cena_id = excluded.cena_id, piso = excluded.piso,
-    x = excluded.x, y = excluded.y, elevacao = excluded.elevacao, nome = excluded.nome, epoca = excluded.epoca,
+    x = excluded.x, y = excluded.y, elevacao = excluded.elevacao, versao = excluded.versao, nome = excluded.nome, epoca = excluded.epoca,
     -- A nova delegação pode ser só Mover. Não reciclar dados da autorização anterior.
     barra = case when v.epoca = excluded.epoca then v.barra end,
     retrato = case when v.epoca = excluded.epoca then v.retrato end,
+    lado = case when v.epoca = excluded.epoca then v.lado end,
     atualizado_em = now()
-  where (v.cena_id, v.piso, v.x, v.y, v.elevacao, v.nome, v.epoca)
-    is distinct from (excluded.cena_id, excluded.piso, excluded.x, excluded.y, excluded.elevacao, excluded.nome, excluded.epoca)
+  where (v.cena_id, v.piso, v.x, v.y, v.elevacao, v.versao, v.nome, v.epoca)
+    is distinct from (excluded.cena_id, excluded.piso, excluded.x, excluded.y, excluded.elevacao, excluded.versao, excluded.nome,
+      excluded.epoca)
 $$;
 
 -- Revogação de conta (seção 4.9): sobe a época da conta, põe posição nula no que
@@ -2427,7 +2446,7 @@ begin
   where m.sala_id = p_sala and m.conta = p_conta
   returning m.epoca_vista into v_ep;
   if v_ep is null then return; end if;
-  update public.sala_vista_tokens v set cena_id = null, piso = null, x = null, y = null, elevacao = null, atualizado_em = now()
+  update public.sala_vista_tokens v set cena_id = null, piso = null, x = null, y = null, elevacao = null, versao = null, atualizado_em = now()
   where v.sala_id = p_sala and v.conta = p_conta and v.x is not null
     and not sala_interno.controla_conta(p_sala, p_conta, v.combatente, 'mover');
   update public.sala_vista_tokens v set epoca = v_ep, atualizado_em = now()
@@ -2450,7 +2469,10 @@ begin
   with r as (
     update public.sala_operacoes o set estado_pedido = 'recusado', respondido_em = now()
     where o.sala_id = v.sala_id and o.especie = 'pedido' and o.estado_pedido = 'pendente' and o.autor = v.para
-      and o.dados #>> '{autor,combatente}' = v.combatente
+      -- O combatente com que ele agiu, ou só o aplicador do efeito. O aplicador que é o próprio alvo não pede controle, como
+      -- em gravar_operacao.
+      and (o.dados #>> '{autor,combatente}' = v.combatente or (o.dados #>> '{entrada,aplicadorId}' = v.combatente
+        and o.dados ->> 'alvo' is distinct from v.combatente))
     returning o.publica_id)
   update public.sala_operacoes_publicas p set estado_pedido = 'recusado' from r where p.id = r.publica_id;
   update public.sala_pedidos_movimento pm set estado = 'recusado', motivo = 'Controle Retomado', respondido_em = now()
@@ -2742,7 +2764,8 @@ begin
   if v ->> 'tipo' = 'bloco' then
     return sala_interno.tem_bloco(v_sala, v ->> 'cena', v ->> 'piso', (v ->> 'bloco')::integer);
   elsif v ->> 'tipo' = 'vista' then
-    return (v ->> 'conta')::uuid = v_eu;
+    -- O bloco mascarado da própria conta, e só com a área daquele piso na época atual (T-69): sem área, nada.
+    return (v ->> 'conta')::uuid = v_eu and sala_interno.tem_area(v_sala, v ->> 'cena', v ->> 'piso');
   elsif v ->> 'tipo' = 'retrato' then
     return exists (select 1 from public.sala_vista_tokens t where t.sala_id = v_sala and t.conta = v_eu
       and t.retrato = v ->> 'sha' and t.x is not null and t.epoca = sala_interno.minha_epoca(v_sala));
@@ -3156,8 +3179,11 @@ begin
   end if;
   if v_p.estado_pedido <> 'pendente' then raise exception 'Pedido Respondido'; end if;
   if coalesce(p_aceitar, false) then
-    if v_modelo = 2 and jsonb_typeof(v_p.dados #> '{autor,combatente}') = 'string'
-       and not sala_interno.controla_conta(p_sala, v_p.autor, v_p.dados #>> '{autor,combatente}', 'moverEAgir') then
+    if v_modelo = 2 and exists (select 1 from unnest(array[
+          case when jsonb_typeof(v_p.dados #> '{autor,combatente}') = 'string' then v_p.dados #>> '{autor,combatente}' end,
+          case when jsonb_typeof(v_p.dados #> '{entrada,aplicadorId}') = 'string'
+            then nullif(nullif(nullif(v_p.dados #>> '{entrada,aplicadorId}', 'proprio'), ''), v_p.dados ->> 'alvo') end]) as x(c)
+        where x.c is not null and not sala_interno.controla_conta(p_sala, v_p.autor, x.c, 'moverEAgir')) then
       raise exception 'Controle Retomado';
     end if;
     if jsonb_typeof(p_operacao) is distinct from 'object' or octet_length(p_operacao::text) > 131072
@@ -3472,7 +3498,7 @@ begin
         where d.sala_id = p_sala and d.combatente = v_c.combatente and d.encerrada_em is null loop
       perform sala_interno.encerrar_delegacao_interna(v_d, 'revogada');
     end loop;
-    update public.sala_vista_tokens v set cena_id = null, piso = null, x = null, y = null, elevacao = null, atualizado_em = now()
+    update public.sala_vista_tokens v set cena_id = null, piso = null, x = null, y = null, elevacao = null, versao = null, atualizado_em = now()
     where v.sala_id = p_sala and v.combatente = v_c.combatente and v.conta is not distinct from v_c.dono and v.x is not null;
   end loop;
 
@@ -3546,7 +3572,8 @@ begin
   perform sala_interno.recalcular_ordem(p_sala);
 
   -- A expiração das delegações, contra a vez e a rodada, na mesma transação do avanço.
-  for v_c in select d.id, d.ate, d.desde_rodada, d.desde_vez from public.sala_delegacoes d
+  for v_c in select d.id, d.ate, d.desde_rodada, dv.vez as desde_vez from public.sala_delegacoes d
+      left join sala_interno.delegacoes_vez dv on dv.delegacao = d.id
       where d.sala_id = p_sala and d.encerrada_em is null loop
     if (v_c.ate = 'fimDoTurno' and (v_ativo is distinct from v_c.desde_vez or v_rodada <> v_c.desde_rodada
           or v_status = 'finalizado'))
@@ -4041,11 +4068,12 @@ begin
       where d.sala_id = p_sala and d.combatente = p_combatente and d.encerrada_em is null) then
     raise exception 'Já Delegado';
   end if;
-  insert into public.sala_delegacoes (sala_id, combatente, de, para, escopo, ate, desde_rodada, desde_vez, op_id)
+  insert into public.sala_delegacoes (sala_id, combatente, de, para, escopo, ate, desde_rodada, op_id)
   values (p_sala, p_combatente, v_conta, p_para, p_escopo, p_ate,
-    coalesce((select e.rodada from public.sala_estado e where e.sala_id = p_sala), 1),
-    (select o.vez from public.sala_ordem_mestre o where o.sala_id = p_sala), p_op)
+    coalesce((select e.rodada from public.sala_estado e where e.sala_id = p_sala), 1), p_op)
   returning id into v_id;
+  insert into sala_interno.delegacoes_vez (delegacao, vez)
+  select v_id, o.vez from public.sala_ordem_mestre o where o.sala_id = p_sala and o.vez is not null;
   perform sala_interno.vista_do_controle(p_sala, p_combatente);
   perform sala_interno.subir_versao_da_sala(p_sala);
   perform sala_interno.subir_canonico(p_sala);
@@ -4845,10 +4873,13 @@ begin
       continue;
     end if;
 
-    -- A área (nula: nada visível naquele piso).
+    -- A área (nula: nada visível naquele piso). A nula só troca uma linha que já existe: criar uma contaria à conta o id de um
+    -- piso em que ela nunca esteve (T-32).
     insert into public.sala_vista_area as a (sala_id, conta, cena_id, piso, area, epoca)
-    values (p_sala, v_alvo, v_cena, v_piso, case when jsonb_typeof(v_item -> 'area') = 'object' then v_item -> 'area' end,
-      v_m.epoca_vista)
+    select p_sala, v_alvo, v_cena, v_piso, case when jsonb_typeof(v_item -> 'area') = 'object' then v_item -> 'area' end,
+      v_m.epoca_vista
+    where jsonb_typeof(v_item -> 'area') = 'object' or exists (select 1 from public.sala_vista_area x
+      where x.sala_id = p_sala and x.conta = v_alvo and x.cena_id = v_cena and x.piso = v_piso)
     on conflict (sala_id, conta, cena_id, piso) do update set area = excluded.area, epoca = excluded.epoca, atualizado_em = now()
     where (a.area, a.epoca) is distinct from (excluded.area, excluded.epoca);
 
@@ -4857,10 +4888,13 @@ begin
       select t.value ->> 'combatenteId' as combatente, (t.value ->> 'x')::numeric as x, (t.value ->> 'y')::numeric as y,
         case when jsonb_typeof(t.value -> 'elevacao') = 'number' and abs((t.value ->> 'elevacao')::numeric) <= 100000
           then (t.value ->> 'elevacao')::numeric else 0 end as elevacao,
-        case when t.value ->> 'retrato' ~ '^[0-9a-f]{64}$' then t.value ->> 'retrato' end as retrato
+        case when t.value ->> 'retrato' ~ '^[0-9a-f]{64}$' then t.value ->> 'retrato' end as retrato,
+        case when jsonb_typeof(t.value -> 'lado') = 'number' and (t.value ->> 'lado')::numeric > 0
+          and (t.value ->> 'lado')::numeric <= 64 then (t.value ->> 'lado')::numeric end as lado
       from jsonb_array_elements(coalesce(v_item -> 'tokens', '[]'::jsonb)) t
     ), cortada as (
-      select distinct on (e.combatente) e.combatente, tk.x, tk.y, tk.elevacao, r.nome,
+      select distinct on (e.combatente) e.combatente, tk.x, tk.y, tk.elevacao, r.nome, e.lado,
+        case when sala_interno.controla_conta(p_sala, v_alvo, e.combatente, 'mover') then tk.versao end as versao,
         case when r.tipo = 'personagem' or r.visao in ('barra', 'aberta')
              or sala_interno.controla_conta(p_sala, v_alvo, e.combatente, 'moverEAgir')
           then sala_interno.faixa_de_vida(sala_interno.inteiro(c.completo -> 'pv'), sala_interno.inteiro(c.completo -> 'pvMax'))
@@ -4876,19 +4910,21 @@ begin
         and tk.cena_id is not distinct from v_cena and tk.piso is not distinct from v_piso
       order by e.combatente
     )
-    insert into public.sala_vista_tokens as v (sala_id, conta, combatente, cena_id, piso, x, y, elevacao, nome, barra, retrato, epoca)
-    select p_sala, v_alvo, k.combatente, v_cena, v_piso, k.x, k.y, k.elevacao, k.nome, k.barra, k.retrato, v_m.epoca_vista
+    insert into public.sala_vista_tokens as v (sala_id, conta, combatente, cena_id, piso, x, y, elevacao, versao, lado, nome, barra, retrato,
+      epoca)
+    select p_sala, v_alvo, k.combatente, v_cena, v_piso, k.x, k.y, k.elevacao, k.versao, k.lado, k.nome, k.barra, k.retrato,
+      v_m.epoca_vista
     from cortada k
     on conflict (sala_id, conta, combatente) do update set cena_id = excluded.cena_id, piso = excluded.piso, x = excluded.x,
-      y = excluded.y, elevacao = excluded.elevacao, nome = excluded.nome, barra = excluded.barra, retrato = excluded.retrato,
-      epoca = excluded.epoca, atualizado_em = now()
-    where (v.cena_id, v.piso, v.x, v.y, v.elevacao, v.nome, v.barra, v.retrato, v.epoca)
-      is distinct from (excluded.cena_id, excluded.piso, excluded.x, excluded.y, excluded.elevacao, excluded.nome,
-        excluded.barra, excluded.retrato, excluded.epoca);
+      y = excluded.y, elevacao = excluded.elevacao, versao = excluded.versao, lado = coalesce(excluded.lado, v.lado),
+      nome = excluded.nome, barra = excluded.barra, retrato = excluded.retrato, epoca = excluded.epoca, atualizado_em = now()
+    where (v.cena_id, v.piso, v.x, v.y, v.elevacao, v.versao, v.lado, v.nome, v.barra, v.retrato, v.epoca)
+      is distinct from (excluded.cena_id, excluded.piso, excluded.x, excluded.y, excluded.elevacao, excluded.versao,
+        coalesce(excluded.lado, v.lado), excluded.nome, excluded.barra, excluded.retrato, excluded.epoca);
 
     select coalesce(array_agg(t.value ->> 'combatenteId'), '{}') into v_ids
     from jsonb_array_elements(coalesce(v_item -> 'tokens', '[]'::jsonb)) t;
-    update public.sala_vista_tokens v set cena_id = null, piso = null, x = null, y = null, elevacao = null, retrato = null,
+    update public.sala_vista_tokens v set cena_id = null, piso = null, x = null, y = null, elevacao = null, versao = null, retrato = null,
       epoca = v_m.epoca_vista, atualizado_em = now()
     where v.sala_id = p_sala and v.conta = v_alvo and v.cena_id = v_cena and v.piso = v_piso
       and not (v.combatente = any (v_ids))

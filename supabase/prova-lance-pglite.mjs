@@ -624,7 +624,7 @@ const NOVAS = ["gravar_encontro", "trazer_personagem", "retirar_personagem", "se
   t("o sala-rede.js de hoje chama as RPCs do build anterior com os mesmos argumentos, e a entrada leva o p_build",
     [formasHoje, /entrarComBuild\(rpc, \{ p_codigo: codigo, p_senha: senha, p_papel: papel \}\)/.test(hoje),
       /chamar\("entrar_na_sala", \{ \.\.\.args, p_build: BUILD_DA_SALA \}\)/.test(hoje), /"PGRST202", "42883"/.test(hoje)],
-    [antigasSemEntrar, true, true, true]);
+    [{ ...antigasSemEntrar, emitir: ["p_sala", "p_publico", "p_conta", "p_evento", "p_payload"] }, true, true, true]); // `emitir` é a das Reações (T-38), que o build anterior não tinha
   t("a troca do cliente supabase no build anterior acha a linha", ANTIGO.rede.split(LINHA_DA_NUVEM).length, 2);
   const sobrecargas = Object.fromEntries([...Object.keys(FORMAS_ANTIGAS), ...NOVAS].map((n) => [n, (ASSINATURAS.get(n) ?? []).length]));
   t("uma sobrecarga só de cada RPC, depois de rodar o SQL duas vezes", Object.entries(sobrecargas).filter(([, n]) => n !== 1), []);
@@ -1150,7 +1150,7 @@ let CODIGO2;
   const novoC = await redeNova("C", U.C);
   t("modelo 2, mínimo 1: o build novo sem dev_vtt manda o p_build e entra como Mestre",
     [PAGINA_NOVA.includes('import * as rede from "./sala-rede";'), PAGINA_NOVA.includes('await rede.entrarNaSala(codigo, null'),
-      PAGINA_NOVA.includes("vttLigado"), (await novoC.entrarNaSala(CODIGO2, null)).papel],
+      PAGINA_NOVA.includes("vttLigado(globalThis.localStorage) ? redeDaSala().entrarNaSala"), (await novoC.entrarNaSala(CODIGO2, null)).papel],
     [true, true, false, "mestre"]);
   t("modelo 2, mínimo 1: o build do piso T-67 sem dev_vtt não manda p_build e é barrado como o build anterior",
     [doPiso("src/nuvem/sala-rede.js").includes("p_build"),
