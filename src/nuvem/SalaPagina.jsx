@@ -10,17 +10,25 @@
      jogador e espectador   TelaDoJogador (a Ficha G2 com a faixa da luta e o painel da Sala)
      Sala fechada           o Encontro Finalizado, com o Registro (o Mestre e quem estava presente já o têm na lista)
 
+   Numa Sala do modelo 2 (VTT, T-31) o Encontro mora no banco: TODO Mestre (o que criou e o co-Mestre) conduz pela lista da
+   Sala (`criarListaDaSala`, sala-lance.js), e enquanto o Encontro preparado não foi publicado a tela é Sala Abrindo. Com
+   `dev_vtt`, um dos aparelhos de Mestre projeta a vista de cada jogador (`useProjetorDaSala`, sala-projetor.js, T-55).
+
    `/Sala/Nova?encontro=<id>&grupo=<grupo>` abre a janela Abrir Sala de um Encontro do Mestre (o botão do cabeçalho do Encontro
    é a porta de todo dia, e este endereço serve a quem chega por link). */
 
-import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Users } from "lucide-react";
 
 import { nuvemAtiva } from "./nuvem-config";
 import { entrar, lerEstadoNuvem, ouvirNuvem } from "./nuvem-sync";
 import * as rede from "./sala-rede";
 import { abrirCliente, FASE } from "./sala-cliente";
-import { useSalaDoEncontro } from "./sala-encontro";
+import { comRegrasDoVtt, finalizarDoCriador, useSalaDoEncontro } from "./sala-encontro";
+import { AVISOS_DA_FILA, criarListaDaSala, locaisDoEncontro, redeDaSala, transporteSupabase } from "./sala-lance";
+import { MODELO_SALA, RECUSAS } from "../systems/afty/encontros/vtt/contrato-sala";
+import { vttLigado } from "../systems/afty/encontros/vtt/telas/preferencia";
+import { ler as lerDaLoja } from "../systems/afty/ficha/sessao-loja";
 import { gravarFinalizadoDoMembro, idDoFinalizado, recuperarSalasFechadas } from "./sala-fechamento";
 import useListaDeEncontros from "../systems/afty/encontros/usar-lista-encontros";
 import EncontroTela from "../systems/afty/encontros/telas/EncontroTela";
@@ -48,11 +56,97 @@ function NovaSala({ grupo, encontroId, onVoltar }) {
   );
 }
 
+/* ---------- o projetor da vista dos jogadores (VTT, T-55) ---------- */
+
+/* Tudo do mapa chega por `import()`: a Sala sem `dev_vtt` não baixa nada dele. O Worker é o próprio sala-projetor.js. */
+async function abrirProjetor({ salaId, conta, epoca }) {
+  const [modulo, { espacosDoEncontro, tokensDoMapa }, { canonicoDaPrevia }, { depositoDoAparelho }] = await Promise.all([
+    import("./sala-projetor"),
+    import("../systems/afty/encontros/vtt/tokens"),
+    import("../systems/afty/encontros/vtt/telas/previa-de-jogador"),
+    import("../systems/afty/encontros/vtt/midia"),
+  ]);
+  const { rpc } = transporteSupabase();
+  const transporte = modulo.transporteDoProjetor({ cliente: rede.cliente, rpc });
+  /* O encaixe da máscara (T-69): o arquivo entra sozinho quando existir. Se ele existe e não carrega, o projetor não abre. */
+  const carregarMascara = import.meta.glob("./sala-mascara.js")["./sala-mascara.js"];
+  const { criarMascara } = carregarMascara ? await carregarMascara() : {};
+  let projetor = null;
+  const mascara = criarMascara?.({ salaId, transporte, pedirCiclo: (opcoes) => projetor?.pedir(opcoes) }) ?? null;
+  projetor = modulo.criarProjetorDaSala({
+    salaId, conta, epoca, transporte, tokensDoMapa, canonicoDaPrevia, mascara,
+    lerManifestos: (shas) => depositoDoAparelho().manifestos(shas),
+    calculo: modulo.criarCalculo({ criarWorker: () => new Worker(new URL("./sala-projetor.js", import.meta.url), { type: "module" }) }),
+  });
+  return {
+    ...projetor,
+    receberEstado: (estado) => projetor.receber(modulo.localDoEstado(estado, espacosDoEncontro)),
+    participantesDoBanco: modulo.participantesDoBanco,
+    AVISO_SEM_IMAGEM: modulo.AVISOS_DO_PROJETOR.SEM_IMAGEM,
+    esquecer: () => modulo.esquecerProjetor(salaId),
+  };
+}
+
+const SEM_PROJETOR = Object.freeze({ aviso: null, contas: [], semImagem: false, delegacoes: [] });
+const semOuvir = () => () => {};
+const lerSemProjetor = () => SEM_PROJETOR;
+
+/* Liga o projetor no aparelho deste Mestre enquanto a tela está aberta. Devolve o que o Encontro recebe pela `sala`: o
+   `aoEstado` que também alimenta o projetor, e quem a Prévia de Jogador mostra. */
+function useProjetorDaSala({ cliente, retrato, ligado, aoEstado }) {
+  const [projetor, setProjetor] = useState(null);
+  const [falhou, setFalhou] = useState(false);
+  const conta = retrato.eu?.conta ?? null;
+  useEffect(() => {
+    if (!ligado || !conta) return undefined;
+    let vivo = true;
+    let meu = null;
+    abrirProjetor({ salaId: cliente.salaId, conta, epoca: cliente.ler().membros?.[conta]?.epoca_vista })
+      .then((p) => {
+        if (!vivo) { p.desligar(); return; }
+        meu = p;
+        setFalhou(false);
+        setProjetor(p);
+      })
+      .catch((e) => { console.warn("[sala] projetor", e?.codigo ?? e); if (vivo) setFalhou(true); });
+    return () => {
+      vivo = false;
+      meu?.desligar();
+      if (cliente.ler().fase === FASE.FECHADA) meu?.esquecer();
+      setProjetor(null);
+    };
+  }, [ligado, conta, cliente]);
+
+  const estado = useSyncExternalStore(projetor?.ouvir ?? semOuvir, projetor?.ler ?? lerSemProjetor);
+  /* O Encontro chama a cada render: só o que muda a conta (o Encontro, as sessões, as fichas, o derivado) vai adiante. */
+  const ultimo = useRef([]);
+  const receber = useCallback((e) => {
+    aoEstado?.(e);
+    if (!projetor || !e?.encontro) return;
+    const partes = [projetor, e.encontro, e.sessoes, e.fichas, e.derivado];
+    if (partes.every((p, i) => p === ultimo.current[i])) return;
+    ultimo.current = partes;
+    projetor.receberEstado(e);
+  }, [aoEstado, projetor]);
+  const previaDeJogador = useMemo(
+    () => (projetor ? { participantes: projetor.participantesDoBanco(retrato.membros), delegacoes: estado.delegacoes } : undefined),
+    [projetor, retrato.membros, estado.delegacoes],
+  );
+  const avisos = [
+    falhou ? RECUSAS.ATUALIZE_A_PAGINA : estado.aviso,
+    estado.semImagem ? projetor.AVISO_SEM_IMAGEM : null,
+    ...estado.contas.map((c) => `${c.aviso}: ${c.nome}`),
+  ].filter(Boolean);
+  return { receber, previaDeJogador, avisos };
+}
+
 /* ---------- o Mestre ---------- */
 
-function MestreNaSala({ cliente, lista, encontroId, onVoltar }) {
-  const { sala, fechar, retrato, falhas, tentarDeNovo } = useSalaDoEncontro({ cliente, lista, encontroId });
+function MestreNaSala({ cliente, lista, encontroId, onVoltar, loja = null, lerSessaoLocal = null }) {
+  const { sala, fechar, retrato, falhas, tentarDeNovo } = useSalaDoEncontro({ cliente, lista, encontroId, loja, lerSessaoLocal });
   const [controles, setControles] = useState(false);
+  const [vtt] = useState(() => vttLigado());
+  const projetor = useProjetorDaSala({ cliente, retrato, ligado: !!loja && vtt, aoEstado: sala.aoEstado });
 
   /* Quem está com o Encontro aberto fica à vista, ao lado do botão da Sala (a contagem saiu do botão para os Presentes). */
   const acoesTopo = (
@@ -63,9 +157,20 @@ function MestreNaSala({ cliente, lista, encontroId, onVoltar }) {
       </button>
     </>
   );
+  /* A fila do lance parada sem rede (Onda 7, T-56) e o cliente Sem Conexão são o mesmo aviso, que só some quando a rede volta.
+     O uso no aparelho segue: as ações ficam na fila e saem na volta. */
+  const filaParada = !!(loja && lista.semConexao);
+  const semConexao = filaParada || retrato.fase === FASE.SEM_CONEXAO;
+  const avisoDaFila = loja && lista.aviso && lista.aviso.codigo !== AVISOS_DA_FILA.SEM_CONEXAO ? lista.aviso : null;
   const avisos = (
     <>
-      {retrato.fase === FASE.SEM_CONEXAO && <Aviso>Sem Conexão com a Sala</Aviso>}
+      {semConexao && (
+        <Aviso acao={filaParada ? <button type="button" className="afty-botao" onClick={loja.retomar}>Tentar de Novo</button> : null}>
+          {AVISOS_DA_FILA.SEM_CONEXAO}
+        </Aviso>
+      )}
+      {avisoDaFila && <Aviso onFechar={loja.limparAviso}>{avisoDaFila.codigo}</Aviso>}
+      {projetor.avisos.map((texto) => <Aviso key={texto}>{texto}</Aviso>)}
       {falhas.length > 0 && (
         <Aviso papel="alert" acao={<button type="button" className="afty-botao" onClick={tentarDeNovo}>Tentar de Novo</button>}>
           Não Foi Possível Gravar na Sala: {falhas.map((f) => f.onde).join(", ")}
@@ -79,11 +184,52 @@ function MestreNaSala({ cliente, lista, encontroId, onVoltar }) {
     <>
       <EncontroTela
         encontroId={encontroId} lista={lista} onVoltar={onVoltar} onDuplicar={() => {}}
-        sala={{ ...sala, acoesTopo, avisos, painel }}
+        sala={{
+          ...sala, modelo2: !!loja, cliente, retrato, acoesTopo, avisos, painel, membros: retrato.membros, semConexao,
+          aoEstado: projetor.receber, previaDeJogador: projetor.previaDeJogador,
+        }}
       />
       {controles && <ControlesDaSala retrato={retrato} cliente={cliente} onFechar={() => setControles(false)} onFecharSala={fechar} />}
     </>
   );
+}
+
+/* O Mestre numa Sala do modelo 2: a lista da Sala nasce no efeito (o StrictMode monta duas vezes) e morre com a tela. */
+function MestreNaSalaDoBanco({ cliente, listaLocal, salaId, grupo, onVoltar }) {
+  const [loja, setLoja] = useState(null);
+  useEffect(() => {
+    const local = listaLocal.encontros.find((e) => e.sala?.id === salaId) ?? null;
+    const l = criarListaDaSala({
+      salaId, cliente, rede: redeDaSala(), grupo, locais: locaisDoEncontro(local), lerSessaoLocal: local ? lerDaLoja : null,
+      macros: local?.macros ?? null,
+    });
+    // A lista da Sala é um sistema de fora (assina o banco), como o cliente logo abaixo.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLoja(l);
+    return () => { l.desligar(); };
+    // A lista do aparelho só é lida ao abrir: o que vale depois é o banco.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [salaId, cliente, grupo]);
+  if (!loja) return <Casca titulo="Sala" onVoltar={onVoltar}><Vazio titulo="Conectando" /></Casca>;
+  return <MestreDaLoja loja={loja} cliente={cliente} listaLocal={listaLocal} salaId={salaId} onVoltar={onVoltar} />;
+}
+
+function MestreDaLoja({ loja, cliente, listaLocal, salaId, onVoltar }) {
+  const vista = useSyncExternalStore(loja.ouvir, loja.ler);
+  const local = listaLocal.encontros.find((e) => e.sala?.id === salaId) ?? null;
+  const encontro = vista.encontros[0] ?? null;
+  const [erro, setErro] = useState(null);
+  const publicou = useRef(false);
+  /* Sala Abrindo: o banco ainda não tem o Encontro. O Mestre que criou (o único com o Encontro preparado) publica de novo. */
+  useEffect(() => {
+    if (!vista.carregado || encontro || !local || publicou.current) return;
+    publicou.current = true;
+    loja.publicar(comRegrasDoVtt(local)).catch((e) => setErro(e?.codigo ?? "Falha na Sala"));
+  }, [vista.carregado, encontro, local, loja]);
+  if (!encontro) {
+    return <Casca titulo="Sala" onVoltar={onVoltar}>{erro ? <Aviso>{erro}</Aviso> : <Vazio titulo="Sala Abrindo" />}</Casca>;
+  }
+  return <MestreNaSala cliente={cliente} lista={vista} encontroId={encontro.id} onVoltar={onVoltar} loja={loja} lerSessaoLocal={local ? lerDaLoja : null} />;
 }
 
 function MestreSemEncontro({ carregando, ...props }) {
@@ -155,21 +301,37 @@ function DentroDaSala({ salaId, grupo, carregandoEncontro, onVoltar }) {
   }, [salaId]);
   const lista = useListaDeEncontros(grupo);
   const encontroDoMestre = lista.encontros.find((e) => e.sala?.id === salaId && e.sala?.segredo) ?? null;
+  /* O modelo da Sala (T-31). Sem a coluna (o SQL do VTT ainda não colado) vale o legado. */
+  const [modelo, setModelo] = useState(null);
+  useEffect(() => {
+    let vivo = true;
+    redeDaSala().modeloDaSala(salaId).then((m) => { if (vivo) setModelo(m); }).catch(() => { if (vivo) setModelo(MODELO_SALA.LEGADO); });
+    return () => { vivo = false; };
+  }, [salaId]);
 
-  /* O fechamento com o aparelho aberto. O Mestre que criou grava pelo `fechar` da ligação, o resto aqui. */
+  /* O fechamento com o aparelho aberto. O Mestre que criou grava pelo `fechar` da ligação, o resto aqui. No modelo 2 o Mestre
+     que criou recebe o Encontro do banco (`finalizarDoCriador`), e o resto segue com o do membro. */
   useLayoutEffect(() => {
     aoFecharRef.current = (c) => {
+      const r = c.ler();
+      if (modelo === MODELO_SALA.VTT && r.sala?.dono && r.sala.dono === r.eu?.conta) {
+        finalizarDoCriador({ salaId, lista, retrato: r }).catch((e) => {
+          console.warn("[sala] finalizado", e?.codigo ?? e);
+          gravarFinalizadoDoMembro(r, grupo, { importar: lista.importar });
+        });
+        return;
+      }
       if (encontroDoMestre) return;
       // Pela lista montada: gravar direto na chave seria regravado por ela depois.
       gravarFinalizadoDoMembro(c.ler(), grupo, { importar: lista.importar });
     };
   });
 
-  if (!cliente) return <Casca titulo="Sala" onVoltar={onVoltar}><Vazio titulo="Conectando" /></Casca>;
-  return <DentroDoCliente cliente={cliente} encontroDoMestre={encontroDoMestre} lista={lista} grupo={grupo} carregandoEncontro={carregandoEncontro} onVoltar={onVoltar} />;
+  if (!cliente || modelo === null) return <Casca titulo="Sala" onVoltar={onVoltar}><Vazio titulo="Conectando" /></Casca>;
+  return <DentroDoCliente cliente={cliente} modelo={modelo} encontroDoMestre={encontroDoMestre} lista={lista} grupo={grupo} carregandoEncontro={carregandoEncontro} onVoltar={onVoltar} />;
 }
 
-function DentroDoCliente({ cliente, encontroDoMestre, lista, grupo, carregandoEncontro, onVoltar }) {
+function DentroDoCliente({ cliente, modelo, encontroDoMestre, lista, grupo, carregandoEncontro, onVoltar }) {
   const retrato = useRetrato(cliente);
   // As fichas do aparelho, relidas quando outra aba as grava (a Ficha editada sobe pelo espelho).
   const [versaoInv, setVersaoInv] = useState(0);
@@ -185,10 +347,13 @@ function DentroDoCliente({ cliente, encontroDoMestre, lista, grupo, carregandoEn
   if (retrato.fase === FASE.REMOVIDO) return <Casca titulo="Sala" onVoltar={onVoltar}><Aviso>Removido da Sala</Aviso></Casca>;
   if (!retrato.eu?.papel) return <Casca titulo="Sala" onVoltar={onVoltar}><Vazio titulo="Conectando" /></Casca>;
   if (retrato.fase === FASE.FECHADA) return <SalaFechada retrato={retrato} lista={lista} onVoltar={onVoltar} />;
+  if (modelo === MODELO_SALA.VTT && retrato.eu.papel === "mestre") {
+    return <MestreNaSalaDoBanco cliente={cliente} listaLocal={lista} salaId={cliente.salaId} grupo={grupo} onVoltar={onVoltar} />;
+  }
   if (retrato.eu.papel === "mestre" && encontroDoMestre) {
     return <MestreNaSala cliente={cliente} lista={lista} encontroId={encontroDoMestre.id} onVoltar={onVoltar} />;
   }
-  const props = { cliente, retrato, grupo, personagens, onVoltar };
+  const props = { modelo2: modelo === MODELO_SALA.VTT, cliente, retrato, grupo, personagens, onVoltar };
   if (retrato.eu.papel === "mestre" && retrato.sala?.dono === retrato.eu.conta) {
     return <MestreSemEncontro {...props} carregando={carregandoEncontro} />;
   }
@@ -200,8 +365,9 @@ function DentroDoCliente({ cliente, encontroDoMestre, lista, grupo, carregandoEn
 export default function SalaPagina({ codigo: codigoBruto, onVoltar }) {
   const nuvem = useSyncExternalStore(ouvirNuvem, lerEstadoNuvem);
   const codigo = String(codigoBruto ?? "").toUpperCase();
-  const [info, setInfo] = useState(null); // { salaId, grupo, papel, trancada, nome, ausente, fechada }
+  const [info, setInfo] = useState(null); // { salaId, grupo, papel, trancada, nome, ausente, fechada, abrindo }
   const [erro, setErro] = useState(null);
+  const [tentativa, setTentativa] = useState(0);
   const logado = !!nuvem.usuario;
   const novo = codigo === "NOVA";
 
@@ -212,6 +378,8 @@ export default function SalaPagina({ codigo: codigoBruto, onVoltar }) {
       try {
         const ver = await rede.verSala(codigo);
         if (ver?.papel) {
+          // A volta leva sempre o número do cliente (`p_build`), com ou sem `dev_vtt` (Onda 7): o banco recusa o Mestre de
+          // cliente velho no modelo 2, e o build atualizado sem a chave conduz pela Visão Compacta.
           const r = await rede.entrarNaSala(codigo, null, ver.papel === "espectador" ? "espectador" : "jogador");
           if (vivo) setInfo({ salaId: r.sala_id, grupo: ver.grupo, papel: r.papel });
           return;
@@ -221,11 +389,18 @@ export default function SalaPagina({ codigo: codigoBruto, onVoltar }) {
         const minha = (await rede.minhasSalas()).find((s) => s.codigo === codigo);
         if (vivo) setInfo(minha ? { salaId: minha.sala_id, grupo: minha.grupo, fechada: true } : { ausente: true });
       } catch (e) {
+        // O Encontro preparado ainda não foi publicado: Sala Abrindo, e tenta de novo sozinho.
+        if (vivo && e?.codigo === "Sala em Preparo") { setInfo({ abrindo: true }); return; }
         if (vivo) setErro(e?.codigo ?? "Falha na Sala");
       }
     })();
     return () => { vivo = false; };
-  }, [logado, codigo, novo]);
+  }, [logado, codigo, novo, tentativa]);
+  useEffect(() => {
+    if (!info?.abrindo) return undefined;
+    const t = setTimeout(() => { setInfo(null); setTentativa((n) => n + 1); }, 4000);
+    return () => clearTimeout(t);
+  }, [info]);
 
   /* O Voltar leva o GRUPO da Sala, para o App voltar à rota dele (`rotaDoGrupo`) e não sempre a `/Player`. As telas de baixo
      chamam `onVoltar()` sem argumento, e este envoltório completa. */
@@ -243,6 +418,7 @@ export default function SalaPagina({ codigo: codigoBruto, onVoltar }) {
   }
   if (erro) return <Casca titulo="Sala" onVoltar={voltar}><Aviso>{erro}</Aviso></Casca>;
   if (!info) return <Casca titulo={`Sala ${codigo}`} onVoltar={voltar}><Vazio titulo="Procurando a Sala" /></Casca>;
+  if (info.abrindo) return <Casca titulo={`Sala ${codigo}`} onVoltar={voltar}><Vazio titulo="Sala Abrindo" /></Casca>;
   if (info.ausente) return <Casca titulo={`Sala ${codigo}`} onVoltar={voltar}><Aviso>Sala Ausente</Aviso></Casca>;
   if (info.fechada) return <SalaFechadaDeFora salaId={info.salaId} grupo={info.grupo} codigo={codigo} onVoltar={voltar} />;
   if (!info.salaId) {

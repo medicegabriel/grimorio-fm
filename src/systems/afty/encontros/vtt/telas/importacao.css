@@ -1,0 +1,77 @@
+/* VTT dos Encontros, o painel Importar Mapa (T-22, 2026-12-14). Só tokens --afty-*, fora as cores dos elementos
+   sobre o mapa, que são as dele. Botões `.vtt-botao` e aviso `.vtt-aviso` da moldura, campos de ferramentas.css.
+   Alvo de toque de 36 px. */
+
+/* A prévia precisa de mais largura que os painéis de texto. */
+.vtt-gaveta:has(.vtt-imp) { width: min(560px, 100%); }
+
+.vtt-imp { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+/* O foco programático do painel não desenha anel: os controles de dentro desenham o deles. */
+.vtt.afty-ficha .vtt-imp:focus, .ec-dialogo .vtt-imp:focus { outline: none; }
+/* No diálogo do Encontro o respiro do corpo é outro, e a barra de ações encosta no fim dele. */
+.ec-dialogo-corpo .vtt-imp-acoes { bottom: -14px; }
+.vtt-imp .vtt-botao { min-height: 36px; }
+.vtt-imp-bloco { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; margin: 0; }
+.vtt-imp-vazio { color: var(--afty-texto-suave); font-size: 0.875rem; }
+.vtt-imp .vtt-aviso { overflow-wrap: anywhere; }
+.vtt-imp-nome { flex: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.9375rem; }
+.vtt-imp-cena { display: flex; flex-direction: column; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+
+.vtt-imp-mapa {
+  position: relative;
+  flex: none;
+  align-self: center;
+  overflow: hidden;
+  border: 1px solid var(--afty-borda);
+  border-radius: var(--afty-raio-peq);
+  background: var(--afty-poco);
+}
+.vtt-imp-mapa canvas { display: block; width: 100%; height: 100%; }
+.vtt-imp-mapa svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vtt-imp-destaque { stroke: var(--afty-destaque); stroke-width: 9px; stroke-linecap: round; }
+
+.vtt-imp-medidas { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--afty-texto-suave); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.vtt-imp-contagens { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: 0.8125rem; }
+.vtt-imp-contagens li { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.vtt-imp-amostra { flex: none; border-radius: 2px; background: #020617; }
+
+.vtt-imp-avisos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--afty-aviso);
+  border-radius: var(--afty-raio-peq);
+  list-style: none;
+  font-size: 0.8125rem;
+}
+.vtt-imp-avisos li { display: flex; align-items: center; gap: 8px; }
+.vtt-imp-avisos svg { flex: none; color: var(--afty-aviso); }
+
+.vtt-imp-grupo { display: flex; flex-direction: column; gap: 4px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.vtt-imp-grupo legend { padding: 0; color: var(--afty-texto-suave); font-size: 0.75rem; font-weight: 700; }
+.vtt-imp-grupo summary { line-height: 36px; cursor: pointer; font-size: 0.8125rem; font-weight: 600; }
+.vtt-imp .vtt-opcao { min-height: 36px; }
+.vtt-imp-linha { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.vtt-imp-uma-a-uma { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; max-height: 240px; overflow-y: auto; }
+.vtt-imp-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+
+.vtt-imp-acoes {
+  position: sticky;
+  bottom: -10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0;
+  background: var(--afty-card);
+}
+
+.vtt-imp-feitas { display: flex; flex-direction: column; gap: 6px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.vtt-imp-feitas li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.vtt-imp-feitas span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.875rem; }
+
+@media (pointer: coarse) {
+  .vtt-imp .vtt-opcao { min-height: 44px; }
+  .vtt-imp-grupo summary { line-height: 44px; }
+}

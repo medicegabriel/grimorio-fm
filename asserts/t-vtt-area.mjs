@@ -7,6 +7,7 @@
      Cone de 9 m: largura final igual ao comprimento, 18 quadrados na direção reta e 20 na diagonal (a mesma conta do
      avesso, conferida por simetria). Linha de 9 m: 6 quadrados na reta e só 4 na diagonal (a geometria é euclidiana e
      a régua em Chebyshev diria 6, e o autor decidiu em 2026-12-09 manter euclidiano). Cilindro de 6 m: 69 quadrados, e a altura só avisa.
+     Colossal (6 por 6, autor em 2026-12-09): Esfera de 3 m dá 80, Cone de 9 m para o leste 18 e Linha de 9 m duas fileiras de 6.
    Depois: as recusas (grade que não é quadrada, sem calibração, sem direção, sem tamanho), a grade deslocada, os passos de
    edição com os tetos, quem apaga e edita o quê, as camadas, e as ferramentas e o painel registrados nos encaixes, com
    os gestos de cada uma contra uma cena de mentira. */
@@ -114,6 +115,16 @@ caso("Linha de 3 m para o leste", { tipo: "linha", origem: MEDIO, tamanhoM: 3, a
 caso("Linha de 4,5 m com 3 m de largura (a meia largura de um quadrado inteiro pega as duas fileiras vizinhas)", { tipo: "linha", origem: MEDIO, tamanhoM: 4.5, larguraM: 3, ate: { x: 5000, y: CENTRO } }, ["###", "###", "###"]);
 caso("Linha de Grande para o leste (o empate no meio vai para os dois lados)", { tipo: "linha", origem: { ...MEDIO, lado: 2 }, tamanhoM: 9, ate: { x: 2000, y: 1100 } }, ["######", "######"]);
 
+/* Colossal: espaço de 6 por 6 (autor, 2026-12-09), com o centro num canto da grade como todo lado par. */
+const COLOSSAL = { ...MEDIO, lado: 6 };
+const MEIO_C = 1300; // o centro do espaço de 6 que começa no quadrado 10,10
+t("origem de Colossal", G.origemDoPonto(MEIO_C, MEIO_C, GRADE, 6), { c: 10, l: 10, lado: 6 });
+caso("Esfera de 3 m em Colossal", { tipo: "esfera", origem: COLOSSAL, tamanhoM: 3 },
+  ["...####...", ".########.", ".########.", "##########", "##########", "##########", "##########", ".########.", ".########.", "...####..."]);
+caso("Cone de 9 m em Colossal para o leste", { tipo: "cone", origem: COLOSSAL, tamanhoM: 9, ate: { x: MEIO_C + LONGE, y: MEIO_C } },
+  ["....#", "..###", "#####", "#####", "..###", "....#"]);
+caso("Linha de 9 m em Colossal para o leste (empate no meio)", { tipo: "linha", origem: COLOSSAL, tamanhoM: 9, ate: { x: MEIO_C + 1000, y: MEIO_C } }, ["######", "######"]);
+
 const CILINDRO_6M = ["..#####..", ".#######.", "#########", "#########", "#########", "#########", "#########", ".#######.", "..#####.."];
 const cil = caso("Cilindro de 6 m (DR-05: círculo no plano)", { tipo: "cilindro", origem: MEDIO, tamanhoM: 6, alturaM: 9 }, CILINDRO_6M);
 t("Cilindro tem o mesmo círculo da Esfera", cil.celulas, roda({ tipo: "esfera", origem: MEDIO, tamanhoM: 6 }).celulas);
@@ -159,7 +170,7 @@ t("origem ausente", sem({ tipo: "esfera", tamanhoM: 3 })[3], "Gabarito Inválido
 t("área grande demais recusa em vez de travar", sem({ tipo: "esfera", origem: MEDIO, tamanhoM: 100000 }), [false, 0, true, "Área Grande Demais"]);
 t("o teto de quadrados", G.TETO_DE_CELULAS, 20000);
 t("a avaliação rápida da grade", [G.avisoDaGrade(GRADE), G.avisoDaGrade({ tipo: "livre" }), G.avisoDaGrade({ celulaPx: 0 })], [null, "Grade Sem Gabarito", "Cena Sem Calibração"]);
-t("o espaço de origem por tamanho (DR-10)", G.LADO_POR_TAMANHO, { medio: 1, grande: 2, enorme: 3 });
+t("o espaço de origem por tamanho (DR-10)", G.LADO_POR_TAMANHO, { medio: 1, grande: 2, enorme: 3, colossal: 6 });
 t("a largura da Linha do Livro", G.LARGURA_DA_LINHA_M, 1.5);
 t("gabarito inválido não tem forma", G.formaEmPx(roda(null)), null);
 
@@ -418,7 +429,7 @@ const congelar = (o) => JSON.stringify(o);
   e.mudar({ resultadoDaArea: null });
   t("um grupo volta a nulo", e.ler().resultadoDaArea, null);
   t("as sete opções do Desenhar", EST.FORMAS_DA_FERRAMENTA.map((f) => f.rotulo), ["Traço", "Linha", "Retângulo", "Círculo", "Polígono", "Texto", "Apagar"]);
-  t("os espaços de origem", EST.ESPACOS_DE_ORIGEM.map((x) => [x.lado, x.rotulo]), [[1, "Médio"], [2, "Grande"], [3, "Enorme"]]);
+  t("os espaços de origem", EST.ESPACOS_DE_ORIGEM.map((x) => [x.lado, x.rotulo]), [[1, "Médio"], [2, "Grande"], [3, "Enorme"], [6, "Colossal"]]);
 }
 
 /* ============================================================ */

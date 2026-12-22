@@ -14,4 +14,8 @@
 export * from "./registro.js";
 
 /* Itens, um por linha, em ordem de tarefa. */
+import "./area.js"; // T-39: área em vários alvos e alvos pelo mapa (o gabarito escolhe os alvos e alimenta a barra de grupo)
+import "./alcance.js"; // T-38: alcance e linha de visão (avisam Fora de Alcance e Sem Linha de Visão)
 import "./ataque.js"; // T-40: ataque, crítico, TR, dano por tipo, tipo entre motores, dano e cura, custos de PE e buffs em aliados
+import "./cobertura.js"; // T-41: cobertura, camuflagem e flanco (sugere a posição do alvo para o ataque)
+import "./reacoes.js"; // T-42: reações pelo mapa (o Ataque de Oportunidade vira pedido a quem controla o inimigo, nunca golpe)

@@ -21,6 +21,7 @@ export const ESPACOS_DE_ORIGEM = Object.freeze([
   { lado: 1, rotulo: "Médio" },
   { lado: 2, rotulo: "Grande" },
   { lado: 3, rotulo: "Enorme" },
+  { lado: 6, rotulo: "Colossal" },
 ]);
 
 export const ESTADO_INICIAL = Object.freeze({

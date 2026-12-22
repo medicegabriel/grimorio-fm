@@ -53,5 +53,6 @@
 .vtt-fer-cor:focus-visible { outline: 2px solid var(--afty-destaque); outline-offset: 2px; }
 .vtt-fer-cor[aria-pressed="true"] { border-color: var(--afty-texto); box-shadow: 0 0 0 2px var(--afty-destaque); }
 
+.vtt-fer-vazio { margin: 0; color: var(--afty-texto-suave); font-size: 0.8125rem; }
 .vtt-fer-resultado { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 0.875rem; color: var(--afty-texto); }
 .vtt-fer-resultado b { font-variant-numeric: tabular-nums; }

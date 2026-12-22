@@ -46,7 +46,9 @@
                  condicoes?: [{ nome, forca?, rodadas?, sangramento? }] }
                `ataque.categoria` é "corpo", "distancia" ou null (desconhecida)
      rolagens  { ataque, dano, tr, camuflagemD10 }: o ataque e o dano do atacante, o TR do alvo
-     posicao   { cobertura, camuflagem, flanqueado, ajusteDefesa } (T-41 sugere, a mesa confirma)
+     posicao   { cobertura, camuflagem, flanqueado, ajusteDefesa } (T-41 sugere, a mesa confirma). `ajusteDefesa` é só o
+               ajuste à mão da mesa: o bônus da cobertura e o -2 do flanco entram UMA vez, pelo `resolveAtaque`, e quem
+               monta a posição (./ataque-no-mapa.js) nunca soma esses bônus no ajuste.
      desempate a escolha da mesa para defesas em conflito ("imune", "resistente", "vulneravel", "nenhum")
      acertou   true ou false quando Rolar Contra a Defesa está Manual e a mesa disse o resultado
      trResultado "sucesso" ou "falha" quando o TR do Alvo está Manual e a mesa disse o resultado
@@ -55,12 +57,23 @@
    As operações do resultado são INTENÇÕES (`{ tipo, alvo, entrada }`): o delta é medido na hora de aplicar, por
    `operarPassoDeAutomacao` de encontros/operacoes.js, contra o estado daquela hora.
 
+   COBERTURA NO TR E COBERTURA TOTAL (T-41, autor 2026-12-21). A cobertura soma +2 (Meia) ou +4 (Três Quartos) ao TR de
+   Reflexos do alvo (Livro p.294), dentro de `resolverOTR`, sobre o total que a rolagem do alvo trouxe. Com Cobertura Total o
+   alvo "não pode ser alvo direto de ataques ou efeitos" (p.294): todo item que age sobre o alvo de um uso de alvo único devolve
+   o aviso Cobertura Total Impede o Ataque SEM operação (não é Manual: não há o que a mesa aplicar à mão). Uso em área
+   (`uso.area`) segue a DR-17 e não bloqueia aqui.
+
+   DANO NO ALVO DO AFTY PELA ENTRADA COMPLETA (T-46, autor 2026-12-21). A operação `dano` leva `entrada.recebido`, a entrada
+   crua do CL1 (`aplicaDanoRecebido`: Concentração, Fúria, primeiro acerto, Durão, Sequência), e `entrada.valor` é só a prévia.
+   Com Raio Negro, `recebido.removeResistencia` diz ao motor para tirar o estado Resistente do tipo antes da conta, como a
+   Ficha faz (ficha-conteudo-combate.js, `estados` sem "resistente"). Perda de Vida é a operação `perdaDeVida`.
+
    ⚠ A C-19 não tem campo para acerto ou erro, nem para o sucesso do TR: eles saem em `avisos` (Acertou, Errou, Desastre,
    Sucesso no TR, Falha no TR). Ver docs/a-fazer.md. */
 
 /* O motor entra PRIMEIRO, pela mesma porta do modelo e das operações (o afty-derive resolve o ciclo). */
 import { motorDe, motor252 } from "../../motores/index";
-import { resolveAtaque, resolveTR } from "../../../ficha/ficha-ataque";
+import { resolveAtaque, resolveTR, COBERTURA } from "../../../ficha/ficha-ataque";
 import { preparaDanoRecebido, calculaDanoRecebido } from "../../../ficha/ficha-dano-recebido";
 import { rolarTeste, rolarDano } from "../../../ficha/ficha-rolagem";
 import { rolarPedido252, gruposDaNotacao } from "../../../ui/rolagem-252";
@@ -212,7 +225,9 @@ export function rolarAtaqueDoUso(uso, { modo = "normal" } = {}, rng = Math.rando
   if (!uso?.ataque) return null;
   const rotulo = `${uso.rotulo} · Acerto`;
   if (uso.motor === "252") return rolarPedido252({ tipo: "teste", rotulo, bonus: uso.ataque.bonus, margem: uso.ataque.margem }, { modo }, rng);
-  return rolarTeste({ rotulo, bonus: uso.ataque.bonus, margem: uso.ataque.margem ?? 20, modo, tipoTeste: "ataque" }, rng);
+  // Os dados extras de acerto da linha da Ficha (`acertoDados`), como o pedido de Acerto da Ficha (rolagens-acoes.js).
+  const dados = Array.isArray(uso.ataque.dados) && uso.ataque.dados.length ? { dados: uso.ataque.dados } : {};
+  return rolarTeste({ rotulo, bonus: uso.ataque.bonus, ...dados, margem: uso.ataque.margem ?? 20, modo, tipoTeste: "ataque" }, rng);
 }
 
 /**
@@ -235,6 +250,7 @@ export function rolarDanoDoUso(uso, { critico = false, modoDano = null } = {}, r
       formula: String(uso.dano.notacao).replace(/\s+/g, ""),
     };
   }
+  if (uso.feitico && uso.pedido) return rolarDano({ ...uso.pedido, modoDano: modo, detalharDados: true }, rng);
   if (!Array.isArray(uso.dano.grupos) || !uso.dano.grupos.length) return null;
   return rolarDano({ rotulo, grupos: uso.dano.grupos, fixo: uso.dano.fixo ?? 0, modoDano: modo, tom, detalharDados: true }, rng);
 }
@@ -309,15 +325,15 @@ function defesaDaFicha252(derivado, tipo) {
 /* O Raio Negro "ignora qualquer tipo de resistência ou redução de danos" (Livro p.192). No Afty é ficha-conteudo-combate.js:255-260:
    tira o estado Resistente do tipo (Imunidade e Vulnerabilidade ficam) e ignora toda a RD. */
 const RD_TODA = Number.MAX_SAFE_INTEGER;
-const semResistente = (defesa) => {
+const ajustarDefesa = (defesa, remove, ignora) => {
   if (!defesa) return defesa;
-  const estados = (defesa.estados ?? []).filter((e) => e !== "resistente");
+  const estados = (defesa.estados ?? []).filter((e) => !(remove && e === "resistente") && !(ignora && e === "imune"));
   return { ...defesa, estados, conflito: estados.length > 1 };
 };
-function derivadoSemResistencia(derivado, tipo) {
+function derivadoAjustado(derivado, tipo, remove, ignora) {
   const defesa = derivado?.defesasDano?.porTipo?.[tipo];
   if (!defesa) return derivado;
-  return { ...derivado, defesasDano: { ...derivado.defesasDano, porTipo: { ...derivado.defesasDano.porTipo, [tipo]: semResistente(defesa) } } };
+  return { ...derivado, defesasDano: { ...derivado.defesasDano, porTipo: { ...derivado.defesasDano.porTipo, [tipo]: ajustarDefesa(defesa, remove, ignora) } } };
 }
 
 export const AVISO_SEM_TIPO = "Sem Tipo de Dano";
@@ -333,7 +349,7 @@ function resolverOAtaque(ctx) {
   const defesa = defesaDoAlvo(alvo);
   const r = resolveAtaque({
     rolagem,
-    alvo: { id: alvo.id ?? null, defesa, cobertura: pos.cobertura ?? null, camuflagem: pos.camuflagem ?? null, flanqueado: !!pos.flanqueado },
+    alvo: { id: alvo.id ?? null, defesa, cobertura: pos.cobertura ?? null, camuflagem: pos.camuflagem ?? null, chanceFalha: pos.chanceFalha, flanqueado: !!pos.flanqueado },
     categoria: uso.ataque.categoria ?? null,
     margem: uso.ataque.margem ?? null,
     camuflagemD10: rolagensDe(ctx).camuflagemD10 ?? null,
@@ -361,9 +377,26 @@ function resolverOTR(ctx) {
   if (!uso?.tr) return { falta: "Uso Sem TR" };
   const rolagem = rolagensDe(ctx).tr;
   if (!ehObjeto(rolagem)) return { falta: "Falta a Rolagem do TR" };
-  const r = resolveTR({ cd: uso.tr.cd, rolagem });
-  return r.ok ? { resultado: r } : { falta: r.erro };
+  const bonus = bonusDeCoberturaNoTR(ctx);
+  const r = resolveTR({ cd: uso.tr.cd, rolagem: bonus && ehInteiro(rolagem.total) ? { ...rolagem, total: rolagem.total + bonus } : rolagem });
+  return r.ok ? { resultado: bonus ? { ...r, bonusCobertura: bonus } : r } : { falta: r.erro };
 }
+
+/* A cobertura confirmada pela mesa no TR de Reflexos (Livro p.294): +2 na Meia, +4 na Três Quartos. Outro TR não muda. */
+function bonusDeCoberturaNoTR(ctx) {
+  if (usoDe(ctx)?.tr?.tipo !== "reflexos") return 0;
+  const cobertura = ehObjeto(ctx.contexto?.posicao) ? ctx.contexto.posicao.cobertura : null;
+  return Object.hasOwn(COBERTURA, cobertura ?? "") ? COBERTURA[cobertura] : 0;
+}
+
+export const AVISO_COBERTURA_TOTAL = "Cobertura Total Impede o Ataque";
+
+/* Alvo único sob Cobertura Total (p.294): o item devolve o aviso e nenhuma operação. A área fica com a DR-17. */
+function bloqueadoPelaCobertura(ctx) {
+  const pos = ehObjeto(ctx.contexto?.posicao) ? ctx.contexto.posicao : {};
+  return pos.cobertura === "total" && !usoDe(ctx)?.area;
+}
+const bloqueio = () => ({ resultado: { operacoes: [] }, avisos: [AVISO_COBERTURA_TOTAL] });
 
 /** O TR que vale para o dano, na forma do CL1 (`{ resultado, efeito }`), ou null sem TR. */
 function trDoContexto(ctx) {
@@ -442,13 +475,16 @@ function danoNoAlvo(ctx) {
   if (uso.dano.cura) {
     return { tipo: null, rdAplicada: null, operacoes: [{ tipo: "cura", alvo: alvoId, entrada: { valor: total, externa: !!uso.dano.externa } }], avisos: [] };
   }
-  if (uso.dano.modo === "perdaDeVida") return { falta: "Perda de Vida Sem Verbo" };
+  // Perda de Vida não passa por tipo, TR nem RD: a operação própria (T-46).
+  if (uso.dano.modo === "perdaDeVida") return { tipo: null, rdAplicada: null, operacoes: [{ tipo: "perdaDeVida", alvo: alvoId, entrada: { valor: total } }], avisos: [] };
 
   const tr = trDoContexto(ctx);
   if (tr.falta) return { falta: tr.falta };
   const raio = raioNegroDoContexto(ctx, acerto);
   if (raio.falta) return { falta: raio.falta };
-  const rdIgnorada = raio.raio ? RD_TODA : 0;
+  const remove = raio.raio || uso.feitico?.usoMapa?.removeResistencia;
+  const ignora = uso.feitico?.usoMapa?.ignoraImunidade;
+  const rdIgnorada = raio.raio ? RD_TODA : uso.feitico?.usoMapa?.ignoraRD ?? 0;
   const par = tipoNoMotorDoAlvo(uso.dano.tipo ?? null, uso.motor ?? atacanteDe(ctx).motor, alvo.motor);
   if (par.semPar) return { falta: AVISO_TIPO_SEM_PAR };
   if (!alvo.derivado) return { falta: "Ficha sem Cálculo" };
@@ -463,18 +499,25 @@ function danoNoAlvo(ctx) {
       if (!calc.ok) return { falta: calc.erro };
       return { tipo: null, rdAplicada: rdDoPasso(calc), operacoes: [{ tipo: "dano", alvo: alvoId, entrada: { valor: calc.final } }], avisos };
     }
-    const derivado = raio.raio ? derivadoSemResistencia(alvo.derivado, par.tipo) : alvo.derivado;
+    const derivado = remove || ignora ? derivadoAjustado(alvo.derivado, par.tipo, remove, ignora) : alvo.derivado;
     const prep = preparaDanoRecebido(derivado, { total, tipo: par.tipo, tr: tr.tr, desempate, rdIgnorada });
     if (!prep.ok) return { falta: prep.erro };
+    // A entrada crua do CL1, que o motor do alvo passa ao `aplicaDanoRecebido` (T-46). `valor` é a prévia.
+    const ataqueId = uso.ataque ? uso.ataque.id ?? uso.id ?? null : null;
+    const recebido = {
+      total, tipo: par.tipo, tr: tr.tr, desempate, rdIgnorada, ataqueId, acertou: acerto.acertou,
+      ...(remove ? { removeResistencia: true } : {}), ...(ignora ? { ignoraImunidade: true } : {}),
+      ...(uso.ataque ? { ataque: { acertou: acerto.acertou, categoria: uso.ataque.categoria ?? null } } : {}),
+    };
     const op = prep.modo === "alma"
       ? { tipo: "alma", alvo: alvoId, entrada: { modo: "dano", valor: prep.calculo.final } }
-      : { tipo: "dano", alvo: alvoId, entrada: { valor: prep.calculo.final } };
+      : { tipo: "dano", alvo: alvoId, entrada: { valor: prep.calculo.final, recebido } };
     return { tipo: par.tipo, rdAplicada: rdDoPasso(prep.calculo), operacoes: [op], avisos };
   }
   if (alvo.motor === "252") {
     // As defesas da ficha ANTES da RD, pela conta do CL1 com RD zero. A RD Geral fica com o verbo.
     const ficha = defesaDaFicha252(alvo.derivado, par.tipo);
-    const calc = calculaDanoRecebido({ total, defesa: raio.raio ? semResistente(ficha) : ficha, tr: tr.tr, desempate });
+    const calc = calculaDanoRecebido({ total, defesa: ajustarDefesa(ficha, remove, ignora), tr: tr.tr, desempate });
     if (!calc.ok) return { falta: calc.erro };
     const valor = calc.final;
     if (par.tipo === "alma") {
@@ -493,6 +536,7 @@ function danoNoAlvo(ctx) {
 
 export const ITENS_DO_ATAQUE = Object.freeze({
   ataqueContraDefesa(ctx) {
+    if (bloqueadoPelaCobertura(ctx) && usoDe(ctx)?.ataque) return bloqueio();
     const a = resolverOAtaque(ctx);
     if (a.falta) return semDado(a.falta);
     const r = a.resultado;
@@ -506,6 +550,7 @@ export const ITENS_DO_ATAQUE = Object.freeze({
   },
 
   critico(ctx) {
+    if (bloqueadoPelaCobertura(ctx)) return bloqueio();
     const uso = usoDe(ctx);
     const acerto = acertoDoContexto(ctx);
     if (acerto.falta) return semDado(acerto.falta);
@@ -523,10 +568,11 @@ export const ITENS_DO_ATAQUE = Object.freeze({
   },
 
   trDoAlvo(ctx) {
+    if (bloqueadoPelaCobertura(ctx) && usoDe(ctx)?.tr) return bloqueio();
     const r = resolverOTR(ctx);
     if (r.falta) return semDado(r.falta);
     const falhou = r.resultado.resultado !== "sucesso";
-    const avisos = [falhou ? "Falha no TR" : "Sucesso no TR"];
+    const avisos = [falhou ? "Falha no TR" : "Sucesso no TR", ...(r.resultado.bonusCobertura ? [`Cobertura +${r.resultado.bonusCobertura} no TR`] : [])];
     let operacoes = [];
     // As condições do uso entram na falha do TR (autor, 2026-12-09, como o `aoFalhar` do veneno do Afty). Uso com ataque
     // só as aplica se o ataque acertou.
@@ -544,6 +590,7 @@ export const ITENS_DO_ATAQUE = Object.freeze({
   },
 
   danoPorTipo(ctx) {
+    if (bloqueadoPelaCobertura(ctx) && usoDe(ctx)?.dano) return bloqueio();
     const d = danoNoAlvo(ctx);
     if (d.falta) return semDado(d.falta);
     // Só a prévia do tipo e da RD: quem aplica é Dano e Cura Aplicados, uma vez.
@@ -559,6 +606,7 @@ export const ITENS_DO_ATAQUE = Object.freeze({
   },
 
   danoECura(ctx) {
+    if (bloqueadoPelaCobertura(ctx) && usoDe(ctx)?.dano) return bloqueio();
     const alvoId = idDoAlvo(ctx);
     const final = ctx.contexto?.valorFinal;
     if (ehInteiro(final) && final >= 0 && alvoId && usoDe(ctx)?.dano) {
@@ -589,6 +637,7 @@ export const ITENS_DO_ATAQUE = Object.freeze({
     const alvoId = idDoAlvo(ctx);
     const efeitos = Array.isArray(uso?.efeitosAlvo) ? uso.efeitosAlvo.filter(ehObjeto) : [];
     if (!efeitos.length) return semDado("Uso Sem Efeito em Aliado");
+    if (bloqueadoPelaCobertura(ctx)) return bloqueio();
     if (alvo.motor !== "afty") return semDado("Alvo Sem Verbo");
     if (!alvoId || !atacanteDe(ctx).id) return semDado("Sem Alvo");
     return {

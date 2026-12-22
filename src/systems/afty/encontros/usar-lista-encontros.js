@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /* Os motores entram PRIMEIRO, pela porta do modelo (ver o topo de modelo.js). */
-import { criarEncontro, duplicarEncontro } from "./modelo";
+import { criarEncontro, duplicarEncontro, remapearVttDaCopia } from "./modelo";
 import { CHAVE_LISTA, gravarLista } from "./listas";
 import { lerListaDeEncontros, executarMigracaoDoSite } from "./migracao";
 import { CHAVE_PASTAS, lerPastas, comPastasCitadas, gravarPastas } from "./pastas";
+import { apagarVttDoEncontro, gravarVttDoEncontro, lerVttDoEncontro } from "./usar-encontro";
+import { vttLigado } from "./rota-encontros";
 
 /**
  * ============================================================
@@ -85,13 +87,15 @@ export default function useListaDeEncontros(grupo, { armazem = globalThis.localS
     return () => window.removeEventListener("storage", aoMudar);
   }, [grupo, armazem, ativo]);
 
-  const aplicar = useCallback((fn) => {
+  const aplicar = useCallback((fn, exigirGravacao = false) => {
     if (!ativo || estado.ilegivel) return listaRef.current;
     const proxima = fn(listaRef.current);
     if (proxima === listaRef.current) return proxima;
+    const gravada = gravarLista(grupo, proxima, armazem, { telaAntigaDesligada: true }).ok;
+    setSemGravar(!gravada);
+    if (!gravada && exigirGravacao) return listaRef.current;
     listaRef.current = proxima;
     setEstado((s) => ({ ...s, encontros: proxima }));
-    setSemGravar(!gravarLista(grupo, proxima, armazem, { telaAntigaDesligada: true }).ok);
     return proxima;
   }, [ativo, estado.ilegivel, grupo, armazem]);
 
@@ -127,28 +131,44 @@ export default function useListaDeEncontros(grupo, { armazem = globalThis.localS
   }, [aplicar]);
 
   /* Põe (ou troca, pelo id) um Encontro pronto no topo da lista: o Encontro Finalizado de uma Sala (etapa 7b). */
-  const importar = useCallback((encontro) => {
-    if (!encontro?.id) return;
-    aplicar((lista) => [encontro, ...lista.filter((e) => e.id !== encontro.id)]);
+  const importar = useCallback((encontro, { exigirGravacao = false } = {}) => {
+    if (!encontro?.id) return false;
+    return aplicar((lista) => [encontro, ...lista.filter((e) => e.id !== encontro.id)], exigirGravacao).includes(encontro);
   }, [aplicar]);
 
   const removerVarios = useCallback((ids) => {
     const fora = new Set(ids);
-    aplicar((lista) => lista.filter((e) => !fora.has(e.id)));
-  }, [aplicar]);
+    const antes = listaRef.current;
+    const depois = aplicar((lista) => lista.some((e) => fora.has(e.id))
+      ? lista.filter((e) => !fora.has(e.id)) : lista, true);
+    if (depois === antes) return !antes.some((e) => fora.has(e.id));
+    for (const { id } of antes) {
+      if (fora.has(id)) apagarVttDoEncontro(id, { armazem });
+    }
+    return true;
+  }, [aplicar, armazem]);
 
   const remover = useCallback((id) => removerVarios([id]), [removerVarios]);
 
   const duplicar = useCallback((id) => {
-    let copia = null;
-    aplicar((lista) => {
+    let duplicado = null;
+    const depois = aplicar((lista) => {
       const i = lista.findIndex((e) => e.id === id);
       if (i === -1) return lista;
-      copia = duplicarEncontro(lista[i]);
-      return [...lista.slice(0, i + 1), copia, ...lista.slice(i + 1)];
-    });
+      duplicado = duplicarEncontro(lista[i], { comMapaIds: true });
+      return [...lista.slice(0, i + 1), duplicado.encontro, ...lista.slice(i + 1)];
+    }, true);
+    if (!duplicado || !depois.includes(duplicado.encontro)) return null;
+    const { encontro: copia, mapaIds } = duplicado;
+    if (vttLigado(armazem)) {
+      const { chave, futura, ilegivel } = lerVttDoEncontro(id, armazem);
+      const mapa = remapearVttDaCopia(chave, copia.id, mapaIds);
+      if (futura || ilegivel || (mapa && !gravarVttDoEncontro(copia.id, () => mapa, { armazem }).ok)) {
+        setSemGravar(true);
+      }
+    }
     return copia;
-  }, [aplicar]);
+  }, [aplicar, armazem]);
 
   const moverVarios = useCallback((ids, pastaId) => {
     const alvo = new Set(ids);

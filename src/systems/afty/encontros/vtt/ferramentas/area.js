@@ -94,7 +94,7 @@ export const FERRAMENTA_AREA = registrarFerramenta({
       if (g) fixar(false);
     });
 
-    function fixar(avisar = true) {
+    function fixar(avisar = true, somar = false) {
       const { entrada, resultado } = calcular();
       api.desenhar(formasDaArea(resultado));
       if (!resultado.ok) {
@@ -103,7 +103,7 @@ export const FERRAMENTA_AREA = registrarFerramenta({
       }
       const resumo = resumoDaArea(entrada, resultado);
       estado.mudar({ resultadoDaArea: resumo, aviso: null });
-      if (avisar) api.contexto?.aoMarcarArea?.(resumo);
+      if (avisar) api.contexto?.aoMarcarArea?.(resumo, { somar });
     }
 
     return {
@@ -131,7 +131,7 @@ export const FERRAMENTA_AREA = registrarFerramenta({
         if (!g || !apertado) return;
         apertado = false;
         if (COM_MIRA.has(estado.ler().area.tipo) && e?.mundo) g.ate = { x: e.mundo.x, y: e.mundo.y };
-        fixar();
+        fixar(true, e?.shift === true);
       },
       aoCancelar() {
         limpar();

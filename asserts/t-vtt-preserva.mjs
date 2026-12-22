@@ -4,7 +4,7 @@
    1. O passo puro (`aplicarNoVtt`): versão de token, remoção versionada (a decisão aprovada da C-01), órfão, recolocação,
       campo desconhecido, `__proto__`, versão futura, texto ilegível e o teto exato de 200.000 caracteres.
    2. O gancho de verdade (`useEncontro` com `useListaDeEncontros`), rodado sobre um `react` de mentira e um armazém de
-      mentira: só `acoes.vtt` grava a chave, cada ação do Encontro e cada caso do redutor a deixa igual, Duplicar não a
+      mentira: as ações comuns do Encontro e cada caso do redutor preservam a chave, Duplicar preserva a
       toca, a lista não cresce, duas abas mexendo em tokens diferentes ficam as duas, e o aviso da mesma aba redesenha.
    3. Os outros caminhos de escrita, nas funções reais: migração do site, Finalizado e importação da Sala.
    4. O build sem VTT (sem `dev_vtt`, e a Sala sem `fonteVtt`): nada lê, grava ou apaga a chave.
@@ -297,11 +297,13 @@ const camposDoVtt = /"(cenaAtiva|tokens|avulsos|removidos|trilha|afty_vtt_v1:[^"
   t("nada do VTT entra no Encontro gravado", camposDoVtt.test(arm.getItem(LISTA)), false);
   t(`os ${casos.length} casos do redutor foram rodados`, casos.length > 20, true);
 
-  // Duplicar não toca a chave (T-05 remapeia os tokens da cópia).
+  // Duplicar preserva a chave original e remapeia os tokens que têm combatente na cópia.
   const copia = s.lista.duplicar(ID);
   s = A.render();
   t("Duplicar deixa a chave do original igual", arm.getItem(KEY), intacta);
-  t("Duplicar não cria chave para a cópia", arm.getItem(C.chaveDoVtt(copia.id)), null);
+  const copiada = U.lerVttDoEncontro(copia.id, arm).chave;
+  t("Duplicar grava a chave separada da cópia", copiada?.encontroId, copia.id);
+  t("Duplicar só usa ids de combatentes da cópia", Object.keys(copiada?.tokens ?? {}).every((id) => copia.combatentes.some((c) => c.id === id)), true);
 
   // Remover não grava a chave: o token órfão some na leitura e sai na próxima gravação, com a remoção.
   s.e.acoes.remover("m2");
@@ -416,6 +418,26 @@ const CHAVE_PRONTA = JSON.stringify(C.normalizarChaveVtt({ encontroId: ID, cenaA
   t("sem dev_vtt: gravarVttDoEncontro recusa", [gravarVttDoEncontro(ID, colocar("m1"), { armazem: arm }).erro, arm.getItem(KEY)], [AV.DESLIGADO, CHAVE_PRONTA]);
   t("sem dev_vtt: apagar não apaga", [apagarVttDoEncontro(ID, { armazem: arm }), arm.getItem(KEY)], [false, CHAVE_PRONTA]);
   t("sem dev_vtt: nenhuma escrita na chave", arm.escritas.filter(([, k]) => k === KEY), []);
+}
+{
+  // Aparelho migrado com o armazém fora do ar (decisão do autor de 2026-12-09): nem grava nem apaga, e não toca na chave.
+  const MARCA = "armazem_migrado_aparelho_v1";
+  const antes = globalThis.__fmArmazem;
+  const arm = new Armazem({ dev_vtt: "1", [MARCA]: "1", [LISTA]: JSON.stringify([encontroBase()]), [KEY]: CHAVE_PRONTA });
+  try {
+    globalThis.__fmArmazem = undefined;
+    t("migrado sem armazém: gravarVttDoEncontro recusa", [gravarVttDoEncontro(ID, colocar("m1"), { armazem: arm }).erro, arm.getItem(KEY)], [AV.ARMAZEM, CHAVE_PRONTA]);
+    t("migrado sem armazém: apagar não apaga", [apagarVttDoEncontro(ID, { armazem: arm }), arm.getItem(KEY)], [false, CHAVE_PRONTA]);
+    globalThis.__fmArmazem = { ligado: () => false };
+    t("migrado com o armazém desligado também recusa", gravarVttDoEncontro(ID, colocar("m1"), { armazem: arm }).erro, AV.ARMAZEM);
+    t("migrado sem armazém: nenhuma escrita na chave", arm.escritas.filter(([, k]) => k === KEY), []);
+    globalThis.__fmArmazem = { ligado: () => true };
+    t("migrado com o armazém de pé grava", gravarVttDoEncontro(ID, colocar("m1"), { armazem: arm }).ok, true);
+  } finally {
+    globalThis.__fmArmazem = antes;
+  }
+  const solto = new Armazem({ dev_vtt: "1", [LISTA]: JSON.stringify([encontroBase()]), [KEY]: CHAVE_PRONTA });
+  t("sem a marca de migrado, a conferência não atrapalha", gravarVttDoEncontro(ID, colocar("m1"), { armazem: solto }).ok, true);
 }
 {
   // A Sala sem `fonteVtt` (modelo 1): desligado mesmo com dev_vtt, e a chave local fica.

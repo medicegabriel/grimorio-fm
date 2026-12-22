@@ -37,6 +37,23 @@ export const FONTE_DO_MAPA = "system-ui, sans-serif";
 export const DURACAO_DO_PING = 3600;
 export const PERIODO_DO_PING = 1200;
 
+const poucoMovimento = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+/** Onde o pulso do ping está, de 0 a 1. Com movimento reduzido o anel fica parado (norma D-92). */
+export const faseDoPing = (idade) => (poucoMovimento?.matches ? 0.5 : (idade % PERIODO_DO_PING) / PERIODO_DO_PING);
+
+/** O nome que cabe em `largura`, com reticências no corte (norma D-44). `medir` devolve a largura de um texto. */
+export function nomeQueCabe(nome, largura, medir) {
+  if (medir(nome) <= largura) return nome;
+  let fica = 0;
+  let passa = nome.length;
+  while (fica < passa) {
+    const meio = Math.ceil((fica + passa) / 2);
+    if (medir(`${nome.slice(0, meio).trimEnd()}…`) <= largura) fica = meio;
+    else passa = meio - 1;
+  }
+  return `${nome.slice(0, fica).trimEnd()}…`;
+}
+
 /* ---- cores ---- */
 
 const RESERVA = Object.freeze({
@@ -197,9 +214,10 @@ export function spriteDoToken(token, celula, cores) {
   c.lineJoin = "round";
   c.lineWidth = Math.max(2, nomeAlto * 0.2);
   c.strokeStyle = "#000000";
-  c.strokeText(nome, meio, lado + nomeAlto / 2, lado);
+  const escrito = nomeQueCabe(nome, lado, (texto) => c.measureText(texto).width);
+  c.strokeText(escrito, meio, lado + nomeAlto / 2, lado);
   c.fillStyle = "#ffffff";
-  c.fillText(nome, meio, lado + nomeAlto / 2, lado);
+  c.fillText(escrito, meio, lado + nomeAlto / 2, lado);
 
   const escala = mundo / lado;
   return { canvas, largura: lado * escala, altura: (lado + nomeAlto) * escala };

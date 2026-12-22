@@ -43,6 +43,8 @@ function Item({ icone: Icone, rotulo, motivo = null, marcado, onClick }) {
 /* As setas andam pelos itens livres, como num menu. */
 function teclar(e) {
   if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Home" && e.key !== "End") return;
+  // Dentro de um campo (a Elevação) as setas, o Home e o End são dele.
+  if (e.target.matches?.("input, textarea, select")) return;
   const itens = [...e.currentTarget.querySelectorAll("button:not(:disabled), input")];
   if (!itens.length) return;
   e.preventDefault();

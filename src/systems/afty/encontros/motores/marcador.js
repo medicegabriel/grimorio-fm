@@ -57,6 +57,8 @@ export const motorMarcador = {
   aparar: (e) => (e ? comPv(e, Math.min(inteiroPositivo(e.pvMax), inteiroPositivo(e.pv))) : e),
 
   aplicarDano: (e, _d, valor) => comPv(e, Math.max(0, inteiroPositivo(e.pv) - inteiroPositivo(valor))),
+  // O marcador não tem RD nem resistência: a Perda de Vida é o mesmo desconto (T-46).
+  perdaDeVida: (e, _d, valor) => comPv(e, Math.max(0, inteiroPositivo(e.pv) - inteiroPositivo(valor))),
   aplicarCura: (e, _d, valor) => comPv(e, Math.min(inteiroPositivo(e.pvMax), inteiroPositivo(e.pv) + inteiroPositivo(valor))),
   gastarPe: mesmo,
   recuperarPe: mesmo,

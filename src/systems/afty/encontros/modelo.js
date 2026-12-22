@@ -5,6 +5,7 @@ import {
   LADO, ENCONTRO_STATUS, STATUS_ORDEM, ordenarPorIniciativa, LOG_MAX,
 } from "./afty-encontro";
 import { aplicarAddons, unirAddons, epocaAddons } from "../afty-addons";
+import { versaoFutura } from "./vtt/contrato-chave";
 
 /**
  * ============================================================
@@ -449,12 +450,19 @@ export function normalizarEncontro(entrada) {
  * Duplica para rodar de novo. A sessão das instâncias vem inteira (mesma decisão
  * do Encontro de hoje, 2026-08-09: ramificar uma luta em andamento). O personagem
  * ligado não tem o que copiar: a sessão é da ficha.
+ * Com `comMapaIds`, devolve `{ encontro, mapaIds }` para quem também duplica a chave do VTT.
  */
-export function duplicarEncontro(encontro, { gerarId = idNovo, agora = Date.now } = {}) {
+export function duplicarEncontro(encontro, { gerarId = idNovo, agora = Date.now, comMapaIds = false } = {}) {
   // A pilha do Mestre e a última virada são da luta de origem, e os ids dela não existem na cópia.
-  const { pilhaDoMestre: _pilha, ultimaVirada: _virada, ...clone } = clonar(encontro);
+  const { pilhaDoMestre: _pilha, ultimaVirada: _virada, macros: macrosBrutas, ...clone } = clonar(encontro);
+  // As execuções de macro (T-46) também são da luta de origem: a cópia leva só as macros e a chave de eventos.
+  if (macrosBrutas && typeof macrosBrutas === "object" && !Array.isArray(macrosBrutas)) {
+    const { execucoes: _execucoes, seq: _seq, ...macros } = macrosBrutas;
+    clone.macros = macros;
+  }
   const t = agora();
-  return {
+  const mapaIds = comMapaIds ? new Map() : null;
+  const copia = {
     ...clone,
     id: gerarId("enc"),
     nome: `${clone.nome} (cópia)`,
@@ -465,11 +473,34 @@ export function duplicarEncontro(encontro, { gerarId = idNovo, agora = Date.now 
     ativoId: null,
     log: [],
     pedidos: [],
-    combatentes: clone.combatentes.map((c) => ({
-      ...c,
-      id: gerarId("cmb"),
-      iniciativa: { rolagem: 0, mod: c.iniciativa.mod, total: 0, manual: false },
-    })),
+    combatentes: clone.combatentes.map((c) => {
+      const id = gerarId("cmb");
+      if (c.id !== "__proto__") mapaIds?.set(c.id, id);
+      return { ...c, id, iniciativa: { rolagem: 0, mod: c.iniciativa.mod, total: 0, manual: false } };
+    }),
+  };
+  return comMapaIds ? { encontro: copia, mapaIds } : copia;
+}
+
+/**
+ * Prepara uma chave lida por `lerVttDoEncontro` para `gravarVttDoEncontro` (C-01 e C-22).
+ * A cena continua compartilhada. A trilha e as remoções pertencem à luta original, como o Desfazer.
+ */
+export function remapearVttDaCopia(chave, encontroId, mapaIds) {
+  if (!chave || versaoFutura(chave)) return null;
+  const { removidos: _removidos, ...copia } = JSON.parse(JSON.stringify(
+    chave, (campo, valor) => (campo === "__proto__" ? undefined : valor),
+  ));
+  const remapear = (valores) => Object.fromEntries(Object.entries(valores)
+    .filter(([id]) => mapaIds.has(id))
+    .map(([id, valor]) => [mapaIds.get(id), valor]));
+  return {
+    ...copia,
+    encontroId,
+    tokens: remapear(copia.tokens),
+    movimento: { ...copia.movimento, excecoes: remapear(copia.movimento.excecoes) },
+    automacao: { ...copia.automacao, excecoes: remapear(copia.automacao.excecoes) },
+    trilha: [],
   };
 }
 

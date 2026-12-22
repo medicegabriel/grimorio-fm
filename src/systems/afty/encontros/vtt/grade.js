@@ -10,8 +10,13 @@
    Três quadrados na diagonal dão 4,5 m, 6 m e 6,36 m.
 
    O QUE ESTE ARQUIVO MEDE. Distância e custo em células e em metros, sobre pontos em CÉLULAS ou em PIXELS da cena. A
-   grade Hexagonal saiu do plano (D-14), então só a Quadrada e a Livre medem. Em grade hex a medição devolve null e o
-   desenhista não traça régua. Na Livre não há quadrado: a medida é a reta, em células de `celulaPx` quando houver.
+   Quadrada usa o modo diagonal da mesa. A Hexagonal (Colunas e Linhas) não tem diagonal: todo vizinho está a uma
+   célula, e a distância é a de cubo (o maior de |dq|, |dr| e |dq+dr|). Na Livre não há quadrado: a medida é a reta,
+   em células de `celulaPx` quando houver.
+
+   HEXAGONAL. As células são coordenadas axiais `{ q, r }` (em `{ x, y }` ou `[q, r]`). `celulaPx` é a distância entre os
+   centros de dois vizinhos (entre lados paralelos), e `deslocX` e `deslocY` são o CENTRO da célula (0, 0). Colunas é o
+   hexágono de topo reto (colunas verticais) e Linhas o de ponta para cima (linhas horizontais).
 
    CUSTO DE TERRENO. `custoCelula(coluna, linha)` devolve o multiplicador de entrar naquela célula (1, ou 2 em Terreno
    Difícil, p.292). Sem a função, o custo é a distância. `metros` é sempre a distância sem terreno e `custoM` o que
@@ -20,7 +25,8 @@
 export const DIAGONAL = Object.freeze({ CHEBYSHEV: "chebyshev", ALTERNADA: "alternada", EUCLIDIANA: "euclidiana" });
 export const DIAGONAL_PADRAO = DIAGONAL.CHEBYSHEV;
 export const METROS_POR_CELULA = 1.5;
-export const TIPOS_QUE_MEDEM = Object.freeze(["quadrada", "livre"]);
+export const TIPOS_QUE_MEDEM = Object.freeze(["quadrada", "hexColunas", "hexLinhas", "livre"]);
+const RAIZ3 = Math.sqrt(3);
 
 const MODOS = Object.values(DIAGONAL);
 const ehNumero = (v) => typeof v === "number" && Number.isFinite(v);
@@ -180,10 +186,87 @@ export function medirCaminho(pontos, opcoes = {}) {
   return { diagonal: modo, celulas, metros: celulas * mpc, custoCelulas, custoM: custoCelulas * mpc, trechos };
 }
 
+/** Distância entre duas células hex axiais, em células. */
+export function distanciaHex(dq, dr) {
+  if (!ehNumero(dq) || !ehNumero(dr)) return null;
+  return Math.max(Math.abs(dq), Math.abs(dr), Math.abs(dq + dr));
+}
+
+/* Arredonda coordenadas cúbicas fracionárias para a célula mais próxima. */
+function arredondarCubo(x, y, z) {
+  let rx = Math.round(x);
+  let ry = Math.round(y);
+  let rz = Math.round(z);
+  const ex = Math.abs(rx - x);
+  const ey = Math.abs(ry - y);
+  const ez = Math.abs(rz - z);
+  if (ex > ey && ex > ez) rx = -ry - rz;
+  else if (ey > ez) ry = -rx - rz;
+  else rz = -rx - ry;
+  return [rx || 0, rz || 0];
+}
+
+/** A célula hex (`{ q, r }`) que contém o ponto em pixels. Sem `celulaPx` válido, null. */
+export function celulaHexDoPonto(x, y, grade) {
+  const s = grade?.celulaPx;
+  if (!(s > 0) || !ehNumero(x) || !ehNumero(y)) return null;
+  const R = s / RAIZ3;
+  const px = x - (grade.deslocX ?? 0);
+  const py = y - (grade.deslocY ?? 0);
+  const colunas = grade.tipo === "hexColunas";
+  const q = colunas ? ((2 / 3) * px) / R : ((RAIZ3 / 3) * px - py / 3) / R;
+  const r = colunas ? ((-1 / 3) * px + (RAIZ3 / 3) * py) / R : ((2 / 3) * py) / R;
+  const [aq, ar] = arredondarCubo(q, -q - r, r);
+  return { q: aq, r: ar };
+}
+
+/** O centro da célula hex, em pixels. */
+export function centroDaCelulaHex(q, r, grade) {
+  const s = grade?.celulaPx;
+  if (!(s > 0)) return null;
+  const R = s / RAIZ3;
+  const colunas = grade.tipo === "hexColunas";
+  const x = colunas ? 1.5 * R * q : R * (RAIZ3 * q + (RAIZ3 / 2) * r);
+  const y = colunas ? R * ((RAIZ3 / 2) * q + RAIZ3 * r) : 1.5 * R * r;
+  return { x: (grade.deslocX ?? 0) + x, y: (grade.deslocY ?? 0) + y };
+}
+
+/**
+ * Mede o caminho na grade hex, em células axiais inteiras. Mesma saída de `medirCaminho` (`diagonal` não existe aqui).
+ * Cada passo da reta entra na célula vizinha na direção do destino, e `custoCelula(q, r)` vale ao entrar nela.
+ */
+export function medirCaminhoHex(pontos, opcoes = {}) {
+  if (!Array.isArray(pontos) || pontos.length < 2) return null;
+  const ps = pontos.map(par);
+  if (ps.some((p) => p === null)) return null;
+  const mpc = opcoes.metrosPorCelula > 0 ? opcoes.metrosPorCelula : METROS_POR_CELULA;
+  const { custoCelula } = opcoes;
+  let celulas = 0;
+  let custoCelulas = 0;
+  const trechos = [];
+  for (let i = 1; i < ps.length; i++) {
+    const a = ps[i - 1].map(Math.round);
+    const b = ps[i].map(Math.round);
+    const n = distanciaHex(b[0] - a[0], b[1] - a[1]);
+    let custo = 0;
+    for (let k = 1; k <= n; k++) {
+      const t = k / n;
+      const q = a[0] + (b[0] - a[0]) * t + 1e-6;
+      const r = a[1] + (b[1] - a[1]) * t + 1e-6;
+      const [pq, pr] = arredondarCubo(q, -q - r, r);
+      custo += mult(custoCelula, pq, pr);
+    }
+    celulas += n;
+    custoCelulas += custo;
+    trechos.push({ de: a, para: b, celulas: n, metros: n * mpc, custoM: custo * mpc });
+  }
+  return { diagonal: null, celulas, metros: celulas * mpc, custoCelulas, custoM: custoCelulas * mpc, trechos };
+}
+
 /**
  * Mede em PIXELS da cena. Quadrada: cada ponto vira o centro da célula onde caiu e a conta é a de `medirCaminho`.
- * Livre: reta em pixels, em células de `celulaPx` (ou 1 célula por `metrosPorCelula` se faltar a calibração, null).
- * Hex ou sem calibração na quadrada: null.
+ * Hex: cada ponto vira a célula axial onde caiu e a conta é a de `medirCaminhoHex`.
+ * Livre: reta em pixels, em células de `celulaPx`. Sem calibração, em qualquer tipo, null.
  */
 export function medirPixels(pontos, grade, opcoes = {}) {
   if (!Array.isArray(pontos) || pontos.length < 2) return null;
@@ -197,6 +280,14 @@ export function medirPixels(pontos, grade, opcoes = {}) {
     });
     if (cels.some((c) => c === null)) return null;
     return medirCaminho(cels.map((c) => [c.c, c.l]), comum);
+  }
+  if (tipo === "hexColunas" || tipo === "hexLinhas") {
+    const cels = pontos.map((p) => {
+      const q = par(p);
+      return q ? celulaHexDoPonto(q[0], q[1], grade) : null;
+    });
+    if (cels.some((c) => c === null)) return null;
+    return medirCaminhoHex(cels.map((c) => [c.q, c.r]), comum);
   }
   if (tipo === "livre") {
     const t = grade?.celulaPx;

@@ -281,6 +281,7 @@ export default function ListaDeEncontros({ lista, titulo = "Encontros", onAbrir,
       </header>
 
       <div className="ec-avisos">
+        {lista.avisosRecuperacao}
         {lista.semGravar && <Aviso papel="alert">Não Foi Possível Gravar: o que mudar agora se perde ao recarregar</Aviso>}
         {lista.ilegivel && <Aviso papel="alert">A Lista de Encontros está ilegível e ficou só para leitura</Aviso>}
         {recusados > 0 && <Aviso>{contagem(recusados, "Ficha de Outro Grimório Ficou", "Fichas de Outro Grimório Ficaram")} Fora dos Encontros Trazidos</Aviso>}

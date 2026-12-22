@@ -915,7 +915,7 @@ function ConfirmacaoAtaque({ sessao, derived, alvos, onOperacaoAlvo }) {
   </div>;
 }
 
-function EscolhaDeReacao({ janela, nomeAlvo, onResponder, onCancelar }) {
+export function EscolhaDeReacao({ janela, nomeAlvo, onResponder, onCancelar }) {
   const [escolha, setEscolha] = useState({ id: "" });
   const antesDoAcerto = janela.etapa === "ataque";
   const reacao = janela.opcoes.find((o) => o.id === escolha.id);

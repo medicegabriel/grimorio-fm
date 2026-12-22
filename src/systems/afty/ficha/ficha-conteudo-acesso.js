@@ -5,6 +5,12 @@ export function aptidaoDeConteudoDisponivel(derived, id) {
   return derived.aptidao?.disponiveisConteudo?.includes(id) ?? false;
 }
 
+/** A Aura Embaçada ligada no alvo: camuflagem leve contra todo ataque (Livro p.175). A Ficha e o VTT (T-41) leem daqui. */
+export function auraEmbacadaAtiva(derived) {
+  return aptidaoDeConteudoDisponivel(derived, "aura_embacada") && !!derived?.combate?.auraEmbacada
+    && !derived.combate.concentrarAura?.includes("aura_embacada");
+}
+
 /** Clientes sem ação base também respeitam a incapacidade vital de CL2. */
 export function impedimentoParaAgirConteudo(sessao, derived) {
   if (sessao.vital?.estado === "morto") return "Corpo Morto Não Age";

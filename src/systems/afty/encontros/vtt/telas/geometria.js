@@ -101,6 +101,24 @@ export function tokenNoPonto(tokens, x, y, celula, folga = 0) {
   return null;
 }
 
+/**
+ * O token que o dedo quis (T-44): o de cima sob o ponto, senão o de centro mais perto entre os que o alvo alcança.
+ * O alvo é o círculo do token mais `folga`, nunca menor que `raioMinimo` (o mapa afastado deixa o token pequeno).
+ */
+export function tokenNoToque(tokens, x, y, celula, raioMinimo, folga = 0) {
+  let melhor = tokenNoPonto(tokens, x, y, celula);
+  if (melhor !== null) return melhor;
+  let perto = Infinity;
+  for (const t of tokens) {
+    const d = Math.hypot(x - t.x, y - t.y);
+    if (d <= Math.max(ladoDoToken(t, celula) / 2 + folga, raioMinimo) && d < perto) {
+      melhor = t.id;
+      perto = d;
+    }
+  }
+  return melhor;
+}
+
 /** Os pontos de uma forma: retângulo por dois cantos, linha, traço e polígono como vieram. */
 export function pontosDaForma(forma) {
   if (forma.tipo === "retangulo") {

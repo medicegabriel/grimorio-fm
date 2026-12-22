@@ -10,18 +10,19 @@ import {
 } from "./modelo";
 import { redutorDoEncontro, mundoDe } from "./redutor";
 import {
-  operar, operarComAlvo, operarComGrupo, acaoEmGrupo, desfazer, aceitarPedido,
+  operar, operarComAlvo, operarComGrupo, acaoEmGrupo, desfazer, aceitarPedido, operarPassoDeAutomacao,
   diferencaEstrutural, aplicarDelta, historicoDoEncontro, valorEm, mesmoValor,
 } from "./operacoes";
 import { inventarioDoGrupo, fichasDoInventario, fichaNovaDe, CHAVES_INVENTARIO } from "./listas";
 import { ordenarPorIniciativa, LADO } from "./afty-encontro";
 import { ler as lerDaLoja, ouvir as ouvirDaLoja, atualizar as atualizarNaLoja } from "../ficha/sessao-loja";
 import { sincronizarFundamentosNaBiblioteca } from "./fundamento-biblioteca";
-/* As duas FOLHAS do VTT (zero imports): o contrato da chave (C-01, T-03) e a chave de aparelho `dev_vtt` (T-11). */
 import {
   chaveDoVtt, normalizarChaveVtt, versaoFutura, semOrfaos, medirChaveVtt, criarChaveVtt, tokensDoEncontro,
+  normalizarRemovidos, limitarRemovidos,
 } from "./vtt/contrato-chave";
 import { vttLigado } from "./vtt/telas/preferencia";
+export { normalizarRemovidos, REMOVIDOS_MAX } from "./vtt/contrato-chave";
 
 /**
  * ============================================================
@@ -196,10 +197,21 @@ export const AVISOS_VTT_DO_ENCONTRO = Object.freeze({
   DESLIGADO: "VTT Desligado",
   INDISPONIVEL: "Encontro Indisponível",
   SEM_ESPACO: "Sem Espaço",
+  ARMAZEM: "Mapas Indisponíveis",
 });
 
-/** Remoções guardadas por chave. A mais velha sai primeiro, e daí em diante só a regra do órfão segura o token. */
-export const REMOVIDOS_MAX = 500;
+/**
+ * O aparelho já migrou para o armazém e o armazém não está de pé: as chaves pesadas estão fora da vista e o `setItem` iria
+ * para o `localStorage` nativo, lendo o mapa como vazio e subindo isso para a nuvem. Mesma regra de `armazemFaltandoNoMigrado`
+ * (nuvem-sync.js, decisão do autor de 2026-12-09). A marca é cópia de MARCA_MIGRADO de src/armazem/armazem.js.
+ */
+function armazemFaltandoNoMigrado(armazem) {
+  try {
+    return armazem.getItem("armazem_migrado_aparelho_v1") === "1" && globalThis.__fmArmazem?.ligado?.() !== true;
+  } catch {
+    return false;
+  }
+}
 
 const ehObjetoVtt = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const versaoDe = (v) => (Number.isInteger(v?.versao) && v.versao >= 0 ? v.versao : 0);
@@ -229,17 +241,6 @@ function avisarChaveVtt(chave) {
 const lerTextoDoVtt = (armazem, chave) => {
   try { return armazem?.getItem(chave) ?? null; } catch { return null; }
 };
-
-/** `removidos` da chave: id de combatente para `{ versao, em }`, sem `__proto__` e sem lixo. */
-export function normalizarRemovidos(bruto) {
-  const out = {};
-  if (!ehObjetoVtt(bruto)) return out;
-  for (const [id, r] of Object.entries(bruto)) {
-    if (id === "__proto__" || !id || id.length > 128 || !ehObjetoVtt(r) || !Number.isInteger(r.versao) || r.versao < 1) continue;
-    out[id] = { versao: r.versao, em: Number.isInteger(r.em) && r.em >= 0 ? r.em : null };
-  }
-  return out;
-}
 
 /* Os tokens que uma remoção igual ou mais nova esconde saem da leitura. */
 function semRemovidos(chave) {
@@ -312,9 +313,7 @@ export function aplicarNoVtt(texto, passo, { encontroId, idsDosCombatentes = nul
   for (const [id, t] of Object.entries(antes)) {
     if (!Object.hasOwn(tokens, id)) removidos[id] = { versao: versaoDe(t) + 1, em };
   }
-  const guardados = Object.entries(removidos)
-    .sort(([, a], [, b]) => (b.em ?? 0) - (a.em ?? 0) || b.versao - a.versao)
-    .slice(0, REMOVIDOS_MAX);
+  const guardados = limitarRemovidos(removidos);
   const { removidos: _r, ...resto } = normal;
   const final = guardados.length ? { ...resto, tokens, removidos: Object.fromEntries(guardados) } : { ...resto, tokens };
   const medida = medirChaveVtt(final);
@@ -333,6 +332,7 @@ export function gravarVttDoEncontro(encontroId, passo, {
   const chave = chaveDoVtt(encontroId);
   if (!chave) return { ok: false, erro: AVISOS_VTT_DO_ENCONTRO.INDISPONIVEL };
   if (!vttLigado(armazem)) return { ok: false, erro: AVISOS_VTT_DO_ENCONTRO.DESLIGADO };
+  if (armazemFaltandoNoMigrado(armazem)) return { ok: false, erro: AVISOS_VTT_DO_ENCONTRO.ARMAZEM };
   const r = aplicarNoVtt(lerTextoDoVtt(armazem, chave), passo, { encontroId, idsDosCombatentes, contexto, agora });
   if (!r.ok || !r.mudou) return r;
   try {
@@ -351,7 +351,7 @@ export function gravarVttDoEncontro(encontroId, passo, {
  */
 export function apagarVttDoEncontro(encontroId, { armazem = globalThis.localStorage } = {}) {
   const chave = chaveDoVtt(encontroId);
-  if (!chave || !vttLigado(armazem)) return false;
+  if (!chave || !vttLigado(armazem) || armazemFaltandoNoMigrado(armazem)) return false;
   const ponte = globalThis.__fmNuvemVtt;
   let ok = true;
   try {
@@ -460,6 +460,15 @@ export default function useEncontro(encontroId, lista, {
   const comFonteVtt = !!fonteVtt;
   const vttDoAparelho = useMemo(() => !fonte && vttLigado(armazem), [fonte, armazem]);
   const vttAtivo = comFonteVtt || vttDoAparelho;
+  /* As macros (T-46) chegam por `import()`, só com o VTT ligado ou num Encontro que já tem macros: o gancho não puxa o
+     intérprete, a automação e o mapa para quem não usa (t-vtt-preserva). O painel que chama as ações também chega assim, então
+     o módulo já está aqui quando o Mestre clica. */
+  const macrosRef = useRef(null);
+  const precisaDasMacros = fonte ? vttLigado(armazem) : vttAtivo || !!encontro?.macros;
+  useEffect(() => {
+    if (!precisaDasMacros || macrosRef.current) return;
+    import("./vtt/macros-execucoes").then((m) => { macrosRef.current = m; }).catch((e) => console.warn("[encontro] macros", e));
+  }, [precisaDasMacros]);
   const nomeVtt = chaveDoVtt(encontroId);
   const lojaVtt = useMemo(() => ({
     assinar: (fn) => {
@@ -506,6 +515,9 @@ export default function useEncontro(encontroId, lista, {
    * O núcleo: `fn(mundo de agora) -> { mundo, ...resultado }`. Grava o Encontro na lista e as sessões na loja, e
    * devolve o resultado. Exceção vira aviso, sem mudar nada.
    */
+  const autorRef = useRef(autor);
+  const ctxDeRef = useRef(ctxDe);
+  useLayoutEffect(() => { autorRef.current = autor; ctxDeRef.current = ctxDe; }, [autor, ctxDe]);
   const executar = useCallback((fn) => {
     let antes = null;
     let saida = null;
@@ -519,6 +531,9 @@ export default function useEncontro(encontroId, lista, {
       antes = mundoDe(eAtual, sessoesAgora, fichasRef.current ?? {});
       try {
         saida = fn(antes) ?? { mundo: antes };
+        // As macros de evento (T-46) rodam no MESMO passo da ação que gerou o evento, e ficam guardadas no Encontro.
+        const mx = macrosRef.current;
+        if (mx && !fonteRef.current) saida = mx.comMacrosDeEvento(antes, saida, { autor: autorRef.current, ctxDe: ctxDeRef.current });
       } catch (e) {
         saida = { mundo: antes, ok: false, erro: e?.message ?? String(e), lancou: true };
       }
@@ -573,6 +588,7 @@ export default function useEncontro(encontroId, lista, {
   }, [vttAtivo, comFonteVtt, lista, encontroId, armazem]);
 
   const acoes = useMemo(() => {
+    const comMacros = (fn) => (macrosRef.current ? fn(macrosRef.current) : { ok: false, erro: "Macros Carregando" });
     const novoCombatente = (entrada, { lado } = {}) => {
       const { ficha, chave, motor, tipo } = entrada;
       let derived = null;
@@ -632,13 +648,28 @@ export default function useEncontro(encontroId, lista, {
       /* A mudança que a Ficha G2 embutida (ou o painel da 2.5.2) manda: `passo(estado) -> estado`. */
       sessao: (alvo, passo, entrada = {}) => operarIntencao({ tipo: "sessao", alvo, passo, entrada }),
       emGrupo: (acao, valor, alvos, entrada) => executar((m) => acaoEmGrupo(m, { acao, valor, alvos, autor, entrada }, ctxDe(m))),
+      ataqueComAlvo: (origem, alvo, fn) => resultadoDoUsoEmAliado(executar((m) => operarComAlvo(m, { origem, alvo, fn, autor }, ctxDe(m)))),
       comAlvo: (origem, alvo, fn) => resultadoDoUsoEmAliado(executar((m) => operarComAlvo(m, { origem, alvo, fn, autor, soAliados: true }, ctxDe(m)))),
       comGrupo: (origem, alvos, fn) => resultadoDoUsoEmAliado(executar((m) => operarComGrupo(m, { origem, alvos, fn, autor, soAliados: true }, ctxDe(m)))),
       desfazer: (alvo, operacaoId) => executar((m) => desfazer(m, { alvo, operacaoId }, autor, ctxDe(m))),
       limparHistorico: () => despachar({ tipo: "LIMPAR_HISTORICO" }),
       aceitar: (pedidoId) => executar((m) => aceitarPedido(m, pedidoId, autor, ctxDe(m))),
+      /* Um passo da automação do VTT (C-19): as operações do resultado, medidas contra o estado de agora (T-38 a T-42). */
+      automacao: (passo) => executar((m) => operarPassoDeAutomacao(m, passo, { autor }, ctxDe(m))),
       recusar: (pedidoId) => despachar({ tipo: "RECUSAR_PEDIDO", pedidoId, por: autor, em: Date.now() }),
       vtt: operarVtt,
+      /* As macros (T-46). `macro({ macro, parametros, contexto, origem? })`: o clique ganha a origem aqui, fora do passo, para o
+         mesmo clique reenviado dar a mesma execução. */
+      macro: ({ origem = null, executor = null, ...args } = {}) => comMacros((mx) => {
+        const clique = origem ?? mx.idDoClique();
+        return executar((m) => mx.executarNoEncontro(m, { ...args, origem: clique, autor: executor && autor.papel === "mestre" ? { ...autor, combatente: executor } : autor }, ctxDe(m)));
+      }),
+      retomarMacro: (idExecucao, contexto = {}) => comMacros((mx) => executar((m) => mx.retomarNoEncontro(m, idExecucao, autor, ctxDe(m), { contexto }))),
+      desfazerMacro: (idExecucao) => comMacros((mx) => executar((m) => mx.desfazerNoEncontro(m, idExecucao, autor, ctxDe(m)))),
+      /* `passo(macros) -> macros`: a lista de macros do Encontro e a chave das de evento. */
+      configurarMacros: (passo) => comMacros((mx) => executar((m) => ({
+        mundo: { ...m, encontro: mx.comMacros(m.encontro, passo(mx.macrosDoEncontro(m.encontro))) }, ok: true,
+      }))),
     };
   }, [despachar, executar, operarIntencao, ctxDe, autor, operarVtt]);
 

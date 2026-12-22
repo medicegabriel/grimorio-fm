@@ -43,10 +43,10 @@ export const FAIXA_FRACAO = Object.freeze({
 
 export const ESPECIES = Object.freeze(["operacao", "pedido", "rolagem", "chat", "sistema"]);
 export const TIPOS_DE_OPERACAO = Object.freeze([
-  "dano", "danoMetade", "cura", "gastarPe", "recuperarPe", "descansar", "alma", "condicao", "sessao", "desfazer",
+  "dano", "danoMetade", "cura", "gastarPe", "recuperarPe", "descansar", "alma", "condicao", "perdaDeVida", "sessao", "desfazer",
 ]);
 /** O valor rolado que aparece em toda visão (autor: "Dano e Cura Rolados"). */
-export const VALOR_EM_TODA_VISAO = Object.freeze(["dano", "danoMetade", "cura"]);
+export const VALOR_EM_TODA_VISAO = Object.freeze(["dano", "danoMetade", "cura", "perdaDeVida"]);
 /** O valor que só aparece com o alvo Aberto (ou personagem). */
 export const VALOR_SO_ABERTA = Object.freeze(["gastarPe", "recuperarPe", "alma"]);
 export const EVENTOS_DO_SISTEMA = Object.freeze(["comecar", "turno", "rodada", "encerrar", "reabrir", "entrou", "saiu"]);
@@ -249,6 +249,8 @@ export function versaoPublica({ especie, dados, escondida = false } = {}, { comb
     && (VALOR_EM_TODA_VISAO.includes(tipo) || (nivel >= NIVEL.ABERTA && VALOR_SO_ABERTA.includes(tipo)))) {
     saida.valor = Math.max(0, inteiroDoJson(entrada.valor));
   }
+  // Dano pela Metade continua Dano (T-46, decisão do autor): a marca diz ao Registro como chamar.
+  if (tipo === "dano" && entrada.metade === true) saida.metade = true;
   if (nivel >= NIVEL.ABERTA && tipo === "alma") {
     saida.modo = MODOS_DA_ALMA.includes(entrada.modo) ? entrada.modo : "dano";
   }
@@ -324,7 +326,7 @@ export function visivelNoModelo2(c, { papel, delegado = false } = {}) {
   if (!c) return false;
   if (papel === "mestre" || c.tipo === "personagem") return true;
   if (typeof c.visao === "string" && c.visao !== VISAO.OCULTA) return true;
-  return delegado === true;
+  return papel === "jogador" && delegado === true;
 }
 
 const VISOES = Object.values(VISAO);

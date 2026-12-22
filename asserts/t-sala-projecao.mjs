@@ -101,6 +101,7 @@ for (const c of casos.ordens) t(`ordem: ${c.nome}`, P.ordemVistaPeloJogador(c.or
   t("Mestre vê Oculta", P.visivelNoModelo2(oculta, { papel: "mestre" }), true);
   t("jogador não vê Oculta", P.visivelNoModelo2(oculta, { papel: "jogador" }), false);
   t("delegado vê a Oculta delegada (D-12)", P.visivelNoModelo2(oculta, { papel: "jogador", delegado: true }), true);
+  t("espectador não herda delegação antiga", P.visivelNoModelo2(oculta, { papel: "espectador", delegado: true }), false);
   t("espectador não vê Oculta", P.visivelNoModelo2(oculta, { papel: "espectador" }), false);
   t("jogador vê Só Nome", P.visivelNoModelo2({ tipo: "criatura", visao: "nome" }, { papel: "espectador" }), true);
   t("jogador vê personagem", P.visivelNoModelo2({ tipo: "personagem" }, { papel: "jogador" }), true);

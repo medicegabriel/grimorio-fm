@@ -36,6 +36,25 @@ export const CAMINHO_MAX = 64;
 
 /** O tamanho de um id de combatente, cena, piso ou avulso. A chave inteira fica abaixo dos 300 de `chaves_nome`. */
 export const ID_MAX = 128;
+/** Remoções versionadas mantidas por chave. As mais antigas saem primeiro. */
+export const REMOVIDOS_MAX = 500;
+
+export function normalizarRemovidos(bruto) {
+  const removidos = {};
+  if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) return removidos;
+  for (const [id, r] of Object.entries(bruto)) {
+    if (id === "__proto__" || !id || id.length > ID_MAX || !Number.isInteger(r?.versao) || r.versao < 1) continue;
+    removidos[id] = { versao: r.versao, em: Number.isInteger(r.em) && r.em >= 0 ? r.em : null };
+  }
+  return removidos;
+}
+
+export function limitarRemovidos(removidos) {
+  return Object.entries(removidos)
+    .sort(([, a], [, b]) => (b.em ?? 0) - (a.em ?? 0) || b.versao - a.versao)
+    .slice(0, REMOVIDOS_MAX);
+}
+
 /** O `opId` cresce com a macro (`<evento>#<macro>@<versao>:<passo>:<alvo>`), por isso o teto é maior. */
 export const OPID_MAX = 512;
 
@@ -55,12 +74,12 @@ const MODOS_AUTOMACAO = Object.values(MODO_AUTOMACAO);
 
 /* Os padrões vêm das decisões do autor (seção 7). D-13 pede Livre fora da luta e Só na Vez na luta,
    e a tabela da seção 2.6 já faz todo modo mover fora da luta: por isso o padrão é `naVez`. D-01 dá
-   Chebyshev, D-08 dá Sugerir ao Revelar ao Ser Visto e D-17 liga a Visão Compartilhada. O Limitar ao
+   Chebyshev, D-08 dá Sugerir ao Revelar ao Ser Visto e D-17 usa Visão Individual. O Limitar ao
    Deslocamento não tem padrão no plano, e fica desligado (a régua só informa). */
 export const PADRAO_MOVIMENTO = Object.freeze({
   modo: MODO_MOVIMENTO.NA_VEZ, limitar: LIMITAR_DESLOCAMENTO.NAO, diagonal: DIAGONAL.CHEBYSHEV,
 });
-export const PADRAO_VISAO = Object.freeze({ revelarAoSerVisto: MODO_AUTOMACAO.SUGERIR, compartilhadaEntreJogadores: true });
+export const PADRAO_VISAO = Object.freeze({ revelarAoSerVisto: MODO_AUTOMACAO.SUGERIR, compartilhadaEntreJogadores: false });
 
 /* ============================================================ */
 /* UTILIDADES (copiadas em cada folha, que não importa nada)     */
@@ -275,7 +294,7 @@ export function acrescentarNaTrilha(trilha, movimento) {
 /* CONFIGURAÇÃO DA MESA                                          */
 /* ============================================================ */
 
-const CAMPOS_CONF_MOVIMENTO = ["modo", "limitar", "diagonal", "excecoes"];
+const CAMPOS_CONF_MOVIMENTO = ["modo", "limitar", "diagonal", "excecoes", "armas", "invocadores"];
 
 /** Modo, limite e diagonal da mesa. `excecoes` é o modo por token (`{ [combatenteId]: modo }`). */
 export function normalizarConfMovimento(bruto) {
@@ -285,6 +304,8 @@ export function normalizarConfMovimento(bruto) {
     limitar: opcao(b.limitar, LIMITES, PADRAO_MOVIMENTO.limitar),
     diagonal: opcao(b.diagonal, DIAGONAIS, PADRAO_MOVIMENTO.diagonal),
     excecoes: mapaDe(b.excecoes, (v) => opcao(v, MODOS_MOVIMENTO, null)),
+    ...(ehObjeto(b.armas) && { armas: mapaDe(b.armas, (v) => typeof v === "string" && /^(linha|acao):[A-Za-z0-9_.:-]{1,120}$/.test(v) ? v : null) }),
+    ...(ehObjeto(b.invocadores) && { invocadores: mapaDe(b.invocadores, (v) => idOuNull(v)) }),
     ...extrasDe(b, CAMPOS_CONF_MOVIMENTO),
   };
 }
@@ -326,7 +347,7 @@ export function normalizarConfVisao(bruto) {
 /* A CHAVE INTEIRA                                               */
 /* ============================================================ */
 
-const CAMPOS_CHAVE = ["versao", "encontroId", "cenaAtiva", "tokens", "avulsos", "movimento", "automacao", "visao", "trilha"];
+const CAMPOS_CHAVE = ["versao", "encontroId", "cenaAtiva", "tokens", "avulsos", "movimento", "automacao", "visao", "trilha", "removidos"];
 
 /** A chave nova de um Encontro, já normalizada. */
 export const criarChaveVtt = (encontroId) => normalizarChaveVtt({ encontroId });
@@ -351,6 +372,7 @@ export function normalizarChaveVtt(bruto, { encontroId: doEncontro = null } = {}
     idsAvulsos.add(n.id);
     avulsos.push(n);
   }
+  const removidos = limitarRemovidos(normalizarRemovidos(bruto.removidos));
   return {
     versao: VERSAO_CHAVE_VTT,
     encontroId,
@@ -361,6 +383,7 @@ export function normalizarChaveVtt(bruto, { encontroId: doEncontro = null } = {}
     automacao: normalizarConfAutomacao(bruto.automacao),
     visao: normalizarConfVisao(bruto.visao),
     trilha: normalizarTrilha(bruto.trilha),
+    ...(removidos.length ? { removidos: Object.fromEntries(removidos) } : {}),
     ...extrasDe(bruto, CAMPOS_CHAVE),
   };
 }
@@ -393,7 +416,12 @@ export function semOrfaos(chave, idsDosCombatentes) {
   return {
     ...n,
     tokens: filtrar(n.tokens),
-    movimento: { ...n.movimento, excecoes: filtrar(n.movimento.excecoes) },
+    movimento: {
+      ...n.movimento, excecoes: filtrar(n.movimento.excecoes),
+      ...(n.movimento.armas && { armas: filtrar(n.movimento.armas) }),
+      ...(n.movimento.invocadores && { invocadores: Object.fromEntries(Object.entries(filtrar(n.movimento.invocadores))
+        .filter(([id, dono]) => id !== dono && vivos.has(dono))) }),
+    },
     automacao: { ...n.automacao, excecoes: filtrar(n.automacao.excecoes) },
   };
 }

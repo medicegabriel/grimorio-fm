@@ -142,19 +142,21 @@ export function colegasDaSala(retrato) {
 
 /** As criaturas que esta conta enxerga, pelo nível que o Mestre deu a cada uma (a Oculta nem chega). */
 export function criaturasDaSala(retrato) {
+  const incluiMarcadores = retrato?.sala?.modelo === 2;
   return arr(retrato?.resumos)
-    .filter((r) => r.tipo !== "personagem" && r.tipo !== "marcador" && r.visao && r.visao !== "oculta")
+    .filter((r) => r.tipo !== "personagem" && (r.tipo !== "marcador" || incluiMarcadores) && r.visao && r.visao !== "oculta")
     .sort((a, b) => (Number(a.posicao) || 1e9) - (Number(b.posicao) || 1e9) || String(a.nome).localeCompare(String(b.nome), "pt-BR"))
     .map((r) => ({
       id: r.combatente, nome: r.nome, lado: r.lado, visao: r.visao, naVez: !!r.na_vez,
       barra: barraDoResumo(r), resumo: r.visao === "aberta" ? valorDoResumo(r) : null,
+      ...(r.tipo === "marcador" ? { marcador: true } : {}),
     }));
 }
 
 /** Quem pode ser alvo de um pedido do jogador: os colegas e as criaturas que ele enxerga. */
 export const alvosDePedido = (retrato) => [
   ...colegasDaSala(retrato).map((c) => ({ id: c.id, nome: c.nome, tipo: "colega" })),
-  ...criaturasDaSala(retrato).map((c) => ({ id: c.id, nome: c.nome, tipo: "criatura" })),
+  ...criaturasDaSala(retrato).filter((c) => !c.marcador).map((c) => ({ id: c.id, nome: c.nome, tipo: "criatura" })),
 ];
 
 /** Só os aliados cujo resumo o banco entregou ao jogador. */
@@ -168,7 +170,7 @@ export function alvosAliadosDaSala(retrato, origem) {
 
 /* ---------- o Registro ---------- */
 
-const ICONE_DA_LINHA = { dano: "dano", danoMetade: "dano", alma: "dano", cura: "cura" };
+const ICONE_DA_LINHA = { dano: "dano", danoMetade: "dano", alma: "dano", perdaDeVida: "dano", cura: "cura" };
 
 /**
  * O Registro desta conta, da mais antiga para a mais nova: as linhas completas que ela lê e as públicas que não têm

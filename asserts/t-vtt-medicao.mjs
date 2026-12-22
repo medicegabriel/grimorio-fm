@@ -88,7 +88,34 @@ t("a escala da cena vale", m2(G.medirPixels([[60, 10], [360, 310]], { ...grade, 
 t("quadrada sem calibração", G.medirPixels([[0, 0], [100, 100]], { tipo: "quadrada", celulaPx: null }), null);
 t("grade livre mede a reta", m2(G.medirPixels([[0, 0], [300, 400]], { tipo: "livre", celulaPx: 100, metrosPorCelula: 1.5 }, { diagonal: "chebyshev" })), 7.5);
 t("grade livre sem calibração", G.medirPixels([[0, 0], [300, 400]], { tipo: "livre", celulaPx: null }), null);
-t("hex não mede", [G.medirPixels([[0, 0], [300, 400]], { tipo: "hexColunas", celulaPx: 100 }), G.medirPixels([[0, 0], [300, 400]], { tipo: "hexLinhas", celulaPx: 100 })], [null, null]);
+t("hex sem calibração", G.medirPixels([[0, 0], [300, 400]], { tipo: "hexColunas", celulaPx: null }), null);
+
+/* 5b. GRADE HEXAGONAL */
+t("distância hex", [G.distanciaHex(3, 0), G.distanciaHex(0, -3), G.distanciaHex(2, 2), G.distanciaHex(3, -3), G.distanciaHex(NaN, 1)], [3, 3, 4, 3, null]);
+t("seis vizinhos a uma célula", [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]].map(([q, r]) => G.distanciaHex(q, r)), [1, 1, 1, 1, 1, 1]);
+t("o modo da mesa não muda o hex", ["chebyshev", "alternada", "euclidiana"].map((d) => G.medirCaminhoHex([[0, 0], [3, 0]], { diagonal: d }).celulas), [3, 3, 3]);
+t("metros no hex", [G.medirCaminhoHex([[0, 0], [3, 0]]).metros, G.medirCaminhoHex([[0, 0], [2, 2]]).metros, G.medirCaminhoHex([[0, 0], [3, 0]], { metrosPorCelula: 2 }).metros], [4.5, 6, 6]);
+t("caminho hex com passagem", G.medirCaminhoHex([[0, 0], [2, 0], [2, 2]]).celulas, 4);
+t("hex inválido", [G.medirCaminhoHex([[0, 0]]), G.medirCaminhoHex([[0, 0], [NaN, 1]])], [null, null]);
+const dificilHex = (q, r) => (q === 1 && r === 0 ? 2 : 1);
+t("terreno no hex", [G.medirCaminhoHex([[0, 0], [3, 0]], { custoCelula: dificilHex }).custoCelulas, G.medirCaminhoHex([[0, 0], [3, 0]], { custoCelula: dificilHex }).celulas], [4, 3]);
+for (const tipo of ["hexColunas", "hexLinhas"]) {
+  const gh = { tipo, celulaPx: 100, deslocX: 10, deslocY: 20, metrosPorCelula: 1.5 };
+  let volta = true;
+  for (const [q, r] of [[0, 0], [2, -1], [-3, 4], [5, 5]]) {
+    const c = G.centroDaCelulaHex(q, r, gh);
+    const b = G.celulaHexDoPonto(c.x, c.y, gh);
+    if (b.q !== q || b.r !== r) volta = false;
+  }
+  t(`${tipo}: o centro volta à mesma célula`, volta, true);
+  const c0 = G.centroDaCelulaHex(0, 0, gh);
+  const dist = [[1, 0], [0, 1], [-1, 1]].map(([q, r]) => { const c = G.centroDaCelulaHex(q, r, gh); return Math.round(Math.hypot(c.x - c0.x, c.y - c0.y)); });
+  t(`${tipo}: vizinhos a uma célula de distância em pixels`, dist, [100, 100, 100]);
+  const pc = G.centroDaCelulaHex(3, 0, gh);
+  t(`${tipo}: medir em pixels`, G.medirPixels([c0, pc], gh).celulas, 3);
+  t(`${tipo}: em metros`, m2(G.medirPixels([c0, { x: pc.x + 5, y: pc.y - 5 }], gh)), 4.5);
+}
+t("hex sem calibração não tem célula", [G.celulaHexDoPonto(1, 1, { tipo: "hexLinhas", celulaPx: 0 }), G.centroDaCelulaHex(0, 0, null)], [null, null]);
 t("os tipos que medem existem no contrato da cena", G.TIPOS_QUE_MEDEM.every((x) => Object.values(C.TIPO_GRADE).includes(x)), true);
 t("sem tipo é quadrada", m2(G.medirPixels([[0, 0], [300, 300]], { celulaPx: 100 })), 4.5);
 

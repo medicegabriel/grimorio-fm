@@ -250,10 +250,11 @@ export function recuperarSalasFechadas({ armazem = globalThis.localStorage, impo
     for (const s of await rede.minhasSalas()) {
       if (s.status !== "fechada" || !CHAVE_LISTA[s.grupo] || recebidas.has(s.sala_id)) continue;
       const existente = jaNaLista(s.grupo, s.sala_id, armazem);
-      if (existente && (existente.id === idDoFinalizado(s.sala_id) || existente.registroSala)) { marcarRecebida(s.sala_id, armazem); continue; }
       try {
-        const [salas, membros, estados, resumos, fichas, publicas, operacoes] = await Promise.all([
-          rede.lerTabela("salas", s.sala_id),
+        const [sala] = await rede.lerTabela("salas", s.sala_id);
+        if (sala?.modelo === 2 && sala.dono === conta) continue;
+        if (existente && (existente.id === idDoFinalizado(s.sala_id) || existente.registroSala)) { marcarRecebida(s.sala_id, armazem); continue; }
+        const [membros, estados, resumos, fichas, publicas, operacoes] = await Promise.all([
           rede.lerTabela("sala_membros", s.sala_id),
           rede.lerTabela("sala_estado", s.sala_id),
           rede.lerTabela("sala_resumos", s.sala_id),
@@ -267,7 +268,7 @@ export function recuperarSalasFechadas({ armazem = globalThis.localStorage, impo
         const retrato = {
           salaId: s.sala_id,
           eu: { conta, papel: s.papel },
-          sala: salas[0] ?? { id: s.sala_id, codigo: s.codigo, nome: s.nome, criada_em: s.criada_em, fechada_em: s.fechada_em },
+          sala: sala ?? { id: s.sala_id, codigo: s.codigo, nome: s.nome, criada_em: s.criada_em, fechada_em: s.fechada_em },
           membros: Object.fromEntries(membros.map((m) => [m.conta, m])),
           estado: estados[0] ?? null,
           resumos: Object.fromEntries(resumos.map((r) => [r.combatente, r])),

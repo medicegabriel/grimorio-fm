@@ -23,6 +23,8 @@ import {
   nuvemAtiva, SUPABASE_URL, SUPABASE_ANON_KEY,
   chaveDaPessoa, ehChaveDeFichas, temSessaoOuRetorno, destinoDoLogin,
 } from "./nuvem-config";
+import { vttLigado } from "../systems/afty/encontros/rota-encontros";
+import { limitarRemovidos, normalizarRemovidos } from "../systems/afty/encontros/vtt/contrato-chave";
 
 const CHAVE_ESTADO = "nuvem_estado_v1";
 const ESPERA_ENVIO_MS = 3000;
@@ -424,8 +426,7 @@ function copiaDeConflito(chave, valor, sufixo) {
   return { chave: PREFIXO_CENA + id, valor: JSON.stringify({ ...resto, id, nome: `${nome} (Cópia de Conflito)` }) };
 }
 
-/* A chave do VTT daqui contra a da nuvem (C-01): cada token fica com o lado de `versao` maior, o empate com a nuvem, e o
-   token que só um lado tem fica (a regra do órfão o limpa depois, se o combatente saiu). O resto vem da nuvem. */
+/* A versão maior vence. Em empate, a remoção vence o token, e o token da nuvem vence o local. */
 function fundirChaveVtt(local, remoto) {
   const l = parse(local);
   const r = parse(remoto);
@@ -433,15 +434,29 @@ function fundirChaveVtt(local, remoto) {
   const tl = ehObjetoSimples(l.tokens) ? l.tokens : {};
   const tr = ehObjetoSimples(r.tokens) ? r.tokens : {};
   const versao = (t) => (Number.isFinite(t?.versao) ? t.versao : 0);
+  const removidos = normalizarRemovidos(r.removidos);
+  for (const [id, remocao] of Object.entries(normalizarRemovidos(l.removidos))) {
+    const anterior = Object.hasOwn(removidos, id) ? removidos[id] : null;
+    if (!anterior || remocao.versao > anterior.versao
+      || (remocao.versao === anterior.versao && (remocao.em ?? 0) > (anterior.em ?? 0))) {
+      removidos[id] = remocao;
+    }
+  }
   const tokens = {};
   for (const id of new Set([...Object.keys(tr), ...Object.keys(tl)])) {
     if (id === "__proto__") continue;
-    if (!Object.hasOwn(tr, id)) tokens[id] = tl[id];
-    else if (!Object.hasOwn(tl, id)) tokens[id] = tr[id];
-    else tokens[id] = versao(tl[id]) > versao(tr[id]) ? tl[id] : tr[id];
+    const daqui = Object.hasOwn(tl, id) ? tl[id] : null;
+    const deLa = Object.hasOwn(tr, id) ? tr[id] : null;
+    const token = !deLa || (daqui && versao(daqui) > versao(deLa)) ? daqui : deLa;
+    if (Object.hasOwn(removidos, id)) {
+      if (versao(token) <= removidos[id].versao) continue;
+      delete removidos[id];
+    }
+    if (token) tokens[id] = token;
   }
-  const resto = Object.fromEntries(Object.entries(r).filter(([k]) => k !== "__proto__"));
-  return JSON.stringify({ ...resto, tokens });
+  const resto = Object.fromEntries(Object.entries(r).filter(([k]) => k !== "__proto__" && k !== "removidos"));
+  const guardados = limitarRemovidos(removidos);
+  return JSON.stringify(guardados.length ? { ...resto, tokens, removidos: Object.fromEntries(guardados) } : { ...resto, tokens });
 }
 
 /* As escritas no aparelho vão como `{ chave, antes, depois }` (depois null apaga), e só valem se a chave ainda tiver o
@@ -625,12 +640,9 @@ let vttSemServidor = false;
 let avisouSemServidorVtt = false;
 // A RPC não existe no projeto (a migração ainda não foi aplicada): o PostgREST responde PGRST202 com 404.
 const rpcAusente = (e) => e?.code === "PGRST202" || e?.code === "42883" || e?.status === 404;
-function vttNaNuvemLigada() {
-  try { return Boolean(localStorage.getItem("dev_vtt")); } catch { return false; } // T-52 tira esta chave de aparelho
-}
 /* O caminho do VTT roda nesta abertura? Só com `dev_vtt`, com a RPC no projeto e fora do armazém desligado num aparelho já
    migrado (`armazemFaltandoNoMigrado`). */
-const caminhoVttLigado = () => vttNaNuvemLigada() && !vttSemServidor && !armazemFaltandoNoMigrado();
+const caminhoVttLigado = () => vttLigado() && !vttSemServidor && !armazemFaltandoNoMigrado();
 function tratarErroVtt(e) {
   if (!rpcAusente(e)) return false;
   vttSemServidor = true;

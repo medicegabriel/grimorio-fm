@@ -20,7 +20,7 @@
 
    ENTRADA  { tipo, origem: { c, l, lado? }, ate?: { x, y }, tamanhoM, alturaM?, larguraM? }
      `origem` é o espaço de origem: coluna e linha do quadrado de cima e da esquerda e `lado` em quadrados
-     (Médio 1, Grande 2, Enorme 3, DR-10). `ate` é o ponto da mira, em px da cena (Cone e Linha). `tamanhoM` é o
+     (Médio 1, Grande 2, Enorme 3, DR-10, e Colossal 6). `ate` é o ponto da mira, em px da cena (Cone e Linha). `tamanhoM` é o
      raio da Esfera e do Cilindro e o comprimento do Cone e da Linha. `larguraM` vale só para a Linha (1,5 m).
    SAÍDA    { ok, celulas: [{ c, l }], aviso, manual, forma }
      Sem grade quadrada calibrada o resultado é MANUAL, com aviso e sem células: nunca um palpite. `forma` é o
@@ -30,8 +30,8 @@ export const TIPO_GABARITO = Object.freeze({ ESFERA: "esfera", CONE: "cone", LIN
 export const ROTULO_GABARITO = Object.freeze({ esfera: "Esfera", cone: "Cone", linha: "Linha", cilindro: "Cilindro" });
 export const LARGURA_DA_LINHA_M = 1.5;
 export const METROS_POR_CELULA_GABARITO = 1.5;
-/** O espaço de origem por tamanho (DR-10): Médio 1 quadrado de lado, Grande 2, Enorme 3. */
-export const LADO_POR_TAMANHO = Object.freeze({ medio: 1, grande: 2, enorme: 3 });
+/** O espaço de origem por tamanho (DR-10): Médio 1 quadrado de lado, Grande 2, Enorme 3. Colossal 6 (autor, 2026-12-09). */
+export const LADO_POR_TAMANHO = Object.freeze({ medio: 1, grande: 2, enorme: 3, colossal: 6 });
 
 export const AVISOS_GABARITO = Object.freeze({
   GRADE_MANUAL: "Grade Sem Gabarito",

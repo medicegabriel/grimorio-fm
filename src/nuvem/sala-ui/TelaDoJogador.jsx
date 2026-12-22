@@ -1,3 +1,4 @@
+import { vttLigado } from "../../systems/afty/encontros/vtt/telas/preferencia";
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, Crown, FileText, Swords, Users, X } from "lucide-react";
 
@@ -75,8 +76,11 @@ function FichaDoColega({ retrato, combatente, minhas, onFechar }) {
   );
 }
 
-export default function TelaDoJogador({ cliente, retrato, grupo, personagens, onVoltar, avisoEncontroDoMestre = null }) {
+const ReacoesDoJogador = lazy(() => import("./ReacoesDoJogador"));
+
+export default function TelaDoJogador({ modelo2, cliente, retrato, grupo, personagens, onVoltar, avisoEncontroDoMestre = null }) {
   const papel = retrato.eu?.papel;
+  const epoca = retrato.membros?.[retrato.eu?.conta]?.epoca_vista;
   const ehJogador = papel === "jogador";
   const storage = useCreatureStorage(ARMAZEM_DO_GRUPO[grupo] ?? ARMAZEM_DO_GRUPO.site);
   const [erro, setErro] = useState(null);
@@ -245,6 +249,10 @@ export default function TelaDoJogador({ cliente, retrato, grupo, personagens, on
 
   return (
     <div className="ec-com-faixa sl-jogador">
+      {modelo2 && papel === "jogador" && epoca && vttLigado() && <Suspense fallback={null}>
+        <ReacoesDoJogador key={JSON.stringify([retrato.eu.conta, epoca, faixa.rodada, meus.map((m) => m.resumo.combatente)])}
+          cliente={cliente} retrato={retrato} meus={meus} epoca={epoca} conta={retrato.eu.conta} />
+      </Suspense>}
       <FaixaDaLuta dados={avisoEncontroDoMestre ? { ...faixa, minhas: [] } : faixa} onEncerrar={encerrar} enviando={enviando} acoes={botaoPainel} />
       {(avisoEncontroDoMestre || erro || reenvio || retrato.fase === FASE.SEM_CONEXAO) && (
         <div className="afty-ficha ec-raiz sl-avisos">

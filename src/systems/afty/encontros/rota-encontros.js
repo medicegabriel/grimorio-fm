@@ -97,3 +97,16 @@ export function ligarMolduraDoAparelho() {
     if (localStorage.getItem(CHAVE_MOLDURA) === "site") document.documentElement.dataset.molduraEncontros = "site";
   } catch { /* sem armazenamento: fica a moldura de hoje */ }
 }
+
+/* ---------- a chave de aparelho do VTT (T-51) ---------- */
+
+export const CHAVE_DEV_VTT = "dev_vtt";
+
+/** Até T-52, um valor não vazio liga o VTT neste aparelho. */
+export function vttLigado(armazem) {
+  try {
+    return Boolean((armazem ?? globalThis.localStorage ?? globalThis.window?.localStorage)?.getItem(CHAVE_DEV_VTT));
+  } catch {
+    return false;
+  }
+}

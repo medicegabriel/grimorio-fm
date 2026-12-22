@@ -18,7 +18,7 @@ export const MOTORES = Object.freeze(["afty", "252"]);
 export const ORIGEM = Object.freeze({ AUTOMATICO: "automatico", SUGERIDO: "sugerido", MANUAL: "manual", AJUSTADO: "ajustado" });
 /** Cópia de TIPO_OPERACAO de encontros/operacoes.js. O assert confere. */
 export const TIPOS_DE_OPERACAO = Object.freeze([
-  "dano", "danoMetade", "cura", "gastarPe", "recuperarPe", "descansar", "alma", "condicao", "sessao", "desfazer",
+  "dano", "danoMetade", "cura", "gastarPe", "recuperarPe", "descansar", "alma", "condicao", "perdaDeVida", "sessao", "desfazer",
 ]);
 /** A chave de um item do catálogo de T-37. */
 export const CHAVE_DO_ITEM = /^[a-z][A-Za-z0-9]{0,63}$/;

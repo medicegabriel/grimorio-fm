@@ -1,5 +1,5 @@
 /* VTT dos Encontros, a moldura do mapa. Tarefa T-11, 2026-12-08. Leiaute por faixa: T-43, 2026-12-09.
-   Só tokens --afty-* (a raiz é uma `.afty-ficha`). T-19 define a altura por --vtt-altura. */
+   Só tokens --afty-* (a raiz é uma `.afty-ficha`). T-19 define a altura por --vtt-altura. Toque: T-44, 2026-12-13. */
 
 .vtt.afty-ficha {
   display: flex;
@@ -51,7 +51,17 @@
   font-weight: 600;
   cursor: pointer;
 }
-.vtt-botao:hover:not(:disabled) { border-color: var(--afty-destaque); color: var(--afty-texto); }
+/* Sem isto o toque repetido dá zoom na página, e segurar o botão seleciona o texto dele. */
+.vtt-botao, .vtt-aba {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* Só com mouse: no dedo o :hover fica grudado no último botão tocado. */
+@media (hover: hover) {
+  .vtt-botao:hover:not(:disabled) { border-color: var(--afty-destaque); color: var(--afty-texto); }
+}
 .vtt-botao[aria-pressed="true"] { border-color: var(--afty-destaque); background: var(--afty-destaque-fundo); color: var(--afty-destaque-texto); }
 .vtt-botao:disabled { opacity: 0.45; cursor: default; }
 .vtt-principal { border-color: var(--afty-destaque); background: var(--afty-destaque-fundo); color: var(--afty-destaque-texto); }
@@ -88,6 +98,8 @@
 .vtt-palco canvas { display: block; }
 .vtt.afty-ficha .vtt-palco:focus-visible { outline-offset: -2px; }
 
+.vtt-previa-nome { display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .vtt-avisos {
   position: absolute;
   top: 8px;
@@ -97,8 +109,12 @@
   flex-direction: column;
   align-items: center;
   gap: 6px;
+  max-height: 45%;
+  overflow-y: auto;
   pointer-events: none;
 }
+.vtt-avisos > * { flex: none; max-width: 100%; }
+.vtt-avisos .ec-aviso > button { pointer-events: auto; }
 .vtt-aviso {
   display: flex;
   flex-wrap: wrap;
@@ -111,6 +127,7 @@
   background: var(--afty-card);
   color: var(--afty-texto);
   font-size: 0.8125rem;
+  overflow-wrap: anywhere;
   pointer-events: auto;
 }
 .vtt-aviso > svg { flex: none; color: var(--afty-aviso); }
@@ -141,6 +158,13 @@
   pointer-events: none;
 }
 .vtt-rodape > * { max-width: 100%; pointer-events: auto; }
+/* A barra de grupo da luta nasce presa à janela (`fixed`). No mapa ela fica no rodapé, sem cobrir os botões. */
+.vtt .vtt-rodape > .ec-grupo { position: static; transform: none; width: auto; max-height: 40dvh; overflow-y: auto; }
+.vtt[data-faixa="estreita"] .vtt-rodape:has(> .ec-grupo) {
+  left: calc(8px + env(safe-area-inset-left, 0px));
+  right: calc(68px + env(safe-area-inset-right, 0px));
+  bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+}
 
 .vtt-painel, .vtt-gaveta {
   display: flex;
@@ -154,17 +178,21 @@
 .vtt-painel { flex: none; border-left: 1px solid var(--afty-borda); }
 .vtt-painel[data-por-cima="sim"] { position: absolute; top: 0; right: 0; bottom: 0; z-index: 3; box-shadow: var(--afty-sombra); }
 .vtt-gaveta { position: absolute; top: 0; left: 0; bottom: 0; z-index: 3; border-right: 1px solid var(--afty-borda); box-shadow: var(--afty-sombra); }
-.vtt-painel-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vtt-painel-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .vtt-painel-topo > .vtt-abas { flex: 1; min-width: 0; }
-.vtt-abas { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--afty-borda); }
+/* No dedo as abas rolam de lado. Com mouse, que não alcança o que a barra escondida cortou, elas quebram de linha. */
+.vtt-abas { display: flex; flex: none; gap: 2px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--afty-borda); }
 .vtt-abas::-webkit-scrollbar { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .vtt-abas { flex-wrap: wrap; overflow-x: visible; }
+}
 .vtt-aba {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   min-height: 34px;
-  padding: 4px 10px;
+  padding: 4px 7px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
@@ -173,7 +201,9 @@
   font-weight: 600;
   cursor: pointer;
 }
-.vtt-aba:hover:not(:disabled) { color: var(--afty-texto); }
+@media (hover: hover) {
+  .vtt-aba:hover:not(:disabled) { color: var(--afty-texto); }
+}
 .vtt-aba[aria-selected="true"] { border-bottom-color: var(--afty-destaque); color: var(--afty-destaque-texto); }
 .vtt-aba:disabled { opacity: 0.45; cursor: default; }
 .vtt-aba-corpo { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
@@ -203,6 +233,42 @@
 .vtt-grade-de-botoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .vtt-grade-de-botoes .vtt-botao { justify-content: flex-start; }
 
+.vtt-dica {
+  position: fixed;
+  z-index: 150; /* acima da folha de baixo */
+  max-width: min(260px, calc(100vw - 16px));
+  padding: 6px 10px;
+  border: 1px solid var(--afty-borda-forte);
+  border-radius: var(--afty-raio-peq);
+  background: var(--afty-card);
+  box-shadow: var(--afty-sombra);
+  color: var(--afty-texto);
+  font-size: 0.8125rem;
+  pointer-events: none;
+}
+
+.vtt-vazio {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 12px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--afty-borda);
+  border-radius: var(--afty-raio-peq);
+  background: var(--afty-card);
+  color: var(--afty-texto-suave);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.vtt-vazio .vtt-botao { pointer-events: auto; }
+
 .vtt-so-leitor {
   position: absolute;
   width: 1px;
@@ -214,10 +280,40 @@
   white-space: nowrap;
   list-style: none;
 }
+/* Com o foco de teclado dentro, a lista mostra só o token focado, no canto do mapa (norma D-72). */
+.vtt-so-leitor:focus-within {
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  width: auto;
+  height: auto;
+  max-width: calc(100% - 16px);
+  overflow: visible;
+  clip-path: none;
+}
+.vtt-so-leitor:focus-within > li:not(:focus-within) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.vtt-so-leitor .vtt-botao { max-width: 100%; box-shadow: var(--afty-sombra); }
 
 @media (pointer: coarse) {
   .vtt-botao, .vtt[data-faixa="media"] .vtt-trilho .vtt-botao { min-width: 44px; min-height: 44px; }
-  .vtt-aba { min-height: 44px; }
+  .vtt-aba { min-width: 44px; min-height: 44px; }
+  /* Os painéis de outras tarefas pedem 36 px nos próprios botões. */
+  .vtt.afty-ficha .vtt-botao { min-height: 44px; }
   .vtt-opcao, .vtt-avancadas summary { min-height: 44px; }
   .vtt-rodape { left: 68px; right: 68px; }
+  .vtt-rodape button { min-width: 44px; min-height: 44px; }
+  .vtt .ec-fila-corpo, .vtt .ec-caixa { min-height: 44px; }
+  .vtt .ec-caixa { min-width: 44px; }
+  .vtt.afty-ficha .vtt-fer-cor { width: 44px; height: 44px; }
+  /* Com menos de 16 px o iPhone dá zoom ao tocar no campo (norma D-88). Vale para os menus e painéis do mapa. */
+  .vtt.afty-ficha :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) {
+    min-height: 44px;
+    font-size: 16px;
+  }
 }

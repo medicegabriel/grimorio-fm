@@ -16,3 +16,5 @@ import "./desenhar.js"; // T-15
 import "./notas.js"; // T-15
 import "./ping.js"; // T-15
 import "./painel.js"; // T-15, o painel Ferramentas
+import "./paredes-e-luzes.js"; // T-16
+import "./nevoa.js"; import "./revelar-ao-ser-visto.js"; // T-17: a névoa manual e o item Revelar ao Ser Visto

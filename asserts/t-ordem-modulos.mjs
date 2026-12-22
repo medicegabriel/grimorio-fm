@@ -162,6 +162,8 @@ const FOLHAS = [
   ["encontros/vtt/ferramentas/gabaritos.js", "as células dos gabaritos de área, lidas pela ferramenta Área e pelo alvo em área (T-39)"],
   ["encontros/vtt/ferramentas/camadas.js", "as camadas do mapa e o que o aparelho esconde, lidas pelo painel e pelos desenhistas"],
   ["encontros/vtt/ferramentas/estado.js", "a escolha do momento das ferramentas, que o painel e as ferramentas dividem"],
+  // Entrou em 2026-12-09 (VTT, T-33): o mesmo arquivo serve o aparelho e o Worker da Cloudflare, que o empacota sozinho.
+  ["../../nuvem/sala-midia.js", "a mídia da Sala no R2, lida pelo cliente da Sala e pelo Worker sem trazer o site"],
   // Entrou em 2026-12-09 (VTT, T-13): o menu do token, lido pela tela e pelo encaixe de T-34 sem trazer o motor.
   ["encontros/vtt/menu/menu-do-token.js", "os itens do menu do token e o encaixe dos itens da Sala, sem o React nem o motor"],
 ];
@@ -284,6 +286,21 @@ const VTT_QUE_CARREGAM_SOZINHOS = [
   "encontros/vtt/telas/paineis.js", "encontros/vtt/telas/usar-gestos.js",
   // T-13 (2026-12-09): os tokens ligados aos combatentes e o carregador dos itens do menu.
   "encontros/vtt/tokens.js", "encontros/vtt/menu/itens.js",
+  "encontros/vtt/importar/uvtt.js", // T-20: entrada isolada do Worker de importação.
+  "encontros/vtt/pacote.js", // T-25: o pacote .grimorio-cena (modelo.js só por import()).
+  "encontros/vtt/importar/imagem.js", // T-24: a imagem calibrada.
+  "encontros/vtt/telas/importacao-dados.js", // T-22: a conta da Prévia de Importação.
+  "encontros/vtt/importar/foundry-da.js", // T-23: adaptador e entrada isolada do Worker Foundry do Dungeon Alchemist.
+  "encontros/vtt/exportar/uvtt.js", // T-26: a exportação UVTT, que confere o arquivo pelo leitor de T-20.
+  // T-17: o Worker de visão (entrada isolada), o cliente e a memória, a névoa e o item Revelar ao Ser Visto.
+  "encontros/vtt/visao-worker.js", "encontros/vtt/ferramentas/visao.js", "encontros/vtt/ferramentas/nevoa.js",
+  "encontros/vtt/ferramentas/revelar-ao-ser-visto.js",
+  "encontros/vtt/automacao/area.js", // T-39: área em vários alvos e alvos pelo mapa.
+  "encontros/vtt/automacao/alcance.js", // T-38: alcance e linha de visão.
+  "encontros/vtt/automacao/reacoes.js", // T-42: reações pelo mapa (só o registro e o catálogo da automação).
+  // T-54: a projeção pura da vista (importa a visão e os contratos) e o registro da Prévia de Jogador.
+  "encontros/vtt/projecao.js", "encontros/vtt/telas/previa-de-jogador.js",
+  "encontros/vtt/macros.js", // T-46: o intérprete das macros (o motor primeiro, depois as operações e os itens de T-39 e T-40).
 ];
 for (const arquivo of VTT_QUE_CARREGAM_SOZINHOS) {
   const codigo = `import { register } from "node:module";`

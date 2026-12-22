@@ -89,11 +89,9 @@ t("catálogo: dona de cada item", CAT.ITENS_DE_AUTOMACAO.map((i) => i.tarefa), [
 t("catálogo: manutenção fora dele", CAT.MANUTENCAO_FORA_DO_CATALOGO.filter((k) => k in CAT.ITEM_POR_CHAVE), []);
 t("catálogo: nada de duração nem iniciativa", CAT.ITENS_DE_AUTOMACAO.filter((i) => /duracao|iniciativa|abate|aceitar|voltar|turno/i.test(i.chave)).length, 0);
 
-/* Os textos de AUTOMACOES_FUTURAS, lidos de EncontroTela.jsx, ficam iguais no catálogo. */
-const tela = ler("../telas/EncontroTela.jsx");
-const blocoFuturas = tela.match(/const AUTOMACOES_FUTURAS = \[([\s\S]*?)\];/);
-const futuras = blocoFuturas ? [...blocoFuturas[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]) : [];
-t("futuras: a lista foi lida", futuras.length, 5);
+/* Os textos que a tela mostrava como "Em Breve" (AUTOMACOES_FUTURAS, trocada pelo catálogo em T-19). */
+const futuras = Object.keys(CAT.EQUIVALENCIA_FUTURAS);
+t("futuras: os cinco textos de antes, na ordem", futuras, ["Rolar Contra a Defesa", "Dano por Tipo pelas Defesas", "Área em Vários Alvos", "Buffs em Aliados", "Confirmar Antes com Desfazer"]);
 t("futuras: cada uma tem resposta", futuras.filter((f) => !CAT.EQUIVALENCIA_FUTURAS[f]), []);
 t("futuras: o item guarda o texto de lá", Object.entries(CAT.EQUIVALENCIA_FUTURAS).filter(([, v]) => v.item).map(([txt, v]) => CAT.ITEM_POR_CHAVE[v.item]?.rotulo === txt), [true, true, true, true]);
 t("futuras: Confirmar Antes com Desfazer é o Sugerir", CAT.EQUIVALENCIA_FUTURAS["Confirmar Antes com Desfazer"], { modo: S });

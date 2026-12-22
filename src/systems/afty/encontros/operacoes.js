@@ -76,6 +76,9 @@ export const TIPO_OPERACAO = {
   DESCANSAR: "descansar",
   ALMA: "alma",
   CONDICAO: "condicao",
+  /* Perda de Vida (T-46, 2026-12-21, decisão do autor): operação própria, porque ela não passa por RD nem resistência
+     (Livro p.316) e o Registro precisa dizer que não foi dano. */
+  PERDA_DE_VIDA: "perdaDeVida",
   SESSAO: "sessao",
   DESFAZER: "desfazer",
 };
@@ -90,11 +93,12 @@ export const ROTULO_OPERACAO = {
   descansar: "Descansar",
   alma: "Alma",
   condicao: "Condições",
+  perdaDeVida: "Perda de Vida",
   sessao: "Mudança na Ficha",
   desfazer: "Desfazer",
 };
 
-const TIPADAS = [T.DANO, T.DANO_METADE, T.CURA, T.GASTAR_PE, T.RECUPERAR_PE, T.DESCANSAR, T.ALMA, T.CONDICAO];
+const TIPADAS = [T.DANO, T.DANO_METADE, T.CURA, T.GASTAR_PE, T.RECUPERAR_PE, T.DESCANSAR, T.ALMA, T.CONDICAO, T.PERDA_DE_VIDA];
 
 /** As ações em grupo, as seis que vieram da Mesa do Mestre. Cada uma vira UMA operação por alvo. */
 export const ACOES_DE_GRUPO = [T.DANO, T.DANO_METADE, T.CURA, T.GASTAR_PE, T.RECUPERAR_PE, T.DESCANSAR];
@@ -417,9 +421,11 @@ function montarOperacao({ id, tipo, autor, alvo, entrada, delta, quando, grupo, 
   };
 }
 
-function aplicarVerbo(motor, tipo, base, d, entrada) {
+function aplicarVerbo(motor, tipo, base, d, entrada, id = null) {
   const v = entrada.valor;
   switch (tipo) {
+    // O id da operação vira a marca dela na ficha (o `opId` do CL1), e repetir a mesma operação não aplica duas vezes.
+    case T.PERDA_DE_VIDA: return motor.perdaDeVida(base, d, v, { opId: id });
     // `tipoDano` e `ignoraRD` (P6 do Conjurador): o motor Afty abate a RD do alvo no Eclesiastes. A metade vem antes da RD.
     case T.DANO: return motor.aplicarDano(base, d, v, {
       ataqueId: entrada.ataqueId ?? null, tipoDano: entrada.tipoDano ?? null, ignoraRD: entrada.ignoraRD ?? 0,
@@ -487,8 +493,12 @@ export function prepararOperacao(mundo, intencao, ctx = {}) {
   const d = derivados[c.id] ?? null;
   if ((PRECISA_DERIVADO.has(tipo) || motor.sempreDerivado) && !d) return { erro: "Ficha sem Cálculo" };
   const pedida = ehObjeto(intencao.entrada) ? intencao.entrada : {};
-  // `rdAbatida` é desta medição, nunca da intenção.
-  const { rdAbatida: _medidaAntiga, ...limpa } = pedida;
+  // `rdAbatida` e `calculo` são desta medição, nunca da intenção.
+  const { rdAbatida: _medidaAntiga, calculo: _calculoAntigo, ...limpa } = pedida;
+  const id = intencao.id ?? gerarId("op");
+  if ((tipo === T.DANO || tipo === T.DANO_METADE) && ehObjeto(limpa.recebido) && typeof motor.aplicarDanoRecebido === "function") {
+    return medirDanoRecebido(mundo, c, motor, estado, d, { ...intencao, tipo, id, entrada: limpa }, agora);
+  }
   const ehDano = tipo === T.DANO || tipo === T.DANO_METADE;
   // Com o tipo do dano, a RD sai do derivado: sem ele o dano entraria cru, calado.
   if (ehDano && limpa.tipoDano && motor.rdDoDano && !d) return { erro: "Ficha sem Cálculo" };
@@ -498,14 +508,14 @@ export function prepararOperacao(mundo, intencao, ctx = {}) {
   if (tipo === T.SESSAO && typeof intencao.passo !== "function") return { erro: "Operação Desconhecida" };
   return comMotor(() => {
     const base = motor.aparar(estado, d);
-    const aparado = motor.aparar(tipo === T.SESSAO ? intencao.passo(base) : aplicarVerbo(motor, tipo, base, d, entrada), d);
+    const aparado = motor.aparar(tipo === T.SESSAO ? intencao.passo(base) : aplicarVerbo(motor, tipo, base, d, entrada, id), d);
     const depois = comAplicador(mundo, c, estado, aparado, entrada.aplicadorId ?? normalizarAutor(intencao.autor).combatente ?? null);
     const delta = diferencaEstrutural(estado, depois, motor);
     const registros = novasEntradas(estado[motor.campoDoRegistro], depois[motor.campoDoRegistro], motor);
     if (!delta.length) return { erro: rd && bruto > 0 && !entrada.rdAbatida.final ? "Dano Anulado pela RD" : "Nada Mudou", semMudanca: true };
     return {
       operacao: montarOperacao({
-        id: intencao.id ?? gerarId("op"),
+        id,
         tipo,
         autor: intencao.autor,
         alvo: c.id,
@@ -514,6 +524,67 @@ export function prepararOperacao(mundo, intencao, ctx = {}) {
         quando: intencao.quando ?? agora(),
         grupo: intencao.grupo,
         registros,
+      }),
+    };
+  });
+}
+
+/* Os campos da entrada completa do CL1 que a operação aceita (`aplicaDanoRecebido`). O resto da intenção não entra na conta. */
+const CAMPOS_DO_RECEBIDO = ["total", "tipo", "tr", "desempate", "rdIgnorada", "ataqueId", "acertou", "durao", "fonte", "concentracao",
+  "fenomenoAdaptado", "morteDireta", "reducaoReacao", "ataque", "removeResistencia", "ignoraImunidade"];
+
+/**
+ * O DANO PELA ENTRADA COMPLETA DA FICHA (T-46, 2026-12-21, decisão do autor). Com `entrada.recebido` (a entrada CRUA do CL1:
+ * `{ total, tipo, tr, desempate, rdIgnorada, ataqueId, acertou, durao, fonte, concentracao, ataque? }`) e um motor que tem
+ * `aplicarDanoRecebido` (o Afty), o dano passa UMA vez pela ficha do alvo: Imunidade, metade do TR, Resistência,
+ * Vulnerabilidade e RD do tipo, Durão (que cobra PE), a proteção do primeiro acerto, o teste de Concentração, o gatilho da
+ * Fúria, a Sequência de Ataques (com `recebido.ataque`) e a marca do id da operação na ficha. Nada disso é refeito aqui.
+ *
+ * DANO PELA METADE CONTINUA DANO (autor, 2026-12-21): a operação gravada é `dano`, a metade entra como o sucesso do TR ANTES das
+ * defesas (Livro p.309 e p.365) e `entrada.metade: true` faz o Registro dizer Dano pela Metade, no aparelho e na Sala.
+ *
+ * A operação medida grava em `entrada.valor` o que entrou na Vida (`calculo.final`, o número que o Registro e a projeção
+ * pública da Sala leem) e em `entrada.calculo` a base e os passos da conta. O pedido guarda só a intenção e é medido no aceite.
+ */
+function medirDanoRecebido(mundo, c, motor, estado, d, intencao, agora) {
+  if (!d) return { erro: "Ficha sem Cálculo" };
+  const { entrada, id } = intencao;
+  const recebido = {};
+  for (const k of CAMPOS_DO_RECEBIDO) if (entrada.recebido[k] !== undefined) recebido[k] = entrada.recebido[k];
+  if (!Number.isFinite(Number(recebido.total))) recebido.total = inteiroPositivo(entrada.valor);
+  const metadeDoTr = intencao.tipo === T.DANO_METADE || entrada.metade === true;
+  if (metadeDoTr && !recebido.tr) recebido.tr = { resultado: "sucesso", efeito: "metade" };
+  return comMotor(() => {
+    const base = motor.aparar(estado, d);
+    const r = motor.aplicarDanoRecebido(base, d, recebido, { opId: id });
+    if (!r?.aplicado) return { erro: r?.erro ?? (r?.repetida ? "Já Aplicada" : "Nada Mudou"), ...(r?.repetida ? { semMudanca: true } : {}) };
+    const calculo = r.calculo ?? { base: recebido.total, final: recebido.total, passos: [] };
+    const aparado = motor.aparar(r.sessao, d);
+    const depois = comAplicador(mundo, c, estado, aparado, entrada.aplicadorId ?? normalizarAutor(intencao.autor).combatente ?? null);
+    const delta = diferencaEstrutural(estado, depois, motor);
+    const registros = novasEntradas(estado[motor.campoDoRegistro], depois[motor.campoDoRegistro], motor);
+    if (!delta.length) return { erro: calculo.final ? "Nada Mudou" : "Dano Anulado", semMudanca: true };
+    // Dano Anulado: com nada além da marca do id na ficha, não há operação (o Registro ganha a linha Dano Anulado de quem
+    // chamou). Se a ficha mudou mais que isso (a Fúria, a proteção do primeiro acerto), a operação é gravada e diz Anulado.
+    if (!calculo.final) {
+      const semMarca = { ...depois, uso: depois.uso ? { ...depois.uso, ops: estado.uso?.ops } : depois.uso };
+      if (!diferencaEstrutural(estado, semMarca, motor).length) return { erro: "Dano Anulado", semMudanca: true };
+    }
+    const medida = {
+      ...entrada,
+      recebido,
+      valor: inteiroPositivo(calculo.final),
+      calculo: {
+        base: inteiroPositivo(calculo.base), final: inteiroPositivo(calculo.final),
+        passos: (calculo.passos ?? []).map((p) => ({ id: p.id, label: p.label, de: p.de, para: p.para })),
+      },
+      ...(metadeDoTr ? { metade: true } : {}),
+      ...(r.sequencia ? { sequencia: r.sequencia } : {}),
+    };
+    return {
+      operacao: montarOperacao({
+        id, tipo: T.DANO, autor: intencao.autor, alvo: c.id, entrada: medida, delta,
+        quando: intencao.quando ?? agora(), grupo: intencao.grupo, registros,
       }),
     };
   });
@@ -552,7 +623,7 @@ export const passoDaOperacao = (op, combatente, aoConflito = null) => (estado) =
 /* ============================================================ */
 
 const TIPO_DE_LOG = {
-  dano: LOG_TIPOS.DANO, danoMetade: LOG_TIPOS.DANO, alma: LOG_TIPOS.DANO,
+  dano: LOG_TIPOS.DANO, danoMetade: LOG_TIPOS.DANO, alma: LOG_TIPOS.DANO, perdaDeVida: LOG_TIPOS.DANO,
   cura: LOG_TIPOS.CURA, condicao: LOG_TIPOS.CONDICAO,
 };
 
@@ -565,8 +636,16 @@ export function mensagemDaOperacao(op, combatente) {
   const dano = (rotulo, bruto) => (rd
     ? `${rotulo}: ${rd.final} em ${nome} (Bruto ${bruto}, RD ${rd.aplicada}${rd.ignorada ? `, Ignorada ${rd.ignorada}` : ""}).`
     : `${rotulo}: ${bruto} em ${nome}.`);
+  // O dano pela entrada completa da ficha (T-46) traz a conta em `entrada.calculo`: o que entrou e o dano antes das defesas.
+  const calculo = op?.entrada?.calculo;
+  if (op?.tipo === T.DANO && calculo) {
+    const rotulo = op.entrada.metade ? "Dano pela Metade" : "Dano";
+    if (!calculo.final) return `Dano Anulado em ${nome}.`;
+    return calculo.base !== calculo.final ? `${rotulo}: ${calculo.final} em ${nome} (Bruto ${calculo.base}).` : `${rotulo}: ${calculo.final} em ${nome}.`;
+  }
   switch (op?.tipo) {
-    case T.DANO: return dano("Dano", v);
+    case T.DANO: return dano(op?.entrada?.metade ? "Dano pela Metade" : "Dano", v);
+    case T.PERDA_DE_VIDA: return `Perda de Vida: ${v} em ${nome}.`;
     case T.DANO_METADE: return dano("Dano pela Metade", metade(v));
     case T.CURA: return `Cura: ${v} em ${nome}.`;
     case T.GASTAR_PE: return `Gastar PE: ${v} em ${nome}.`;
@@ -892,18 +971,33 @@ export function inversoDoDelta(delta, estado, motor, { derivado = null, derivar 
  * caminhos que não fecharam, para o aviso dizer qual foi).
  */
 export function prepararDesfazer(mundo, { alvo, operacaoId } = {}, autor, ctx = {}) {
-  const { derivados = {}, gerarId = idNovo, agora = Date.now, derivar = null } = ctx;
   const c = combatenteDe(mundo?.encontro, alvo);
+  if (!c) return { erro: "Combatente Ausente" };
+  const estado = estadoDoCombatente(c, mundo.sessoes);
+  // O histórico do alvo primeiro, depois a pilha do Mestre (só a de quem desfaz, e só a entrada deste alvo).
+  const original = historicoDe(estado).find((e) => e.id === operacaoId)
+    ?? pilhaDoMestreDe(mundo.encontro).find((e) => e.id === operacaoId && e.alvo === c.id && mesmaPessoa(normalizarAutor(autor), e.autor));
+  if (!original && motorDe(c) && estado && podeResponder(autor, c)) return { erro: "Operação Ausente" };
+  return prepararDesfazerDaOperacao(mundo, original ?? { id: operacaoId, alvo: c.id }, autor, ctx);
+}
+
+/**
+ * Mede o Desfazer de uma operação que quem chama JÁ TEM (T-46, 2026-12-21): o registro de uma execução de macro guarda cada
+ * operação medida com o delta, e a execução inteira se desfaz a partir dele, mesmo quando a pilha do Mestre (teto 50) e o
+ * histórico do alvo já não a guardam. A permissão é a mesma do `prepararDesfazer` (dono do alvo ou Mestre). Quem chama
+ * confere antes se a operação já foi desfeita (a marca `desfeita` no histórico ou o id determinístico do Desfazer).
+ */
+export function prepararDesfazerDaOperacao(mundo, original, autor, ctx = {}) {
+  const { derivados = {}, gerarId = idNovo, agora = Date.now, derivar = null } = ctx;
+  const c = combatenteDe(mundo?.encontro, original?.alvo);
   if (!c) return { erro: "Combatente Ausente" };
   const motor = motorDe(c);
   const estado = estadoDoCombatente(c, mundo.sessoes);
   if (!motor || !estado) return { erro: "Ficha Ausente" };
   if (!podeResponder(autor, c)) return { erro: "Sem Permissão" };
-  // O histórico do alvo primeiro, depois a pilha do Mestre (só a de quem desfaz, e só a entrada deste alvo).
-  const original = historicoDe(estado).find((e) => e.id === operacaoId)
-    ?? pilhaDoMestreDe(mundo.encontro).find((e) => e.id === operacaoId && e.alvo === c.id && mesmaPessoa(normalizarAutor(autor), e.autor));
-  if (!original) return { erro: "Operação Ausente" };
-  if (original.desfeita) return { erro: "Já Desfeita" };
+  if (!Array.isArray(original?.delta)) return { erro: "Operação Ausente" };
+  // O histórico do alvo é quem diz se ela já foi desfeita, quando ainda a guarda.
+  if (original.desfeita || historicoDe(estado).some((e) => e.id === original.id && e.desfeita)) return { erro: "Já Desfeita" };
   if (original.tipo === T.DESFAZER) return { erro: "Não Desfazível" };
   const inv = inversoDoDelta(original.delta, estado, motor, {
     derivado: derivados[c.id] ?? null,

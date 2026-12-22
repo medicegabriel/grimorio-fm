@@ -6,8 +6,8 @@
    Camada do Mestre, Interface. */
 
 import {
-  COR_MEMORIA, COR_VISAO_NO_ESCURO, DURACAO_DO_PING, FONTE_DO_MAPA, OPACIDADE_GRADE, OPACIDADE_MEMORIA, PERIODO_DO_PING,
-  TEXTO_IMAGEM_AUSENTE, blocosDoQuadro, corDoAmbiente, criarCacheDeSprites, criarDesenhista, degrausDaLuz, rgba,
+  COR_MEMORIA, COR_VISAO_NO_ESCURO, DURACAO_DO_PING, FONTE_DO_MAPA, OPACIDADE_GRADE, OPACIDADE_MEMORIA,
+  TEXTO_IMAGEM_AUSENTE, blocosDoQuadro, corDoAmbiente, criarCacheDeSprites, criarDesenhista, degrausDaLuz, faseDoPing, rgba,
   spriteDoToken,
 } from "./desenho-comum.js";
 import { ladoDoToken, linhasDaGrade, pontosDaForma, raioDoCirculo } from "./geometria.js";
@@ -267,7 +267,7 @@ function criarPintorCanvas() {
     for (const p of pings) {
       const idade = agora - p.inicio;
       if (idade < 0 || idade >= DURACAO_DO_PING) continue;
-      const fase = (idade % PERIODO_DO_PING) / PERIODO_DO_PING;
+      const fase = faseDoPing(idade);
       ctx.beginPath();
       ctx.arc(p.x, p.y, (12 + fase * 48) / z, 0, Math.PI * 2);
       ctx.lineWidth = 3 / z;

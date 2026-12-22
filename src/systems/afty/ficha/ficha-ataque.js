@@ -65,9 +65,11 @@ export function resolveAtaque({
   };
 
   // A camuflagem derruba até o 20 natural: o d10 vem da mesa, junto do d20.
-  if (alvo.camuflagem) {
-    if (!tem(camuflagemD10)) return fecha(null, "camuflagem", { pendente: "camuflagem" });
-    if (inteiro(camuflagemD10) <= PERCENTUAL_DE_CAMUFLAGEM[alvo.camuflagem]) return fecha(false, "camuflagem");
+  const chance = alvo.chanceFalha ?? (PERCENTUAL_DE_CAMUFLAGEM[alvo.camuflagem] ?? 0) * 10;
+  if (chance > 0) {
+    const faces = chance >= 75 ? 4 : 10;
+    if (!tem(camuflagemD10) || !Number.isInteger(Number(camuflagemD10)) || camuflagemD10 < 1 || camuflagemD10 > faces) return fecha(null, "camuflagem", { pendente: "camuflagem" });
+    if (inteiro(camuflagemD10) <= (faces === 4 ? 3 : chance / 10)) return fecha(false, "camuflagem");
   }
 
   let calculado;

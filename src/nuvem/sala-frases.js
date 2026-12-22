@@ -8,9 +8,10 @@ const ehObjeto = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 
 export const ROTULO = {
   dano: "Dano", danoMetade: "Dano pela Metade", cura: "Cura", gastarPe: "Gastar PE", recuperarPe: "Recuperar PE",
-  descansar: "Descansar", alma: "Alma", condicao: "Condições", sessao: "Mudança na Ficha", desfazer: "Desfazer",
+  descansar: "Descansar", alma: "Alma", condicao: "Condições", perdaDeVida: "Perda de Vida", sessao: "Mudança na Ficha",
+  desfazer: "Desfazer",
 };
-export const TIPO_LOG = { dano: "dano", danoMetade: "dano", alma: "dano", cura: "cura", condicao: "condicao" };
+export const TIPO_LOG = { dano: "dano", danoMetade: "dano", alma: "dano", perdaDeVida: "dano", cura: "cura", condicao: "condicao" };
 
 /** A frase de uma linha pública, com os nomes dos membros (`nomes`: conta -> nome). */
 export function fraseDaPublica(p, nomes = {}) {
@@ -31,16 +32,17 @@ export function fraseDaPublica(p, nomes = {}) {
       const nome = pub.combatente?.nome ?? quem;
       // A rolagem de tipo "info" (Encerrar Meu Turno) não tem total que se diga.
       const total = pub.tipo === "info" ? "" : pub.total ?? "";
-      return `${nome}: ${pub.rotulo || (pub.tipo === "dano" ? "Dano" : "Rolagem")} ${total}.`.replace(/\s+\./, ".");
+      return `${nome}: ${pub.rotulo || (pub.tipo === "dano" ? "Dano" : pub.tipo === "info" ? "Registro" : "Rolagem")} ${total}.`.replace(/\s+\./, ".");
     }
     default: {
       const alvo = pub.alvo?.nome ?? "Combatente";
-      const rotulo = ROTULO[pub.tipo] ?? "Operação";
+      const rotulo = pub.tipo === "dano" && pub.metade === true ? ROTULO.danoMetade : ROTULO[pub.tipo] ?? "Operação";
       const valor = pub.valor != null ? ` ${pub.valor}` : "";
       if (p?.especie === "pedido") {
         const estado = p.estado_pedido === "recusado" ? "Pedido Recusado" : p.estado_pedido === "aceito" ? "Pedido Aceito" : "Pedido";
         return `${estado}: ${rotulo}${valor} em ${alvo}.`;
       }
+      if (pub.tipo === "perdaDeVida" && pub.valor != null) return `${alvo} perdeu ${pub.valor} PV.`;
       return `${rotulo}:${valor} em ${alvo}.`;
     }
   }
@@ -67,7 +69,8 @@ export function publicaDaCompleta(o, { combatentes = {} } = {}) {
       const r = ehObjeto(d.rolagem) ? d.rolagem : {};
       return { autor, ...(ref(d.combatente) ? { combatente: ref(d.combatente) } : {}), tipo: r.tipo, rotulo: r.rotulo, total: r.total };
     }
-    default: return { autor, tipo: d.tipo, alvo: ref(d.alvo), ...(d.entrada?.valor != null ? { valor: Math.max(0, Math.trunc(Number(d.entrada.valor) || 0)) } : {}) };
+    default: return { autor, tipo: d.tipo, alvo: ref(d.alvo), ...(d.entrada?.valor != null ? { valor: Math.max(0, Math.trunc(Number(d.entrada.valor) || 0)) } : {}),
+      ...(d.tipo === "dano" && d.entrada?.metade === true ? { metade: true } : {}) };
   }
 }
 

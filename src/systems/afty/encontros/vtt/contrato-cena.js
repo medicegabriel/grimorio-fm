@@ -251,7 +251,7 @@ export function bloqueioDaPorta(porta, { paraJogador = true } = {}) {
 /* C-04: LUZ                                                     */
 /* ============================================================ */
 
-const CAMPOS_LUZ = ["id", "x", "y", "raioClaroM", "raioPenumbraM", "cor", "intensidade", "bloqueadaPorParede", "presaA", "ligada"];
+const CAMPOS_LUZ = ["id", "x", "y", "raioClaroM", "raioPenumbraM", "cor", "intensidade", "bloqueadaPorParede", "presaA", "ligada", "escondida", "visaoCompartilhada"];
 
 /**
  * Luz. Os raios são em metros, e o de penumbra é o de fora (DR-11): nunca menor que o claro.
@@ -274,6 +274,8 @@ export function normalizarLuz(bruto) {
     intensidade: intensidade === null ? 1 : Math.min(1, Math.max(0, intensidade)),
     bloqueadaPorParede: typeof bruto.bloqueadaPorParede === "boolean" ? bruto.bloqueadaPorParede : true,
     presaA: idOuNull(bruto.presaA),
+    escondida: bruto.escondida === true,
+    visaoCompartilhada: bruto.visaoCompartilhada === true,
     ligada: typeof bruto.ligada === "boolean" ? bruto.ligada : true,
     ...extrasDe(bruto, CAMPOS_LUZ),
   };

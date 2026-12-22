@@ -286,6 +286,9 @@
    No celular a barra quebra em várias linhas (até 210 px em 375): subir o botão por cima dela o deixaria flutuando no meio
    da tela, então ele some enquanto houver seleção e volta ao limpar. Aberto (a pilha de PDFs à mostra), ele fica, para ser
    fechado. Acima de 720 px a barra é uma linha só, e o botão sobe por cima dela. */
+/* COM O MAPA NA TELA (T-48, 2026-12-20) o botão fica atrás dele, sem anel, e ainda era parada do Tab. Ele sai da tela e
+   do Tab enquanto o mapa estiver aberto. Aberto (a pilha de PDFs à mostra), ele fica, para ser fechado. */
+body:has(.ec-raiz[data-mapa]) div:has(> button[aria-label="Abrir documentos"][aria-expanded="false"]) { display: none; }
 @media (max-width: 720px) {
   body:has(.ec-grupo) div:has(> button[aria-label$=" documentos"]):not(:has(> button[aria-expanded="true"])) { display: none; }
 }
@@ -596,3 +599,10 @@
 :root[data-moldura-encontros="site"] .ec-raiz :is(.ec-fila, .ec-cartao, .ec-escolhido, .ec-grupo, .ec-pedido, .ec-hist-item) { border-radius: var(--ec-r-cartao); }
 :root[data-moldura-encontros="site"] .ec-raiz :is(.ec-cartao, .ec-escolhido) { background: var(--ec-cartao); box-shadow: none; }
 :root[data-moldura-encontros="site"] .ec-meio { background: transparent; }
+.vtt-controles-cena {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+}

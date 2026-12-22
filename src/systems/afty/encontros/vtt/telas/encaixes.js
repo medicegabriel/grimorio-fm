@@ -22,6 +22,9 @@
    A `api` de ação e de ferramenta é
    { cena, piso, papel, camera, contexto, desenhar(formas), regua(regua), selecao, fechar() }.
 
+   `soLeitura: true` diz que a ferramenta ou o painel não grava nada, e assim continua ligado no mapa só de
+   leitura (o Encontro Finalizado). Sem ele, apaga.
+
    `soNoComputador` apaga o controle no celular (estado Indisponível, sem texto), em ferramenta, painel e
    ação. `icone` é um componente do lucide-react. `papeis` ausente é só o Mestre. */
 

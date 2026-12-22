@@ -48,7 +48,21 @@ export const FORMULA_MAX = 200;
 export const TIPOS_ESCOLHA = Object.freeze(["alvos", "gabarito", "token"]);
 export const FORMAS_GABARITO = Object.freeze(["cone", "esfera", "linha", "cilindro"]);
 /** As operações reais que a macro aplica: as de encontros/operacoes.js, menos `sessao` e `desfazer`. */
-export const OPERACOES_DA_MACRO = Object.freeze(["dano", "danoMetade", "cura", "gastarPe", "recuperarPe", "descansar", "alma", "condicao"]);
+export const OPERACOES_DA_MACRO = Object.freeze(["dano", "danoMetade", "cura", "gastarPe", "recuperarPe", "descansar", "alma", "condicao",
+  "perdaDeVida"]);
+/* OPERAR CONDIÇÃO (T-46, 2026-12-21, aplicação de condições por macro aprovada pelo autor). O passo `operar` de tipo `condicao`
+   diz QUAL condição em `condicao` (`{ nome, forca?, rodadas?, sangramento? }`, na forma do Afty, a mesma do uso da ficha) e o
+   que fazer em `modo` (adicionar ou remover). O `valor` segue sendo a porta: zero não opera, como nos outros tipos. Quem
+   aplica converte para o motor do alvo (`condicaoNoMotorDoAlvo` de automacao/ataque.js), e a Imunidade a Condições da 2.5.2
+   barra. As listas abaixo são cópias das de automacao/ataque.js (esta é FOLHA), e o t-vtt-macro confere. */
+export const MODOS_CONDICAO_DA_MACRO = Object.freeze(["adicionar", "remover"]);
+export const FORCAS_DA_CONDICAO = Object.freeze(["fraca", "media", "forte", "extrema"]);
+export const FAIXAS_DE_SANGRAMENTO = Object.freeze(["fraco", "medio", "forte", "extremo"]);
+export const NOME_CONDICAO_MAX = 40;
+export const RODADAS_CONDICAO_MAX = 999;
+/** O alfabeto que `gravar_operacao` aceita na origem de um passo (supabase/salas.sql, modelo 2). A execução que vai à Sala
+    precisa de uma origem assim: o clique usa `idDoClique` e o evento sai de `opId` no mesmo alfabeto (T-46). */
+export const ORIGEM_DA_SALA = /^[A-Za-z0-9_:.-]{1,512}$/;
 
 export const PERMISSOES = Object.freeze(["lerCena", "desenhar", "criarMacros", "ouvirEventos"]);
 /** Uma extensão na Sala (`sala_extensoes`): 256 KB, medidos em bytes do JSON. */
@@ -152,6 +166,21 @@ export function opIdDoPasso(idExecucao, passo, alvo = null) {
   return Number.isInteger(alvo) && alvo >= 0 ? `${idExecucao}:${passo}:${alvo}` : null;
 }
 
+/** A condição de um passo Operar: `{ nome, forca?, rodadas?, sangramento? }`, ou null sem nome. */
+export function condicaoDaMacro(b) {
+  if (!ehObjeto(b) || typeof b.nome !== "string" || !b.nome.trim()) return null;
+  const forca = opcao(b.forca, FORCAS_DA_CONDICAO, null);
+  const rodadas = Number.isInteger(b.rodadas) && b.rodadas > 0 ? Math.min(b.rodadas, RODADAS_CONDICAO_MAX) : null;
+  const sangramento = opcao(b.sangramento, FAIXAS_DE_SANGRAMENTO, null);
+  return {
+    nome: textoCurto(b.nome.trim(), NOME_CONDICAO_MAX),
+    ...(forca ? { forca } : {}), ...(rodadas ? { rodadas } : {}), ...(sangramento ? { sangramento } : {}),
+  };
+}
+
+/** A origem cabe no id de passo que a Sala grava? (`ORIGEM_DA_SALA`). */
+export const origemDaSala = (origem) => typeof origem === "string" && ORIGEM_DA_SALA.test(origem);
+
 function normalizarPassoDaMacro(bruto, indice, total) {
   if (!ehObjeto(bruto)) return null;
   const chaves = Object.keys(bruto);
@@ -175,17 +204,20 @@ function normalizarPassoDaMacro(bruto, indice, total) {
     const formula = typeof b.formula === "string" && b.formula ? textoCurto(b.formula, FORMULA_MAX) : null;
     const uso = idOuNull(b.uso);
     if (!!formula === !!uso) return null;
-    return { rolar: { formula, uso, porAlvo: b.porAlvo === true } };
+    return { rolar: { formula, uso, porAlvo: b.porAlvo === true, ...(/^(ataque|dano):/.test(uso) ? { consumir: b.consumir !== false } : {}) } };
   }
   if (tipo === "operar") {
     const op = opcao(b.tipo, OPERACOES_DA_MACRO, null);
     if (!op || typeof b.valor !== "string" || !b.valor) return null;
+    // Condição sem nome continua uma macro válida: o intérprete recusa com Operação Sem Dados, antes do primeiro passo.
+    const condicao = op === "condicao" ? condicaoDaMacro(b.condicao) : null;
     return {
       operar: {
         tipo: op,
         valor: textoCurto(b.valor, TEXTO_MAX),
         tipoDano: idOuNull(b.tipoDano),
         porAlvo: b.porAlvo === true,
+        ...(op === "condicao" ? { modo: opcao(b.modo, MODOS_CONDICAO_DA_MACRO, "adicionar"), condicao } : {}),
       },
     };
   }

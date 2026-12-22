@@ -27,7 +27,8 @@ import {
 import { ordenarPorIniciativa, ENCONTRO_STATUS } from "../systems/afty/encontros/afty-encontro";
 import { aceitarPedido, aplicarNoEstado, AUTOR_SISTEMA, historicoDe, HISTORICO_MAX, medirPedidoEmAliado,
   prepararDesfazer, VERSAO_OPERACAO } from "../systems/afty/encontros/operacoes";
-import { derivarMundo, reaplicarSobre } from "../systems/afty/encontros/usar-encontro";
+import { derivarMundo, gravarVttDoEncontro, lerVttDoEncontro, reaplicarSobre } from "../systems/afty/encontros/usar-encontro";
+import { CHAVES_INVENTARIO, inventarioDoGrupo } from "../systems/afty/encontros/listas";
 import { aplicarRemoto, ler as lerDaLoja } from "../systems/afty/ficha/sessao-loja";
 import { deriveAfty } from "../systems/afty/afty-derive";
 import { estavel, FASE } from "./sala-cliente";
@@ -36,6 +37,9 @@ import { sinaisDoJogador, guardarSinais, rolagensNovas, rolagemParaASala, nomesD
   pedidoComEfeito, sinaisDeAliados } from "./sala-telas";
 import { registroParaGuardar, idDoFinalizado, marcarRecebida } from "./sala-fechamento";
 import { lerTabela } from "./sala-rede";
+import { eventosEntre, encontroDoDocumento, locaisDoEncontro, publicarEncontro, redeDaSala } from "./sala-lance";
+import { vttLigado } from "../systems/afty/encontros/vtt/telas/preferencia";
+import { MODELO_SALA } from "../systems/afty/encontros/vtt/contrato-sala";
 
 export const CHAVE_DA_SALA = "sala";
 const ATRASO_SESSAO = 300;
@@ -85,7 +89,11 @@ export function sessaoDoJogadorQueSobe({ remota, passos, segredo = "", ids = [],
 }
 
 /** A operação como o banco a recebe (JSON puro). O autor é reescrito lá. */
-const paraASala = (op) => JSON.parse(JSON.stringify(op));
+const paraASala = (op) => {
+  const copia = JSON.parse(JSON.stringify(op));
+  if (copia.entrada?.macro) delete copia.entrada.macro;
+  return copia;
+};
 
 const erroAliado = (codigo) => Object.assign(new Error(codigo), { codigo });
 const reciboDe = (sessao, id) => Object.hasOwn(sessao?.salaUsos ?? {}, id);
@@ -209,34 +217,20 @@ export function acaoAliadaPendente(retrato, pedidos, aceitarSozinho, lerSessao, 
   return null;
 }
 
-/* Os eventos do Mestre que o Registro público mostra, da diferença entre dois Encontros. Exportado para o assert. */
-export function eventosEntre(antes, depois) {
-  const ev = [];
-  if (!antes || !depois) return ev;
-  if (antes.status !== depois.status) {
-    // O Reabrir volta à luta desde o rework (etapa 2, 2026-11-23): do Finalizado para Em Combate é "reabrir", nunca um Começar novo.
-    const reabriu = antes.status === ENCONTRO_STATUS.FINALIZADO
-      && (depois.status === ENCONTRO_STATUS.ATIVO || depois.status === ENCONTRO_STATUS.PLANEJANDO);
-    if (reabriu) ev.push({ evento: "reabrir", ...(depois.status === ENCONTRO_STATUS.ATIVO ? { rodada: depois.rodada } : {}) });
-    else if (depois.status === ENCONTRO_STATUS.ATIVO) ev.push({ evento: "comecar", rodada: depois.rodada });
-    if (depois.status === ENCONTRO_STATUS.FINALIZADO) ev.push({ evento: "encerrar", rodada: depois.rodada });
-  }
-  if (depois.status === ENCONTRO_STATUS.ATIVO && antes.status === ENCONTRO_STATUS.ATIVO && depois.rodada !== antes.rodada) {
-    ev.push({ evento: "rodada", rodada: depois.rodada });
-  }
-  if (depois.ativoId && depois.ativoId !== antes.ativoId) ev.push({ evento: "turno", rodada: depois.rodada, combatente: depois.ativoId });
-  return ev;
-}
-
 /**
  * A ligação. `cliente` é o da Sala (sala-cliente.js), `lista` a lista de Encontros do grupo, `encontroId` o Encontro que
  * a Sala carrega. Devolve `{ sala, fechar }`: `sala` vai para o `EncontroTela` (`fonte`, `autor`, `aoExecutar`, `aoEstado`).
+ *
+ * MODELO 2 (T-31): com `loja` (a lista da Sala, sala-lance.js) o Encontro é o do banco, e `lista` é a vista dela. Toda mudança
+ * vira lance pela loja: o cadastro, o estado da luta e as sessões não sobem mais um a um. `lerSessaoLocal` só no aparelho
+ * do Mestre que criou (a sessão dos personagens dele que o banco ainda não tem).
  */
-export function useSalaDoEncontro({ cliente, lista, encontroId }) {
+export function useSalaDoEncontro({ cliente, lista, encontroId, loja = null, lerSessaoLocal = null }) {
   const retrato = useSyncExternalStore(cliente.ouvir, cliente.ler);
   const conta = retrato.eu?.conta ?? null;
   const encontro = useMemo(() => lista.encontros.find((e) => e.id === encontroId) ?? null, [lista.encontros, encontroId]);
-  const segredo = encontro?.sala?.segredo ?? "";
+  const m2 = !!loja;
+  const segredo = m2 ? loja.segredo() : encontro?.sala?.segredo ?? "";
   const encontroRef = useRef(encontro);
   const estadoRef = useRef(null);
   const listaRef = useRef(lista);
@@ -263,31 +257,49 @@ export function useSalaDoEncontro({ cliente, lista, encontroId }) {
   const ouvintesLocais = useRef(new Set());
   const avisarLocais = () => { for (const fn of [...ouvintesLocais.current]) fn(); };
 
+  /* No modelo 2 a fonte é a de TODO personagem ligado do documento, pelo `fichaRef.id` (o do jogador e o do Mestre). */
+  const ligadoPorRef = useCallback((ref) => (encontroRef.current?.combatentes ?? []).find((c) => ehLigado(c) && c.fichaRef.id === ref) ?? null, []);
+
+  /* Modelo 2: o personagem do Mestre que está no inventário DESTE aparelho usa a ficha daqui, que o useEncontro relê quando
+     outra aba grava, e a sincronização a sobe quando muda (autor, 2026-12-14). Quem não a tem no aparelho lê a do banco. */
+  const [versaoInventario, setVersaoInventario] = useState(0);
+  useEffect(() => {
+    if (!m2 || typeof window === "undefined") return undefined;
+    const chaves = new Set(CHAVES_INVENTARIO[lista.grupo] ?? []);
+    const aoMudar = (ev) => { if (ev.key == null || chaves.has(ev.key)) setVersaoInventario((v) => v + 1); };
+    window.addEventListener("storage", aoMudar);
+    return () => window.removeEventListener("storage", aoMudar);
+  }, [m2, lista.grupo]);
+  const noAparelho = useMemo(() => (m2 ? inventarioDoGrupo(lista.grupo).porId : null), [m2, lista.grupo, versaoInventario]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const fichasDaFonte = useMemo(() => {
+    if (m2) return fichasDaSalaNoModelo2(encontro, retrato.fichas, noAparelho);
     const out = {};
     for (const [id, partes] of Object.entries(retrato.fichas ?? {})) {
       const res = retrato.resumos?.[id];
       if (res?.tipo === TIPO.PERSONAGEM && res.dono && partes.ficha?.dados) out[id] = partes.ficha.dados;
     }
     return out;
-  }, [retrato.fichas, retrato.resumos]);
+  }, [m2, encontro, retrato.fichas, retrato.resumos, noAparelho]);
 
   const tem = useCallback((id) => {
+    if (m2) return !!ligadoPorRef(id);
     const res = cliente.ler().resumos?.[id];
     return res?.tipo === TIPO.PERSONAGEM && !!res.dono;
-  }, [cliente]);
+  }, [cliente, m2, ligadoPorRef]);
 
   const lerFonte = useCallback((id) => {
     if (otimistas.current.has(id)) return otimistas.current.get(id);
-    const dados = cliente.ler().fichas?.[id]?.sessao?.dados ?? null;
-    if (!dados) return null;
+    const c = m2 ? ligadoPorRef(id) : null;
+    const dados = m2 ? (c ? loja.linhaDaSessao(c.id)?.dados ?? null : null) : cliente.ler().fichas?.[id]?.sessao?.dados ?? null;
+    if (!dados) return c && !ehDaSala(c) && lerSessaoLocal ? lerSessaoLocal(id) : null;
     const memo = traducoes.current.get(dados);
     const chaveIds = idsDe(encontroRef.current).join("|");
     if (memo && memo.chaveIds === chaveIds) return memo.valor;
     const valor = sessaoDoMestre(dados, { segredo, ids: idsDe(encontroRef.current) });
     traducoes.current.set(dados, { chaveIds, valor });
     return valor;
-  }, [cliente, segredo]);
+  }, [cliente, segredo, m2, loja, ligadoPorRef, lerSessaoLocal]);
 
   const gravarSessaoDoJogador = useCallback((id, passos) => cliente.gravarParte(id, "sessao", (remota) => sessaoDoJogadorQueSobe({
     remota, passos, segredo, ids: idsDe(encontroRef.current), ocultos: ocultosDe(encontroRef.current),
@@ -305,14 +317,22 @@ export function useSalaDoEncontro({ cliente, lista, encontroId }) {
     ouvir: (fn) => {
       ouvintesLocais.current.add(fn);
       const sair = cliente.ouvir(fn);
-      return () => { ouvintesLocais.current.delete(fn); sair(); };
+      const sairDaLoja = m2 ? loja.ouvir(fn) : null;
+      return () => { ouvintesLocais.current.delete(fn); sair(); sairDaLoja?.(); };
     },
     atualizar: (id, passo, s1) => {
       otimistas.current.set(id, s1);
       avisarLocais();
+      if (m2) {
+        // A sessão vai no lance da ação (a loja guarda o passo no item aberto).
+        const c = ligadoPorRef(id);
+        const feito = c ? loja.capturarPasso(c.id, passo) : Promise.resolve(false);
+        feito.finally(() => { otimistas.current.delete(id); avisarLocais(); });
+        return;
+      }
       gravarSessaoDoJogador(id, [passo]).finally(() => { otimistas.current.delete(id); avisarLocais(); });
     },
-  }), [tem, lerFonte, fichasDaFonte, cliente, gravarSessaoDoJogador]);
+  }), [tem, lerFonte, fichasDaFonte, cliente, gravarSessaoDoJogador, m2, loja, ligadoPorRef]);
 
   /* O que a sincronização lembra de uma rodada para a outra. */
   const pendentes = useRef(new Set());
@@ -468,7 +488,7 @@ export function useSalaDoEncontro({ cliente, lista, encontroId }) {
 
   /* ---------- o que o Mestre faz vai para o registro ---------- */
 
-  const aoExecutar = useCallback((saida, antes) => {
+  const registrarDaAcao = useCallback((saida, antes, { comSistema }) => {
     const r = cliente.ler();
     const pedidosDaSala = new Set(Object.values(r.operacoes ?? {}).filter((o) => o.especie === "pedido").map((o) => o.operacao_id));
     const ops = [...(saida.operacao ? [saida.operacao] : []), ...(saida.operacoes ?? [])];
@@ -495,6 +515,7 @@ export function useSalaDoEncontro({ cliente, lista, encontroId }) {
       if (!pedidosDaSala.has(p.id) || comOp.has(p.id) || (depois?.pedidos ?? []).some((x) => x.id === p.id)) continue;
       cliente.responderPedido(p.id, false).catch((e) => registrarFalha("recusa", e));
     }
+    if (!comSistema) return;
     for (const ev of eventosEntre(antes.encontro, depois)) {
       cliente.registrar("sistema", { id: idNovo("ev"), ...ev }).catch((e) => registrarFalha("evento", e));
     }
@@ -508,6 +529,33 @@ export function useSalaDoEncontro({ cliente, lista, encontroId }) {
     }
   }, [cliente, registrarFalha]);
 
+  useEffect(() => {
+    if (!loja || !vttLigado()) return;
+    let vivo = true;
+    import("./sala-macros").then(({ receberMacros }) => {
+      if (vivo) loja.receberMacros(receberMacros(retrato.operacoes, encontroRef.current?.macros));
+    }).catch((e) => registrarFalha("macros", e));
+    return () => { vivo = false; };
+  }, [loja, retrato.operacoes, registrarFalha]);
+
+  const aoExecutar = useCallback((saida, antes) => {
+    // Modelo 2: o Registro conta só o que o banco aceitou, então tudo daqui espera o lance da ação. Os eventos de sistema vão
+    // no próprio lance, e quem sai do Encontro sai da Sala pelo documento.
+    if (m2) {
+      loja.depoisDoLance((lance) => {
+        registrarDaAcao(saida, antes, { comSistema: false });
+        const depois = saida.mundo?.encontro;
+        if (!vttLigado() || (!depois?.macros && !antes.encontro.macros)) return;
+        import("./sala-macros").then(async ({ publicarMacros, eventosDaSala }) => {
+          await publicarMacros(cliente, antes, saida, () => idNovo("mx"));
+          if (!saida.idExecucao) eventosDaSala(lance, depois, autor, estadoRef.current?.acoes);
+        }).catch((e) => registrarFalha("macros", e));
+      });
+      return;
+    }
+    registrarDaAcao(saida, antes, { comSistema: true });
+  }, [m2, loja, registrarDaAcao, cliente, registrarFalha, autor]);
+
   /* ---------- a sincronização, a cada mudança do Encontro ou da Sala ---------- */
 
   const sincronizar = useCallback(() => {
@@ -517,12 +565,15 @@ export function useSalaDoEncontro({ cliente, lista, encontroId }) {
     const l = listaRef.current;
     if (!e || r.fase !== FASE.PRONTA || r.eu?.papel !== "mestre" || fechando.current) return;
     const falha = (onde) => (err) => registrarFalha(onde, err);
+    // Modelo 2: o que a sincronização faz sozinha (sinal de jogador, Aceitar Sozinho) não mostra Turno Já Passou, porque o
+    // outro Mestre pode ter feito o mesmo antes.
+    const emSilencio = (fn) => (m2 ? loja.emSilencio(fn) : fn());
 
-    /* 1. Os personagens dos jogadores entram (e saem) do Encontro. */
+    /* 1. Os personagens dos jogadores entram (e saem) do Encontro. No modelo 2 eles entram pelo documento (trazer_personagem). */
     const noEncontro = new Set(e.combatentes.map((c) => c.id));
-    const daSala = Object.values(r.resumos ?? {}).filter((x) => x.tipo === TIPO.PERSONAGEM && x.dono);
+    const daSala = m2 ? [] : Object.values(r.resumos ?? {}).filter((x) => x.tipo === TIPO.PERSONAGEM && x.dono);
     const novos = daSala.filter((x) => !noEncontro.has(x.combatente) && !removendo.current.has(x.combatente));
-    const sairam = e.combatentes.filter((c) => ehDaSala(c) && !r.resumos?.[c.id]);
+    const sairam = m2 ? [] : e.combatentes.filter((c) => ehDaSala(c) && !r.resumos?.[c.id]);
     if (novos.length || sairam.length) {
       const fora = new Set(sairam.map((c) => c.id));
       l.atualizar(e.id, (atual) => ({
@@ -549,14 +600,14 @@ export function useSalaDoEncontro({ cliente, lista, encontroId }) {
         // A rodada da sessão acompanha a da luta (o verbo começa na 1).
         const rodada = Math.max(1, Number(e.rodada) || 1);
         const comecar = (atual) => (atual && !atual.combate?.ativo ? { ...MOTORES[MOTOR.AFTY].iniciaCombate(atual, d), rodada } : atual);
-        fonte.atualizar(c.id, comecar, comecar(s));
+        emSilencio(() => fonte.atualizar(c.id, comecar, comecar(s)));
       }
     } else {
       iniciados.current.clear();
     }
 
-    /* 2. O cadastro dos combatentes do Mestre. */
-    for (const c of e.combatentes) {
+    /* 2. O cadastro dos combatentes do Mestre (no modelo 2 o documento é o cadastro). */
+    for (const c of m2 ? [] : e.combatentes) {
       if (ehDaSala(c)) {
         const res = r.resumos?.[c.id];
         if (res && res.lado !== c.flags.lado) cliente.adicionarCombatente({ combatente: c.id, tipo: res.tipo, nome: res.nome, lado: c.flags.lado }).catch(falha("lado"));
@@ -576,7 +627,7 @@ export function useSalaDoEncontro({ cliente, lista, encontroId }) {
         cliente.adicionarCombatente({ combatente: c.id, tipo: c.tipo, nome: c.nome, lado: c.flags.lado }).catch(falha("nome"));
       }
     }
-    for (const res of Object.values(r.resumos ?? {})) {
+    for (const res of m2 ? [] : Object.values(r.resumos ?? {})) {
       if (noEncontro.has(res.combatente) || res.dono || pendentes.current.has(res.combatente)) continue;
       removendo.current.add(res.combatente);
       cliente.removerCombatente(res.combatente).catch(falha("tirar"));
@@ -587,6 +638,15 @@ export function useSalaDoEncontro({ cliente, lista, encontroId }) {
     const sessoesDoMundo = est?.sessoes ?? {};
     for (const c of e.combatentes) {
       if (ehDaSala(c) || c.tipo === TIPO.MARCADOR || !r.resumos?.[c.id]) continue;
+      if (m2) {
+        // Modelo 2: só a ficha sobe daqui (a sessão vai no lance). A ficha do banco já está lá, e o marcador de lugar
+        // (a ficha que ainda não chegou) não sobe.
+        const ficha = fichaDoCombatente(c, fichasDoMundo);
+        if (!ficha || fichasPublicadas.current.get(c.id) === ficha) continue;
+        fichasPublicadas.current.set(c.id, ficha);
+        if (fichaParaSubir(ficha, r.fichas?.[c.id]?.ficha?.dados)) cliente.gravarParte(c.id, "ficha", () => ficha).catch(falha("ficha"));
+        continue;
+      }
       const ficha = fichaDoCombatente(c, fichasDoMundo);
       if (ficha && fichasPublicadas.current.get(c.id) !== ficha) {
         fichasPublicadas.current.set(c.id, ficha);
@@ -629,9 +689,9 @@ export function useSalaDoEncontro({ cliente, lista, encontroId }) {
       if (resumo) cliente.publicarResumo(c.id, resumo).catch(falha("resumo"));
     }
 
-    /* 5. O estado da luta e a ordem completa. */
+    /* 5. O estado da luta e a ordem completa (no modelo 2 o banco tira do documento). */
     const naSala = (id) => !!r.resumos?.[id];
-    cliente.gravarEstado({
+    if (!m2) cliente.gravarEstado({
       status: e.status,
       rodada: Math.max(1, Number(e.rodada) || 1),
       config: { aceitarSozinho: !!e.config?.aceitarSozinho },
@@ -661,7 +721,7 @@ export function useSalaDoEncontro({ cliente, lista, encontroId }) {
       for (const p of e.pedidos ?? []) {
         if (pedidoComEfeito(p) || !idsPendentes.has(p.id) || aceitosSozinhos.current.has(p.id)) continue;
         aceitosSozinhos.current.add(p.id);
-        est.acoes.aceitar(p.id);
+        emSilencio(() => est.acoes.aceitar(p.id));
       }
     }
 
@@ -678,14 +738,16 @@ export function useSalaDoEncontro({ cliente, lista, encontroId }) {
       const novos = tratados.filter((id) => !emCurso.current.has(id));
       if (novos.length) {
         for (const id of novos) emCurso.current.add(id);
-        for (const sinal of agir.filter((x) => novos.includes(x.id))) {
-          if (sinal.tipo === "iniciativa") est.acoes.definirIniciativa(sinal.combatente, sinal.total);
-          else est.acoes.proximoTurno();
-        }
-        l.atualizar(e.id, (atual) => ({ ...atual, sala: { ...(atual.sala ?? {}), sinais: guardarSinais(atual.sala?.sinais, novos) } }));
+        emSilencio(() => {
+          for (const sinal of agir.filter((x) => novos.includes(x.id))) {
+            if (sinal.tipo === "iniciativa") est.acoes.definirIniciativa(sinal.combatente, sinal.total);
+            else est.acoes.proximoTurno();
+          }
+          l.atualizar(e.id, (atual) => ({ ...atual, sala: { ...(atual.sala ?? {}), sinais: guardarSinais(atual.sala?.sinais, novos) } }));
+        });
       }
     }
-  }, [cliente, conta, fonte, registrarFalha, resolvida, tratarAliado]);
+  }, [cliente, conta, fonte, registrarFalha, resolvida, tratarAliado, m2, loja]);
 
   /* O EncontroTela entrega o estado do gancho a cada render, e a Sala avisa a cada evento. */
   const agendado = useRef(null);
@@ -716,6 +778,22 @@ export function useSalaDoEncontro({ cliente, lista, encontroId }) {
     await filaAliada.current;
     if (falhouAliado.current) throw erroAliado("Pedido de Aliado Pendente");
     const est = estadoRef.current;
+    if (m2) {
+      // O banco recusa fechar com a luta ativa ("Luta em Andamento"): o Encerrar vai como lance, e o fechamento espera a fila.
+      if (est?.encontro?.status === ENCONTRO_STATUS.ATIVO) est.acoes.encerrar();
+      await loja.esperar();
+      if (loja.ler().encontros[0]?.status === ENCONTRO_STATUS.ATIVO) throw erroAliado("Luta em Andamento");
+      await cliente.esperarFilas();
+      fechando.current = true;
+      try {
+        await cliente.fecharSala();
+      } catch (e) {
+        fechando.current = false;
+        throw e;
+      }
+      // O Finalizado vem do banco, pelo `aoFechar` da página (`finalizarDoCriador` ou o do membro).
+      return;
+    }
     if (est?.encontro?.status === ENCONTRO_STATUS.ATIVO) est.acoes.encerrar();
     // A luta encerrada (o estado Finalizado e o evento Encerrar) chega ao banco ANTES de a Sala fechar: depois do fechamento
     // o banco recusa toda escrita ("Sala Fechada"), e o Registro de quem estava na Sala ficaria sem o fim.
@@ -740,7 +818,7 @@ export function useSalaDoEncontro({ cliente, lista, encontroId }) {
       registroSala: registroParaGuardar(r, { ehMestre: true }),
     }));
     marcarRecebida(r.sala?.id ?? cliente.salaId);
-  }, [cliente, encontroId, sincronizar, tratarAliado]);
+  }, [cliente, encontroId, sincronizar, tratarAliado, m2, loja]);
 
   return {
     sala: { fonte, autor, aoExecutar, aoEstado, tratarAliado },
@@ -778,18 +856,145 @@ function segredoNovo() {
   }
 }
 
+/* As regras de movimento da mesa que o lance leva em `documento.regras` (o banco as copia para `sala_encontro.regras`): o modo e
+   as exceções da chave do VTT do aparelho. Sem chave, o banco usa o padrão. */
+const MODOS_DA_SALA = ["livre", "naVez", "aprovacao"];
+function regrasDoVtt(chave) {
+  const mov = chave?.movimento;
+  if (!mov || !MODOS_DA_SALA.includes(mov.modo)) return null;
+  const excecoes = Object.fromEntries(Object.entries(mov.excecoes ?? {}).filter(([, v]) => MODOS_DA_SALA.includes(v)));
+  return { modo: mov.modo, excecoes };
+}
+
+/** O Encontro do aparelho pronto para a publicação: com as regras de movimento da chave do VTT, quando há. */
+export function comRegrasDoVtt(encontro, armazem = globalThis.localStorage) {
+  const regras = regrasDoVtt(lerVttDoEncontro(encontro.id, armazem).chave);
+  return regras ? { ...encontro, regras } : encontro;
+}
+
+/**
+ * As fichas que a fonte da Sala cobre no modelo 2, pelo `fichaRef.id`: a do banco de cada personagem ligado, salvo o do
+ * Mestre que está no inventário deste aparelho (`noAparelho`, um Map ou Set por id), que fica com a ficha local.
+ */
+export function fichasDaSalaNoModelo2(encontro, fichasDoBanco, noAparelho = null) {
+  const out = {};
+  for (const c of encontro?.combatentes ?? []) {
+    if (!ehLigado(c)) continue;
+    if (!ehDaSala(c) && noAparelho?.has(c.fichaRef.id)) continue;
+    const dados = fichasDoBanco?.[c.id]?.ficha?.dados;
+    if (dados) out[c.fichaRef.id] = dados;
+  }
+  return out;
+}
+
+/**
+ * Se a ficha de um combatente do Mestre sobe para o banco: a vazia (o marcador de lugar da ficha que ainda não chegou) nunca,
+ * e a igual à do banco, pelo objeto ou pelo conteúdo, também não. Quem chama só pergunta quando o objeto da ficha mudou.
+ */
+export function fichaParaSubir(ficha, doBanco) {
+  if (!ficha || !Object.keys(ficha).length || ficha === doBanco) return false;
+  return !doBanco || estavel(ficha) !== estavel(doBanco);
+}
+
+/* A ficha de cada personagem do Mestre, pelo inventário do aparelho (a lista não guarda a ficha do ligado). */
+function fichasDosLigados(encontro, lerFicha) {
+  const out = {};
+  for (const c of encontro.combatentes) {
+    if (!ehLigado(c) || ehDaSala(c)) continue;
+    const f = lerFicha?.(c);
+    if (f) out[c.fichaRef.id] = f;
+  }
+  return out;
+}
+
 /**
  * Cria a Sala para um Encontro do Mestre e marca o Encontro com ela. `criarSala` é a RPC (sala-rede.js). A tela da 7c
  * chama isto pelo botão Abrir Sala. Devolve `{ salaId, codigo }`.
+ *
+ * Com `dev_vtt` (T-31) a Sala nasce no modelo 2, se o interruptor do servidor deixar (`criar_sala` devolve o modelo que
+ * valeu, lido de volta em `salas.modelo`): o Encontro preparado é publicado pelo primeiro lance ANTES de qualquer jogador
+ * entrar, e o Encontro do aparelho guarda só `{ id, codigo, modelo }` (o segredo é do servidor).
  */
-export async function abrirSalaDoEncontro({ lista, encontroId, senha, criarSala, verSala = null }) {
+export async function abrirSalaDoEncontro({ lista, encontroId, senha, criarSala, verSala = null, armazem = globalThis.localStorage,
+  redeVtt = null, lerSessaoLocal = lerDaLoja, lerFicha = null }) {
   const e = lista.encontros.find((x) => x.id === encontroId);
   if (!e) throw new Error("Encontro Ausente");
   // A Sala que o Encontro guarda só é reaproveitada se ainda está aberta (ela pode ter fechado sozinha, parada).
   if (e.sala?.id && !e.sala.fechadaEm && (!verSala || await verSala(e.sala.codigo))) return { salaId: e.sala.id, codigo: e.sala.codigo };
+  if (vttLigado(armazem)) {
+    const rede = redeVtt ?? redeDaSala();
+    // O banco sem o SQL do VTT não conhece o `p_modelo` (PostgREST PGRST202): a Sala nasce no legado.
+    const nova = await rede.criarSala(lista.grupo, senha, e.nome, MODELO_SALA.VTT).catch((err) => {
+      if (err?.original?.code !== "PGRST202") throw err;
+      return criarSala(lista.grupo, senha, e.nome);
+    });
+    const modelo = await rede.modeloDaSala(nova.sala_id);
+    if (modelo === MODELO_SALA.VTT) {
+      const segredo = await rede.segredoDaSala(nova.sala_id);
+      lista.atualizar(encontroId, (atual) => ({ ...atual, sala: { id: nova.sala_id, codigo: nova.codigo, modelo: MODELO_SALA.VTT } }));
+      await publicarEncontro({
+        salaId: nova.sala_id, rede,
+        encontro: comRegrasDoVtt({ ...e, sala: { id: nova.sala_id, codigo: nova.codigo, modelo: MODELO_SALA.VTT } }, armazem),
+        segredo, lerSessaoLocal, fichasLocais: fichasDosLigados(e, lerFicha),
+      });
+      return { salaId: nova.sala_id, codigo: nova.codigo, modelo: MODELO_SALA.VTT };
+    }
+    lista.atualizar(encontroId, (atual) => ({ ...atual, sala: { id: nova.sala_id, codigo: nova.codigo, segredo: segredoNovo() } }));
+    return { salaId: nova.sala_id, codigo: nova.codigo };
+  }
   const nova = await criarSala(lista.grupo, senha, e.nome);
   lista.atualizar(encontroId, (atual) => ({ ...atual, sala: { id: nova.sala_id, codigo: nova.codigo, segredo: segredoNovo() } }));
   return { salaId: nova.sala_id, codigo: nova.codigo };
 }
 
-export { idDoFinalizado };
+/**
+ * O Finalizado do Mestre que criou uma Sala do modelo 2 (T-31): o Encontro vem do banco (`recuperar_encontro`) com as fichas e
+ * as sessões das criaturas, o Registro vem do retrato, e a chave do VTT do aparelho recebe o movimento e as fichas no mapa
+ * do servidor (por `gravarVttDoEncontro`, o único caminho, que só grava com `dev_vtt`). A confirmação da recuperação (que
+ * apaga a mídia) é de T-66 e não sai daqui.
+ */
+export async function finalizarDoCriador({ salaId, lista, retrato, rede = redeDaSala(), armazem = globalThis.localStorage }) {
+  const rec = await rede.recuperarEncontro(salaId);
+  if (!rec?.documento) return null;
+  const fichas = {};
+  const sessoes = {};
+  for (const f of rec.fichas ?? []) {
+    if (f?.parte === "ficha") fichas[f.combatente] = f.dados;
+    else if (f?.parte === "sessao") sessoes[f.combatente] = f.dados;
+  }
+  let segredo = "";
+  try { segredo = await rede.segredoDaSala(salaId); } catch { segredo = ""; }
+  const local = lista.encontros.find((x) => x.sala?.id === salaId) ?? null;
+  const montado = encontroDoDocumento(rec.documento, { fichas, sessoes, locais: locaisDoEncontro(local), segredo });
+  if (!montado) return null;
+  const final = {
+    ...montado,
+    status: ENCONTRO_STATUS.FINALIZADO,
+    ativoId: null,
+    sala: {
+      ...(montado.sala ?? {}), id: salaId, codigo: retrato.sala?.codigo ?? local?.sala?.codigo ?? montado.sala?.codigo ?? null,
+      modelo: MODELO_SALA.VTT, fechadaEm: rec.fechadaEm ?? retrato.sala?.fechada_em ?? new Date().toISOString(), membros: nomesDosMembros(retrato),
+    },
+    registroSala: registroParaGuardar(retrato, { ehMestre: true }),
+  };
+  if (local) lista.atualizar(local.id, () => ({ ...final, id: local.id }));
+  else lista.importar(final);
+  // A sessão de cada personagem do Mestre andou no banco durante a Sala: volta para a Ficha dele aqui.
+  const ids = final.combatentes.map((c) => c.id);
+  for (const c of final.combatentes) {
+    if (!ehLigado(c) || ehDaSala(c) || !sessoes[c.id]) continue;
+    try { aplicarRemoto(c.fichaRef.id, sessaoDoMestre(sessoes[c.id], { segredo, ids })); } catch { /* a Ficha segue com a de antes */ }
+  }
+  const id = local?.id ?? final.id;
+  const chave = rec.chaveVtt ?? null;
+  const tokens = chave?.tokens && Object.keys(chave.tokens).length ? chave.tokens : null;
+  const vtt = gravarVttDoEncontro(id, (base) => ({
+    ...base,
+    ...(chave?.movimento ? { movimento: { ...(base.movimento ?? {}), ...chave.movimento } } : {}),
+    ...(tokens ? { tokens } : {}),
+  }), { armazem, idsDosCombatentes: final.combatentes.map((c) => c.id) });
+  marcarRecebida(salaId);
+  return { encontroId: id, vtt };
+}
+
+export { idDoFinalizado, eventosEntre };

@@ -316,7 +316,7 @@ const cena = { id: "c1", grade: { metrosPorCelula: 1.5 }, pisos: [{ id: "p1", or
   t("Colossal manual vence o Médio do motor", L({ tamanhoManual: "colossal", espaco: { tamanho: "medio", metrosOcupados: 1.5 } }), 6);
 
   t("o primeiro piso vale para o token sem piso", [TK.estaNoPiso(pos(1, 1), cena, null), TK.estaNoPiso(pos(1, 1), cena, "p1"), TK.estaNoPiso(pos(1, 1), cena, "p2")], [true, true, false]);
-  t("piso que a cena não tem mais vale como o primeiro", TK.estaNoPiso(pos(1, 1, { piso: "sumiu" }), cena, "p1"), true);
+  t("piso explícito apagado fica fora do primeiro", TK.estaNoPiso(pos(1, 1, { piso: "sumiu" }), cena, "p1"), false);
   t("outra cena não está no piso", TK.estaNoPiso({ ...pos(1, 1), cenaId: "c2" }, cena, null), false);
 
   const ana = M.criarMarcador({ nome: "Ana", id: "a", pvMax: 20 });
@@ -336,7 +336,7 @@ const cena = { id: "c1", grade: { metrosPorCelula: 1.5 }, pisos: [{ id: "p1", or
   const montar = (e, extra = {}) => TK.tokensDoMapa({ encontro: e, chave, cena, pisoId: null, resumos, cores: { jogador: "#112233", inimigo: "#aa0000" }, ...extra });
   let mapa = montar(enc);
   t("o piso 1 mostra só o token dele", mapa.map((x) => x.id), ["a"]);
-  t("o token vem do combatente de agora", mapa[0], { id: "a", x: 10, y: 10, lado: 1, nome: "Ana", cor: "#112233", vida: 0.25, retrato: null, personagem: false, abatido: false, escondido: false, elevacao: 0, ladoDaMesa: "jogador" });
+  t("o token vem do combatente de agora", mapa[0], { id: "a", x: 10, y: 10, lado: 1, nome: "Ana", cor: "#112233", vida: 0.25, retrato: null, personagem: false, abatido: false, escondido: false, elevacao: 0, versao: 0, ladoDaMesa: "jogador", marcador: true });
   t("o piso 2", montar(enc, { pisoId: "p2" }).map((x) => [x.id, x.cor, x.vida]), [["b", "#aa0000", null]]);
   const ambos = comTokens({ a: pos(10, 10), b: pos(20, 20) });
   t("a ordem é a da iniciativa", TK.tokensDoMapa({ encontro: enc, chave: ambos, cena }).map((x) => x.id), ["b", "a"]);
@@ -543,7 +543,8 @@ const cena = { id: "c1", grade: { metrosPorCelula: 1.5 }, pisos: [{ id: "p1", or
   t("o redutor só traz do VTT a folha da chave", importsDe(fontes.redutor).filter((i) => i.includes("vtt/")), ["./vtt/contrato-chave"]);
   t("tokens.js: os motores primeiro", importsDe(fontes.tokens)[0], "../motores/index");
   t("o menu puro é folha", importsDe(fontes.menu), []);
-  t("o carregador só reexporta o encaixe", importsDe(fontes.itens), ["./menu-do-token.js"]);
+  // Cada item de fora acrescenta uma linha (T-38, T-41 e T-42: Atacar).
+  t("o carregador reexporta o encaixe e importa os itens de fora", importsDe(fontes.itens), ["./menu-do-token.js", "./item-atacar.js"]);
   t("o menu na tela entra por tokens.js antes do resto", importsDe(fontes.tela).filter((i) => i.startsWith(".")), ["../tokens.js", "./itens.js", "./menu-do-token.js", "./menu.css"]);
   t("o redutor do VTT não escreve versao nem removidos", /\bversao\s*:|removidos\s*:/.test(fontes.redutor.slice(fontes.redutor.indexOf("AS AÇÕES DO VTT (tarefa T-13"))), false);
   t("o menu nunca grava a chave por conta própria", /afty_vtt_v1:|setItem/.test(fontes.tela + fontes.menu), false);

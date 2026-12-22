@@ -97,6 +97,18 @@ const retratoBase = () => ({
   t("criaturas: Só Nome sem barra", cr[1].barra, null);
   t("criaturas: Aberta com os números", [cr[2].resumo.pv, cr[2].resumo.pvMax, cr[2].resumo.condicoes], [90, 120, ["Lento"]]);
   t("alvos de pedido: colegas e criaturas visíveis", T.alvosDePedido(r).map((a) => `${a.tipo}:${a.id}`), ["colega:pj_rui", "criatura:gob1", "criatura:gob2", "criatura:boss"]);
+  const modelo2 = { ...r, sala: { ...r.sala, modelo: 2 } };
+  for (const visao of ["aberta", "barra", "nome", "oculta"]) {
+    modelo2.resumos.marcadorDeTeste = {
+      combatente: "marcadorDeTeste", tipo: "marcador", nome: "Coluna", visao,
+      publico: visao === "aberta" ? { pv: 4, pvMax: 10 } : visao === "barra" ? { faixa: "ate_a_metade" } : {},
+    };
+    const marcador = T.criaturasDaSala(modelo2).find((c) => c.marcador);
+    t(`modelo 2: marcador ${visao} usa a Vida autorizada`,
+      [!!marcador, marcador?.resumo?.pv ?? null, marcador?.barra?.faixa ?? null],
+      [visao !== "oculta", visao === "aberta" ? 4 : null, visao === "barra" ? "ate_a_metade" : null]);
+    t(`modelo 2: marcador ${visao} fica fora dos pedidos`, T.alvosDePedido(modelo2).some((a) => a.id === "marcadorDeTeste"), false);
+  }
   const semFicha = retratoBase();
   semFicha.eu = { conta: "conta-espectador", papel: "espectador" };
   t("espectador: nenhum personagem é dele", T.colegasDaSala(semFicha).map((c) => c.id), ["pj_lia", "pj_rui"]);

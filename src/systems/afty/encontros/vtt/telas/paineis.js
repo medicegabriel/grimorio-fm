@@ -11,3 +11,5 @@
 export * from "./encaixes.js";
 
 /* Painéis e ações, um por linha, em ordem de tarefa. */
+import "./importacao.js"; // T-22
+import "./previa-de-jogador.js"; // T-54

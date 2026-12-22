@@ -5530,6 +5530,13 @@ function linhaDoFeitico(f, ctxBruto, creature) {
       tipo: f.tipo,
       nivel: f.nivel,
       nivelLabel: NIVEL_LABEL[f.nivel] ?? String(f.nivel),
+      ...(!marcial && calc && f.tipo !== "passivo" && { usoMapa: {
+        alcance: calc.alcance ?? null, area: f.alvo === "area", resolucao: calc.resolucao ?? f.resolucao,
+        cd: calc.cd ?? null, acao: calc.ritual?.acaoFinal ?? calc.acaoResultante ?? calc.acao ?? f.acao,
+        ignoraRD: calc.ignoraTodaRD ? Number.MAX_SAFE_INTEGER : calc.ignoraRD ?? 0,
+        removeResistencia: !!calc.removeResistencia, ignoraImunidade: !!calc.ignoraImunidade,
+        tipo: f.especialSubtipo === "danoAlma" && f.tipo === "especial" ? "alma" : null,
+      } }),
       acertoDelta: !marcial && calc?.resolucao === "ataque" ? (calc.acertoDelta ?? 0) : null,
       // ⚠ O custo da Liberação Máxima SUBSTITUI o do Feitiço (autor), então ele
       // toma o lugar aqui em vez de virar uma segunda linha. Ver dois números de

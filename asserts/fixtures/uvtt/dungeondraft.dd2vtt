@@ -1,0 +1,109 @@
+{
+  "format": 0.3,
+  "resolution": {
+    "map_origin": {
+      "x": 2,
+      "y": 1
+    },
+    "map_size": {
+      "x": 6,
+      "y": 4
+    },
+    "pixels_per_grid": 20
+  },
+  "line_of_sight": [
+    [
+      {
+        "x": 3,
+        "y": 2
+      },
+      {
+        "x": 6,
+        "y": 2
+      },
+      {
+        "x": 6,
+        "y": 4
+      }
+    ],
+    [
+      {
+        "x": 3,
+        "y": 3
+      },
+      {
+        "x": 4,
+        "y": 3
+      }
+    ]
+  ],
+  "objects_line_of_sight": [
+    [
+      {
+        "x": 6.5,
+        "y": 3.5
+      },
+      {
+        "x": 7.5,
+        "y": 3.5
+      }
+    ]
+  ],
+  "portals": [
+    {
+      "closed": true,
+      "bounds": [
+        {
+          "x": 3,
+          "y": 3.5
+        },
+        {
+          "x": 4,
+          "y": 3.5
+        }
+      ],
+      "freestanding": false
+    },
+    {
+      "closed": false,
+      "bounds": [
+        {
+          "x": 4.5,
+          "y": 3.5
+        },
+        {
+          "x": 5.5,
+          "y": 3.5
+        }
+      ],
+      "freestanding": true
+    }
+  ],
+  "lights": [
+    {
+      "position": {
+        "x": 4,
+        "y": 2.5
+      },
+      "range": 2,
+      "intensity": 0.7,
+      "color": "80A1B2C3",
+      "shadows": false
+    },
+    {
+      "position": {
+        "x": 5,
+        "y": 2.5
+      },
+      "range": 1,
+      "intensity": 1,
+      "color": "#FFAA00",
+      "shadows": true
+    }
+  ],
+  "environment": {
+    "baked_lighting": false,
+    "ambient_light": "ff808080"
+  },
+  "image": "iVBORw0KGgoAAAANSUhEUgAAAHgAAABQCAYAAADSm7GJAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAD4SURBVHhe7dPBCcMwEADBVOYCXED678T+Bz0MirFYz8G8T9yiz/bdD7oEjhM4TuA4geMEjhM4TuA4geMEjhM4TuA4geMEjhM4TuA4geMEjhM4TuC4vwd+44zusAo/eJLAcQLHCRwncJzAcQLHCRwncJzAcQLHCRwncJzAcQLHCRwncJzAcQLHvS7wHTPas4rV3+cHTxI4TuA4geMEjhM4TuA4geMEjhM47mrgO2a055fAk64e+ikCTxI4TuA4geMEjhM4TuA4geMEjhOYRwkcJ3CcwHECxwkcJ3CcwHECxwkcJ3CcwHECxwkcJ3CcwHECxwkcJ3Dafpzw7RL7bwdrRgAAAABJRU5ErkJggg=="
+}

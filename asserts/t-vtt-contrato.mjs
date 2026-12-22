@@ -347,12 +347,17 @@ t("chave nova: padrões do plano", K.criarChaveVtt("e1"), {
   versao: 1, encontroId: "e1", cenaAtiva: null, tokens: {}, avulsos: [],
   movimento: { modo: "naVez", limitar: "nao", diagonal: "chebyshev", excecoes: {} },
   automacao: { pausada: false, itens: {}, excecoes: {} },
-  visao: { revelarAoSerVisto: "sugerir", compartilhadaEntreJogadores: true },
+  visao: { revelarAoSerVisto: "sugerir", compartilhadaEntreJogadores: false },
   trilha: [],
 });
 t("chave: sem Encontro volta null", [K.normalizarChaveVtt({}), K.normalizarChaveVtt([]), K.criarChaveVtt("")], [null, null, null]);
 t("chave: o Encontro vem das opções quando falta", K.normalizarChaveVtt({}, { encontroId: "e9" }).encontroId, "e9");
 t("chave: o Encontro do valor vence o das opções", K.normalizarChaveVtt({ encontroId: "e1" }, { encontroId: "e9" }).encontroId, "e1");
+const vinculos = K.semOrfaos({ encontroId: "e", movimento: {
+  armas: { c1: "linha:haste", c2: "acao:garra", c3: "invalida", removido: "linha:espada" },
+  invocadores: { c1: "c1", c2: "c1", c3: "removido" },
+} }, ["c1", "c2", "c3"]).movimento;
+t("arma ativa e invocador persistem sem órfãos", [vinculos.armas, vinculos.invocadores], [{ c1: "linha:haste", c2: "acao:garra" }, { c2: "c1" }]);
 t("chave: valor desconhecido volta ao padrão", K.normalizarConfMovimento({ modo: "voar", limitar: 1, diagonal: "torta" }), { modo: "naVez", limitar: "nao", diagonal: "chebyshev", excecoes: {} });
 t("chave: exceção de modo desconhecido sai", ch.movimento.excecoes, { c1: "livre" });
 t("chave: exceção de automação vazia sai", ch.automacao.excecoes, { c1: { u1: "desligado" } });
@@ -431,7 +436,10 @@ t("delegação: controla", [
 ], [true, false, false, false, false]);
 
 t("vista: participante", [V.normalizarParticipante({ conta: "u", papel: "espectador", controla: ["c1"] }), V.normalizarParticipante({ conta: "u", papel: "mestre" })], [{ conta: "u", papel: "espectador", controla: [] }, null]);
-t("vista: opções padrão", V.normalizarOpcoesDaVista(null), { visaoCompartilhada: true, memoriaAnterior: null, versaoAlgoritmo: 1 });
+t("luz: opções da fonte", C.normalizarLuz({ id: "l", escondida: true, visaoCompartilhada: true }),
+  { ...C.normalizarLuz({ id: "l" }), escondida: true, visaoCompartilhada: true });
+t("luz: sem concessão implícita", C.normalizarLuz({ id: "l" }).visaoCompartilhada, false);
+t("vista: opções padrão", V.normalizarOpcoesDaVista(null), { visaoCompartilhada: false, memoriaAnterior: null, versaoAlgoritmo: 1 });
 const vi = SAIDAS["vista: normalizarVista"];
 t("vista: polígono em px inteiros e anel curto sai", vi.area.poligono, [[[0, 1], [101, 0], [100, 99]]]);
 t("vista: memória ordenada e fundida", vi.area.memoria, { celulaPx: 70, faixas: [[0, 1, 7], [1, 0, 0]] });
@@ -472,7 +480,13 @@ t("lance: tudo ou nada", [
   S.normalizarLance({ ...lanceCompleto, eventos: [{ tipo: "explodiu" }] }),
 ], [null, null, null, null, null]);
 t("lance: resposta repetida", S.respostaRepetida(7), { versao: 7, repetido: true });
-t("sala: corpo da RPC pelos argumentos", [S.corpoDaRpc("gravar_encontro", "s1", { opId: "x" }), S.corpoDaRpc("recuperar_encontro"), S.corpoDaRpc("mover_token", 1), S.corpoDaRpc("nao_existe")], [{ p_sala: "s1", p_lance: { opId: "x" } }, { p_sala: null }, null, null]);
+t("sala: corpo da RPC pelos argumentos", [
+  S.corpoDaRpc("gravar_encontro", "s1", { opId: "x" }), S.corpoDaRpc("recuperar_encontro"),
+  S.corpoDaRpc("mover_token", "s1", "m1", "pj1", 2, 90, 180, [], 3, 6), S.corpoDaRpc("nao_existe"),
+], [
+  { p_sala: "s1", p_lance: { opId: "x" } }, { p_sala: null },
+  { p_sala: "s1", p_op: "m1", p_combatente: "pj1", p_versao: 2, p_x: 90, p_y: 180, p_caminho: [], p_custo_m: 3, p_elevacao: 6 }, null,
+]);
 
 const mac = SAIDAS["macro: normalizarMacro"];
 t("macro: passos normalizados", mac.passos, [

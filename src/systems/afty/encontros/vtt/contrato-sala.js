@@ -51,8 +51,11 @@ export const ARGUMENTOS = Object.freeze({
   confirmar_recuperacao: Object.freeze(["p_sala"]),
   assumir_projetor: Object.freeze(["p_sala", "p_aparelho", "p_versao_algoritmo"]),
   gravar_vistas: Object.freeze(["p_sala", "p_aparelho", "p_versao_canonica", "p_lote"]),
-  segredo_da_sala: null, gravar_cena: null, colocar_token: null, mover_token: null, tirar_token: null,
-  pedir_movimento: null, responder_movimento: null, abrir_porta: null, gravar_nevoa: null, gravar_desenho: null,
+  segredo_da_sala: null, gravar_cena: null, colocar_token: null, tirar_token: null,
+  mover_token: Object.freeze(["p_sala", "p_op", "p_combatente", "p_versao", "p_x", "p_y", "p_caminho", "p_custo_m", "p_elevacao"]),
+  pedir_movimento: Object.freeze(["p_sala", "p_op", "p_combatente", "p_versao", "p_x", "p_y", "p_caminho", "p_custo_m", "p_elevacao"]),
+  responder_movimento: Object.freeze(["p_sala", "p_op", "p_pedido", "p_aceitar"]),
+  abrir_porta: null, gravar_nevoa: null, gravar_desenho: null,
   apagar_desenho: null, mostrar_material: null, delegar: null, encerrar_delegacao: null, intervir: null,
   registrar_midia: null, ativar_extensao: null, desativar_extensao: null,
 });

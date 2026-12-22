@@ -54,10 +54,41 @@ const umaLinha = (data) => (Array.isArray(data) ? data[0] ?? null : data ?? null
 
 /* ---------- entrar, criar e controlar ---------- */
 
+/**
+ * O número deste cliente para `entrar_na_sala` (`p_build`, VTT T-31). O servidor recusa o Mestre de uma Sala do modelo 2
+ * abaixo de `versao_minima_cliente`. Vai SEMPRE, com ou sem `dev_vtt` (Onda 7, 2026-12-21): o build atualizado sem a chave
+ * conduz o modelo 2 na Visão Compacta, e o build anterior, que não manda o número (vale 0), segue barrado quando o autor sobe
+ * o mínimo para 1. Sobe à mão na tarefa que mudar o formato do lance ou do documento (autor, 2026-12-14).
+ */
+export const BUILD_DA_SALA = 1;
+
+/* O banco sem o SQL do VTT só conhece `entrar_na_sala` de três argumentos (PostgREST PGRST202, ou 42883 do Postgres): a
+   mesma entrada vai de novo sem o número, como o `criar_sala` sem `p_modelo`. Só esse erro volta: o resto sobe. */
+const semAFuncao = (e) => ["PGRST202", "42883"].includes(String(e?.original?.code ?? e?.code ?? ""));
+export async function entrarComBuild(chamar, args) {
+  try {
+    return await chamar("entrar_na_sala", { ...args, p_build: BUILD_DA_SALA });
+  } catch (e) {
+    if (!semAFuncao(e)) throw e;
+    return chamar("entrar_na_sala", args);
+  }
+}
+
+export const emitirReacao = (sala, publico, conta, evento, payload) => rpc("emitir", {
+  p_sala: sala, p_publico: publico, p_conta: conta, p_evento: evento, p_payload: payload,
+});
+
+export async function ouvirReacoes(sala, conta, epoca, receber) {
+  const sb = await sbOuErro();
+  const canal = sb.channel(["sala", sala, "p", conta, epoca].join(":"), { config: { private: true } })
+    .on("broadcast", { event: "reacao" }, ({ payload }) => receber(payload)).subscribe();
+  return () => sb.removeChannel(canal);
+}
+
 export const verSala = async (codigo) => umaLinha(await rpc("ver_sala", { p_codigo: codigo }));
 export const criarSala = async (grupo, senha, nome) => umaLinha(await rpc("criar_sala", { p_grupo: grupo, p_senha: senha, p_nome: nome }));
 export async function entrarNaSala(codigo, senha, papel = "jogador") {
-  const linha = umaLinha(await rpc("entrar_na_sala", { p_codigo: codigo, p_senha: senha, p_papel: papel }));
+  const linha = umaLinha(await entrarComBuild(rpc, { p_codigo: codigo, p_senha: senha, p_papel: papel }));
   if (linha?.erro) throw new ErroDaSala(linha.erro);
   return linha;
 }
@@ -97,7 +128,7 @@ export const responderPedido = async (sala, pedido, aceitar, operacao = null) =>
 
 export const COLUNAS = {
   salas: "id,codigo,grupo,nome,dono,trancada,status,criada_em,ultima_atividade,fechada_em,fechada_por",
-  sala_membros: "id,sala_id,conta,papel,nome,avatar,entrou_em,removido_em",
+  sala_membros: "id,sala_id,conta,papel,nome,avatar,entrou_em,removido_em,epoca_vista",
   sala_estado: "sala_id,status,rodada,config,versao,atualizado_em",
   sala_ordem_mestre: "sala_id,ordem,vez,atualizado_em",
   sala_resumos: "id,sala_id,combatente,tipo,dono,visao,nome,lado,posicao,na_vez,publico,atualizado_em",

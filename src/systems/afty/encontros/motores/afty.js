@@ -2,10 +2,12 @@
    de módulos na ordem que funciona (ver asserts/t-ordem-modulos.mjs). */
 import { derivarComCache } from "../usar-encontro-afty";
 import {
-  sessaoEmBranco, normalizaSessao, aparaSessao, aplicaDano, aplicaCura, aplicaDanoNaAlma, curaAlma, defineAlma,
+  sessaoEmBranco, normalizaSessao, aparaSessao, aplicaDano, aplicaPerdaDeVida, aplicaCura, aplicaDanoNaAlma, curaAlma, defineAlma,
   gastaPe, descansar, defineCondicoes, iniciaCombate, aplicaPatchCombate, iniciaTurnoFicha, encerraTurnoFicha,
   proximaRodada, pvTempTotal, peTempTotal, desceDuracoesDe, marcaAplicador, repassaAplicador, registraPrimeiroAcertoProtegido,
 } from "../../ficha/ficha-sessao";
+import { aplicaDanoRecebido } from "../../ficha/ficha-dano-recebido";
+import { registraAtaqueRecebido } from "../../ficha/ficha-combate-eventos";
 import { encerraTurnoArmas } from "../../afty-propriedades-armas";
 import { maximosRecursosNaSessao } from "../../afty-addons";
 import { normalizarEspaco } from "../vtt/contrato-espaco";
@@ -126,6 +128,40 @@ export const motorAfty = {
   },
   // Opcional na interface: quem abate RD diz quanto, para o Registro (ver `prepararOperacao`).
   rdDoDano: rdDoDanoNoEncontro,
+  /* Opcional na interface (T-46, 2026-12-21, decisão do autor): o dano pela entrada COMPLETA da ficha, a mesma do CL1
+     (`aplicaDanoRecebido`): Imunidade, metade do TR, Resistência, Vulnerabilidade e RD do tipo, uma vez só, mais o Durão, a
+     proteção do primeiro acerto, o teste de Concentração, o gatilho da Fúria e a marca da operação (`opId`). Com
+     `recebido.ataque`, o ataque entra antes na Sequência de Ataques (`registraAtaqueRecebido`), com o id `<opId>:ataque`.
+     Devolve o retorno do CL1 (`{ sessao, aplicado, calculo, erro?, ... }`), com `sequencia` quando o ataque contou. */
+  aplicarDanoRecebido: (sessao, derived, recebido = {}, { opId } = {}) => {
+    const { ataque = null, removeResistencia = false, ignoraImunidade = false, ...entrada } = recebido ?? {};
+    // Raio Negro e as linhas que removem a Resistência ou ignoram a Imunidade: o derivado do alvo perde o estado só para o tipo
+    // deste dano, como a Ficha faz no ataque confirmado (ficha-conteudo-combate.js). O conflito é recalculado.
+    const defesa = (removeResistencia || ignoraImunidade) ? derived?.defesasDano?.porTipo?.[entrada.tipo] : null;
+    if (defesa) {
+      const estados = (defesa.estados ?? []).filter((e) => !(e === "resistente" && removeResistencia) && !(e === "imune" && ignoraImunidade));
+      derived = { ...derived, defesasDano: { ...derived.defesasDano,
+        porTipo: { ...derived.defesasDano.porTipo, [entrada.tipo]: { ...defesa, estados, conflito: estados.length > 1 } } } };
+    }
+    let s = sessao;
+    let sequencia = null;
+    if (ataque && typeof opId === "string" && opId) {
+      const r = registraAtaqueRecebido(s, derived, ataque, { opId: `${opId}:ataque`, ataqueId: entrada.ataqueId ?? null });
+      if (r.aplicado) { s = r.sessao; sequencia = r.sequencia; }
+    }
+    const r = aplicaDanoRecebido(s, derived, entrada, { opId });
+    if (!r.aplicado) return { ...r, sessao };
+    return sequencia ? { ...r, sequencia } : r;
+  },
+  /* Perda de Vida (T-46): pela mesma entrada do CL1, no modo "perdaDeVida", que não passa por RD, resistência nem PV
+     temporário (Livro p.316) e registra a queda no estado vital. Sem `opId` (quem chama fora de operação), o verbo cru. */
+  perdaDeVida: (sessao, derived, valor, { opId = null } = {}) => {
+    const total = inteiroPositivo(valor);
+    if (!total) return sessao;
+    if (typeof opId !== "string" || !opId) return aplicaPerdaDeVida(sessao, total, derived);
+    const r = aplicaDanoRecebido(sessao, derived, { modo: "perdaDeVida", total, concentracao: false }, { opId });
+    return r.aplicado ? r.sessao : sessao;
+  },
   aplicarCura: (sessao, derived, valor, { externa = false } = {}) =>
     aplicaCura(sessao, inteiroPositivo(valor), inteiroPositivo(derived?.hp), { externa }),
   gastarPe: (sessao, _derived, valor) => gastaPe(sessao, inteiroPositivo(valor)),

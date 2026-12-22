@@ -50,6 +50,9 @@ export const VERBOS_DO_MOTOR = [
   "descansar",
   // (estado, derivado, { modo, valor }) -> estado. Modo "dano", "cura" ou "definir".
   "alma",
+  /* (estado, derivado, valor, { opId }) -> estado. Perda de Vida (T-46, 2026-12-21, decisão do autor): reduz os PV Atuais e, ao
+     contrário de dano, não passa por redução de dano nem por resistências (Livro p.316). */
+  "perdaDeVida",
   // (estado, derivado, { modo, condicao, condicoes }) -> estado. Modo "definir", "adicionar" ou "remover".
   "condicao",
   // (estado, derivado) -> estado.

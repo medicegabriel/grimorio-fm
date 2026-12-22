@@ -86,9 +86,10 @@ export function separarTokens({ encontro, chave, cenaExiste = null } = {}) {
   return { noMapa, bandeja: ids.filter((id) => naBandeja.has(id)) };
 }
 
-/** O token está nesta cena e neste piso? Piso que a cena não tem mais vale como o primeiro. */
+/** Piso não informado usa o primeiro. Um piso explícito apagado fica fora do mapa. */
 export function estaNoPiso(token, cena, pisoId = null) {
   if (!token || !cena || token.cenaId !== cena.id) return false;
+  if (token.piso != null && !cena.pisos?.some((p) => p.id === token.piso)) return false;
   return (pisoDaCena(cena, token.piso)?.id ?? null) === (pisoDaCena(cena, pisoId)?.id ?? null);
 }
 
@@ -124,7 +125,10 @@ export function tokensDoMapa({
       abatido: !!c.flags?.abatido,
       escondido: t.escondido === true,
       elevacao: t.elevacao ?? 0,
+      versao: t.versao ?? 0,
       ladoDaMesa: c.flags?.lado ?? null,
+      // T-41: o marcador não é criatura, e fica fora da cobertura e do flanco.
+      marcador: c.tipo === TIPO.MARCADOR,
     });
   }
   return out;

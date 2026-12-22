@@ -37,6 +37,10 @@ import AdicionarCombatentes from "./AdicionarCombatentes";
  * G2, cujo painel de fontes é `position: fixed` e sairia deslocado dentro de um
  * contêiner. Até 760 px a tela vira três painéis com uma faixa de troca (Ordem,
  * Ficha, Registro). De 760 a 1180, duas colunas e o Registro por cima.
+ *
+ * O MAPA DO VTT (T-19, 2026-12-13) reaproveita daqui as três colunas, a barra de
+ * grupo, o diálogo de Reforços e a confirmação de tirar do Encontro, exportados.
+ * Quem os monta no mapa é o `EncontroTela.jsx`.
  * ============================================================
  */
 
@@ -84,7 +88,7 @@ function MenuMais({ itens }) {
           {itens.filter(Boolean).map((it) => {
             const Icone = it.icone;
             return (
-              <button key={it.rotulo} type="button" role="menuitem" className="ec-menu-item" data-separado={it.separado ? "sim" : undefined} onClick={() => { setAberto(false); it.onClick(); }}>
+              <button key={it.rotulo} type="button" role="menuitem" className="ec-menu-item" data-separado={it.separado ? "sim" : undefined} disabled={it.desabilitado || undefined} onClick={() => { setAberto(false); it.onClick?.(); }}>
                 <Icone aria-hidden="true" />{it.rotulo}
               </button>
             );
@@ -95,7 +99,8 @@ function MenuMais({ itens }) {
   );
 }
 
-function TopoDaLuta({ encontro, ativo, faixa, onVoltar, acoes, onReforcos, onConfig, onEncerrar, registroAberto, onRegistro, acoesSala = null, trilha = null }) {
+/* `itensDoMapa` (T-19): os botões do VTT (Mapa, Criar Cena, Importar Mapa). Sem o VTT vem vazio e o topo é o de sempre. */
+function TopoDaLuta({ encontro, ativo, faixa, onVoltar, acoes, onReforcos, onConfig, onEncerrar, registroAberto, onRegistro, acoesSala = null, trilha = null, itensDoMapa = [] }) {
   const estreita = faixa === "estreita";
   return (
     <header className="ec-topo">
@@ -114,6 +119,9 @@ function TopoDaLuta({ encontro, ativo, faixa, onVoltar, acoes, onReforcos, onCon
       </div>
       <div className="ec-topo-acoes">
         {acoesSala}
+        {!estreita && itensDoMapa.map(({ rotulo, icone: Icone, onClick, desabilitado }) => (
+          <button key={rotulo} type="button" className="afty-botao" onClick={onClick} disabled={desabilitado}><Icone aria-hidden="true" />{rotulo}</button>
+        ))}
         {!estreita && <button type="button" className="afty-botao" onClick={onReforcos}><UserPlus aria-hidden="true" />Reforços</button>}
         {!estreita && <button type="button" className="afty-botao" onClick={acoes.novaRodada} title="Encerra os turnos que faltam e vira a rodada"><RotateCw aria-hidden="true" />Nova Rodada</button>}
         <button type="button" className="afty-botao" data-afty-tom="destaque" onClick={acoes.proximoTurno}>
@@ -129,6 +137,7 @@ function TopoDaLuta({ encontro, ativo, faixa, onVoltar, acoes, onReforcos, onCon
         {!estreita && <button type="button" className="afty-botao" data-afty-tom="perigo" onClick={onEncerrar}><Flag aria-hidden="true" />Encerrar</button>}
         {estreita && (
           <MenuMais itens={[
+            ...itensDoMapa,
             { rotulo: "Reforços", icone: UserPlus, onClick: onReforcos },
             { rotulo: "Nova Rodada", icone: RotateCw, onClick: acoes.novaRodada },
             { rotulo: "Configurações", icone: Settings, onClick: onConfig },
@@ -180,7 +189,7 @@ function LinhaDaOrdem({ c, resumo, erro, vez, foco, selecionado, onFocar, onSele
   );
 }
 
-function ColunaOrdem({ encontro, derivado, focoId, selecionados, onFocar, onSelecionar, onSelecionarTodos }) {
+export function ColunaOrdem({ encontro, derivado, focoId, selecionados, onFocar, onSelecionar, onSelecionarTodos }) {
   const todos = derivado.ordem.filter((c) => c.tipo !== TIPO.MARCADOR);
   const todosMarcados = todos.length > 0 && todos.every((c) => selecionados.has(c.id));
   return (
@@ -314,6 +323,33 @@ function BarraDeGrupo({ ids, nomes, eclesiastes, tiposDeDano = [], rolagem = nul
   );
 }
 
+/* A BARRA DE GRUPO DO ECLESIASTES (P6): os tipos de dano da ficha da edição selecionada, e a última rolagem de dano de
+   Feitiço do combatente em foco, que o botão Puxar da Rolagem usa. */
+function dadosDoGrupo(ids, escolhido, derivado, mundo) {
+  const alvoEcl = ids.map((id) => derivado.derivados[id]).find((d) => d?.eclesiastes);
+  const tiposDeDano = alvoEcl?.defesasDano?.linhas?.filter((l) => l.tipo !== "alma") ?? [];
+  const rolagemDoFoco = alvoEcl && escolhido
+    ? estadoDoCombatente(escolhido, mundo.sessoes)?.log?.find((r) => r.tipo === "dano" && r.tom === "dano"
+      && (r.feiticoEcl || r.golpePessoal)) ?? null
+    : null;
+  return { alvoEcl, tiposDeDano, rolagemDoFoco };
+}
+
+export function GrupoDoEncontro({ ids, escolhido, encontro, derivado, mundo, acoes, onLimpar }) {
+  const { alvoEcl, tiposDeDano, rolagemDoFoco } = dadosDoGrupo(ids, escolhido, derivado, mundo);
+  return (
+    <BarraDeGrupo
+      ids={ids}
+      nomes={ids.map((id) => encontro.combatentes.find((c) => c.id === id)?.nome).filter(Boolean)}
+      eclesiastes={!!alvoEcl}
+      tiposDeDano={tiposDeDano}
+      rolagem={rolagemDoFoco}
+      acoes={acoes}
+      onLimpar={onLimpar}
+    />
+  );
+}
+
 /* ============================================================ */
 /* O ESCOLHIDO                                                   */
 /* ============================================================ */
@@ -360,7 +396,7 @@ function FichaEmbutida({ children }) {
   return <div ref={ref} className="ec-g2" data-largura={largura}>{children}</div>;
 }
 
-function PainelDoEscolhido({ c, encontro, derivado, mundo, acoes, onRemover }) {
+export function PainelDoEscolhido({ c, encontro, derivado, mundo, acoes, onRemover }) {
   if (!c) return <Vazio icone={FileText} titulo="Escolha um Combatente na Ordem" />;
   const estado = estadoDoCombatente(c, mundo.sessoes);
   const ficha = fichaDoCombatente(c, mundo.fichas);
@@ -525,7 +561,7 @@ function ListaDoHistorico({ historico, acoes }) {
   );
 }
 
-function ColunaRegistro({ encontro, derivado, acoes, onRecolher, recolhivel, painelSala = null }) {
+export function ColunaRegistro({ encontro, derivado, acoes, onRecolher, recolhivel, painelSala = null }) {
   const [aba, setAba] = useState("registro");
   const abas = [
     { id: "registro", rotulo: "Registro", icone: ScrollText, n: encontro.log.length },
@@ -576,17 +612,57 @@ function RegistroRecolhido({ encontro, derivado, onAbrir }) {
 }
 
 /* ============================================================ */
+/* REFORÇOS E TIRAR DO ENCONTRO                                  */
+/* ============================================================ */
+
+/* `iniciativa` é o texto do campo "Entra com Iniciativa", guardado por quem abre (o diálogo fechado não o esquece). */
+export function DialogoDeReforcos({ encontro, inventario, acoes, iniciativa, onIniciativa, onFechar }) {
+  const naLuta = useMemo(() => new Set(encontro.combatentes.filter(ehLigado).map((c) => String(c.fichaRef.id))), [encontro.combatentes]);
+  const valor = iniciativa === "" ? null : Math.trunc(Number(iniciativa) || 0);
+  return (
+    <Dialogo titulo="Reforços" icone={UserPlus} onFechar={onFechar} largura="34rem">
+      <AdicionarCombatentes
+        inventario={inventario} naLuta={naLuta} abaInicial="criatura"
+        iniciativa={(
+          <label className="ec-rotulado ec-rotulado-linha">
+            <span>Entra com Iniciativa</span>
+            <input className="ec-campo ec-campo-num" inputMode="numeric" value={iniciativa} placeholder="Mod." data-largura="larga"
+              onChange={(e) => onIniciativa(e.target.value.replace(/[^\d+-]/g, ""))} data-foco-inicial />
+          </label>
+        )}
+        onAdicionarFicha={(entrada, { quantidade }) => acoes.adicionarFicha(entrada, { quantidade, iniciativa: valor })}
+        onAdicionarMarcador={(m) => acoes.adicionarMarcador({ ...m, iniciativa: valor })}
+      />
+    </Dialogo>
+  );
+}
+
+export function ConfirmarRemocao({ combatente, onCancelar, onConfirmar }) {
+  return (
+    <Confirmar
+      titulo={`Tirar ${combatente.nome} do Encontro?`} rotulo="Tirar do Encontro"
+      onCancelar={onCancelar} onConfirmar={onConfirmar}
+    >
+      <p className="ec-texto">
+        {combatente.tipo === TIPO.PERSONAGEM ? "Sai da ordem." : "Sai da ordem, e a cópia dele vai junto."}
+      </p>
+    </Confirmar>
+  );
+}
+
+/* ============================================================ */
 /* A TELA                                                        */
 /* ============================================================ */
 
-export default function LutaDoMestre({ estado, onVoltar, onConfig, onEncerrar, acoesSala = null, painelSala = null, trilha = null }) {
+/* `focoInicial` (T-19): o combatente que o mapa mandou abrir. */
+export default function LutaDoMestre({ estado, onVoltar, onConfig, onEncerrar, acoesSala = null, painelSala = null, trilha = null, focoInicial = null, itensDoMapa = [] }) {
   const { encontro, derivado, acoes, mundo, inventario } = estado;
   const raiz = useRef(null);
   const faixa = useFaixaDeLargura(raiz, FAIXAS);
-  const [focoId, setFocoId] = useState(null);
+  const [focoId, setFocoId] = useState(focoInicial);
   const [selecionados, setSelecionados] = useState(() => new Set());
   const ultimoSel = useRef(null);
-  const [painel, setPainel] = useState("ordem");
+  const [painel, setPainel] = useState(focoInicial ? "ficha" : "ordem");
   const [registroLargo, setRegistroLargo] = useState(true);
   const [registroMedio, setRegistroMedio] = useState(false);
   const [reforcos, setReforcos] = useState(false);
@@ -619,17 +695,7 @@ export default function LutaDoMestre({ estado, onVoltar, onConfig, onEncerrar, a
   const selecionarTodos = (sim) => setSelecionados(sim ? new Set(derivado.ordem.filter((c) => c.tipo !== TIPO.MARCADOR).map((c) => c.id)) : new Set());
   const focar = (id) => { setFocoId(id); if (faixa === "estreita") setPainel("ficha"); };
 
-  /* A BARRA DE GRUPO DO ECLESIASTES (P6): os tipos de dano da ficha da edição selecionada, e a última rolagem de dano de
-     Feitiço do combatente em foco, que o botão Puxar da Rolagem usa. */
-  const alvoEcl = selecionadosVivos.map((id) => derivado.derivados[id]).find((d) => d?.eclesiastes);
-  const tiposDeDano = alvoEcl?.defesasDano?.linhas?.filter((l) => l.tipo !== "alma") ?? [];
-  const rolagemDoFoco = alvoEcl && escolhido
-    ? estadoDoCombatente(escolhido, mundo.sessoes)?.log?.find((r) => r.tipo === "dano" && r.tom === "dano"
-      && (r.feiticoEcl || r.golpePessoal)) ?? null
-    : null;
-
-  const naLuta = useMemo(() => new Set(encontro.combatentes.filter(ehLigado).map((c) => String(c.fichaRef.id))), [encontro.combatentes]);
-  const iniciativaReforco = iniReforco === "" ? null : Math.trunc(Number(iniReforco) || 0);
+  const { alvoEcl } = dadosDoGrupo(selecionadosVivos, escolhido, derivado, mundo); // o `data-grupo` abaixo
 
   const registroAberto = faixa === "larga" ? registroLargo : faixa === "media" ? registroMedio : painel === "registro";
   const ordem = (
@@ -657,6 +723,7 @@ export default function LutaDoMestre({ estado, onVoltar, onConfig, onEncerrar, a
         encontro={encontro} ativo={derivado.ativo} faixa={faixa} onVoltar={onVoltar} acoes={acoes}
         onReforcos={() => setReforcos(true)} onConfig={onConfig} onEncerrar={onEncerrar}
         registroAberto={registroMedio} onRegistro={() => setRegistroMedio((v) => !v)} acoesSala={acoesSala} trilha={trilha}
+        itensDoMapa={itensDoMapa}
       />
       {faixa === "estreita" && (
         <div className="ec-paineis" role="tablist" aria-label="Painéis da Luta">
@@ -685,43 +752,24 @@ export default function LutaDoMestre({ estado, onVoltar, onConfig, onEncerrar, a
       </div>
 
       {selecionadosVivos.length > 0 && (
-        <BarraDeGrupo
-          ids={selecionadosVivos}
-          nomes={selecionadosVivos.map((id) => encontro.combatentes.find((c) => c.id === id)?.nome).filter(Boolean)}
-          eclesiastes={!!alvoEcl}
-          tiposDeDano={tiposDeDano}
-          rolagem={rolagemDoFoco}
-          acoes={acoes}
-          onLimpar={() => setSelecionados(new Set())}
+        <GrupoDoEncontro
+          ids={selecionadosVivos} escolhido={escolhido} encontro={encontro} derivado={derivado} mundo={mundo}
+          acoes={acoes} onLimpar={() => setSelecionados(new Set())}
         />
       )}
 
       {reforcos && (
-        <Dialogo titulo="Reforços" icone={UserPlus} onFechar={() => setReforcos(false)} largura="34rem">
-          <AdicionarCombatentes
-            inventario={inventario} naLuta={naLuta} abaInicial="criatura"
-            iniciativa={(
-              <label className="ec-rotulado ec-rotulado-linha">
-                <span>Entra com Iniciativa</span>
-                <input className="ec-campo ec-campo-num" inputMode="numeric" value={iniReforco} placeholder="Mod." data-largura="larga"
-                  onChange={(e) => setIniReforco(e.target.value.replace(/[^\d+-]/g, ""))} data-foco-inicial />
-              </label>
-            )}
-            onAdicionarFicha={(entrada, { quantidade }) => acoes.adicionarFicha(entrada, { quantidade, iniciativa: iniciativaReforco })}
-            onAdicionarMarcador={(m) => acoes.adicionarMarcador({ ...m, iniciativa: iniciativaReforco })}
-          />
-        </Dialogo>
+        <DialogoDeReforcos
+          encontro={encontro} inventario={inventario} acoes={acoes}
+          iniciativa={iniReforco} onIniciativa={setIniReforco} onFechar={() => setReforcos(false)}
+        />
       )}
       {aRemover && (
-        <Confirmar
-          titulo={`Tirar ${aRemover.nome} do Encontro?`} rotulo="Tirar do Encontro"
+        <ConfirmarRemocao
+          combatente={aRemover}
           onCancelar={() => setARemover(null)}
           onConfirmar={() => { acoes.remover(aRemover.id); setARemover(null); }}
-        >
-          <p className="ec-texto">
-            {aRemover.tipo === TIPO.PERSONAGEM ? "Sai da ordem." : "Sai da ordem, e a cópia dele vai junto."}
-          </p>
-        </Confirmar>
+        />
       )}
     </div>
   );

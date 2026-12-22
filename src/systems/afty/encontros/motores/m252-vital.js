@@ -906,6 +906,19 @@ export function emDanoIgnorandoRd(combatState, d, valor, ignoraRD = 0) {
 }
 
 /**
+ * A Perda de Vida no alvo da 2.5.2 (operação `perdaDeVida`, T-46, 2026-12-21). "Perda de vida reduz os PV Atuais do alvo. Ao
+ * contrário de dano, não é afetado por redução de dano ou resistências" (Livro 2.5.2, p.316, SHA-256
+ * 1d0713d52c818a9ab9f47b883d9887a0d227d174d30ffcce358874669a7a733a). Decisão do autor para a 2.5.2: consome Vida Temporária antes da Vida,
+ * ignora a Guarda e preserva lastDamage. Sem piso, como no painel.
+ */
+export function emPerdaDeVida(combatState, d, valor) {
+  exigirDerivado(d);
+  const n = inteiroNaoNegativo(valor);
+  if (!n) return combatState;
+  return comPatch(combatState, vidaAposDano({ ...combatState, hpCurrent: combatState.hpCurrent ?? 0 }, n));
+}
+
+/**
  * Se a criatura é imune a uma condição: as imunidades da ficha (`defenses.condicoesImunes`) mais as da automação, com a
  * escada do Sangramento. Origem: CombatantPanel.jsx:2158 (`expandCascadingImmunities`) e :1482 (`activeImmunities`).
  */

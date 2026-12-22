@@ -62,6 +62,8 @@ export const motor252 = {
 
   // `ignoraRD` (o Raio Negro e quem ignora RD, T-40): o desconto do Ignorar RD do painel só neste dano.
   aplicarDano: (cs, d, valor, { ignoraRD = 0 } = {}) => V.emDanoIgnorandoRd(cs, d, valor, ignoraRD),
+  // Perda de Vida (T-46): só os PV Atuais, sem RD nem resistência (Livro p.316). Ver `emPerdaDeVida`.
+  perdaDeVida: (cs, d, valor) => V.emPerdaDeVida(cs, d, valor),
   aplicarCura: (cs, d, valor) => V.emVital(cs, d, "hp", cs.hpCurrent + Math.max(0, Math.trunc(Number(valor) || 0))),
   gastarPe: (cs, d, valor) => V.emVital(cs, d, "pe", (cs.peCurrent ?? 0) - Math.max(0, Math.trunc(Number(valor) || 0))),
   recuperarPe: (cs, d, valor) => V.emVital(cs, d, "pe", (cs.peCurrent ?? 0) + Math.max(0, Math.trunc(Number(valor) || 0))),

@@ -454,6 +454,8 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
 
   const api = {
     salaId,
+    emitirReacao: (...args) => rede.emitirReacao(salaId, ...args),
+    ouvirReacoes: (...args) => rede.ouvirReacoes(salaId, ...args),
     ler: () => r,
     versao: () => versaoDaTela,
     ouvir: (fn) => { ouvintes.add(fn); return () => ouvintes.delete(fn); },

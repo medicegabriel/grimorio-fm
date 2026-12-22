@@ -143,18 +143,20 @@ function AbaCriaturas({ retrato, cliente, meuCombatente, podePedir, onAbrirColeg
   return (
     <ul className="sl-cartoes" aria-label="Criaturas">
       {criaturas.map((c) => {
-        const ficha = retrato.fichas?.[c.id]?.ficha?.dados;
+        const ficha = c.marcador ? null : retrato.fichas?.[c.id]?.ficha?.dados;
         return (
           <li key={c.id} className="sl-cartao" data-vez={c.naVez ? "sim" : undefined}>
             <div className="sl-cartao-topo">
               <Retrato url={ficha?.portraitUrl} foco={ficha?.portraitFocus} nome={c.nome} tamanho="sm" />
               <span className="sl-cartao-texto">
                 <span className="sl-cartao-nome" title={c.nome}>{c.nome}</span>
-                <span className="sl-cartao-meta"><RotuloLado lado={c.lado} /><MarcaDeVisao visao={c.visao} /></span>
+                <span className="sl-cartao-meta"><RotuloLado lado={c.lado} /><MarcaDeVisao visao={c.visao} />{c.marcador && "Marcador"}</span>
               </span>
               {c.naVez && <span className="afty-chip" data-afty-tom="destaque">Vez</span>}
             </div>
-            {c.resumo?.temNumeros && <BarrasDoResumo r={c.resumo} />}
+            {c.resumo?.temNumeros && (c.marcador
+              ? <div className="sl-cartao-barras"><BarraCurta tipo="pv" rotulo="PV" atual={c.resumo.pv} max={c.resumo.pvMax} /></div>
+              : <BarrasDoResumo r={c.resumo} />)}
             {c.barra?.faixa && (
               <div className="sl-cartao-barras">
                 <BarraCurta tipo="pv" rotulo="PV" atual={Math.round(c.barra.fracao * 100)} max={100} semNumero />
@@ -164,7 +166,7 @@ function AbaCriaturas({ retrato, cliente, meuCombatente, podePedir, onAbrirColeg
             {c.resumo && <Listas resumo={c.resumo} />}
             <div className="sl-cartao-acoes">
               {c.visao === "aberta" && ficha && <button type="button" className="afty-botao" onClick={() => onAbrirColega(c.id)}><FileText aria-hidden="true" />Abrir Ficha</button>}
-              {podePedir && <PedirNoAlvo alvo={c.id} meuCombatente={meuCombatente} cliente={cliente} />}
+              {podePedir && !c.marcador && <PedirNoAlvo alvo={c.id} meuCombatente={meuCombatente} cliente={cliente} />}
             </div>
           </li>
         );

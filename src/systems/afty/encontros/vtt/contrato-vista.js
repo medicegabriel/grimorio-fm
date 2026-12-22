@@ -81,11 +81,11 @@ export function normalizarParticipante(bruto) {
   return { conta, papel, controla: papel === "espectador" ? [] : listaDeIds(bruto.controla) };
 }
 
-/** As opções: Visão Compartilhada (D-17, ligada), a memória anterior e a versão do algoritmo. */
+/** As opções: Visão Compartilhada (D-17, desligada), a memória anterior e a versão do algoritmo. */
 export function normalizarOpcoesDaVista(bruto) {
   const b = ehObjeto(bruto) ? bruto : {};
   return {
-    visaoCompartilhada: typeof b.visaoCompartilhada === "boolean" ? b.visaoCompartilhada : true,
+    visaoCompartilhada: b.visaoCompartilhada === true,
     memoriaAnterior: normalizarMemoria(b.memoriaAnterior),
     versaoAlgoritmo: Number.isInteger(b.versaoAlgoritmo) && b.versaoAlgoritmo >= 1 ? b.versaoAlgoritmo : 1,
   };

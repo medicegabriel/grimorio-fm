@@ -205,7 +205,7 @@ const DEF = ogro.derivado.defesa;
   const um = passo("ataqueContraDefesa", { atacante: gob, alvo: ogro, uso: usoGarra, rolagens: { ataque: d20(1, 99) } });
   t("1 natural erra e é desastre (p.307)", um.avisos, ["Errou", "Desastre"]);
   const total = passo("ataqueContraDefesa", { atacante: gob, alvo: ogro, uso: usoGarra, rolagens: { ataque: d20(15) }, extra: { posicao: { cobertura: "total" } } });
-  t("Cobertura Total: Manual com o motivo do CL1", [total.acao, total.manualPorque, total.aviso], ["nada", "semDado", "Cobertura Total Impede o Ataque"]);
+  t("Cobertura Total: aviso sem operação, não é Manual (p.294)", [total.acao, total.manualPorque, total.avisos, total.passo.resultado.operacoes], ["previa", null, ["Cobertura Total Impede o Ataque"], []]);
   const camuflado = passo("ataqueContraDefesa", { atacante: gob, alvo: ogro, uso: usoGarra, rolagens: { ataque: d20(18) }, extra: { posicao: { camuflagem: "leve" } } });
   t("camuflagem sem o d10: Manual", camuflado.aviso, "Falta o d10 da Camuflagem");
   const semRolagem = passo("ataqueContraDefesa", { atacante: gob, alvo: ogro, uso: usoGarra });
@@ -257,7 +257,11 @@ const DEF = ogro.derivado.defesa;
   t("controle: a RD de ct inclui os 4 da aba Defesas e o Ogro resiste a queimante", [rdCt >= 4, ogro.derivado.defesasDano.porTipo.queimante.estados], [true, ["resistente"]]);
   // Garra (cortante) no Ogro: o par é ct. 100 menos a RD do tipo, e a operação sai com o final e sem tipoDano.
   const p = passo("danoECura", { atacante: gob, alvo: ogro, uso: usoGarra, rolagens: { dano: dano100 }, extra: { acertou: true } });
-  t("2.5.2 no Afty: tipo ct e a RD do Afty", [p.passo.resultado.tipo, p.passo.resultado.rdAplicada, p.passo.resultado.operacoes], ["ct", rdCt, [{ tipo: "dano", alvo: "c_ogro", entrada: { valor: 100 - rdCt } }]]);
+  const semRecebido = (ops) => ops.map(({ entrada: { recebido: _r, ...entrada }, ...o }) => ({ ...o, entrada }));
+  t("2.5.2 no Afty: tipo ct e a RD do Afty", [p.passo.resultado.tipo, p.passo.resultado.rdAplicada, semRecebido(p.passo.resultado.operacoes)], ["ct", rdCt, [{ tipo: "dano", alvo: "c_ogro", entrada: { valor: 100 - rdCt } }]]);
+  // T-46: a operação leva a entrada crua do CL1 para o aplicaDanoRecebido do motor do alvo.
+  t("o dano no Afty leva a entrada crua do CL1", p.passo.resultado.operacoes[0].entrada.recebido,
+    { total: 100, tipo: "ct", tr: null, desempate: null, rdIgnorada: 0, ataqueId: "a_garra", acertou: true, ataque: { acertou: true, categoria: null } });
   const pv0 = estadoDe(w, "c_ogro").hpAtual;
   const ap = O.operarPassoDeAutomacao(w, p.passo, { autor: MESTRE }, ctxDe(w));
   t("aplicado: o Ogro perde o final, a RD não sai de novo", [ap.resultados.map((r) => [r.ok, r.erro]), pv0 - estadoDe(ap.mundo, "c_ogro").hpAtual], [[[true, null]], 100 - rdCt]);
@@ -270,7 +274,31 @@ const DEF = ogro.derivado.defesa;
   // Sopro (queimante) no Ogro resistente, TR com sucesso: 100, metade do TR 50, Resistência 25, menos a RD (p.365).
   const usoSopro = AT.usoDaAcao252(SOPRO, dGob);
   const s = passo("danoECura", { atacante: gob, alvo: ogro, uso: usoSopro, rolagens: { dano: dano100, tr: { total: 30, natural: 20 } } });
-  t("TR com sucesso e Resistência", s.passo.resultado.operacoes, [{ tipo: "dano", alvo: "c_ogro", entrada: { valor: Math.max(0, 25 - rdQ) } }]);
+  t("TR com sucesso e Resistência", semRecebido(s.passo.resultado.operacoes), [{ tipo: "dano", alvo: "c_ogro", entrada: { valor: Math.max(0, 25 - rdQ) } }]);
+  t("uso sem ataque: o recebido sem ataqueId e sem Sequência", [s.passo.resultado.operacoes[0].entrada.recebido.ataqueId, "ataque" in s.passo.resultado.operacoes[0].entrada.recebido], [null, false]);
+
+  // T-41: a cobertura soma no TR de Reflexos do alvo (p.294). Rolou 13 contra CD 15: com Meia (+2) passa, sem ela falha.
+  const comMeia = passo("danoECura", { atacante: gob, alvo: ogro, uso: usoSopro, rolagens: { dano: dano100, tr: { total: 13, natural: 9 } }, extra: { posicao: { cobertura: "meia" } } });
+  const semCob = passo("danoECura", { atacante: gob, alvo: ogro, uso: usoSopro, rolagens: { dano: dano100, tr: { total: 13, natural: 9 } } });
+  t("Meia Cobertura soma +2 no TR de Reflexos", [comMeia.passo.resultado.operacoes[0].entrada.valor, semCob.passo.resultado.operacoes[0].entrada.valor], [Math.max(0, 25 - rdQ), Math.max(0, 50 - rdQ)]);
+  const trMeia = passo("trDoAlvo", { atacante: gob, alvo: ogro, uso: usoSopro, rolagens: { tr: { total: 13, natural: 9 } }, extra: { posicao: { cobertura: "meia" } } });
+  t("o TR mostra o bônus da cobertura", trMeia.avisos, ["Sucesso no TR", "Cobertura +2 no TR"]);
+  const trTres = passo("trDoAlvo", { atacante: gob, alvo: ogro, uso: usoSopro, rolagens: { tr: { total: 11, natural: 7 } }, extra: { posicao: { cobertura: "tres_quartos" } } });
+  t("Três Quartos soma +4", trTres.avisos, ["Sucesso no TR", "Cobertura +4 no TR"]);
+  const usoFort = { ...usoSopro, tr: { ...usoSopro.tr, tipo: "fortitude" } };
+  t("outro TR não ganha a cobertura", passo("trDoAlvo", { atacante: gob, alvo: ogro, uso: usoFort, rolagens: { tr: { total: 13, natural: 9 } }, extra: { posicao: { cobertura: "meia" } } }).avisos, ["Falha no TR"]);
+
+  // Cobertura Total: alvo único não pode ser alvo direto (p.294). Área fica com a DR-17.
+  const tot = { posicao: { cobertura: "total" } };
+  const bloqueios = ["trDoAlvo", "danoPorTipo", "danoECura"].map((ch) => passo(ch, { atacante: gob, alvo: ogro, uso: usoSopro, rolagens: { dano: dano100, tr: { total: 3, natural: 1 } }, extra: tot }));
+  t("Cobertura Total bloqueia TR, Dano por Tipo e Dano Aplicado", bloqueios.map((b) => [b.manualPorque, b.avisos, b.passo.resultado.operacoes]), Array(3).fill([null, ["Cobertura Total Impede o Ataque"], []]));
+  const naArea = passo("danoECura", { atacante: gob, alvo: ogro, uso: { ...usoSopro, area: true }, rolagens: { dano: dano100, tr: { total: 3, natural: 1 } }, extra: tot });
+  t("em área a Cobertura Total não bloqueia aqui", naArea.passo.resultado.operacoes.length, 1);
+
+  // T-46: Perda de Vida tem operação própria, sem tipo, TR nem RD.
+  const usoPerda = { ...usoSopro, tr: null, dano: { notacao: "2d6", tipo: null, modo: "perdaDeVida" } };
+  const perda = passo("danoECura", { atacante: gob, alvo: ogro, uso: usoPerda, rolagens: { dano: dano20 } });
+  t("Perda de Vida vira a operação perdaDeVida", [perda.aviso, perda.avisos, perda.manualPorque, perda.passo.resultado.operacoes], [null, [], null, [{ tipo: "perdaDeVida", alvo: "c_ogro", entrada: { valor: 20 } }]]);
   const f = passo("danoECura", { atacante: gob, alvo: ogro, uso: usoSopro, rolagens: { dano: dano100, tr: { total: 3, natural: 1 } } });
   t("TR com falha: só a Resistência", f.passo.resultado.operacoes[0].entrada.valor, Math.max(0, 50 - rdQ));
   const semTr = passo("danoECura", { atacante: gob, alvo: ogro, uso: usoSopro, rolagens: { dano: dano20 } });
@@ -458,6 +486,7 @@ const DEF = ogro.derivado.defesa;
   t("aplicado: a casca de PV temporário da fonte", [r.resultados[0].ok, estadoDe(r.mundo, "c_ogro").pvTempFontes?.["Bênção"]], [true, 5]);
   t("na 2.5.2 como atacante: Manual, sem verbo", passo("buffsEmAliados", { atacante: gob, alvo: ogro, uso }).manualPorque, "semVerbo");
   t("no alvo da 2.5.2: Manual", passo("buffsEmAliados", { atacante: lia, alvo: gob, uso }).aviso, "Alvo Sem Verbo");
+  t("aliado sob Cobertura Total não recebe o efeito direto", passo("buffsEmAliados", { atacante: lia, alvo: ogro, uso, extra: { posicao: { cobertura: "total" } } }).avisos, ["Cobertura Total Impede o Ataque"]);
 }
 
 /* ---------------------------------------------------------------- 9. textos */

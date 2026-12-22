@@ -7,7 +7,7 @@ import { resolveAtaque } from "./ficha-ataque";
 import { aplicaDanoRecebido, preparaDanoRecebido } from "./ficha-dano-recebido";
 import { encerraGuarda, registraRolagem, sofreGolpeNaGuarda } from "./ficha-sessao";
 import { getAptidao } from "../afty-aptidoes";
-import { aptidaoDeConteudoDisponivel as temAptidao, bloqueioDeOportunidadeConteudo, impedimentoParaAgirConteudo } from "./ficha-conteudo-acesso";
+import { aptidaoDeConteudoDisponivel as temAptidao, auraEmbacadaAtiva, bloqueioDeOportunidadeConteudo, impedimentoParaAgirConteudo } from "./ficha-conteudo-acesso";
 import { COMBATE_ESTADOS } from "../afty-combate";
 import { recuperaSorte } from "./ficha-conteudo-uso";
 import { rolarTeste } from "./ficha-rolagem";
@@ -203,17 +203,17 @@ export function confirmaAtaqueConteudo(sessao, derived, sessaoAlvo, derivedAlvo,
   const tipoBase = linha.tipoDano ?? linha.escoposDano?.map((e) => /^atq_tipo:[^:]+:(.+)$/.exec(e)?.[1]).find(Boolean) ?? null;
   const eventoId = `ataque-confirmado:${r.id}`;
   if (jaAplicada(sessao, eventoId)) return recusa(sessao, "Ataque Já Confirmado");
-  const embacada = temAptidao(derivedAlvo, "aura_embacada") && derivedAlvo.combate.auraEmbacada
-    && !derivedAlvo.combate.concentrarAura?.includes("aura_embacada");
+  const embacada = auraEmbacadaAtiva(derivedAlvo);
   const camuflagem = entrada.camuflagem || (embacada ? "leve" : null);
-  if (camuflagem && (!Number.isInteger(Number(entrada.camuflagemD10)) || Number(entrada.camuflagemD10) < 1 || Number(entrada.camuflagemD10) > 10)) return recusa(sessao, "Falta o d10 da Camuflagem");
+  const chanceFalha = entrada.chanceFalha;
+  if ((chanceFalha ?? camuflagem) && (!Number.isInteger(Number(entrada.camuflagemD10)) || Number(entrada.camuflagemD10) < 1 || Number(entrada.camuflagemD10) > 10)) return recusa(sessao, "Falta o d10 da Camuflagem");
   const saltador = bonusSaltadorContra(sessao, derived, r.id, entrada.alvoId);
   const devastacao = devastacaoContra(sessao, derived, r, entrada.alvoId);
   const acertoAdicional = (saltador?.acerto ?? 0) + (devastacao?.acerto ?? 0);
   const rolagem = acertoAdicional ? { ...r, total: r.total + acertoAdicional } : r;
   const categoria = linha.ataqueId ?? (linha.categoria === "arremesso" ? "distancia" : linha.categoria);
   let resolvedor = resolveAtaque({ rolagem, margem: r.margemCritico, categoria,
-    alvo: { defesa: derivedAlvo.defesa, cobertura: entrada.cobertura, camuflagem, flanqueado: entrada.flanqueado },
+    alvo: { defesa: derivedAlvo.defesa, cobertura: entrada.cobertura, camuflagem, chanceFalha, flanqueado: entrada.flanqueado },
     camuflagemD10: entrada.camuflagemD10 });
   if (!resolvedor.ok || resolvedor.acertou == null) return recusa(sessao, resolvedor.erro ?? "Falta Resolver a Camuflagem");
   const mesa = entrada.mesa ?? {};
