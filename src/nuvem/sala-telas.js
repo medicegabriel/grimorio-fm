@@ -349,9 +349,10 @@ export function sinalDeFimDeTurno({ combatente, rodada, quando = Date.now() }) {
  *
  * Regras: o combatente é do autor da linha (confere o dono no resumo, o banco já confere o combatente da rolagem);
  * iniciativa só enquanto o Encontro planeja ou enquanto o combatente ainda não tem iniciativa; Encerrar Meu Turno só de
- * quem está na vez e na mesma rodada.
+ * quem está na vez e na mesma rodada. Na Sala modelo 2 (`modelo2`) o Encerrar Meu Turno vale também de quem recebeu o combatente
+ * com Mover e Agir: o banco já conferiu quem controla ao gravar a linha.
  */
-export function sinaisDoJogador({ operacoes, resumos, encontro }) {
+export function sinaisDoJogador({ operacoes, resumos, encontro, modelo2 = false }) {
   const feitos = new Set(encontro?.sala?.sinais ?? []);
   const agir = [];
   const tratados = [];
@@ -369,7 +370,7 @@ export function sinaisDoJogador({ operacoes, resumos, encontro }) {
     // sinal espera, e não é dado como tratado, senão a iniciativa dele se perderia.
     if (!res || !c) continue;
     tratados.push(id);
-    if (!res.dono || res.dono !== o.autor) continue;
+    if ((!res.dono || res.dono !== o.autor) && !(modelo2 && ehObjeto(d.fimDeTurno) && !ehObjeto(d.iniciativa))) continue;
     if (ehObjeto(d.iniciativa)) {
       const semIniciativa = c.iniciativa?.rolagem === 0 && !c.iniciativa?.manual;
       if (encontro.status === "planejando" || semIniciativa) agir.push({ id, tipo: "iniciativa", combatente: comb, total: inteiro(d.iniciativa.total) });

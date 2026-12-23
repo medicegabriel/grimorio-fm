@@ -2,6 +2,14 @@
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
   {
+    versao: "0.19.10",
+    titulo: "Acesso à Sala",
+    notas: [
+      { data: "2026-12-22", texto: "Quem é removido de uma Sala deixa de ter as fichas e o Registro daquela mesa guardados no aparelho, na hora ou quando tentar voltar a ela. Quem deixa de ser Mestre fica só com o que um jogador vê." },
+      { data: "2026-12-22", texto: "Se outra conta entrar em outra aba enquanto a Sala está aberta, a tela para e pede para atualizar a página." },
+    ],
+  },
+  {
     versao: "0.19.9",
     titulo: "Convite do Balanceamento Visível",
     notas: [

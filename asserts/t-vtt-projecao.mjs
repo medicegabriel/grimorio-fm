@@ -2,8 +2,8 @@
    3.5 e 4.9, E-28). Mesma entrada e mesma saída (com cache novo e com cache do lote), dois jogadores em pisos diferentes,
    o espectador com a vista do grupo, Visão Compartilhada ligada e desligada (padrão desligado, D-17), a porta secreta
    como parede, cobrir de novo apaga a memória, a criatura Oculta delegada só ao delegado (D-12), os níveis de visão na
-   barra, as notas pelo público, a porta em M com o último estado visto, os blocos de 512 px e o painel da prévia no
-   encaixe. Os tempos do lote de oito se medem fora da suíte (ver docs/a-fazer.md). */
+   barra, as notas pelo público, a porta em M com o último estado visto, os blocos de 512 px, o painel da prévia no
+   encaixe, a memória própria ao lado do total (A11) e as regras do movimento na área (A35). Os tempos do lote de oito se medem fora da suíte (ver docs/a-fazer.md). */
 import { register } from "node:module";
 
 register("data:text/javascript,export async function resolve(s,c,n){try{return await n(s,c)}catch(e){if(s.startsWith('.')&&!s.endsWith('.js'))return n(s+'.js',c);throw e}}", import.meta.url);
@@ -451,6 +451,52 @@ const base = (extra = {}) => ({ cena: cena(), piso: "p1", tokens, visoes, donos,
   const formas = PREVIA.formasDaPrevia(local, 100);
   t("13. o desenho da prévia contorna A e pinta as células de M", [formas[0].tipo, formas.filter((f) => f.tipo === "retangulo").length], ["poligono", 10]);
   t("13. sem presença, nada a desenhar", PREVIA.formasDaPrevia({ area: null, tokens: [], blocos: [] }, 100), []);
+}
+
+/* ------------------------------------------------------------------ 14. a memória própria (A11) e as regras do movimento (A35) */
+{
+  const porta = (id, x, estado) => ({ id, a: [x, 0], b: [x, 60], estado });
+  const c = (esquerda, direita) => cena({ portas: [porta("de", 200, esquerda), porta("dd", 800, direita)] });
+  const celulas = (m) => m.faixas.reduce((n, [, a, b]) => n + b - a + 1, 0);
+  const lote = (canonico, participante, opcoes, antes) => P.projetarLote(canonico, [participante], opcoes,
+    { memorias: { [participante.conta]: antes?.total?.memoria }, anteriores: { [participante.conta]: { portas: antes?.total?.portas ?? [] } }, proprias: { [participante.conta]: antes?.propria ?? null } })[0];
+  const guardar = (x) => ({ total: { memoria: x.vista.area.memoria, portas: x.vista.area.elementos.portas }, propria: x.propria });
+  const delegacoes = [{ id: "d1", combatente: "urso", de: "m", para: "a", encerradaEm: null }];
+
+  t("14. sem pedir, a saída do lote é a de sempre", Object.keys(P.projetarLote(base(), [jogador("a")], {})[0]), ["conta", "vista"]);
+  const so = lote(base({ cena: c("fechada", "aberta") }), jogador("a"), {});
+  t("14. só com o próprio personagem, a própria é o total", [so.propria.memoria, so.propria.portas], [so.vista.area.memoria, [{ id: "de", estado: "fechada" }]]);
+  t("14. e ela não entra na vista", JSON.stringify(so.vista), JSON.stringify(P.projetarVista(base({ cena: c("fechada", "aberta") }), jogador("a"), {})));
+
+  const com = lote(base({ cena: c("fechada", "aberta"), delegacoes }), jogador("a"), {}, guardar(so));
+  t("14. a delegada soma no total e não na própria", [celulas(com.vista.area.memoria), com.propria], [100, so.propria]);
+  t("14. a porta que só a delegada viu fica fora da própria", com.vista.area.elementos.portas.map((p) => p.id).sort(), ["dd", "de"]);
+  const junta = lote(base({ cena: c("fechada", "aberta") }), jogador("a"), { visaoCompartilhada: true }, guardar(so));
+  t("14. Visão Compartilhada: o mesmo", [celulas(junta.vista.area.memoria), junta.propria], [100, so.propria]);
+
+  // O corte do banco: o total volta a ser a própria.
+  const cortada = { total: { memoria: com.propria.memoria, portas: com.propria.portas }, propria: com.propria };
+  const depois = lote(base({ cena: c("fechada", "aberta") }), jogador("a"), {}, cortada);
+  t("14. depois do corte, nada do lado da delegada", [depois.vista.area.memoria, depois.vista.area.elementos.portas.map((p) => p.id)], [so.vista.area.memoria, ["de"]]);
+
+  // O personagem desceu, e só a delegada olha: a própria não cresce, e a porta fica como ELE a viu por último.
+  const embaixo = tokens.map((x) => (x.id === "a" ? { ...x, piso: "p2" } : x));
+  const semEle = lote(base({ cena: c("aberta", "aberta"), delegacoes, tokens: embaixo.map((x) => (x.id === "urso" ? { ...x, x: 250 } : x)) }), jogador("a"), {}, guardar(com));
+  t("14. sem o personagem no piso, a própria não muda, e a porta fica como ele a viu",
+    [semEle.propria, semEle.vista.area.elementos.portas.find((p) => p.id === "de").estado], [com.propria, "aberta"]);
+  const coberta = lote(base({ cena: c("fechada", "aberta"), delegacoes, tokens: embaixo, nevoa: { ligada: true, passos: [{ modo: "revelar", forma: retangulo(0, 500, 1000, 1000) }] } }), jogador("a"), {}, guardar(com));
+  t("14. a névoa que cobre também tira da própria", [celulas(com.propria.memoria), celulas(coberta.propria.memoria), coberta.propria.memoria.faixas[0][0]], [50, 25, 5]);
+  // O personagem próprio Abatido, ou só levado ao piso: nenhum olho próprio, e a vista sai normal com a própria intacta.
+  const caido = lote(base({ cena: c("fechada", "aberta"), delegacoes, tokens: tokens.map((x) => (x.id === "a" ? { ...x, abatido: true } : x)) }), jogador("a"), {}, guardar(so));
+  t("14. Abatido, com a delegada olhando: a própria não cresce", [celulas(caido.vista.area.memoria), caido.propria], [100, so.propria]);
+  const levado = lote(base({ cena: c("fechada", "aberta"), delegacoes, tokens: embaixo }), jogador("a"), { levado: true }, guardar(so));
+  t("14. levado ao piso sem o personagem: o mesmo", [celulas(levado.vista.area.memoria), levado.propria], [100, so.propria]);
+  const olho = lote(base(), { conta: "e", papel: "espectador", controla: [] }, {});
+  t("14. do espectador, tudo é próprio", olho.propria.memoria, olho.vista.area.memoria);
+
+  const regras = { diagonal: "euclidiana", limitarAoDeslocamento: "sugerir" };
+  t("14. as regras do movimento saem na área, no fim", Object.entries(P.projetarVista(base(), jogador("a"), { regrasDeMovimento: regras }).area).at(-1), ["regrasDeMovimento", regras]);
+  t("14. sem elas, a área não ganha campo", "regrasDeMovimento" in so.vista.area, false);
 }
 
 if (falhas.length) {

@@ -454,6 +454,16 @@ t("vista: blocos sem repetir e em ordem", vi.blocos, [0, 1, 3]);
 t("vista: sem área", V.normalizarVista({ tokens: [] }), { area: null, tokens: [], blocos: [] });
 t("lote: repetido volta null", V.normalizarLoteDeVistas([{ conta: "u", cenaId: "c", epoca: 1 }, { conta: "u", cenaId: "c", piso: null, epoca: 2 }]), null);
 t("lote: sem época volta null", V.normalizarLoteDeVistas([{ conta: "u", cenaId: "c" }]), null);
+{
+  const X = await import("../src/systems/afty/encontros/vtt/contrato-chave.js");
+  const comoLista = (v) => [...(Array.isArray(v) ? v : Object.values(v))].sort();
+  t("entre contratos: as regras do movimento da vista são as da chave", [[...V.DIAGONAIS_DA_VISTA].sort(), [...V.LIMITES_DA_VISTA].sort()], [comoLista(X.DIAGONAL), comoLista(X.LIMITAR_DESLOCAMENTO)]);
+  t("regras do movimento: ausentes ficam null, estranhas caem no padrão, e nada a mais passa", [V.normalizarRegrasDeMovimento(undefined), V.normalizarRegrasDeMovimento({ diagonal: "x", armas: 1 })],
+    [null, { diagonal: "chebyshev", limitarAoDeslocamento: "nao" }]);
+  const [item] = V.normalizarLoteDeVistas([{ conta: "u", cenaId: "c", epoca: 1, area: { memoria: null }, lembranca: { portas: [{ id: "d", estado: "aberta", secreta: true }], propria: { memoria: { celulaPx: 64, faixas: [[0, 0, 1]] }, nota: "x" } } }]);
+  t("lembrança: forma fechada, ao lado da área e nunca dentro", [item.lembranca, "lembranca" in item.area],
+    [{ portas: [{ id: "d", estado: "aberta" }], propria: { memoria: { celulaPx: 64, faixas: [[0, 0, 1]] }, portas: [] } }, false]);
+}
 t("lote: outro piso é outra vista", V.normalizarLoteDeVistas([{ conta: "u", cenaId: "c", epoca: 1 }, { conta: "u", cenaId: "c", piso: "p2", epoca: 1 }]).length, 2);
 t("lote: não é lista volta null", V.normalizarLoteDeVistas({}), null);
 

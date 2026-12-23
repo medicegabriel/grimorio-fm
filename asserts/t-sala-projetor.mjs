@@ -57,6 +57,8 @@ const ler = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
     .map((iniciativa) => P.encontroDoBanco({ combatentes: [{ id: "c1", iniciativa }] }, [{ combatente: "c1", tipo: "personagem", nome: "N" }]).combatentes[0].iniciativa),
   [{ total: 0, mod: 0 }, { total: 0, mod: 0 }, { rolagem: null, mod: 2, total: 0, manual: false }, { rolagem: 9, mod: 1, total: 10, manual: true }]);
   t("2. sem a regra, as opções nascem desligadas", P.opcoesDaVista({ regras: { modo: "livre" } }), { visaoCompartilhada: false, visaoNoEscuroEmEscuridaoMagica: false });
+  t("2. as regras do movimento: só as duas da mesa, com o padrão", [P.regrasDeMovimentoDaMesa({ regras: { mesa: { movimento: { limitar: "sugerir", diagonal: "alternada", armas: "armada" } } } }), P.regrasDeMovimentoDaMesa({})],
+    [{ diagonal: "alternada", limitarAoDeslocamento: "sugerir" }, { diagonal: "chebyshev", limitarAoDeslocamento: "nao" }]);
   t("2. e só o verdadeiro liga", P.opcoesDaVista({ regras: { visao: { compartilhadaEntreJogadores: true, visaoNoEscuroEmEscuridaoMagica: 1 } } }), { visaoCompartilhada: true, visaoNoEscuroEmEscuridaoMagica: false });
   t("2. o bloco além da imagem sai (7 colunas por 2 linhas)", P.blocosDaImagem([0, 6, 7, 8, 14, 15, 16], { colunas: 7, linhas: 2 }), [0, 6, 8, 14]);
   t("2. sem a grade da imagem, nenhum bloco", P.blocosDaImagem([0, 1], null), []);
@@ -209,7 +211,7 @@ function mundo(extra = {}) {
       sala_encontro: [{ versao: 1, documento: { combatentes: [{ id: "pj", tipo: "personagem", nome: "Lia", iniciativa: {} }, { id: "px", tipo: "personagem", nome: "Rui", iniciativa: {} }] } }],
       sala_cenas: [{ cena_id: "c1", versao: 1, dados: { largura: 512, altura: 512, grade: { celulaPx: 64, metrosPorCelula: 1 }, ambiente: { luz: "plena" }, pisos: [{ id: "p", paredes: [], portas: [] }] } }],
       sala_tokens: ["pj", "px"].map((c, i) => ({ combatente: c, cena_id: "c1", piso: "p", x: "100", y: 100 + i * 64, elevacao: 0, escondido: false, versao: 1 })),
-      sala_nevoa: [], sala_delegacoes: [], sala_vista_area: [],
+      sala_nevoa: [], sala_delegacoes: [], sala_memorias: [],
       sala_membros: [{ conta: "m", papel: "mestre", nome: "M", epoca_vista: 1 }, { conta: "a", papel: "jogador", nome: "Lia", epoca_vista: 1 }, { conta: "b", papel: "jogador", nome: "Rui", epoca_vista: 1 }],
       sala_resumos: [["pj", "a", "Lia"], ["px", "b", "Rui"]].map(([combatente, dono, nome]) => ({ combatente, tipo: "personagem", dono, visao: null, nome, atualizado_em: "t1" })),
     },
@@ -252,6 +254,35 @@ const LOCAL = { espacos: {}, resumos: {} };
 const erroDe = (codigo, mais = {}) => Object.assign(new Error(codigo), { codigo, ...mais });
 const moverPj = (s, x) => { s.versao++; s.tabelas.sala_tokens[0] = { ...s.tabelas.sala_tokens[0], x, versao: s.versao }; };
 
+{
+  const faixas = (n) => ({ celulaPx: 1, faixas: Array.from({ length: n }, (_, i) => [i, 10, 10]) });
+  t("5. a própria cabe por parte, e não só no total dela", [P.propriaCabe(null), P.propriaCabe({ memoria: faixas(100), portas: [] }), P.propriaCabe({ memoria: faixas(2600), portas: [] }),
+    P.propriaCabe({ memoria: null, portas: Array.from({ length: 4000 }, (_, i) => ({ id: "porta-" + i, estado: "trancada" })) })], [true, true, false, false]);
+}
+{
+  // A memória vem do banco (A33), e a cópia que um build anterior deixou no aparelho sai.
+  const m = new Map([[P.CHAVE_DO_PROJETOR("s"), "{}"], ["outra", "1"]]);
+  const armazem = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) };
+  const { s, relogio, projetor, gravacoes } = mundo({ opcoes: { armazem } });
+  // A célula 0 da linha 0 Lia viu com o próprio, e a 1 pelos outros. Longe do olho dela não faz diferença: a cena é aberta.
+  s.tabelas.sala_cenas[0].dados.pisos[0].paredes = [{ id: "w", a: [0, 64], b: [512, 64] }];
+  s.tabelas.sala_memorias = [{ conta: "a", cena_id: "c1", piso: "p", memoria: { celulaPx: 64, faixas: [[0, 0, 1]] }, portas: [], propria: { memoria: { celulaPx: 64, faixas: [[0, 0, 0]] }, portas: [] } }];
+  await relogio.avancar(0);
+  projetor.receber(LOCAL);
+  await relogio.avancar(150);
+  const daLia = gravacoes()[0].args.p_lote.find((i) => i.conta === "a");
+  const naLinha0 = (x) => x.faixas.filter(([l]) => l === 0);
+  t("5. quem assume parte da memória do banco, com a própria à parte", [naLinha0(daLia.area.memoria), naLinha0(daLia.lembranca.propria.memoria)], [[[0, 0, 1]], [[0, 0, 0]]]);
+  t("5. a cópia de um build anterior sai do aparelho, e só ela", [...m.keys()], ["outra"]);
+  // O corte do banco com a época nova: lê de novo, e só a memória de Lia.
+  s.tabelas.sala_membros[1].epoca_vista = 2;
+  s.tabelas.sala_memorias[0].memoria = { celulaPx: 64, faixas: [[0, 0, 0]] };
+  s.versao++;
+  s.canais[0].fn("sala_membros");
+  await relogio.avancar(150);
+  t("5. a época nova relê a memória cortada", naLinha0(gravacoes().at(-1).args.p_lote.find((i) => i.conta === "a").area.memoria), [[0, 0, 0]]);
+  projetor.desligar();
+}
 {
   const { s, relogio, projetor, gravacoes } = mundo();
   await relogio.avancar(0);

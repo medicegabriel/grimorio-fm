@@ -1,0 +1,5 @@
+/* O ataque de quem joga pelo mapa (VTT, A0, 2026-12-22). O rótulo em coluna fixa e o campo com o resto, em 390 px. */
+.sl-atq { display: grid; gap: 8px; }
+.sl-atq-linha { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; min-height: 36px; font-size: 13px; }
+.sl-atq-linha b { overflow: hidden; color: var(--ec-t1); text-overflow: ellipsis; }
+.sl-atq-linha .ec-campo { width: 100%; min-width: 0; min-height: 36px; }

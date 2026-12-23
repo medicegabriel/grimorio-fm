@@ -276,7 +276,7 @@ O `espacoDe` (C-08) mora em `encontros/motores/` (assert `t-vtt-espaco`). Quem c
 
 ## VTT, T-40: o que a automação de ataque, dano e custos deixou em aberto (2026-12-09)
 
-Os oito itens (ataque, crítico, TR, dano por tipo, tipo entre motores, dano e cura, custos de PE e buffs em aliados) moram em `src/systems/afty/encontros/vtt/automacao/ataque.js` e entram pelo carregador `itens.js`. O adaptador que aplica o passo pelos verbos de cada motor é o `operarPassoDeAutomacao` de `encontros/operacoes.js` (assert `t-vtt-ataque`). Ataque, crítico e TR da 2.5.2 saíram do `semVerboEm` do catálogo, e Buffs em Aliados ganhou a dona T-40 (a linha da T-37 acima que pedia isso já pode sair).
+Os sete itens (ataque, crítico, TR, dano por tipo, dano e cura, custos de PE e buffs em aliados) moram em `src/systems/afty/encontros/vtt/automacao/ataque.js` e entram pelo carregador `itens.js`. O adaptador que aplica o passo pelos verbos de cada motor é o `operarPassoDeAutomacao` de `encontros/operacoes.js` (assert `t-vtt-ataque`). Ataque, crítico e TR da 2.5.2 saíram do `semVerboEm` do catálogo, e Buffs em Aliados ganhou a dona T-40 (a linha da T-37 acima que pedia isso já pode sair).
 
 ### A C-19 não tem onde dizer se acertou
 **Onde:** `vtt/contrato-automacao.js` (C-19, de T-03) e `ataque.js`
@@ -4073,15 +4073,9 @@ Usar os [contratos da Onda 7](vtt-etapa-6.md#onda-7) no Worker da Sala. Ligar ma
 **Precisa:** o autor rodar o roteiro do cabeçalho da prova numa Sala de teste (etapa V4). Antes, precisam estar no ar o `supabase/salas.sql` atual (o passo -1 da `prova-lance-pglite.mjs`) e um build publicado com esta entrega. A T-55 não mudou o SQL.
 **Anotado:** 2026-12-21, T-55
 
-### A memória do jogador não passa de um aparelho do Mestre para outro
-**Onde:** RLS de `sala_vista_area` em `supabase/salas.sql` (T-28)
-**Situação:** cada conta só lê a própria linha, e o Mestre também. O projetor guarda a memória em `sala_cache_v1:<sala>:projetor`, que não sai do aparelho. Quando outro aparelho assume, o que o jogador já tinha explorado some do mapa dele, e só o que ele vê agora continua.
-**Precisa:** T-28 abrir a leitura de `sala_vista_area` ao Mestre da Sala, e o projetor ler essa memória ao assumir, ou o autor aceitar a perda.
-**Anotado:** 2026-12-21, T-55
-
 ### T-54: a Prévia de Jogador na Sala
 **Onde:** `encontros/vtt/telas/PreviaDeJogador.jsx` e `previa-de-jogador.js`
-**Situação:** com as mesmas entradas a Prévia é igual às linhas entregues (provado). Na tela ela não recebe a névoa da Sala, os blocos nem o retrato, lê `epoca` em vez de `epoca_vista` e começa a memória quando abre, então a memória pode diferir da do jogador. `medirVista` também mede sem os espaços do `jsonb::text` do banco, e o projetor usa a conta dele (`cabeNoBanco`).
+**Situação:** com as mesmas entradas a Prévia é igual às linhas entregues (provado). Na tela ela não recebe a névoa da Sala, os blocos nem o retrato, lê `epoca` em vez de `epoca_vista` e começa a memória quando abre, então a memória pode diferir da do jogador. Desde 2026-12-22 (A11) ela também recomeça vazia no fim da delegação ou da Visão Compartilhada, quando o jogador mantém o que explorou com os próprios personagens. As duas saem se ela partir de `sala_memorias`, que o Mestre lê. `medirVista` também mede sem os espaços do `jsonb::text` do banco, e o projetor usa a conta dele (`cabeNoBanco`).
 **Precisa:** T-54 passar as três entradas que faltam, trocar o nome do campo e medir como o banco.
 **Anotado:** 2026-12-21, T-55
 
@@ -4120,23 +4114,17 @@ A confirmação completa da ficha atende ataques de uma linha do Afty contra um 
 
 A matriz está em `asserts/t-vtt-automacao-motores.mjs`. Os itens abaixo estão em arquivos de outras tarefas e nada neles foi mudado.
 
-### Desligar Tipo de Dano Entre Motores não muda o ataque pelo mapa
-**Onde:** `encontros/vtt/automacao/ataque-no-mapa.js` (`ITENS_EM_ORDEM`) e `ataque.js` (`danoNoAlvo`), de T-40 e T-38
-**Situação:** o item `tipoEntreMotores` calcula certo quando chamado pelo registro, mas não entra nos passos do ataque pelo mapa. A tradução do tipo (DR-18) acontece dentro do item de dano, qualquer que seja o modo dele.
-**Precisa:** decidir se a configuração deve segurar a tradução (dano Manual quando Desligado num ataque entre motores) ou se sai da lista de automações.
-**Anotado:** 2026-12-21, T-57
-
 ### De Afty para Afty, o ataque com arma não passa pelos modos dos itens
 **Onde:** `encontros/vtt/telas/AtaqueNoMapa.jsx` (`rolar` e `ConfirmarNoMapa`), de T-38 e T-46
 **Situação:** com alvo do Afty, o ataque com arma abre a confirmação da Ficha (`confirmaAtaqueConteudo`). Crítico, Raio Negro, RD e Desfazer funcionam, mas Automático, Sugerir e Desligado de Rolar Contra a Defesa, Crítico, Dano por Tipo e Dano e Cura não mudam nada nesse caminho: o dano é sempre confirmado à mão.
 **Precisa:** o autor dizer se é assim que ele quer. Se não, o dono decide como o modo Automático confirma sozinho.
 **Anotado:** 2026-12-21, T-57
 
-### PERGUNTA: condição posta por ataque do Mestre conta no turno de quem?
-**Onde:** `encontros/vtt/automacao/ataque.js` (`condicoesNoAlvo`) e `encontros/operacoes.js` (`comAplicador`)
-**Situação:** a condição que entra pela falha no TR vai sem `aplicadorId`. Quando o Mestre ataca pelo mapa, a duração desce no fim do turno do alvo (a regra "Do Alvo, Salvo Escolha" da etapa 5). A seção 2.9 do plano fala no fim do turno de quem aplicou, e no ataque pelo mapa quem aplicou é conhecido.
-**Precisa:** o autor dizer. Se for de quem atacou, a operação `condicao` passa a levar `aplicadorId`, como Buffs em Aliados já leva.
-**Anotado:** 2026-12-21, T-57
+### PERGUNTA: condição de Ação da 2.5.2 num alvo do Afty não tem duração
+**Onde:** `encontros/vtt/automacao/ataque.js` (`usoDaAcao252` e `condicaoNoMotorDoAlvo`)
+**Situação:** a Ação da 2.5.2 guarda só o nome e o nível da condição. No alvo da 2.5.2 vale o padrão do painel: 1 rodada, que desce no fim do turno de quem atacou, menos as permanentes (como Caído), que entram sem duração. No alvo do Afty toda condição dessas entra sem rodadas e fica até o Mestre tirar.
+**Precisa:** o autor dizer se o alvo do Afty deve seguir a regra da 2.5.2 (1 rodada, menos as permanentes).
+**Anotado:** 2026-12-22, lote das decisões
 
 ### Aumento do Multiplicador de Crítico só vale nos Servos da Guerra
 **Onde:** `afty-derive.js` (canal `criticoMultBonus`) e `afty-efeitos.js`
@@ -4152,22 +4140,16 @@ A matriz está em `asserts/t-vtt-automacao-motores.mjs`. Os itens abaixo estão 
 **Precisa:** o autor rodar o roteiro do cabeçalho de `supabase/prova-delegacao-pglite.mjs`.
 **Anotado:** 2026-12-21, T-34. Revisto em 2026-12-22 (T-50)
 
-### A ficha do delegado na mão de quem recebeu
-**Onde:** `src/nuvem/sala-ui/TelaDoJogador.jsx` (`FichaDoColega`)
-**Situação:** com Mover e Agir o banco entrega a ficha ao delegado e aceita a sessão, o resumo, a operação e o pedido dele. A tela só tem a leitura do colega, e o espelho (`sala-espelho.js`) liga apenas os combatentes do dono. Ações e Condições no menu do delegado dependem disso.
-**Precisa:** uma ficha editável do delegado que grave por `loja.escritas`, com `autor.combatente` igual ao delegado em todo pedido (é por ele que a retomada encontra o pedido pendente).
-**Anotado:** 2026-12-21, T-34
+### O que a ficha delegada ainda não faz
+**Onde:** `src/nuvem/sala-ui/TelaDoJogador.jsx` (`FichaDelegada`) e `src/nuvem/sala-ficha-delegada.js`
+**Situação:** quem recebeu Mover e Agir usa a ficha (A6, 2026-12-22), com três buracos. (1) O uso em aliado não aparece: `alvosAliadosDaSala`, `sinaisDeAliados` e `prepararAceiteEmAliado` conferem o dono, e o aparelho do Mestre recusaria. (2) O pedido de reação vai só ao dono (`controladorAtual`, em `sala-reacoes.js`). (3) Na criatura da 2.5.2 os Ajustes de Combate avisam que não dá, porque mudam a ficha, que é só do dono.
+**Precisa:** trocar o dono por quem controla nas duas primeiras. A terceira só muda se o autor quiser que o delegado mexa na ficha. As rolagens do painel da 2.5.2 ficam na bandeja dele e não vão ao Registro.
+**Anotado:** 2026-12-22, frente D
 
 ### Revogar Delegação no painel Ordem
 **Onde:** `encontros/telas/EncontroTela.jsx` (`PainelDaOrdem`)
 **Situação:** o plano (seção 2.7) pede Revogar Delegação também no painel Ordem. Só existe no menu do token, então um combatente delegado que está fora da cena não tem por onde ser revogado.
 **Precisa:** um botão na linha do combatente delegado que chame `contexto.delegacao.encerrar(id)`.
-**Anotado:** 2026-12-21, T-34
-
-### PERGUNTA: Fim do Turno conta de qual turno?
-**Onde:** `supabase/salas.sql` (`aplicar_documento`)
-**Situação:** a delegação com Fim do Turno acaba quando a vez que corria na hora da concessão passa. Delegada na vez do Orc, ela acaba antes de chegar a vez do personagem delegado.
-**Precisa:** o autor dizer se fica assim ou se deve durar até o fim do próximo turno do personagem delegado.
 **Anotado:** 2026-12-21, T-34
 
 ## VTT, T-69: o que a máscara da arte deixou (2026-12-21)
@@ -4218,20 +4200,14 @@ Entradas antigas que esta entrega fecha: Ligar a mídia na Sala (T-33), Cena aci
 
 ### Pedido recebido pelo delegado
 **Onde:** `src/nuvem/sala-ui/PainelDaSala.jsx` (as chamadas de `aceitarPedidoRecebido` e `recusarPedidoRecebido`)
-**Situação:** o delegado vê o pedido, mas o Aceitar grava com as escritas do cliente comum, sem o controle da delegação. O painel também não tem a ficha e a sessão da criatura delegada.
-**Precisa:** passar `{ ...cliente, ...loja.escritas }` (que tem `responderPedido`) quando o alvo é delegado, junto da ficha editável do delegado (T-34).
+**Situação:** o pedido feito ao combatente delegado só aparece para o dono (`pedidosDoJogador` filtra pelo dono). O painel já recebe as escritas da delegação, mas `aceitarPedidoRecebido` aplica na loja da sessão do aparelho, que não pode guardar a ficha de outra pessoa.
+**Precisa:** `pedidosDoJogador` incluir quem o jogador controla, e o Aceitar passar pela sessão delegada (`criarSessaoDelegada`).
 **Anotado:** 2026-12-22, T-32
 
-### Delegado sem Encerrar Turno e jogador sem o registro da delegação
-**Onde:** `src/nuvem/sala-ui/TelaDoJogador.jsx` (`FaixaDaLuta`) e `RegistroDaDelegacao` em `PecasDoMapa.jsx`
-**Situação:** o botão Encerrar Meu Turno só vale para o combatente do dono. O registro da delegação aparece só para o Mestre.
-**Precisa:** a faixa aceitar o combatente delegado, e o autor dizer se o jogador também vê o registro.
-**Anotado:** 2026-12-22, T-32
-
-### Terreno Difícil fora da régua do jogador
-**Onde:** `medir` em `MapaDoJogador.jsx`
-**Situação:** o custo que o jogador vê e manda conta a distância, sem o terreno. O banco não confere o custo contra o terreno.
-**Precisa:** mandar as regiões públicas ao medidor, como na mesa local.
+### Jogador sem o registro da delegação
+**Onde:** `RegistroDaDelegacao` em `src/nuvem/sala-ui/PecasDoMapa.jsx`
+**Situação:** o registro da delegação aparece só para o Mestre.
+**Precisa:** o autor dizer se o jogador também vê.
 **Anotado:** 2026-12-22, T-32
 
 ### Levar um jogador para outro piso sem mover o token dele
@@ -4334,12 +4310,6 @@ Entregue: `src/nuvem/sala-notas.js`, os painéis Lista de Notas e Materiais (`en
 **Precisa:** decisão do autor. Se for para cortar, é uma condição de papel no banco.
 **Anotado:** 2026-12-22, T-45
 
-### O banco não confere os tetos de texto da nota e do material
-**Onde:** `gravar_desenho` e `mostrar_material`
-**Situação:** o banco limita só o tamanho do JSON (32 KB e 64 KB). Os 120 e 4.000 caracteres são do cliente, que ignora a linha que passa deles.
-**Precisa:** repetir os tetos no SQL numa próxima rodada do `salas.sql`, se o autor quiser.
-**Anotado:** 2026-12-22, T-45
-
 ### Desenho do Mestre feito antes de abrir a Sala não chega ao jogador
 **Onde:** `cena.desenhos` e `sala-notas.js`
 **Situação:** só o desenho feito com a Sala aberta ganha a linha que o jogador lê. A nota antiga do Mestre chega, porque vai pela vista.
@@ -4407,7 +4377,8 @@ Entregue: `src/systems/afty/encontros/vtt/extensoes.js`, `src/nuvem/sala-extenso
 ### Marcador de condição sem ícone próprio
 **Onde:** `marcasDasExtensoes` em `vtt/extensoes.js`
 **Situação:** o marcador sai como texto ao lado do nome do token. O contrato só aceita ícone por imagem enviada (sha256), e a referência não leva imagem. O desenhista corta o texto pela largura do token: "Lobo (Paralisado)" sai "Lobo (Parali...".
-**Precisa:** o autor dizer se quer ícones, e de onde vêm.
+**Decisão do autor (2026-12-22, A21):** o texto fica como está na estreia. Os ícones de condição ficam para depois dela.
+**Precisa:** depois da estreia, o autor mandar as imagens dos ícones.
 **Anotado:** 2026-12-22, T-47
 
 ## VTT, T-68: a perda de acesso (2026-12-22)
@@ -4420,12 +4391,6 @@ O teto de dez extensões por Sala conta só as ativas, e ao ligar uma nova com d
 **Onde:** o cabeçalho de `supabase/prova-acesso-pglite.mjs`
 **Situação:** o `salas.sql` desta entrega foi aplicado em produção antes do site. O PGlite não tem o tempo real, a aba Rede nem o login: esses casos estão no roteiro (passos 5 a 16).
 **Precisa:** rodar o roteiro numa Sala de teste, na etapa V4.
-**Anotado:** 2026-12-22, T-68
-
-### Quanto do mapa explorado acaba junto com a delegação ou a Visão Compartilhada
-**Onde:** `v_direito` em `aplicar_documento` e `esquecer_mapa`, em `supabase/salas.sql`
-**Situação:** hoje o jogador esquece tudo, também o que explorou com o próprio personagem: a memória é uma por conta e não diz por quem cada pedaço foi visto.
-**Precisa:** o autor escolher: A, como está. B, ninguém esquece (as contas passam de `v_direito` para `v_lugar`). C, esquece só o que viu pelos outros (duas memórias por conta no projetor).
 **Anotado:** 2026-12-22, T-68
 
 ### Marca perdida e Dano Anulado repetido: por que a T-68 não fez no banco
@@ -4468,22 +4433,40 @@ O teto de dez extensões por Sala conta só as ativas, e ao ligar uma nova com d
 
 Os passos 5 a 16 da seção 6.5 rodaram numa bancada (Chrome com cinco contas, o `salas.sql` real no PGlite, e o Supabase, o tempo real e o Worker de mentira), nas quatro listas, com o mesmo resultado em todas. Fora do repositório ficam o roteiro do autor (`orquestracao-vtt/T-61-roteiro-do-autor.md`) e a bancada com as saídas, para repetir depois de um conserto (`orquestracao-vtt/T-61-bancada`, o uso está no topo de `sala/vite.mjs`). T-52 espera os itens marcados com **trava**.
 
-### Trava: o jogador não escolhe alvo nem ação pelo mapa
-**Onde:** `menu` em `src/nuvem/sala-ui/MapaDoJogador.jsx` (o `contexto` leva só `delegacao`), `papeis` em `src/systems/afty/encontros/vtt/menu/item-atacar.js:13`
-**Situação:** primeira metade do passo 11. No menu do token do jogador, Marcar Como Alvo, Ações, Dano e Cura, Condições e Abrir Ficha aparecem apagados, e Atacar não aparece. O único caminho até o Mestre é o painel da Sala, Criaturas, Pedir Dano, com o número digitado, e esse funciona. A segunda metade passa: mover e encerrar em 2 toques.
-**Precisa:** o alvo, a escolha da ação, a prévia e o pedido pelo mapa, ou o autor aceitar o painel como o caminho da estreia.
-**Anotado:** 2026-12-22, T-61. Dono: T-32, T-38 e T-44
+### O ataque do jogador pelo mapa só com arma, e só do próprio personagem
+**Onde:** `armasDoPersonagem` e `atacantesNoMapa` em `src/nuvem/sala-ataque.js`
+**Situação:** feitiço, ataque em área e o personagem delegado ficam de fora. Quem recebeu a delegação vê Atacar apagado.
+**Precisa:** o autor dizer se entram depois da estreia.
+**Anotado:** 2026-12-22, lote, frente P
+
+### Sugerir sem ação que baste, no mapa do Mestre, pergunta sem fim
+**Onde:** `escolhaDeMovimento` em `EncontroTela.jsx`, `avaliarOrcamento` em `encontros/vtt/movimento.js`
+**Situação:** com Limitar ao Deslocamento em Sugerir, se as ações que sobram não cobrem o caminho (ou não é a vez do token), a janela lista menos ações que o preciso e Mover abre a mesma janela. No mapa do jogador isso já recusa com Deslocamento Insuficiente.
+**Precisa:** o autor dizer se o Mestre anda mesmo assim ou se recusa também.
+**Anotado:** 2026-12-22, lote, frente P
+
+### O jogador que aceita um pedido sem efeito fica com ele aberto
+**Onde:** `aceitarPedidoRecebido` em `src/nuvem/sala-jogador.js`
+**Situação:** no painel do dono do alvo, o Aceitar de um pedido que a RD anulou mostra o motivo, e o pedido só sai pelo Recusar. No Mestre ele já sai sozinho (`aceitarOuRecusar`).
+**Precisa:** o autor dizer se o painel do jogador faz igual.
+**Anotado:** 2026-12-22, fiscal do lote
+
+### O Pedir Dano do painel não leva o tipo do dano
+**Onde:** Pedir Dano e Cura em `src/nuvem/sala-ui/TelaDoJogador.jsx`
+**Situação:** o painel pede só um número, então no Eclesiastes o aceite não abate a RD por tipo. O pedido do ataque pelo mapa leva o tipo da arma.
+**Precisa:** decidir se o painel ganha a escolha do tipo.
+**Anotado:** 2026-12-22, decisões do autor
+
+### O gasto de movimento do jogador mora na tela
+**Onde:** `gastos` em `src/nuvem/sala-ui/MapaDoJogador.jsx`, como em `EncontroTela.jsx`
+**Situação:** recarregar a página ou trocar de aparelho no meio da vez zera o que já andou, e o banco não confere o limite.
+**Precisa:** gravar o gasto na Sala, se a mesa quiser o limite à prova de recarga.
+**Anotado:** 2026-12-22, lote, frente P
 
 ### Bloco que o co-Mestre não baixou fica sem arte até ele perder o mandato
 **Onde:** `src/nuvem/sala-mascara.js`, `if (!feito) { semArte.add(...)` no envio
 **Situação:** o co-Mestre recorta a borda dos blocos que já estão na Sala. Se um GET falhar uma vez (rede), o conteúdo vai para `semArte` e só sai dali com `perdeu()`.
 **Precisa:** tentar de novo algumas vezes antes de desistir.
-**Anotado:** 2026-12-22, conserto da T-61
-
-### O movimento de quem joga ignora a diagonal e o limite da mesa
-**Onde:** `medir` e `soltar` em `src/nuvem/sala-ui/MapaDoJogador.jsx`
-**Situação:** Configurações do Encontro grava Limitar ao Deslocamento e Diagonal em `documento.regras`, que só os Mestres leem. A tela do jogador mede sempre em `chebyshev`, não confere o limite, e o banco também não. O limite só vale no arrasto pela tela do Mestre.
-**Precisa:** os dois chegarem à vista do jogador (ou serem conferidos no banco), ou o autor aceitar.
 **Anotado:** 2026-12-22, conserto da T-61
 
 ### A conferir no projeto real: mudança perdida enquanto o tempo real entra

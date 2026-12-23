@@ -484,8 +484,27 @@ t("8. nem o Mestre: a vez mora na tabela interna, que ninguém lê", [(await col
   /permission denied/.test((await como(U.L, "select vez from sala_interno.delegacoes_vez")).erro ?? "")], [false, ["orc"], true]);
 await lance((d) => ({ ...d, nome: "Mesa" }));
 t("8. o lance na mesma vez não expira o Fim do Turno", (await su("select 1 from public.sala_delegacoes where sala_id = $1 and combatente = 'kaio' and encerrada_em is null", [S])).length, 1);
+const daKaio = async () => (await su("select motivo from public.sala_delegacoes where sala_id = $1 and combatente = 'kaio' order by criada_em desc limit 1", [S]))[0].motivo;
+// A5 (2026-12-22): o Fim do Turno é o do combatente delegado, e não o da vez que corria na concessão.
 await lance((d) => ({ ...d, ativoId: "lobo" }));
-t("8. a vez virou: o Fim do Turno expira como antes", (await su("select motivo from public.sala_delegacoes where sala_id = $1 and combatente = 'kaio' order by criada_em desc limit 1", [S]))[0].motivo, "expirada");
+t("8. a vez de outro acaba: o Fim do Turno segue", await daKaio(), null);
+await lance((d) => ({ ...d, rodada: (d.rodada ?? 1) + 1, ativoId: "orc" }));
+t("8. a rodada vira na vez de outro: segue", await daKaio(), null);
+await lance((d) => ({ ...d, ativoId: "kaio" }));
+t("8. chega a vez do delegado: segue", await daKaio(), null);
+await lance((d) => ({ ...d, nome: "Mesa 2" }));
+t("8. o lance no meio da vez dele não expira", await daKaio(), null);
+await lance((d) => ({ ...d, ativoId: "lobo" }));
+t("8. a vez dele passou: expira", await daKaio(), "expirada");
+const concederEm = async (ativoId) => { await lance((d) => ({ ...d, ativoId })); await L.receber(); await L.loja.delegar("kaio", { para: U.R, ate: "fimDoTurno" }); };
+await concederEm("kaio");
+t("8. concedida na vez dele: vale essa vez", await daKaio(), null);
+await lance((d) => ({ ...d, rodada: d.rodada + 1 }));
+t("8. sozinho na ordem, a virada da rodada é o fim da vez dele", await daKaio(), "expirada");
+await concederEm("lobo");
+await lance((d) => ({ ...d, status: "finalizado", ativoId: null }));
+t("8. o Encontro acaba: expira", await daKaio(), "expirada");
+await lance((d) => ({ ...d, status: "ativo", ativoId: "lobo" }));
 // A linha que o SQL antigo deixou: reaplicar o arquivo leva a vez para dentro e apaga a de fora.
 await L.receber();
 await L.loja.delegar("kaio", { para: U.R, ate: "fimDoTurno" });

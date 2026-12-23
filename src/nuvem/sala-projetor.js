@@ -35,9 +35,11 @@
    Quem precisa de outra volta (a máscara que ficou pronta, o modo que mudou) chama `pedirCiclo({ tudo: true })`, que
    chega na criação. Sem máscara o bloco da borda vai inteiro, que é o modo Padrão.
 
-   A MEMÓRIA de exploração vive em `sala_vista_area`, mas a RLS só entrega a linha à própria conta, então este arquivo guarda
-   uma cópia em `sala_cache_v1:<sala>:projetor` (fora da nuvem pessoal), separada por conta, papel, época, cena e piso. A
-   leitura do banco já está aqui e passa a valer sozinha no dia em que a política deixar o Mestre ler (docs/a-fazer.md).
+   A MEMÓRIA de exploração vive em `sala_memorias`, que só os Mestres leem e `gravar_vistas` escreve na mesma transação da vista
+   (A33, 2026-12-22). Quem assume lê de lá, e nada dela fica no aparelho. Cada linha tem o total e a PRÓPRIA (o que a conta viu com
+   os próprios personagens, `projecao.js`). Quem corta é o banco: no fim da delegação ou da Visão Compartilhada o total volta a ser
+   a própria, e na remoção, no rebaixamento e na troca de dono a linha sai (A11). A época da conta sobe junto, e é por ela que este
+   arquivo sabe que tem de ler de novo.
 
    O TÓPICO é o pessoal deste Mestre (`sala:<id>:p:<conta>:<época>`). O dos Mestres já está inscrito por `sala-lance.js`, e o
    realtime-js devolve o MESMO canal para o mesmo nome, sem aceitar outra tabela nele. O `emitir` recusa mandar ao tópico
@@ -47,7 +49,7 @@
    manifestos e armazém chegam por parâmetro (SalaPagina.jsx monta). */
 
 import { corpoDaRpc, RECUSAS } from "../systems/afty/encontros/vtt/contrato-sala.js";
-import { medirVista, normalizarLoteDeVistas, TETOS_VISTA } from "../systems/afty/encontros/vtt/contrato-vista.js";
+import { medirVista, normalizarLoteDeVistas, normalizarRegrasDeMovimento, TETOS_VISTA } from "../systems/afty/encontros/vtt/contrato-vista.js";
 import { normalizarCena, versaoFutura } from "../systems/afty/encontros/vtt/contrato-cena.js";
 import { criarCacheDaProjecao, projetarLote, VERSAO_ALGORITMO_PROJECAO } from "../systems/afty/encontros/vtt/projecao.js";
 import { gradeDaMidia, posicaoDoBloco } from "./sala-midia.js";
@@ -83,8 +85,8 @@ export const AVISOS_DO_PROJETOR = Object.freeze({
   SEM_MESTRE: "Vista Pausada Sem Mestre",
 });
 
+/** A cópia que os builds de antes de `sala_memorias` guardavam. Só se apaga. */
 export const CHAVE_DO_PROJETOR = (salaId) => `sala_cache_v1:${salaId}:projetor`;
-const VERSAO_DO_GUARDADO = 1;
 
 /** As tabelas que mudam a vista. `sala_membros` e `sala_resumos` não sobem a versão canônica (membro novo, faixa da barra). */
 export const TABELAS_DO_PROJETOR = Object.freeze([
@@ -117,7 +119,7 @@ export function aparelhoNovo() {
 /**
  * O atendente do cálculo. `pedido` é `{ cenas: [{ cenaId, versao, cena }], nevoas: [{ chave, versao, dados }], vivas, grupos }`.
  * A cena e a névoa só vêm quando mudam: o objeto guardado aqui é o que faz o cache da visão valer de um ciclo para o outro.
- * Cada grupo é uma cena e um piso, e a resposta é a lista de `[{ conta, vista }]` na mesma ordem. Nada além da C-16 sai.
+ * Cada grupo é uma cena e um piso, e a resposta é a lista de `[{ conta, vista, propria }]` na mesma ordem.
  */
 export function criarCalculador() {
   const cache = criarCacheDaProjecao();
@@ -128,9 +130,9 @@ export function criarCalculador() {
     for (const id of [...cenas.keys()]) if (!vivas.has(id)) cenas.delete(id);
     for (const { cenaId, cena } of pedido.cenas) cenas.set(cenaId, cena);
     for (const { chave, dados } of pedido.nevoas) nevoas.set(chave, dados);
-    return pedido.grupos.map(({ cenaId, nevoa, canonico, participantes, opcoes, memorias, anteriores }) => projetarLote(
+    return pedido.grupos.map(({ cenaId, nevoa, canonico, participantes, opcoes, memorias, anteriores, proprias }) => projetarLote(
       { ...canonico, cena: cenas.get(cenaId) ?? null, ...(nevoa ? { nevoa: nevoas.get(nevoa) } : {}) },
-      participantes, opcoes, { memorias, anteriores, cache },
+      participantes, opcoes, { memorias, anteriores, proprias, cache },
     ));
   };
 }
@@ -305,7 +307,7 @@ export function transporteDoProjetor({ cliente, rpc }) {
 /**
  * Quem recebe vista, na forma da Prévia (`sala.previaDeJogador.participantes`): os membros ativos que não são Mestre.
  * `controla` vai vazio: o dono e a delegação de agora decidem, nunca uma lista copiada de uma vista passada.
- * `memorias` (`sala_ordem_mestre`, T-68) diz desde que época vale o que cada conta explorou: quem só deixou o lugar fica com o mapa.
+ * `memorias` (`sala_ordem_mestre`, T-68) diz desde que época vale o que a Prévia de Jogador lembra de cada conta: quem só deixou o lugar fica com o mapa.
  */
 export function participantesDoBanco(membros, memorias = null) {
   return Object.values(membros ?? {})
@@ -354,6 +356,12 @@ export function opcoesDaVista(documento) {
     visaoCompartilhada: v?.compartilhadaEntreJogadores === true,
     visaoNoEscuroEmEscuridaoMagica: v?.visaoNoEscuroEmEscuridaoMagica === true,
   };
+}
+
+/** A Diagonal e o Limitar ao Deslocamento da mesa (`mesaDaChave`, sala-vtt.js), só os dois, para a régua e o arrasto de quem joga (A35). */
+export function regrasDeMovimentoDaMesa(documento) {
+  const m = documento?.regras?.mesa?.movimento;
+  return normalizarRegrasDeMovimento({ diagonal: m?.diagonal, limitarAoDeslocamento: m?.limitar });
 }
 
 /**
@@ -490,27 +498,15 @@ export function dividirEmLotes(contas, { itens = ITENS_POR_LOTE, bytes = BYTES_P
 /* A MEMÓRIA GUARDADA                                            */
 /* ============================================================ */
 
-const chaveDaMemoria = (p, cenaId, piso) => chaveDe(p.participante.conta, p.participante.papel, p.memoria, cenaId, piso);
+const chaveDaMemoria = (conta, cenaId, piso) => chaveDe(conta, cenaId, piso);
+/* Menos que a memória própria do banco (163.840 bytes), com folga para a conta de espaços do jsonb. */
+const TETO_DA_PROPRIA = 160_000;
+const TETO_DAS_PORTAS = TETOS_VISTA.elementosBytes;
+/* No corte ela vira o total, então cada parte também cabe no teto do total. Com menos células, ela pode ter mais faixas. */
+export const propriaCabe = (p) => bytesNoBanco(p) <= TETO_DA_PROPRIA && bytesNoBanco(p?.memoria) <= TETOS_VISTA.memoriaBytes
+  && bytesNoBanco(p?.portas ?? []) <= TETO_DAS_PORTAS;
 
-function lerGuardado(armazem, salaId) {
-  try {
-    const g = JSON.parse(armazem?.getItem?.(CHAVE_DO_PROJETOR(salaId)) ?? "null");
-    return new Map(ehObjeto(g) && g.v === VERSAO_DO_GUARDADO && ehObjeto(g.itens) ? Object.entries(g.itens).filter(([, x]) => ehObjeto(x)) : []);
-  } catch {
-    return new Map();
-  }
-}
-
-function guardar(armazem, salaId, memorias) {
-  try {
-    if (memorias.size) armazem?.setItem?.(CHAVE_DO_PROJETOR(salaId), JSON.stringify({ v: VERSAO_DO_GUARDADO, itens: Object.fromEntries(memorias) }));
-    else armazem?.removeItem?.(CHAVE_DO_PROJETOR(salaId));
-  } catch (e) {
-    console.warn("[sala] memória da vista não guardada", e?.name ?? e);
-  }
-}
-
-/** Apaga a memória guardada de uma Sala que fechou. */
+/** Apaga do aparelho a cópia da memória que um build anterior guardou. */
 export function esquecerProjetor(salaId, armazem = globalThis.localStorage ?? null) {
   try { armazem?.removeItem?.(CHAVE_DO_PROJETOR(salaId)); } catch { /* sai com o cache do navegador */ }
 }
@@ -554,8 +550,8 @@ export function criarProjetorDaSala({
   const manifestos = new Map();
   const enviados = new Map();     // conta, cena e piso -> assinatura do último item que o banco aceitou
   const pisosFeitos = new Map();  // cena e piso -> assinatura da entrada com todas as contas gravadas
-  let memorias = null;            // só na primeira vez que conduz
-  let memoriasDoBanco = false;
+  const memorias = new Map();     // conta, cena e piso -> { memoria, portas, propria }, como está no banco
+  const lidas = new Map();        // conta -> a época em que a memória dela foi lida do banco
 
   let local = null;
   let assinaturaLocal = "";
@@ -573,7 +569,6 @@ export function criarProjetorDaSala({
   let velhasSeguidas = 0;
   let cancelarJanela = null;
   let cancelarPulso = null;
-  let cancelarGuardar = null;
   let filaDoMandato = Promise.resolve();
   let sairDoCanal = null;
   let epocaDoCanal = null;
@@ -621,7 +616,7 @@ export function criarProjetorDaSala({
   function tratar(e, erros) {
     const codigo = e?.codigo ?? null;
     if (Object.hasOwn(PARA_DE_VEZ, codigo)) {
-      if (codigo === RECUSAS.SALA_FECHADA) { memorias = new Map(); esquecerProjetor(salaId, armazem); }
+      if (codigo === RECUSAS.SALA_FECHADA) { memorias.clear(); lidas.clear(); }
       parar(PARA_DE_VEZ[codigo]);
       return null;
     }
@@ -655,7 +650,7 @@ export function criarProjetorDaSala({
       if (!temMandato || relogio.agora() >= venceEm) {
         perder();
         geracao += 1;
-        memoriasDoBanco = false;
+        lidas.clear(); // outro aparelho pode ter gravado no meio
       }
       temMandato = true;
       venceEm = pedidoEm + MANDATO_MS;
@@ -758,33 +753,28 @@ export function criarProjetorDaSala({
 
   /* ---------- a memória ---------- */
 
+  /* Lê do banco a de quem ainda não foi lida nesta época. ⚠ Sempre DEPOIS de `lerCanonico`: se o corte cair no meio, a memória já
+     vem cortada, e a gravação volta com Vista Velha. */
   async function carregarMemorias(participantes) {
-    memorias ??= lerGuardado(armazem, salaId);
-    if (!memoriasDoBanco) {
-      const linhas = await tr.ler("sala_vista_area", "conta,cena_id,piso,epoca,memoria:area->memoria,portas:area->elementos->portas",
-        { igual: { sala_id: salaId }, ordem: "id" });
-      const porConta = new Map(participantes.map((p) => [p.participante.conta, p]));
-      for (const l of linhas) {
-        const p = porConta.get(l.conta);
-        // Piso sem presença tem área nula: a cópia daqui, da mesma época, continua valendo.
-        if (p && Number(l.epoca) === p.epoca && l.memoria) memorias.set(chaveDaMemoria(p, l.cena_id, l.piso), { memoria: l.memoria, portas: l.portas ?? [] });
-      }
-      memoriasDoBanco = true;
-    }
+    const faltam = participantes.filter((p) => lidas.get(p.participante.conta) !== p.epoca);
+    if (!faltam.length) return;
+    const epocas = new Map(faltam.map((p) => [p.participante.conta, p.epoca]));
+    const linhas = await tr.ler("sala_memorias", "conta,cena_id,piso,memoria,portas,propria",
+      { igual: { sala_id: salaId }, em: { conta: [...epocas.keys()] }, ordem: "id" });
+    for (const k of [...memorias.keys()]) if (epocas.has(JSON.parse(k)[0])) memorias.delete(k);
+    for (const l of linhas) memorias.set(chaveDaMemoria(l.conta, l.cena_id, l.piso), { memoria: l.memoria, portas: l.portas ?? [], propria: l.propria });
+    for (const [c, ep] of epocas) lidas.set(c, ep);
   }
 
-  /* Quem saiu, trocou de papel ou perdeu o direito de ver (revogação, retomada, intervenção) perde a memória e as portas. */
+  /* Quem saiu e o piso que saiu da cena não ocupam lugar aqui. No banco quem apaga é o banco. */
   function podarMemorias(participantes, cenas) {
-    const valem = new Set();
-    for (const p of participantes) for (const c of cenas) for (const piso of c.cena.pisos) valem.add(chaveDaMemoria(p, c.id, piso.id));
-    let mudou = false;
-    for (const k of [...memorias.keys()]) if (!valem.has(k)) { memorias.delete(k); mudou = true; }
-    return mudou;
-  }
-
-  function guardarDepois() {
-    if (cancelarGuardar) return;
-    cancelarGuardar = relogio.depois(() => { cancelarGuardar = null; guardar(armazem, salaId, memorias); }, 2_000);
+    const contas = new Set(participantes.map((p) => p.participante.conta));
+    const pisos = new Set(cenas.flatMap((c) => c.cena.pisos.map((piso) => chaveDe(c.id, piso.id))));
+    for (const k of [...memorias.keys()]) {
+      const [c, cenaId, piso] = JSON.parse(k);
+      if (!contas.has(c) || !pisos.has(chaveDe(cenaId, piso))) memorias.delete(k);
+    }
+    for (const c of [...lidas.keys()]) if (!contas.has(c)) lidas.delete(c);
   }
 
   /* ---------- o ciclo ---------- */
@@ -813,7 +803,7 @@ export function criarProjetorDaSala({
     const horaDoResumo = new Map(leitura.resumos.map((r) => [r.combatente, r.atualizado_em]));
     const marcas = (ids) => ids.map((id) => [id, versaoDoToken.get(id) ?? null, horaDoResumo.get(id) ?? null]);
     const sentidos = Object.fromEntries(Object.entries(local.espacos ?? {}).map(([id, e]) => [id, e?.sentidosM ?? null]));
-    const opcoes = { ...opcoesDaVista(leitura.documento), versaoAlgoritmo };
+    const opcoes = { ...opcoesDaVista(leitura.documento), regrasDeMovimento: regrasDeMovimentoDaMesa(leitura.documento), versaoAlgoritmo };
     const paraOnde = levados() ?? {};
     const pisos = [];
     for (const { id: cenaId, versao, cena } of leitura.cenas) {
@@ -857,15 +847,17 @@ export function criarProjetorDaSala({
         if (!quem.length) continue;
         const mems = {};
         const antes = {};
+        const proprias = {};
         for (const x of quem) {
-          const m = memorias.get(chaveDaMemoria(x, p.cenaId, p.piso));
+          const m = memorias.get(chaveDaMemoria(x.participante.conta, p.cenaId, p.piso));
           if (!m) continue;
           mems[x.participante.conta] = m.memoria;
           antes[x.participante.conta] = { portas: m.portas };
+          proprias[x.participante.conta] = m.propria;
         }
         grupos.push({
           cenaId: p.cenaId, nevoa: p.nevoa ? p.onde : null, canonico: p.canonico, participantes: quem.map((x) => x.participante),
-          opcoes: { ...p.opcoes, levado }, memorias: mems, anteriores: antes,
+          opcoes: { ...p.opcoes, levado }, memorias: mems, anteriores: antes, proprias,
         });
         donos.push(p);
       }
@@ -882,7 +874,7 @@ export function criarProjetorDaSala({
   }
 
   /* O item pronto para gravar, ou a razão de não ir. */
-  async function prepararItem(p, piso, vista) {
+  async function prepararItem(p, piso, { vista, propria = null }) {
     let v = vista;
     let daMascara = null;
     v = { ...v, blocos: blocosDaImagem(v.blocos, piso.grade) };
@@ -897,13 +889,17 @@ export function criarProjetorDaSala({
         ...(ehObjeto(m?.area) ? { area: m.area } : {}),
       };
     }
-    const item = normalizarLoteDeVistas([{ conta: p.participante.conta, cenaId: piso.cenaId, piso: piso.piso, epoca: p.epoca, ...v }])?.[0];
+    // As portas da projeção, e não as que a máscara devolveu: é delas que o próximo cálculo parte.
+    const lembranca = vista.area ? { portas: vista.area.elementos?.portas ?? [], propria } : null;
+    const item = normalizarLoteDeVistas([{ conta: p.participante.conta, cenaId: piso.cenaId, piso: piso.piso, epoca: p.epoca, ...v, lembranca }])?.[0];
     if (!item) return { falha: "calculo" };
-    if (!cabeNoBanco(item)) return { falha: "acima" };
+    if (!cabeNoBanco(item) || (item.lembranca && bytesNoBanco(item.lembranca.portas) > TETO_DAS_PORTAS)) return { falha: "acima" };
+    // A própria só passa do teto muito picotada. Sem ela a conta segue com a vista, e esquece tudo se perder o que via pelos outros.
+    if (item.lembranca && !propriaCabe(item.lembranca.propria)) item.lembranca.propria = null;
     return {
       item, contexto,
       chave: chaveDe(p.participante.conta, piso.cenaId, piso.piso),
-      memoria: chaveDaMemoria(p, piso.cenaId, piso.piso),
+      memoria: chaveDaMemoria(p.participante.conta, piso.cenaId, piso.piso),
       // Esconder e Mostrar na mesma janela zera a linha no banco e deixa o item igual: a versão do token e a hora do resumo
       // (visão, nome, faixa) entram na conta para a linha voltar.
       assinatura: JSON.stringify([p.participante.papel, item, piso.marcas(item.tokens.map((t) => t.combatenteId)), daMascara]),
@@ -926,7 +922,7 @@ export function criarProjetorDaSala({
     ouvirBanco(minhaEpoca);
     if (!leitura.documento) return null;
     await carregarMemorias(participantes);
-    if (podarMemorias(participantes, leitura.cenas)) guardarDepois();
+    podarMemorias(participantes, leitura.cenas);
     const daMascara = mascara?.ciclo?.({ documento: leitura.documento, contas: participantes.map((p) => p.participante.conta), cenas: leitura.cenas }) ?? null;
     const pisos = montarPisos(leitura, participantes, await gradesDosPisos(leitura.cenas), daMascara);
     mudar({ semImagem: pisos.some((p) => p.semImagem) });
@@ -937,13 +933,13 @@ export function criarProjetorDaSala({
     const { vistas, ms } = pedido.grupos.length ? await calculo.calcular(pedido) : { vistas: [], ms: 0 };
     if (desligado) return null;
     const porPiso = new Map(aFazer.map((p) => [p.onde, new Map()]));
-    vistas.forEach((lista, i) => { for (const { conta: c, vista } of lista) porPiso.get(donos[i].onde).set(c, vista); });
+    vistas.forEach((lista, i) => { for (const x of lista) if (x.vista) porPiso.get(donos[i].onde).set(x.conta, x); });
 
     // Todas as contas e pisos juntos: a máscara pode esperar por cada um, e as esperas não podem somar.
     const preparados = await Promise.all(participantes.map((p) => Promise.all(aFazer.map(async (piso) => {
-      const vista = piso.vazio ? { area: null, tokens: [], blocos: [] } : porPiso.get(piso.onde).get(p.participante.conta);
+      const calculada = piso.vazio ? { vista: { area: null, tokens: [], blocos: [] } } : porPiso.get(piso.onde).get(p.participante.conta);
       try {
-        return vista ? await prepararItem(p, piso, vista) : { falha: "calculo" };
+        return calculada ? await prepararItem(p, piso, calculada) : { falha: "calculo" };
       } catch (e) {
         console.warn("[sala] máscara", e?.codigo ?? e?.message ?? e);
         return { falha: "calculo" };
@@ -965,14 +961,11 @@ export function criarProjetorDaSala({
     const aceitar = (envios) => {
       for (const e of envios) {
         if (g === geracao) enviados.set(e.chave, e.assinatura);
-        // A da projeção, e não a que a máscara devolveu: é dela que o próximo cálculo parte.
-        const area = e.contexto.vista.area;
-        if (area) memorias.set(e.memoria, { memoria: area.memoria, portas: area.elementos?.portas ?? [] });
+        if (e.item.lembranca) memorias.set(e.memoria, { memoria: e.item.area.memoria, ...e.item.lembranca });
         // Com o mandato perdido no meio, a máscara já largou tudo, e o ciclo seguinte grava de novo.
         if (g !== geracao || !temMandato) continue;
         try { mascara?.gravada?.({ ...e.contexto, item: e.item }); } catch (x) { console.warn("[sala] máscara", x?.message ?? x); }
       }
-      if (envios.length) guardarDepois();
     };
     const gravar = async (partes) => {
       const envios = partes.flatMap((c) => c.envios);
@@ -987,7 +980,7 @@ export function criarProjetorDaSala({
           return;
         }
         // Sem resposta não se sabe se gravou: o que foi comparado antes não vale mais.
-        if (e?.rede) for (const x of envios) enviados.delete(x.chave);
+        if (e?.rede) for (const x of envios) { enviados.delete(x.chave); lidas.delete(x.item.conta); }
         throw e;
       }
       const recusadas = new Set((r?.recusadas ?? []).map((x) => x.conta));
@@ -1031,6 +1024,7 @@ export function criarProjetorDaSala({
     pedir();
   }
 
+  esquecerProjetor(salaId, armazem);
   mascara?.ligar?.({ relogio, aoMudar: (aviso) => mudar({ aviso }) });
   ouvirBanco(minhaEpoca);
   lerParaPrevia();
@@ -1047,7 +1041,6 @@ export function criarProjetorDaSala({
       if (desligado) return;
       cancelarJanela?.();
       cancelarPulso?.();
-      if (cancelarGuardar) { cancelarGuardar(); guardar(armazem, salaId, memorias); }
       sairDoCanal?.();
       desligado = true;
       ouvintes.clear();

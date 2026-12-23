@@ -84,7 +84,9 @@ export const ROTULOS_DE_ORIGEM = Object.freeze({
 /* ============================================================ */
 
 /*
- * Um item por linha da tabela da seção 2.9, na mesma ordem.
+ * Um item por linha da tabela da seção 2.9, na mesma ordem. Tipo de Dano Entre Motores saiu da lista (autor, 2026-12-22):
+ * a tradução acontece sempre, dentro do dano. Encontro salvo com `automacao.itens.tipoEntreMotores` segue abrindo, a
+ * chave fica guardada e ninguém a lê.
  * - `padrao`: o Padrão Sugerido. "Manual" é Desligado. O "ligado" de Alvos pelo Mapa vira Automático
  *   (não há quarto modo, e é o que liga a escolha pelo mapa sem prévia).
  * - `lado` e `semVerboEm`: qual motor o item consulta e em que motor falta o verbo hoje. O 252 não aplica
@@ -116,7 +118,6 @@ export const ITENS_DE_AUTOMACAO = Object.freeze([
   item("critico", "Crítico", MODO.AUTOMATICO, LADO.ATACANTE, { tarefa: "T-40" }),
   item("trDoAlvo", "TR do Alvo Contra a CD", MODO.SUGERIR, LADO.ALVO, { tarefa: "T-40" }),
   item("danoPorTipo", "Dano por Tipo pelas Defesas", MODO.SUGERIR, LADO.ALVO, { tarefa: "T-40" }),
-  item("tipoEntreMotores", "Tipo de Dano Entre Motores", MODO.SUGERIR, LADO.AMBOS, { avisoSemDado: "Tipo Sem Equivalente", tarefa: "T-40" }),
   item("danoECura", "Dano e Cura Aplicados", MODO.SUGERIR, LADO.ALVO, { tarefa: "T-40" }),
   item("custosDePe", "Custos de PE", MODO.DESLIGADO, LADO.ATACANTE, { tarefa: "T-40" }),
   item("cobertura", "Cobertura, Camuflagem e Flanco", MODO.SUGERIR, LADO.ALVO, { tarefa: "T-41" }),

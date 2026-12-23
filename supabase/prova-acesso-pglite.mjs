@@ -585,6 +585,8 @@ for (const [ate, nome, mudar] of [
   ["fimDoEncontro", "expirar no Fim do Encontro", (d) => ({ ...d, status: "finalizado", ativoId: null })],
 ]) {
   const m = await comDelegacao({ ate });
+  // O Fim do Turno é o do combatente delegado: a vez chega a ele, e a perda é quando ela passa (A5).
+  if (ate === "fimDoTurno") t("2. a vez chega ao delegado", passou(await rodar(await m.lance((d) => ({ ...d, ativoId: "orc" })))), null);
   await perder(`2. ${nome}`, m, await m.lance(mudar), { [U.R]: PERDE_A_DELEGACAO, ...naoPerde(U.L, U.E) });
 }
 {

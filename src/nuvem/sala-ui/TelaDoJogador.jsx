@@ -1,5 +1,5 @@
 import { vttLigado } from "../../systems/afty/encontros/vtt/telas/preferencia";
-import React, { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, Crown, FileText, Swords, Users, X } from "lucide-react";
 
 import { aplicarAddons, unirAddons } from "../../systems/afty/afty-addons";
@@ -11,8 +11,9 @@ import { atualizar, ler as lerDaLoja, ouvir as ouvirDaLoja } from "../../systems
 import useCreatureStorage from "../../components/useCreatureStorage";
 import { FASE, meusCombatentes } from "../sala-cliente";
 import { ligarEspelho } from "../sala-espelho";
+import { acoesDa252, avisoDaPerda, controladasPorDelegacao, criarSessaoDelegada, motorDaFicha } from "../sala-ficha-delegada";
 import { enviarFimDeTurno, prepararUsoEmAliados, turnoDoAliado } from "../sala-jogador";
-import { alvosAliadosDaSala, faixaDoJogador, nomesDosMembros, pedidosDoJogador } from "../sala-telas";
+import { alvosAliadosDaSala, colegasDaSala, criaturasDaSala, faixaDoJogador, nomesDosMembros, pedidosDoJogador } from "../sala-telas";
 import EscolhaDeFichas from "./EscolhaDeFichas";
 import PainelDaSala from "./PainelDaSala";
 import { Avatar, PontoOnline, Presentes } from "./PecasSala";
@@ -36,6 +37,10 @@ import { pedirEdicao } from "../../celular/editar-pela-sala";
  * banco. A Ficha nunca ganha o Encerrar Meu Turno nem o Em Combate dela aqui (`naSala`): o turno é do Mestre.
  *
  * ⚠ A FICHA DE COLEGA É SÓ LEITURA. Abre pela G2 embutida com a sessão que o banco deu e uma função que não grava nada.
+ *
+ * ⚠ A FICHA DELEGADA (A6, 2026-12-22) é a de quem recebeu Mover e Agir. Usável, e grava pelas escritas da delegação
+ * (`sala-ficha-delegada.js`), nunca pela loja da sessão. Perdido o controle, ela vira a leitura do colega ou some. `delegacao` é a
+ * loja de `sala-delegacao.js`, e só vem na Sala modelo 2 com `dev_vtt`.
  * ============================================================
  */
 
@@ -76,9 +81,65 @@ function FichaDoColega({ retrato, combatente, minhas, onFechar }) {
   );
 }
 
+const PainelCriatura252 = lazy(() => import("../../systems/afty/encontros/telas/PainelCriatura252"));
+const semOuvir = () => () => {};
+const lerNada = () => null;
+
+function FichaDelegada({ cliente, retrato, delegacao, controle, minhas, vezId, onErro, onFechar }) {
+  const { id, combatente, nome } = controle;
+  const ficha = retrato.fichas?.[combatente]?.ficha?.dados ?? null;
+  const agora = useRef({ ficha, minhas, vezId, onErro });
+  useLayoutEffect(() => { agora.current = { ficha, minhas, vezId, onErro }; });
+  const [ligada, setLigada] = useState(null); // { sessao, acoes }
+  const sessao = ligada?.sessao ?? null;
+  const temFicha = !!ficha;
+  useEffect(() => {
+    if (!temFicha) return undefined;
+    const s = criarSessaoDelegada({
+      cliente, loja: delegacao, id, combatente, ficha: () => agora.current.ficha, minhas: () => agora.current.minhas, aoErro: (e) => agora.current.onErro(e),
+    });
+    // Nasce no efeito, e não no estado inicial, porque ela assina a Sala e o StrictMode monta duas vezes.
+    setLigada({ sessao: s, acoes: acoesDa252(s, { combatente, vezId: () => agora.current.vezId, aoErro: (e) => agora.current.onErro(e) }) });
+    return () => s.soltar();
+  }, [cliente, delegacao, id, combatente, temFicha]);
+  const vista = useSyncExternalStore(sessao?.ouvir ?? semOuvir, sessao?.ler ?? lerNada);
+  const ref = useRef(null);
+  const largura = useFaixaDeLargura(ref, [["estreita", 0], ["larga", 1120]]);
+  // Como na ficha do colega: os Addons dela entram junto com os meus.
+  useMemo(() => { if (ficha) aplicarAddons(unirAddons([...minhas, ficha]).pacotes); }, [ficha, minhas]);
+  const da252 = ficha && motorDaFicha(ficha).motor === "252";
+  const outros = Object.values(retrato.resumos ?? {}).map((r) => ({ id: r.combatente, nome: r.nome }));
+  return (
+    <>
+      <div className="afty-ficha ec-raiz sl-leitura">
+        <FileText aria-hidden="true" /><span>Ficha de <b>{nome}</b></span><span className="afty-chip">Delegado</span>
+        <button type="button" className="afty-botao" onClick={onFechar}><X aria-hidden="true" />Fechar a Ficha</button>
+      </div>
+      {!ficha || !vista ? (
+        <div className="afty-ficha ec-raiz sl-lobby"><Aviso>A Ficha de {nome} não chegou</Aviso></div>
+      ) : da252 ? (
+        <div className="afty-ficha ec-raiz sl-lobby">
+          <Suspense fallback={null}>
+            <PainelCriatura252
+              combatente={{ id: combatente, nome, flags: { abatido: false } }} derivado={vista.derivado} estado={vista.estado}
+              resumo={vista.derivado ? sessao.motor.resumo(vista.estado, vista.derivado) : null} combatentes={outros} acoes={ligada.acoes}
+            />
+          </Suspense>
+        </div>
+      ) : (
+        <div ref={ref} className="ec-g2" data-largura={largura}>
+          <Suspense fallback={null}>
+            <AftyFichaG2 creature={ficha} sessao={vista.estado} onSessao={sessao.atualizar} onVoltar={naoGrava} onEditar={naoGrava} />
+          </Suspense>
+        </div>
+      )}
+    </>
+  );
+}
+
 const ReacoesDoJogador = lazy(() => import("./ReacoesDoJogador"));
 
-export default function TelaDoJogador({ modelo2, cliente, retrato, grupo, personagens, onVoltar, avisoEncontroDoMestre = null }) {
+export default function TelaDoJogador({ modelo2, cliente, retrato, grupo, personagens, onVoltar, avisoEncontroDoMestre = null, delegacao = null }) {
   const papel = retrato.eu?.papel;
   const epoca = retrato.membros?.[retrato.eu?.conta]?.epoca_vista;
   const ehJogador = papel === "jogador";
@@ -91,6 +152,24 @@ export default function TelaDoJogador({ modelo2, cliente, retrato, grupo, person
   const [emPreparacao, setEmPreparacao] = useState(null);
   const [reenvio, setReenvio] = useState(null);
   const enviandoAliado = useRef(false);
+  /* O que esta conta controla por delegação com Mover e Agir (T-34, A6). As escritas da delegação passam direto no que é dela, e no
+     delegado trocam a recusa do banco por Controle Retomado. */
+  const daDelegacao = useSyncExternalStore(delegacao?.ouvir ?? semOuvir, delegacao?.ler ?? lerNada);
+  const escritor = useMemo(() => (delegacao ? { ...cliente, ...delegacao.escritas } : cliente), [cliente, delegacao]);
+  const controladas = ehJogador ? controladasPorDelegacao(retrato, daDelegacao) : [];
+  const delegadas = controladas.filter((d) => d.temFicha);
+  const controle = delegadas.find((d) => d.combatente === colega) ?? null;
+  const [sustento, setSustento] = useState(null); // a delegação da ficha aberta: { id, combatente }
+  if (controle ? controle.id !== sustento?.id : sustento) {
+    setSustento(controle && { id: controle.id, combatente: controle.combatente });
+    if (!controle && sustento.combatente === colega) {
+      // Acabou com a ficha aberta: ela segue só para leitura se o dono a compartilhou (ou a criatura é Aberta), senão some.
+      const aindaLe = colegasDaSala(retrato).some((c) => c.id === colega && c.compartilhada)
+        || criaturasDaSala(retrato).some((c) => c.id === colega && c.visao === "aberta");
+      if (!aindaLe) setColega(null);
+      setErro(avisoDaPerda(daDelegacao, sustento.id));
+    }
+  }
   /* EDITAR PELA SALA (etapa E7 do app, 2026-11-20). No computador o Editar abre a rota do grupo numa aba nova, e a Sala segue ao
      lado. No celular e no app instalado, aba nova é outro navegador: lá ele troca de página com um pedido (`editar-pela-sala.js`),
      e Salvar ou Cancelar no criador voltam para esta Sala. */
@@ -176,7 +255,7 @@ export default function TelaDoJogador({ modelo2, cliente, retrato, grupo, person
 
   const encerrar = async () => {
     setEnviando(true);
-    try { await enviarFimDeTurno(cliente, { combatente: faixa.vezId, rodada: faixa.rodada }); } catch (e) { setErro(e?.codigo ?? "Falha na Sala"); } finally { setTimeout(() => setEnviando(false), 1500); }
+    try { await enviarFimDeTurno(escritor, { combatente: faixa.vezId, rodada: faixa.rodada }); } catch (e) { setErro(e?.codigo ?? "Falha na Sala"); } finally { setTimeout(() => setEnviando(false), 1500); }
   };
 
   const botaoPainel = (
@@ -191,20 +270,38 @@ export default function TelaDoJogador({ modelo2, cliente, retrato, grupo, person
     </>
   );
 
+  const trocar = meus.length + delegadas.length > 1 && (
+    <div className="afty-ficha ec-raiz sl-trocar" role="group" aria-label="Minhas Fichas">
+      {meus.map((m) => (
+        <button key={m.resumo.combatente} type="button" className="ec-segmento" aria-pressed={!colega && String(m.ficha.id) === fichaId} onClick={() => { setColega(null); setAberta(String(m.ficha.id)); }}>
+          <span>{m.resumo.nome}</span>
+        </button>
+      ))}
+      {delegadas.map((d) => (
+        <button key={d.combatente} type="button" className="ec-segmento" aria-pressed={d.combatente === colega} title={`${d.nome} (Delegado)`} onClick={() => setColega(d.combatente)}>
+          <span>{d.nome} (Delegado)</span>
+        </button>
+      ))}
+    </div>
+  );
+
   const principal = (() => {
+    if (controle) {
+      return (
+        <>
+          {trocar}
+          <FichaDelegada
+            key={controle.id} cliente={cliente} retrato={retrato} delegacao={delegacao} controle={controle} minhas={personagens}
+            vezId={faixa.vezId} onErro={setErro} onFechar={() => setColega(null)}
+          />
+        </>
+      );
+    }
     if (colega) return <FichaDoColega retrato={retrato} combatente={colega} minhas={personagens} onFechar={() => setColega(null)} />;
     if (fichaAberta) {
       return (
         <>
-          {meus.length > 1 && (
-            <div className="afty-ficha ec-raiz sl-trocar" role="group" aria-label="Minhas Fichas">
-              {meus.map((m) => (
-                <button key={m.resumo.combatente} type="button" className="ec-segmento" aria-pressed={String(m.ficha.id) === String(fichaAberta.id)} onClick={() => setAberta(String(m.ficha.id))}>
-                  <span>{m.resumo.nome}</span>
-                </button>
-              ))}
-            </div>
-          )}
+          {trocar}
           <AftyFicha
             key={fichaAberta.id}
             creature={fichaAberta}
@@ -242,6 +339,21 @@ export default function TelaDoJogador({ modelo2, cliente, retrato, grupo, person
         ) : (
           <NaLuta faixa={faixa} />
         )}
+        {delegadas.length > 0 && (
+          <section className="afty-card ec-secao" aria-label="Fichas Delegadas">
+            <div className="ec-secao-topo"><h2 className="afty-card-titulo" data-afty-linha><FileText aria-hidden="true" />Fichas Delegadas<small>{delegadas.length}</small></h2></div>
+            <ul className="sl-cartoes">
+              {delegadas.map((d) => (
+                <li key={d.combatente} className="sl-cartao" data-vez={d.combatente === faixa.vezId ? "sim" : undefined}>
+                  <div className="sl-cartao-topo">
+                    <span className="sl-cartao-texto"><span className="sl-cartao-nome" title={d.nome}>{d.nome}</span></span>
+                    <button type="button" className="afty-botao" onClick={() => setColega(d.combatente)}><FileText aria-hidden="true" />Abrir Ficha</button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <Participantes retrato={retrato} />
       </div>
     );
@@ -253,7 +365,7 @@ export default function TelaDoJogador({ modelo2, cliente, retrato, grupo, person
         <ReacoesDoJogador key={JSON.stringify([retrato.eu.conta, epoca, faixa.rodada, meus.map((m) => m.resumo.combatente)])}
           cliente={cliente} retrato={retrato} meus={meus} epoca={epoca} conta={retrato.eu.conta} />
       </Suspense>}
-      <FaixaDaLuta dados={avisoEncontroDoMestre ? { ...faixa, minhas: [] } : faixa} onEncerrar={encerrar} enviando={enviando} acoes={botaoPainel} />
+      <FaixaDaLuta dados={avisoEncontroDoMestre ? { ...faixa, minhas: [] } : { ...faixa, minhas: [...faixa.minhas, ...controladas.map((d) => d.combatente)] }} onEncerrar={encerrar} enviando={enviando} acoes={botaoPainel} />
       {(avisoEncontroDoMestre || erro || reenvio || retrato.fase === FASE.SEM_CONEXAO) && (
         <div className="afty-ficha ec-raiz sl-avisos">
           {avisoEncontroDoMestre}
@@ -270,7 +382,7 @@ export default function TelaDoJogador({ modelo2, cliente, retrato, grupo, person
         {painelAberto && (
           <div className="afty-ficha ec-raiz sl-painel-raiz" id="painel-da-sala">
             <PainelDaSala
-              retrato={retrato} cliente={cliente} meus={meus} meuCombatente={meuCombatente} podePedir={ehJogador}
+              retrato={retrato} cliente={escritor} meus={meus} meuCombatente={controle?.combatente ?? meuCombatente} podePedir={ehJogador}
               abas={ehJogador ? ["colegas", "criaturas", "pedidos", "historico", "registro"] : ["colegas", "criaturas", "registro"]}
               onAbrirColega={(id) => { setColega(id); if (!larga()) setPainelAberto(false); }}
               onFechar={() => setPainelAberto(false)}

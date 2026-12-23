@@ -1,5 +1,11 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-22 · DECISÕES DO AUTOR NA AUTOMAÇÃO DO MAPA (A23, A24, A21)
+
+- **A23.** A condição posta por falha no TR num ataque do Mestre pelo mapa leva `aplicadorId` de quem atacou (`condicoesNoAlvo`, `vtt/automacao/ataque.js`), e a duração em rodadas desce no fim do turno dele. Com isso o atacante passa a ser envolvido da operação na Sala: a condição posta por criatura Oculta sai do Registro público, como os Buffs em Aliados.
+- **A24.** Tipo de Dano Entre Motores saiu do catálogo (são 14 itens) e a tradução acontece sempre. A chave salva em `automacao.itens` fica guardada e não é lida.
+- **A21.** Ícones de condição depois da estreia. A22 e A25 sem mudança.
+
 ## SESSÃO DE 2026-12-21 · DECISÕES DO MAPA, MACROS E RECUPERAÇÃO
 
 O autor escolheu recuperar o Finalizado sem a chave do VTT, consumir por padrão o uso das macros com opção por passo, medir a ameaça pelo alvo, permitir exceção do Mestre além do alcance e selecionar a arma por combatente. A Chance de Falha soma origens diferentes até 75% (d4). Ver [fórmulas](afty-formulas-base.md#chance-de-falha-no-mapa-e-consumo-dos-usos).

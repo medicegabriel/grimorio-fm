@@ -10,7 +10,7 @@ import {
 } from "./modelo";
 import { redutorDoEncontro, mundoDe } from "./redutor";
 import {
-  operar, operarComAlvo, operarComGrupo, acaoEmGrupo, desfazer, aceitarPedido, operarPassoDeAutomacao,
+  operar, operarComAlvo, operarComGrupo, acaoEmGrupo, desfazer, aceitarOuRecusar, operarPassoDeAutomacao,
   diferencaEstrutural, aplicarDelta, historicoDoEncontro, valorEm, mesmoValor,
 } from "./operacoes";
 import { inventarioDoGrupo, fichasDoInventario, fichaNovaDe, CHAVES_INVENTARIO } from "./listas";
@@ -653,7 +653,11 @@ export default function useEncontro(encontroId, lista, {
       comGrupo: (origem, alvos, fn) => resultadoDoUsoEmAliado(executar((m) => operarComGrupo(m, { origem, alvos, fn, autor, soAliados: true }, ctxDe(m)))),
       desfazer: (alvo, operacaoId) => executar((m) => desfazer(m, { alvo, operacaoId }, autor, ctxDe(m))),
       limparHistorico: () => despachar({ tipo: "LIMPAR_HISTORICO" }),
-      aceitar: (pedidoId) => executar((m) => aceitarPedido(m, pedidoId, autor, ctxDe(m))),
+      aceitar: (pedidoId) => {
+        const r = executar((m) => aceitarOuRecusar(m, pedidoId, autor, ctxDe(m)));
+        if (r?.recusado) setAviso({ texto: r.erro });
+        return r;
+      },
       /* Um passo da automação do VTT (C-19): as operações do resultado, medidas contra o estado de agora (T-38 a T-42). */
       automacao: (passo) => executar((m) => operarPassoDeAutomacao(m, passo, { autor }, ctxDe(m))),
       recusar: (pedidoId) => despachar({ tipo: "RECUSAR_PEDIDO", pedidoId, por: autor, em: Date.now() }),

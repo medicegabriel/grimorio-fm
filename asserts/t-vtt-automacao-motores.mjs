@@ -8,7 +8,7 @@
    Linhas: 252 (ficha montada à mão e Criatura Base do compêndio), afty/player (/Jogador e /EraDeOuro), afty/afty (/Afty e
    /EraDeOuro), Eclesiastes (/Eclesiastes) e o misto 252 contra player (só a lista site).
 
-   Fora da matriz, na mesma corrida: com os quinze itens Desligados nada acontece sozinho no ataque e a manutenção de turno
+   Fora da matriz, na mesma corrida: com os catorze itens Desligados nada acontece sozinho no ataque e a manutenção de turno
    segue (iniciaCombate, iniciaTurno, encerraTurno, viraRodada, duração no fim do turno de quem aplicou, abateAutomatico,
    aceitarSozinho e Voltar Turno sem mover token).
 
@@ -73,8 +73,8 @@ const chaveVazia = () => normalizarChaveVtt({ versao: 1, encontroId: "enc", toke
 const mesaCom = (modo) => {
   const itens = Object.fromEntries(CAT.ITENS_DE_AUTOMACAO.filter((i) => i.mesaEm !== "visao").map((i) => [i.chave, modo]));
   const r = RED.aplicarAcaoDoVtt(chaveVazia(), { tipo: "CONFIGURAR_VTT", automacao: { itens }, visao: { revelarAoSerVisto: modo } });
-  t("CONFIGURAR_VTT grava os quinze itens em " + modo,
-    [r.ok, CAT.ITENS_DE_AUTOMACAO.map((i) => CAT.modoDaMesa(r.chave, i.chave)).filter((m) => m.modo === modo && m.camada === "mesa").length], [true, 15]);
+  t("CONFIGURAR_VTT grava os catorze itens em " + modo,
+    [r.ok, CAT.ITENS_DE_AUTOMACAO.map((i) => CAT.modoDaMesa(r.chave, i.chave)).filter((m) => m.modo === modo && m.camada === "mesa").length], [true, 14]);
   return r.chave;
 };
 const TUDO_AUTOMATICO = mesaCom("automatico");
@@ -590,14 +590,6 @@ for (const linha of LINHAS_AFTY) {
     t(N + " · tipo sem par fica Manual, sem operação",
       [passoDe(semPar, "danoPorTipo").aviso, passoDe(semPar, "danoECura").passo.resultado.operacoes], ["Tipo Sem Equivalente", []]);
 
-    const entreMotores = (u) => REG.prepararPasso({
-      chave: "tipoEntreMotores", chaveVtt: TUDO_AUTOMATICO, combatenteId: de, entrada: { usoId: u.id, alvos: [em], rolagem: null },
-      motorDoAtacante: comb(w, de).motor, motorDoAlvo: comb(w, em).motor, contexto: { atacante: lado(w, de), alvo: lado(w, em), uso: u },
-    });
-    t(N + " · o item Tipo Entre Motores traduz e acusa o par que falta",
-      [entreMotores(uso).passo.resultado.tipo, entreMotores({ ...uso, dano: { ...uso.dano, tipo: "tipo que não existe" } }).aviso],
-      [de === "m252" ? "ct" : "impacto", "Tipo Sem Equivalente"]);
-
     const comCusto = de === "m252" ? uso : doFeitico(w, de);
     const antesPe = resumo(w, de).pe;
     const pago = aplicarPassos(w, atacar(w, { de, em, uso: comCusto, natural: 15 }));
@@ -643,7 +635,7 @@ for (const linha of LINHAS_AFTY) {
     });
     return p.acao === "nada" && p.modo === "desligado" && p.camada === "mesa" && p.manualPorque === null && p.aviso === null;
   }).length;
-  t(N + " · os itens do registro saem Desligados pela mesa", [registrados.length, desligadoPelaMesa(TUDO_DESLIGADO), desligadoPelaMesa(TUDO_AUTOMATICO)], [14, 14, 0]);
+  t(N + " · os itens do registro saem Desligados pela mesa", [registrados.length, desligadoPelaMesa(TUDO_DESLIGADO), desligadoPelaMesa(TUDO_AUTOMATICO)], [13, 13, 0]);
   /* Revelar ao Ser Visto não passa pelo registro: a tela lê o modo direto da mesa (vtt/ferramentas/revelar-ao-ser-visto.js). */
   t(N + " · Revelar ao Ser Visto lê Desligado da mesa", REG.estadoNaMesa(TUDO_DESLIGADO, "revelarAoSerVisto"),
     { modo: "desligado", camada: "mesa", implementado: false });

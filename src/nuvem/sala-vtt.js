@@ -30,6 +30,7 @@
 
 import { chaveDaCena, normalizarCena, versaoFutura } from "../systems/afty/encontros/vtt/contrato-cena.js";
 import { normalizarChaveVtt, TRILHA_MAX } from "../systems/afty/encontros/vtt/contrato-chave.js";
+import { normalizarRegrasDeMovimento } from "../systems/afty/encontros/vtt/contrato-vista.js";
 import { LADO_DO_BLOCO as LADO_LOCAL, manifestoDaImagem, nomeDoBloco, pisoDaCena } from "../systems/afty/encontros/vtt/telas/mapas.js";
 import { caminhoMascarado, EVENTO_DA_MASCARA } from "./sala-arte.js";
 import {
@@ -1640,7 +1641,7 @@ export function criarVistaDaSala({
     return imagens.get(chave);
   }
 
-  /** A cena e a névoa de um piso, ou null sem área nele. O mesmo objeto enquanto a área e os blocos não mudam. */
+  /** A cena, a névoa e as `regrasDeMovimento` (null na linha de build anterior) de um piso, ou null sem área nele. O mesmo objeto enquanto a área e os blocos não mudam. */
   function vistaDoPiso(cenaId, piso) {
     const k = chaveDe(cenaId, piso);
     const area = estado.areas[k];
@@ -1648,7 +1649,8 @@ export function criarVistaDaSala({
     const blocos = estado.blocos[k];
     const m = montadas.get(k);
     if (m && m.area === area && igual(m.blocos, blocos) && m.revisao === revisaoDaBorda) return m;
-    const nova = { area, blocos, revisao: revisaoDaBorda, cena: cenaDaVista(area, mapasDoPiso(cenaId, piso, area, blocos)), visao: visaoDaVista(area) };
+    const nova = { area, blocos, revisao: revisaoDaBorda, cena: cenaDaVista(area, mapasDoPiso(cenaId, piso, area, blocos)), visao: visaoDaVista(area),
+      regrasDeMovimento: normalizarRegrasDeMovimento(area.regrasDeMovimento) };
     montadas.set(k, nova);
     return nova;
   }

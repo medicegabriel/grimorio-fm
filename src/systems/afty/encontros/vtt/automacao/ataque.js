@@ -1,8 +1,9 @@
 /* VTT dos Encontros, AUTOMAÇÃO: ataque, crítico, TR, dano por tipo, RD, cura, custos e buffs em aliados (seção 2.9).
    Tarefa T-40, 2026-12-09. Plano: PLANO-VTT-GRIMORIO-v1.2, seções 1.6, 2.9 e 4.4 (C-19), e DR-18.
 
-   Registra oito itens do catálogo (./catalogo.js): ataqueContraDefesa, critico, trDoAlvo, danoPorTipo, tipoEntreMotores,
-   danoECura, custosDePe e buffsEmAliados. Nenhum número de regra mora aqui: cada item chama o motor dono dele.
+   Registra sete itens do catálogo (./catalogo.js): ataqueContraDefesa, critico, trDoAlvo, danoPorTipo, danoECura,
+   custosDePe e buffsEmAliados. Nenhum número de regra mora aqui: cada item chama o motor dono dele. O tipo do dano entre as
+   edições (DR-18) é traduzido sempre, dentro do dano: não é item nem tem modo (autor, 2026-12-22).
    - Acerto, desastre, cobertura, flanco e camuflagem: `resolveAtaque` do CL1 (`ficha/ficha-ataque.js`), com a Defesa lida do
      derivado do alvo (o `defesa` do Afty, o `stats.defesa` ao vivo da 2.5.2). As duas edições seguem o mesmo Livro 2.5.2
      (p.279, p.294, p.295 e p.307), e é a mesma conta.
@@ -27,7 +28,8 @@
    - Condições do uso: entram na FALHA do TR do alvo, como o veneno do Afty (ficha-itens-especiais.js:166, `aoFalhar`), pelo
      item TR do Alvo (autor, 2026-12-09: "mesma coisa que Afty e Player"). Uso com condição e sem TR fica com o aviso Condição
      Sem TR. O nome cruza as edições pela tabela explícita `CONDICAO_252_PARA_AFTY`, e a Imunidade a Condições do alvo da
-     2.5.2 barra a condição com aviso.
+     2.5.2 barra a condição com aviso. A condição leva `aplicadorId` de quem atacou: a duração desce no fim do turno dele
+     (autor, 2026-12-22).
    - Custos de PE: pelo verbo `gastarPe` do motor do atacante (cobrança manual do CL1 por padrão, por isso o item nasce Manual).
 
    O ITEM NÃO SORTEIA (contrato de ./registro.js). As rolagens chegam prontas em `contexto.rolagens`, e as funções `rolar*`
@@ -442,6 +444,7 @@ function condicoesNoAlvo(ctx) {
   if (!alvoId) return { falta: "Sem Alvo" };
   const operacoes = [];
   const avisos = [];
+  const aplicadorId = atacanteDe(ctx).id;
   for (const c of uso.condicoes.filter(ehObjeto)) {
     const par = condicaoNoMotorDoAlvo(c, uso.motor ?? atacanteDe(ctx).motor, alvo.motor);
     if (par.semPar) return { falta: AVISO_CONDICAO_SEM_PAR };
@@ -449,7 +452,7 @@ function condicoesNoAlvo(ctx) {
       if (!alvo.derivado) return { falta: "Ficha sem Cálculo" };
       if (motor252.condicaoImune(alvo.derivado, alvo.estado ?? {}, par.condicao.name)) { avisos.push("Imune a Condição"); continue; }
     }
-    operacoes.push({ tipo: "condicao", alvo: alvoId, entrada: { modo: "adicionar", condicao: par.condicao } });
+    operacoes.push({ tipo: "condicao", alvo: alvoId, entrada: { modo: "adicionar", condicao: par.condicao, ...(aplicadorId ? { aplicadorId } : {}) } });
   }
   return { operacoes, avisos: [...new Set(avisos)] };
 }
@@ -595,14 +598,6 @@ export const ITENS_DO_ATAQUE = Object.freeze({
     if (d.falta) return semDado(d.falta);
     // Só a prévia do tipo e da RD: quem aplica é Dano e Cura Aplicados, uma vez.
     return { resultado: { tipo: d.tipo, rdAplicada: d.rdAplicada, operacoes: [] }, avisos: d.avisos };
-  },
-
-  tipoEntreMotores(ctx) {
-    const uso = usoDe(ctx);
-    if (!uso?.dano || uso.dano.cura) return semDado("Uso Sem Dano");
-    const par = tipoNoMotorDoAlvo(uso.dano.tipo ?? null, uso.motor ?? atacanteDe(ctx).motor, alvoDe(ctx).motor);
-    if (par.semPar) return semDado(AVISO_TIPO_SEM_PAR);
-    return { resultado: { tipo: par.tipo, operacoes: [] } };
   },
 
   danoECura(ctx) {

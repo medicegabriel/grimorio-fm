@@ -29,7 +29,8 @@
      opcoes               `{ visaoCompartilhada, memoriaAnterior, versaoAlgoritmo }` de C-16, mais `visaoDinamica`
                           (padrão ligada), `visaoNoEscuroEmEscuridaoMagica` (padrão desligada), `levado` (o Mestre trouxe o
                           participante a esta cena e piso) e `elementosAnteriores` (os elementos da última vista dele, para
-                          a porta em M fora de A manter o último estado visto)
+                          a porta em M fora de A manter o último estado visto) e `regrasDeMovimento` (a Diagonal e o Limitar
+                          ao Deslocamento da mesa, que saem na área como vieram)
 
    VISÃO COMPARTILHADA começa desligada. Uma luz com visaoCompartilhada concede visão até a penumbra
    mesmo no modo individual. Ela não concede presença nem controle.
@@ -62,6 +63,10 @@
      - regiões: as que não são só do Mestre e tocam A ∪ M;
      - notas da cena: do piso, com o participante no público e o ponto em A ∪ M.
    Desenhos e notas de jogador não passam por aqui: o público deles é a política de `sala_desenhos` (seção 4.9).
+
+   A MEMÓRIA PRÓPRIA (A11, 2026-12-22). `projetarLote` com `proprias` devolve também, ao lado da vista e nunca dentro dela, o que
+   cada um viu com os PRÓPRIOS personagens: é o que sobra quando acaba a delegação ou a Visão Compartilhada. A luz do grupo conta
+   como própria para quem tem personagem no piso. O espectador vê sempre pelo grupo, então tudo o que é dele é próprio.
 
    BLOCOS. Os blocos de 512 px da Versão para Jogadores que tocam A ∪ M, 8 por linha, de 0 a 63 (`indiceDoBloco` de
    src/nuvem/sala-midia.js). Sem `canonico.blocos`, a grade começa no canto do primeiro mapa do piso (ou na origem da
@@ -151,21 +156,22 @@ function tokensDoPiso(brutos, cena, pisoId, primeiro) {
   return out.sort(porId);
 }
 
-/** C-11 é a única concessão para uma criatura, mesmo que uma lista anterior ainda a mencione. */
+/** C-11 é a única concessão para uma criatura, mesmo que uma lista anterior ainda a mencione. `proprios` são os sem delegação. */
 export function controlesDaVista(canonico, bruto, tokens = canonico.tokens) {
   const participante = normalizarParticipante(bruto);
   const meus = new Set();
   const agir = new Set();
-  if (participante?.papel !== "jogador") return { meus, agir };
+  const proprios = new Set();
+  if (participante?.papel !== "jogador") return { meus, agir, proprios };
   const { conta, controla } = participante;
   for (const t of tokens) {
     if (t.tipo !== "personagem") continue;
     const dono = canonico.donos?.[t.id];
-    if (dono ? dono === conta : controla.includes(t.id)) meus.add(t.id);
+    if (dono ? dono === conta : controla.includes(t.id)) { meus.add(t.id); proprios.add(t.id); }
   }
   // A fronteira não pode promover um escopo desconhecido nem reabrir uma revogação malformada.
   const lista = Array.isArray(canonico.delegacoes) ? canonico.delegacoes : [];
-  if (!lista.length || !umaAtivaPorCombatente(lista)) return { meus, agir };
+  if (!lista.length || !umaAtivaPorCombatente(lista)) return { meus, agir, proprios };
   const validas = lista.filter((d) => d && d.encerradaEm == null && !d.motivo && !d.intervencao
     && (d.escopo === undefined || Object.values(ESCOPO).includes(d.escopo)));
   for (const d of normalizarDelegacoes(validas)) {
@@ -173,7 +179,7 @@ export function controlesDaVista(canonico, bruto, tokens = canonico.tokens) {
     meus.add(d.combatente);
     if (controlaPorDelegacao(d, conta, ESCOPO.MOVER_E_AGIR)) agir.add(d.combatente);
   }
-  return { meus, agir };
+  return { meus, agir, proprios };
 }
 
 /* ============================================================ */
@@ -513,6 +519,40 @@ function blocosDaZona(grade, zona) {
 }
 
 /* ============================================================ */
+/* A MEMÓRIA PRÓPRIA                                             */
+/* ============================================================ */
+
+const lembrancaDe = (bruto) => ({ memoria: normalizarMemoria(bruto?.memoria), portas: Array.isArray(bruto?.portas) ? bruto.portas : [] });
+const soOEstado = (portas) => portas.map(({ id, estado }) => ({ id, estado }));
+
+/* As células de `a` que também estão em `b`, as duas com as faixas ordenadas e fundidas (normalizarMemoria). */
+function memoriaEmComum(a, b) {
+  const porLinha = new Map();
+  for (const f of b.faixas) porLinha.set(f[0], [...(porLinha.get(f[0]) ?? []), f]);
+  const faixas = [];
+  for (const [linha, c0, c1] of a.faixas) {
+    for (const [, d0, d1] of porLinha.get(linha) ?? []) if (d0 <= c1 && c0 <= d1) faixas.push([linha, Math.max(c0, d0), Math.min(c1, d1)]);
+  }
+  return { celulaPx: b.celulaPx, faixas };
+}
+
+/* O que o participante lembra só pelos próprios olhos. A conta da vista inteira serve quando não há olho alheio nem lembrança alheia. */
+function lembrancaPropria({ anterior, totalAnterior, entrada, vista, zona, piso, presente, soProprios, olhosProprios }, cache) {
+  if (!vista.memoria) return anterior;
+  if (!presente) {
+    // Sem personagem próprio aqui nada se soma. O que a névoa cobriu sai, como sai do resto.
+    const mesmaGrade = anterior.memoria?.celulaPx === vista.memoria.celulaPx;
+    return mesmaGrade ? { ...anterior, memoria: memoriaEmComum(anterior.memoria, vista.memoria) } : anterior;
+  }
+  if (soProprios && JSON.stringify(anterior.memoria) === JSON.stringify(totalAnterior)) {
+    return { memoria: vista.memoria, portas: soOEstado(portasDaVista(piso, zona, anterior)) };
+  }
+  const minha = calcularVista({ ...entrada, observadores: olhosProprios, memoriaAnterior: anterior.memoria }, cache?.visao ?? null);
+  const memoria = memoriaEmComum(minha.memoria, vista.memoria);
+  return { memoria, portas: soOEstado(portasDaVista(piso, criarZona(minha.area?.poligono ?? [], memoria), anterior)) };
+}
+
+/* ============================================================ */
 /* A VISTA                                                       */
 /* ============================================================ */
 
@@ -545,7 +585,7 @@ export function projetarVista(canonico, participanteBruto, opcoesBrutas = {}, ca
   return projetar(canonico, participanteBruto, opcoesBrutas, cache);
 }
 
-function projetar(canonico, participanteBruto, opcoesBrutas, cache, desenho = null) {
+function projetar(canonico, participanteBruto, opcoesBrutas, cache, desenho = null, lembranca = null) {
   const opcoes = ehObjeto(opcoesBrutas) ? opcoesBrutas : {};
   const contrato = normalizarOpcoesDaVista(opcoes);
   if (contrato.versaoAlgoritmo !== VERSAO_ALGORITMO_PROJECAO) return null;
@@ -559,7 +599,7 @@ function projetar(canonico, participanteBruto, opcoesBrutas, cache, desenho = nu
   const compartilhada = espectador || contrato.visaoCompartilhada;
 
   const tokens = tokensDoPiso(canonico.tokens, cenaCanonica, piso.id, primeiro);
-  const { meus, agir } = controlesDaVista(canonico, participante, tokens);
+  const { meus, agir, proprios } = controlesDaVista(canonico, participante, tokens);
   const controla = (id) => meus.has(id);
 
   const presente = opcoes.levado === true
@@ -568,15 +608,17 @@ function projetar(canonico, participanteBruto, opcoesBrutas, cache, desenho = nu
 
   const olhos = tokens.filter((t) => !t.abatido && (controla(t.id) || (compartilhada && t.tipo === "personagem")));
   const cena = cenaComNevoa(cenaCanonica, piso, canonico.nevoa, cache);
-  const vista = calcularVista({
+  const observadorDe = (t) => ({ id: t.id, x: t.x, y: t.y, sentidos: t.sentidos });
+  const entrada = {
     cena,
     pisoId: piso.id,
-    observadores: olhos.map((t) => ({ id: t.id, x: t.x, y: t.y, sentidos: t.sentidos })),
+    observadores: olhos.map(observadorDe),
     tokens: tokens.map((t) => ({ id: t.id, x: t.x, y: t.y })),
     memoriaAnterior: normalizarMemoria(contrato.memoriaAnterior),
     visaoDinamica: opcoes.visaoDinamica !== false,
     visaoNoEscuroEmEscuridaoMagica: opcoes.visaoNoEscuroEmEscuridaoMagica === true,
-  }, cache?.visao ?? null);
+  };
+  const vista = calcularVista(entrada, cache?.visao ?? null);
   if (desenho) {
     desenho.luzes = vista.area?.luzes.map((l, i) => ({ ...l, id: "luz-" + i }));
     desenho.visaoNoEscuro = vista.area?.visaoNoEscuro;
@@ -584,6 +626,15 @@ function projetar(canonico, participanteBruto, opcoesBrutas, cache, desenho = nu
   }
   const aneisA = vista.area?.poligono ?? [];
   const zona = criarZona(aneisA, vista.memoria);
+  if (lembranca) {
+    const ehProprio = (t) => espectador || proprios.has(t.id);
+    const olhosProprios = olhos.filter(ehProprio);
+    lembranca.propria = lembrancaPropria({
+      anterior: lembrancaDe(lembranca.anterior), totalAnterior: entrada.memoriaAnterior, entrada, vista, zona, piso,
+      presente: espectador || opcoes.levado === true || tokens.some(ehProprio), soProprios: olhosProprios.length === olhos.length,
+      olhosProprios: olhosProprios.map(observadorDe),
+    }, cache);
+  }
   const revelado = vista.revelado ?? [];
   let testeR;
   const emR = () => (testeR === undefined ? (testeR = revelado.length ? criarTesteDeAneis(revelado) : null) : testeR);
@@ -624,7 +675,7 @@ function projetar(canonico, participanteBruto, opcoesBrutas, cache, desenho = nu
     notas: notasDaVista(cena, piso.id, primeiro, zona, participante.conta),
   };
   return normalizarVista({
-    area: { poligono: aneisA, memoria: vista.memoria, elementos },
+    area: { poligono: aneisA, memoria: vista.memoria, elementos, regrasDeMovimento: opcoes.regrasDeMovimento },
     tokens: entregues,
     blocos: blocosDaZona(gradeDeBlocos(cena, piso, canonico.blocos), zona),
   });
@@ -633,23 +684,25 @@ function projetar(canonico, participanteBruto, opcoesBrutas, cache, desenho = nu
 /**
  * O lote do projetor: a vista de cada participante no mesmo piso, com um cache só. `memorias` é `{ [conta]: memória }`
  * e `anteriores` `{ [conta]: elementos }`. A vista que não vale sai null, e só ela (seção 4.9: erro num participante
- * não grava nada para ele).
+ * não grava nada para ele). Com `proprias` (`{ [conta]: { memoria, portas } }`, o que cada um lembra pelos próprios olhos), cada
+ * resultado com área traz também a `propria` de agora.
  */
-export function projetarLote(canonico, participantes, opcoes = {}, { memorias = {}, anteriores = {}, cache = criarCacheDaProjecao() } = {}) {
+export function projetarLote(canonico, participantes, opcoes = {}, { memorias = {}, anteriores = {}, proprias = null, cache = criarCacheDaProjecao() } = {}) {
   const out = [];
   for (const p of Array.isArray(participantes) ? participantes : []) {
     const conta = idOuNull(p?.conta);
+    const lembranca = proprias && conta ? { anterior: proprias[conta] ?? null, propria: null } : null;
     let vista = null;
     try {
-      vista = projetarVista(canonico, p, {
+      vista = projetar(canonico, p, {
         ...opcoes,
         memoriaAnterior: conta ? memorias[conta] ?? null : null,
         elementosAnteriores: conta ? anteriores[conta] ?? null : null,
-      }, cache);
+      }, cache, null, lembranca);
     } catch {
       vista = null;
     }
-    out.push({ conta, vista });
+    out.push({ conta, vista, ...(vista?.area && lembranca?.propria ? { propria: lembranca.propria } : {}) });
   }
   return out;
 }

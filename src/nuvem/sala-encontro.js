@@ -734,7 +734,7 @@ export function useSalaDoEncontro({ cliente, lista, encontroId, loja = null, ler
     /* 7. Os sinais dos jogadores (iniciativa e Encerrar Meu Turno, 7c). Cada um age uma vez: o que já foi tratado mora no
        Encontro (`sala.sinais`), e o que está a caminho de ser gravado, na memória, para o próximo ciclo não repetir. */
     if (est?.acoes) {
-      const { agir, tratados } = sinaisDoJogador({ operacoes: r.operacoes, resumos: r.resumos, encontro: e });
+      const { agir, tratados } = sinaisDoJogador({ operacoes: r.operacoes, resumos: r.resumos, encontro: e, modelo2: m2 });
       const novos = tratados.filter((id) => !emCurso.current.has(id));
       if (novos.length) {
         for (const id of novos) emCurso.current.add(id);

@@ -235,7 +235,7 @@ function mundo({ base = "https://midia.test", cota = Infinity, girado = false, s
           paredes: [parede("w1", 640, 0, 640, 480), parede("w2", 640, 544, 640, 1024)],
           portas: [{ id: "d1", a: [640, 480], b: [640, 544], estado: "fechada" }, ...(atravessada ? [{ id: "d2", a: [608, 1000], b: [704, 1000], estado: "fechada" }] : [])] }] } }],
       sala_tokens: [["pj", 200], ["px", 800]].map(([combatente, x]) => ({ combatente, cena_id: "c1", piso: "p", x, y: 512, elevacao: 0, escondido: false, versao: 1 })),
-      sala_nevoa: [], sala_delegacoes: [], sala_vista_area: [],
+      sala_nevoa: [], sala_delegacoes: [], sala_memorias: [],
       sala_membros: [["m", "mestre", "M"], [LIA, "jogador", "Lia"], [RUI, "jogador", "Rui"]].map(([conta, papel, nome]) => ({ conta, papel, nome, epoca_vista: 1 })),
       sala_resumos: [["pj", LIA, "Lia"], ["px", RUI, "Rui"]].map(([combatente, dono, nome]) => ({ combatente, tipo: "personagem", dono, visao: null, nome, atualizado_em: "t1" })),
     },
@@ -341,6 +341,8 @@ const nums = (o) => Object.keys(o).map(Number).sort((a, b) => a - b);
   const v = w.s.vistas.get(LIA);
   t("5. o bloco da borda não é concedido, só os inteiros", [v.blocos, w.s.vistas.get(RUI).blocos], [[0, 1, 8, 9, 16, 17, 24, 25], [3, 11, 19, 27]]);
   t("5. a grade vai com colunas e linhas", v.area.elementos.cabecalho.blocos ?? null, { x: 0, y: 0, pxPorBloco: 256, colunas: 4, linhas: 4 });
+  t("5. a memória, a própria e as regras do movimento passam inteiras pela máscara", [JSON.stringify(v.area.memoria) === JSON.stringify(v.lembranca.propria.memoria), v.area.memoria.faixas.length > 0, v.area.regrasDeMovimento],
+    [true, true, { diagonal: "chebyshev", limitarAoDeslocamento: "nao" }]);
   t("5. nada sobe antes de 1 s", w.puts().length, 0);
   await w.relogio.avancar(1_000);
   t("5. a borda sobe, mascarada, no caminho de cada conta", [nums(w.baixa(LIA)), nums(w.baixa(RUI))], [BORDA, BORDA]);

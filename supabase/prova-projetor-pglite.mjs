@@ -26,7 +26,8 @@
      7. perder o acesso: a Oculta delegada só ao delegado, a revogação na hora, o membro removido, a época velha recusada;
      8. o encaixe da máscara (T-69) e a conta que falha ou passa do limite segurando só a dela;
      9. sem Mestre de novo, com vista já entregue: nada novo aparece, e revogar funciona sem projetor nenhum;
-    10. a troca de mandato: queda de rede, co-Mestre sem a imagem, volta do primeiro, recarga com a memória guardada, resposta
+    9b. as duas memórias (A11), quem assume lendo do banco (A33), as regras do movimento na área (A35) e o SQL reaplicado;
+    10. a troca de mandato: queda de rede, co-Mestre sem a imagem, volta do primeiro, recarga sem perder a memória, resposta
         perdida, duas abas do mesmo Mestre;
     11. algoritmo velho recusado, mapa desligado, co-Mestre rebaixado e Sala fechada;
     12. os blocos de SQL do roteiro abaixo, lidos deste cabeçalho, rodam como estão.
@@ -41,7 +42,7 @@
 
    Contas e aparelhos: A (Mestre que cria a Sala), J (jogador) e K (jogador, depois co-Mestre, removido no fim, e
    espectador numa segunda Sala: quem é removido não volta para a mesma). Três navegadores, ou três perfis. A e K precisam do build com esta entrega. Antes, os passos 0 e -1 do roteiro de
-   supabase/prova-lance-pglite.mjs (o salas.sql colado) já feitos. Esta entrega não muda o SQL.
+   supabase/prova-lance-pglite.mjs (o salas.sql colado) já feitos. As duas memórias (9b) pedem o salas.sql de 2026-12-22 ou depois.
 
    PREPARO
    0. SQL Editor. Anote os valores, e só depois ligue:
@@ -176,7 +177,7 @@ const { encontroDoDocumento, argumentosDeTrazer } = await import("../src/nuvem/s
 const { gradeDaMidia } = await import("../src/nuvem/sala-midia.js");
 const { espacosDoEncontro, tokensDoMapa } = await import(`${VTT}tokens.js`);
 const { canonicoDaPrevia } = await import(`${VTT}telas/previa-de-jogador.js`);
-const { projetarVista } = await import(`${VTT}projecao.js`);
+const { projetarLote } = await import(`${VTT}projecao.js`);
 const { normalizarCena } = await import(`${VTT}contrato-cena.js`);
 const { PGlite } = await import(pathToFileURL(join(dist, "index.js")).href);
 const { pgcrypto } = await import(pathToFileURL(join(dist, "contrib", "pgcrypto.js")).href);
@@ -489,11 +490,15 @@ const fotografia = async () => J(await su(`select 't' as q, conta, combatente as
   union all select 'b', conta, bloco::text, piso, null, null, epoca, criado_em::text from public.sala_acesso_blocos where sala_id = $1 order by 1, 2, 3, 4`, [S]));
 
 /** A Prévia de Jogador da tela do Mestre: a mesma entrada do painel (PreviaDeJogador.jsx), sem passar pelo projetor. Ela
-    guarda a memória como o painel aberto desde o começo, por conta, papel, época, cena e piso. */
+    guarda a memória como o painel aberto desde o começo, por conta, papel, época, cena e piso. Nas perdas desta prova em que a
+    marca muda, a conta só perde o que via pelos outros, e segue da memória própria (A11). */
 const anterioresDaPrevia = new Map();
+const propriasDaPrevia = new Map();
 async function previaDe(conta, piso, papel = "jogador") {
   const chaveDaPrevia = J([conta, papel, await memoriaDe(conta), piso]);
-  const anterior = anterioresDaPrevia.get(chaveDaPrevia);
+  const chaveDaPropria = J([conta, papel, piso]);
+  const propria = propriasDaPrevia.get(chaveDaPropria) ?? null;
+  const anterior = anterioresDaPrevia.get(chaveDaPrevia) ?? (propria && { memoria: propria.memoria, elementos: { portas: propria.portas } });
   const { documento } = await atual();
   const encontro = encontroDoDocumento({ id: "e1", ...documento }); // como a tela do Mestre monta
   const cena = normalizarCena({ ...(await su("select dados from public.sala_cenas where sala_id = $1 and cena_id = 'c1'", [S]))[0].dados, id: "c1" });
@@ -506,9 +511,12 @@ async function previaDe(conta, piso, papel = "jogador") {
   const tokensDoPiso = tokensDoMapa({ encontro, chave, cena, pisoId: piso, resumos: vidas, espacos });
   const sentidos = Object.fromEntries(Object.entries(espacos).map(([id, e]) => [id, e?.sentidosM ?? null]));
   const canonico = canonicoDaPrevia({ cena, piso, encontro, tokensDoPiso, resumos: vidas, sentidos, sala: { delegacoes } });
-  const v = projetarVista({ ...canonico, ...(nevoa ? { nevoa } : {}), ...(piso === "p1" ? { blocos: { x: GRADE.x, y: GRADE.y, pxPorBloco: GRADE.pxPorBloco, colunas: GRADE.colunas, linhas: GRADE.linhas } } : {}) },
-    { conta, papel, controla: [] }, { visaoCompartilhada: documento.regras?.visao?.compartilhadaEntreJogadores === true,
-      memoriaAnterior: anterior?.memoria ?? null, elementosAnteriores: anterior?.elementos ?? null });
+  const [saida] = projetarLote({ ...canonico, ...(nevoa ? { nevoa } : {}), ...(piso === "p1" ? { blocos: { x: GRADE.x, y: GRADE.y, pxPorBloco: GRADE.pxPorBloco, colunas: GRADE.colunas, linhas: GRADE.linhas } } : {}) },
+    [{ conta, papel, controla: [] }], { visaoCompartilhada: documento.regras?.visao?.compartilhadaEntreJogadores === true,
+      regrasDeMovimento: P.regrasDeMovimentoDaMesa(documento) },
+    { memorias: { [conta]: anterior?.memoria ?? null }, anteriores: { [conta]: anterior?.elementos ?? null }, proprias: { [conta]: propria } });
+  const v = saida.vista;
+  if (saida.propria) propriasDaPrevia.set(chaveDaPropria, saida.propria);
   if (v.area) anterioresDaPrevia.set(chaveDaPrevia, { memoria: v.area.memoria, elementos: v.area.elementos });
   return v;
 }
@@ -743,6 +751,7 @@ const nevoa = async (dados) => { const r = await r0(U.M, "gravar_nevoa", [S, op(
 const delegar = (id, para, escopo = "moverEAgir") => r0(U.M, "delegar", [S, op(), id, para, escopo, "revogar"]);
 const encerrar = (id, motivo = "revogada", conta = U.M) => r0(conta, "encerrar_delegacao", [S, op(), id, motivo]);
 {
+  const antesDaDelegada = (await areaDe(U.J2)).memoria;
   await comProjetor(() => delegar("orc", U.J2));
   t("7. a Oculta delegada chega ao delegado, com a faixa", (await tokensDe(U.J2)).find((x) => x.combatente === "orc"), { combatente: "orc", cena_id: "c1", piso: "p1", x: 600, y: 600, nome: "Orc", barra: "ate_a_metade" });
   t("7. e a mais ninguém, nem ao espectador", [(await idsDe(U.J1)).includes("orc"), (await idsDe(U.J3)).includes("orc"), (await idsDe(U.E)).includes("orc")], [false, false, false]);
@@ -752,12 +761,14 @@ const encerrar = (id, motivo = "revogada", conta = U.M) => r0(conta, "encerrar_d
   t("7. revogar: na hora, antes do projetor, nem o token, nem a área, nem o bloco", [(await idsDe(U.J2)).includes("orc"), await areaDe(U.J2), await blocosDe(U.J2), await midiasDe(U.J2)], [false, null, [], []]);
   await relogio.avancar(200);
   const depois = await areaDe(U.J2);
-  t("7. o projetor devolve só o que é dele", [await idsDe(U.J2), await blocosDe(U.J2)], [["pj2", "urso"], [2, 3, 10, 11, 18, 19, 26, 27]]);
+  t("7. o projetor devolve só o que é dele", [await idsDe(U.J2), await blocosDe(U.J2)], [["pj2", "urso"], [2, 3, 9, 10, 11, 18, 19, 26, 27]]);
+  t("7. e a memória é a que ele tinha antes da delegação (o bloco 9 é o que ele viu pela porta)", depois.memoria, antesDaDelegada);
   t("7. e a memória da delegação não volta", J(ordenar(depois)), J(ordenar((await previaDe(U.J2, "p1")).area)));
 }
 {
   const n = m1.rede.lotes().length;
   await comProjetor(() => linhas(U.M, "select public.remover_membro($1,$2)", [S, U.J3]));
+  t("7. removido: a memória dela sai do banco", (await su("select 1 from public.sala_memorias where sala_id = $1 and conta = $2", [S, U.J3])).length, 0);
   t("7. removido: a conta não lê mais nada", await tudoDe(U.J3), J([[], null, null, [], []]));
   t("7. e nenhum lote leva a conta removida", m1.rede.lotes().slice(n).some((l) => l.args.p_lote.some((i) => i.conta === U.J3)), false);
   t("7. o removido não ouve o tópico velho", (await linhas(U.J3, "select sala_interno.pode_ouvir($1) as r", ["sala:" + S + ":p:" + U.J3 + ":" + await epocaDe(U.J3)]))[0].r, false);
@@ -862,6 +873,96 @@ await vencer();
   t("9. revogar sem projetor nenhum: a conta perde tudo do outro lado na hora", [(await idsDe(U.J2)).includes("orc"), await areaDe(U.J2), await blocosDe(U.J2), await midiasDe(U.J2)], [false, null, [], []]);
 }
 
+/* ================================================================ 9b. as duas memórias (A11) e quem assume (A33) */
+
+{
+  const memoriaDe1 = async (conta, piso = "p1") => (await su("select memoria, portas, propria from public.sala_memorias where sala_id = $1 and conta = $2 and cena_id = 'c1' and piso = $3", [S, conta, piso]))[0] ?? null;
+  const celulas = (m) => (m?.faixas ?? []).reduce((n, [, a, b]) => n + b - a + 1, 0);
+  const abrir = async (conta) => {
+    await vencer();
+    const x = await projetorDe(conta);
+    x.projetor.receber(localDaTela((await atual()).documento));
+    await relogio.avancar(400);
+    return x;
+  };
+  const um = await abrir(U.M);
+  const dela = (await areaDe(U.J1)).memoria;
+  const guardada = await memoriaDe1(U.J1);
+  t("9b. o que Lia lembra está no banco, com a própria à parte", [guardada.memoria, guardada.propria.memoria], [dela, dela]);
+  t("9b. só os Mestres leem", [(await linhas(U.J1, "select 1 from public.sala_memorias")).length, (await linhas(U.E, "select 1 from public.sala_memorias")).length,
+    (await linhas(U.C, "select 1 from public.sala_memorias where sala_id = $1", [S])).length > 0, /permission denied/.test((await como(U.M, "delete from public.sala_memorias")).erro ?? "")], [0, 0, true, true]);
+  t("9b. e a área que Lia recebe não diz o que é só dela", Object.keys(await areaDe(U.J1)).sort(), ["elementos", "memoria", "poligono", "regrasDeMovimento"]);
+
+  await comProjetor(() => delegar("urso", U.J1));
+  const comUrso = await memoriaDe1(U.J1);
+  t("9b. com a delegada, o total cresce e a própria não", [celulas(comUrso.memoria) > celulas(dela), comUrso.propria.memoria], [true, dela]);
+  // Outro Mestre assume, sem nada no aparelho.
+  um.projetor.desligar();
+  const dois = await abrir(U.C);
+  t("9b. quem assume não perde o explorado", [dois.projetor.ler().fase, (await areaDe(U.J1)).memoria], ["conduzindo", comUrso.memoria]);
+  // Lia desce ao porão, e a delegação acaba com ela lá. O urso segue no térreo, então o piso segue dela até o fim.
+  await comProjetor(() => colocar("pj1", 300, 300, "p2"));
+  await comProjetor(() => encerrar("urso"));
+  t("9b. fim da delegação: no térreo sobra só o que ela viu com o próprio personagem", (await memoriaDe1(U.J1)).memoria, dela);
+  t("9b. o porão ela conhece pelo próprio personagem", celulas((await memoriaDe1(U.J1, "p2"))?.memoria) > 0, true);
+  await comProjetor(() => colocar("pj1", 300, 300));
+  t("9b. de volta ao térreo, a vista traz a própria e nada do urso", (await areaDe(U.J1)).memoria, dela);
+
+  // Visão Compartilhada: o mesmo corte.
+  const doRui = (await areaDe(U.J2)).memoria;
+  await comProjetor(() => lance((d) => ({ ...d, regras: { ...d.regras, visao: { compartilhadaEntreJogadores: true } } })));
+  t("9b. Visão Compartilhada: os dois lembram o mapa inteiro", [celulas((await areaDe(U.J1)).memoria), celulas((await areaDe(U.J2)).memoria)], [1024, 1024]);
+  await comProjetor(() => lance((d) => ({ ...d, regras: { modo: "livre", excecoes: {} } })));
+  t("9b. desligada: cada um fica com o seu", [(await areaDe(U.J1)).memoria, (await areaDe(U.J2)).memoria], [dela, doRui]);
+
+  // As regras do movimento chegam com a área (A35), e só as duas.
+  await comProjetor(() => lance((d) => ({ ...d, regras: { ...d.regras, mesa: { movimento: { diagonal: "alternada", limitar: "automatico", armas: "armada" } } } })));
+  t("9b. a Diagonal e o Limitar da mesa chegam ao jogador", (await areaDe(U.J1)).regrasDeMovimento, { diagonal: "alternada", limitarAoDeslocamento: "automatico" });
+  await comProjetor(() => lance((d) => ({ ...d, regras: { modo: "livre", excecoes: {} } })));
+  t("9b. sem a regra, os padrões", (await areaDe(U.J1)).regrasDeMovimento, { diagonal: "chebyshev", limitarAoDeslocamento: "nao" });
+  dois.projetor.desligar();
+
+  // O projetor de build anterior não manda a lembrança: a própria fica como estava, e as portas vêm da área.
+  await vencer();
+  await r0(U.M, "assumir_projetor", [S, "velho", 1]);
+  const area = await areaDe(U.J1);
+  const item = { conta: U.J1, cenaId: "c1", piso: "p1", epoca: await epocaDe(U.J1), area: { ...area, memoria: { celulaPx: 64, faixas: [[0, 0, 31]] } }, tokens: [], blocos: [] };
+  t("9b. a gravação do build anterior passa", (await r0(U.M, "gravar_vistas", [S, "velho", await versaoCanonica(), J([item])]))?.gravadas, 1);
+  t("9b. e não mexe na própria", [(await memoriaDe1(U.J1)).memoria.faixas, (await memoriaDe1(U.J1)).propria.memoria], [[[0, 0, 31]], dela]);
+  t("9b. lembrança malformada não entra", await r0(U.M, "gravar_vistas", [S, "velho", await versaoCanonica(), J([{ ...item, lembranca: { portas: {} } }])]), "Operação Inválida");
+  t("9b. nem a grande demais", await r0(U.M, "gravar_vistas", [S, "velho", await versaoCanonica(), J([{ ...item, lembranca: { portas: [], propria: { x: "a".repeat(163840) } } }])]), "Operação Grande Demais");
+  await r0(U.M, "gravar_vistas", [S, "velho", await versaoCanonica(), J([{ ...item, area, lembranca: { portas: guardada.portas, propria: guardada.propria } }])]);
+
+  // A própria vira a memória inteira no corte. A que não cabe não pode segurar a revogação.
+  const picotada = { celulaPx: 1, faixas: Array.from({ length: 2600 }, (_, i) => [i, 10, 10]) };
+  for (const [nome, propria, recusa] of [["a memória própria grande demais", { memoria: picotada, portas: [] }, "Operação Grande Demais"],
+    ["as portas próprias que não são lista", { memoria: null, portas: {} }, "Operação Inválida"], ["a memória própria que não é objeto", { memoria: [], portas: [] }, "Operação Inválida"]]) {
+    t(`9b. ${nome} não entra`, await r0(U.M, "gravar_vistas", [S, "velho", await versaoCanonica(), J([{ ...item, lembranca: { portas: [], propria } }])]), recusa);
+  }
+  for (const propria of [{ memoria: picotada, portas: [] }, { memoria: null, portas: {} }]) {
+    await delegar("urso", U.J1);
+    await su("update public.sala_memorias set propria = $3 where sala_id = $1 and conta = $2 and piso = 'p1'", [S, U.J1, J(propria)]);
+    t("9b. com a própria que não cabe, a delegação acaba do mesmo jeito", (await encerrar("urso"))?.encerrada, true);
+    t("9b. e aquele piso é esquecido", await memoriaDe1(U.J1), null);
+    await r0(U.M, "gravar_vistas", [S, "velho", await versaoCanonica(), J([{ ...item, area, epoca: await epocaDe(U.J1), lembranca: { portas: guardada.portas, propria: guardada.propria } }])]);
+  }
+
+  // Reaplicar o arquivo não perde nada, e a Sala de antes da tabela ganha a memória a partir da área.
+  const sql = readFileSync(new URL("./salas.sql", import.meta.url), "utf8");
+  const todas = async () => J(await su("select conta, piso, memoria, portas, propria from public.sala_memorias where sala_id = $1 order by 1, 2", [S]));
+  const antes = await todas();
+  await db.exec(sql);
+  t("9b. reaplicar o SQL não mexe na memória", await todas(), antes);
+  await su("delete from public.sala_memorias where sala_id = $1 and conta = $2", [S, U.J1]);
+  await db.exec(sql);
+  t("9b. a Sala de antes da tabela: o total vem da área, e a própria não se sabe", [(await memoriaDe1(U.J1)).memoria, (await memoriaDe1(U.J1)).propria], [dela, null]);
+  await db.exec("update sala_interno.tetos set modelo_maximo_salas_novas = 2, vtt_mapa = true");
+  // Sem saber o que é próprio, o fim da delegação esquece tudo, como antes.
+  await delegar("urso", U.J1);
+  await encerrar("urso");
+  t("9b. própria desconhecida: esquece tudo", await memoriaDe1(U.J1), null);
+}
+
 /* ================================================================ 10. troca de mandato entre aparelhos */
 
 {
@@ -897,7 +998,7 @@ await vencer();
   recarregado.projetor.receber(localDaTela((await atual()).documento));
   await relogio.avancar(400);
   t("10. recarregar não perde a memória", J((await areaDe(U.J1)).memoria), memoriaDaLia);
-  t("10. a chave guardada é a da Sala, fora da nuvem pessoal", [...a.armazem.m.keys()], ["sala_cache_v1:" + S + ":projetor"]);
+  t("10. nada do que os jogadores exploraram fica no aparelho", a.armazem.m.size, 0);
   // A resposta da gravação se perde depois de o banco gravar: manda de novo e segue.
   recarregado.rede.depois = async (nome) => { if (nome === "gravar_vistas") { recarregado.rede.depois = null; throw new ErroDaSala("Sem Conexão", { rede: true }); } };
   const n = recarregado.rede.lotes().length;

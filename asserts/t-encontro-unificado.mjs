@@ -258,6 +258,53 @@ t("pelo redutor, o aceite medido dá o mesmo mundo", R(antesDoAceite, { tipo: "R
 const recusa = O.recusarPedido(comPedido, pedido.id, MESTRE, { agora: () => 9 });
 t("recusar tira da lista e fica no Registro", [recusa.mundo.encontro.pedidos, recusa.mundo.encontro.log[0].mensagem, recusa.operacao.pedido.estado], [[], "Pedido Recusado: Dano (10) em Ogro.", "recusado"]);
 t("o pedido passa por JSON", JSON.parse(JSON.stringify(pedido)), pedido);
+
+/* O ACEITAR DO MESTRE (2026-12-22): o pedido que não muda nada sai da fila como recusado, e o Mestre lê o motivo. Roda o `acoes.aceitar`
+   de verdade, pelo gancho, com a lista de mentira. */
+{
+  const React = (await import("react")).default;
+  /* Um desenho só do gancho, sem DOM: os estados que ele muda ficam anotados. */
+  const hooks = (mudou) => ({
+    useState: (v) => [typeof v === "function" ? v() : v, (n) => mudou.push(n)],
+    useRef: (v) => ({ current: v }), useMemo: (fn) => fn(), useCallback: (fn) => fn, useEffect() {}, useLayoutEffect() {},
+    useSyncExternalStore: (_ouvir, foto) => foto(),
+  });
+  const { default: useEncontro } = await import(A + "encontros/usar-encontro.js");
+  const aceitarPeloGancho = (mundoDePedido, id) => {
+    const lista = {
+      encontros: [mundoDePedido.encontro],
+      atualizar: (eid, fn) => { lista.encontros = lista.encontros.map((e) => (e.id === eid ? fn(e) : e)); },
+    };
+    const saidas = [], mudou = [];
+    const interno = React.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentDispatcher;
+    const antes = interno.current;
+    interno.current = hooks(mudou);
+    let acoes;
+    try {
+      acoes = useEncontro(mundoDePedido.encontro.id, lista, { autor: MESTRE, aoExecutar: (s) => saidas.push(s) }).acoes;
+    } finally { interno.current = antes; }
+    const volta = acoes.aceitar(id);
+    return { volta, e: lista.encontros[0], saidas, avisos: mudou };
+  };
+  const vidaDoOgro = (e) => M.estadoDoCombatente(M.combatenteDe(e, "c_ogro"), {});
+  const nulo = O.operar(mundo, { tipo: "dano", alvo: "c_ogro", autor: JOGADOR, entrada: { valor: 0 } }, ctx(mundo));
+  const x = aceitarPeloGancho(nulo.mundo, nulo.pedido.id);
+  t("sem mudança: recusado, e o Mestre lê o motivo", [x.volta.ok, x.volta.recusado, x.avisos], [false, true, [{ texto: "Nada Mudou" }]]);
+  t("sai da fila, o alvo fica como estava e o Registro diz Pedido Recusado",
+    [x.e.pedidos, vidaDoOgro(x.e), x.e.log[0].mensagem], [[], vidaDoOgro(nulo.mundo.encontro), "Pedido Recusado: Dano (0) em Ogro."]);
+  t("a Sala recebe a recusa numa ação só e sem operação", [x.saidas.length, x.saidas[0]?.operacao ?? null, x.saidas[0]?.mundo.encontro.pedidos], [1, null, []]);
+  const y = aceitarPeloGancho(comPedido, pedido.id);
+  t("o pedido que muda segue aceito", [y.volta.ok, y.volta.recusado ?? false, y.e.pedidos, y.volta.operacao?.pedido.estado, y.avisos], [true, false, [], "aceito", []]);
+  t("sem permissão não recusa", O.aceitarOuRecusar(nulo.mundo, nulo.pedido.id, JOGADOR, ctx(nulo.mundo)).mundo === nulo.mundo, true);
+  // O dano já aplicado traz semMudanca também, e recusar diria ao jogador que ele não entrou.
+  const intencao = { id: "op_rep", tipo: "dano", alvo: "c_ogro", autor: JOGADOR, entrada: { valor: 10, recebido: { total: 10, tipo: null } } };
+  const pend = O.operar(mundo, intencao, ctx(mundo)).mundo;
+  const um = O.aceitarPedido(pend, "op_rep", MESTRE, ctx(pend));
+  const deNovo = { ...um.mundo, encontro: { ...um.mundo.encontro, pedidos: pend.encontro.pedidos } };
+  const rep = O.aceitarOuRecusar(deNovo, "op_rep", MESTRE, ctx(deNovo));
+  t("a já aplicada não vira recusa", [um.ok, rep.erro, rep.recusado ?? false, rep.mundo === deNovo], [true, "Já Aplicada", false, true]);
+  t("o aviso do pedido só da lista fechada", [O.avisosDoPedido({ entrada: { avisos: ["Cobertura Total", "<b>x</b>"] } }), O.avisosDoPedido({ entrada: { avisos: "Cobertura Total" } })], [["Cobertura Total"], []]);
+}
 const sozinho = R(mundo, { tipo: "CONFIGURAR", chave: "aceitarSozinho", valor: true });
 r = O.operar(sozinho, { tipo: "dano", alvo: "c_ogro", autor: JOGADOR, entrada: { valor: 10 } }, ctx(sozinho));
 t("Aceitar Sozinho aplica na hora, marcado como aceite automático", [r.ok, !!r.pendente, r.operacao.pedido.estado, r.operacao.pedido.automatico, r.operacao.pedido.por.papel], [true, false, "aceito", true, "sistema"]);

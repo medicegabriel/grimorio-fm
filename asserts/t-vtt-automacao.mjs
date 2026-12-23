@@ -4,7 +4,7 @@
 
    Este assert prende:
    1. os imports: só a folha do contrato C-19 e o próprio catálogo, nada do motor, e nenhum U+2014;
-   2. o catálogo: os 15 itens da tabela da seção 2.9, com o padrão de cada um, os verbos que faltam ao
+   2. o catálogo: os 14 itens da tabela da seção 2.9, com o padrão de cada um, os verbos que faltam ao
       motor 252, os textos de AUTOMACOES_FUTURAS e a manutenção fora do catálogo;
    3. a precedência, na matriz inteira (item x mesa x exceção x pausa x motores x uso):
       Pausa leva Automático a Sugerir e deixa o resto, nenhuma exceção sobe algo durante a pausa,
@@ -66,7 +66,6 @@ const TABELA = [
   ["critico", A, "atacante", [], true],
   ["trDoAlvo", S, "alvo", [], true],
   ["danoPorTipo", S, "alvo", [], true],
-  ["tipoEntreMotores", S, "ambos", [], true],
   ["danoECura", S, "alvo", [], true],
   ["custosDePe", D, "atacante", [], true],
   ["cobertura", S, "alvo", [], true],
@@ -78,13 +77,13 @@ t("catálogo: os itens da tabela, na ordem", CAT.ITENS_DE_AUTOMACAO.map((i) => [
 t("catálogo: chaves no formato do contrato e sem repetição", [
   CAT.ITENS_DE_AUTOMACAO.every((i) => AU.CHAVE_DO_ITEM.test(i.chave)),
   new Set(CAT.ITENS_DE_AUTOMACAO.map((i) => i.chave)).size,
-], [true, 15]);
+], [true, 14]);
 t("catálogo: índice por chave", Object.keys(CAT.ITEM_POR_CHAVE), CAT.ITENS_DE_AUTOMACAO.map((i) => i.chave));
 t("catálogo: congelado", [Object.isFrozen(CAT.ITENS_DE_AUTOMACAO), CAT.ITENS_DE_AUTOMACAO.every((i) => Object.isFrozen(i) && Object.isFrozen(i.semVerboEm))], [true, true]);
 t("catálogo: só Revelar mora em visao", CAT.ITENS_DE_AUTOMACAO.filter((i) => i.mesaEm !== "automacao").map((i) => [i.chave, i.mesaEm]), [["revelarAoSerVisto", "visao"]]);
 t("catálogo: o padrão de Revelar é o da C-01", CAT.ITEM_POR_CHAVE.revelarAoSerVisto.padrao, K.PADRAO_VISAO.revelarAoSerVisto);
 t("catálogo: dona de cada item", CAT.ITENS_DE_AUTOMACAO.map((i) => i.tarefa), [
-  "T-39", "T-38", "T-38", "T-39", "T-40", "T-40", "T-40", "T-40", "T-40", "T-40", "T-40", "T-41", "T-42", "T-40", "T-17",
+  "T-39", "T-38", "T-38", "T-39", "T-40", "T-40", "T-40", "T-40", "T-40", "T-40", "T-41", "T-42", "T-40", "T-17",
 ]);
 t("catálogo: manutenção fora dele", CAT.MANUTENCAO_FORA_DO_CATALOGO.filter((k) => k in CAT.ITEM_POR_CHAVE), []);
 t("catálogo: nada de duração nem iniciativa", CAT.ITENS_DE_AUTOMACAO.filter((i) => /duracao|iniciativa|abate|aceitar|voltar|turno/i.test(i.chave)).length, 0);
@@ -153,7 +152,7 @@ for (const it of CAT.ITENS_DE_AUTOMACAO) {
     }
   }
 }
-t("matriz: casos percorridos", casos, 15 * 4 * 4 * 2 * 3 * 3 * 2);
+t("matriz: casos percorridos", casos, 14 * 4 * 4 * 2 * 3 * 3 * 2);
 for (const [nome, lista] of Object.entries(falhasMatriz)) t(`matriz: ${nome}`, lista.slice(0, 5), []);
 
 /* Os casos que a seção 2.9 escreve com todas as letras. */
@@ -178,8 +177,8 @@ t("o 252 não aplica buff em aliado", CAT.resolverModo({ ...base, chave: "buffsE
 t("o 252 rola ataque (T-40)", modo({ ...base, chave: "ataqueContraDefesa", motorDoAtacante: "252" }), S);
 t("o 252 alvo não impede o ataque do afty", modo({ ...base, chave: "ataqueContraDefesa", motorDoAlvo: "252" }), S);
 t("TR olha o alvo", [modo({ ...base, chave: "trDoAlvo", motorDoAtacante: null }), modo({ ...base, chave: "trDoAlvo", motorDoAlvo: null })], [S, D]);
-t("tipo entre motores: afty contra 252 segue", modo({ ...base, chave: "tipoEntreMotores", motorDoAlvo: "252" }), S);
-t("tipo sem par: Manual com o aviso do item", CAT.resolverModo({ ...base, chave: "tipoEntreMotores", faltaDado: true }), { modo: D, calculado: S, camada: "padrao", manualPorque: "semDado", aviso: "Tipo Sem Equivalente" });
+t("Tipo de Dano Entre Motores não é mais item: chave salva não vale modo", CAT.resolverModo({ ...base, chave: "tipoEntreMotores", chaveVtt: { automacao: { itens: { tipoEntreMotores: A } } } }).manualPorque, "itemDesconhecido");
+t("tipo sem par: Manual com o aviso do item de dano", CAT.resolverModo({ ...base, chave: "danoECura", faltaDado: "Tipo Sem Equivalente" }), { modo: D, calculado: S, camada: "padrao", manualPorque: "semDado", aviso: "Tipo Sem Equivalente" });
 t("falta de dado com aviso próprio", CAT.resolverModo({ ...base, chave: "alcance", faltaDado: "Sem Alcance no Snapshot" }).aviso, "Sem Alcance no Snapshot");
 t("falta de dado vence a exceção Automática", modo({ ...base, chave: "custosDePe", faltaDado: true, chaveVtt: { automacao: { excecoes: { c1: { u1: A } } } } }), D);
 t("motor desconhecido: Manual", CAT.resolverModo({ ...base, chave: "danoECura", motorDoAlvo: "pf2e" }).manualPorque, "motorDesconhecido");
@@ -251,8 +250,8 @@ const ajustado = REG.assumirPasso(pausado.passo, { ...resultadoDoMotor, operacoe
 t("registro: Assumir marca Ajustado", [ajustado.origem, ajustado.modoEfetivo, ajustado.resultado.operacoes], ["ajustado", S, [{ tipo: "dano", valor: 9 }]]);
 t("registro: Assumir fora da prévia não existe", [REG.assumirPasso(auto.passo, resultadoDoMotor), REG.assumirPasso(nunca.passo, resultadoDoMotor), REG.assumirPasso(null, {})], [null, null, null]);
 
-REG.registrarItem("tipoEntreMotores", { calcular: () => ({ faltaDado: true, resultado: resultadoDoMotor }) });
-const semPar = REG.prepararPasso({ ...base, chave: "tipoEntreMotores", entrada, motorDoAlvo: "252" });
+REG.registrarItem("danoPorTipo", { calcular: () => ({ faltaDado: "Tipo Sem Equivalente", resultado: resultadoDoMotor }) });
+const semPar = REG.prepararPasso({ ...base, chave: "danoPorTipo", entrada, motorDoAlvo: "252" });
 t("registro: tipo sem par vira Manual com aviso", [semPar.acao, semPar.manualPorque, semPar.aviso, semPar.passo.resultado.operacoes], ["nada", "semDado", "Tipo Sem Equivalente", []]);
 REG.registrarItem("alcance", { calcular: () => { throw new Error("quebrou"); } });
 const estourou = REG.prepararPasso({ ...base, chave: "alcance", entrada });

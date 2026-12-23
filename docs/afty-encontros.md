@@ -254,6 +254,8 @@ contra o estado daquela hora. `aceitarPedido(mundo, id, quem, ctx)` mantém o id
 pedido e marca `pedido: { estado: "aceito", por, em, pedidoEm }`. `recusarPedido` tira da fila e
 anota "Pedido Recusado" no Registro. Responde o Mestre ou o dono do alvo (`podeResponder`).
 
+O Aceitar do Mestre passa por `aceitarOuRecusar`: o pedido que não muda nada sai da fila como recusado, com o motivo no aviso.
+
 **Aceitar Sozinho** é por Encontro (`config.aceitarSozinho`). Ligado, o pedido nasce aceito, por
 `AUTOR_SISTEMA` e com `automatico: true`.
 
@@ -506,6 +508,9 @@ Atrás de `dev_vtt`, o Mestre ataca pelo item Atacar do menu do token (`vtt/menu
   gasta a reação na Ficha do Afty e abre o golpe medido do ponto de saída, só com usos corpo a corpo. Na Sala modelo 2 o
   pedido vai ao controlador (`src/nuvem/sala-reacoes.js`) e o jogador responde pela tela
   `sala-ui/ReacoesDoJogador.jsx`, com `dev_vtt`.
+- **O jogador** (2026-12-22, `src/nuvem/sala-ataque.js`): ataca pelo menu do alvo, rola na própria ficha e manda o pedido de Dano. Para
+  ele Fora de Alcance, Sem Linha de Visão e Cobertura Total só avisam (seção 2.9 e DR-06 do plano), e o aviso vai no pedido
+  (`avisosDoPedido`) para o Mestre confirmar. Com alvo de outro jogador o pedido vai sem o aviso, que contaria a posição do atacante.
 
 ## O mapa (VTT)
 
@@ -533,9 +538,9 @@ mapa entra em `config` nem no combatente. Os contratos entre as partes são os `
   Prévia de Jogador roda a mesma projeção que a Sala usa.
 - **O que ainda não faz.** Esconder uma camada no painel Ferramentas só guarda a escolha, o desenho não muda. O pacote
   `.grimorio-cena` tem tela para importar, não para exportar. Ordem, Ficha e Registro não são painéis do mapa.
-- **Automação.** Os itens têm o modo da mesa (Automático, Sugerir ou Desligado), com duas ressalvas abertas em
-  `docs/a-fazer.md` (T-57): desligar Tipo de Dano Entre Motores não muda o ataque pelo mapa, e no ataque com arma de Afty para
-  Afty o dano é sempre confirmado pela Ficha. Os itens não são chamados um a um: a tela
+- **Automação.** Os itens têm o modo da mesa (Automático, Sugerir ou Desligado). No ataque com arma de Afty para Afty o dano é
+  sempre confirmado pela Ficha (decisão do autor). O tipo do dano entre as edições é traduzido sempre e não é item. A condição
+  que entra pela falha no TR leva quem atacou, e a duração desce no fim do turno dele. Os itens não são chamados um a um: a tela
   importa `automacao/itens.js`, e o mesmo padrão de carregador vale para `ferramentas/itens.js`, `telas/paineis.js` e
   `menu/itens.js`.
 - **Na Sala** (modelo 2): o Encontro passa a morar no banco e todo Mestre conduz. Um aparelho de Mestre é o projetor, que

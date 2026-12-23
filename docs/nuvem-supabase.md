@@ -461,14 +461,21 @@ Ao mudar a época, `vista_do_controle` descarta a faixa e o retrato anteriores a
 
 ### Perda de acesso (T-68, 2026-12-22)
 
-Tudo sai na transação que tira o acesso, sem esperar o projetor. `subir_epocas(sala, direito, lugar)` sobe a `epoca_vista` de cada conta uma vez só, apaga a área e os blocos dela, e deixa na vista só o que ela controla, na posição do banco. São dois tipos de perda:
+Tudo sai na transação que tira o acesso, sem esperar o projetor. `subir_epocas(sala, direito, alheio, lugar)` sobe a `epoca_vista` de cada conta uma vez só, apaga a área e os blocos dela, e deixa na vista só o que ela controla, na posição do banco. São três tipos de perda:
 
-- **Direito**: delegação encerrada ou suspensa, rebaixar, remover, dono trocado, Visão Compartilhada desligada. A memória do mapa explorado morre junto. A marca fica em `sala_ordem_mestre.memorias` (`{ conta: época }`), que só os Mestres leem: na linha do membro ela contaria a todos o fim da delegação de uma Oculta.
+- **Direito**: rebaixar, remover, dono trocado (o antigo). A memória do mapa explorado morre junto.
+- **Pelos outros** (A11, 2026-12-22): delegação encerrada, expirada ou suspensa, Visão Compartilhada desligada. A pessoa esquece só o que viu pelos outros, e fica com o que explorou com os próprios personagens. Nos dois casos a marca fica em `sala_ordem_mestre.memorias` (`{ conta: época }`), que só os Mestres leem: na linha do membro ela contaria a todos o fim da delegação de uma Oculta.
 - **Lugar**: névoa que volta a cobrir, piso ou cena trocados, Tirar da Cena, combatente que saiu, piso que saiu da cena, luz do grupo apagada, arte de Padrão para Estrita. A memória fica.
 
 Rebaixar troca o tópico dos Mestres. Remover troca o dos Mestres e o de todos. Ninguém escreve em `realtime.messages`: o `emitir` escolhe o tópico da época de agora, e quem ficou no antigo não recebe mais nada. No aparelho, a época nova apaga a vista guardada, o rebaixado perde a memória do projetor, a fila e os retratos, e o removido perde tudo da Sala, mesmo que só volte a abrir uma Sala dias depois. Trocar de conta no mesmo aparelho não é perda: cada conta só apaga o que é dela.
 
 O Registro segue a mesma regra: o que alguém escreveu como Mestre (a coluna `papel` de `sala_operacoes`) só se lê inteiro como Mestre. Rebaixado, ele fica com a versão pública.
+
+**A memória explorada mora em `sala_memorias`** (A33, 2026-12-22): uma linha por conta, cena e piso, com o total (`memoria`, `portas`) e a `propria`. Só Mestres leem, só `gravar_vistas` escreve (na transação da vista, pelo campo `lembranca` do item), e ela fica fora do tempo real. O projetor lê ao assumir e sempre que a época de uma conta anda, então trocar de aparelho não perde nada, e nada disso fica no aparelho. A política de `sala_vista_area` não foi aberta porque a linha dela sai a cada época nova e tem área nula no piso sem presença. `propria` nula (Sala de antes da tabela) quer dizer que não se sabe, e aí o corte esquece aquele piso inteiro. A que não cabe no lugar do total (`propria_cabe`) vale como nula: `esquecer_o_alheio` nunca dá erro, porque o erro desfaria a perda de acesso. O jogador nunca recebe qual parte é a própria.
+
+**A duração Fim do Turno** acaba quando passa a vez do combatente DELEGADO (A5, 2026-12-22). Concedida na vez dele, vale essa vez.
+
+A área do jogador leva `regrasDeMovimento` (`{ diagonal, limitarAoDeslocamento }`, A35), e a tela lê por `vistaDoPiso`. As outras regras da mesa seguem só com os Mestres.
 
 RPC nova que tira acesso chama `subir_epocas` com as contas medidas ANTES da mudança (`contas_do_olho`, `contas_com_vista`). A prova e o roteiro com três contas estão em `supabase/prova-acesso-pglite.mjs`.
 
@@ -564,8 +571,8 @@ O bloco do modelo 2 fica no mesmo `salas.sql`, depois do modelo 1, e é idempote
 - **Encontro no banco.** O documento do Encontro mora em `sala_encontro` e toda ação de Mestre é um **lance** (`gravar_encontro`,
   com versão). Todo Mestre conduz. Numa Sala modelo 2, `gravar_estado`, `adicionar_combatente`, `remover_combatente`,
   `definir_visao` e `definir_dono` recusam, e `gravar_operacao` recusa evento de sistema.
-- **Tabelas novas** (17): `sala_encontro`, `sala_cenas`, `sala_cena_blocos`, `sala_tokens`, `sala_nevoa`, `sala_vista_tokens`,
-  `sala_vista_area`, `sala_acesso_blocos`, `sala_projetor`, `sala_desenhos`, `sala_materiais`, `sala_extensoes`,
+- **Tabelas novas** (18, `sala_memorias` fora do tempo real): `sala_encontro`, `sala_cenas`, `sala_cena_blocos`, `sala_tokens`, `sala_nevoa`, `sala_vista_tokens`,
+  `sala_vista_area`, `sala_memorias`, `sala_acesso_blocos`, `sala_projetor`, `sala_desenhos`, `sala_materiais`, `sala_extensoes`,
   `sala_extensoes_mestre`, `sala_delegacoes`, `sala_pedidos_movimento`, `sala_movimentos`, `sala_midia`.
 - **RPCs novas**: `gravar_encontro`, `segredo_da_sala`, `trazer_personagem`, `retirar_personagem`, `recuperar_encontro`,
   `confirmar_recuperacao`, `gravar_cena`, `colocar_token`, `mover_token`, `tirar_token`, `pedir_movimento`,

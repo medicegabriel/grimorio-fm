@@ -691,6 +691,19 @@ t("a camada do Mestre, só Mestres", [(await linhas(U.J1, "select desenho_id fro
   (await linhas(U.C, "select desenho_id from public.sala_desenhos order by desenho_id")).map((r) => r.desenho_id)], [["dj1"], ["dj1", "dm1"]]);
 t("apagar é marcar, e o conteúdo sai", (await r0(U.J1, "apagar_desenho", [S, "w5", "dj1"]),
   (await su("select apagado, dados from public.sala_desenhos where sala_id = $1 and desenho_id = 'dj1'", [S]))[0]), { apagado: true, dados: {} });
+{
+  // Os tetos de texto, os mesmos do editor (LIMITES_DE_EDICAO, A34). O limite exato entra, e um a mais não, com ou sem tipo.
+  const L = (await import("../src/systems/afty/encontros/vtt/ferramentas/edicao.js")).LIMITES_DE_EDICAO;
+  const x = (n) => "ã".repeat(n);
+  const cabe = { tipo: "nota", titulo: x(L.tituloDaNota), texto: x(L.textoDaNota) };
+  const material = (o, id, dados) => r0(U.M, "mostrar_material", [S, o, id, J(dados), J([U.M])]);
+  t("nota e material no limite exato entram", [(await desenho(U.M, "tx1", "tx1", cabe, "todos"))?.repetido, (await material("tx2", "tx2", cabe))?.repetido], [false, false]);
+  for (const [nome, dados] of [["título", { ...cabe, titulo: x(L.tituloDaNota + 1) }], ["texto", { ...cabe, texto: x(L.textoDaNota + 1) }], ["texto sem tipo", { texto: x(L.textoDaNota + 1) }]]) {
+    t(`${nome} acima do limite não entra`, [await desenho(U.J1, "tx3", "tx3", dados), await material("tx4", "tx4", dados)], ["Operação Grande Demais", "Operação Grande Demais"]);
+  }
+  await su("delete from public.sala_desenhos where sala_id = $1 and desenho_id = 'tx1'", [S]);
+  await su("delete from public.sala_materiais where sala_id = $1 and material_id = 'tx2'", [S]);
+}
 t("material só para J1", await r0(U.M, "mostrar_material", [S, "mt1", "carta", J({ midia: "b".repeat(64) }), J([U.J1])]), { materialId: "carta", repetido: false });
 t("material: J1 lê, o colega não", [(await linhas(U.J1, "select 1 from public.sala_materiais")).length, (await linhas(U.J2, "select 1 from public.sala_materiais")).length], [1, 0]);
 t("o jogador não mostra material", await r0(U.J1, "mostrar_material", [S, "mt2", "x", "{}", J("todos")]), "Sem Permissão");
@@ -836,10 +849,11 @@ const NOVAS = ["sala_encontro", "sala_cenas", "sala_cena_blocos", "sala_tokens",
   "sala_pedidos_movimento", "sala_movimentos", "sala_midia"];
 const publicadas = (await su("select tablename from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public'")).map((r) => r.tablename);
 t("as tabelas novas na publicação", NOVAS.filter((n) => !publicadas.includes(n)), []);
+t("a memória explorada fica fora da publicação", publicadas.includes("sala_memorias"), false);
 t("a publicação segue sem delete", (await su("select pubdelete from pg_publication where pubname = 'supabase_realtime'"))[0].pubdelete, false);
 t("RLS em toda tabela nova", (await su(`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname in ('public', 'sala_interno') and c.relkind = 'r' and not c.relrowsecurity`)).map((r) => r.relname), []);
-for (const n of NOVAS) {
+for (const n of [...NOVAS, "sala_memorias"]) {
   t(`anon não lê ${n}`, /permission denied/.test(await erro(null, `select 1 from public.${n}`)), true);
   t(`ninguém escreve em ${n}`, /permission denied/.test(await erro(U.M, `delete from public.${n}`)), true);
 }

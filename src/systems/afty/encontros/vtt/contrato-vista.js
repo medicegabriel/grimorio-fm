@@ -15,7 +15,9 @@
    apagada (C-17).
 
    O que T-03 acrescentou à forma da seção 4.4: `paredes` nos elementos (a geometria recortada da
-   borda, que a seção 4.9 manda nos elementos da área) e `epoca` em cada item do lote (a época da conta
+   borda, que a seção 4.9 manda nos elementos da área), `regrasDeMovimento` na área (a Diagonal e o Limitar ao
+   Deslocamento da mesa, para a régua e o arrasto de quem joga, A35), a `lembranca` em cada item do lote (o que só os Mestres
+   leem de volta, A11 e A33: nunca entra na área) e `epoca` em cada item do lote (a época da conta
    usada no cálculo, que `gravar_vistas` confere, seção 4.9). E a forma da memória, que a seção 3.5
    chama de conjunto de células: faixas de células por linha. */
 
@@ -23,6 +25,9 @@ export const PAPEIS_PROJETADOS = Object.freeze(["jogador", "espectador"]);
 /** Cópia das faixas de src/nuvem/sala-projecao.js (a Barra de Vida). O assert confere. */
 export const FAIXAS = Object.freeze(["inteira", "acima_da_metade", "ate_a_metade", "ate_um_quarto", "caida"]);
 export const ESTADOS_PORTA = Object.freeze(["aberta", "fechada", "trancada"]);
+/** Cópia de DIAGONAL e LIMITAR_DESLOCAMENTO (contrato-chave.js), com o padrão primeiro. O assert confere. */
+export const DIAGONAIS_DA_VISTA = Object.freeze(["chebyshev", "alternada", "euclidiana"]);
+export const LIMITES_DA_VISTA = Object.freeze(["nao", "sugerir", "automatico"]);
 export const TIPOS_FORMA = Object.freeze(["poligono", "retangulo", "circulo"]);
 
 /** Os tetos de `sala_vista_area`, `sala_acesso_blocos` e `sala_vista_tokens` (seção 4.3), em bytes do JSON. */
@@ -264,6 +269,33 @@ function tokensDe(bruto) {
 const blocosDe = (bruto) => [...new Set((Array.isArray(bruto) ? bruto : []).filter((i) => naoNegativoInteiro(i) !== null))]
   .sort((a, b) => a - b);
 
+/** As regras da mesa que o movimento de quem joga segue, ou null quando a linha não as traz (build anterior). */
+export function normalizarRegrasDeMovimento(bruto) {
+  if (!ehObjeto(bruto)) return null;
+  return {
+    diagonal: opcao(bruto.diagonal, DIAGONAIS_DA_VISTA, DIAGONAIS_DA_VISTA[0]),
+    limitarAoDeslocamento: opcao(bruto.limitarAoDeslocamento, LIMITES_DA_VISTA, LIMITES_DA_VISTA[0]),
+  };
+}
+
+const portasLembradas = (v) => listaDe(v, (p) => {
+  const id = idOuNull(p?.id);
+  return id ? { id, estado: opcao(p.estado, ESTADOS_PORTA, "fechada") } : null;
+});
+
+/**
+ * O que o projetor guarda para si: as portas como a conta as viu por último, e `propria` (`{ memoria, portas }`), o que ela viu
+ * com os próprios personagens. `propria` null: não se sabe, e a perda do que se via pelos outros esquece tudo.
+ */
+export function normalizarLembranca(bruto) {
+  if (!ehObjeto(bruto)) return null;
+  const p = ehObjeto(bruto.propria) ? bruto.propria : null;
+  return {
+    portas: portasLembradas(bruto.portas),
+    propria: p ? { memoria: normalizarMemoria(p.memoria), portas: portasLembradas(p.portas) } : null,
+  };
+}
+
 /**
  * A saída de `projetarVista` (C-16): `{ area, tokens, blocos }`. `area` é null quando o participante
  * não tem presença naquele piso. Os blocos saem sem repetir e em ordem.
@@ -271,8 +303,10 @@ const blocosDe = (bruto) => [...new Set((Array.isArray(bruto) ? bruto : []).filt
 export function normalizarVista(bruto) {
   const b = ehObjeto(bruto) ? bruto : {};
   const a = ehObjeto(b.area) ? b.area : null;
+  const regrasDeMovimento = normalizarRegrasDeMovimento(a?.regrasDeMovimento);
   return {
-    area: a ? { poligono: normalizarPoligono(a.poligono), memoria: normalizarMemoria(a.memoria), elementos: normalizarElementos(a.elementos) } : null,
+    area: a ? { poligono: normalizarPoligono(a.poligono), memoria: normalizarMemoria(a.memoria), elementos: normalizarElementos(a.elementos),
+      ...(regrasDeMovimento && { regrasDeMovimento }) } : null,
     tokens: tokensDe(b.tokens),
     blocos: blocosDe(b.blocos),
   };
@@ -314,7 +348,8 @@ export function normalizarLoteDeVistas(bruto) {
     const chave = JSON.stringify([conta, cenaId, piso]);
     if (vistos.has(chave)) return null;
     vistos.add(chave);
-    out.push({ conta, cenaId, piso, epoca, ...normalizarVista(item) });
+    const lembranca = normalizarLembranca(item.lembranca);
+    out.push({ conta, cenaId, piso, epoca, ...normalizarVista(item), ...(lembranca && { lembranca }) });
   }
   return out;
 }

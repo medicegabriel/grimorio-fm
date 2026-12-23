@@ -183,6 +183,10 @@ const retratoBase = () => ({
   t("sinal: de outra rodada não age", r.agir.length, 0);
   r = T.sinaisDoJogador({ operacoes: { 1: linha(1, RUI, fim) }, resumos, encontro: enc() });
   t("sinal: de quem não é o dono do combatente não age", r.agir.length, 0);
+  r = T.sinaisDoJogador({ operacoes: { 1: linha(1, RUI, fim) }, resumos, encontro: enc(), modelo2: true });
+  t("sinal: no modelo 2 o delegado encerra o turno (o banco conferiu o controle)", r.agir.map((x) => x.tipo), ["fimDeTurno"]);
+  r = T.sinaisDoJogador({ operacoes: { 1: linha(1, RUI, T.sinalDeIniciativa({ combatente: "pj_lia", total: 3, quando: 4000 })) }, resumos, encontro: enc({ status: "planejando" }), modelo2: true });
+  t("sinal: a iniciativa segue só do dono", r.agir.length, 0);
   r = T.sinaisDoJogador({ operacoes: ops, resumos, encontro: enc({ status: "finalizado" }) });
   t("sinal: com a luta encerrada não age", r.agir.length, 0);
 

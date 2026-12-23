@@ -5,7 +5,7 @@
    Os valores esperados foram escritos à mão a partir da regra (Livro p.279, p.307, p.309 e p.365) e da conta do painel da
    2.5.2 (setVital: RD Geral antes da Vida), e as rolagens são comparadas com o rolador de cada edição chamado direto, com o
    mesmo sorteio. Este assert prende:
-   1. os imports (o motor primeiro, o item entra pelo carregador) e o registro dos oito itens;
+   1. os imports (o motor primeiro, o item entra pelo carregador) e o registro dos sete itens;
    2. a tabela DR-18, completa nos dois sentidos e sem par inventado;
    3. as leituras da 2.5.2: Ações ao vivo com o delta de Acerto, TR do painel, RD antes do dano;
    4. ataque e crítico da 2.5.2 pelo rolagem-252.js e pelo CL1, com o crítico dobrando só os dados (p.307);
@@ -44,6 +44,7 @@ const REG = await import(E + "vtt/automacao/itens.js");
 const AT = await import(E + "vtt/automacao/ataque.js");
 const CAT = await import(E + "vtt/automacao/catalogo.js");
 const AU = await import(E + "vtt/contrato-automacao.js");
+const { normalizarChaveVtt } = await import(E + "vtt/contrato-chave.js");
 const { rolarPedido252 } = await import(A + "ui/rolagem-252.js");
 const { rolarDano, rolarTeste } = await import(A + "ficha/ficha-rolagem.js");
 const { resolveAtaque } = await import(A + "ficha/ficha-ataque.js");
@@ -71,9 +72,10 @@ t("ataque.js: só o registro da pasta, nada de tela", importsDe(fonte).filter((i
 t("ataque.js: nenhum travessão", fonte.includes(TRAVESSAO), false);
 const carregador = readFileSync(new URL("../src/systems/afty/encontros/vtt/automacao/itens.js", import.meta.url), "utf8");
 t("o carregador importa o item", /^import "\.\/ataque\.js";/m.test(carregador), true);
-const OITO = ["ataqueContraDefesa", "critico", "trDoAlvo", "danoPorTipo", "tipoEntreMotores", "danoECura", "custosDePe", "buffsEmAliados"];
-t("os oito itens registrados", OITO.filter((k) => REG.itemRegistrado(k)), OITO);
-t("todo item registrado é de T-40 no catálogo", OITO.map((k) => CAT.ITEM_POR_CHAVE[k].tarefa), Array(8).fill("T-40"));
+const SETE = ["ataqueContraDefesa", "critico", "trDoAlvo", "danoPorTipo", "danoECura", "custosDePe", "buffsEmAliados"];
+t("os sete itens registrados", SETE.filter((k) => REG.itemRegistrado(k)), SETE);
+t("todo item registrado é de T-40 no catálogo", SETE.map((k) => CAT.ITEM_POR_CHAVE[k].tarefa), Array(7).fill("T-40"));
+t("Tipo de Dano Entre Motores saiu do catálogo e do registro", [CAT.ITEM_POR_CHAVE.tipoEntreMotores ?? null, REG.itemRegistrado("tipoEntreMotores")], [null, false]);
 t("só Buffs em Aliados segue sem verbo no 252", CAT.ITENS_DE_AUTOMACAO.filter((i) => i.semVerboEm.includes("252")).map((i) => i.chave), ["buffsEmAliados"]);
 
 /* ---------------------------------------------------------------- 2. DR-18 */
@@ -316,9 +318,12 @@ const DEF = ogro.derivado.defesa;
   t("aplicado pelo verbo do m252: Vida 85 (RD uma vez)", estadoDe(ag.mundo, "c_gob").hpCurrent, 85);
   const xyz = passo("danoECura", { atacante: lia, alvo: gob, uso: { ...usoLia, dano: { ...usoLia.dano, tipo: "xyz" } }, rolagens: { dano: dano20 } });
   t("tipo sem par: Manual com o aviso do item", [xyz.acao, xyz.manualPorque, xyz.aviso], ["nada", "semDado", "Tipo Sem Equivalente"]);
-  const tipoItem = passo("tipoEntreMotores", { atacante: lia, alvo: gob, uso: { ...usoLia, dano: { ...usoLia.dano, tipo: "xyz" } } });
-  t("Tipo de Dano Entre Motores sem par: Tipo Sem Equivalente", [tipoItem.acao, tipoItem.aviso], ["nada", "Tipo Sem Equivalente"]);
-  t("e com par: o tipo do alvo", passo("tipoEntreMotores", { atacante: lia, alvo: gob, uso: usoLia }).passo.resultado.tipo, "cortante");
+  /* Encontro salvo com a chave da opção que saiu: ela fica guardada, ninguém a lê, e a tradução acontece. */
+  const salvo = normalizarChaveVtt({ versao: 1, encontroId: "eT40", automacao: { itens: { tipoEntreMotores: "desligado", critico: "sugerir" } } });
+  t("a chave salva segue guardada", salvo.automacao.itens, { tipoEntreMotores: "desligado", critico: "sugerir" });
+  t("mexer noutro item não a apaga", CAT.comModoDaMesa(salvo, "critico", "automatico").automacao.itens, { tipoEntreMotores: "desligado", critico: "automatico" });
+  const comSalvo = passo("danoECura", { atacante: lia, alvo: gob, uso: usoLia, rolagens: { dano: dano20 }, chaveVtt: salvo });
+  t("com Desligado salvo, o dano entre livros ainda sai traduzido", [comSalvo.acao, comSalvo.passo.resultado.tipo], ["previa", "cortante"]);
   const almaPasso = passo("danoECura", { atacante: lia, alvo: gob, uso: { ...usoLia, dano: { ...usoLia.dano, tipo: "alma" } }, rolagens: { dano: dano20 } });
   t("dano na Alma da 2.5.2: operação de Alma", almaPasso.passo.resultado.operacoes, [{ tipo: "alma", alvo: "c_gob", entrada: { modo: "dano", valor: 20 } }]);
   const ajustado = passo("danoECura", { atacante: lia, alvo: gob, uso: usoLia, rolagens: { dano: dano20 }, extra: { valorFinal: 7 } });
@@ -400,7 +405,7 @@ const DEF = ogro.derivado.defesa;
   t("uso da Picada: TR sem dano e a condição", [usoPicada.tr, usoPicada.dano, usoPicada.condicoes], [{ cd: 15, tipo: "fortitude", efeito: "nenhum" }, null, [{ nome: "envenenado", forca: "media" }]]);
   const falha = passo("trDoAlvo", { atacante: gob, alvo: lia, uso: usoPicada, rolagens: { tr: { total: 3, natural: 2 } } });
   t("falha no TR: a condição entra, no nome do Afty", [falha.acao, falha.avisos, falha.passo.resultado.operacoes],
-    ["previa", ["Falha no TR"], [{ tipo: "condicao", alvo: "c_lia", entrada: { modo: "adicionar", condicao: { nome: "Envenenado", forca: "media" } } }]]);
+    ["previa", ["Falha no TR"], [{ tipo: "condicao", alvo: "c_lia", entrada: { modo: "adicionar", condicao: { nome: "Envenenado", forca: "media" }, aplicadorId: "c_gob" } }]]);
   t("sucesso no TR: nenhuma condição", passo("trDoAlvo", { atacante: gob, alvo: lia, uso: usoPicada, rolagens: { tr: { total: 30, natural: 20 } } }).passo.resultado.operacoes, []);
   const ap = O.operarPassoDeAutomacao(w, falha.passo, { autor: MESTRE }, ctxDe(w));
   t("aplicada pelo verbo do Afty: Lia Envenenada", [ap.resultados[0].ok, (estadoDe(ap.mundo, "c_lia").condicoes ?? []).map((c) => c.nome ?? c)], [true, ["Envenenado"]]);
@@ -424,6 +429,34 @@ const DEF = ogro.derivado.defesa;
   ], [0, 1]);
   const acertoCerto = passo("ataqueContraDefesa", { atacante: gob, alvo: lia, uso: { ...comAtaque, tr: null, ataque: { bonus: 99, margem: 20 } }, rolagens: { ataque: d20(10, 99) } });
   t("acertou sem TR: aviso Condição Sem TR", acertoCerto.avisos, ["Acertou", "Condição Sem TR"]);
+}
+
+/* ---------------------------------------------------------------- 6a. a duração desce no turno de quem atacou (autor, 2026-12-22) */
+{
+  const passar = (m) => R(m, { tipo: "PROXIMO_TURNO", derivados: M.derivarEncontro(m).mapa });
+  const inicio = R(mundo(), { tipo: "COMECAR", derivados: M.derivarEncontro(w).mapa });
+  t("a luta começa na vez do Goblin", inicio.encontro.ativoId, "c_gob");
+  const falhar = (m, de, em, uso) => {
+    const p = passo("trDoAlvo", { atacante: lado(m, de), alvo: lado(m, em), uso, rolagens: { tr: { total: 3, natural: 2 } } });
+    return O.operarPassoDeAutomacao(m, p.passo, { autor: MESTRE }, ctxDe(m)).mundo;
+  };
+  const uso = { motor: "252", rotulo: "Picada", tr: { cd: 15, tipo: "fortitude", efeito: "nenhum" }, dano: null, condicoes: [{ nome: "envenenado", rodadas: 1 }] };
+  const lia = (m) => (estadoDe(m, "c_lia").condicoes ?? []).map((c) => [c.nome, c.aplicadorId ?? null]);
+  const posta = falhar(inicio, "c_gob", "c_lia", uso);
+  t("a condição em Lia leva quem atacou", lia(posta), [["Envenenado", "c_gob"]]);
+  const fimGob = passar(posta);
+  const fimOgro = passar(fimGob);
+  const fimLia = passar(fimOgro);
+  t("o fim do turno do alvo não a tira", [fimLia.encontro.ativoId, lia(fimLia)], ["c_gob", [["Envenenado", "c_gob"]]]);
+  t("ela acaba no fim do turno seguinte de quem atacou", lia(passar(fimLia)), []);
+
+  /* Alvo da 2.5.2 atacado fora do turno do atacante: cai no fim do turno dele, não no do alvo. */
+  const gob = (m) => (estadoDe(m, "c_gob").activeConditions ?? []).map((c) => [c.name, c.duracao, c.aplicadorId ?? null]);
+  const no252 = falhar(inicio, "c_ogro", "c_gob", { ...uso, motor: "afty", condicoes: [{ nome: "Envenenado" }] });
+  t("a condição no alvo da 2.5.2 leva quem atacou", gob(no252), [["envenenado", 1, "c_ogro"]]);
+  const vezDoOgro = passar(no252);
+  t("o fim do turno do alvo não a tira da 2.5.2", gob(vezDoOgro), [["envenenado", 1, "c_ogro"]]);
+  t("o fim do turno de quem atacou tira", gob(passar(vezDoOgro)), []);
 }
 
 /* ---------------------------------------------------------------- 6b. TR do alvo da 2.5.2 */

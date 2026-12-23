@@ -219,8 +219,8 @@ t("tudo numa transação", /^\s*begin;/m.test(sql) && /commit;\s*$/.test(sql), t
 const tabelas = [...sql.matchAll(/create table if not exists ([a-z_]+\.[a-z_]+)/g)].map((m) => m[1]);
 t("toda tabela é if not exists", (sql.match(/create table /g) ?? []).length, tabelas.length);
 t("nenhuma tabela criada duas vezes", unicos(tabelas).length, tabelas.length);
-// 13 do modelo 1 (as nove do plano e as quatro internas) e 26 do modelo 2 (25 da T-28 e a vez da delegação, da T-32).
-t("as 13 do modelo 1 mais as 26 do modelo 2", tabelas.length, 39);
+// 13 do modelo 1 (as nove do plano e as quatro internas) e 27 do modelo 2 (25 da T-28, a vez da delegação, da T-32, e a memória explorada, de 2026-12-22).
+t("as 13 do modelo 1 mais as 27 do modelo 2", tabelas.length, 40);
 t("RLS em toda tabela", tabelas.filter((x) => !sql.includes(`alter table ${x} enable row level security;`)), []);
 
 const politicas = [...sql.matchAll(/create policy ("[^"]+") on ([a-z_.]+)/g)];
@@ -254,7 +254,9 @@ t("salas: grant de todas as colunas menos senha_hash", grantSalas, colunasSalas.
 t("salas: o revoke vem antes do grant por coluna", sql.indexOf("revoke all on table public.salas") < sql.indexOf("grant select (id, codigo"), true);
 const publicadas = unicos(trechos(/foreach v_t in array array\[([\s\S]*?)\] loop/, "publicação").flatMap(lista));
 t("salas fora da publicação", publicadas.includes("salas"), false);
-t("as outras tabelas da Sala na publicação", tabelas.filter((x) => x.startsWith("public.") && x !== "public.salas").map((x) => x.slice(7)).sort(), [...publicadas].sort());
+// sala_memorias fica de fora: o projetor a relê pela época da conta, e o que é próprio de cada um não viaja a cada passo.
+t("a memória explorada fora da publicação", publicadas.includes("sala_memorias"), false);
+t("as outras tabelas da Sala na publicação", tabelas.filter((x) => x.startsWith("public.") && !["public.salas", "public.sala_memorias"].includes(x)).map((x) => x.slice(7)).sort(), [...publicadas].sort());
 t("publicação sem DELETE", sql.includes("alter publication supabase_realtime set (publish = 'insert, update')"), true);
 t("nada de replica identity full", /replica identity full/i.test(sql), false);
 t("não toca em fichas nem em chaves", /public\.(fichas|chaves)\b/.test(sql), false);

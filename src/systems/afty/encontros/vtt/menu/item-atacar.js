@@ -15,3 +15,16 @@ registrarItemDoMenu({
   indisponivel: (ctx) => (ctx.combatente?.tipo === "marcador" || !ctx.token ? MOTIVOS_DO_MENU.INDISPONIVEL : null),
   aoAcionar: (ctx) => ctx.contexto.aoAtacar(ctx.id),
 });
+
+/* Quem joga ataca ao contrário (A0, 2026-12-22): o token do menu é o ALVO, e o atacante é o personagem dele. A tela da Sala manda
+   `contexto.aoAtacarAlvo` e diz em `contexto.motivoDoAtaque(id)` por que não dá agora. */
+registrarItemDoMenu({
+  id: "atacarAlvo",
+  rotulo: "Atacar",
+  icone: Sword,
+  ordem: 5,
+  papeis: ["jogador"],
+  visivel: (ctx) => typeof ctx.contexto?.aoAtacarAlvo === "function" && !ctx.ehDono,
+  indisponivel: (ctx) => ctx.contexto.motivoDoAtaque?.(ctx.id) ?? null,
+  aoAcionar: (ctx) => ctx.contexto.aoAtacarAlvo(ctx.id),
+});

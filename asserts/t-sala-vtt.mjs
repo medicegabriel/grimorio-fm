@@ -376,6 +376,7 @@ const areaDe = (x0, x1, extra = {}) => ({
   t("os tópicos do jogador são o da Sala e o dele", b.canais.map((c) => c.topico), [`sala:${S}:todos:0`, `sala:${S}:p:${LIA}:1`]);
   const vista = v.vistaDoPiso("c1", "p1");
   t("a cena do jogador só tem o que a área trouxe", [vista.cena.pisos.length, vista.cena.pisos[0].paredes.length, vista.cena.pisos[0].portas.map((p) => p.id), v.vistaDoPiso("c1", "p2")], [1, 1, ["d1"], null]);
+  t("a área de build anterior não traz as regras do movimento", vista.regrasDeMovimento, null);
   t("o mesmo objeto enquanto a área não muda: a tela não refaz a cena", v.vistaDoPiso("c1", "p1") === vista, true);
   const mapas = vista.cena.pisos[0].mapas;
   t("o bloco concedido vem da cena, e o da borda do recorte da conta", mapas.map((m) => m.midia.split(":")[0]).sort(), ["bloco", "borda", "borda", "borda"]);

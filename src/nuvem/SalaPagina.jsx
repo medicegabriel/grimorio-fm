@@ -433,7 +433,7 @@ function JogadorNaSala(props) {
   const notas = useNotasDaSala(cliente, retrato, comMapa);
   return (
     <>
-      <TelaDoJogador {...props} />
+      <TelaDoJogador {...props} delegacao={delegacao.loja} />
       {notas && (
         <Suspense fallback={null}>
           <MateriaisNaSala loja={notas} />

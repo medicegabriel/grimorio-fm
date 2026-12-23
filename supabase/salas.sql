@@ -1785,7 +1785,8 @@ alter table public.salas
   add constraint salas_modelo check (modelo in (1, 2));
 alter table public.sala_membros add column if not exists epoca_vista bigint not null default 1;
 -- T-68 (2026-12-22): { conta: a época em que a memória de exploração dela recomeçou }. Só muda quando a conta perde o DIREITO de
--- ver. Quem só deixou o LUGAR ganha época nova e fica com o mapa que já explorou (ver nova_epoca). Mora na tabela que só os
+-- ver, por inteiro ou só o que via pelos outros. O projetor lê a memória em sala_memorias. A marca serve à Prévia de Jogador e ao
+-- projetor de build anterior, que esquece tudo. Quem só deixou o LUGAR ganha época nova e fica com o mapa que já explorou (ver nova_epoca). Mora na tabela que só os
 -- Mestres leem: na linha do membro ela contaria a todos que alguém perdeu um controle que não aparece para eles.
 alter table public.sala_ordem_mestre add column if not exists memorias jsonb not null default '{}'::jsonb;
 
@@ -1933,6 +1934,39 @@ create table if not exists public.sala_vista_area (
     and octet_length(coalesce(area -> 'memoria', 'null'::jsonb)::text) <= 32768
     and octet_length(coalesce(area -> 'elementos', 'null'::jsonb)::text) <= 131072))
 );
+
+-- O que cada conta já explorou, por cena e piso (A11 e A33, 2026-12-22). Só Mestres leem, e só gravar_vistas escreve: quem assume
+-- o projetor continua do mapa que o outro aparelho deixou. A área da conta não serve para isso, porque sai a cada época nova e
+-- fica nula no piso em que a conta não está. memoria e portas são tudo o que ela lembra. propria é { memoria, portas } do que ela
+-- viu com os próprios personagens, e é o que sobra quando acaba a delegação ou a Visão Compartilhada. Nula, não se sabe, e então
+-- ela esquece tudo. Fica fora do tempo real.
+create table if not exists public.sala_memorias (
+  id            uuid        primary key default gen_random_uuid(),
+  sala_id       uuid        not null references public.salas (id) on delete cascade,
+  conta         uuid        not null references auth.users (id) on delete cascade,
+  cena_id       text        not null,
+  piso          text        not null,
+  memoria       jsonb,
+  portas        jsonb       not null default '[]'::jsonb,
+  propria       jsonb,
+  atualizado_em timestamptz not null default now(),
+  constraint sala_memorias_unica unique (sala_id, conta, cena_id, piso),
+  constraint sala_memorias_cena foreign key (sala_id, cena_id)
+    references public.sala_cenas (sala_id, cena_id) on delete cascade,
+  constraint sala_memorias_tamanho check (octet_length(coalesce(memoria, 'null'::jsonb)::text) <= 32768
+    and jsonb_typeof(portas) = 'array' and octet_length(portas::text) <= 131072
+    and (propria is null or (jsonb_typeof(propria) = 'object' and octet_length(propria::text) <= 163840)))
+);
+-- As Salas abertas antes da tabela: o que a área de agora lembra entra como memória, sem dizer por quem foi visto.
+insert into public.sala_memorias (sala_id, conta, cena_id, piso, memoria, portas)
+select a.sala_id, a.conta, a.cena_id, a.piso, a.area -> 'memoria',
+  case when jsonb_typeof(a.area #> '{elementos,portas}') = 'array' then a.area #> '{elementos,portas}' else '[]'::jsonb end
+from public.sala_vista_area a
+join public.sala_membros m on m.sala_id = a.sala_id and m.conta = a.conta and m.epoca_vista = a.epoca and m.papel <> 'mestre'
+  and m.removido_em is null
+join public.sala_cenas c on c.sala_id = a.sala_id and c.cena_id = a.cena_id
+where jsonb_typeof(a.area -> 'memoria') = 'object'
+on conflict (sala_id, conta, cena_id, piso) do nothing;
 
 create table if not exists public.sala_acesso_blocos (
   id        uuid        primary key default gen_random_uuid(),
@@ -2128,7 +2162,7 @@ create table if not exists sala_interno.canonico (
   versao  bigint not null default 1
 );
 
--- A vez em que cada delegação foi concedida, para a expiração do Fim do Turno. Fora da linha que o dono e o delegado leem:
+-- A vez em que cada delegação foi concedida. Desde 2026-12-22 (A5) a expiração do Fim do Turno não a usa mais. Fora da linha que o dono e o delegado leem:
 -- a vez pode ser de uma criatura Oculta (T-34, T-32). A linha antiga entrega a dela aqui e fica nula.
 create table if not exists sala_interno.delegacoes_vez (
   delegacao uuid primary key references public.sala_delegacoes (id) on delete cascade,
@@ -2240,6 +2274,7 @@ alter table public.sala_tokens enable row level security;
 alter table public.sala_nevoa enable row level security;
 alter table public.sala_vista_tokens enable row level security;
 alter table public.sala_vista_area enable row level security;
+alter table public.sala_memorias enable row level security;
 alter table public.sala_acesso_blocos enable row level security;
 alter table public.sala_projetor enable row level security;
 alter table public.sala_desenhos enable row level security;
@@ -2443,9 +2478,10 @@ $$;
 
 -- PERDA DE ACESSO DE UMA CONTA (seção 4.9, T-68). Sobe a época da conta na mesma transação: sai a posição (com a faixa e
 -- o retrato) do que ela não controla mais, o que ela controla é regravado na época nova com a posição do banco, e a área e
--- os blocos velhos saem (o projetor refaz). Sem projetor, a vista fica vazia, nunca velha. São dois tipos:
---   DIREITO: a conta deixou de poder ver. Delegação encerrada ou suspensa, rebaixada, removida, dono trocado,
---     Visão Compartilhada desligada. A memória de exploração acaba junto (esquecer_mapa).
+-- os blocos velhos saem (o projetor refaz). Sem projetor, a vista fica vazia, nunca velha. São três tipos:
+--   DIREITO: a conta deixou de poder ver. Rebaixada, removida, dono trocado. A memória de exploração acaba junto (esquecer_mapa).
+--   PELOS OUTROS (A11, 2026-12-22): delegação encerrada ou suspensa, Visão Compartilhada desligada. Sai da memória o que ela só
+--     viu pelos outros, e fica o que explorou com os próprios personagens (esquecer_o_alheio).
 --   LUGAR: a conta deixou de estar ali, ou o lugar fechou. Névoa que volta a cobrir, piso, cena, Tirar da Cena, o
 --     personagem por quem o grupo via, a luz do grupo que apagou. O que ela já explorou fica.
 -- O que muda dentro do piso (andar, porta, parede, luz comum) é do projetor.
@@ -2470,14 +2506,44 @@ begin
   where t.sala_id = p_sala and t.cena_id is not null and sala_interno.controla_conta(p_sala, p_conta, t.combatente, 'mover');
 end $$;
 
--- A memória de exploração dessas contas recomeça na época de agora delas. Uma escrita só, para uma mensagem só por Mestre.
-create or replace function sala_interno.esquecer_mapa(p_sala uuid, p_contas uuid[])
+-- A marca de que a memória dessas contas mudou na época de agora delas. Uma escrita só, para uma mensagem só por Mestre.
+create or replace function sala_interno.marcar_memoria(p_sala uuid, p_contas uuid[])
 returns void language sql security definer set search_path = '' as $$
   update public.sala_ordem_mestre o set memorias = o.memorias || n.novas
   from (select jsonb_object_agg(m.conta, m.epoca_vista) as novas from public.sala_membros m
     where m.sala_id = p_sala and m.conta = any (p_contas)) n
   where o.sala_id = p_sala and n.novas is not null
 $$;
+
+-- Essas contas esquecem tudo o que exploraram.
+create or replace function sala_interno.esquecer_mapa(p_sala uuid, p_contas uuid[])
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.sala_memorias x where x.sala_id = p_sala and x.conta = any (p_contas);
+  perform sala_interno.marcar_memoria(p_sala, p_contas);
+end $$;
+
+-- A própria cabe no lugar do total? Os tetos de sala_memorias, um por parte: com menos células ela pode ter mais faixas que o total.
+create or replace function sala_interno.propria_cabe(p jsonb)
+returns boolean language sql immutable set search_path = '' as $$
+  select coalesce(jsonb_typeof(p) = 'object' and coalesce(jsonb_typeof(p -> 'memoria'), 'null') in ('object', 'null')
+    and coalesce(jsonb_typeof(p -> 'portas'), 'array') = 'array'
+    and octet_length(coalesce(p -> 'memoria', 'null'::jsonb)::text) <= 32768
+    and octet_length(coalesce(p -> 'portas', '[]'::jsonb)::text) <= 131072, false)
+$$;
+
+-- Essas contas esquecem só o que viram pelos outros. Sem saber o que é próprio, esquecem tudo. ⚠ Nada aqui pode dar erro: ele
+-- desfaria a perda de acesso inteira.
+create or replace function sala_interno.esquecer_o_alheio(p_sala uuid, p_contas uuid[])
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.sala_memorias x where x.sala_id = p_sala and x.conta = any (p_contas)
+    and not sala_interno.propria_cabe(x.propria);
+  update public.sala_memorias x set memoria = x.propria -> 'memoria', portas = coalesce(x.propria -> 'portas', '[]'::jsonb),
+    atualizado_em = now()
+  where x.sala_id = p_sala and x.conta = any (p_contas);
+  perform sala_interno.marcar_memoria(p_sala, p_contas);
+end $$;
 
 -- A perda de direito de uma conta só.
 create or replace function sala_interno.subir_epoca_conta(p_sala uuid, p_conta uuid)
@@ -2487,16 +2553,26 @@ begin
   perform sala_interno.esquecer_mapa(p_sala, array[p_conta]);
 end $$;
 
--- As perdas de uma transação inteira: cada conta sobe uma época só, e a perda de direito vence a de lugar. O Mestre lê o
--- canônico e não tem vista para perder.
-create or replace function sala_interno.subir_epocas(p_sala uuid, p_direito uuid[], p_lugar uuid[])
+-- A conta que perde só o que via pelos outros.
+create or replace function sala_interno.subir_epoca_do_alheio(p_sala uuid, p_conta uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform sala_interno.nova_epoca(p_sala, p_conta);
+  perform sala_interno.esquecer_o_alheio(p_sala, array[p_conta]);
+end $$;
+
+-- As perdas de uma transação inteira: cada conta sobe uma época só. A perda de direito vence a do que se via pelos outros, e as
+-- duas vencem a de lugar. O Mestre lê o canônico e não tem vista para perder.
+drop function if exists sala_interno.subir_epocas(uuid, uuid[], uuid[]);
+create or replace function sala_interno.subir_epocas(p_sala uuid, p_direito uuid[], p_alheio uuid[], p_lugar uuid[])
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_conta uuid;
 begin
   for v_conta in select m.conta from public.sala_membros m
-      where m.sala_id = p_sala and m.removido_em is null and m.papel <> 'mestre' and m.conta = any (p_direito || p_lugar) loop
+      where m.sala_id = p_sala and m.removido_em is null and m.papel <> 'mestre' and m.conta = any (p_direito || p_alheio || p_lugar) loop
     perform sala_interno.nova_epoca(p_sala, v_conta);
   end loop;
+  perform sala_interno.esquecer_o_alheio(p_sala, p_alheio);
   perform sala_interno.esquecer_mapa(p_sala, p_direito);
 end $$;
 
@@ -2534,7 +2610,7 @@ declare
 begin
   if v_para is null then return; end if;
   select d.sala_id into v_sala from public.sala_delegacoes d where d.id = p_delegacao;
-  perform sala_interno.subir_epoca_conta(v_sala, v_para);
+  perform sala_interno.subir_epoca_do_alheio(v_sala, v_para);
   perform sala_interno.subir_versao_da_sala(v_sala);
   perform sala_interno.subir_canonico(v_sala);
 end $$;
@@ -3029,6 +3105,10 @@ create policy "a conta le a propria vista de tokens" on public.sala_vista_tokens
 drop policy if exists "a conta le a propria area" on public.sala_vista_area;
 create policy "a conta le a propria area" on public.sala_vista_area for select to authenticated
   using (conta = (select auth.uid()) and epoca = sala_interno.minha_epoca(sala_id));
+
+drop policy if exists "mestre le as memorias" on public.sala_memorias;
+create policy "mestre le as memorias" on public.sala_memorias for select to authenticated
+  using (sala_interno.mestre(sala_id));
 
 drop policy if exists "a conta le os proprios blocos" on public.sala_acesso_blocos;
 create policy "a conta le os proprios blocos" on public.sala_acesso_blocos for select to authenticated
@@ -3537,7 +3617,8 @@ declare
   v_barras  text[];
   v_junta   boolean;
   v_fechou  boolean := false;
-  v_direito uuid[] := '{}'; -- quem perde o direito de ver, e quem só perde o lugar
+  v_direito uuid[] := '{}'; -- quem perde o direito de ver, quem perde só o que via pelos outros, e quem só perde o lugar
+  v_alheio  uuid[] := '{}';
   v_lugar   uuid[] := '{}';
   v_c       record;
   v_d       uuid;
@@ -3617,7 +3698,7 @@ begin
     perform sala_interno.tirar_da_vista(p_sala, v_c.combatente, false);
     for v_d in select d.id from public.sala_delegacoes d
         where d.sala_id = p_sala and d.combatente = v_c.combatente and d.encerrada_em is null loop
-      v_direito := v_direito || sala_interno.fechar_delegacao(v_d, 'revogada');
+      v_alheio := v_alheio || sala_interno.fechar_delegacao(v_d, 'revogada');
       v_fechou := true;
     end loop;
     update public.sala_pedidos_movimento pm set estado = 'recusado', motivo = 'Combatente Ausente', respondido_em = now()
@@ -3634,7 +3715,7 @@ begin
       where r.sala_id = p_sala and r.combatente = any (v_donos) loop
     for v_d in select d.id from public.sala_delegacoes d
         where d.sala_id = p_sala and d.combatente = v_c.combatente and d.encerrada_em is null loop
-      v_direito := v_direito || sala_interno.fechar_delegacao(v_d, 'revogada');
+      v_alheio := v_alheio || sala_interno.fechar_delegacao(v_d, 'revogada');
       v_fechou := true;
     end loop;
     if v_c.dono is not null then v_direito := v_direito || v_c.dono; end if;
@@ -3717,29 +3798,30 @@ begin
   where o.sala_id = p_sala and (o.ordem, o.vez) is distinct from (x.ordem, v_ativo);
   perform sala_interno.recalcular_ordem(p_sala);
 
-  -- A expiração das delegações, contra a vez e a rodada, na mesma transação do avanço.
-  for v_c in select d.id, d.ate, d.desde_rodada, dv.vez as desde_vez from public.sala_delegacoes d
-      left join sala_interno.delegacoes_vez dv on dv.delegacao = d.id
+  -- A expiração das delegações, contra a vez e a rodada, na mesma transação do avanço. O Fim do Turno é o do combatente delegado
+  -- (A5, 2026-12-22): acaba quando a vez DELE passa, e não a que corria na concessão. Delegado já na vez dele, vale essa vez.
+  for v_c in select d.id, d.ate, d.combatente, d.desde_rodada from public.sala_delegacoes d
       where d.sala_id = p_sala and d.encerrada_em is null loop
-    if (v_c.ate = 'fimDoTurno' and (v_ativo is distinct from v_c.desde_vez or v_rodada <> v_c.desde_rodada
-          or v_status = 'finalizado'))
+    if (v_c.ate = 'fimDoTurno' and (v_status = 'finalizado'
+          or (v_e.documento ->> 'ativoId' = v_c.combatente and (v_ativo is distinct from v_c.combatente
+            or v_rodada <> sala_interno.inteiro(v_e.documento -> 'rodada')))))
        or (v_c.ate = 'fimDaRodada' and (v_rodada > v_c.desde_rodada or v_status = 'finalizado'))
        or (v_c.ate = 'fimDoEncontro' and v_status = 'finalizado') then
-      v_direito := v_direito || sala_interno.fechar_delegacao(v_c.id, 'expirada');
+      v_alheio := v_alheio || sala_interno.fechar_delegacao(v_c.id, 'expirada');
       v_fechou := true;
     end if;
   end loop;
 
-  -- A PERDA DE ACESSO do lance. Visão Compartilhada desligada: todo jogador recomeça só com o que vê sozinho (o espectador
+  -- A PERDA DE ACESSO do lance. Visão Compartilhada desligada: todo jogador fica só com o que viu sozinho (o espectador
   -- segue com a visão do grupo). Arte do mapa de Padrão para Estrito: o bloco inteiro da borda não pode ficar com ninguém.
   if v_fechou then perform sala_interno.subir_versao_da_sala(p_sala); end if;
   if v_junta and not sala_interno.compartilhada_de(p_doc) then
-    v_direito := v_direito || array(select m.conta from public.sala_membros m where m.sala_id = p_sala and m.papel = 'jogador');
+    v_alheio := v_alheio || array(select m.conta from public.sala_membros m where m.sala_id = p_sala and m.papel = 'jogador');
   end if;
   if v_e.documento #>> '{regras,arteDoMapa}' = 'padrao' and p_doc #>> '{regras,arteDoMapa}' is distinct from 'padrao' then
     v_lugar := v_lugar || sala_interno.contas_com_vista(p_sala, null, null);
   end if;
-  perform sala_interno.subir_epocas(p_sala, v_direito, v_lugar);
+  perform sala_interno.subir_epocas(p_sala, v_direito, v_alheio, v_lugar);
 
   -- Os eventos: todos ganham o id canônico (para a execução de macro), e os de
   -- sistema entram no Registro, com o público fixado agora pelas regras de hoje.
@@ -4285,7 +4367,7 @@ begin
     if coalesce(p_ligado, true) then
       update public.sala_pedidos_movimento pm set estado = 'recusado', motivo = 'Controle Retomado', respondido_em = now()
       where pm.sala_id = p_sala and pm.combatente = p_combatente and pm.autor = v_d.para and pm.estado = 'pendente';
-      perform sala_interno.subir_epoca_conta(p_sala, v_d.para);
+      perform sala_interno.subir_epoca_do_alheio(p_sala, v_d.para);
     else
       perform sala_interno.vista_do_controle(p_sala, p_combatente);
     end if;
@@ -4452,7 +4534,9 @@ begin
           except select l.luz from sala_interno.luzes_do_grupo(d.value) l) loop
     v_lugar := v_lugar || sala_interno.contas_com_vista(p_sala, p_cena_id, v_piso);
   end loop;
-  perform sala_interno.subir_epocas(p_sala, '{}', v_lugar);
+  perform sala_interno.subir_epocas(p_sala, '{}', '{}', v_lugar);
+  delete from public.sala_memorias x where x.sala_id = p_sala and x.cena_id = p_cena_id
+    and not exists (select 1 from jsonb_array_elements(p_dados -> 'pisos') p where p.value ->> 'id' = x.piso);
 
   perform sala_interno.subir_canonico(p_sala);
   return sala_interno.op_gravar(p_sala, p_op, 'gravar_cena', jsonb_build_object('versao', v_versao));
@@ -4500,7 +4584,7 @@ begin
     perform sala_interno.tirar_da_vista(p_sala, p_combatente, true);
   end if;
   perform sala_interno.vista_do_controle(p_sala, p_combatente);
-  perform sala_interno.subir_epocas(p_sala, '{}', v_lugar);
+  perform sala_interno.subir_epocas(p_sala, '{}', '{}', v_lugar);
   perform sala_interno.subir_canonico(p_sala);
   return sala_interno.op_gravar(p_sala, p_op, 'colocar_token', jsonb_build_object('versao', v_vers));
 end $$;
@@ -4525,7 +4609,7 @@ begin
     atualizado_por = auth.uid(), atualizado_em = now()
   where t.sala_id = p_sala and t.combatente = p_combatente returning versao into v_vers;
   perform sala_interno.tirar_da_vista(p_sala, p_combatente, false);
-  perform sala_interno.subir_epocas(p_sala, '{}', v_lugar);
+  perform sala_interno.subir_epocas(p_sala, '{}', '{}', v_lugar);
   perform sala_interno.subir_canonico(p_sala);
   return sala_interno.op_gravar(p_sala, p_op, 'tirar_token', jsonb_build_object('versao', v_vers));
 end $$;
@@ -4787,7 +4871,7 @@ begin
     where n.id = v_n.id returning versao into v_vers;
   end if;
   if p_dados -> 'soRevela' is distinct from 'true'::jsonb and sala_interno.nevoa_recobre(v_antes, v_dados) then
-    perform sala_interno.subir_epocas(p_sala, '{}', sala_interno.contas_com_vista(p_sala, p_cena_id, p_piso));
+    perform sala_interno.subir_epocas(p_sala, '{}', '{}', sala_interno.contas_com_vista(p_sala, p_cena_id, p_piso));
   end if;
   perform sala_interno.subir_canonico(p_sala);
   return sala_interno.op_gravar(p_sala, p_op, 'gravar_nevoa', jsonb_build_object('versao', v_vers));
@@ -4800,6 +4884,13 @@ returns boolean language sql immutable set search_path = '' as $$
     and not exists (select 1 from jsonb_array_elements(p) e
       where jsonb_typeof(e.value) is distinct from 'string'
         or (e.value #>> '{}') !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'))
+$$;
+
+-- Os tetos do título e do texto de nota e material, os de LIMITES_DE_EDICAO (vtt/ferramentas/edicao.js), que o assert confere.
+-- Em gravar_desenho valem para qualquer tipo: o tipo vem de quem grava.
+create or replace function sala_interno.texto_cabe(p_dados jsonb)
+returns boolean language sql immutable set search_path = '' as $$
+  select char_length(coalesce(p_dados ->> 'titulo', '')) <= 120 and char_length(coalesce(p_dados ->> 'texto', '')) <= 4000
 $$;
 
 -- Desenho e nota de jogador. O jogador só desenha no piso em que tem área. A
@@ -4823,7 +4914,7 @@ begin
        and exists (select 1 from jsonb_array_elements(c.dados -> 'pisos') p where p.value ->> 'id' = p_piso)) then
     raise exception 'Operação Inválida';
   end if;
-  if octet_length(p_dados::text) > 32768 then raise exception 'Operação Grande Demais'; end if;
+  if octet_length(p_dados::text) > 32768 or not sala_interno.texto_cabe(p_dados) then raise exception 'Operação Grande Demais'; end if;
   if v_papel <> 'mestre' and (v_camada = 'mestre' or not sala_interno.tem_area(p_sala, p_cena_id, p_piso)) then
     raise exception 'Sem Permissão';
   end if;
@@ -4876,7 +4967,7 @@ begin
      or p_publico is null or not sala_interno.publico_valido(p_publico) then
     raise exception 'Operação Inválida';
   end if;
-  if octet_length(p_dados::text) > 65536 then raise exception 'Operação Grande Demais'; end if;
+  if octet_length(p_dados::text) > 65536 or not sala_interno.texto_cabe(p_dados) then raise exception 'Operação Grande Demais'; end if;
   if not exists (select 1 from public.sala_materiais m where m.sala_id = p_sala and m.material_id = p_material_id)
      and (select count(*) from public.sala_materiais m where m.sala_id = p_sala) >= 50 then
     raise exception 'Limite da Sala';
@@ -5069,6 +5160,18 @@ begin
          or octet_length(coalesce(v_item #> '{area,elementos}', 'null'::jsonb)::text) > 131072) then
       raise exception 'Operação Grande Demais';
     end if;
+    if coalesce(jsonb_typeof(v_item -> 'lembranca'), 'null') not in ('object', 'null')
+       or coalesce(jsonb_typeof(v_item #> '{lembranca,portas}'), 'array') <> 'array'
+       or coalesce(jsonb_typeof(v_item #> '{lembranca,propria}'), 'null') not in ('object', 'null')
+       or coalesce(jsonb_typeof(v_item #> '{lembranca,propria,memoria}'), 'null') not in ('object', 'null')
+       or coalesce(jsonb_typeof(v_item #> '{lembranca,propria,portas}'), 'array') <> 'array' then
+      raise exception 'Operação Inválida';
+    end if;
+    if octet_length(coalesce(v_item #> '{lembranca,portas}', 'null'::jsonb)::text) > 131072
+       or octet_length(coalesce(v_item #> '{lembranca,propria}', 'null'::jsonb)::text) > 163840
+       or (jsonb_typeof(v_item #> '{lembranca,propria}') = 'object' and not sala_interno.propria_cabe(v_item #> '{lembranca,propria}')) then
+      raise exception 'Operação Grande Demais';
+    end if;
 
     v_alvo := (v_item ->> 'conta')::uuid;
     select * into v_m from public.sala_membros m where m.sala_id = p_sala and m.conta = v_alvo and m.removido_em is null;
@@ -5087,6 +5190,20 @@ begin
       where x.sala_id = p_sala and x.conta = v_alvo and x.cena_id = v_cena and x.piso = v_piso)
     on conflict (sala_id, conta, cena_id, piso) do update set area = excluded.area, epoca = excluded.epoca, atualizado_em = now()
     where (a.area, a.epoca) is distinct from (excluded.area, excluded.epoca);
+
+    -- O que a conta já explorou. Sem área nada muda: quem saiu do piso continua lembrando dele. O projetor de build anterior não
+    -- manda a lembrança: as portas vêm da área, e o que é próprio fica como estava.
+    if jsonb_typeof(v_item -> 'area') = 'object' then
+      insert into public.sala_memorias as x (sala_id, conta, cena_id, piso, memoria, portas, propria)
+      values (p_sala, v_alvo, v_cena, v_piso, v_item #> '{area,memoria}',
+        coalesce(v_item #> '{lembranca,portas}', case when jsonb_typeof(v_item #> '{area,elementos,portas}') = 'array'
+          then v_item #> '{area,elementos,portas}' end, '[]'::jsonb),
+        case when jsonb_typeof(v_item #> '{lembranca,propria}') = 'object' then v_item #> '{lembranca,propria}' end)
+      on conflict (sala_id, conta, cena_id, piso) do update set memoria = excluded.memoria, portas = excluded.portas,
+        propria = case when v_item ? 'lembranca' then excluded.propria else x.propria end, atualizado_em = now()
+      where (x.memoria, x.portas, x.propria) is distinct from (excluded.memoria, excluded.portas,
+        case when v_item ? 'lembranca' then excluded.propria else x.propria end);
+    end if;
 
     -- Os tokens, com o corte do banco.
     with entrada as (
@@ -5199,11 +5316,11 @@ end $$;
 -- ----------------------------------------------------------------------------
 
 revoke all on table public.sala_encontro, public.sala_cenas, public.sala_cena_blocos, public.sala_tokens, public.sala_nevoa,
-  public.sala_vista_tokens, public.sala_vista_area, public.sala_acesso_blocos, public.sala_projetor, public.sala_desenhos,
+  public.sala_vista_tokens, public.sala_vista_area, public.sala_memorias, public.sala_acesso_blocos, public.sala_projetor, public.sala_desenhos,
   public.sala_materiais, public.sala_extensoes, public.sala_extensoes_mestre, public.sala_delegacoes,
   public.sala_pedidos_movimento, public.sala_movimentos, public.sala_midia from public, anon, authenticated;
 grant select on public.sala_encontro, public.sala_cenas, public.sala_cena_blocos, public.sala_tokens, public.sala_nevoa,
-  public.sala_vista_tokens, public.sala_vista_area, public.sala_acesso_blocos, public.sala_projetor, public.sala_desenhos,
+  public.sala_vista_tokens, public.sala_vista_area, public.sala_memorias, public.sala_acesso_blocos, public.sala_projetor, public.sala_desenhos,
   public.sala_materiais, public.sala_extensoes, public.sala_extensoes_mestre, public.sala_delegacoes,
   public.sala_pedidos_movimento, public.sala_movimentos, public.sala_midia to authenticated;
 -- As colunas novas de salas (o senha_hash segue de fora).

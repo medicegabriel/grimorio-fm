@@ -557,7 +557,7 @@ function medirDanoRecebido(mundo, c, motor, estado, d, intencao, agora) {
   return comMotor(() => {
     const base = motor.aparar(estado, d);
     const r = motor.aplicarDanoRecebido(base, d, recebido, { opId: id });
-    if (!r?.aplicado) return { erro: r?.erro ?? (r?.repetida ? "Já Aplicada" : "Nada Mudou"), ...(r?.repetida ? { semMudanca: true } : {}) };
+    if (!r?.aplicado) return { erro: r?.erro ?? (r?.repetida ? "Já Aplicada" : "Nada Mudou"), ...(r?.repetida ? { semMudanca: true, repetida: true } : {}) };
     const calculo = r.calculo ?? { base: recebido.total, final: recebido.total, passos: [] };
     const aparado = motor.aparar(r.sessao, d);
     const depois = comAplicador(mundo, c, estado, aparado, entrada.aplicadorId ?? normalizarAutor(intencao.autor).combatente ?? null);
@@ -837,7 +837,7 @@ export function aceitarPedido(mundo, pedidoId, quem, ctx = {}) {
     op = p;
   } else {
     const prep = prepararOperacao(mundo, { ...p, id: p.id, quando: p.quando }, ctx);
-    if (prep.erro) return { mundo, ok: false, erro: prep.erro };
+    if (prep.erro) return { mundo, ok: false, erro: prep.erro, ...(prep.semMudanca ? { semMudanca: true } : {}), ...(prep.repetida ? { repetida: true } : {}) };
     op = prep.operacao;
   }
   op = { ...op, pedido: { estado: ESTADO_PEDIDO.ACEITO, por: normalizarAutor(quem), em: agora(), pedidoEm: p.pedido?.em ?? p.quando } };
@@ -845,6 +845,23 @@ export function aceitarPedido(mundo, pedidoId, quem, ctx = {}) {
   if (!r.ok) return { mundo, ok: false, conflitos: r.conflitos };
   return { ...r, operacao: op };
 }
+
+/**
+ * O Aceitar da tela do Mestre. O pedido que não muda nada (a RD anulou) sai da fila como recusado, e `erro` traz o motivo para o
+ * aviso: aberto, ele travava ali. A já aplicada não vira recusa, porque o dano dela entrou. Sem `operacao` na volta: é por ela
+ * faltar que a Sala manda a recusa ao banco, sem o motivo.
+ */
+export function aceitarOuRecusar(mundo, pedidoId, quem, ctx = {}) {
+  const r = aceitarPedido(mundo, pedidoId, quem, ctx);
+  if (r.ok || !r.semMudanca || r.repetida) return r;
+  const fora = recusarPedido(mundo, pedidoId, quem, ctx);
+  return fora.ok ? { ...r, mundo: fora.mundo, recusado: true } : r;
+}
+
+/* O que o mapa do jogador viu ao pedir, para o Mestre confirmar (seção 2.9 do plano do VTT: o alcance e a cobertura só sugerem).
+   O texto vem do aparelho de outra pessoa, então só entra o que está nesta lista. */
+export const AVISOS_DO_PEDIDO = Object.freeze(["Fora de Alcance", "Sem Linha de Visão", "Cobertura Total"]);
+export const avisosDoPedido = (op) => (Array.isArray(op?.entrada?.avisos) ? AVISOS_DO_PEDIDO.filter((a) => op.entrada.avisos.includes(a)) : []);
 
 /** A metade do alvo usa o resultado rolado no envio e a sessão vigente no aceite. */
 export function medirPedidoEmAliado(mundo, pedido, ctx = {}) {
