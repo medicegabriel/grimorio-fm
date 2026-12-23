@@ -235,7 +235,7 @@ export async function enviarChat(cliente, texto) {
   return dados;
 }
 
-/** Dados à mão, de fórmula. Todos leem a linha, e com `escondida` só o Mestre. */
+/** Dados à mão, de fórmula. Todos leem a linha, e com `escondida` só quem rolou e o Mestre. */
 export async function rolarNaSala(cliente, texto, { escondida = false } = {}) {
   const r = rolarFormula(texto, escondida ? { rotulo: "Rolagem Escondida" } : {});
   if (!r.ok) return r;
@@ -245,6 +245,6 @@ export async function rolarNaSala(cliente, texto, { escondida = false } = {}) {
   return { ...r, rolagem };
 }
 
-/** A rolagem de fórmula cujo resultado só o Mestre lê. */
+/** A rolagem de fórmula cujo resultado só quem rolou e o Mestre leem. */
 export const rolarEscondido = (cliente, texto) => rolarNaSala(cliente, texto, { escondida: true });
 

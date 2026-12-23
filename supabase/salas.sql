@@ -3069,14 +3069,16 @@ create policy "membro le o resumo visivel" on public.sala_resumos for select to 
 
 -- O delegado no escopo Mover e Agir lê o pedido feito ao combatente delegado. O que alguém escreveu como Mestre só se lê
 -- inteiro como Mestre: rebaixado, ele fica com a versão pública, e a rolagem da Oculta não tem nenhuma (T-68).
+-- A escondida só volta a quem a fez como jogador (e aos Mestres).
 drop policy if exists "quem ve todos le a operacao" on public.sala_operacoes;
 create policy "quem ve todos le a operacao" on public.sala_operacoes for select to authenticated
   using (sala_interno.mestre(sala_id)
-    or (not escondida and sala_interno.membro(sala_id)
+    or (sala_interno.membro(sala_id)
       and ((autor = (select auth.uid()) and papel <> 'mestre' and especie in ('pedido', 'rolagem', 'chat'))
-        or (especie = 'pedido' and sala_interno.dono_de(sala_id, dados ->> 'alvo') is not distinct from (select auth.uid()))
-        or (especie = 'pedido' and sala_interno.delegado_de(sala_id, dados ->> 'alvo', 'moverEAgir'))
-        or sala_interno.pode_ler_todos(sala_id, envolvidos))));
+        or (not escondida
+          and ((especie = 'pedido' and sala_interno.dono_de(sala_id, dados ->> 'alvo') is not distinct from (select auth.uid()))
+            or (especie = 'pedido' and sala_interno.delegado_de(sala_id, dados ->> 'alvo', 'moverEAgir'))
+            or sala_interno.pode_ler_todos(sala_id, envolvidos))))));
 
 drop policy if exists "mestre le o encontro" on public.sala_encontro;
 create policy "mestre le o encontro" on public.sala_encontro for select to authenticated
@@ -4043,7 +4045,8 @@ begin
     raise exception 'Operação Repetida';
   end if;
   if v_papel = 'espectador' and p_especie <> 'chat' then raise exception 'Sem Permissão'; end if;
-  if v_esc and not (p_especie = 'rolagem' and v_papel = 'mestre') then raise exception 'Sem Permissão'; end if;
+  -- A rolagem escondida do jogador (2026-12-23): só ele e os Mestres leem. Não gera linha pública.
+  if v_esc and not (p_especie = 'rolagem' and v_papel in ('mestre', 'jogador')) then raise exception 'Sem Permissão'; end if;
 
   v_dados := (p_dados - 'pedido') || jsonb_build_object('autor',
     jsonb_build_object('conta', v_conta::text, 'papel', v_papel)

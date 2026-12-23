@@ -23,7 +23,7 @@ import { horaDe, ROTULO_PAPEL } from "./sala-ui-dados";
  * ============================================================
  * Tudo o que o jogador e o espectador veem da Sala fora da própria Ficha, em abas: Colegas (resumo e Ficha compartilhada),
  * Criaturas (pelo nível de visão que o Mestre deu), Pedidos, Histórico (com Desfazer) e Registro (com o chat). O Mestre usa só
- * o Registro, com a rolagem escondida.
+ * o Registro. A rolagem escondida do jogador só ele e o Mestre leem.
  *
  * ⚠ SÓ O QUE A RLS DEIXOU LER. Nenhuma aba deriva nada de criatura: o que aparece vem do resumo cortado pelo banco
  * (`sala_resumos.publico`) e das linhas do Registro. A criatura Oculta nem chega aqui.
@@ -383,7 +383,7 @@ export default function PainelDaSala({
         {atual === "criaturas" && <AbaCriaturas {...props} />}
         {atual === "pedidos" && <AbaPedidos retrato={retrato} cliente={cliente} meus={meus} />}
         {atual === "historico" && <AbaHistorico retrato={retrato} cliente={cliente} meus={meus} />}
-        {atual === "registro" && <RegistroDaSala retrato={retrato} cliente={cliente} podeEscrever comEscondida={retrato.eu?.papel === "mestre"} />}
+        {atual === "registro" && <RegistroDaSala retrato={retrato} cliente={cliente} podeEscrever comEscondida />}
       </div>
     </aside>
   );

@@ -347,7 +347,10 @@ t("chat do espectador", !!(await op(U.E, "chat", { id: "f5", texto: "Oi" })).row
 t("espectador não opera", (await op(U.E, "operacao", { id: "e1", tipo: "dano", alvo: "gobB", delta: [] })).erro, "Sem Permissão");
 t("espectador não rola", (await op(U.E, "rolagem", { id: "e2", rolagem: { total: 3 } })).erro, "Sem Permissão");
 t("rolagem escondida sem pública", (await op(U.M, "rolagem", { id: "f6", rolagem: { tipo: "teste", total: 19 } }, true)).rows?.[0].publica_id, null);
-t("jogador não esconde", (await op(U.J1, "rolagem", { id: "j0", rolagem: { total: 3 } }, true)).erro, "Sem Permissão");
+t("jogador esconde a rolagem dele, sem pública", (await op(U.J1, "rolagem", { id: "j0", combatente: "lia", rolagem: { tipo: "teste", total: 7319 } }, true)).rows?.[0].publica_id, null);
+t("jogador não esconde com o personagem alheio", (await op(U.J1, "rolagem", { id: "j01", combatente: "rui", rolagem: { total: 3 } }, true)).erro, "Sem Permissão");
+t("jogador só esconde rolagem", (await op(U.J1, "chat", { id: "j02", texto: "x" }, true)).erro, "Sem Permissão");
+t("espectador não esconde", (await op(U.E, "rolagem", { id: "e3", rolagem: { total: 3 } }, true)).erro, "Sem Permissão");
 t("rolagem do personagem", !!(await op(U.J1, "rolagem", { id: "f7", combatente: "lia", rolagem: { tipo: "dano", total: 8, dados: [3, 5] } })).rows?.[0].publica_id, true);
 t("rolagem com combatente alheio", (await op(U.J1, "rolagem", { id: "j1", combatente: "gobB", rolagem: { total: 3 } })).erro, "Sem Permissão");
 t("jogador não opera direto na criatura", (await op(U.J1, "operacao", { id: "j2", tipo: "dano", alvo: "gobB", delta: [] })).erro, "Sem Permissão");
@@ -380,7 +383,7 @@ t("pública tem menos que a completa", (await seqs("sala_operacoes_publicas")).l
 const completasDe = async (conta) => (await linhas(conta,
   "select operacao_id from public.sala_operacoes where sala_id = $1 order by seq", [S])).map((r) => r.operacao_id);
 t("J2 lê completo só o chat", await completasDe(U.J2), ["f4", "f5"]);
-t("J1 lê completo o dele e o chat", await completasDe(U.J1), ["f4", "f5", "f7", "f8", "p1"]);
+t("J1 lê completo o dele e o chat", await completasDe(U.J1), ["f4", "f5", "j0", "f7", "f8", "p1"]);
 t("o Mestre lê tudo", (await completasDe(U.M)).length, (await seqs("sala_operacoes")).length);
 t("quem não é membro não lê registro", await completasDe(U.N), []);
 const publicasDe = async (conta) => (await linhas(conta,
@@ -398,6 +401,11 @@ const tudoDoJ2 = J(await Promise.all(["salas (id, codigo)", "sala_membros", "sal
 })));
 t("nada do que o jogador lê cita o Oculto", /gobO|Goblin Oculto|mar2|Vigia/.test(tudoDoJ2), false);
 t("nada do que o jogador lê traz a escondida", /"total":19/.test(tudoDoJ2), false);
+t("nem a que o colega escondeu", /7319/.test(tudoDoJ2), false);
+// Nem com a ficha inteira compartilhada, que abre as outras operações da lia.
+await linhas(U.J1, "select public.compartilhar_ficha($1,'lia',$2)", [S, U.J2]);
+t("ficha compartilhada abre a rolagem aberta e não a escondida", [(await completasDe(U.J2)).includes("f7"), (await completasDe(U.J2)).includes("j0")], [true, false]);
+await linhas(U.J1, "select public.compartilhar_ficha($1,'lia',$2,false)", [S, U.J2]);
 
 /* ---------------------------------------------------------------- pedidos */
 

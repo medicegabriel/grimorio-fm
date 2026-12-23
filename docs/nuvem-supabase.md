@@ -927,7 +927,7 @@ As telas moram em `src/nuvem/sala-ui/` (guia delas em `docs/afty-encontros.md`, 
 - **Sinais do jogador ao Mestre** como linha de `rolagem` (sem SQL novo): `dados.iniciativa` e `dados.fimDeTurno`. O banco confere que o jogador é dono do combatente que
   rola. O Mestre trata uma vez por linha, e o tratado fica em `encontro.sala.sinais` (`sala-telas.js`, `sinaisDoJogador`).
 - **Rolagens da Ficha** viram linha de `rolagem` (id `rol:<id da rolagem>`): o espelho do jogador publica o que o `log` da sessão ganhou, e a ligação do Mestre o que o `log`
-  de uma criatura ganhou. A rolagem escondida é só do Mestre (`escondida: true`).
+  de uma criatura ganhou. A rolagem escondida (`escondida: true`) é do Mestre ou do jogador, e só quem rolou e os Mestres leem (`migrations/20261223180000_sala_rolagem_escondida_do_jogador.sql`).
 - **Pedido do jogador**: `registrar("pedido", ...)` com a intenção e `delta: []`. O dono do alvo responde por `responder_pedido` com a operação medida no aparelho dele.
 - **Escrita que desiste**: `useSalaDoEncontro` devolve `falhas` e `tentarDeNovo`, e a tela do Mestre mostra o aviso.
 - **Perda de Vida** (T-46, 2026-12-21) é tipo próprio nas duas `gravar_operacao` e na `publica` (o valor aparece em toda visão, como o Dano). O Dano pela Metade gravado como
