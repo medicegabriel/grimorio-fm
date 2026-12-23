@@ -299,7 +299,7 @@ function LinhaDaConsulta({ item }) {
 
 /* `doMestre` libera a consulta da ficha (Imunidades, Atributos, Perícias, Aptidões, Características, Dotes, Treinos e Notas): este painel
    também abre para o jogador com a ficha delegada na Sala, e o que ele vê disso ainda é decisão do autor. */
-export default function PainelCriatura252({ combatente: c, derivado: d, estado: cs, resumo, combatentes, acoes, doMestre = false }) {
+export default function PainelCriatura252({ combatente: c, derivado: d, estado: cs, resumo, combatentes, acoes, doMestre = false, rodada = null }) {
   const passo = (fn) => acoes.sessao(c.id, (s) => fn(s));
   const morte = useMemo(() => V.desafiandoAMorte(cs, { abatido: c.flags.abatido }), [cs, c.flags.abatido]);
   const nomes = useMemo(() => new Map(combatentes.map((x) => [x.id, x.nome])), [combatentes]);
@@ -330,6 +330,7 @@ export default function PainelCriatura252({ combatente: c, derivado: d, estado: 
   const s = d.stats ?? {};
   const snap = d.snapshot ?? {};
   const acoesDaFicha = snap.actions?.list ?? [];
+  const acoesDoTurno = rodada > 0 ? V.TIPOS_DE_ACAO_252.map((tipo) => [tipo, snap.actions?.total?.[tipo] ?? 0]).filter(([, max]) => max > 0) : [];
   const habilidades = (snap.features ?? []).filter(Boolean);
   const condicoes = cs.activeConditions ?? [];
   const daAlma = d.almaEstado?.condicoes ?? [];
@@ -535,6 +536,13 @@ export default function PainelCriatura252({ combatente: c, derivado: d, estado: 
       </Secao>
 
       <Secao titulo="Ações" icone={Swords} contagem={acoesDaFicha.length}>
+        {acoesDoTurno.length > 0 && (
+          <div className="ec-contadores ec-acoes-turno" role="group" aria-label="Ações do Turno">
+            {acoesDoTurno.map(([tipo, max]) => (
+              <Contador key={tipo} rotulo={TIPO_DE_ACAO[tipo]} usados={V.acoesUsadas252(cs, rodada, tipo)} max={max} onMudar={(v) => passo((x) => V.emAcoesUsadas(x, rodada, tipo, v))} />
+            ))}
+          </div>
+        )}
         {acoesDaFicha.length === 0 ? <Vazio titulo="Nenhuma Ação na Ficha" /> : (
           <ul className="ec-acoes">
             {acoesDaFicha.map((a) => <LinhaDaAcao key={a.id ?? a.name} a={a} nomeDaCriatura={snap.name ?? c.nome} onRolar={(pedido) => rolar(comExplosaoEmCadeia(pedido, snap, a))} margemAtaque={snap.critMargins?.ataque} />)}

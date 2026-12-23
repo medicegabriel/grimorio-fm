@@ -297,6 +297,14 @@ export const emSuscetivel = (cs, v) => comPatch(cs, { susceptivelFinalizacao: v 
 export const contadorRecuperar = (usados) => Math.max(0, usados - 1);
 export const contadorGastar = (usados, max) => Math.min(max, usados + 1);
 
+/* AS AÇÕES DO TURNO (2026-12-23): o que a criatura já gastou de cada tipo. É a MESMA conta do mapa (`acoesVtt`, em
+   `vtt/automacao/ataque-no-mapa.js`), que vale enquanto a rodada for a dela: na rodada seguinte tudo volta sozinho. */
+export const TIPOS_DE_ACAO_252 = ["comum", "bonus", "rapida", "movimento", "reacao"];
+export const acoesUsadas252 = (cs, rodada, tipo) => (cs?.acoesVtt?.rodada === rodada ? cs.acoesVtt[tipo] ?? 0 : 0);
+export const emAcoesUsadas = (cs, rodada, tipo, usados) => comPatch(cs, {
+  acoesVtt: { ...(cs.acoesVtt?.rodada === rodada ? cs.acoesVtt : {}), rodada, [tipo]: Math.max(0, usados) },
+});
+
 /* Origem: CombatantPanel.jsx:1676-1683. */
 export const emCondicaoAdicionada = (cs, c) => comPatch(cs, { activeConditions: [...(cs.activeConditions ?? []), c] });
 export const emCondicaoRemovida = (cs, id) => comPatch(cs, {
@@ -613,7 +621,9 @@ function comecoDaRodada(combatState, d, op) {
 /** Origem: useEncounter.js:116-140 (START_COMBAT, o começo da rodada 1 de cada combatente). */
 export function turnoIniciaCombate(combatState, d, op) {
   if (op?.abatido) return combatState;
-  return comecoDaRodada(combatState, d, op);
+  // Um combate novo recomeça na rodada 1, e as ações gastas na rodada 1 do anterior não valem para ele.
+  const { acoesVtt: _gastas, ...limpo } = combatState;
+  return comecoDaRodada(limpo, d, op);
 }
 
 /** Origem: useEncounter.js:142-150 (START_COMBAT, o turno do primeiro) e :212-228 (NEXT_TURN, o turno que entra). */

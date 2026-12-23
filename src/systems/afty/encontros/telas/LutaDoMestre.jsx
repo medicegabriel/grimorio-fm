@@ -411,7 +411,7 @@ export function PainelDoEscolhido({ c, encontro, derivado, mundo, acoes, onRemov
     corpo = (
       <PainelCriatura252
         combatente={c} derivado={derivado.derivados[c.id]} estado={estado} resumo={derivado.resumos[c.id]}
-        combatentes={encontro.combatentes} acoes={acoes} doMestre
+        combatentes={encontro.combatentes} acoes={acoes} doMestre rodada={encontro.rodada}
       />
     );
   } else if (erro || !estado) {

@@ -354,6 +354,8 @@ body:has(.ec-raiz[data-mapa]) div:has(> button[aria-label="Abrir documentos"][ar
 .ec-linha-controles, .ec-contadores { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .ec-contador { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ec-contador-rotulo { font-size: 13px; color: var(--ec-t2); }
+.ec-acoes-turno { display: grid; }
+.ec-acoes-turno .ec-contador { display: grid; grid-template-columns: 6rem 2.5rem auto; justify-content: start; }
 .ec-contador-num b { font: 700 16.5px var(--ec-display); }
 .ec-contador-num small { color: var(--ec-t3); }
 .ec-contador-botoes { display: inline-flex; gap: 4px; }
