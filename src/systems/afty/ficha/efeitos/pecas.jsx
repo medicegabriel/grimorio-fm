@@ -17,6 +17,7 @@ import { ChevronDown, Minus, Plus, RotateCcw, Check, X, AlertTriangle } from "lu
 import TextoRico from "../../ui/TextoRico";
 import { ListaDeFontes } from "./ui-fontes";
 import { estaLigado, Sessao } from "./ponte";
+import DadosDeVida from "../DadosDeVida";
 import { useCamadaDeVoltar } from "../../../../celular/camadas";
 import { sinal } from "./util";
 
@@ -266,6 +267,7 @@ export function PainelVital({ tipo, m, onFechar, atalhos = false }) {
       {avisoTemp && avisoTemp.marca === tempManual && (
         <div className="m-pv-aviso" role="status"><AlertTriangle aria-hidden="true" />{avisoTemp.texto}</div>
       )}
+      {tipo === "pv" && acoes.gastarDadosDeVida && <DadosDeVida sessao={sessao} derived={derived} onSessao={acoes.gastarDadosDeVida} onCurou={acoes.curouComDados} className="m-pv-dados" />}
       {fontes && Object.keys(fontes).length > 0 && (
         <div className="m-pv-bloco">
           <div className="m-rotulo">{tipo === "pv" ? "Vida Temporária" : `${rotulo} Temporário`}</div>

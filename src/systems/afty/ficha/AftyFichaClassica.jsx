@@ -56,6 +56,7 @@ import { avisoDoEstadoDaAlma } from "../afty-alma-estados";
 import { prepararRolagemEspecializacao, registrarAtaqueEspecializacao, aplicarCuraRoladaEspecializacao } from "./ficha-especializacoes";
 import { prepararRolagem } from "./abas-g2/rolagem-g2";
 import PainelDeMorte from "./PainelDeMorte";
+import DadosDeVida from "./DadosDeVida";
 import { rolarTeste, rolarDano } from "./ficha-rolagem";
 import { preparaRolagemArma, registraRolagemArma, configuraArmaNaSessao, marcaErroDaArma, danoDaAmpla, usaAmpla } from "../afty-propriedades-armas";
 import PrimitivasDeAddon from "../ui/PrimitivasDeAddon";
@@ -1136,6 +1137,7 @@ export default function AftyFicha({
             )}
           </div>
           <ControleVidaTemporaria sessao={sessao} hpMax={derived.hp} onSessao={atualiza} />
+          <DadosDeVida sessao={sessao} derived={derived} onSessao={atualiza} className="max-w-md pb-2" />
           <PainelDeMorte sessao={sessao} derived={derived} onSessao={atualiza} modo={modo} className="mb-2" />
 
           {/* ---------- Guarda Inabalável ----------

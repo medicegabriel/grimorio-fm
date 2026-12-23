@@ -459,6 +459,7 @@
 .e-g2 .m-pv-motivo { display: flex; align-items: center; gap: 8px; font-size: var(--e-fs-corpo, 13.5px); color: var(--e-t2); }
 .e-g2 .m-pv-definir { align-self: flex-start; }
 .e-g2 .m-pv-bloco { display: grid; gap: 4px; padding-top: 8px; border-top: 1px solid var(--e-linha); }
+.e-g2 .m-pv-dados { padding-top: 8px; border-top: 1px solid var(--e-linha); }
 .e-g2 .m-pv-rodape { display: flex; justify-content: flex-end; }
 .e-g2 .pf-fontes { min-width: 220px; font-size: var(--e-fs-corpo, 13.5px); }
 .e-g2 .pf-fontes-titulo { font-weight: 700; margin-bottom: 6px; }
