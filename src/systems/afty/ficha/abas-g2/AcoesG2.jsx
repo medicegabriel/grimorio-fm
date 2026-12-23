@@ -34,7 +34,7 @@ import { CuraDoItem } from "../PainelConteudo";
 import { ControlesRitual } from "../abas/AbaAcoes";
 import MesaG2 from "./MesaG2";
 import { celulasDaMesa } from "./mesa-celulas";
-import { Motivo, Rolar, Secao } from "./pecas-mesa";
+import { Motivo, PropriedadesDaArma, Rolar, Secao } from "./pecas-mesa";
 import { useDestaqueG2 } from "./usar-destaque-g2";
 import { motivoDaRecusa, travaDoFeitico, etapaDoRitual } from "./rolagem-g2";
 import {
@@ -265,9 +265,7 @@ function LinhaDano({ e, rolar, prova, avisar, critico, onCritico, modoDano, aber
             {e.propriedades?.length > 0 && (
               <div className="m-bloco">
                 <h3 className="m-bloco-titulo">Propriedades</h3>
-                <div className="m-chips">
-                  {e.propriedades.map((p) => <span key={p.id} className="m-chip" data-tom={p.concedida ? "destaque" : undefined}>{p.rotulo}</span>)}
-                </div>
+                <PropriedadesDaArma lista={e.propriedades} />
               </div>
             )}
             {!e.propriedades?.length && !e.imbuir && !info && e.fonte !== "basico" && <p className="m-sem-detalhe">Sem Propriedades</p>}
