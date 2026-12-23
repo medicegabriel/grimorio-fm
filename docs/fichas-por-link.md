@@ -87,13 +87,13 @@ translate(rtrim(encode(decode(
 Todas em `public`, `security definer`, `set search_path = ''`, com `revoke all ... from public, anon, authenticated` antes do
 `grant`. Nomes em `RPC` e assinaturas em `ASSINATURAS` de `link-contrato.js` (os NOMES dos argumentos contam: o PostgREST acha a
 função pelo corpo JSON, e os dois clientes montam o corpo por `corpoDaRpc`). As recusas do dono são
-`raise exception '<código>'` (SQLSTATE `P0001`), com o código em `ERROS`. As 12 funções de apoio moram em `link_interno`, também
+`raise exception '<código>'` (SQLSTATE `P0001`), com o código em `ERROS`. As 13 funções de apoio moram em `link_interno`, também
 com `search_path` vazio e nomes qualificados, mas SEM `security definer`: rodam como quem as chama, e só as cinco de `public`
 (que rodam como o dono das funções) as alcançam, porque ninguém mais tem `usage` no esquema.
 
 | Função | Quem executa | Devolve | Recusas |
 |---|---|---|---|
-| `ler_ficha_por_link(p_token text) returns jsonb` | `anon`, `authenticated` | `null` ou `{ versao: 1, atualizadoEm, ficha }` | nenhuma: toda recusa é `null` |
+| `ler_ficha_por_link(p_token text) returns jsonb` | `anon`, `authenticated` | `null` ou `{ versao: 1, atualizadoEm, ficha }`, mais `sessao` quando o dono tem sessão na nuvem (D2) | nenhuma: toda recusa é `null` |
 | `link_da_ficha(p_chave text, p_id text) returns jsonb` | `authenticated` | `{ token, criadoEm, atualizadoEm }` ou `null` (sem link) | `link_conta_anonima`, `link_ficha_ausente`, `link_tipo_nao_suportado` |
 | `criar_link_ficha(p_chave text, p_id text) returns jsonb` | `authenticated` | `{ token, criadoEm, atualizadoEm }`. Idempotente: já havendo link, devolve o mesmo | as três |
 | `trocar_link_ficha(p_chave text, p_id text) returns jsonb` | `authenticated` | `{ token, criadoEm, atualizadoEm }` com token NOVO. Sem link, cria | as três |
@@ -162,6 +162,7 @@ link com esse token (comparação exata, ~ e = sensíveis a caixa)
 nenhum, apagado, dados nulo, dados não objeto       -> null
 não elegível (seção 6)                              -> null
 senão jsonb_build_object('versao', 1, 'atualizadoEm', <hora>, 'ficha', <projeção>)
+      mais 'sessao' = link_interno.sessao_do_link(<conta>, <id>), só quando não é null (D2)
 ```
 
 `stable`. Nada de `raise` aqui: o visitante só vê `null` ou a ficha.
@@ -352,7 +353,8 @@ Os três extras de tela (os dois botões de provedor, "Enviar Link" e o estado `
 5. Addons antes de derivar (S-45): `aplicarAddons(unirAddons([ficha]).pacotes)`, como o `FichaDoColega` da
    `TelaDoJogador.jsx`. A hidratação de entrada (nativos da Guilda para `mesa`, Guerra nativa do Eclesiastes, compostos) é a
    `hidratarFicha` de `afty-addons-compostos.js`, que o próprio `deriveAfty` e o `addonsDaCriatura` já chamam.
-6. Sessão cheia (D2): `sessaoEmBranco(derived)` de `ficha/ficha-sessao.js`, com `derived` = `deriveAfty(ficha)`. Passa à
+6. Sessão (D2): `normalizaSessao(dados.sessao, derived)` de `ficha/ficha-sessao.js`, com `derived` = `deriveAfty(ficha)`. Entram só
+   a Vida, a Energia e o total dos temporários de cada uma. Sem `sessao` na resposta, os recursos saem cheios. Passa à
    `AftyFichaG2` como `sessao` (modo embutido, que não lê nem grava a loja) com `onSessao`, `onVoltar` e `onEditar` sem
    efeito, como o `FichaDoColega` faz, e com `soLeitura` (etapa 4). Leitura congelada (D8): nada muda até recarregar.
 7. `soLeitura` muda três coisas na G2 embutida: o tema do dono aparece (D3, o embutido do Encontro sai sempre no padrão), a
@@ -393,7 +395,7 @@ Os três extras de tela (os dois botões de provedor, "Enviar Link" e o estado `
 | Nº | Decisão |
 |---|---|
 | D1 | V1 aceita fichas com rulesVersion resolvido `player` ou `afty` nos quatro inventários (seção 6), sem `isTemplate` nem `isBuiltIn` verdadeiros. A 2.5.2 fica fora, inclusive a ficha que grava `"2.5.2"` noutro inventário. A projeção grava o rulesVersion resolvido quando falta |
-| D2 | Sessão fora do link, menos a Vida e a Energia (2026-12-23): `supabase/migrations/20261223120000_ficha_por_link_vida_energia.sql` acrescenta `sessao: { hpAtual, peAtual, pvTempFontes, peTempFontes }` à leitura quando `public.chaves` tem a sessão da ficha. Sem a linha (ou sem o SQL colado) o visitante vê recursos cheios. Prova: `supabase/prova-links-vida-pglite.mjs` |
+| D2 | Sessão fora do link, menos a Vida e a Energia (2026-12-23): `supabase/migrations/20261223120000_ficha_por_link_vida_energia.sql` acrescenta `sessao: { hpAtual, peAtual, pvTempFontes, peTempFontes }` à leitura quando `public.chaves` tem a sessão da ficha. Os dois últimos trazem só a soma, como `{ "Temporários": 13 }`, porque o nome da fonte de um pacote leva o nome do aliado. Sem a linha (ou sem o SQL colado) o visitante vê recursos cheios. Prova: `supabase/prova-links-vida-pglite.mjs` |
 | D3 | Retrato (`portraitUrl`, `portraitFocus`) e tema (`aparencia`) viajam |
 | D4 | Autor, 2026-12-02, "Tratar como o export": a ficha viaja com os addons que carrega, inclusive cópia de pacote privado, como no export JSON e na Sala. Nenhum bloqueio nem marca nova de pacote |
 | D5 | Endereço `/Ficha/<token>` |
@@ -447,7 +449,8 @@ está rodando: cada uma roda os próprios asserts e informa, e a rodada integrad
 
 ## 15. Portão A: o SQL que o autor cola
 
-Arquivo: `supabase/migrations/20261202191424_fichas_por_link.sql`. O agente nunca roda SQL no Supabase.
+Arquivos, nesta ordem: `supabase/migrations/20261202191424_fichas_por_link.sql` e `supabase/migrations/20261223120000_ficha_por_link_vida_energia.sql`
+(só o segundo, se o primeiro já está no banco: publique o site e cole logo depois). O agente nunca roda SQL no Supabase.
 
 1. **Projeto.** O mesmo projeto do Supabase da nuvem pessoal, onde o `supabase/esquema.sql` já rodou (a migração usa
    `public.fichas`). Se houver um projeto de teste com a mesma nuvem, cole lá primeiro e repita no de produção.
@@ -461,7 +464,7 @@ Arquivo: `supabase/migrations/20261202191424_fichas_por_link.sql`. O agente nunc
 5. **Conferências de estrutura**, como `postgres` (o papel padrão do Editor):
 
 ```sql
--- 1. As 17 funções: dono, definer e search_path.
+-- 1. As 18 funções (17 antes do SQL de Vida e Energia): dono, definer e search_path.
 select p.oid::regprocedure as funcao, pg_get_userbyid(p.proowner) as dono, p.prosecdef as definer, p.proconfig
 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'link_interno'
@@ -470,7 +473,7 @@ where n.nspname = 'link_interno'
 order by 1;
 ```
 
-Esperado: 17 linhas, `dono` = `postgres` em todas, `definer` verdadeiro só nas cinco de `public`, `proconfig` =
+Esperado: 18 linhas, `dono` = `postgres` em todas, `definer` verdadeiro só nas cinco de `public`, `proconfig` =
 `{search_path=""}` em todas.
 
 ```sql
@@ -487,7 +490,7 @@ order by 1;
 ```
 
 Esperado: `public` falso em todas. `ler_ficha_por_link`: `anon` e `authenticated` verdadeiros. As outras quatro de `public`:
-só `authenticated`. As 12 de `link_interno`: tudo falso.
+só `authenticated`. As 13 de `link_interno`: tudo falso.
 
 ```sql
 -- 3. Esquema, tabela e RLS.

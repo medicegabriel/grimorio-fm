@@ -11,7 +11,8 @@
    authenticated e service_role, auth.uid() e auth.jwt() pelo request.jwt.claims,
    auth.users, e o PIOR caso de grant: esquema, tabela, sequência e função nova
    expostos sozinhos ao anon e ao authenticated), roda o supabase/esquema.sql, roda
-   a migração DUAS vezes (e uma terceira com links gravados) e prova:
+   a migração DUAS vezes (e uma terceira com links gravados), sempre com a de Vida e
+   Energia por cima, e prova:
    - os casos de asserts/link-projecao-casos.json no SQL, contra o esperado e contra
      o espelho de src/nuvem/link-projecao.js;
    - o que anon, conta logada, conta anônima, outra conta e o dono conseguem;
@@ -42,6 +43,8 @@ if (arquivos.length !== 1) {
   process.exit(1);
 }
 const MIGRACAO = ler(`./migrations/${arquivos[0]}`);
+/* A leitura com Vida e Energia (2026-12-23), que roda sempre depois da primeira. */
+const VIDA = ler("./migrations/20261223120000_ficha_por_link_vida_energia.sql");
 const casos = JSON.parse(ler("../asserts/link-projecao-casos.json"));
 
 let ok = 0;
@@ -121,6 +124,8 @@ await db.exec(MIGRACAO, { onNotice: (n) => avisos[0].push(n.message) });
 ok++;
 await db.exec(MIGRACAO, { onNotice: (n) => avisos[1].push(n.message) });
 ok++;
+await db.exec(VIDA);
+ok++;
 t("primeira execução: só o aviso do drop constraint if exists",
   avisos[0], ['constraint "links_chave" of relation "links" does not exist, skipping']);
 t("segunda execução: só avisos de já existe", avisos[1].every((m) => / already exists, skipping$/.test(m)), true);
@@ -147,7 +152,7 @@ const procs = await su(`
   select n.nspname || '.' || p.proname as nome, p.proconfig, p.prosecdef, p.provolatile
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'link_interno' or (n.nspname = 'public' and p.proname = any($1))`, [Object.values(C.RPC)]);
-t("17 funções da migração (12 internas e as cinco)", procs.length, 17);
+t("18 funções das duas migrações (13 internas e as cinco)", procs.length, 18);
 for (const p of procs) {
   t(`search_path vazio: ${p.nome}`, p.proconfig, ['search_path=""']);
   const publica = p.nome.startsWith("public.");
@@ -503,6 +508,7 @@ t("revogado antes de criado é recusado",
 /* Rodar a migração de novo com links gravados. */
 const antes3 = await su("select token, revogado_em from link_interno.links order by token");
 await db.exec(MIGRACAO);
+await db.exec(VIDA);
 ok++;
 t("rodar de novo não mexe nos links", await su("select token, revogado_em from link_interno.links order by token"), antes3);
 t("rodar de novo mantém o formato do token aceito pelo check", await inserirLink("curto", DONO, "fm_creatures_player_v1", "f-res"), "23514");

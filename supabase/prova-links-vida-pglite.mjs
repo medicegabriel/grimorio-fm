@@ -3,7 +3,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { registerHooks } from "node:module";
 
+/* O código do app importa sem extensão, como o Vite resolve. */
+registerHooks({ resolve(s, c, n) {
+  try { return n(s, c); } catch (e) { if (s.startsWith(".") && !s.endsWith(".js")) return n(`${s}.js`, c); throw e; }
+} });
+const { semReservaOrfa } = await import("../src/systems/afty/ficha/pacotes-aliados.js");
 const { PGlite } = await import(pathToFileURL(join(process.argv[2], "index.js")).href);
 const ler = (c) => readFileSync(new URL(c, import.meta.url), "utf8");
 const NOVA = ler("./migrations/20261223120000_ficha_por_link_vida_energia.sql");
@@ -56,10 +62,26 @@ await grava(OUTRO, JSON.stringify({ hpAtual: 1, peAtual: 1 }));
 t("sessão de outra conta com o mesmo id não entra", (await abre()).sessao, undefined);
 
 await grava(DONO, JSON.stringify({
-  hpAtual: 12, peAtual: 3, pvTempFontes: { Guarda: 5 }, peTempFontes: {},
+  hpAtual: 12, peAtual: 3, pvTempFontes: { Guarda: 5, Fluxo: 2 }, peTempFontes: {},
   log: ["segredo"], historico: [1], favoritos: ["x"], condicoes: ["y"], buffs: [1], almaAtual: 40,
 }));
-t("só os quatro campos saem", (await abre()).sessao, { hpAtual: 12, peAtual: 3, pvTempFontes: { Guarda: 5 }, peTempFontes: {} });
+t("só os quatro campos saem", (await abre()).sessao, { hpAtual: 12, peAtual: 3, pvTempFontes: { "Temporários": 7 } });
+
+/* A reserva de um pacote leva o nome do aliado na chave (`nomeDaReserva`, pacotes-aliados.js). */
+const DO_ALIADO = "Pacote · Inspirar · Apoio · De Fulana Secreta";
+await grava(DONO, JSON.stringify({ hpAtual: 12, pvTempFontes: { [DO_ALIADO]: 8, Guarda: 5 }, peTempFontes: { [DO_ALIADO]: 3 } }));
+const comAliado = await abre();
+t("temporário de aliado sai só na soma", comAliado.sessao,
+  { hpAtual: 12, pvTempFontes: { "Temporários": 13 }, peTempFontes: { "Temporários": 3 } });
+t("o nome do aliado não sai", /Fulana|Pacote|Inspirar/.test(JSON.stringify(comAliado)), false);
+/* A página não pode tomar a soma por reserva órfã de pacote e jogá-la fora. */
+const naPagina = semReservaOrfa({ ...comAliado.sessao, buffs: [] });
+t("a página mantém a soma", [naPagina.pvTempFontes, naPagina.peTempFontes], [{ "Temporários": 13 }, { "Temporários": 3 }]);
+
+await grava(DONO, JSON.stringify({
+  hpAtual: 12, pvTempFontes: { a: "Fulana", b: { nome: "Fulana" }, c: null, d: [9], e: true, f: "7", g: 4.9, h: -3 }, peTempFontes: { a: "9" },
+}));
+t("valor não numérico fica fora da soma", (await abre()).sessao, { hpAtual: 12, pvTempFontes: { "Temporários": 4 } });
 
 await grava(DONO, JSON.stringify({ hpAtual: "12", peAtual: null, pvTempFontes: [1] }));
 t("tipo errado não sai", (await abre()).sessao, undefined);

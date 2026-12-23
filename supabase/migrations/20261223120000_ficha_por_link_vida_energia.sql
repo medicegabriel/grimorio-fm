@@ -3,8 +3,9 @@
 -- antiga depois desta volta a leitura sem a sessão: cole esta outra vez.
 --
 -- O dono já sobe a sessão da ficha para public.chaves (fm_ficha_sessao_afty_v1:<id>). Daqui
--- sai SÓ o que a lista abaixo nomeia: Vida, Energia e os temporários das duas. O resto da
--- sessão (registro, histórico, favoritos, condições, buffs) não sai.
+-- sai SÓ o que a lista abaixo nomeia: Vida, Energia e o TOTAL dos temporários de cada uma.
+-- O nome das fontes não sai, porque a reserva de um pacote traz o nome do aliado que o mandou.
+-- O resto da sessão (registro, histórico, favoritos, condições, buffs) também não sai.
 
 create or replace function link_interno.sessao_do_link(p_conta uuid, p_id text)
 returns jsonb language plpgsql stable set search_path = '' as $$
@@ -16,10 +17,24 @@ begin
     return null;
   end if;
   return (
-    select jsonb_object_agg(e.key, e.value)
-    from jsonb_each(v) e
-    where (e.key in ('hpAtual', 'peAtual') and jsonb_typeof(e.value) = 'number')
-       or (e.key in ('pvTempFontes', 'peTempFontes') and jsonb_typeof(e.value) = 'object')
+    select jsonb_object_agg(s.chave, s.valor)
+    from (
+      select e.key as chave, e.value as valor
+      from jsonb_each(v) e
+      where e.key in ('hpAtual', 'peAtual') and jsonb_typeof(e.value) = 'number'
+      union all
+      -- Só números entram na soma, inteiros e a partir de zero, como a Ficha lê cada fonte.
+      select p.chave, jsonb_build_object('Temporários', p.total)
+      from (
+        select c.chave, sum(greatest(trunc((f.value)::numeric), 0)) as total
+        from unnest(array['pvTempFontes', 'peTempFontes']) as c(chave)
+        cross join lateral jsonb_each(
+          case when jsonb_typeof(v -> c.chave) = 'object' then v -> c.chave else '{}'::jsonb end) f
+        where jsonb_typeof(f.value) = 'number'
+        group by c.chave
+      ) p
+      where p.total > 0
+    ) s
   );
 exception when others then
   -- Texto que não é JSON: o link abre cheio, como antes, em vez de falhar.

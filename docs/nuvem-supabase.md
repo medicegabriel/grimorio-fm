@@ -299,14 +299,15 @@ Para verificar o SQL localmente, instale `@electric-sql/pglite@0.5.15` fora do r
 - Qualquer pessoa com o endereço `/Ficha/<token>` pode abrir a ficha em modo **Só Leitura**, sem conta.
 - Cada abertura ou recarga lê a última versão sincronizada. Uma página já aberta mantém a versão que recebeu.
 - O acesso inclui o retrato, o tema e os addons que a ficha carrega, inclusive cópias de pacotes privados.
-- O acesso deixa de fora as anotações do narrador, o estado de jogo, a biblioteca de pacotes recebidos de aliados e os dados da conta.
+- A página mostra a Vida e a Energia atuais do dono, com o total de pontos temporários de cada uma, sem o nome das fontes.
+- O acesso deixa de fora as anotações do narrador, o restante do estado de jogo, a biblioteca de pacotes recebidos de aliados e os dados da conta.
 - O site não lista o link e pede aos buscadores que não indexem a página.
 - Cada ficha tem um link ativo por vez, sem expiração. Reabrir o diálogo mostra o mesmo endereço.
 - **Revogar Link** corta novas leituras do endereço. **Trocar Link** invalida o anterior e cria outro.
 
 ### O que a migração cria
 
-- O esquema `link_interno`, fora da Data API, com 12 funções de apoio sem execução por `PUBLIC`, `anon` ou `authenticated`.
+- O esquema `link_interno`, fora da Data API, com 13 funções de apoio (uma delas, `sessao_do_link`, vem do SQL de Vida e Energia) sem execução por `PUBLIC`, `anon` ou `authenticated`.
 - A tabela `link_interno.links`, com RLS ligada e sem políticas, guarda uma linha por código. A ficha é identificada por
   `user_id`, `chave` e `ficha_id`. `criado_em` registra a criação e `revogado_em`, quando preenchido, registra a revogação.
 - O índice parcial `links_um_ativo` garante um link ativo por ficha. `links_por_ficha` indexa a referência à ficha, e a chave
@@ -315,7 +316,7 @@ Para verificar o SQL localmente, instale `@electric-sql/pglite@0.5.15` fora do r
 
 | Função | Quem executa | O que faz |
 |---|---|---|
-| `ler_ficha_por_link(p_token text)` | `anon`, `authenticated` | Devolve `versao`, `atualizadoEm` e a ficha filtrada. Código inválido, inexistente, revogado ou ligado a ficha apagada ou inelegível devolve `null` |
+| `ler_ficha_por_link(p_token text)` | `anon`, `authenticated` | Devolve `versao`, `atualizadoEm`, a ficha filtrada e, se o dono tem sessão na nuvem, `sessao` com a Vida e a Energia atuais. Código inválido, inexistente, revogado ou ligado a ficha apagada ou inelegível devolve `null` |
 | `link_da_ficha(p_chave text, p_id text)` | `authenticated` | Consulta o código ativo da própria ficha, com a data de criação e a última sincronização |
 | `criar_link_ficha(p_chave text, p_id text)` | `authenticated` | Cria o link da própria ficha ou devolve o que já está ativo |
 | `trocar_link_ficha(p_chave text, p_id text)` | `authenticated` | Revoga o link ativo da própria ficha, se houver, e cria outro |
@@ -339,6 +340,10 @@ o código do endereço para buscar uma única ficha. A migração preserva as po
 5. Com o teste aprovado, repita a aplicação e as conferências no projeto de produção antes do push do recurso. Se a
    migração já estiver aplicada, confira a estrutura e as permissões. O registro da E5 em [afty-status.md](afty-status.md)
    confirma que o autor aplicou a migração no `fichafm` e que a leitura, a troca e a revogação passaram no banco real.
+6. **Vida e Energia atuais (2026-12-23).** Publique o site e, logo depois, cole no **SQL Editor** o arquivo inteiro
+   [`20261223120000_ficha_por_link_vida_energia.sql`](../supabase/migrations/20261223120000_ficha_por_link_vida_energia.sql) e clique em
+   **Run**. Entre um e outro nada quebra: sem este SQL o link segue abrindo com a Vida e a Energia cheias. Ele pode rodar de
+   novo. Se a migração do passo 2 for reaplicada, cole este outra vez, porque ela volta a leitura para a versão sem sessão.
 
 ### Conferências de estrutura
 
@@ -365,7 +370,7 @@ select has_schema_privilege('anon', 'link_interno', 'USAGE') as anon_acessa_esqu
        (select count(*) from pg_policies where schemaname = 'link_interno') as politicas_internas;
 ```
 
-Espere 17 funções de `postgres`, todas com `search_path` vazio. Só as cinco de `public` têm `definer` verdadeiro.
+Espere 18 funções de `postgres` (17 antes do passo 6), todas com `search_path` vazio. Só as cinco de `public` têm `definer` verdadeiro.
 `public_executa` deve ser falso em todas. A leitura pública permite `anon` e `authenticated`, as quatro do dono permitem
 só `authenticated`, e as internas não permitem nenhum dos dois. Na segunda consulta, só `links_rls` deve ser verdadeiro,
 com `politicas_internas` igual a zero.
@@ -379,9 +384,11 @@ teste fora de registros públicos.
    **Compartilhar**, crie e copie o link. Feche e reabra o diálogo. O endereço deve ser o mesmo. Se você começou sem conta,
    volte à ficha e abra **Compartilhar** de novo após o login.
 2. **Visitante (`anon`).** Abra o link copiado sem login, também no celular. A ficha deve mostrar **Só Leitura**, o retrato e
-   o tema, sem anotações do narrador nem o estado de jogo do dono. Na aba **Rede** do navegador, confira o `POST` para
+   o tema, sem anotações do narrador. A Vida e a Energia são as atuais do dono, com o total de temporários, e o
+   restante do estado de jogo fica de fora. Na aba **Rede** do navegador, confira o `POST` para
    `/rest/v1/rpc/ler_ficha_por_link`, com `apikey` publicável e corpo `{"p_token":"<token>"}`. A página envia o pedido sem
-   `Authorization`. Confira que a resposta tem `versao`, `atualizadoEm` e `ficha`, sem o token, o ID da ficha ou dados da conta.
+   `Authorization`. Confira que a resposta tem `versao`, `atualizadoEm`, `ficha` e `sessao` (só Vida, Energia e a chave
+   `Temporários`), sem nome de aliado, o token, o ID da ficha ou dados da conta.
 3. **Visitante (`anon`), permissões.** No cliente HTTP de teste, envie o mesmo `POST` com um código curto e outro de 43
    caracteres inexistente. Ambos devem devolver `null`. Usando só o `apikey`, chame as quatro funções do dono por `POST`
    em `/rest/v1/rpc/<função>` com `{"p_chave":"fm_creatures_player_v1","p_id":"<id da ficha de teste>"}`. As quatro devem
