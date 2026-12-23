@@ -74,5 +74,12 @@ for (const sistema of ["afty", "player"]) {
   t(`${tag} quem está caído não socorre`, socorre(20, turno).aplicado, false);
   t(`${tag} aliado de pé é recusa`, M.socorreAliado(base, d, base, d, {}, p()).aplicado, false);
 }
+/* Na ficha de colega (só leitura) o cartão mostra a CD sem botão que não grava. */
+{
+  const { readFileSync } = await import("node:fs");
+  const ler = (c) => readFileSync(new URL(`../src/${c}`, import.meta.url), "utf8");
+  t("a ficha do colega não oferece Rolar nem Estabilizar", [ler("nuvem/sala-ui/TelaDoJogador.jsx").includes("onEditar={naoGrava} semEfeito />"),
+    ler("systems/afty/ficha/AftyFichaG2.jsx").includes("soLeitura={soLeitura || semEfeito}")], [true, true]);
+}
 if (bad.length) { console.log(`FALHAS (${bad.length}):`); for (const b of bad) console.log("  " + b); process.exit(1); }
 console.log(`TODOS OS ${ok} ASSERTS PASSARAM`);

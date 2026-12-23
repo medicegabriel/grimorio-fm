@@ -71,7 +71,7 @@ function FichaDoColega({ retrato, combatente, minhas, onFechar }) {
       {ficha && sessao ? (
         <div ref={ref} className="ec-g2" data-largura={largura}>
           <Suspense fallback={null}>
-            <AftyFichaG2 key={combatente} creature={ficha} sessao={sessao} onSessao={naoGrava} onVoltar={naoGrava} onEditar={naoGrava} />
+            <AftyFichaG2 key={combatente} creature={ficha} sessao={sessao} onSessao={naoGrava} onVoltar={naoGrava} onEditar={naoGrava} semEfeito />
           </Suspense>
         </div>
       ) : (

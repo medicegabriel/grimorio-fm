@@ -180,6 +180,8 @@ export default function AftyFicha({
      o painel Efeitos trocam só em memória (as duas chaves são do aparelho de quem abriu e valem para as fichas dele, e a
      densidade sobe na nuvem dele), e o Cofre não é oferecido. */
   soLeitura = false,
+  /* Ficha de colega na Sala: nada grava, mas o tema segue o da ficha embutida (ao contrário de `soLeitura`). */
+  semEfeito = false,
 }) {
   const alvoId = creature?.id ?? null;
   const embutida = sessaoDeFora != null;
@@ -1317,7 +1319,7 @@ export default function AftyFicha({
                 </div>
               )}
               <PainelDeMorte sessao={sessao} derived={derived} onSessao={atualiza} modo={modo} alvos={alvosAliados}
-                onOperacaoAlvo={onOperacaoAlvo} soLeitura={soLeitura} className="mb-4" />
+                onOperacaoAlvo={onOperacaoAlvo} soLeitura={soLeitura || semEfeito} className="mb-4" />
               {previaAbasG2 ? (
                 <>
                   {/* Ações, Perícias e Equipamentos da prévia: montadas depois da primeira visita, ocultas e congeladas fora dela. */}
