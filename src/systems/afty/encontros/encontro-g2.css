@@ -129,6 +129,7 @@
 .ec-barra-rotulo { font: 600 11.5px var(--ec-display); color: var(--ec-t2); }
 .ec-barra-trilho { position: relative; height: 6px; border-radius: 9999px; background: var(--afty-poco); overflow: hidden; }
 .ec-barra-cheio, .ec-barra-casca { position: absolute; inset: 0 auto 0 0; border-radius: 9999px; background: var(--ec-cor); transition: width 200ms ease-out; }
+.ec-barra-negativa { inset: 0 0 0 auto; background: color-mix(in srgb, var(--afty-pv) 60%, black); }
 .ec-barra-casca { background: var(--afty-pvtemp); opacity: 0.9; }
 .ec-barra[data-tipo="pe"] .ec-barra-casca { background: var(--afty-petemp); }
 .ec-barra[data-nivel="critico"] .ec-barra-cheio { animation: ec-pulso 1.6s ease-in-out infinite; }
@@ -160,13 +161,13 @@
 .ec-menu-item[data-separado] { margin-top: 4px; border-top: 1px solid var(--ec-linha); border-radius: 0; color: var(--afty-aviso); }
 
 /* ---------- adicionar ---------- */
-.ec-adicionar { display: grid; gap: 10px; }
+.ec-adicionar { container: ec-adicionar / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .ec-busca { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 8px; border: 1px solid var(--afty-borda-forte); border-radius: var(--ec-r); background: var(--afty-poco); color: var(--ec-t3); }
 .ec-busca input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--ec-t1); font: inherit; }
 .ec-busca:focus-within { border-color: var(--afty-destaque); }
 .ec-inv-lista, .ec-esc-lista, .ec-fila-lista, .ec-reg-lista, .ec-pedidos, .ec-hist, .ec-condicoes, .ec-acoes, .ec-habilidades, .ec-pastas-lista, .ec-cartoes, .ec-faixa-ordem { list-style: none; margin: 0; padding: 0; }
 /* `max-content`: sem ele as linhas encolhem para caber nos 26rem e, no celular, cobrem o botão Adicionar. */
-.ec-inv-lista { display: grid; grid-auto-rows: max-content; max-height: 26rem; overflow-y: auto; }
+.ec-inv-lista { display: grid; grid-auto-rows: max-content; max-height: 26rem; padding-right: 6px; overflow-y: auto; }
 .ec-inv-linha { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 4px 2px; border-bottom: 1px solid var(--ec-linha); }
 .ec-inv-texto, .ec-esc-texto, .ec-fila-texto { display: grid; min-width: 0; flex: 1; }
 .ec-inv-nome, .ec-esc-nome, .ec-fila-nome { font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -176,6 +177,35 @@
 .ec-semficha { display: grid; gap: 10px; justify-items: start; }
 .ec-semficha .ec-rotulado:first-child { width: 100%; }
 .ec-semficha-linha { display: flex; flex-wrap: wrap; gap: 10px; }
+.ec-inv-qtd { display: none; }
+/* A LISTA ESTREITA (celular, coluna do Planejamento e diálogo Reforços): uma linha só por ficha. O Adicionar vira o ícone, a
+   quantidade vira o seletor, o nome quebra em até duas linhas e as três abas dividem a largura. */
+@container ec-adicionar (max-width: 460px) {
+  .ec-adicionar .ec-abas-mini { display: flex; }
+  .ec-adicionar .ec-aba-mini { flex: 1 1 auto; justify-content: center; padding-inline: 6px; }
+  .ec-adicionar .ec-aba-mini > svg { display: none; }
+  .ec-inv-lista { max-height: min(26rem, 62dvh); }
+  .ec-inv-linha { min-height: 52px; }
+  .ec-inv-linha .ec-inv-nome { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.3; padding-bottom: 2px; }
+  .ec-inv-linha .ec-passo { display: none; }
+  .ec-inv-linha .ec-inv-qtd { display: block; flex: none; width: 4em; padding: 0 2px 0 6px; border-color: var(--afty-borda); }
+  .ec-inv-linha .afty-chip { padding-block: 0; }
+  .ec-inv-linha .ec-inv-botao:not(:disabled) > svg { color: var(--afty-destaque-texto); }
+  .ec-raiz .ec-inv-linha .ec-inv-botao { flex: none; width: 36px; min-height: 36px; padding: 0; justify-content: center; }
+  .ec-inv-linha .ec-inv-botao > span { display: none; }
+  .ec-semficha { grid-template-columns: minmax(0, 1fr) 6rem; justify-items: stretch; align-items: end; }
+  .ec-semficha > .ec-rotulado:first-child { width: auto; }
+  .ec-semficha-linha { display: contents; }
+  .ec-semficha .ec-rotulado:has(.ec-segmentos), .ec-semficha > .afty-botao { grid-column: 1 / -1; }
+  .ec-semficha .ec-campo-num { width: 100%; }
+  .ec-semficha .ec-segmentos { display: flex; }
+  .ec-semficha .ec-segmento { flex: 1 1 auto; justify-content: center; padding-inline: 6px; }
+  .ec-semficha > .afty-botao { justify-content: center; }
+}
+@container ec-adicionar (max-width: 300px) { .ec-adicionar .ec-aba-mini small { display: none; } }
+@media (pointer: coarse) {
+  @container ec-adicionar (max-width: 460px) { .ec-raiz .ec-inv-linha .ec-inv-botao { width: 44px; min-height: 44px; } }
+}
 
 /* ---------- planejamento e finalizado ---------- */
 .ec-plano-caixa { container: ec-plano / inline-size; }
@@ -507,17 +537,21 @@ body:has(.ec-raiz[data-mapa]) div:has(> button[aria-label="Abrir documentos"][ar
   .ec-luta .ec-grupo-rd { grid-column: 1 / -1; }
   .ec-luta[data-grupo="rd"] .ec-coluna { padding-bottom: calc(360px + env(safe-area-inset-bottom, 0px)); }
 }
-/* O nome inteiro no Adicionar: a quantidade e o botão descem para a linha de baixo, à direita. */
-@media (max-width: 480px) {
-  .ec-inv-linha { flex-wrap: wrap; row-gap: 6px; }
-  .ec-inv-texto { flex: 1 1 calc(100% - 60px); }
-  .ec-inv-texto + * { margin-left: auto; }
-}
 /* O Livro vira a aba na borda, como na Ficha (ficha.css): o botão redondo cobria a lixeira e o fim das linhas. */
 @media (max-width: 640px) {
   body:has(.ec-raiz) div:has(> button[aria-label$=" documentos"]):not(:has(> button[aria-expanded="true"])) { right: 0; bottom: 0.75rem; }
   body:has(.ec-raiz) button[aria-label$=" documentos"][aria-expanded="false"] {
     width: 2.75rem; height: 2.75rem; justify-content: flex-start; padding-inline-start: 0.25rem; transform: translateX(1rem);
+  }
+}
+/* Em aparelho baixo o topo grudado tomava 40% da tela do Planejamento e, com a fonte maior, cobria a lista de adicionar. */
+@media (pointer: coarse) and (max-height: 700px) { .ec-plano-pagina .ec-topo { position: static; } }
+/* No tablet a lista de adicionar vai até a borda, e o botão redondo cobria o Adicionar de baixo: a mesma aba, só no Planejamento.
+   A caixa em volta do botão é mais larga que ele e, invisível, também pegava o toque. */
+@media (pointer: coarse), (max-width: 1180px) {
+  body:has(.ec-plano-adicionar) div:has(> button[aria-label$=" documentos"]):not(:has(> button[aria-expanded="true"])) { right: 0; bottom: 0.75rem; pointer-events: none; }
+  body:has(.ec-plano-adicionar) button[aria-label$=" documentos"][aria-expanded="false"] {
+    pointer-events: auto; width: 2.75rem; height: 2.75rem; justify-content: flex-start; padding-inline-start: 0.25rem; transform: translateX(1rem);
   }
 }
 /* Só no iPhone (o Safari dá zoom ao focar um campo com menos de 16 px). O `-webkit-touch-callout` só existe no Safari do iOS. */

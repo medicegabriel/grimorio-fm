@@ -364,7 +364,7 @@ Feita em parte em 2026-11-20. O convite do iPhone (`IOS_LIBERADO`) continua desl
   - Planejamento: alvos abaixo de 36 px de 18 de 32 para 1 (o campo da busca, com 34 px, dentro de um rótulo de 44 que recebe o
     toque). Os botões só de ícone e as opções de Visão passaram de 34 para 44 px de largura, o menos e o mais da quantidade de 32
     para 44, e o nome do Encontro de 24 para 44 de altura.
-  - O nome da criatura no Adicionar aparece inteiro: até 480 px, a quantidade e o Adicionar descem para a linha de baixo.
+  - O nome no Adicionar quebra em até duas linhas, com a quantidade (seletor) e o botão (ícone) na mesma linha, desde 2026-12-23.
   - O botão dos Livros vira a aba na borda (a mesma da Ficha) até 640 px. Antes ele cobria a lixeira do combatente.
   - Luta: a barra de grupo virou grade (a contagem, o valor e o Limpar em cima, os seis verbos em três colunas), de 210 para
     160 px de altura, e a coluna reserva 190 px embaixo enquanto ela aparece. Antes ela cobria as últimas linhas da ordem.

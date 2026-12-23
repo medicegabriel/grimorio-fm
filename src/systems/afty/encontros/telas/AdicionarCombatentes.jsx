@@ -44,6 +44,16 @@ function Passo({ valor, onValor }) {
   );
 }
 
+/* A mesma quantidade em pouco espaço: na linha estreita o menos, o mais e o Adicionar não cabem ao lado do nome. O
+   `encontro-g2.css` mostra um dos dois, pela largura da lista. */
+function Quantidade({ valor, onValor, nome }) {
+  return (
+    <select className="ec-campo ec-inv-qtd" value={valor} onChange={(e) => onValor(Number(e.target.value))} aria-label={`Quantidade de ${nome}`}>
+      {Array.from({ length: 20 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+    </select>
+  );
+}
+
 function LinhaDoInventario({ entrada, naLuta, onAdicionar }) {
   const [qtd, setQtd] = useState(1);
   const f = entrada.ficha;
@@ -59,14 +69,14 @@ function LinhaDoInventario({ entrada, naLuta, onAdicionar }) {
           {livro && <span className="afty-chip">{livro}</span>}
         </span>
       </span>
-      {!ehPersonagem && <Passo valor={qtd} onValor={setQtd} />}
+      {!ehPersonagem && <><Passo valor={qtd} onValor={setQtd} /><Quantidade valor={qtd} onValor={setQtd} nome={f?.name} /></>}
       {ehPersonagem && naLuta ? (
-        <button type="button" className="afty-botao ec-inv-botao" disabled aria-label={`${f?.name} Já Está na Luta`}>
-          <Check aria-hidden="true" />Na Luta
+        <button type="button" className="afty-botao ec-inv-botao" disabled aria-label={`${f?.name} Já Está na Luta`} title="Na Luta">
+          <Check aria-hidden="true" /><span>Na Luta</span>
         </button>
       ) : (
-        <button type="button" className="afty-botao ec-inv-botao" onClick={() => { onAdicionar(entrada, { quantidade: qtd }); setQtd(1); }} aria-label={`Adicionar ${f?.name}`}>
-          <Plus aria-hidden="true" />Adicionar
+        <button type="button" className="afty-botao ec-inv-botao" onClick={() => { onAdicionar(entrada, { quantidade: qtd }); setQtd(1); }} aria-label={`Adicionar ${f?.name}`} title="Adicionar">
+          <Plus aria-hidden="true" /><span>Adicionar</span>
         </button>
       )}
     </li>
