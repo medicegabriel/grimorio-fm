@@ -277,6 +277,10 @@
 .ec-grupo-verbos { display: flex; flex-wrap: wrap; gap: 4px; }
 .ec-grupo-resultado { flex-basis: 100%; font-size: 12.5px; color: var(--ec-t2); }
 .ec-grupo-resultado[data-falhou] { color: var(--afty-aviso); }
+/* A barra da luta se centra na área da luta, e não na janela: com o menu lateral do site, a fixa entrava por baixo dele e cortava a
+   contagem. A frase do resultado não entra na conta da largura. No celular segue fixa. */
+.ec-grupo-resultado { contain: inline-size; }
+@media (min-width: 721px) { .ec-luta .ec-grupo { position: absolute; } }
 /* O Tipo e o Ignora RD do dano no Eclesiastes: uma linha própria da barra, com o espaço dela reservado na coluna. */
 .ec-grupo-rd { display: flex; flex-basis: 100%; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .ec-luta[data-grupo="rd"] .ec-coluna { padding-bottom: 144px; }
