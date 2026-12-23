@@ -59,19 +59,21 @@ const pedido = () => ({ opId: novaOperacao(), registraAcao: true });
 
 export function CuraDoItem({ linha, derived, sessao, onSessao, alvos = [], onOperacaoAlvo, fluxo = false, turnoEmCurso,
   emSeuTurno = true, alvosSaoAliados = false, somenteAliados = false, blocosEscolhidos = null,
-  medicinaPropria = false }) {
+  /* Na aba Ações do G2 a linha da Cura já tem o controle e o card já mostra os usos: aqui só chega se está ligada (true ou false). */
+  medicinaDaLinha = null, aoRolarMedicina }) {
   const [blocos, setBlocos] = useState(1), [alvo, setAlvo] = useState(""), [erro, setErro] = useState(null), [gatilho, setGatilho] = useState(""), [aliado, setAliado] = useState(false);
   const [aguardar, setAguardar] = useState(false), [indices, setIndices] = useState([]);
   const quota = usosMedicinaInfalivel(sessao, derived);
   const podeMaximizar = (emSeuTurno || (fluxo && gatilho === "dano")) && quota.restantes > 0
     && (linha.dados > 0 || linha.gruposCura?.some((g) => g.dados > 0));
+  const comMedicina = podeMaximizar && (medicinaDaLinha ?? aguardar);
   const pendente = curasMedicinaPendentes(sessao).find((r) => r.contextoCura.fonteId === linha.id);
   const sintoniza = derived.habilidades?.efetivas?.some((id) => id.replace(/^.*__/, "") === "sup_sintonizacao_vital" && !derived.habilidades.inacessiveis?.includes(id));
   const restantes = linha.usos == null ? null : Math.max(0, linha.usos - usosGastosDe(sessao,
     recursoDeCuraConteudo(linha.id, derived).chave));
   const executar = () => {
     const entrada = { operacao: "cura", id: linha.id, blocos: blocosEscolhidos ?? blocos, fluxo, inicioTurno: gatilho === "inicio", reduziuVida: gatilho === "dano",
-      alvoId: alvo || null, aliado: alvosSaoAliados || aliado, turnoEmCurso, emSeuTurno, aguardarMedicina: aguardar && podeMaximizar }, p = pedido();
+      alvoId: alvo || null, aliado: alvosSaoAliados || aliado, turnoEmCurso, emSeuTurno, aguardarMedicina: comMedicina }, p = pedido();
     const r = alvo && onOperacaoAlvo
       ? onOperacaoAlvo(alvo, (s, d, sa, da, mesa) => conteudoComAlvo(s, d, sa, da, mesa ? { ...entrada,
         turnoEmCurso: mesa.turnoEmCurso, emSeuTurno: mesa.turnoEmCurso?.id === mesa.origemId } : entrada, p))
@@ -79,6 +81,7 @@ export function CuraDoItem({ linha, derived, sessao, onSessao, alvos = [], onOpe
     setErro(r?.erro ?? null);
     if (r?.aplicado) {
       setIndices([]);
+      if (comMedicina) aoRolarMedicina?.();
       if (!alvo) onSessao(() => r.sessao);
     }
   };
@@ -98,15 +101,16 @@ export function CuraDoItem({ linha, derived, sessao, onSessao, alvos = [], onOpe
         if (!alvoId) onSessao(() => r.sessao);
       }
     };
-    return <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+    return <div className={`${medicinaDaLinha == null ? "mt-2 " : ""}flex flex-wrap items-center gap-2 text-xs`}>
       {destino && <span>{destino.nome}</span>}
-      <span>Medicina Infalível ({quota.restantes}/{quota.max})</span>
-      {dados.map(({ indice, faces, valor }) => <label key={indice} className="inline-flex items-center gap-1">
-        <input type="checkbox" aria-label={`Maximizar Dado ${indice + 1} da Cura`} checked={indices.includes(indice)}
-          disabled={!indices.includes(indice) && (indices.length >= quota.restantes || valor >= faces)}
-          onChange={(e) => setIndices(e.target.checked ? [...indices, indice] : indices.filter((i) => i !== indice))} />
-        {valor}/{faces}
-      </label>)}
+      <span>Medicina Infalível{medicinaDaLinha == null && ` (${quota.restantes}/${quota.max})`}</span>
+      {dados.map(({ indice, faces, valor }) => {
+        const escolhido = indices.includes(indice);
+        return <button key={indice} type="button" className={`${botao} tabular-nums`} aria-label={`Maximizar Dado ${indice + 1} da Cura, ${valor} de ${faces}`}
+          aria-pressed={escolhido} data-afty-tom={escolhido ? "destaque" : undefined}
+          disabled={!escolhido && (indices.length >= quota.restantes || valor >= faces)}
+          onClick={() => setIndices(escolhido ? indices.filter((i) => i !== indice) : [...indices, indice])}>{escolhido ? faces : valor}/{faces}</button>;
+      })}
       <NumeroComFontes valor={pendente.total + ganho} total={pendente.total + ganho}
         partes={[{ label: "Rolagem de Cura", valor: pendente.total }, { label: "Medicina Infalível", valor: ganho }]} />
       <button type="button" className={botao} disabled={!!alvoId && (!destino || !onOperacaoAlvo) || indices.length > quota.restantes}
@@ -120,14 +124,12 @@ export function CuraDoItem({ linha, derived, sessao, onSessao, alvos = [], onOpe
     {linha.unidade && blocosEscolhidos == null && <label className="text-xs">{linha.unidade.rotulo} <input aria-label="Pontos da Cura" className={`${campo} w-16`} type="number" min="1" max={linha.blocos} value={blocos} onChange={(e) => setBlocos(Number(e.target.value))} /></label>}
     {fluxo && <select aria-label="Gatilho de Fluxo Constante" className={campo} value={gatilho} onChange={(e) => setGatilho(e.target.value)}><option value="">Selecione o Gatilho</option><option value="inicio">Início do Seu Turno</option><option value="dano">Após Perder PV</option></select>}
     {onOperacaoAlvo && !fluxo && linha.alcance !== "Você" && <select aria-label="Alvo da Cura" className={campo} value={alvo} onChange={(e) => { setAlvo(e.target.value); setAliado(false); }}>
-      <option value="">{somenteAliados && !medicinaPropria ? "Selecione o Aliado" : "Você"}</option>{alvos.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}
+      <option value="">{somenteAliados ? "Selecione o Aliado" : "Você"}</option>{alvos.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}
     </select>}
     {alvo && sintoniza && !alvosSaoAliados && <label className="text-xs"><input type="checkbox" checked={aliado} onChange={(e) => setAliado(e.target.checked)} />Alvo é Aliado</label>}
-    {(podeMaximizar || medicinaPropria) && <label className="inline-flex items-center gap-1 text-xs"><input type="checkbox" checked={aguardar && podeMaximizar}
-      disabled={!podeMaximizar} onChange={(e) => setAguardar(e.target.checked)} />Medicina Infalível ({quota.restantes}/{quota.max})</label>}
-    {/* Na linha de Cura da aba Ações o botão "Cura" já rola em você: este só entra com aliado ou Medicina. */}
-    {(!medicinaPropria || alvo || (aguardar && podeMaximizar)) && <button type="button" className={botao}
-      disabled={restantes === 0 || (somenteAliados && !medicinaPropria && !alvo)} onClick={executar}>{aguardar && podeMaximizar ? "Rolar Cura" : "Curar"}</button>}
+    {medicinaDaLinha == null && podeMaximizar && <button type="button" className={botao} aria-pressed={comMedicina}
+      data-afty-tom={comMedicina ? "destaque" : undefined} onClick={() => setAguardar(!aguardar)}>Medicina Infalível ({quota.restantes}/{quota.max})</button>}
+    <button type="button" className={botao} disabled={restantes === 0 || (somenteAliados && !alvo)} onClick={executar}>{comMedicina ? "Rolar Cura" : "Curar"}</button>
     <Erro erro={erro} />
   </div>;
 }

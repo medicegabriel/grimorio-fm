@@ -28,8 +28,9 @@ import { ControleDeEnergica } from "../ControlesDeArma";
 import { danoDaAmpla } from "../../afty-propriedades-armas";
 import { situacaoDaTecnicaMaxima, usosGastosDe, marcaUso } from "../ficha-sessao";
 import { recursoDeCuraConteudo } from "../../afty-cura";
-import { curaAceitaAliado, curaExecutavel } from "../ficha-conteudo-uso";
-import { usosMedicinaInfalivel } from "../ficha-conteudo-medicina";
+import { curaAceitaAliado, curaExecutavel, usaCuraConteudo } from "../ficha-conteudo-uso";
+import { curasMedicinaPendentes, usosMedicinaInfalivel } from "../ficha-conteudo-medicina";
+import { novaOperacao } from "../ficha-uso";
 import { CuraDoItem } from "../PainelConteudo";
 import { ControlesRitual } from "../abas/AbaAcoes";
 import MesaG2 from "./MesaG2";
@@ -282,14 +283,14 @@ function LinhaDano({ e, rolar, prova, avisar, critico, onCritico, modoDano, aber
 /* ---------------------------------------------------------------- */
 /* Contador de usos da linha                                         */
 /* ---------------------------------------------------------------- */
-function PassosDeUsos({ nome, usos, sessao, onSessao }) {
+function PassosDeUsos({ nome, usos, sessao, onSessao, rotulo = "Usos" }) {
   const gastos = usosGastosDe(sessao, usos.chave);
   const restantes = Math.max(0, usos.max - gastos);
   return (
     <span className="m-passos" role="group" aria-label={`Usos de ${nome}`} data-afty-usos={usos.chave}>
       <button type="button" className="m-passo" aria-label={`Gastar um uso de ${nome}`} disabled={restantes === 0}
         onClick={() => onSessao((s) => marcaUso(s, usos, 1))}>−</button>
-      <span className="m-passos-valor">Usos {restantes}/{usos.max}</span>
+      <span className="m-passos-valor">{rotulo} {restantes}/{usos.max}</span>
       <button type="button" className="m-passo" aria-label={`Devolver um uso de ${nome}`} disabled={gastos === 0}
         onClick={() => onSessao((s) => marcaUso(s, usos, -1))}>+</button>
     </span>
@@ -299,7 +300,11 @@ function PassosDeUsos({ nome, usos, sessao, onSessao }) {
 /* ---------------------------------------------------------------- */
 /* Cura                                                              */
 /* ---------------------------------------------------------------- */
-function LinhaCura({ l, usos = null, derived, sessao, onSessao, rolar, prova, avisar, destaque, mesaAliada }) {
+/* Medicina Infalível (Livro, p. 103) maximiza dados de uma cura. A reserva é uma só, então o contador fica uma vez no topo do card, e
+   cada linha que rola dados tem só o botão de ligar. */
+const aceitaMedicina = (l) => curaExecutavel(l) && (l.dados > 0 || !!l.gruposCura?.some((g) => g.dados > 0));
+
+function LinhaCura({ l, usos = null, medicina = null, derived, sessao, onSessao, rolar, prova, avisar, destaque, mesaAliada }) {
   const chave = `cura:${l.id}`;
   const raiz = useDestaqueG2(destaque?.chave === chave, destaque?.seq);
   const [blocos, setBlocos] = useState(1);
@@ -308,22 +313,47 @@ function LinhaCura({ l, usos = null, derived, sessao, onSessao, rolar, prova, av
   const estado = estadoDaCura(l, usados);
   const pedido = pedidoCura(l, estado);
   const motivo = motivoDaRecusa(prova(pedido), pedido);
-  const { idDe, nos: motivos } = useMotivos([{ texto: motivo }]);
-  const comMedicina = curaExecutavel(l) && (l.dados > 0 || l.gruposCura?.some((g) => g.dados > 0))
-    && usosMedicinaInfalivel(sessao, derived).max > 0;
+  const comMedicina = !!medicina && aceitaMedicina(l);
+  const [querMedicina, setQuerMedicina] = useState(false);
+  const [erroMedicina, setErroMedicina] = useState(null);
+  const pendente = comMedicina && curasMedicinaPendentes(sessao).some((r) => r.contextoCura.fonteId === l.id);
+  const podeMedicina = comMedicina && !pendente && medicina.restantes > 0 && mesaAliada?.emSeuTurno !== false;
+  const ligada = querMedicina && podeMedicina;
+  const { idDe, nos: motivos } = useMotivos([{ texto: motivo }, { texto: ligada ? erroMedicina : null }]);
+  const comAliado = !!mesaAliada?.onOperacaoAlvo && curaAceitaAliado(l);
+  /* Ligada, a Cura da linha é a do Livro inteira (ação, custo e uso) e espera a escolha dos dados. Desligada, só rola, como sempre. */
+  const curarComMedicina = () => {
+    const r = usaCuraConteudo(sessao, derived, { operacao: "cura", id: l.id, blocos: usados, alvoId: null,
+      turnoEmCurso: mesaAliada?.turnoEmCurso, emSeuTurno: mesaAliada?.emSeuTurno ?? true, aguardarMedicina: true },
+    { opId: novaOperacao(), registraAcao: true });
+    setErroMedicina(r?.erro ?? null);
+    if (!r?.aplicado) return;
+    setQuerMedicina(false);
+    onSessao(() => r.sessao);
+  };
   return (
     <div ref={raiz} id={`afty-item-${chave}`} className="afty-linha m-linha" data-afty-alvo={destaque?.chave === chave ? "sim" : undefined} data-m-linha={chave}>
       <div className="m-linha-topo">
-        <span className="m-linha-nome m-linha-nome-fixo"><span className="m-nome">{l.nome}{l.qtd ? <span className="m-qtd"> ×{l.qtd}</span> : null}</span></span>
-        <span className="m-metas">
-          {l.alcance && <span className="m-meta">{l.alcance}</span>}
-          {usos && <PassosDeUsos nome={l.nome} usos={usos} sessao={sessao} onSessao={onSessao} />}
-          {l.espelhaNome && <span className="m-meta" title={`Rola a mesma coisa que ${l.espelhaNome}`}>{l.espelhaNome}</span>}
-          {l.rerrola && (
-            <span className="m-chip" title={l.rerrola.continua ? `${l.rerrola.fonte} + ${l.rerrola.fonteContinua}: repete até sair acima de ${l.rerrola.ate}` : `${l.rerrola.fonte}: uma rerrolagem por dado, mantendo o melhor resultado`}>
-              Rerrola até {l.rerrola.ate}{l.rerrola.continua ? " (Contínua)" : ""}
+        <span className="m-linha-nome m-linha-nome-fixo">
+          <span className="m-nome">{l.nome}{l.qtd ? <span className="m-qtd"> ×{l.qtd}</span> : null}</span>
+          {comMedicina && (
+            <span className="m-seg m-cura-medicina">
+              <button type="button" role="switch" className="m-seg-op" aria-checked={ligada} aria-label={`Medicina Infalível em ${l.nome}`} disabled={!podeMedicina}
+                onClick={() => { setErroMedicina(null); setQuerMedicina(!ligada); }}>Medicina Infalível</button>
             </span>
           )}
+        </span>
+        <span className="m-metas">
+          <span className="m-cura-textos">
+            {l.alcance && <span className="m-meta m-cura-alcance">{l.alcance}</span>}
+            {l.espelhaNome && <span className="m-meta" title={`Rola a mesma coisa que ${l.espelhaNome}`}>{l.espelhaNome}</span>}
+            {l.rerrola && (
+              <span className="m-chip" title={l.rerrola.continua ? `${l.rerrola.fonte} + ${l.rerrola.fonteContinua}: repete até sair acima de ${l.rerrola.ate}` : `${l.rerrola.fonte}: uma rerrolagem por dado, mantendo o melhor resultado`}>
+                Rerrola até {l.rerrola.ate}{l.rerrola.continua ? " (Contínua)" : ""}
+              </span>
+            )}
+          </span>
+          {usos && <PassosDeUsos nome={l.nome} usos={usos} sessao={sessao} onSessao={onSessao} />}
         </span>
         <span className="m-acoes">
           {l.unidade && (
@@ -334,15 +364,15 @@ function LinhaCura({ l, usos = null, derived, sessao, onSessao, rolar, prova, av
             </span>
           )}
           <Rolar rotulo="Cura" valor={estado.texto} partes={estado.partes} total={estado.texto} motivo={motivo} idMotivo={idDe(motivo)} avisar={avisar}
-            className="m-rolar-cura" onRolar={() => rolar(pedido)} />
+            className="m-rolar-cura" onRolar={ligada ? curarComMedicina : () => rolar(pedido)} />
         </span>
       </div>
       {motivos}
-      {(comMedicina || (mesaAliada?.onOperacaoAlvo && curaAceitaAliado(l))) && (
-        <div className="m-cura-aliado">
+      {(comAliado || pendente) && (
+        <div className={pendente ? "m-detalhe" : "m-cura-aliado"}>
           <CuraDoItem linha={l} derived={derived} sessao={sessao} onSessao={onSessao}
-            {...mesaAliada} onOperacaoAlvo={curaAceitaAliado(l) ? mesaAliada?.onOperacaoAlvo : undefined}
-            somenteAliados blocosEscolhidos={usados} medicinaPropria={comMedicina} />
+            {...mesaAliada} onOperacaoAlvo={comAliado ? mesaAliada.onOperacaoAlvo : undefined}
+            somenteAliados blocosEscolhidos={usados} medicinaDaLinha={ligada} aoRolarMedicina={() => setQuerMedicina(false)} />
         </div>
       )}
     </div>
@@ -752,6 +782,8 @@ export default function AcoesG2({
   const visivel = useContext(VisibilidadeDaAba);
   const dano = derived.dano?.entradas ?? [];
   const cura = derived.cura?.linhas ?? [];
+  const quotaMedicina = usosMedicinaInfalivel(sessao, derived);
+  const medicina = quotaMedicina.max > 0 && cura.some(aceitaMedicina) ? quotaMedicina : null;
   const feiticos = (derived.feiticos?.lista ?? []).filter((f) => f.tipo !== "passivo" && !f.marcial);
   // A Técnica Marcial tem a seção dela (2026-10-27). A Passiva marcial vai para as Habilidades.
   const tecnicas = (derived.feiticos?.lista ?? []).filter((f) => f.marcial && f.tipo !== "passivo");
@@ -856,8 +888,9 @@ export default function AcoesG2({
               </Secao>
             )}
             {cura.length > 0 && (
-              <Secao id="cura" titulo="Cura" className="m-secao-colunas">
-                {cura.map((l) => <LinhaCura key={l.id} l={l} usos={l.usos != null ? recursoDeCuraConteudo(l.id, derived) : null}
+              <Secao id="cura" titulo="Cura" className="m-secao-colunas m-secao-cura"
+                controles={medicina && <PassosDeUsos nome="Medicina Infalível" rotulo="Medicina Infalível" usos={medicina} sessao={sessao} onSessao={onSessao} />}>
+                {cura.map((l) => <LinhaCura key={l.id} l={l} medicina={medicina} usos={l.usos != null ? recursoDeCuraConteudo(l.id, derived) : null}
                   derived={derived} sessao={sessao} onSessao={onSessao} rolar={rolar} prova={prova} avisar={avisar} destaque={destaque} mesaAliada={mesaAliada} />)}
               </Secao>
             )}
