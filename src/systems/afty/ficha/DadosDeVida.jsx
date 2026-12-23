@@ -41,23 +41,26 @@ export default function DadosDeVida({ sessao, derived, onSessao, onCurou = null,
         <span className="afty-rotulo">Dados de Vida</span>
         {retorno?.cura != null && <span role="status">Curou <b className="afty-valor">{retorno.cura}</b></span>}
       </div>
-      {pilha.map((c) => {
-        const n = Math.min(Math.max(1, quantos[c.id] ?? 1), Math.max(1, c.restantes));
-        const fixo = n * modCon;
-        return (
-          <div key={c.id} className="flex items-center gap-2 mt-1.5" data-pilha={c.id}>
-            <span className="flex-1 min-w-0 leading-tight">{c.nome}<b className="afty-valor block whitespace-nowrap">{c.restantes}/{c.total} d{c.faces}</b></span>
-            <input type="number" className="afty-campo text-center" min="1" max={c.restantes} value={n} disabled={travado || !c.restantes}
-              aria-label={`Quantos Dados de ${c.nome}`}
-              style={{ flex: "none", width: "3rem", height: "2.25rem", borderRadius: "0.375rem", border: "1px solid var(--afty-borda-forte)", background: "var(--afty-poco)" }}
-              onChange={(e) => setQuantos((q) => ({ ...q, [c.id]: Math.trunc(Number(e.target.value)) || 1 }))} />
-            <button type="button" className="afty-botao whitespace-nowrap" disabled={travado || !c.restantes} aria-label={`Gastar Dados de Vida de ${c.nome}`}
-              onClick={() => gastar(c.id, n)}>
-              <Dices className="w-4 h-4" aria-hidden="true" />Gastar {n}d{c.faces}{fixo ? sinalDe(fixo) : ""}
-            </button>
-          </div>
-        );
-      })}
+      {/* Uma grade só para todas as linhas: campo e botão caem nas mesmas colunas, com a largura do maior botão. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-1.5 gap-y-1.5 mt-1.5">
+        {pilha.map((c) => {
+          const n = Math.min(Math.max(1, quantos[c.id] ?? 1), Math.max(1, c.restantes));
+          const fixo = n * modCon;
+          return (
+            <div key={c.id} className="contents" data-pilha={c.id}>
+              <span className="min-w-0 leading-tight">{c.nome}<b className="afty-valor block whitespace-nowrap">{c.restantes}/{c.total} d{c.faces}</b></span>
+              <input type="number" className="afty-campo text-center" min="1" max={c.restantes} value={n} disabled={travado || !c.restantes}
+                aria-label={`Quantos Dados de ${c.nome}`}
+                style={{ flex: "none", width: "3rem", height: "auto", alignSelf: "stretch", borderRadius: "0.375rem", border: "1px solid var(--afty-borda-forte)", background: "var(--afty-poco)" }}
+                onChange={(e) => setQuantos((q) => ({ ...q, [c.id]: Math.trunc(Number(e.target.value)) || 1 }))} />
+              <button type="button" className="afty-botao self-stretch justify-start! whitespace-nowrap" disabled={travado || !c.restantes} aria-label={`Gastar Dados de Vida de ${c.nome}`}
+                onClick={() => gastar(c.id, n)}>
+                <Dices className="w-4 h-4" aria-hidden="true" />Gastar {n}d{c.faces}{fixo ? sinalDe(fixo) : ""}
+              </button>
+            </div>
+          );
+        })}
+      </div>
       {(retorno?.erro || emCombate) && (
         <div className="flex items-center gap-1 mt-1.5 text-[12px]" role={retorno?.erro ? "alert" : undefined} style={{ color: "var(--afty-aviso)" }}>
           <AlertTriangle className="w-3 h-3 flex-shrink-0" aria-hidden="true" />{retorno?.erro ?? "Pede Fora de Combate"}
