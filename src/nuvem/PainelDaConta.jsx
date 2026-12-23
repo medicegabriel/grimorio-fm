@@ -3,7 +3,7 @@
    corpo serve ao menu suspenso do computador e à folha de baixo do celular (e, na
    casca da Guilda, ao menu Mais). */
 
-import { Cloud, CloudOff, Download, LogOut, RefreshCw } from "lucide-react";
+import { AlertTriangle, Cloud, CloudOff, Download, LogOut, RefreshCw } from "lucide-react";
 import { useInstalacao } from "../celular/usar-instalacao";
 import { entrar, sair } from "./nuvem-sync";
 import { ROTULO_FASE } from "./conta-rotulos";
@@ -25,6 +25,7 @@ function IconeDiscord() {
 
 export function IconeEstado({ fase }) {
   if (fase === "erro") return <CloudOff className="w-4 h-4 shrink-0 text-amber-400" />;
+  if (fase === "cheia") return <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" />;
   if (fase === "enviando" || fase === "sincronizando" || fase === "entrando")
     return <RefreshCw className="w-4 h-4 shrink-0 animate-spin text-slate-300" />;
   return <Cloud className="w-4 h-4 shrink-0 text-emerald-400" />;
@@ -57,6 +58,7 @@ export default function PainelDaConta({ estado, aoFechar, grande = false }) {
             <IconeEstado fase={fase} />
             {ROTULO_FASE[fase] ?? ""}
           </div>
+          {fase === "cheia" && <div className="text-xs text-amber-400 mt-1">Parte dos Dados Ficou só neste Aparelho</div>}
         </div>
         <button type="button" role="menuitem" className={item} onClick={() => { aoFechar?.(); sair(); }}>
           <LogOut className="w-4 h-4 shrink-0" />

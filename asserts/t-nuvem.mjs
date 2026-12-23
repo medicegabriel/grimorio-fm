@@ -179,6 +179,48 @@ t("lixo volta como veio", C.destinoDoLogin("nao e url"), "nao e url");
   t("lista pequena esvaziada ainda apaga", apagadas(p).sort(), ["a", "b"]);
 }
 
+/* A nuvem cheia (2026-12-23): o banco recusa a linha com 22GNC. Ela segue como não enviada (sobe quando houver espaço, e a
+   leitura não passa por cima da cópia daqui), os apagamentos vão antes, e o resto do lote sobe. */
+{
+  const { _planejarEnvio: planejar, _subirPlano: subir } = await import(N + "nuvem-sync.js");
+  const cheia = { code: "22GNC", message: "Nuvem Cheia" };
+  const local = { [K]: JSON.stringify(["a", "nova", "grande"].map((id) => f(id, "2026-12-23"))), afty_encontros_v1: "x", fm_folders_v1: "igual" };
+  const antes = { fichas: { [K]: { a: "velho", grande: "velhoG", sai: "h" } }, chaves: { afty_encontros_v1: "velhoE", "fm_builder_draft_v1:z": "h", "fm_builder_draft_v1:y": "h" }, cursor: "c" };
+  const plano = () => planejar(local, antes, "u", "agora");
+  const mandadas = [];
+  const banco = (recusa) => ({
+    gravar: async (tabela, linhas) => { mandadas.push([tabela, linhas.map((l) => l.id ?? l.chave)]); return linhas.some(recusa) ? cheia : null; },
+    apagar: async (chaves) => { mandadas.push(["apagar", chaves]); return null; },
+  });
+  const p = plano();
+  const nova = p.novo.fichas[K].a;
+  let r = await subir(banco((l) => l.id === "grande" || l.id === "nova" || l.chave === "afty_encontros_v1"), p, antes);
+  t("cheia: conta e avisa", [r.recusadas, r.cheia], [3, true]);
+  t("cheia: a recusada não fica como enviada, a aceita fica", [r.novo.fichas[K], r.novo.chaves.afty_encontros_v1], [{ a: nova, grande: "velhoG" }, "velhoE"]);
+  t("cheia: apaga primeiro, depois o que já está lá, a nova por último", [mandadas[0][0], mandadas[1]], ["apagar", ["fichas", ["sai", "a", "grande", "nova"]]]);
+  t("cheia: o envio seguinte manda de novo só as recusadas", planejar(local, r.novo, "u", "agora").subirFichas.map((l) => l.id).sort(), ["grande", "nova"]);
+  // A leitura seguinte traz a versão velha da nuvem: a daqui não é trocada nem some.
+  const lida = mesclar(local, [linha("grande", f("grande", "2026-11-01"))], [], r.novo);
+  t("cheia: a leitura não passa por cima da cópia daqui", JSON.parse(lida.gravar?.[K] ?? local[K]).map((x) => [x.id, x.updatedAt]).sort(), [["a", "2026-12-23"], ["grande", "2026-12-23"], ["nova", "2026-12-23"]]);
+  { // O mesmo com uma chave inteira (os Encontros): a leitura traz o texto velho, e o novo daqui fica e sobe.
+    const E = "afty_encontros_v1";
+    const base = mesclar({ [E]: "[1]" }, [], [{ chave: E, valor: "[1]" }], null).retrato;
+    const s = await subir(banco((l) => l.chave === E), planejar({ [E]: "[1,2]" }, base, "u", "agora"), base);
+    const depois = mesclar({ [E]: "[1,2]", fm_nova_v1: "minha" }, [], [{ chave: E, valor: "[1]" }], s.novo);
+    t("cheia: a chave recusada também não é trocada pela velha", [s.cheia, depois.gravar, planejar({ [E]: "[1,2]" }, depois.retrato, "u", "agora").subirChaves.map((l) => l.valor)], [true, {}, ["[1,2]"]]);
+  }
+  r = await subir(banco(() => false), plano(), antes);
+  t("com espaço: nada recusado", [r.recusadas, r.cheia, Object.keys(r.novo.fichas[K]).sort()], [0, false, ["a", "grande", "nova"]]);
+  const muitas = { [K]: JSON.stringify(Array.from({ length: 200 }, (_, i) => f(`n${i}`, "2026-12-23"))) };
+  mandadas.length = 0;
+  r = await subir(banco((l) => !l.apagado), planejar(muitas, { fichas: {}, chaves: {} }, "u", "agora"), { fichas: {}, chaves: {} });
+  t("cheia: duzentas novas não viram duzentos pedidos", [mandadas.length < 60, r.recusadas, Object.keys(r.novo.fichas[K]).length], [true, 200, 0]);
+  const semRede = new Error("Failed to fetch");
+  let subiu = null;
+  try { await subir({ gravar: async () => semRede, apagar: async () => null }, plano(), antes); } catch (e) { subiu = e.message; }
+  t("a falha de rede ainda sobe para tentar em 30 s", subiu, "Failed to fetch");
+}
+
 /* A chave que este build não conhece (2026-12-07): prefixo pesado de um build mais novo, vista por um build mais velho
    numa reversão ou numa aba antiga aberta. Nunca sai da nuvem, nunca sobe, o download não escreve por cima e o cursor
    não passa pela linha dela. Os dois caminhos são os que o Codex reproduziu na função real. */

@@ -32,6 +32,11 @@ const LOTE_FICHAS = 50;
 const LIMITE_LINHA = 1_900_000; // abaixo dos checks de tamanho do supabase/esquema.sql
 // Recusa do próprio dado (check, tipo, tamanho), e não de rede ou de sessão.
 const ehRecusaDeDado = (e) => /^(22|23)/.test(String(e?.code ?? "")) || e?.status === 413;
+// A conta passou da cota da nuvem (supabase/migrations/20261223120000_cota_da_nuvem.sql). É a única recusa que passa sozinha:
+// a linha fica como não enviada e sobe quando houver espaço.
+const ehNuvemCheia = (e) => e?.code === "22GNC";
+// Depois de tantas recusas por cota numa tabela, o resto do lote espera o próximo envio.
+const RECUSAS_POR_COTA = 20;
 
 // ---------------------------------------------------------------- estado visível
 let estado = { fase: "desligada", usuario: null, leituraInicial: null };
@@ -537,10 +542,12 @@ async function enviarVtt(rpc, local, estadoAntigo, { sufixo = sufixoPadrao, igno
   const { atual, escrever, lista } = novasEscritas(local);
   const avisos = [];
   let recusadas = 0;
+  let cheia = false;
   const chamar = async (nome, args) => {
     try { return await rpc(nome, args); } catch (e) {
       if (!ehRecusaDeDado(e)) throw e;
       recusadas++;
+      cheia ||= ehNuvemCheia(e);
       console.warn("[nuvem] chave do VTT recusada", args.p_chave);
       return null;
     }
@@ -616,7 +623,7 @@ async function enviarVtt(rpc, local, estadoAntigo, { sufixo = sufixoPadrao, igno
       break;
     }
   }
-  return { escritas: lista(), estado, avisos, recusadas };
+  return { escritas: lista(), estado, avisos, recusadas, cheia };
 }
 
 /* Apagar a chave do VTT de um Encontro ou uma cena, por ação explícita (Apagar Encontro, Apagar Cena). Tira a cópia daqui e
@@ -673,6 +680,56 @@ function avisarVtt(avisos) {
 }
 export const lerAvisosVtt = () => estado.avisosVtt ?? [];
 
+/* Sobe o plano do `planejarEnvio`. `gravar(tabela, linhas)` e `apagar(chaves)` devolvem o erro do banco ou null.
+
+   Uma linha recusada (grande demais, ou outra recusa do banco) não pode travar a fila inteira. O lote cai para linha a linha, a
+   recusada fica anotada no retrato como enviada (só tenta de novo quando mudar) e o ícone da Conta fica âmbar. Falha de rede ou
+   de sessão sobe e tenta em 30 s.
+
+   A NUVEM CHEIA é diferente (2026-12-23): o retrato volta ao que era para aquela linha, então ela segue como não enviada, a
+   leitura da nuvem nunca passa por cima da cópia daqui, e ela sobe sozinha quando houver espaço. Os apagamentos vão primeiro,
+   porque são eles que abrem espaço, e depois o que já está na nuvem, que pode ter encolhido. */
+async function subirPlano({ gravar, apagar }, plano, retratoAtual) {
+  const { novo, subirFichas, subirChaves, apagarChaves } = plano;
+  let recusadas = 0;
+  let cheia = false;
+  const recusar = (linha) => { recusadas++; console.warn("[nuvem] linha recusada", linha.chave, linha.id ?? ""); };
+  const conhecida = (l) => (l.id !== undefined ? retratoAtual.fichas?.[l.chave]?.[l.id] : retratoAtual.chaves?.[l.chave]);
+  const adiar = (l) => {
+    recusadas++;
+    cheia = true;
+    const antes = conhecida(l);
+    const lugar = l.id !== undefined ? (novo.fichas[l.chave] ??= {}) : novo.chaves;
+    const nome = l.id ?? l.chave;
+    if (antes === undefined) delete lugar[nome]; else lugar[nome] = antes;
+  };
+  const grandeDemais = (linha) => (linha.dados ? JSON.stringify(linha.dados).length : (linha.valor ?? "").length) > LIMITE_LINHA;
+  const porCota = {};
+  const subir = async (tabela, linhas) => {
+    const cabem = linhas.filter((l) => { if (grandeDemais(l)) { recusar(l); return false; } return true; });
+    if (!cabem.length) return;
+    if ((porCota[tabela] ?? 0) >= RECUSAS_POR_COTA) { cabem.forEach(adiar); return; }
+    const error = await gravar(tabela, cabem);
+    if (!error) return;
+    if (!ehRecusaDeDado(error)) throw error;
+    if (cabem.length === 1) {
+      if (ehNuvemCheia(error)) { porCota[tabela] = (porCota[tabela] ?? 0) + 1; adiar(cabem[0]); } else recusar(cabem[0]);
+      return;
+    }
+    for (const linha of cabem) await subir(tabela, [linha]);
+  };
+  if (apagarChaves.length) {
+    const error = await apagar(apagarChaves);
+    if (error) throw error;
+  }
+  const vez = (l) => (l.apagado ? 0 : conhecida(l) !== undefined ? 1 : 2);
+  for (const [tabela, linhas] of [["fichas", subirFichas], ["chaves", subirChaves]]) {
+    const fila = [...linhas].sort((a, b) => vez(a) - vez(b));
+    for (let i = 0; i < fila.length; i += LOTE_FICHAS) await subir(tabela, fila.slice(i, i + LOTE_FICHAS));
+  }
+  return { novo, recusadas, cheia };
+}
+
 let avisouDeFora = false;
 let avisouSemArmazem = false;
 
@@ -685,8 +742,9 @@ export async function enviar() {
   try {
     const sb = await cliente();
     const semApagar = armazemFaltandoNoMigrado();
-    const { novo, subirFichas, subirChaves, apagarChaves, travadas, deFora } =
+    const plano =
       planejarEnvioGenerico(lerLocal(), retrato, usuarioId, new Date().toISOString(), desconhecidasDoArmazem(), semApagar);
+    const { travadas, deFora } = plano;
     if (semApagar && !avisouSemArmazem) {
       avisouSemArmazem = true;
       console.warn("[nuvem] armazém desligado num aparelho já migrado: nenhum apagamento sai desta abertura");
@@ -697,28 +755,12 @@ export async function enviar() {
       console.warn("[nuvem] chaves que este build não conhece ficaram de fora", deFora);
     }
 
-    /* Uma linha recusada (grande demais, ou outra recusa do banco) não pode
-       travar a fila inteira. O lote cai para linha a linha, a recusada fica
-       anotada no retrato como enviada (só tenta de novo quando mudar) e o ícone
-       da Conta fica âmbar. Falha de rede ou de sessão sobe e tenta em 30 s. */
-    let recusadas = 0;
-    const recusar = (linha) => { recusadas++; console.warn("[nuvem] linha recusada", linha.chave, linha.id ?? ""); };
-    const grandeDemais = (linha) => (linha.dados ? JSON.stringify(linha.dados).length : (linha.valor ?? "").length) > LIMITE_LINHA;
-    const subir = async (tabela, linhas) => {
-      const cabem = linhas.filter((l) => { if (grandeDemais(l)) { recusar(l); return false; } return true; });
-      if (!cabem.length) return;
-      const { error } = await sb.from(tabela).upsert(cabem);
-      if (!error) return;
-      if (!ehRecusaDeDado(error)) throw error;
-      if (cabem.length === 1) { recusar(cabem[0]); return; }
-      for (const linha of cabem) await subir(tabela, [linha]);
-    };
-    for (let i = 0; i < subirFichas.length; i += LOTE_FICHAS) await subir("fichas", subirFichas.slice(i, i + LOTE_FICHAS));
-    for (let i = 0; i < subirChaves.length; i += LOTE_FICHAS) await subir("chaves", subirChaves.slice(i, i + LOTE_FICHAS));
-    if (apagarChaves.length) {
-      const { error } = await sb.from("chaves").delete().eq("user_id", usuarioId).in("chave", apagarChaves);
-      if (error) throw error;
-    }
+    const subida = await subirPlano({
+      gravar: async (tabela, linhas) => (await sb.from(tabela).upsert(linhas)).error,
+      apagar: async (chaves) => (await sb.from("chaves").delete().eq("user_id", usuarioId).in("chave", chaves)).error,
+    }, plano, retrato);
+    const { novo } = subida;
+    let { recusadas, cheia } = subida;
     novo.cursor = retrato.cursor;
     retrato = novo;
     gravarRetrato(retrato);
@@ -732,11 +774,12 @@ export async function enviar() {
         gravarEstadoVtt(r.estado);
         avisarVtt(r.avisos);
         recusadas += r.recusadas;
+        cheia ||= r.cheia;
       } catch (e) {
         if (!tratarErroVtt(e)) throw e;
       }
     }
-    definir(recusadas
+    definir(cheia ? { fase: "cheia", erro: "Nuvem Cheia" } : recusadas
       ? { fase: "erro", erro: `${recusadas} itens recusados` }
       : { fase: "pronta", erro: null });
   } catch (e) {
@@ -907,6 +950,7 @@ export const _mesclarGenerico = mesclarGenerico;
 export const _planejarEnvioGenerico = planejarEnvioGenerico;
 export const _lerVtt = lerVtt;
 export const _enviarVtt = enviarVtt;
+export const _subirPlano = subirPlano;
 export const _fundirChaveVtt = fundirChaveVtt;
 export const _copiaDeConflito = copiaDeConflito;
 export const _normalizarEstadoVtt = normalizarEstadoVtt;

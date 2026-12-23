@@ -171,6 +171,34 @@ insert into sala_interno.tetos (id, pessoas_por_sala, salas_por_mestre, horas_pa
 values (true, 8, 2, 6, 14, 60, 10000, 10)
 on conflict (id) do nothing;
 
+-- As travas de custo e de volume (2026-12-23), todas mudadas sem deploy. O preço que elas seguram está em
+-- docs/nuvem-supabase.md, "Travas de custo". Para parar todo envio de imagem na hora:
+--   update sala_interno.tetos set midia_global_bytes = 0;
+alter table sala_interno.tetos
+  add column if not exists midia_arquivo_bytes integer not null default 524288,      -- bloco, vista e retrato
+  add column if not exists midia_material_bytes integer not null default 2097152,
+  add column if not exists midia_sala_bytes bigint not null default 41943040,
+  add column if not exists midia_sala_arquivos integer not null default 2000,
+  add column if not exists midia_conta_bytes bigint not null default 209715200,      -- da conta dona, com as fechadas e a fila
+  add column if not exists midia_envios_conta_dia integer not null default 5000,
+  add column if not exists midia_global_bytes bigint not null default 50000000000,
+  add column if not exists midia_envios_global_dia integer not null default 30000,
+  add column if not exists salas_por_dia integer not null default 10,
+  add column if not exists salas_guardadas integer not null default 30,
+  add column if not exists fichas_bytes_por_sala bigint not null default 31457280,
+  add column if not exists chat_por_membro integer not null default 1000,
+  add column if not exists operacoes_por_membro integer not null default 2500,
+  add column if not exists registro_bytes_por_sala bigint not null default 31457280, -- um para os Mestres e outro para o resto
+  add column if not exists cenas_por_sala integer not null default 30,
+  add column if not exists cenas_bytes_por_sala bigint not null default 31457280,
+  add column if not exists linhas_de_desenho_por_sala integer not null default 5000; -- com os apagados
+alter table sala_interno.tetos
+  drop constraint if exists tetos_travas,
+  add constraint tetos_travas check (least(midia_arquivo_bytes, midia_material_bytes, midia_sala_bytes, midia_sala_arquivos,
+    midia_conta_bytes, midia_envios_conta_dia, midia_global_bytes, midia_envios_global_dia, salas_por_dia, salas_guardadas,
+    fichas_bytes_por_sala, chat_por_membro, operacoes_por_membro, registro_bytes_por_sala, cenas_por_sala,
+    cenas_bytes_por_sala, linhas_de_desenho_por_sala) >= 0);
+
 -- A última varredura (fechar as paradas, apagar as velhas), para a varredura
 -- preguiçosa das RPCs não rodar a cada chamada.
 create table if not exists sala_interno.varredura (
@@ -825,15 +853,20 @@ begin
   return v;
 end $$;
 
--- Nome e avatar do Google ou do Discord. Nunca o e-mail: os outros membros leem.
+-- Nome e avatar do Google ou do Discord. Nunca o e-mail: os outros membros leem. Vêm de auth.identities, que só o login
+-- escreve: o raw_user_meta_data de auth.users a própria conta edita. O avatar só dos hosts dos dois, porque o aparelho dos
+-- colegas carrega a imagem, e um host qualquer veria o IP deles.
 create or replace function sala_interno.descricao(p_conta uuid)
 returns table (nome text, avatar text) language sql stable security definer set search_path = '' as $$
   select
-    left(coalesce(nullif(u.raw_user_meta_data ->> 'full_name', ''), nullif(u.raw_user_meta_data ->> 'name', ''),
-      nullif(u.raw_user_meta_data ->> 'user_name', ''), 'Conta'), 80),
-    case when coalesce(nullif(u.raw_user_meta_data ->> 'avatar_url', ''), u.raw_user_meta_data ->> 'picture') ~ '^https://'
-      then left(coalesce(nullif(u.raw_user_meta_data ->> 'avatar_url', ''), u.raw_user_meta_data ->> 'picture'), 500) end
-  from (select p_conta as id) as q left join auth.users u on u.id = q.id
+    left(coalesce(nullif(i.d ->> 'full_name', ''), nullif(i.d ->> 'name', ''), nullif(i.d ->> 'user_name', ''), 'Conta'), 80),
+    case when char_length(i.foto) <= 500
+      and i.foto ~ '^https://([a-z0-9-]+\.googleusercontent\.com|cdn\.discordapp\.com)/[^[:space:]]*$' then i.foto end
+  from (select p_conta as id) as q
+  left join lateral (
+    select x.identity_data as d, coalesce(nullif(x.identity_data ->> 'avatar_url', ''), x.identity_data ->> 'picture') as foto
+    from auth.identities x where x.user_id = q.id and x.provider in ('google', 'discord')
+    order by x.last_sign_in_at desc nulls last, x.provider limit 1) as i on true
 $$;
 
 create or replace function sala_interno.validar_senha(p_senha text)
@@ -941,8 +974,31 @@ returns public.sala_resumos language sql stable security definer set search_path
     and (p_papel = 'mestre' or r.tipo = 'personagem' or r.visao <> 'oculta')
 $$;
 
+-- Quanto cada conta já pôs no Registro de cada Sala, para o teto por membro não reler o Registro a cada gravação. O orçamento
+-- dos Mestres é separado do resto: nenhum jogador ou espectador deixa o Mestre em Registro Cheio.
+do $$
+begin
+  if to_regclass('sala_interno.registro_uso') is null then
+    create table if not exists sala_interno.registro_uso (
+      sala_id uuid    not null references public.salas (id) on delete cascade,
+      conta   uuid    not null,
+      mestre  boolean not null,
+      chat    integer not null default 0,
+      ops     integer not null default 0,
+      bytes   bigint  not null default 0,
+      primary key (sala_id, conta, mestre)
+    );
+    insert into sala_interno.registro_uso (sala_id, conta, mestre, chat, ops, bytes)
+    select o.sala_id, coalesce(o.autor, '00000000-0000-0000-0000-000000000000'::uuid), o.papel = 'mestre',
+      count(*) filter (where o.especie = 'chat'), count(*), sum(octet_length(o.dados::text))
+    from public.sala_operacoes o group by 1, 2, 3;
+  end if;
+end $$;
+alter table sala_interno.registro_uso enable row level security;
+revoke all on table sala_interno.registro_uso from public, anon, authenticated;
+
 -- Grava a operação completa e, se ela pode ser vista, a pública, cada uma com a
--- sua sequência. `p_dados` já vem conferido e com o autor do servidor.
+-- sua sequência. `p_dados` já vem conferido e com o autor do servidor. Quem chama já travou a Sala (abrir).
 create or replace function sala_interno.inserir_operacao(
   p_sala uuid, p_conta uuid, p_papel text, p_especie text, p_dados jsonb,
   p_escondida boolean, p_estado_pedido text, p_responde uuid)
@@ -950,16 +1006,31 @@ returns table (id uuid, seq bigint, publica_id uuid)
 language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
 declare
-  v_teto    integer;
+  v_t       sala_interno.tetos;
+  v_mestre  boolean := p_papel = 'mestre';
+  v_bytes   bigint := octet_length(p_dados::text);
+  v_eu      sala_interno.registro_uso;
+  v_ops     bigint;
+  v_soma    bigint;
   v_seq     bigint;
   v_seq_pub bigint;
   v_pub     jsonb;
   v_pub_id  uuid;
   v_id      uuid := gen_random_uuid();
 begin
-  select t.operacoes_por_sala into v_teto from sala_interno.tetos t where t.id;
+  select * into v_t from sala_interno.tetos t where t.id;
+  select coalesce(sum(u.ops), 0), coalesce(sum(u.bytes), 0) into v_ops, v_soma
+  from sala_interno.registro_uso u where u.sala_id = p_sala and u.mestre = v_mestre;
+  if v_ops >= v_t.operacoes_por_sala or v_soma + v_bytes > v_t.registro_bytes_por_sala then raise exception 'Registro Cheio'; end if;
+  if not v_mestre then
+    select * into v_eu from sala_interno.registro_uso u where u.sala_id = p_sala and u.conta = p_conta and not u.mestre;
+    if p_especie = 'chat' and coalesce(v_eu.chat, 0) >= v_t.chat_por_membro then raise exception 'Limite de Mensagens'; end if;
+    if coalesce(v_eu.ops, 0) >= v_t.operacoes_por_membro then raise exception 'Limite de Operações'; end if;
+  end if;
+  insert into sala_interno.registro_uso as u (sala_id, conta, mestre, chat, ops, bytes)
+  values (p_sala, p_conta, v_mestre, (p_especie = 'chat')::integer, 1, v_bytes)
+  on conflict (sala_id, conta, mestre) do update set chat = u.chat + excluded.chat, ops = u.ops + 1, bytes = u.bytes + excluded.bytes;
   select coalesce(max(o.seq), 0) + 1 into v_seq from public.sala_operacoes o where o.sala_id = p_sala;
-  if v_seq > v_teto then raise exception 'Registro Cheio'; end if;
   v_pub := sala_interno.publica(p_sala, p_especie, p_dados, p_escondida);
   if v_pub is not null then
     if p_responde is not null then
@@ -2249,6 +2320,64 @@ create table if not exists sala_interno.fila_apagar_midia (
   constraint fila_apagar_midia_motivo check (motivo in ('recuperada', 'janela'))
 );
 
+-- O QUE PODE ESTAR NO R2 (trava de custo, 2026-12-23). Uma linha por caminho, com o MAIOR tamanho já autorizado nele
+-- (midia_pode_enviar, em sala-midia.sql). Encolher o registro não baixa a conta, porque o arquivo grande pode seguir lá. A
+-- linha só sai quando a faxina confirma que apagou (midia_fila_concluir). Contar a mais é seguro, contar a menos não. SEM chave
+-- estrangeira: precisa sobreviver à Sala e à conta. `dono` é a conta dona da Sala, mesmo com um co-Mestre enviando.
+-- A tabela nasce uma vez só, com o que já tinha sido registrado e não saiu, e com a cota cheia da Sala que já sumiu e segue na fila.
+do $$
+begin
+  if to_regclass('sala_interno.midia_no_r2') is null then
+    create table if not exists sala_interno.midia_no_r2 (
+      caminho       text        primary key,
+      sala_id       uuid        not null,
+      dono          uuid        not null,
+      bytes         bigint      not null,
+      autorizado_em timestamptz not null default now(),
+      constraint midia_no_r2_bytes check (bytes > 0)
+    );
+    create index midia_no_r2_por_sala on sala_interno.midia_no_r2 (sala_id) include (bytes);
+    create index midia_no_r2_por_dono on sala_interno.midia_no_r2 (dono) include (bytes);
+    insert into sala_interno.midia_no_r2 (caminho, sala_id, dono, bytes)
+    select m.caminho, m.sala_id, s.dono, m.bytes
+    from public.sala_midia m join public.salas s on s.id = m.sala_id
+    where m.tipo = 'image/webp' and not exists (select 1 from sala_interno.fila_apagar_midia f
+      where f.sala_id = m.sala_id and f.tipo = 'prefixo' and f.feito_em is not null);
+    insert into sala_interno.midia_no_r2 (caminho, sala_id, dono, bytes)
+    select f.caminho, f.sala_id, coalesce(f.dono, f.sala_id), 41943040
+    from sala_interno.fila_apagar_midia f
+    where f.tipo = 'prefixo' and f.feito_em is null and not exists (select 1 from public.salas s where s.id = f.sala_id)
+      and exists (select 1 from sala_interno.fila_apagar_midia a where a.sala_id = f.sala_id and a.tipo = 'arquivo');
+  end if;
+end $$;
+
+-- A linha ÚNICA que todo envio trava (midia_pode_enviar) e a faxina também: a soma do que pode estar no R2 e os envios do dia
+-- (UTC). Rodar este arquivo de novo refaz a soma.
+create table if not exists sala_interno.midia_uso (
+  id     boolean primary key default true,
+  bytes  bigint  not null default 0,
+  dia    date    not null default (now() at time zone 'utc')::date,
+  envios integer not null default 0,
+  constraint midia_uso_uma_linha check (id)
+);
+insert into sala_interno.midia_uso (id) values (true) on conflict (id) do nothing;
+do $$
+begin
+  perform 1 from sala_interno.midia_uso u where u.id for update;
+  update sala_interno.midia_uso u set bytes = (select coalesce(sum(r.bytes), 0) from sala_interno.midia_no_r2 r) where u.id;
+end $$;
+
+-- Os envios de cada conta no dia. O primeiro envio de um dia novo apaga os dias de antes.
+create table if not exists sala_interno.midia_envios (
+  dia    date    not null,
+  conta  uuid    not null,
+  envios integer not null default 0,
+  primary key (dia, conta)
+);
+alter table sala_interno.midia_no_r2 enable row level security;
+alter table sala_interno.midia_uso enable row level security;
+alter table sala_interno.midia_envios enable row level security;
+
 alter table public.sala_encontro replica identity default;
 alter table public.sala_cenas replica identity default;
 alter table public.sala_cena_blocos replica identity default;
@@ -3015,18 +3144,60 @@ begin
     and sala_interno.minha_epoca(v_s.id) is not null;
 end $$;
 
--- A mídia de uma Sala vai para a fila: cada arquivo registrado e o prefixo da
--- Sala (pega o bloco mascarado que não foi registrado).
+-- A mídia de uma Sala vai para a fila: só o prefixo dela, que pega todo arquivo, e só da Sala que teve envio autorizado (o
+-- registro sem envio não pode afogar a fila). Se a faxina já tinha passado e sobrou algo por apagar, a entrada reabre.
 create or replace function sala_interno.enfileirar_midia(p_sala uuid, p_motivo text)
 returns void language sql security definer set search_path = '' as $$
-  insert into sala_interno.fila_apagar_midia (sala_id, dono, caminho, tipo, motivo)
-  select s.id, s.dono, m.caminho, 'arquivo', p_motivo
-  from public.sala_midia m join public.salas s on s.id = m.sala_id
-  where m.sala_id = p_sala
-  union all
-  select s.id, s.dono, s.id::text || '/', 'prefixo', p_motivo from public.salas s where s.id = p_sala
-  on conflict (sala_id, caminho) do nothing
+  insert into sala_interno.fila_apagar_midia as f (sala_id, dono, caminho, tipo, motivo)
+  select s.id, s.dono, s.id::text || '/', 'prefixo', p_motivo from public.salas s
+  where s.id = p_sala and exists (select 1 from sala_interno.midia_no_r2 r where r.sala_id = p_sala)
+  on conflict (sala_id, caminho) do update set feito_em = null, criado_em = now(), motivo = excluded.motivo
+  where f.feito_em is not null
 $$;
+
+-- Os tetos da mídia, num lugar só. Devolve o aviso da recusa, ou null quando o arquivo cabe. registrar_midia pergunta para o
+-- Mestre ler o motivo. Quem decide é midia_pode_enviar (sala-midia.sql), que pergunta com a linha de midia_uso travada. Cada
+-- caminho conta pelo maior entre o que pode estar no R2 e o que está registrado. Volátil, para cada conta ler o que acabou de
+-- ser confirmado, depois da trava.
+create or replace function sala_interno.midia_recusa(p_sala uuid, p_conta uuid, p_caminho text, p_bytes bigint)
+returns text language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_t      sala_interno.tetos;
+  v_u      sala_interno.midia_uso;
+  v_dono   uuid;
+  v_tem    bigint;
+  v_fica   bigint;
+  v_soma   bigint;
+  v_n      bigint;
+  v_hoje   date;
+begin
+  select * into v_t from sala_interno.tetos t where t.id;
+  select * into v_u from sala_interno.midia_uso u where u.id;
+  select s.dono into v_dono from public.salas s where s.id = p_sala;
+  if v_t.id is null or v_u.id is null or v_dono is null or p_bytes is null then return 'Site Sem Espaço'; end if;
+  select r.bytes into v_tem from sala_interno.midia_no_r2 r where r.caminho = p_caminho;
+  v_tem := coalesce(v_tem, 0);
+  v_fica := greatest(v_tem, p_bytes);
+  if v_u.bytes - v_tem + v_fica > v_t.midia_global_bytes then return 'Site Sem Espaço'; end if;
+  if p_bytes > (case when sala_interno.ler_caminho(p_caminho) ->> 'tipo' = 'material' then v_t.midia_material_bytes
+      else v_t.midia_arquivo_bytes end) then
+    return 'Imagem Grande Demais';
+  end if;
+  select coalesce(sum(greatest(coalesce(r.bytes, 0), coalesce(m.bytes, 0))), 0), count(*) into v_soma, v_n
+  from (select x.caminho, x.bytes from sala_interno.midia_no_r2 x where x.sala_id = p_sala) r
+  full join (select x.caminho, x.bytes from public.sala_midia x where x.sala_id = p_sala) m on m.caminho = r.caminho
+  where coalesce(r.caminho, m.caminho) <> p_caminho;
+  if v_soma + v_fica > v_t.midia_sala_bytes or v_n + 1 > v_t.midia_sala_arquivos then return 'Sala Sem Espaço'; end if;
+  select coalesce(sum(r.bytes), 0) into v_soma from sala_interno.midia_no_r2 r where r.dono = v_dono;
+  if v_soma - v_tem + v_fica > v_t.midia_conta_bytes then return 'Conta Sem Espaço'; end if;
+  v_hoje := greatest(v_u.dia, (clock_timestamp() at time zone 'utc')::date);
+  if (case when v_u.dia = v_hoje then v_u.envios else 0 end) + 1 > v_t.midia_envios_global_dia
+     or coalesce((select e.envios from sala_interno.midia_envios e where e.dia = v_hoje and e.conta = p_conta), 0) + 1
+       > v_t.midia_envios_conta_dia then
+    return 'Limite de Envios do Dia';
+  end if;
+  return null;
+end $$;
 
 -- ----------------------------------------------------------------------------
 -- LEITURA DE FICHA NO MODELO 2 (T-68): o espectador não lê ficha nenhuma, e o
@@ -3285,6 +3456,21 @@ begin
   perform sala_interno.recalcular_ordem(p_sala);
 end $$;
 
+-- Quanto as fichas e sessões de uma Sala ocupam no banco (o tamanho guardado, já comprimido).
+create or replace function sala_interno.fichas_bytes(p_sala uuid)
+returns bigint language sql volatile security definer set search_path = '' as $$
+  select coalesce(sum(pg_column_size(f.dados)), 0)::bigint from public.sala_fichas f where f.sala_id = p_sala
+$$;
+-- Só o crescimento recusa: a luta que já está acima do teto (baixado depois) segue gravando o que não cresce.
+create or replace function sala_interno.conferir_fichas(p_sala uuid, p_antes bigint)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+declare v_agora bigint := sala_interno.fichas_bytes(p_sala);
+begin
+  if v_agora > p_antes and v_agora > (select t.fichas_bytes_por_sala from sala_interno.tetos t where t.id) then
+    raise exception 'Fichas da Sala no Limite';
+  end if;
+end $$;
+
 -- Modelo 2: a sessão é de quem controla o combatente (controla, escopo Mover e Agir), com versão.
 -- A ficha segue só do dono. O delegado acha a criatura Oculta delegada a ele.
 create or replace function public.gravar_ficha(p_sala uuid, p_combatente text, p_parte text, p_dados jsonb, p_versao bigint)
@@ -3297,6 +3483,7 @@ declare
     else sala_interno.resumo_visivel(p_sala, p_combatente, v_papel) end;
   v_id     uuid;
   v_versao bigint;
+  v_antes  bigint;
 begin
   if v_r.id is null then raise exception 'Combatente Ausente'; end if;
   if v_r.tipo = 'marcador' then raise exception 'Combatente sem Ficha'; end if;
@@ -3311,15 +3498,18 @@ begin
   if octet_length(p_dados::text) > 1900000 then raise exception 'Ficha Grande Demais'; end if;
   select f.id, f.versao into v_id, v_versao from public.sala_fichas f
   where f.sala_id = p_sala and f.combatente = p_combatente and f.parte = p_parte for update;
+  v_antes := sala_interno.fichas_bytes(p_sala);
   if v_id is null then
     if coalesce(p_versao, 0) <> 0 then raise exception 'Versão Mudou' using detail = '0'; end if;
     insert into public.sala_fichas (sala_id, combatente, parte, dados, versao, atualizado_por)
     values (p_sala, p_combatente, p_parte, p_dados, 1, v_conta);
+    perform sala_interno.conferir_fichas(p_sala, v_antes);
     return 1;
   end if;
   if p_versao is distinct from v_versao then raise exception 'Versão Mudou' using detail = v_versao::text; end if;
   update public.sala_fichas f set dados = p_dados, versao = v_versao + 1, atualizado_em = now(), atualizado_por = v_conta
   where f.id = v_id;
+  perform sala_interno.conferir_fichas(p_sala, v_antes);
   return v_versao + 1;
 end $$;
 
@@ -3508,6 +3698,13 @@ begin
         and s.ultima_atividade >= now() - make_interval(hours => v_t.horas_parada)) >= v_t.salas_por_mestre then
     raise exception 'Limite de Salas Abertas';
   end if;
+  -- As fechadas também contam: guardam sessões, Registro e mídia até a varredura (2026-12-23).
+  if (select count(*) from public.salas s where s.dono = v_conta and s.criada_em > now() - interval '24 hours') >= v_t.salas_por_dia then
+    raise exception 'Limite de Salas por Dia';
+  end if;
+  if (select count(*) from public.salas s where s.dono = v_conta) >= v_t.salas_guardadas then
+    raise exception 'Limite de Salas Guardadas';
+  end if;
   for i in 1 .. 20 loop
     v_codigo := sala_interno.gerar_codigo();
     begin
@@ -3630,6 +3827,7 @@ declare
   v_pos     bigint;
   v_dados   jsonb;
   v_eid     text;
+  v_antes   bigint;
 begin
   select * into v_t from sala_interno.tetos t where t.id;
   perform sala_interno.validar_documento(p_doc, v_t.combatentes_por_sala);
@@ -3767,6 +3965,7 @@ begin
 
   -- As sessões que a ação muda, cada uma com a versão esperada. Qualquer
   -- diferença recusa o lance inteiro.
+  if jsonb_array_length(p_sessoes) > 0 then v_antes := sala_interno.fichas_bytes(p_sala); end if;
   for v_s in select value from jsonb_array_elements(p_sessoes) loop
     if jsonb_typeof(v_s) is distinct from 'object' or jsonb_typeof(v_s -> 'combatente') is distinct from 'string'
        or jsonb_typeof(v_s -> 'sessao') is distinct from 'object' or jsonb_typeof(v_s -> 'versaoEsperada') is distinct from 'number' then
@@ -3789,6 +3988,7 @@ begin
       where f.id = v_fid;
     end if;
   end loop;
+  if v_antes is not null then perform sala_interno.conferir_fichas(p_sala, v_antes); end if;
 
   update public.sala_estado e set status = v_status, rodada = v_rodada, config = v_config, atualizado_em = now()
   where e.sala_id = p_sala and (e.status, e.rodada, e.config) is distinct from (v_status, v_rodada, v_config);
@@ -4047,7 +4247,7 @@ begin
 
   v_dados := (p_dados - 'pedido') || jsonb_build_object('autor',
     jsonb_build_object('conta', v_conta::text, 'papel', v_papel)
-    || case when jsonb_typeof(p_dados #> '{autor,combatente}') = 'string'
+    || case when jsonb_typeof(p_dados #> '{autor,combatente}') = 'string' and p_dados #>> '{autor,combatente}' ~ '^[A-Za-z0-9_:.-]{1,100}$'
          then jsonb_build_object('combatente', p_dados #> '{autor,combatente}') else '{}'::jsonb end);
 
   if p_especie = 'chat' then
@@ -4055,6 +4255,8 @@ begin
        or char_length(v_dados ->> 'texto') > 1000 then
       raise exception 'Operação Inválida';
     end if;
+    -- Só o que o chat mostra. Campo a mais ocuparia o Registro sem ninguém ver.
+    v_dados := jsonb_build_object('id', v_dados -> 'id', 'texto', v_dados -> 'texto', 'autor', v_dados -> 'autor');
   elsif p_especie = 'sistema' then
     if v_papel <> 'mestre' then raise exception 'Sem Permissão'; end if;
     if coalesce(v_dados ->> 'evento', '') not in ('comecar', 'turno', 'rodada', 'encerrar', 'reabrir', 'entrou', 'saiu') then
@@ -4400,6 +4602,8 @@ declare
   v_chave  text;
   v_piso   text;
   v_lugar  uuid[] := '{}';
+  v_antes  bigint;
+  v_n      bigint;
 begin
   if v_feita is not null then return v_feita; end if;
   if v_papel <> 'mestre' then raise exception 'Sem Permissão'; end if;
@@ -4437,7 +4641,9 @@ begin
   if coalesce(v_c.versao, 0) <> p_versao then
     raise exception 'Versão Mudou' using detail = coalesce(v_c.versao, 0)::text;
   end if;
+  select coalesce(sum(pg_column_size(c.dados)), 0), count(*) into v_antes, v_n from public.sala_cenas c where c.sala_id = p_sala;
   if v_c.id is null then
+    if v_n >= (select t.cenas_por_sala from sala_interno.tetos t where t.id) then raise exception 'Limite da Sala'; end if;
     v_versao := 1;
     insert into public.sala_cenas (sala_id, cena_id, dados, versao, atualizado_por)
     values (p_sala, p_cena_id, p_dados, v_versao, v_conta);
@@ -4446,6 +4652,8 @@ begin
     update public.sala_cenas c set dados = p_dados, versao = v_versao, atualizado_por = v_conta, atualizado_em = now()
     where c.id = v_c.id;
   end if;
+  select coalesce(sum(pg_column_size(c.dados)), 0) into v_n from public.sala_cenas c where c.sala_id = p_sala;
+  if v_n > v_antes and v_n > (select t.cenas_bytes_por_sala from sala_interno.tetos t where t.id) then raise exception 'Limite da Sala'; end if;
 
   delete from sala_interno.segmentos s where s.sala_id = p_sala and s.cena_id = p_cena_id;
   insert into sala_interno.segmentos (sala_id, cena_id, piso, elemento, elemento_id, tipo, estado, secreta, bloqueia_mov,
@@ -4919,8 +5127,14 @@ begin
     raise exception 'Sem Permissão';
   end if;
   select * into v_d from public.sala_desenhos d where d.sala_id = p_sala and d.desenho_id = p_desenho_id for update;
+  -- Regravar um desenho apagado ocupa uma das 500 vagas, como um novo. A linha do apagado fica, e tem um teto próprio.
+  if (v_d.id is null or v_d.apagado)
+     and (select count(*) from public.sala_desenhos d where d.sala_id = p_sala and not d.apagado) >= 500 then
+    raise exception 'Limite da Sala';
+  end if;
   if v_d.id is null then
-    if (select count(*) from public.sala_desenhos d where d.sala_id = p_sala and not d.apagado) >= 500 then
+    if (select count(*) from public.sala_desenhos d where d.sala_id = p_sala)
+       >= (select t.linhas_de_desenho_por_sala from sala_interno.tetos t where t.id) then
       raise exception 'Limite da Sala';
     end if;
     insert into public.sala_desenhos (sala_id, desenho_id, autor, cena_id, piso, camada, dados, publico)
@@ -4979,7 +5193,7 @@ begin
   return sala_interno.op_gravar(p_sala, p_op, 'mostrar_material', jsonb_build_object('materialId', p_material_id));
 end $$;
 
--- Metadados da mídia da Sala, com a cota de 40 MB por Sala. A T-33 integra o R2.
+-- Metadados da mídia da Sala. Os tetos são os de midia_recusa: aqui a recusa sai com o motivo, e quem decide é midia_pode_enviar.
 create or replace function public.registrar_midia(p_sala uuid, p_op text, p_sha256 text, p_tipo text, p_bytes bigint,
   p_caminho text, p_largura integer default null, p_altura integer default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -4987,6 +5201,7 @@ declare
   v_papel text := sala_interno.abrir_vtt(p_sala, true);
   v_feita jsonb := sala_interno.op_feita(p_sala, p_op, 'registrar_midia');
   v_cam   jsonb := sala_interno.ler_caminho(p_caminho);
+  v_recusa text;
 begin
   if v_feita is not null then return v_feita; end if;
   if v_papel <> 'mestre' then raise exception 'Sem Permissão'; end if;
@@ -4997,10 +5212,8 @@ begin
      or (p_altura is not null and p_altura not between 1 and 65536) then
     raise exception 'Operação Inválida';
   end if;
-  if coalesce((select sum(m.bytes) from public.sala_midia m where m.sala_id = p_sala and m.caminho <> p_caminho), 0)
-     + p_bytes > 41943040 then
-    raise exception 'Sala Sem Espaço';
-  end if;
+  v_recusa := sala_interno.midia_recusa(p_sala, auth.uid(), p_caminho, p_bytes);
+  if v_recusa is not null then raise exception '%', v_recusa; end if;
   insert into public.sala_midia as m (sala_id, sha256, tipo, bytes, caminho, largura, altura, criado_por)
   values (p_sala, p_sha256, p_tipo, p_bytes, p_caminho, p_largura, p_altura, auth.uid())
   on conflict (sala_id, caminho) do update set sha256 = excluded.sha256, tipo = excluded.tipo, bytes = excluded.bytes,

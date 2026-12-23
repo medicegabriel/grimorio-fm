@@ -16,6 +16,7 @@
    o mesmo roteiro roda contra o `supabase/salas.sql` de verdade, com duas contas de Mestre, um jogador e o fechamento. Sem
    o caminho, essa parte é pulada e dita no fim. */
 import { register } from "node:module";
+import { IDENTIDADES } from "../supabase/prova-apoio.mjs";
 register(
   "data:text/javascript,export async function resolve(s,c,n){try{return await n(s,c)}catch(e){if(s.startsWith(\".\")&&!s.endsWith(\".js\"))return n(s+\".js\",c);throw e}}",
   import.meta.url,
@@ -545,7 +546,7 @@ async function provaNoPglite(pasta) {
     create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
     create schema auth;
     create table auth.users (id uuid primary key, raw_user_meta_data jsonb not null default '{}', email text);
-    create function auth.jwt() returns jsonb language sql stable as $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
+${IDENTIDADES}    create function auth.jwt() returns jsonb language sql stable as $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
     create function auth.uid() returns uuid language sql stable as $$ select nullif(auth.jwt() ->> 'sub', '')::uuid $$;
     grant usage on schema auth to anon, authenticated; grant execute on function auth.uid(), auth.jwt() to anon, authenticated;
     create schema realtime;

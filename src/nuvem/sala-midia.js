@@ -14,8 +14,11 @@
      sem cache na borda (`private, no-store`): Esconder no Mapa, a concessão que saiu e o membro removido
      valem no pedido seguinte, mesmo com o JWT antigo ainda válido.
    - Envio (PUT /m/<caminho>): só WebP (pela assinatura e pelos blocos, sem EXIF nem XMP), e só com a linha de `sala_midia` gravada por
-     `registrar_midia` (que cobra os 40 MB) com o MESMO SHA-256, o MESMO tamanho e o tipo image/webp. Sem
-     registro nada sobe, e é isso que faz a cota valer também para o bloco mascarado do modo Estrito.
+     `registrar_midia` com o MESMO SHA-256, o MESMO tamanho e o tipo image/webp. Sem registro nada sobe.
+   - A TRAVA DE CUSTO (2026-12-23): `midia_pode_enviar` COBRA cada envio (os tetos por arquivo, Sala, conta e site, em
+     `sala_interno.tetos`), então ela é a ÚLTIMA pergunta, com o corpo já lido. Depois dela só vêm o `head` e o `put`: nada que
+     dependa de quem pediu pode ficar no meio, senão um envio segurado cairia no R2 depois da faxina. O Worker corta o corpo no
+     tamanho máximo enquanto lê, e o arquivo igual ao que já está lá não é regravado.
    - Apagamento: o gatilho de horário do Worker pega `sala_interno.fila_apagar_midia` (sem chave estrangeira
      com `salas`), apaga pelo vínculo do bucket, CONFERE que sumiu e só então conclui. O que falha volta numa
      rodada seguinte. Não depende do criador: a fila nasce na recuperação, na varredura do fim da janela de
@@ -32,12 +35,20 @@
      <sala>/retratos/<sha256>.webp                              retrato de token
      <sala>/materiais/<sha256>.webp                             material */
 
-/** Cópia de TETOS_SALA.midiaBytesPorSala (contrato-sala.js) e do teto de registrar_midia. O assert confere. */
+/** Cópia de TETOS_SALA.midiaBytesPorSala (contrato-sala.js) e de tetos.midia_sala_bytes. O assert confere. */
 export const COTA_SALA_BYTES = 40 * 1024 * 1024;
+/** Cópias de tetos.midia_arquivo_bytes (bloco, vista e retrato) e tetos.midia_material_bytes. O assert confere. Subir o teto só
+ *  no banco não basta: o Worker corta aqui. */
+export const TETO_ARQUIVO_BYTES = 512 * 1024;
+export const TETO_MATERIAL_BYTES = 2 * 1024 * 1024;
 /** Cópia de TETOS_SALA.diasGuardada (contrato-sala.js). O assert confere. */
 export const DIAS_GUARDADA = 14;
 export const TIPO_WEBP = "image/webp";
 export const QUALIDADE_WEBP = 0.85; // a mesma dos blocos do depósito (T-09)
+/** As qualidades seguintes, quando a imagem não cabe no teto do arquivo. */
+export const QUALIDADES_MENORES = Object.freeze([0.7, 0.5, 0.3, 0.1]);
+/** Um WebP parado tem até uns oito blocos. Milhares de blocos vazios só gastam o tempo do Worker. */
+export const BLOCOS_DO_WEBP = 32;
 export const LADO_DO_BLOCO = 512;
 /** A Versão para Jogadores tem até 4096 px por lado. A numeração conserva oito blocos por linha. */
 export const BLOCOS_POR_LINHA = 8;
@@ -85,17 +96,27 @@ export function blocoDoPonto(grade, px, py) {
 export const ROTA = "/m/";
 /** O cabeçalho de cache de toda resposta com imagem: nada guardado na borda nem entre contas. */
 export const SEM_CACHE = "private, no-store";
-/** Quantas entradas da fila numa ida ao banco, e quantas idas por rodada do gatilho de horário. */
-export const LOTE_DA_FAXINA = 100;
-export const IDAS_POR_RODADA = 5;
+/** Quantas entradas da fila numa ida ao banco, quantas idas por rodada do gatilho de horário e quantas listagens por prefixo.
+ *  Listar é operação paga do R2 (Classe A): 50 entradas, 4 listagens e 96 rodadas por dia são no máximo 595.200 em 31 dias. */
+export const LOTE_DA_FAXINA = 50;
+export const IDAS_POR_RODADA = 1;
+export const VOLTAS_POR_PREFIXO = 4;
 
 export const AVISOS_MIDIA_SALA = Object.freeze({
-  SALA_SEM_ESPACO: "Sala Sem Espaço", // o mesmo texto do raise de registrar_midia
+  // Os cinco seguintes são os textos de sala_interno.midia_recusa (salas.sql).
+  SALA_SEM_ESPACO: "Sala Sem Espaço",
+  CONTA_SEM_ESPACO: "Conta Sem Espaço",
+  SITE_SEM_ESPACO: "Site Sem Espaço",
+  LIMITE_DO_DIA: "Limite de Envios do Dia",
+  IMAGEM_GRANDE: "Imagem Grande Demais",
   SEM_WEBP: "Navegador Sem WebP",
   IMAGEM_INVALIDA: "Imagem Inválida", // o mesmo de AVISO_IMAGEM_INVALIDA (contrato-midia.js)
   FALHA_NO_ENVIO: "Falha no Envio",
   SEM_ACESSO: "Sem Acesso à Imagem",
 });
+/** As recusas por teto: tentar de novo logo em seguida dá na mesma. */
+export const RECUSAS_POR_TETO = Object.freeze(["SALA_SEM_ESPACO", "CONTA_SEM_ESPACO", "SITE_SEM_ESPACO", "LIMITE_DO_DIA", "IMAGEM_GRANDE"]
+  .map((k) => AVISOS_MIDIA_SALA[k]));
 
 /* ------------------------------------------------------------------ caminhos */
 
@@ -121,6 +142,9 @@ export function lerCaminho(nome) {
   if (v && Number(v[4]) <= 63) return { tipo: "bloco", sala: v[1], cena: v[2], piso: v[3], bloco: Number(v[4]) };
   return null;
 }
+
+/** O maior arquivo que o caminho aceita. */
+export const tetoDoCaminho = (caminho) => (lerCaminho(caminho)?.tipo === "material" ? TETO_MATERIAL_BYTES : TETO_ARQUIVO_BYTES);
 
 const conferido = (caminho) => (lerCaminho(caminho) ? caminho : null);
 export const caminhoDoBloco = (sala, cena, piso, bloco) => conferido(`${sala}/${cena}/${piso}/${bloco}.webp`);
@@ -154,14 +178,16 @@ const lerU32 = (b, i) => (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] 
 
 /** O WebP sem os blocos EXIF e XMP (onde moram o GPS e o aparelho da foto), com as marcas do VP8X apagadas e o
  *  tamanho do RIFF refeito. O resto (imagem, alfa, animação, perfil de cor) fica byte a byte. Devolve os mesmos
- *  bytes quando não há o que tirar, e null quando a estrutura dos blocos não fecha. */
+ *  bytes quando não há o que tirar, e null quando a estrutura dos blocos não fecha ou passa de `BLOCOS_DO_WEBP`. */
 export function webpSemMetadados(bytes) {
   const b = comoBytes(bytes);
   if (!ehWebp(b)) return null;
   const partes = [];
   let tirou = false;
   let i = 12;
+  let blocos = 0;
   while (i + 8 <= b.length) {
+    if (++blocos > BLOCOS_DO_WEBP) return null;
     const tipo = String.fromCharCode(b[i], b[i + 1], b[i + 2], b[i + 3]);
     const tamanho = lerU32(b, i + 4);
     const semPreenchimento = i + 8 + tamanho;
@@ -215,17 +241,26 @@ async function codificarNoNavegador(fonte, qualidade) {
 /** Converte para WebP o que vai ao R2 (D-04), inclusive a imagem de um bloco só, e tira EXIF e XMP (o retrato
  *  que já chega em WebP pode trazer o GPS da foto). Navegador que devolve PNG quando se pede WebP (o Safari) é
  *  recusado: nada sobe com bytes que não são WebP num caminho `.webp`. Calcule o caminho e o SHA-256 DEPOIS.
- *  Decisão do autor (2026-12-09): no Safari basta o aviso Navegador Sem WebP, sem codificador em WebAssembly. */
-export async function paraWebp(fonte, { codificar = codificarNoNavegador, qualidade = QUALIDADE_WEBP } = {}) {
+ *  Decisão do autor (2026-12-09): no Safari basta o aviso Navegador Sem WebP, sem codificador em WebAssembly.
+ *  `teto` é o maior arquivo aceito (`tetoDoCaminho`): a qualidade cai até caber, e o que não cabe nem assim é Imagem Grande Demais. */
+export async function paraWebp(fonte, { codificar = codificarNoNavegador, qualidade = QUALIDADE_WEBP, teto = TETO_ARQUIVO_BYTES } = {}) {
   const proprios = comoBytes(fonte);
   const limpar = (bytes) => {
     const limpo = webpSemMetadados(bytes);
     return limpo ? { ok: true, bytes: limpo } : { ok: false, aviso: AVISOS_MIDIA_SALA.IMAGEM_INVALIDA };
   };
-  if (proprios && ehWebp(proprios)) return limpar(proprios);
-  const saida = await codificar(proprios ? new Blob([proprios]) : fonte, qualidade);
-  const bytes = comoBytes(saida instanceof Uint8Array || saida instanceof ArrayBuffer ? saida : await saida.arrayBuffer());
-  return ehWebp(bytes) ? limpar(bytes) : { ok: false, aviso: AVISOS_MIDIA_SALA.SEM_WEBP };
+  if (proprios && ehWebp(proprios)) {
+    const pronto = limpar(proprios);
+    if (!pronto.ok || pronto.bytes.byteLength <= teto) return pronto;
+  }
+  for (const q of [qualidade, ...QUALIDADES_MENORES.filter((menor) => menor < qualidade)]) {
+    const saida = await codificar(proprios ? new Blob([proprios]) : fonte, q);
+    const bytes = comoBytes(saida instanceof Uint8Array || saida instanceof ArrayBuffer ? saida : await saida.arrayBuffer());
+    if (!ehWebp(bytes)) return { ok: false, aviso: AVISOS_MIDIA_SALA.SEM_WEBP };
+    const pronto = limpar(bytes);
+    if (!pronto.ok || pronto.bytes.byteLength <= teto) return pronto;
+  }
+  return { ok: false, aviso: AVISOS_MIDIA_SALA.IMAGEM_GRANDE };
 }
 
 const recusa = (aviso, detalhe = null) => ({ ok: false, aviso, detalhe });
@@ -239,14 +274,14 @@ export async function enviarMidia({ rpc, enviar = globalThis.fetch, base, token,
   if (!c || c.sala !== sala || !b) return recusa(AVISOS_MIDIA_SALA.IMAGEM_INVALIDA);
   if (!ehWebp(b)) return recusa(AVISOS_MIDIA_SALA.SEM_WEBP);
   if (!webpLimpo(b)) return recusa(AVISOS_MIDIA_SALA.IMAGEM_INVALIDA);
-  if (b.byteLength > COTA_SALA_BYTES) return recusa(AVISOS_MIDIA_SALA.SALA_SEM_ESPACO);
+  if (b.byteLength > tetoDoCaminho(caminho)) return recusa(AVISOS_MIDIA_SALA.IMAGEM_GRANDE);
   const sha = await sha256Hex(b, subtle);
   if ((c.tipo === "retrato" || c.tipo === "material") && c.sha !== sha) return recusa(AVISOS_MIDIA_SALA.IMAGEM_INVALIDA);
   const { error } = await rpc("registrar_midia", { p_sala: sala, p_op: opId, p_sha256: sha, p_tipo: TIPO_WEBP,
     p_bytes: b.byteLength, p_caminho: caminho, p_largura: largura, p_altura: altura });
   if (error) {
     const msg = error.message ?? String(error);
-    return recusa(msg === AVISOS_MIDIA_SALA.SALA_SEM_ESPACO ? AVISOS_MIDIA_SALA.SALA_SEM_ESPACO : AVISOS_MIDIA_SALA.FALHA_NO_ENVIO, msg);
+    return recusa(RECUSAS_POR_TETO.includes(msg) ? msg : AVISOS_MIDIA_SALA.FALHA_NO_ENVIO, msg);
   }
   let resposta;
   try {
@@ -255,7 +290,7 @@ export async function enviarMidia({ rpc, enviar = globalThis.fetch, base, token,
   } catch (e) {
     return recusa(AVISOS_MIDIA_SALA.FALHA_NO_ENVIO, e?.message ?? String(e));
   }
-  if (!resposta.ok) return recusa(AVISOS_MIDIA_SALA.FALHA_NO_ENVIO, resposta.status);
+  if (!resposta.ok) return recusa(resposta.status === 413 ? AVISOS_MIDIA_SALA.IMAGEM_GRANDE : AVISOS_MIDIA_SALA.FALHA_NO_ENVIO, resposta.status);
   return { ok: true, caminho, sha256: sha, bytes: b.byteLength };
 }
 
@@ -316,9 +351,32 @@ export function caminhoDoEndereco(endereco) {
   return lerCaminho(caminho) ? caminho : null;
 }
 
+/** O corpo do pedido até `teto` bytes, ou null quando passa: o que excede não é lido. */
+async function lerAte(pedido, teto) {
+  const leitor = pedido.body?.getReader();
+  if (!leitor) return new Uint8Array(0);
+  const partes = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await leitor.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > teto) {
+      leitor.cancel().catch(() => {});
+      return null;
+    }
+    partes.push(value);
+  }
+  const saida = new Uint8Array(total);
+  let pos = 0;
+  for (const p of partes) { saida.set(p, pos); pos += p.byteLength; }
+  return saida;
+}
+
 /** Atende GET, PUT e OPTIONS em /m/<caminho>. `autorizar.podeLer(caminho, token)` e
  *  `autorizar.podeEnviar(caminho, sha256, bytes, token)` são a pergunta ao banco. Erro do banco dá 503, e a
- *  dúvida nunca vira acesso. */
+ *  dúvida nunca vira acesso. `autorizar.podeComecar(caminho, token)` é a pergunta barata antes de ler o corpo: só poupa
+ *  trabalho, quem autoriza e cobra é `podeEnviar`. */
 export async function atenderPedido(pedido, { r2, autorizar, origens = [] }) {
   const cors = cabecalhosCors(pedido, origens);
   const responder = (status, corpo = null, extra = {}) =>
@@ -338,12 +396,17 @@ export async function atenderPedido(pedido, { r2, autorizar, origens = [] }) {
       return responder(200, objeto.body, { "Content-Type": TIPO_WEBP });
     }
     const declarado = Number(pedido.headers.get("Content-Length") ?? 0);
-    if (declarado > COTA_SALA_BYTES) return responder(413);
-    const bytes = new Uint8Array(await pedido.arrayBuffer());
-    if (bytes.byteLength > COTA_SALA_BYTES) return responder(413);
+    const teto = tetoDoCaminho(caminho);
+    if (declarado > teto) return responder(413);
+    if (autorizar.podeComecar && (await autorizar.podeComecar(caminho, token)) !== true) return responder(403);
+    const bytes = await lerAte(pedido, teto);
+    if (!bytes) return responder(413);
     if (!webpLimpo(bytes)) return responder(415);
     const sha = await sha256Hex(bytes);
     if ((await autorizar.podeEnviar(caminho, sha, bytes.byteLength, token)) !== true) return responder(403);
+    // Daqui ao put, nada que dependa de quem pediu (ver o cabeçalho). O head é Classe B, dez vezes mais barato que gravar.
+    const atual = await r2.head(caminho);
+    if (atual?.customMetadata?.sha256 === sha && atual.size === bytes.byteLength) return responder(201);
     await r2.put(caminho, bytes, { httpMetadata: { contentType: TIPO_WEBP, cacheControl: SEM_CACHE }, customMetadata: { sha256: sha } });
     return responder(201);
   } catch {
@@ -365,15 +428,17 @@ export function alvoDaEntrada(e) {
   return null;
 }
 
+/** Devolve true quando a listagem voltou vazia, que é a conferência de que sumiu. */
 async function apagarPrefixo(r2, prefixo) {
-  // Lista do começo a cada volta (o que foi apagado some da lista). O teto de voltas evita laço sem fim se o
-  // bucket não apagar: aí a conferência falha e a entrada volta na próxima rodada.
-  for (let volta = 0; volta < 200; volta++) {
+  // Lista do começo a cada volta (o que foi apagado some da lista). Com 2.000 arquivos por Sala bastam três voltas. O teto evita
+  // laço sem fim se o bucket não apagar: a entrada falha e volta numa rodada seguinte.
+  for (let volta = 0; volta < VOLTAS_POR_PREFIXO; volta++) {
     const pagina = await r2.list({ prefix: prefixo, limit: 1000 });
     const chaves = (pagina?.objects ?? []).map((o) => o.key).filter((k) => typeof k === "string" && k.startsWith(prefixo));
-    if (!chaves.length) return;
+    if (!chaves.length) return true;
     await r2.delete(chaves);
   }
+  return false;
 }
 
 /** Uma ida: pega até `limite` entradas, apaga cada uma no R2, confere que sumiu e conclui. `fila.pegar(limite)`
@@ -389,10 +454,7 @@ export async function esvaziarFila({ r2, fila, limite = LOTE_DA_FAXINA }) {
       if (alvo.tipo === "arquivo") {
         await r2.delete(alvo.caminho);
         if (await r2.head(alvo.caminho)) throw new Error("Arquivo Ainda Existe");
-      } else {
-        await apagarPrefixo(r2, alvo.caminho);
-        if ((await r2.list({ prefix: alvo.caminho, limit: 1 }))?.objects?.length) throw new Error("Arquivo Ainda Existe");
-      }
+      } else if (!(await apagarPrefixo(r2, alvo.caminho))) throw new Error("Arquivo Ainda Existe");
       feitos.push(Number(e.id));
     } catch (erro) {
       falhas.push({ id: Number(e?.id), erro: String(erro?.message ?? erro).slice(0, 200) });
@@ -432,6 +494,7 @@ export function autorizarPeloSupabase({ url, chaveAnon, buscar = globalThis.fetc
   };
   return {
     podeLer: (caminho, token) => perguntar("midia_pode_ler", { p_caminho: caminho }, token),
+    podeComecar: (caminho, token) => perguntar("midia_pode_comecar", { p_caminho: caminho }, token),
     podeEnviar: (caminho, sha, bytes, token) => perguntar("midia_pode_enviar", { p_caminho: caminho, p_sha256: sha, p_bytes: bytes }, token),
   };
 }

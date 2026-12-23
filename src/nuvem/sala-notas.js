@@ -25,7 +25,7 @@
 
 import { normalizarMaterial, PUBLICO, TIPO_MATERIAL, CAMADA_DESENHO } from "../systems/afty/encontros/vtt/contrato-cena.js";
 import { LIMITES_DE_EDICAO, montarDesenho, montarNota } from "../systems/afty/encontros/vtt/ferramentas/edicao.js";
-import { caminhoDoMaterial, paraWebp, sha256Hex } from "./sala-midia.js";
+import { AVISOS_MIDIA_SALA, caminhoDoMaterial, paraWebp, sha256Hex, TETO_MATERIAL_BYTES } from "./sala-midia.js";
 import { criarAcoesDaSala, opDoMapa, registrarAcaoDaSala } from "./sala-vtt.js";
 
 export const AVISOS_DAS_NOTAS = Object.freeze({
@@ -107,14 +107,22 @@ export function materialDaLinha(l) {
   return { ...m, titulo, texto: m.texto.slice(0, LIMITES_DE_EDICAO.textoDaNota), assinatura: JSON.stringify(d) };
 }
 
-/** A imagem do material em WebP, sem metadados e com o lado maior em `LADO_DA_IMAGEM`. */
+/** Os lados que o material tenta, do maior ao menor, quando nem a qualidade mínima cabe no teto (transparência com ruído). */
+const LADOS_DA_IMAGEM = Object.freeze([LADO_DA_IMAGEM, LADO_DA_IMAGEM / 2, LADO_DA_IMAGEM / 4]);
+
+/** A imagem do material em WebP, sem metadados, com o lado maior em `LADO_DA_IMAGEM` e até `TETO_MATERIAL_BYTES`. */
 export async function imagemDoMaterial(arquivo) {
   const imagem = await createImageBitmap(arquivo);
   try {
-    const escala = Math.min(1, LADO_DA_IMAGEM / Math.max(imagem.width, imagem.height));
-    const tela = new OffscreenCanvas(Math.max(1, Math.round(imagem.width * escala)), Math.max(1, Math.round(imagem.height * escala)));
-    tela.getContext("2d").drawImage(imagem, 0, 0, tela.width, tela.height);
-    return await paraWebp(tela.transferToImageBitmap());
+    let r = null;
+    for (const lado of LADOS_DA_IMAGEM) {
+      const escala = Math.min(1, lado / Math.max(imagem.width, imagem.height));
+      const tela = new OffscreenCanvas(Math.max(1, Math.round(imagem.width * escala)), Math.max(1, Math.round(imagem.height * escala)));
+      tela.getContext("2d").drawImage(imagem, 0, 0, tela.width, tela.height);
+      r = await paraWebp(tela, { teto: TETO_MATERIAL_BYTES });
+      if (r.ok || r.aviso !== AVISOS_MIDIA_SALA.IMAGEM_GRANDE) break;
+    }
+    return r;
   } finally { imagem.close?.(); }
 }
 

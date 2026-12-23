@@ -31,10 +31,18 @@ t("FOLHA: zero imports", /^\s*import\s/m.test(texto) || /\bimport\(/.test(texto)
 t("sem U+2014", texto.includes("\u2014"), false);
 t("a cota é a de contrato-sala.js", M.COTA_SALA_BYTES, C.TETOS_SALA.midiaBytesPorSala);
 t("a janela é a de contrato-sala.js", M.DIAS_GUARDADA, C.TETOS_SALA.diasGuardada);
-t("a cota é a de registrar_midia no salas.sql", sql.includes(`+ p_bytes > ${M.COTA_SALA_BYTES} then`), true);
+const tetoDoSql = (col) => Number(new RegExp(`add column if not exists ${col} \\w+ not null default (\\d+)`).exec(sql)?.[1]);
+t("os tetos são os do salas.sql", [tetoDoSql("midia_sala_bytes"), tetoDoSql("midia_arquivo_bytes"), tetoDoSql("midia_material_bytes")],
+  [M.COTA_SALA_BYTES, M.TETO_ARQUIVO_BYTES, M.TETO_MATERIAL_BYTES]);
 t("as partes do caminho são as de ler_caminho", [sql.includes("u constant text := '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';"),
   sql.includes("i constant text := '([A-Za-z0-9_-]{1,100})';"), sql.includes("char_length(p_nome) > 600")], [true, true, true]);
-t("Sala Sem Espaço é o texto do raise", sql.includes(`raise exception '${M.AVISOS_MIDIA_SALA.SALA_SEM_ESPACO}'`), true);
+t("as recusas por teto são os textos de midia_recusa", M.RECUSAS_POR_TETO.map((a) => sql.includes(`return '${a}';`)), Array(5).fill(true));
+{ // O custo no pior mês (docs/nuvem-supabase.md, "Travas de custo"): mudar um destes números pede refazer a conta.
+  const dias = 31;
+  const classeA = tetoDoSql("midia_envios_global_dia") * dias + M.LOTE_DA_FAXINA * M.IDAS_POR_RODADA * M.VOLTAS_POR_PREFIXO * 96 * dias;
+  const custo = Math.max(0, tetoDoSql("midia_global_bytes") / 1e9 - 10) * 0.015 * (dias / 30) * 1.2 + Math.ceil(Math.max(0, classeA - 1e6) / 1e6) * 4.5;
+  t("o pior mês fica abaixo de 10 dólares", [classeA, custo < 10], [1525200, true]);
+}
 t("avisos sem ponto e vírgula e em Title Case", Object.values(M.AVISOS_MIDIA_SALA).every((a) => !a.includes(";")
   && a.split(" ").every((p) => ["à", "de", "do", "da", "no", "na"].includes(p) || /^[A-ZÀ-Ú]/.test(p))), true);
 
@@ -106,6 +114,18 @@ const tem = (b, txt) => Buffer.from(b).includes(Buffer.from(txt));
 t("EXIF e XMP saem, a imagem e o alfa ficam, o RIFF fecha", [M.ehWebp(COM_GPS), tem(COM_GPS, "EXIF"), M.ehWebp(limpo), tem(limpo, "EXIF"), tem(limpo, "XMP "),
   limpo[20] & 0x0c, limpo[20] & 0x10, Buffer.from(limpo.subarray(30)).equals(Buffer.from(IMG))], [true, true, true, false, false, 0, 0x10, true]);
 t("sem metadados, os mesmos bytes", M.webpSemMetadados(montar(IMG)).length, montar(IMG).length);
+t("milhares de blocos vazios não passam", [M.webpSemMetadados(montar(IMG, ...Array(M.BLOCOS_DO_WEBP).fill(bloco("ABCD", [])))),
+  M.webpSemMetadados(montar(IMG, ...Array(M.BLOCOS_DO_WEBP - 1).fill(bloco("ABCD", [])))) !== null], [null, true]);
+{ // A qualidade cai até caber no teto, e o que não cabe nunca sai grande.
+  const usadas = [];
+  const pesada = (passo) => async (_f, q) => { usadas.push(q); return new Blob([webp(Math.round(q * passo))]); };
+  const r = await M.paraWebp(new Blob([PNG]), { codificar: pesada(1000), teto: 600 });
+  t("paraWebp: baixa a qualidade até caber", [r.ok, r.bytes?.length, usadas], [true, 500, [0.85, 0.7, 0.5]]);
+  t("paraWebp: nem a menor cabe", await M.paraWebp(new Blob([PNG]), { codificar: pesada(10000), teto: 600 }), { ok: false, aviso: "Imagem Grande Demais" });
+  t("paraWebp: o WebP grande é reconvertido", (await M.paraWebp(webp(900), { codificar: pesada(1000), teto: 600 })).bytes.length, 500);
+}
+t("o teto de cada caminho", [`${"1".repeat(8)}-2222-4333-8444-555555555555/materiais/${"a".repeat(64)}.webp`, `${"1".repeat(8)}-2222-4333-8444-555555555555/c/p/1.webp`, "lixo"].map(M.tetoDoCaminho),
+  [2097152, 524288, 524288]);
 t("bloco que passa do fim não é WebP aceito", M.webpSemMetadados((() => { const b = montar(IMG); new DataView(b.buffer).setUint32(16, 999, true); return b; })()), null);
 t("só o limpo sobe", [M.webpLimpo(COM_GPS), M.webpLimpo(limpo), M.webpLimpo(PNG)], [false, true, false]);
 t("paraWebp tira o GPS do retrato que já é WebP", tem((await M.paraWebp(COM_GPS)).bytes, "EXIF"), false);
@@ -114,11 +134,12 @@ t("paraWebp tira o GPS do retrato que já é WebP", tem((await M.paraWebp(COM_GP
 
 function r2EmMemoria() {
   const objetos = new Map();
+  const metas = new Map();
   return {
-    objetos,
+    objetos, gravacoes: 0,
     async get(k) { const o = objetos.get(k); return o ? { body: o } : null; },
-    async head(k) { return objetos.has(k) ? { size: objetos.get(k).length } : null; },
-    async put(k, b) { objetos.set(k, new Uint8Array(b)); },
+    async head(k) { return objetos.has(k) ? { size: objetos.get(k).length, customMetadata: metas.get(k) } : null; },
+    async put(k, b, o) { this.gravacoes++; objetos.set(k, new Uint8Array(b)); metas.set(k, o?.customMetadata); },
     async delete(k) { for (const c of Array.isArray(k) ? k : [k]) objetos.delete(c); },
     async list({ prefix = "", limit = 1000 } = {}) {
       const chaves = [...objetos.keys()].filter((c) => c.startsWith(prefix)).sort().slice(0, Math.min(limit, 2));
@@ -141,6 +162,17 @@ const atender = (p, resp, origens = ["https://site.exemplo"]) => M.atenderPedido
 
 t("PUT autorizado sobe, e a pergunta leva o sha e o tamanho dos bytes recebidos", [(await atender(pedido("PUT", { corpo: B }), true)).status, perguntas.at(-1)],
   [201, ["enviar", CAM, SHA_B, B.length, "jwt.de.teste"]]);
+t("o mesmo arquivo de novo: 201 sem regravar, e a pergunta que cobra é feita do mesmo jeito", [(await atender(pedido("PUT", { corpo: B }), true)).status, r2.gravacoes, perguntas.length], [201, 1, 2]);
+t("outro conteúdo no caminho regrava", [(await atender(pedido("PUT", { corpo: webp(300, 9) }), true)).status, r2.gravacoes, (await atender(pedido("PUT", { corpo: B }), true)).status, r2.gravacoes], [201, 2, 201, 3]);
+{ // O corpo só é lido depois da pergunta barata, e nunca além do teto.
+  const contado = (total, passo = 65536) => { let lidos = 0; return { lidos: () => lidos, corpo: new ReadableStream({ pull(c) { if (lidos >= total) c.close(); else { lidos += passo; c.enqueue(new Uint8Array(passo)); } } }, { highWaterMark: 0 }) }; };
+  const mandar = (corpo, autorizacao) => M.atenderPedido(new Request(M.urlDaMidia("https://m.exemplo", CAM), { method: "PUT", body: corpo, duplex: "half", headers: { Authorization: "Bearer j" } }), { r2, autorizar: autorizacao });
+  const semPermissao = contado(10e6);
+  t("sem permissão, 403 sem ler o corpo nem cobrar", [(await mandar(semPermissao.corpo, { podeComecar: async () => false, podeEnviar: async () => { throw new Error("não devia"); } })).status, semPermissao.lidos()], [403, 0]);
+  const enorme = contado(1e9);
+  t("sem Content-Length, corta no teto", [(await mandar(enorme.corpo, { podeComecar: async () => true, podeEnviar: async () => true })).status, enorme.lidos() <= M.TETO_ARQUIVO_BYTES + 65536], [413, true]);
+  t("o Worker publicado faz a pergunta barata", typeof M.autorizarPeloSupabase({ url: "https://p", chaveAnon: "k" }).podeComecar, "function");
+}
 t("PUT com EXIF: 415, mesmo autorizado", (await atender(pedido("PUT", { corpo: COM_GPS }), true)).status, 415);
 t("enviarMidia com EXIF não sai do aparelho", (await M.enviarMidia({ rpc: async () => ({ error: null }), enviar: async () => new Response(null, { status: 201 }),
   base: "x", token: "j", sala: S, opId: "o", caminho: CAM, bytes: COM_GPS })).aviso, "Imagem Inválida");
@@ -151,7 +183,7 @@ const nPerguntas = perguntas.length;
 t("sem token e token estranho: 401 sem perguntar", [(await atender(pedido("GET", { tok: null }), true)).status,
   (await atender(pedido("GET", { tok: "a b" }), true)).status, perguntas.length === nPerguntas], [401, 401, true]);
 t("PUT que não é WebP: 415 sem perguntar", [(await atender(pedido("PUT", { corpo: PNG }), true)).status, perguntas.length === nPerguntas], [415, true]);
-t("PUT acima da cota pelo cabeçalho: 413", (await atender(pedido("PUT", { corpo: B, extra: { "Content-Length": String(M.COTA_SALA_BYTES + 1) } }), true)).status, 413);
+t("PUT acima da cota pelo cabeçalho: 413", (await atender(pedido("PUT", { corpo: B, extra: { "Content-Length": String(M.TETO_ARQUIVO_BYTES + 1) } }), true)).status, 413);
 t("caminho inválido: 404", (await atender(pedido("GET", { url: `https://m.exemplo/m/${S}/c1/p1/99.webp` }), true)).status, 404);
 t("origem de fora: 403, e a do site leva CORS", [(await atender(pedido("GET", { origem: "https://mal.exemplo" }), true)).status,
   (await atender(pedido("GET", { origem: "https://site.exemplo" }), true)).headers.get("access-control-allow-origin")], [403, "https://site.exemplo"]);
@@ -233,6 +265,9 @@ t("enviarMidia: caminho de outra Sala nem pergunta", [(await M.enviarMidia({ rpc
   pedidos.length], ["Imagem Inválida", 0]);
 t("enviarMidia: Sala Sem Espaço do banco", (await M.enviarMidia({ rpc: async () => ({ error: { message: "Sala Sem Espaço" } }), enviar: enviarOk, base: "x", token: "j",
   sala: S, opId: "o", caminho: CAM, bytes: B })).aviso, "Sala Sem Espaço");
+t("enviarMidia: cada teto tem o seu aviso, e o 413 também", [...await Promise.all(M.RECUSAS_POR_TETO.map(async (a) => (await M.enviarMidia({ rpc: async () => ({ error: { message: a } }), enviar: enviarOk,
+  base: "x", token: "j", sala: S, opId: "o", caminho: CAM, bytes: B })).aviso)), (await M.enviarMidia({ rpc: rpcOk, enviar: async () => new Response(null, { status: 413 }), base: "x", token: "j", sala: S, opId: "o", caminho: CAM, bytes: B })).aviso],
+[...M.RECUSAS_POR_TETO, "Imagem Grande Demais"]);
 t("enviarMidia: o PUT recusado", (await M.enviarMidia({ rpc: rpcOk, enviar: async () => new Response(null, { status: 403 }), base: "x", token: "j", sala: S, opId: "o",
   caminho: CAM, bytes: B })).detalhe, 403);
 const baixado = await M.baixarMidia({ base: "https://m.exemplo", token: "jwt", caminho: CAM, buscar: async (url, init) => {

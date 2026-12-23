@@ -451,7 +451,7 @@ A lógica mora em `src/nuvem/sala-midia.js` (FOLHA, assert `t-sala-midia`): o ap
 pela `registrar_midia` e sobe ao Worker. O Worker da Cloudflare confere a assinatura WebP e o SHA-256 e pergunta ao
 banco em toda leitura e todo envio. O gatilho de horário dele apaga a fila no R2, confere e conclui. O SQL que liga isso
 (perguntas do Worker, faxina com segredo e gatilho de apagamento em `salas`) mora em `supabase/sala-midia.sql`, a prova no
-PGlite (113 casos) em `supabase/prova-midia-pglite.mjs` e a casca do Worker em `cloudflare/sala-midia/`, caminhos novos
+PGlite (142 casos) em `supabase/prova-midia-pglite.mjs` e a casca do Worker em `cloudflare/sala-midia/`, caminhos novos
 aprovados pelo autor em 2026-12-09. O roteiro do projeto real está em `docs/vtt-t33-roteiro.md`.
 
 ### Aplicar o SQL, publicar o Worker e rodar o roteiro
@@ -459,6 +459,21 @@ aprovados pelo autor em 2026-12-09. O roteiro do projeto real está em `docs/vtt
 **Situação:** o `supabase/sala-midia.sql` foi aplicado no projeto em 2026-12-21. Em 2026-12-22 o Worker não está publicado e o segredo da faxina não foi configurado.
 **Precisa:** o autor criar o bucket privado, publicar o Worker, gravar o SHA-256 do segredo, criar `VITE_SALA_MIDIA_URL` na Vercel e rodar `docs/vtt-t33-roteiro.md`. Feito isso, esta entrada e a "Fila de mídia sem quem a esvazie" da T-28 podem sair.
 **Anotado:** 2026-12-09, T-33. Revisto em 2026-12-22 (T-50)
+
+### Aplicar as travas de custo e de volume no projeto (2026-12-23)
+**Onde:** `supabase/migrations/20261223120000_cota_da_nuvem.sql`, `supabase/balanceamento.sql`, `supabase/salas.sql` e `supabase/sala-midia.sql`, nesta ordem, com `vtt_mapa` desligado
+**Situação:** prontas e provadas no PGlite, nada aplicado. O Worker só pode ser publicado depois do SQL, porque pergunta `midia_pode_comecar`.
+**Precisa:** colar os quatro arquivos inteiros, publicar o Worker e o site, e só então ligar `vtt_mapa`. Antes do `balanceamento.sql`, conferir se a tabela tem menos de 20.000 linhas. Opcional na Cloudflare: alerta de cobrança em US$ 5.
+**Anotado:** 2026-12-23
+
+### Travas de custo: o que ficou de fora
+**Situação:**
+- O Encontro no Modo Estrito que bate no limite de envios do dia não consegue pôr o bloco vazio por cima do que o jogador já tinha baixado. O Mestre vê o aviso Limite de Envios do Dia.
+- Baixar imagens não tem limite por conta. Um ataque gasta as 100.000 chamadas por dia do plano Free do Worker, e as imagens param até o dia virar, sem custo.
+- O tráfego de saída do Supabase e a frequência das RPCs (`emitir`, `gravar_estado`) seguem sem limite por conta (achado 4 da auditoria).
+- A disputa de dois envios no mesmo instante foi conferida pela ordem das travas, porque o PGlite tem uma conexão só.
+**Precisa:** acompanhar `sala_interno.midia_uso` nas primeiras semanas e ajustar os tetos pelo uso real.
+**Anotado:** 2026-12-23
 
 ### Mídia de Sala aberta não tem como sair
 **Onde:** `public.sala_midia` e o `check` de `motivo` em `sala_interno.fila_apagar_midia` (só `recuperada` e `janela`)

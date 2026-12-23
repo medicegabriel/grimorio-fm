@@ -2,6 +2,14 @@
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
   {
+    versao: "0.19.11",
+    titulo: "Depois do Fim do Encontro",
+    notas: [
+      { data: "2026-12-22", texto: "Na Sala, o Encontro Finalizado continua com o botão da Sala, para você poder fechá-la depois de Encerrar." },
+      { data: "2026-12-22", texto: "O Registro da Sala agora marca (Crítico) nas rolagens de dano críticas." },
+    ],
+  },
+  {
     versao: "0.19.10",
     titulo: "Acesso à Sala",
     notas: [

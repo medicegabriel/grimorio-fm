@@ -35,7 +35,7 @@ import { LADO_DO_BLOCO as LADO_LOCAL, manifestoDaImagem, nomeDoBloco, pisoDaCena
 import { caminhoMascarado, EVENTO_DA_MASCARA } from "./sala-arte.js";
 import {
   baixarMidia, BLOCOS_POR_LINHA, caminhoDoBloco, caminhoDoRetrato, enviarMidia, faltaNoWorker, gradeDaMidia, indiceDoBloco,
-  LADO_DO_BLOCO, paraWebp, sha256Hex,
+  LADO_DO_BLOCO, paraWebp, RECUSAS_POR_TETO, sha256Hex,
 } from "./sala-midia.js";
 
 export const AVISOS_DO_MAPA = Object.freeze({
@@ -1193,6 +1193,7 @@ export function criarMapaDaSala({
     ler: () => estado,
     ouvir: fonteVtt.ouvir,
     reler, semearTokens, responderPedido, ping, receberPing,
+    avisar,
     limparAviso: (texto) => tirarAviso(texto),
     /** O tamanho escolhido à mão, que o projetor não acha em `sala_tokens`. */
     tamanhoManual: (id) => encontroAgora()?.regras?.mesa?.tokens?.[id]?.tamanhoManual ?? null,
@@ -1289,7 +1290,7 @@ export async function retratoNoNavegador(url) {
  * Sobe o retrato de quem está no mapa e guarda `{ [combatente]: sha }` para o projetor. O endereço da imagem do aparelho
  * não vai a lugar nenhum: só os bytes, com o nome do próprio SHA-256. O que falha uma vez só tenta de novo na outra abertura.
  */
-export function criarRetratosDaSala({ salaId, midia, armazem = globalThis.localStorage, converter = retratoNoNavegador, assinar = sha256Hex }) {
+export function criarRetratosDaSala({ salaId, midia, armazem = globalThis.localStorage, converter = retratoNoNavegador, assinar = sha256Hex, aoFalhar = () => {} }) {
   const chave = CHAVE_DOS_RETRATOS(salaId);
   let guardados = {};
   try { guardados = JSON.parse(armazem?.getItem(chave) ?? "{}") ?? {}; } catch { guardados = {}; }
@@ -1316,7 +1317,11 @@ export function criarRetratosDaSala({ salaId, midia, armazem = globalThis.localS
             try { armazem?.setItem(chave, JSON.stringify(guardados)); } catch { /* sem espaço: sobe de novo na próxima vez */ }
           }
           if (atuais[id] !== guardados[marca]) { atuais[id] = guardados[marca]; aoMudar?.(); }
-        }).catch((e) => { falhas.add(url); console.warn("[sala] retrato", codigoDe(e)); });
+        }).catch((e) => {
+          falhas.add(url);
+          console.warn("[sala] retrato", codigoDe(e));
+          if (RECUSAS_POR_TETO.includes(codigoDe(e))) aoFalhar(codigoDe(e));
+        });
       }
     },
     esperar: () => fila,

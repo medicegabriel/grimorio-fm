@@ -6,4 +6,5 @@ export const ROTULO_FASE = {
   sincronizando: "Sincronizando",
   entrando: "Entrando",
   erro: "Falha ao Sincronizar",
+  cheia: "Nuvem Cheia", // a conta passou da cota: o que não subiu fica neste aparelho
 };

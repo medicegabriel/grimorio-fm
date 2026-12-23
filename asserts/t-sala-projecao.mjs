@@ -216,11 +216,12 @@ t("teto do inteiro", sql.includes(`least(${P.LIMITE.inteiro}::numeric`), true);
 /* ---------------------------------------------------------------- 3. a forma do SQL */
 
 t("tudo numa transação", /^\s*begin;/m.test(sql) && /commit;\s*$/.test(sql), true);
-const tabelas = [...sql.matchAll(/create table if not exists ([a-z_]+\.[a-z_]+)/g)].map((m) => m[1]);
+const tabelas = [...sql.matchAll(/create table if not exists ([a-z_]+\.[a-z0-9_]+)/g)].map((m) => m[1]);
 t("toda tabela é if not exists", (sql.match(/create table /g) ?? []).length, tabelas.length);
 t("nenhuma tabela criada duas vezes", unicos(tabelas).length, tabelas.length);
 // 13 do modelo 1 (as nove do plano e as quatro internas) e 27 do modelo 2 (25 da T-28, a vez da delegação, da T-32, e a memória explorada, de 2026-12-22).
-t("as 13 do modelo 1 mais as 27 do modelo 2", tabelas.length, 40);
+// As quatro das travas de custo e de volume (2026-12-23): registro_uso, midia_no_r2, midia_uso e midia_envios.
+t("as 13 do modelo 1, as 27 do modelo 2 e as 4 das travas", tabelas.length, 44);
 t("RLS em toda tabela", tabelas.filter((x) => !sql.includes(`alter table ${x} enable row level security;`)), []);
 
 const politicas = [...sql.matchAll(/create policy ("[^"]+") on ([a-z_.]+)/g)];
