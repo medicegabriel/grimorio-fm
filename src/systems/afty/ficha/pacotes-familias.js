@@ -33,7 +33,7 @@
    ============================================================ */
 import { resolveAuxiliaresAtivos, estadoLigadoDoFeitico, efeitosDoAuxiliarPorEfeito } from "../afty-combate-conjurador";
 import { calcularFeitico } from "../afty-feiticos";
-import { auxiliosLigadosDa, aurasLigadasDa, chaveDaAuraDeInvocacao, ehAuxilioSustentavel } from "../afty-invocacoes";
+import { auxiliosLigadosDa, aurasLigadasDa, chaveDaAuraDeInvocacao, ehAuxilioSustentavel, quimerasLeves } from "../afty-invocacoes";
 import { caracteristicaDoCatalogo } from "../afty-invocacoes-caracteristicas";
 import { getEfeitoEstilo, TIPO_MODIFICACAO, ESCOLHA_ATAQUE } from "../afty-estilo-sombras-catalogo";
 import { AFTY_PERICIAS } from "../afty-pericias-catalogo";
@@ -240,22 +240,16 @@ function fontesDeFeitico(c) {
 /* ============================================================ */
 /* INVOCAÇÕES: auxílios para Aliados e Auras                     */
 /* ============================================================ */
-/* A Quimera também entrega auxílio: a mesma cópia leve do `efeitosDeInvocacao` (id `quimera:<id>`, Ações próprias ou as da principal). */
-function invocacoesDoEmissor(ficha) {
+/* A Quimera também entrega auxílio: a mesma cópia leve do `efeitosDeInvocacao`. */
+function invocacoesDoEmissor(ficha, derived) {
   const invs = lista(ficha?.invocacoes);
-  /* A MESMA regra do `efeitosDeInvocacao`: só a Quimera com principal e ao menos uma fundida que exista. */
-  const quimeras = lista(ficha?.quimeras).flatMap((q) => {
-    const principal = invs.find((x) => x.id === q?.principalId);
-    const fundidas = lista(q?.fundidasIds).filter((id) => id !== principal?.id && invs.some((x) => x.id === id));
-    if (!principal || !fundidas.length) return [];
-    return [{ ...principal, id: `quimera:${q.id}`, nome: q.nome || principal.nome, acoes: Array.isArray(q.acoes) ? q.acoes : principal.acoes }];
-  });
+  const quimeras = quimerasLeves(ficha?.quimeras, invs, derived?.invocacoes?.nivelControladorReal);
   return [...invs, ...quimeras].filter((i) => i?.id);
 }
 function fontesDeInvocacao(c) {
   const out = [];
   const donoBase = { nd: inteiro(c.ctx.nd ?? c.derived?.nd), bt: c.bt, nivelControlador: inteiro(c.ctx.nivel_controlador) };
-  for (const inv of invocacoesDoEmissor(c.ficha)) {
+  for (const inv of invocacoesDoEmissor(c.ficha, c.derived)) {
     const nomeInv = inv.nome || "Invocação";
     for (const a of lista(inv.acoes)) {
       if (!ehAuxilioSustentavel(a)) continue;

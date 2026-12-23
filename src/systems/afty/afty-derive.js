@@ -1702,6 +1702,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       nd, bt,
       // ⚠ É O ND. Ver a nota em `derived.invocacoes`, mais abaixo.
       nivelControlador: nd,
+      nivelControladorReal: nivelEspec.controlador?.real ?? 0,
       sessaoInvocacoes: opcoes.invocacoes,
     }),
   ], poolEmGrupos);
