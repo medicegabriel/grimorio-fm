@@ -166,8 +166,30 @@ function fontesDeAura(c) {
 /* FEITIÇOS AUXILIARES (Livro, página 216)                       */
 /* ============================================================ */
 const DURACAO_DO_FEITICO = (f) => (f.multiplosAtivo ? f.duracaoMult : f.duracaoAux) || "imediata";
-function resolverFeitico(f, c) {
-  const ctxF = { nd: inteiro(c.derived?.nd ?? c.ctx.nd), nivelConjurador: inteiro(c.ctx.nivel_conjurador), habilidades: [...c.efetivas] };
+const contextoDoFeitico = (c) => ({ nd: inteiro(c.derived?.nd ?? c.ctx.nd), nivelConjurador: inteiro(c.ctx.nivel_conjurador), habilidades: [...c.efetivas] });
+const configDoRitual = (melhorias) => ({ ativo: true, melhorias: Object.fromEntries(melhorias.map((m) => [m, 1])) });
+const NOME_MELHORIA = { potencializacaoEfeito: "Potencialização de Efeito", conversaoSustento: "Conversão de Sustento" };
+/* A conjuração em Ritual é decidida a cada uso e mora na sessão, que o pacote não lê: aqui ela é uma escolha do efeito. A lista sai do
+   próprio cálculo (quais melhorias têm onde cair e quantas vagas há), e a Reação de um Feitiço não aceita Ritual. */
+function escolhasDoRitual(f, c) {
+  if (f.alcancePropria) return [];
+  const ctxF = { ...contextoDoFeitico(c), ritualistaExtra: c.efetivas.has("cnj_ritualista") };
+  const ritual = calcularFeitico(f, ctxF)?.ritual;
+  const disp = lista(ritual?.melhoriasDisponiveis);
+  const conjuntos = [...disp.map((m) => [m]), ...(disp.length > 1 ? [disp] : [])].filter((ms) => {
+    const r = calcularFeitico(f, { ...ctxF, ritual: configDoRitual(ms) })?.ritual;
+    return r && !r.proibido && !r.excedeu;
+  });
+  if (!conjuntos.length) return [];
+  return [{
+    id: "ritual", rotulo: "Ritual", padrao: "nao",
+    opcoes: [{ id: "nao", rotulo: "Sem Ritual" }, ...conjuntos.map((ms) => ({ id: ms.join("+"), rotulo: ms.map((m) => NOME_MELHORIA[m]).join(" e ") }))],
+  }];
+}
+function resolverFeitico(f, c, escolhas = {}) {
+  const opcaoRitual = lista(escolhasDoRitual(f, c)[0]?.opcoes).find((o) => o.id === escolhas.ritual && o.id !== "nao") ?? null;
+  const ritual = opcaoRitual ? configDoRitual(opcaoRitual.id.split("+")) : null;
+  const ctxF = { ...contextoDoFeitico(c), ...(ritual ? { ritual, ritualistaExtra: c.efetivas.has("cnj_ritualista"), rituais: { [f.id]: ritual } } : {}) };
   const nome = f.nome || "Feitiço Sem Nome";
   const base = { nome, familia: "feitico", fonte: { tipo: "feitico", id: f.id, nome }, acumulo: { regra: "feitico" } };
   /* "Você pode reduzir o alcance de um Feitiço Auxiliar para Próprio e, ao fazer isso, o efeito apenas pode ser aplicado em você mesmo." */
@@ -195,8 +217,9 @@ function resolverFeitico(f, c) {
   const disponiveis = subs.filter((s) => s?.disponivel);
   const deUmAtaque = dur === "imediata" && disponiveis.some((s) => s.umGolpe);
   const UM_ATAQUE = { tipo: "proximo", texto: "Por Um Ataque" };
+  const concentrado = !!calc.sustentoConvertido;
   const duracao = dur === "duradoura" && rodadas ? { tipo: "rodadas", rodadas: Math.min(rodadas, LIMITES_PACOTE.rodadas) }
-    : dur === "sustentada" ? { tipo: "mantida", texto: "Enquanto o Emissor Sustentar" }
+    : dur === "sustentada" ? { tipo: "mantida", texto: concentrado ? "Enquanto o Emissor se Concentrar" : "Enquanto o Emissor Sustentar" }
       : deUmAtaque ? UM_ATAQUE
         : { tipo: "rodadas", rodadas: 1 };
   /* O prazo natural de cada benefício: o de um ataque, ou uma rodada, na Imediata. Nas outras durações é o da opção. */
@@ -216,8 +239,9 @@ function resolverFeitico(f, c) {
     ...base,
     beneficios: permuta ? [] : beneficiosDoFeitico,
     duracao,
-    condicoes: [alvos > 1 ? `Até ${alvos} Alvos` : "Um Alvo", f.concentracaoAux ? "Concentração do Emissor" : null].filter(Boolean),
-    custoEmissor: dur === "sustentada" ? `${inteiro(calc.custoPE)} PE e ${upkeep} PE por Rodada` : `${inteiro(calc.custoPE)} PE`,
+    ...(opcaoRitual ? { escolhas: [{ rotulo: "Ritual", valor: opcaoRitual.rotulo }] } : {}),
+    condicoes: [alvos > 1 ? `Até ${alvos} Alvos` : "Um Alvo", f.concentracaoAux || concentrado ? "Concentração do Emissor" : null].filter(Boolean),
+    custoEmissor: dur === "sustentada" && !concentrado ? `${inteiro(calc.custoPE)} PE e ${upkeep} PE por Rodada` : `${inteiro(calc.custoPE)} PE`,
     consulta: [...consulta, ...especiais],
     naoRepresentado: [
       ...(consulta.length ? ["Os Dados de Dano do Feitiço São Rolados à Parte"] : []),
@@ -232,8 +256,8 @@ function fontesDeFeitico(c) {
      descartado, e o buff de Feitiço por pontos para aliado é da fase 2. */
   if (c.ficha?.edicaoDeRegras === "eclesiastes") return [];
   return lista(c.ficha?.feiticos).filter((f) => f?.tipo === "auxiliar" && f.id && !String(f.id).startsWith("rec_")).map((f) => ({
-    chave: `feitico|${f.id}`, familia: "feitico", nome: f.nome || "Feitiço Sem Nome", grupo: "Feitiços Auxiliares", escolhas: [],
-    resolver: () => resolverFeitico(f, c),
+    chave: `feitico|${f.id}`, familia: "feitico", nome: f.nome || "Feitiço Sem Nome", grupo: "Feitiços Auxiliares", escolhas: escolhasDoRitual(f, c),
+    resolver: (e) => resolverFeitico(f, c, e),
   }));
 }
 

@@ -14,6 +14,7 @@ const { deriveAfty } = await import(R + "afty-derive.js");
 const { createBlankAfty } = await import(R + "afty-schema.js");
 const { createBlankFeitico } = await import(R + "afty-feiticos.js");
 const { estadoLigadoDoFeitico } = await import(R + "afty-combate-conjurador.js");
+const { fontesParaAliados } = await import(R + "ficha/pacotes-familias.js");
 
 let ok = 0;
 const bad = [];
@@ -75,6 +76,23 @@ for (const sistema of ["afty", "player"]) {
   const def = (ritual) => deriva({}, ritual, ligado).defesa;
   t(`${sistema}: o buff ligado entra na Defesa`, def(null) - deriva({}).defesa, 6);
   t(`${sistema}: e o Ritual soma o nível nele`, def(POT) - deriva({}).defesa, 9);
+
+  // O Pacote para Aliados: o Ritual é uma escolha do efeito, e sem ela o número é o de sempre.
+  const pacote = (extra) => {
+    const c = createBlankAfty();
+    c.rulesVersion = sistema;
+    c.core.nd = 10; c.core.nivel = 10;
+    c.especializacoes = [{ id: "conjurador", nivel: 10 }];
+    c.feiticos = [{ ...createBlankFeitico(), id: "a", nome: "Aux", tipo: "auxiliar", nivel: 3, efeitoAux: "defesa", duracaoAux: "imediata", ...extra }];
+    return fontesParaAliados(c, deriveAfty(c)).porChave.get("feitico|a");
+  };
+  const fonte = pacote({});
+  t(`${sistema}: aliado sem Ritual`, fonte.resolver({}).beneficios.map((b) => b.valor), [6]);
+  t(`${sistema}: aliado em Ritual`, fonte.resolver({ ritual: "potencializacaoEfeito" }).beneficios.map((b) => b.valor), [9]);
+  t(`${sistema}: a escolha aparece`, fonte.escolhas[0]?.opcoes.map((o) => o.id), ["nao", "potencializacaoEfeito"]);
+  const manut = pacote({ duracaoAux: "sustentada" }).resolver({ ritual: "conversaoSustento" });
+  t(`${sistema}: aliado com Conversão não paga manutenção`, [manut.custoEmissor.includes("Rodada"), manut.condicoes.includes("Concentração do Emissor")], [false, true]);
+  t(`${sistema}: Reação não oferece Ritual`, pacote({ efeitoAux: "tr" }).escolhas, []);
 }
 
 if (bad.length) {
