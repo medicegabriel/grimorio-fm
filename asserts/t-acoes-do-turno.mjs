@@ -50,6 +50,10 @@ t("a Ação Completa gasta a Comum e a Bônus", completa(cs), [1, 1, 0, 0, 0]);
 t("sem Bônus não há Ação Completa", completa(V.emAcoesUsadas(cs, 1, "bonus", 1)), "Sem Ação Disponível");
 t("sem Comum não há Ação Completa", completa(V.emAcoesUsadas(cs, 1, "comum", 2)), "Sem Ação Disponível");
 
+t("gasto de um combate anterior não volta no combate novo", usadas(V.emAcoesUsadas(cs, 5, "comum", 1), 1), [0, 0, 0, 0, 0]);
+const bonus = (() => { try { return usadas(consumirUso(cs, dBonus, { motor: "252", acao: "bonus" }, 1, "w"), 1); } catch (e) { return e.message; } })();
+t("o mapa gasta a Ação Bônus", bonus, [0, 1, 0, 0, 0]);
+
 t("sem reação no mapa", semReacaoDoEncontro({ encontro: encontro(1), derivados: { a: d } }), { a: true });
 t("na virada segue sem reação no mapa", semReacaoDoEncontro({ encontro: encontro(2), derivados: { a: d } }), { a: true });
 const noTurno = { rodada: 2, combatentes: [{ id: "a", tipo: "copia", motor: "252", combatState: V.turnoIniciaTurno(um, d, {}) }] };

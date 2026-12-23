@@ -239,7 +239,7 @@ export function consumirUso(s, d, uso, rodada, id, acaoPaga = false) {
     if (pe > (s.peCurrent ?? 0)) throw Error("PE Insuficiente");
     const pago = pe ? motor252.gastarPe(s, d, pe) : s;
     if (tipo === "livre") return pago;
-    if (!["comum", "rapida", "reacao", "movimento", "completa"].includes(tipo)) throw Error("Tipo de Ação Desconhecido");
+    if (!["comum", "bonus", "rapida", "reacao", "movimento", "completa"].includes(tipo)) throw Error("Tipo de Ação Desconhecido");
     if (!disponivel252(s, d, tipo, rodada)) throw Error(tipo === "reacao" ? "Reação Já Usada" : "Sem Ação Disponível");
     return custoDaAcao252(tipo).reduce((x, t) => emAcoesUsadas(x, rodada, t, acoesUsadas252(x, rodada, t) + 1), pago);
   }

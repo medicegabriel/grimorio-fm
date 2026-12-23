@@ -302,7 +302,7 @@ export const contadorGastar = (usados, max) => Math.min(max, usados + 1);
    seu próximo turno"), em `turnoIniciaTurno`. Quem a ordem pulou não começa turno, e por isso o gasto de duas rodadas atrás já
    não conta. A Ação Completa não tem conta própria: é a Comum e a Bônus juntas (`custoDaAcao252`). */
 export const TIPOS_DE_ACAO_252 = ["comum", "bonus", "rapida", "movimento", "reacao"];
-const gastoVale = (cs, rodada) => !!cs?.acoesVtt && rodada - cs.acoesVtt.rodada <= 1;
+const gastoVale = (cs, rodada) => !!cs?.acoesVtt && rodada >= cs.acoesVtt.rodada && rodada - cs.acoesVtt.rodada <= 1;
 export const custoDaAcao252 = (tipo) => (tipo === "completa" ? ["comum", "bonus"] : [tipo]);
 export const acoesUsadas252 = (cs, rodada, tipo) => (gastoVale(cs, rodada) ? cs.acoesVtt[tipo] ?? 0 : 0);
 export const emAcoesUsadas = (cs, rodada, tipo, usados) => comPatch(cs, {
