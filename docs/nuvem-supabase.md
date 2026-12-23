@@ -557,14 +557,14 @@ conta anônima é recusada), e a tabela `salas` fica fora da publicação do tem
 
 - **Tabelas** em `public` (todas com RLS e só com SELECT para o `authenticated`): `salas`,
   `sala_membros`, `sala_estado`, `sala_ordem_mestre`, `sala_resumos`, `sala_fichas` (ficha e sessão em
-  linhas separadas), `sala_compartilhamentos`, `sala_operacoes`, `sala_operacoes_publicas`. Em
+  linhas separadas), `sala_compartilhamentos`, `sala_operacoes`, `sala_operacoes_publicas`, `sala_vitais`. Em
   `sala_interno` (fora da Data API, sem grant): `tetos`, `varredura`, `resumos_completos`, `tentativas`.
 - O **modelo 2** (VTT) tem mais tabelas, na lista de "O banco no modelo 2". A lista acima é a do modelo 1.
 - **Nenhuma escrita direta.** Tudo passa por RPC: `ver_sala`, `criar_sala`, `entrar_na_sala`,
   `minhas_salas`, `trocar_senha`, `trancar`, `remover_membro`, `promover_mestre`, `fechar_sala`,
   `adicionar_combatente`, `remover_combatente`, `definir_visao`, `definir_dono`, `publicar_resumo`,
-  `gravar_ficha`, `compartilhar_ficha`, `gravar_estado`, `gravar_operacao`, `responder_pedido`.
-- **Publicação** `supabase_realtime`: 25 tabelas, as 8 do modelo 1 e as 17 do modelo 2, sem `salas`. A publicação passa a mandar só
+  `gravar_ficha`, `compartilhar_ficha`, `gravar_estado`, `gravar_operacao`, `responder_pedido`, `ocultar_vitais`.
+- **Publicação** `supabase_realtime`: 26 tabelas, as 8 do modelo 1, `sala_vitais` e as 17 do modelo 2, sem `salas`. A publicação passa a mandar só
   insert e update (nenhum DELETE sai do banco). Hoje nada mais do projeto usa o tempo real.
 - **Presence** em `realtime.messages`, canal privado `sala:<id>`, só para membro. Os avisos (Broadcast) do modelo 2 usam
   outros tópicos (ver abaixo).
@@ -583,6 +583,31 @@ site e sem Sala do modelo 2 aberta (uma aba com o site antigo não junta as nota
 [`20261223190000_sala_notas_do_narrador.sql`](../supabase/migrations/20261223190000_sala_notas_do_narrador.sql) no SQL Editor.
 Ele pode rodar de novo, move as notas já gravadas e continua valendo se um `salas.sql` anterior for colado por cima. Prova:
 `node supabase/prova-notas-do-narrador-pglite.mjs <pasta>/node_modules/@electric-sql/pglite/dist`.
+
+### Vida, PE e Alma escondidos dos outros (2026-12-23)
+
+O jogador pede para esconder a Vida, o PE e a Alma do próprio personagem, o Mestre (ou co-Mestre) aceita ou nega, e os dois podem
+voltar a mostrar. Vale nos dois modelos. Tudo passa pela RPC `ocultar_vitais(p_sala, p_combatente, p_acao)`, com `pedir`,
+`cancelar` e `mostrar` para o dono e `aceitar`, `negar` e `mostrar` para o Mestre. O personagem de um Mestre, ou sem dono, o Mestre
+esconde sem pedido (só pela RPC, a tela do Mestre ainda não tem esse botão).
+
+- **Onde fica.** `sala_vitais`, uma linha por personagem: o `estado` (`visivel`, `pedido`, `oculto`, `negado`) e, no oculto, o
+  `resumo` inteiro. Só o dono e os Mestres leem a linha. O personagem que sai da Sala leva o pedido e os números, e o oculto espera
+  (`dono_ao_sair`): se ele voltar com o mesmo id e o mesmo dono, já entra cortado.
+- **O corte.** Um gatilho em `sala_interno.resumos_completos` tira os números antes de qualquer cópia, e outro guarda
+  `sala_resumos.publico`. Sobram condições, efeitos, Caído, Morto e a marca `vitaisOcultos`. O Registro público perde a Vida de antes e
+  de depois e os valores de PE e de Alma, inclusive nas linhas antigas (que não voltam ao mostrar). O valor de um dano ou de uma
+  cura segue público, como nas criaturas. No mapa, a barra do token só vai a quem é dono ou tem Mover e Agir.
+- **Fica de fora.** A ficha compartilhada com um colega e a delegada com Mover e Agir levam a sessão, com os números.
+- **Custo.** O aceite regrava as linhas do Registro do personagem que têm número, e cada uma é um evento do tempo real.
+- **No aparelho.** `retrato.vitais` (`sala-cliente.js`) é null no banco sem este SQL, e aí o controle não aparece e a tabela não entra no
+  canal. Cada releitura pergunta de novo, e o canal reabre com a tabela quando ela aparece. Leitura em `estadoDosVitais` e `vitaisDoMestre` (`sala-telas.js`), telas em `sala-ui/VitaisNaSala.jsx`.
+
+Para o banco que já existe, depois de publicar o site, cole o arquivo inteiro
+[`20261223200000_sala_vitais_ocultos.sql`](../supabase/migrations/20261223200000_sala_vitais_ocultos.sql) no SQL Editor. Ele pode rodar de
+novo e continua valendo se um `salas.sql` anterior for colado por cima. Prova:
+`node supabase/prova-vitais-ocultos-pglite.mjs <pasta>/node_modules/@electric-sql/pglite/dist [outro salas.sql]` (o segundo argumento
+prova a migração sobre o `salas.sql` de outro ramo).
 
 ### O banco no modelo 2
 

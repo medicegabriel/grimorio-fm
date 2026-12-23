@@ -112,6 +112,8 @@ export const publicarResumo = (sala, combatente, resumo) => rpc("publicar_resumo
 /** Devolve a versão nova. Recusa com `codigo: "Versão Mudou"` e a versão de agora em `detalhe`. */
 export const gravarFicha = async (sala, combatente, parte, dados, versao) =>
   Number(await rpc("gravar_ficha", { p_sala: sala, p_combatente: combatente, p_parte: parte, p_dados: dados, p_versao: versao ?? 0 }));
+/** Vida, PE e Alma escondidos: `acao` é pedir, cancelar, aceitar, negar ou mostrar. Devolve o estado de agora. */
+export const ocultarVitais = (sala, combatente, acao) => rpc("ocultar_vitais", { p_sala: sala, p_combatente: combatente, p_acao: acao });
 export const compartilharFicha = (sala, combatente, para, ligado = true) =>
   rpc("compartilhar_ficha", { p_sala: sala, p_combatente: combatente, p_para: para, p_ligado: ligado });
 export const gravarEstado = (sala, { status, rodada, config, ordem, vez }) =>
@@ -136,6 +138,7 @@ export const COLUNAS = {
   sala_compartilhamentos: "id,sala_id,combatente,para,criado_em",
   sala_operacoes: "id,sala_id,seq,especie,operacao_id,autor,papel,dados,envolvidos,escondida,estado_pedido,respondido_por,respondido_em,responde,publica_id,criado_em",
   sala_operacoes_publicas: "id,sala_id,seq,especie,publica,estado_pedido,criado_em",
+  sala_vitais: "id,sala_id,combatente,estado,resumo,atualizado_em",
 };
 
 /** Todas as linhas de uma tabela desta Sala que a RLS deixa ler, em páginas de mil. */

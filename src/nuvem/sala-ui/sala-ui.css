@@ -109,6 +109,19 @@
 .sl-estado { display: inline-flex; align-items: center; gap: 4px; font: 600 12px var(--ec-display); color: var(--ec-t2); }
 .sl-estado[data-estado="aceito"] { color: var(--afty-cura); }
 .sl-estado[data-estado="recusado"] { color: var(--afty-aviso); }
+/* O pedido de esconder Vida, PE e Alma. No estreito o texto fica com a linha inteira, e Aceitar e Negar dividem a de baixo. */
+.sl-pedido-quem { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+.sl-vitais { align-items: center; }
+.sl-vitais-jogador { display: contents; }
+@media (max-width: 720px) {
+  .ec-aviso:has(> .sl-decisao) { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .sl-decisao { grid-column: 1 / -1; flex: 1 0 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .sl-decisao .afty-botao { justify-content: center; min-height: 44px; }
+  .sl-membro > .sl-vitais { flex: 1 0 100%; }
+  .sl-membro > .sl-vitais > .sl-estado, .sl-vitais-estado { flex: 1 0 100%; }
+  /* No cartão da ficha ele desce para a própria linha, depois do botão de tirar da Sala. */
+  .sl-vitais-jogador { order: 1; flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+}
 
 /* ---------- o Registro e o chat ---------- */
 .sl-registro { display: flex; flex-direction: column; min-height: 0; height: 100%; }

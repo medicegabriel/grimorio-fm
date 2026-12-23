@@ -8,13 +8,15 @@ import { mensagemDaOperacao, historicoDe } from "../../systems/afty/encontros/op
 import { ler as lerDaLoja, ouvir as ouvirDaLoja } from "../../systems/afty/ficha/sessao-loja";
 import { Aviso, BarraCurta, MarcaDeVisao, Retrato, RotuloLado, Vazio } from "../../systems/afty/encontros/telas/pecas-encontro";
 import LinhasDoRegistro from "../../systems/afty/encontros/telas/LinhasDoRegistro";
+import { meusCombatentes } from "../sala-cliente";
 import {
-  colegasDaSala, criaturasDaSala, linhasDoRegistro, nomesDosMembros, pedidosDoJogador,
+  colegasDaSala, criaturasDaSala, estadoDosVitais, linhasDoRegistro, nomesDosMembros, pedidosDoJogador, vitaisDoMestre,
 } from "../sala-telas";
 import {
   aceitarPedidoRecebido, desfazerNoMeuPersonagem, enviarChat, pedirNoAlvo, recusarPedidoRecebido, rolarNaSala,
 } from "../sala-jogador";
 import { PontoOnline } from "./PecasSala";
+import { EsconderVitais, VitaisDoPersonagem } from "./VitaisNaSala";
 import { horaDe, ROTULO_PAPEL } from "./sala-ui-dados";
 
 /**
@@ -124,7 +126,11 @@ function AbaColegas({ retrato, cliente, meuCombatente, podePedir, onAbrirColega 
               </span>
               {c.naVez && <span className="afty-chip" data-afty-tom="destaque">Vez</span>}
             </div>
-            {c.resumo.temNumeros ? <BarrasDoResumo r={c.resumo} /> : <p className="sl-cartao-extra">Sem Resumo Ainda</p>}
+            {c.resumo.temNumeros ? <BarrasDoResumo r={c.resumo} />
+              : c.resumo.vitaisOcultos ? <span className="sl-estado"><EyeOff aria-hidden="true" />Vida, PE e Alma Escondidos</span>
+                : <p className="sl-cartao-extra">Sem Resumo Ainda</p>}
+            {/* O pedido pendente já está no aviso do topo. */}
+            {vitaisDoMestre(retrato).some((v) => v.id === c.id && v.estado === "oculto") && <VitaisDoPersonagem retrato={retrato} cliente={cliente} combatente={c.id} />}
             <Listas resumo={c.resumo} />
             <div className="sl-cartao-acoes">
               {c.compartilhada && <button type="button" className="afty-botao" onClick={() => onAbrirColega(c.id)}><FileText aria-hidden="true" />Abrir Ficha</button>}
@@ -213,9 +219,24 @@ function PedidoRecebido({ p, cliente, meus }) {
 
 function AbaPedidos({ retrato, cliente, meus }) {
   const { feitos, recebidos } = pedidosDoJogador(retrato);
-  if (!feitos.length && !recebidos.length) return <Vazio icone={Inbox} titulo="Nenhum Pedido" />;
+  // Também o personagem cuja ficha está noutro aparelho.
+  const comVitais = meusCombatentes(retrato).filter((r) => r.tipo === "personagem" && estadoDosVitais(retrato, r.combatente));
+  if (!feitos.length && !recebidos.length && !comVitais.length) return <Vazio icone={Inbox} titulo="Nenhum Pedido" />;
   return (
     <>
+      {comVitais.length > 0 && (
+        <>
+          <h3 className="sl-secao-titulo"><EyeOff aria-hidden="true" />Vida, PE e Alma</h3>
+          <ul className="sl-cartoes">
+            {comVitais.map((r) => (
+              <li key={r.combatente} className="sl-item">
+                <p className="sl-item-texto"><b>{r.nome}</b></p>
+                <span className="sl-item-botoes"><EsconderVitais retrato={retrato} cliente={cliente} combatente={r.combatente} /></span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <h3 className="sl-secao-titulo"><Inbox aria-hidden="true" />Recebidos<small>{recebidos.length}</small></h3>
       {recebidos.length ? (
         <ul className="sl-cartoes">{recebidos.map((p) => <PedidoRecebido key={p.id} p={p} cliente={cliente} meus={meus} />)}</ul>

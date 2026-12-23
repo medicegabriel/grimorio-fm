@@ -151,6 +151,12 @@ export function resumoPorVisao(completo, { tipo, visao } = {}) {
   return {};
 }
 
+/** O que os outros leem do personagem que escondeu a Vida, o PE e a Alma: o mesmo corte de `sala_interno.resumo_sem_vitais`. */
+export function resumoSemVitais(resumo) {
+  const fica = ["condicoes", "efeitos", "caido", "morto"].filter((k) => k in (resumo ?? {}));
+  return { ...Object.fromEntries(fica.map((k) => [k, resumo[k]])), vitaisOcultos: true };
+}
+
 /** O nível de um combatente (`{ tipo, visao }`, ou null quando não está na Sala). */
 export function nivelDoCombatente(c) {
   if (!c) return NIVEL.OCULTA;

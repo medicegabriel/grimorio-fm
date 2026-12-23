@@ -35,6 +35,29 @@ export const nomesDosCombatentes = (retrato) =>
 export const idsMeus = (retrato) => new Set(arr(retrato?.resumos)
   .filter((r) => r.dono && r.dono === retrato?.eu?.conta).map((r) => r.combatente));
 
+/* ---------- a Vida, o PE e a Alma escondidos (2026-12-23) ---------- */
+
+/** O estado do pedido de um personagem: "visivel", "pedido", "oculto", "negado", ou null quando o banco ainda não tem o recurso. */
+export const estadoDosVitais = (retrato, combatente) => (retrato?.vitais ? retrato.vitais[combatente]?.estado ?? "visivel" : null);
+
+/** Os personagens com pedido pendente ou já escondidos, para o Mestre: `[{ id, nome, jogador, estado }]`, com os pendentes primeiro. */
+export function vitaisDoMestre(retrato) {
+  if (retrato?.eu?.papel !== "mestre") return [];
+  const membros = nomesDosMembros(retrato);
+  return arr(retrato.vitais).filter((v) => ["pedido", "oculto"].includes(v.estado) && retrato.resumos?.[v.combatente])
+    .map((v) => {
+      const r = retrato.resumos[v.combatente];
+      return { id: v.combatente, nome: r.nome, jogador: membros[r.dono] ?? null, estado: v.estado };
+    })
+    .sort((a, b) => Number(b.estado === "pedido") - Number(a.estado === "pedido") || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+}
+
+/* O resumo com o que esta conta pode ver: o escondido volta inteiro para o dono e para os Mestres, pela linha de `sala_vitais`. */
+function comVitais(retrato, r) {
+  const v = retrato?.vitais?.[r?.combatente];
+  return v?.estado === "oculto" && ehObjeto(v.resumo) ? { ...r, publico: v.resumo } : r;
+}
+
 /* ---------- a barra de Vida pelo nível de visão ---------- */
 
 /**
@@ -65,7 +88,7 @@ export function faixaDoJogador(retrato) {
       nome: r.nome,
       posicao: Number(r.posicao),
       tipo: minhas.has(r.combatente) ? "minha" : r.tipo === "personagem" ? "colega" : "criatura",
-      barra: barraDoResumo(r),
+      barra: barraDoResumo(comVitais(retrato, r)),
     }));
   const vez = resumos.find((r) => r.na_vez && r.posicao != null) ?? null;
   return {
@@ -116,7 +139,7 @@ const valorDoResumo = (r) => {
     alma: inteiro(p.alma), almaMax: inteiro(p.almaMax),
     condicoes: Array.isArray(p.condicoes) ? p.condicoes : [], efeitos: Array.isArray(p.efeitos) ? p.efeitos : [],
     caido: p.caido === true, morto: p.morto === true,
-    temNumeros: Number(p.pvMax) > 0,
+    temNumeros: Number(p.pvMax) > 0, vitaisOcultos: p.vitaisOcultos === true,
   };
 };
 
@@ -136,7 +159,7 @@ export function colegasDaSala(retrato) {
     .map((r) => ({
       id: r.combatente, nome: r.nome, lado: r.lado, dono: r.dono, donoNome: nomes[r.dono] ?? null,
       online: !!r.dono && online.has(r.dono), compartilhada: comigo.has(r.combatente),
-      naVez: !!r.na_vez, resumo: valorDoResumo(r),
+      naVez: !!r.na_vez, resumo: valorDoResumo(comVitais(retrato, r)),
     }));
 }
 
