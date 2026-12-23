@@ -2271,6 +2271,8 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     nd,
     beneficiosOrigem: beneficiosOrigemFeiticos,
     armasEquipadas: armasParaDano.map((a) => a.id),
+    // O Auxiliar em Ritual liga com o mesmo número que a linha dele mostra.
+    rituais: opcoes.rituais,
     // O acesso inteiro, para a Técnica Máxima ligada sair na escala dela
     // (2026-10-08). Sem o nível de Conjurador o Adiantar Evolução ficaria de fora.
     nivelConjurador,

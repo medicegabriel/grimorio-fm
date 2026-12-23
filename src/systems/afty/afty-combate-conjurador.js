@@ -599,7 +599,7 @@ export function resolveAuxiliaresAtivos(creature, combate, estados, ctx = {}) {
     const f = feiticos.find((x) => x.id === id);
     if (!f || f.liturgia) continue;
     // Auxiliar ou Transformação: o resolvedor devolve os efeitos no mesmo formato.
-    const { calc, subs, configDe } = efeitosDoFeiticoLigado(f, ctx);
+    const { calc, subs, configDe } = efeitosDoFeiticoLigado(f, { ...ctx, ritual: ctx.rituais?.[id] });
     const nome = f.nome || "Feitiço Sem Nome";
     for (const sub of subs) {
       if (f.armaAuxId && !ctx.armasEquipadas?.includes(f.armaAuxId)) continue;

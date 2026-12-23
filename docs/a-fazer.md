@@ -3071,6 +3071,15 @@ CD e Acerto não têm essa dúvida: os dois lados somam, e soma não tem ordem.
 **Precisa:** o autor confirmar a ordem ou inverter. É uma linha em cada calculador.
 **Anotado:** 2026-08-10, no merge com a Conjuração em Ritual
 
+### Auxiliar em Ritual: o que a Potencialização de Efeito ainda não alcança
+**Onde:** `src/systems/afty/afty-rituais.js` (`POTENCIALIZACAO_EFEITOS`) e `afty-feiticos.js` (`ritualDoAuxiliar`)
+**Situação:** o Auxiliar aceita Ritual (p. 322). A Potencialização soma o nível na Imediata, ou metade dele para baixo nas outras
+durações, só nos efeitos que o livro cita (Defesa, RD, TR, Rolagem e Ataque) e depois da divisão entre alvos, como o Estímulo de Saída.
+**Precisa:** o autor dizer (1) o que é "aumentar o nível dos dados adicionais em 6 ou 3", (2) em Múltiplos Efeitos, se o efeito que
+recebe é escolhido a cada Ritual ou fica preso ao Feitiço, (3) se Atributo, CD, Movimento, Alcance, Margem, Negação de RD, Prejuízo,
+Dano Fixo e Níveis de Dano entram no "etc.", (4) se o benefício da Expansão no ar passa a somar sozinho no Auxiliar.
+**Anotado:** 2026-12-23, pedido de jogador
+
 ### ASSUNÇÃO: Estímulo de Saída num Auxiliar de vários alvos
 **Onde:** `src/systems/afty/afty-feiticos.js` (`calcularEfeitoAux`)
 **Situação:** o valor de um efeito auxiliar se DIVIDE entre os alvos. O Estímulo de Saída foi
