@@ -14,5 +14,5 @@ bucket_name = "sala-midia"
 crons = ["*/15 * * * *"]
 
 [vars]
-SUPABASE_URL = "https://<projeto>.supabase.co"
-ORIGENS = "https://<o domínio do site>"
+SUPABASE_URL = "https://dtntuthpdpgtvbjroimr.supabase.co"
+ORIGENS = "https://fichafm.com.br,https://grimorio-fm.vercel.app"
