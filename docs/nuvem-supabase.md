@@ -1031,7 +1031,7 @@ Mestre. Para garantir a gravação simultânea das duas sessões mesmo nesse cas
 Só com a nuvem ligada (conta Google ou Discord entrada).
 
 **Mestre**
-1. Abra o Encontro (planejando ou em luta) e clique em **Abrir Sala** no cabeçalho. Escolha uma senha (4 a 64 caracteres). O código de 6 caracteres e o link
+1. Abra o Encontro (planejando ou em luta) e clique em **Abrir Sala** no cabeçalho. Escolha uma senha (4 a 64 caracteres, o autor decidiu manter o mínimo de 4 em 2026-12-23). O código de 6 caracteres e o link
    `/Sala/<código>` aparecem com Copiar. Cada Mestre tem até 2 Salas abertas.
 2. Mande o link e a senha aos jogadores. Criatura nova entra **Oculta**: troque a visão de cada uma (Oculta, Só Nome, Barra de Vida, Aberta) quando quiser mostrá-la.
 3. Conduza a luta como no Encontro local. O personagem de cada jogador entra no Encontro sozinho, e o Mestre muda Vida, PE, Alma, condições e Efeitos nele. Cada mudança

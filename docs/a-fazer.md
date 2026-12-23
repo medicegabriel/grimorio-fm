@@ -4388,4 +4388,3 @@ Sem bloquear:
 - Avisar ou bloquear o Sair da conta quando a nuvem está cheia (o que não subiu se perde ao entrar de novo).
 - Ficha por link e frequência das RPCs sem limite por conta (o Spend Cap segura o custo, o serviço pode parar).
 - Confirmar o limite de 60 por minuto do balanceamento na Vercel.
-- Pergunta ao autor: subir a senha mínima da Sala de 4 para 8 caracteres?
