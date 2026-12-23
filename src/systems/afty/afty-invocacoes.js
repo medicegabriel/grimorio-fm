@@ -2216,6 +2216,7 @@ function resolverMotorDaCaracteristica(lista, inv, dono, warnings) {
   });
 }
 
+const ATRIBUTO_MAX_COM_FEITICO = 30;
 /**
  * Os atributos da invocação com o canal `atributo` somado.
  *
@@ -2224,6 +2225,9 @@ function resolverMotorDaCaracteristica(lista, inv, dono, warnings) {
  * parcela negativa no hover: bônus perdido calado é o bug de julho dos
  * atributos da criatura. Um valor que JÁ passava do máximo (ficha fora da
  * regra) não é rebaixado aqui, porque o aviso dele é outro.
+ *
+ * O Aumento de Atributo de um Feitiço (`passaDoLimite`) passa desse máximo na
+ * medida dele, até 30 (Livro, p.219).
  *
  * ⚠ Só entram as chaves com bônus. Sem nenhum, a invocação volta a MESMA, e
  * nada muda para quem não usa o canal.
@@ -2246,9 +2250,11 @@ function atributosEfetivos(inv, efe) {
     const bruto = at[k] ?? base;
     let v = bruto + bonus[k];
     const max = tab.max + limiteGeral + Math.max(0, Math.trunc(Number(limitePorAtributo[k]) || 0));
-    const teto = Math.max(bruto, max);
+    const doFeitico = efe.atributoPassaLimite?.[k] || 0;
+    const comFeitico = doFeitico > 0 ? Math.max(max, Math.min(ATRIBUTO_MAX_COM_FEITICO, max + doFeitico)) : max;
+    const teto = Math.max(bruto, comFeitico);
     if (bonus[k] > 0 && v > teto) {
-      perdas.push({ k, perdido: v - teto, max });
+      perdas.push({ k, perdido: v - teto, max: comFeitico, doGrau: comFeitico === max });
       v = teto;
     }
     at[k] = v;
@@ -2600,6 +2606,8 @@ function efeitosHabilidade(inv, dono) {
   /* Os canais com ALVO somam por destino, fora do número do canal: um +2 em
      Fortitude não pode entrar nos outros quatro TRs. */
   acc.porAlvo = {};
+  // Quanto do canal `atributo` vem de Feitiço, por atributo. Ver `atributosEfetivos`.
+  acc.atributoPassaLimite = {};
   /* Efeito de canal com alvo obrigatório que chegou sem ele (ou com um que não
      existe). Mesma família do canal desconhecido: sem aviso, a habilidade
      simplesmente não faria nada. */
@@ -2666,6 +2674,7 @@ function efeitosHabilidade(inv, dono) {
       continue;
     }
     somaNoAcumulador(acc, e.canal, alvo, valor, nome);
+    if (e.passaDoLimite && alvo && valor > 0) acc.atributoPassaLimite[alvo] = (acc.atributoPassaLimite[alvo] || 0) + valor;
     if (e.canal === "pv" && !alvo && doDono.includes(e)) {
       acc.pvDoDono += valor;
       acc.fontesPvDoDono.push({ nome, canal: "pv", valor });
@@ -3490,7 +3499,7 @@ export function resolveInvocacao(invCru, dono = {}) {
         return [k, [
           { label: "Base", valor: resumoAttr.valores[k] },
           ...parcelasDoAlvo(efe.detalhes, "atributo", k),
-          ...(perda ? [{ label: "Acima do Máximo do Grau", valor: -perda.perdido }] : []),
+          ...(perda ? [{ label: perda.doGrau ? "Acima do Máximo do Grau" : `Acima do Máximo ${perda.max}`, valor: -perda.perdido }] : []),
         ]];
       })),
     }
@@ -3791,7 +3800,7 @@ export function resolveInvocacao(invCru, dono = {}) {
     warnings.push(`${d.nome}: ${INV_EFEITO_CANAL_LABEL[d.canal] ?? d.canal} sem alvo.`);
   }
   for (const p of attrEf.perdas) {
-    warnings.push(`${rotuloAttrInv(p.k)}: ${p.perdido} de bônus acima do máximo ${p.max} do grau.`);
+    warnings.push(`${rotuloAttrInv(p.k)}: ${p.perdido} de bônus acima do máximo ${p.max}${p.doGrau ? " do grau" : ""}.`);
   }
 
   return {

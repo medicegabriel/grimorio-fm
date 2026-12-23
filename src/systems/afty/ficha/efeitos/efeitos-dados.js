@@ -115,7 +115,7 @@ function empurraoDiferente(com, sem) {
   return d ? [{ chave: "distanciaEmpurrao", rotulo: "Empurrão", valor: d, texto: `${d > 0 ? "+" : "−"}${fmtM(Math.abs(d))} m` }] : [];
 }
 /* O Feitiço Auxiliar que caiu numa invocação (2026-12-23): o que o motor mandou para cada uma, com o nome dela. O Atributo
-   sai do valor já resolvido, que para no máximo do grau. */
+   sai do valor já resolvido, que para em 30. */
 const invocacaoDe = (d, id) => d.invocacoes?.lista?.find((i) => i.id === id)
   ?? d.quimeras?.lista?.find((q) => q.resolvida?.id === id)?.resolvida ?? null;
 function invocacoesDiferentes(com, sem) {

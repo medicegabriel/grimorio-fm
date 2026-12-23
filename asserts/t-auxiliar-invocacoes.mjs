@@ -105,6 +105,20 @@ for (const sistema of ["afty", "player"]) {
     }
   }
 
+  // Livro, p.219: o aumento por Feitiço passa do limite natural, e nunca de 30.
+  const atr = (grau, valor) => {
+    const d = ficha([{ efeitoAux: "atributo", duracaoAux: "duradoura", nivel: 4, alvoAuxAtributo: "forca" }], { [LIGA]: true, [ALVO]: "i1" }, (c) => {
+      c.invocacoes[0].grau = grau;
+      c.invocacoes[0].atributos = { ...c.invocacoes[0].atributos, forca: valor };
+    });
+    const i = d.invocacoes.lista[0];
+    return [i.atributos.valores.forca, i.atributos.partes?.forca.reduce((s, x) => s + x.valor, 0), i.warnings.filter((w) => /acima do máximo/.test(w))];
+  };
+  const ganho = Number(ficha([{ efeitoAux: "atributo", duracaoAux: "duradoura", nivel: 4, alvoAuxAtributo: "forca" }], { [LIGA]: true, [ALVO]: "i1" }).auxiliaresAtivos.efeitosInvocacao[0].expr);
+  t(`${sistema}: o Feitiço passa do máximo do grau`, atr("quarto", 16), [16 + ganho, 16 + ganho, []]);
+  t(`${sistema}: e para em 30`, atr("segundo", 24), [30, 30, [`Força: ${24 + ganho - 30} de bônus acima do máximo 30.`]]);
+  t(`${sistema}: no Especial o máximo já é 30`, atr("especial", 28)[0], 30);
+
   const q = (combate) => ficha([{}], combate, (c) => {
     c.quimeras = [{ ...createBlankQuimera(), id: "q", nome: "Q", principalId: "i1", fundidasIds: ["i2"] }];
   });

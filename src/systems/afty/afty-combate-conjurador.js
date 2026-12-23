@@ -307,8 +307,9 @@ export const ALVO_PROPRIO = "proprio";
 export const estadoAlvoDoFeitico = (estadoId, feiticoId = null) => `alvoFeitico_${estadoId}${feiticoId ? `_${feiticoId}` : ""}`;
 
 /* Cada canal do Auxiliar no canal da invocação. O que ela não calcula (Margem de
-   Crítico, Alcance e Negação de RD) não tem par, e não cai nela. O Atributo para
-   no máximo do grau, que é a regra do canal `atributo` da invocação. */
+   Crítico, Alcance e Negação de RD) não tem par, e não cai nela. O Atributo passa
+   do máximo do grau, até 30 (Livro, p.219: "pode ultrapassar o seu limite natural,
+   mas nunca passar de 30"), e a marca `passaDoLimite` diz isso ao motor dela. */
 const CANAL_NA_INVOCACAO = {
   defesa: "defesa", rdGeral: "rd", atributo: "atributo", bonusTR: "bonusTR", bonusPericia: "bonusPericia",
   bonusAcerto: "acerto", movimento: "deslocamento", cd: "cd", danoBonus: "danoBonus", nivelDano: "danoNivel",
@@ -320,7 +321,9 @@ function linhasNaInvocacao({ efeitos, dados }, nome) {
   const todaRolagem = efeitos.find((e) => e.canal === "bonusPericia" && !e.alvo);
   const linhas = todaRolagem
     ? [{ ...todaRolagem, canal: "bonusTeste" }]
-    : efeitos.filter((e) => CANAL_NA_INVOCACAO[e.canal]).map((e) => ({ ...e, canal: CANAL_NA_INVOCACAO[e.canal] }));
+    : efeitos.filter((e) => CANAL_NA_INVOCACAO[e.canal]).map((e) => ({
+      ...e, canal: CANAL_NA_INVOCACAO[e.canal], ...(e.canal === "atributo" ? { passaDoLimite: true } : {}),
+    }));
   // O Dado Extra da invocação viaja como o máximo do dado (`dadoDoMaximo`).
   for (const d of dados) {
     if (d.momento !== "durante") continue;
