@@ -18,7 +18,7 @@ import { AlertTriangle, Hand, Minus, Plus, Repeat, Zap } from "lucide-react";
 import { energiaDisponivel } from "./mesa-verbos";
 import { saldoParaUso } from "../ficha-modo-mesa";
 import { Controle } from "./pecas";
-import { compararTudo, custoAntes, derivarCom, estaLigado, maxDe, verificacoes } from "./efeitos-dados";
+import { compararTudo, custoAntes, derivarCom, estaLigado, filhoCabe, maxDe, verificacoes } from "./efeitos-dados";
 import { GastarNaEnergia } from "./Gestor";
 import { NOME_DO_FILHO, custoEmJogo, preparoDe, rotuloDaFaixa } from "./g2-dados";
 import { GanhaPerde, SemNumeros } from "./PecasG2";
@@ -294,7 +294,7 @@ function EscolhasDoRascunho({ gr, m, valores, aoMudar, exigeUm = false, semRaiz 
     );
   });
   const filhos = gr.filhos.filter((f) => !gr.controles.some((c) => c.estados.some((x) => x.id === f.id))
-    && gr.estados.some((p) => p.id === f.requerEstado && estaLigado(p, valores[p.id]))).map((f) => {
+    && gr.estados.some((p) => p.id === f.requerEstado && estaLigado(p, valores[p.id])) && filhoCabe(f, valores)).map((f) => {
     if (f.id === escolhaNoUso) {
       const incansavel = estaLigado(f, valores[f.id]);
       const opcoes = [{ id: "base", nome: gr.nome, marcada: !incansavel, valor: false }, { id: f.id, nome: NOME_DO_FILHO[f.id] ?? f.label, marcada: incansavel, valor: true }];

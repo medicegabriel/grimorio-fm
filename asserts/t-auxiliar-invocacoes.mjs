@@ -14,6 +14,7 @@ const { deriveAfty } = await import(R + "afty-derive.js");
 const { createBlankAfty } = await import(R + "afty-schema.js");
 const { createBlankFeitico } = await import(R + "afty-feiticos.js");
 const { createBlankInvocacao, createBlankQuimera, createBlankAcao } = await import(R + "afty-invocacoes.js");
+const { estadoVisivel } = await import(R + "afty-combate.js");
 const { estadoLigadoDoFeitico, estadoAlvoDoFeitico } = await import(R + "afty-combate-conjurador.js");
 
 let ok = 0;
@@ -67,9 +68,22 @@ for (const sistema of ["afty", "player"]) {
   const S = "sustentacaoFeitico1";
   const s0 = ficha([sust]);
   const s1 = ficha([sust], { [S]: "a" });
-  const s2 = ficha([sust], { [S]: "a", [estadoAlvoDoFeitico(S)]: "i2" });
+  const s2 = ficha([sust], { [S]: "a", [estadoAlvoDoFeitico(S, "a")]: "i2" });
   t(`${sistema}: Sustentado na invocação`, [s2.defesa - s0.defesa, def(s2, 1) - def(s0, 1)], [0, s1.defesa - s0.defesa]);
   t(`${sistema}: Sustentado segue custando a manutenção`, s2.auxiliaresAtivos.ativos, s1.auxiliaresAtivos.ativos);
+
+  // Na vaga, o tipo e o limite são do Feitiço que está nela, e não do mais largo da ficha.
+  const vaga = [{ ...sust, alcancePropria: true }, sust, { ...sust, alvosAux: 2 }];
+  const doAlvo = (id) => estadoAlvoDoFeitico(S, id);
+  const v0 = ficha(vaga);
+  t(`${sistema}: vaga com Alcance Próprio não tem Alvo`, estado(v0, doAlvo("a")), undefined);
+  t(`${sistema}: vaga com um alvo é escolha única`, estado(v0, doAlvo("b"))?.tipo, "opcao");
+  t(`${sistema}: vaga com dois alvos`, [estado(v0, doAlvo("c"))?.tipo, estado(v0, doAlvo("c"))?.maxSelecionados], ["multi", 2]);
+  const visiveis = (na) => ["b", "c"].filter((id) => estadoVisivel(estado(v0, doAlvo(id)), { [S]: na, [doAlvo("b")]: "i1", [doAlvo("c")]: ["i1", "i2"] }));
+  t(`${sistema}: só aparece o Alvo do Feitiço da vaga`, [visiveis("a"), visiveis("b"), visiveis("c"), visiveis(null)], [[], ["b"], ["c"], []]);
+  const marcado = { [doAlvo("b")]: "i1", [doAlvo("c")]: ["i1", "i2"] };
+  const naVaga = (id) => { const d = ficha(vaga, { [S]: id, ...marcado }); return [d.defesa > v0.defesa, def(d) > def(v0), def(d, 1) > def(v0, 1)]; };
+  t(`${sistema}: cada Feitiço usa o Alvo dele`, ["a", "b", "c"].map(naVaga), [[true, false, false], [false, true, false], [false, true, true]]);
 
   t(`${sistema}: Alcance Próprio não oferece Alvo`, estado(ficha([{ alcancePropria: true }]), ALVO), undefined);
   t(`${sistema}: Margem de Crítico não cai em invocação`, estado(ficha([{ efeitoAux: "margemCritico", nivel: 4 }]), ALVO), undefined);
@@ -81,8 +95,9 @@ for (const sistema of ["afty", "player"]) {
       const f = { efeitoAux, duracaoAux, nivel: 4, rodadasDur: 2, alvoAuxAtributo: "forca", alvoAuxTR: "fortitude" };
       const l = duracaoAux === "sustentada" ? S : LIGA;
       const antes = ficha([f]);
-      if (!estado(antes, estadoAlvoDoFeitico(l))) continue;
-      const x = ficha([f], { [l]: l === S ? "a" : true, [estadoAlvoDoFeitico(l)]: "i1" });
+      const alvo = estadoAlvoDoFeitico(l, l === S ? "a" : null);
+      if (!estado(antes, alvo)) continue;
+      const x = ficha([f], { [l]: l === S ? "a" : true, [alvo]: "i1" });
       const texto = (d, n) => JSON.stringify(d.invocacoes.lista[n]);
       t(`${sistema}: ${efeitoAux} ${duracaoAux} chega na escolhida`, texto(x, 0) !== texto(antes, 0), true);
       t(`${sistema}: ${efeitoAux} ${duracaoAux} não vaza`, texto(x, 1) === texto(antes, 1), true);

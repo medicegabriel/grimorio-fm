@@ -303,7 +303,8 @@ const comTrava = (f, ctx, alvo) => {
    ficha, como sempre valeu. Ficam de fora o Próprio, o Permutativo (a trava dele
    lê os números da ficha) e o preso a uma arma. */
 export const ALVO_PROPRIO = "proprio";
-export const estadoAlvoDoFeitico = (estadoId) => `alvoFeitico_${estadoId}`;
+/* Na vaga de Sustentação o filho é de cada Feitiço que cabe nela (`feiticoId`), porque o tipo e o limite são dele. */
+export const estadoAlvoDoFeitico = (estadoId, feiticoId = null) => `alvoFeitico_${estadoId}${feiticoId ? `_${feiticoId}` : ""}`;
 
 /* Cada canal do Auxiliar no canal da invocação. O que ela não calcula (Margem de
    Crítico, Alcance e Negação de RD) não tem par, e não cai nela. O Atributo para
@@ -353,13 +354,12 @@ function semSomaEntreFeiticos(linhas) {
 
 export function estadosCombateConjurador({ habilidades, tecnicas, armas = [], feiticos = [], nd, bonusFeitico = null, invocacoes = [] } = {}) {
   const estados = [];
-  /* O filho com o Alvo, logo depois do estado que liga. `doPai` são os Feitiços que ele pode ligar. */
-  const comAlvo = (pai, doPai) => {
-    estados.push(pai);
-    const alvos = lista(invocacoes).length ? Math.max(0, ...doPai.map((f) => alvosNaInvocacao(f, ctxBase))) : 0;
+  /* O filho com o Alvo de UM Feitiço. Na vaga (`naVaga`) ele só vale com aquele Feitiço nela. */
+  const comAlvo = (pai, f, naVaga = false) => {
+    const alvos = lista(invocacoes).length ? alvosNaInvocacao(f, ctxBase) : 0;
     if (!alvos) return;
     estados.push({
-      id: estadoAlvoDoFeitico(pai.id),
+      id: estadoAlvoDoFeitico(pai.id, naVaga ? f.id : null),
       label: alvos > 1 ? "Alvos" : "Alvo",
       tipo: alvos > 1 ? "multi" : "opcao",
       // Sem escolha o alvo é a própria ficha, e o controle mostra isso em vez de "Nenhuma".
@@ -369,6 +369,7 @@ export function estadosCombateConjurador({ habilidades, tecnicas, armas = [], fe
         ...lista(invocacoes).map((i) => ({ id: i.id, label: i.nome || "Invocação Sem Nome" })),
       ],
       requerEstado: pai.id,
+      ...(naVaga ? { requerOpcao: f.id } : {}),
       // O alvo escolhido fica guardado com o Feitiço desligado, e sozinho não é um efeito ligado.
       soComPai: true,
       dono: pai.dono,
@@ -416,13 +417,15 @@ export function estadosCombateConjurador({ habilidades, tecnicas, armas = [], fe
   if (opcoesSustentadas.length > 0) {
     const sustentaveis = lista(feiticos).filter((f) => opcoesSustentadas.some((o) => o.id === f.id));
     for (let i = 1; i <= maxSustentados; i += 1) {
-      comAlvo({
+      const vaga = {
         id: `sustentacaoFeitico${i}`,
         label: `Sustentação ${i}`,
         tipo: "opcao",
         opcoes: opcoesSustentadas,
         dono: DONO_FEITICOS,
-      }, sustentaveis);
+      };
+      estados.push(vaga);
+      for (const f of sustentaveis) comAlvo(vaga, f, true);
     }
   }
 
@@ -431,13 +434,15 @@ export function estadosCombateConjurador({ habilidades, tecnicas, armas = [], fe
     const ligavel = (f?.tipo === "auxiliar" && !auxiliarSustentado(f))
       || (ehTransformacao(f) && !transformacaoSustentada(f));
     if (!ligavel || !f.id || !utilizavel(f) || f.liturgia) continue;
-    comAlvo(comTrava(f, ctxBase, {
+    const liga = comTrava(f, ctxBase, {
       id: estadoLigadoDoFeitico(f.id),
       label: f.nome || "Feitiço Sem Nome",
       tipo: "bool",
       feiticoId: f.id,
       dono: DONO_FEITICOS,
-    }), [f]);
+    });
+    estados.push(liga);
+    comAlvo(liga, f);
   }
   return estados;
 }
@@ -668,7 +673,7 @@ function comOrigemMarcial(efeitos, f) {
 function alvosDoLigado(f, combate, estados, ctx) {
   const soVoce = { proprio: true, invocacoes: [] };
   const pai = estados.find((e) => (e.feiticoId ? e.feiticoId === f.id && combate[e.id] : e.id !== ESTADO_ESGRIMISTA && combate[e.id] === f.id));
-  const filho = pai && estados.find((e) => e.id === estadoAlvoDoFeitico(pai.id));
+  const filho = pai && estados.find((e) => e.id === estadoAlvoDoFeitico(pai.id, pai.feiticoId ? null : f.id));
   const limite = filho ? alvosNaInvocacao(f, ctx) : 0;
   if (!limite) return soVoce;
   const validos = new Set(filho.opcoes.map((o) => o.id));

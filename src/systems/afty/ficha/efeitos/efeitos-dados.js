@@ -27,6 +27,7 @@ import { regraConhecida } from "../ficha-recebidos";
 import { partesDaInstancia, rotuloFamilia, textoDaDuracao, textoDaParte } from "../pacotes-aliados";
 import { operacaoLutador } from "../../../eclesiastes/lutador/operacoes";
 import { saldoParaUso } from "../ficha-modo-mesa";
+import { estadoVisivel } from "../../afty-combate";
 import { alvoOpcoesInvocacao, dadoDoMaximo, INV_EFEITO_CANAL_LABEL } from "../../afty-invocacoes";
 
 const GRUPO_IDS = new Set(GRUPOS.map((g) => g.id));
@@ -55,6 +56,8 @@ export const exemploDoItem = (item) => (item ? exemploDe(item.id) ?? exemploDe(i
 /* O texto do estudo de um grupo: o da habilidade dona, ou, sem dona (o estado de
    um encantamento da bancada), o do estado raiz. */
 const exemploDoGrupo = (g) => exemploDoItem(g.item) ?? (g.item ? null : exemploDeEstado(g.raiz.id));
+/* O Alvo do Feitiço só aparece com o pai dele: na vaga de Sustentação, com aquele Feitiço nela. */
+export const filhoCabe = (f, valores) => !f.soComPai || estadoVisivel(f, valores);
 export const ehVagaSustentacao = (e) => /^sustentacaoFeitico\d+$/.test(e?.id ?? "");
 const derivarCom = (ficha, sessao) => prepararCalculo(ficha, sessao).derived;
 /* O mesmo derive, num gerador: com uma Fonte de Catálogo a conta tem DOIS derives, e o de base vai num passo só dele (devolve o controle `parcial` antes do final). */
