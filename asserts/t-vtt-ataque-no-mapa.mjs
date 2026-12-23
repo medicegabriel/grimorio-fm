@@ -115,7 +115,10 @@ const reacao252 = (rodada) => P.passoDeConsumirReacao(der.c_gob, { motor: "252",
 const gasto252 = reacao252(1)(lado("c_gob").estado);
 let recusou252 = false;
 try { reacao252(1)(gasto252); } catch { recusou252 = true; }
-t("a reação da 2.5.2 volta na próxima rodada", [recusou252, reacao252(2)(gasto252).acoesVtt], [true, { rodada: 2, reacao: 1 }]);
+let recusouNaVirada = false;
+try { reacao252(2)(gasto252); } catch { recusouNaVirada = true; }
+const { turnoIniciaTurno } = await import(E + "motores/m252-vital.js");
+t("a reação da 2.5.2 volta no começo do turno dela, e não na virada", [recusou252, recusouNaVirada, reacao252(2)(turnoIniciaTurno(gasto252, der.c_gob, {})).acoesVtt], [true, true, { rodada: 2, reacao: 1 }]);
 const perceber = { ...der.c_lia, talentos: { escolhidas: ["tal_perceber_oportunidade"] } };
 const golpe = (n) => P.passoDeConsumirReacao(perceber, { linha: perceber.dano.entradas[0], opId: "op" + n, alvoId: "c_gob", voceId: "c_lia" });
 const primeiro = golpe(1)({ ...sessaoLia, combate: { ...sessaoLia.combate, ativo: true } });

@@ -19,7 +19,7 @@
    - O BLOQUEIO. Alvo único sob Cobertura Total não pode ser alvo direto (p.294): \`bloqueio\` traz o aviso e a tela não rola.
      Além do alcance máximo é Fora de Alcance, exige exceção do Mestre.
    - AS REAÇÕES. \`semReacaoDoEncontro\` lê na Ficha do Afty quem já gastou a reação (\`bloqueioDeAcao\` de ficha-acoes.js,
-     com uma identidade de sondagem que nunca é gravada). A 2.5.2 conta reações pela rodada do Encontro. \`passoDeConsumirReacao\` gasta a reação no ACEITE do pedido (autor, 2026-12-21), com a mesma
+     com uma identidade de sondagem que nunca é gravada). A 2.5.2 conta as ações em `acoesVtt` (m252-vital.js), que voltam no começo do turno da criatura. \`passoDeConsumirReacao\` gasta a reação no ACEITE do pedido (autor, 2026-12-21), com a mesma
      identidade do Golpe de Oportunidade da Ficha (\`golpe-oportunidade:<n>\`, ficha-conteudo-manobras.js).
 
    O id de cada uso (\`usosDoCombatente\`) só tem [A-Za-z0-9_:.-]: \`linha:<id da linha>[:<chave da arma>]\` no Afty e
@@ -31,6 +31,7 @@ import {
   usoDaAcao252, rolarAtaqueDoUso, rolarDanoDoUso, rolarTRDoAlvo252, rolagemParaPasso, AVISO_COBERTURA_TOTAL,
 } from "./ataque.js";
 import { motor252 } from "../../motores/index";
+import { acoesUsadas252, custoDaAcao252, emAcoesUsadas } from "../../motores/m252-vital";
 import { combatenteDe, estadoDoCombatente, TIPO } from "../../modelo";
 import { prepararPasso } from "./registro.js";
 import {
@@ -197,7 +198,7 @@ export function alcancesCorpoDoEncontro({ encontro, derivados = {}, linhas = {},
 /* A identidade de sondagem: \`bloqueioDeAcao\` só pergunta, nada é gravado com ela. */
 const SONDA_DE_REACAO = "vtt:sondagem";
 
-/** \`{ [id]: true }\` de quem do Afty já não tem reação nesta rodada (gasta, condição, Portas da Morte, Ferida Interna). */
+/** \`{ [id]: true }\` de quem já não tem reação (gasta, condição, Portas da Morte, Ferida Interna). */
 export function semReacaoDoEncontro({ encontro, sessoes = {}, derivados = {} } = {}) {
   const out = {};
   for (const c of encontro?.combatentes ?? []) {
@@ -227,8 +228,7 @@ function temTalento(d, id) {
 }
 
 function disponivel252(s, d, tipo, rodada) {
-  const limite = d.snapshot?.actions?.total?.[tipo] ?? 1;
-  return (s?.acoesVtt?.rodada === rodada ? s.acoesVtt[tipo] ?? 0 : 0) < limite;
+  return custoDaAcao252(tipo).every((t) => acoesUsadas252(s, rodada, t) < (d.snapshot?.actions?.total?.[t] ?? 1));
 }
 
 export function consumirUso(s, d, uso, rodada, id, acaoPaga = false) {
@@ -240,9 +240,8 @@ export function consumirUso(s, d, uso, rodada, id, acaoPaga = false) {
     const pago = pe ? motor252.gastarPe(s, d, pe) : s;
     if (tipo === "livre") return pago;
     if (!["comum", "rapida", "reacao", "movimento", "completa"].includes(tipo)) throw Error("Tipo de Ação Desconhecido");
-    if (!disponivel252(s, d, tipo, rodada)) throw Error(tipo === "reacao" ? "Reação Já Usada Nesta Rodada" : "Sem Ação Disponível");
-    const antes = s.acoesVtt?.rodada === rodada ? s.acoesVtt : { rodada };
-    return { ...pago, acoesVtt: { ...antes, [tipo]: (antes[tipo] ?? 0) + 1 } };
+    if (!disponivel252(s, d, tipo, rodada)) throw Error(tipo === "reacao" ? "Reação Já Usada" : "Sem Ação Disponível");
+    return custoDaAcao252(tipo).reduce((x, t) => emAcoesUsadas(x, rodada, t, acoesUsadas252(x, rodada, t) + 1), pago);
   }
   const f = uso.feitico;
   if (f?.ritual?.ativo && !f.ritual.podeRolarFeitico) throw Error("Ritual Pendente");
