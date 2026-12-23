@@ -341,7 +341,7 @@ o código do endereço para buscar uma única ficha. A migração preserva as po
    migração já estiver aplicada, confira a estrutura e as permissões. O registro da E5 em [afty-status.md](afty-status.md)
    confirma que o autor aplicou a migração no `fichafm` e que a leitura, a troca e a revogação passaram no banco real.
 6. **Vida e Energia atuais (2026-12-23).** Publique o site e, logo depois, cole no **SQL Editor** o arquivo inteiro
-   [`20261223120000_ficha_por_link_vida_energia.sql`](../supabase/migrations/20261223120000_ficha_por_link_vida_energia.sql) e clique em
+   [`20261223170000_ficha_por_link_vida_energia.sql`](../supabase/migrations/20261223170000_ficha_por_link_vida_energia.sql) e clique em
    **Run**. Entre um e outro nada quebra: sem este SQL o link segue abrindo com a Vida e a Energia cheias. Ele pode rodar de
    novo. Se a migração do passo 2 for reaplicada, cole este outra vez, porque ela volta a leitura para a versão sem sessão.
 

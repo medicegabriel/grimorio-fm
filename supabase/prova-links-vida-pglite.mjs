@@ -12,7 +12,7 @@ registerHooks({ resolve(s, c, n) {
 const { semReservaOrfa } = await import("../src/systems/afty/ficha/pacotes-aliados.js");
 const { PGlite } = await import(pathToFileURL(join(process.argv[2], "index.js")).href);
 const ler = (c) => readFileSync(new URL(c, import.meta.url), "utf8");
-const NOVA = ler("./migrations/20261223120000_ficha_por_link_vida_energia.sql");
+const NOVA = ler("./migrations/20261223170000_ficha_por_link_vida_energia.sql");
 
 let ok = 0;
 const bad = [];

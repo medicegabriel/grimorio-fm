@@ -44,7 +44,7 @@ if (arquivos.length !== 1) {
 }
 const MIGRACAO = ler(`./migrations/${arquivos[0]}`);
 /* A leitura com Vida e Energia (2026-12-23), que roda sempre depois da primeira. */
-const VIDA = ler("./migrations/20261223120000_ficha_por_link_vida_energia.sql");
+const VIDA = ler("./migrations/20261223170000_ficha_por_link_vida_energia.sql");
 const casos = JSON.parse(ler("../asserts/link-projecao-casos.json"));
 
 let ok = 0;
