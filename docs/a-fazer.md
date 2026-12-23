@@ -4369,3 +4369,23 @@ Os passos 5 a 16 da seção 6.5 rodaram numa bancada (Chrome com cinco contas, o
 **Situação:** hipótese, não defeito provado. A releitura roda no `SUBSCRIBED`. Se o Supabase começar a mandar as mudanças um pouco depois disso, o que cair no meio só aparece na releitura de 45 s. Na bancada isso aconteceu por causa do tempo real de mentira, e sumiu quando ele foi corrigido.
 **Precisa:** cronometrar no passo 10 do roteiro a volta do mapa do delegado depois de Retomar Controle. Perto de 45 s, é isto.
 **Anotado:** 2026-12-22, T-61. Dono: T-32
+
+## Trava de custo e abuso (publicada em 2026-12-23): o que ficou
+
+Antes de ligar `vtt_mapa`:
+
+- Medir a CPU do Worker real num envio de 2 MB e na pior faxina (o plano Free dá 10 ms, o teste local gastou cerca de 6 ms).
+- Testar envios simultâneos de verdade com um teto baixo (a trava global só foi conferida por leitura).
+- Fazer um envio de imagem real de ponta a ponta, e abrir uma Sala com contas reais (sem atividade de Sala desde o SQL).
+- A trava depende do plano Workers Free e de o R2 não ser usado para outra coisa: não assinar o Workers Paid.
+
+Antes da liberação (T-52):
+
+- Conferir se a página de privacidade cobre o livro de mídia, que guarda o id da conta apagada até a faxina. Texto mudado pede nova aprovação do autor.
+
+Sem bloquear:
+
+- Avisar ou bloquear o Sair da conta quando a nuvem está cheia (o que não subiu se perde ao entrar de novo).
+- Ficha por link e frequência das RPCs sem limite por conta (o Spend Cap segura o custo, o serviço pode parar).
+- Confirmar o limite de 60 por minuto do balanceamento na Vercel.
+- Pergunta ao autor: subir a senha mínima da Sala de 4 para 8 caracteres?
