@@ -31,7 +31,7 @@ import { derivarMundo, gravarVttDoEncontro, lerVttDoEncontro, reaplicarSobre } f
 import { CHAVES_INVENTARIO, inventarioDoGrupo } from "../systems/afty/encontros/listas";
 import { aplicarRemoto, ler as lerDaLoja } from "../systems/afty/ficha/sessao-loja";
 import { deriveAfty } from "../systems/afty/afty-derive";
-import { estavel, FASE } from "./sala-cliente";
+import { estavel, FASE, partesRecuperadas } from "./sala-cliente";
 import { sessaoParaODono, sessaoDoMestre } from "./sala-oculto";
 import { sinaisDoJogador, guardarSinais, rolagensNovas, rolagemParaASala, nomesDosMembros,
   pedidoComEfeito, sinaisDeAliados } from "./sala-telas";
@@ -998,12 +998,7 @@ export async function abrirSalaDoEncontro({ lista, encontroId, senha, criarSala,
 export async function finalizarDoCriador({ salaId, lista, retrato, rede = redeDaSala(), armazem = globalThis.localStorage }) {
   const rec = await rede.recuperarEncontro(salaId);
   if (!rec?.documento) return null;
-  const fichas = {};
-  const sessoes = {};
-  for (const f of rec.fichas ?? []) {
-    if (f?.parte === "ficha") fichas[f.combatente] = f.dados;
-    else if (f?.parte === "sessao") sessoes[f.combatente] = f.dados;
-  }
+  const { fichas, sessoes } = partesRecuperadas(rec.fichas);
   let segredo = "";
   try { segredo = await rede.segredoDaSala(salaId); } catch { segredo = ""; }
   const local = lista.encontros.find((x) => x.sala?.id === salaId) ?? null;

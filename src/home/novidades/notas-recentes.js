@@ -17,6 +17,7 @@ export const NOVIDADES_RECENTES = [
       { data: "2026-12-25", texto: "A ficha por link mostra a Vida e a Energia atuais e o papel de parede do dono." },
       { data: "2026-12-25", texto: "No Encontro, a criatura 2.5.2 mostra o resto da ficha dela, conta as ações do turno e rola a Explosão em Cadeia sozinha." },
       { data: "2026-12-25", texto: "Na Sala, o jogador pode Rolar Escondido na aba Registro, e o campo de dados com o chat fica fixo embaixo." },
+      { data: "2026-12-25", texto: "Na Sala, as Notas do Narrador de uma criatura agora são enviadas só aos Mestres." },
       { data: "2026-12-25", texto: "Corrigidos: botão Adicionar coberto no celular, prévia do Voto com número inflado, aviso falso de pontos na Quimera, selo de Acerto em ferramenta e barra de ações cortada no Encontro." },
     ],
   },

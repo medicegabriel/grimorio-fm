@@ -112,6 +112,9 @@ t("avisos em Title Case", Object.values(R.AVISOS_RECUPERACAO), ["Encontro Recupe
   const local = { ...encontroPreparado(), id: "enc-local", sala: { id: SALA, codigo: "ZZZZ", modelo: 2 } };
   t("o Encontro local dá o id e o código", [R.finalizadoRecuperado({ rec, salaId: SALA, local }).encontro.id, R.finalizadoRecuperado({ rec, salaId: SALA, local }).encontro.sala.codigo], ["enc-local", "ZZZZ"]);
   t("documento ilegível volta null", R.finalizadoRecuperado({ rec: { documento: null }, salaId: SALA }), null);
+  const comNota = { ...rec, fichas: [...rec.fichas, { combatente: "lobo", parte: "mestre", dados: { narratorNotes: "Segredo" } }] };
+  t("o Finalizado recuperado leva as notas do Mestre",
+    R.finalizadoRecuperado({ rec: comNota, salaId: SALA }).encontro.combatentes.find((x) => x.id === "lobo").ficha.narratorNotes, "Segredo");
 
   // Reabrir o Finalizado recuperado volta à luta na mesma rodada e na mesma Vez.
   const reaberto = redutorDoEncontro(mundoDe(a.encontro, a.sessoes), { tipo: "REABRIR" }).encontro;

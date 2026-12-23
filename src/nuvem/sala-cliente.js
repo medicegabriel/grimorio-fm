@@ -116,6 +116,29 @@ export function estavel(v) {
 export const contasDoPresence = (estado) =>
   Object.entries(estado ?? {}).filter(([, metas]) => Array.isArray(metas) && metas.length > 0).map(([conta]) => conta).sort();
 
+/* As Notas do Narrador da criatura 2.5.2 chegam numa linha à parte (`parte` = "mestre"), que o banco separa da ficha e
+   que só Mestre lê (supabase/salas.sql). Aqui elas voltam para dentro da ficha. */
+export function comNotasDoMestre(partes) {
+  const notas = partes?.mestre?.dados?.narratorNotes;
+  const dados = partes?.ficha?.dados;
+  if (typeof notas !== "string" || !dados || (dados.narratorNotes ?? "") === notas) return partes;
+  return { ...partes, ficha: { ...partes.ficha, dados: { ...dados, narratorNotes: notas } } };
+}
+
+/** As linhas de `recuperar_encontro` por combatente, com as notas já dentro da ficha: `{ fichas, sessoes }`, só os `dados`. */
+export function partesRecuperadas(linhas) {
+  const porComb = {};
+  for (const f of Array.isArray(linhas) ? linhas : []) if (f?.combatente) (porComb[f.combatente] ??= {})[f.parte] = f;
+  const fichas = {};
+  const sessoes = {};
+  for (const [id, partes] of Object.entries(porComb)) {
+    const { ficha, sessao } = comNotasDoMestre(partes);
+    if (ficha) fichas[id] = ficha.dados;
+    if (sessao) sessoes[id] = sessao.dados;
+  }
+  return { fichas, sessoes };
+}
+
 const porChave = (linhas, chave) => Object.fromEntries(linhas.map((l) => [l[chave], l]));
 /* Quem está na Sala, mais a própria linha, que diz se esta conta foi removida. */
 const membrosDaSala = (linhas, conta) => porChave(linhas.filter((m) => !m.removido_em || m.conta === conta), "conta");
@@ -306,6 +329,7 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
         const rebaixado = leuOrdem && !!eu && eu.papel !== "mestre";
         const porComb = {};
         for (const f of fichas) (porComb[f.combatente] ??= {})[f.parte] = f;
+        for (const id of Object.keys(porComb)) porComb[id] = comNotasDoMestre(porComb[id]);
         const sala = salas[0] ?? null;
         mudar((x) => ({
           ...x,
@@ -393,7 +417,12 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
     mudar((x) => {
       const atual = x.fichas[linha.combatente]?.[linha.parte];
       if (atual && Number(atual.versao) > Number(linha.versao)) return x;
-      return { ...x, fichas: { ...x.fichas, [linha.combatente]: { ...(x.fichas[linha.combatente] ?? {}), [linha.parte]: linha } } };
+      const partes = { ...(x.fichas[linha.combatente] ?? {}), [linha.parte]: linha };
+      // A ficha gravada daqui ainda traz as notas: elas valem mais que a linha do Mestre que está na memória.
+      if (linha.parte === "ficha" && partes.mestre && typeof linha.dados?.narratorNotes === "string") {
+        partes.mestre = { ...partes.mestre, dados: { narratorNotes: linha.dados.narratorNotes } };
+      }
+      return { ...x, fichas: { ...x.fichas, [linha.combatente]: comNotasDoMestre(partes) } };
     });
   }
 

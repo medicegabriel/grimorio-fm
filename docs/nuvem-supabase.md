@@ -571,6 +571,19 @@ conta anônima é recusada), e a tabela `salas` fica fora da publicação do tem
 - **pg_cron**: a tarefa `sala_varrer` a cada 15 minutos (fecha as paradas, apaga as velhas). Sem
   pg_cron, as RPCs de entrada varrem sozinhas, no máximo a cada 5 minutos.
 
+### Notas do Narrador só para os Mestres (2026-12-23)
+
+A ficha da criatura 2.5.2 leva as Notas do Narrador, e a ficha de criatura Aberta é lida por todo membro (a delegada, pelo
+delegado). Um gatilho em `sala_fichas` tira o campo da ficha e o guarda numa linha `parte = 'mestre'`, que uma política
+restritiva deixa só para Mestre. O app junta as notas de volta (`comNotasDoMestre`, em `sala-cliente.js`). Notas vazias ficam
+na ficha.
+
+A ficha apagada (Sala fechada, combatente tirado) leva a linha do Mestre junto. Para o banco que já existe, depois de publicar o
+site e sem Sala do modelo 2 aberta (uma aba com o site antigo não junta as notas ao recuperar o Encontro), cole o arquivo inteiro
+[`20261223190000_sala_notas_do_narrador.sql`](../supabase/migrations/20261223190000_sala_notas_do_narrador.sql) no SQL Editor.
+Ele pode rodar de novo, move as notas já gravadas e continua valendo se um `salas.sql` anterior for colado por cima. Prova:
+`node supabase/prova-notas-do-narrador-pglite.mjs <pasta>/node_modules/@electric-sql/pglite/dist`.
+
 ### O banco no modelo 2
 
 O bloco do modelo 2 fica no mesmo `salas.sql`, depois do modelo 1, e é idempotente como o resto. `salas.modelo` diz qual vale.

@@ -537,3 +537,4 @@ t-reconciliacao-g00: 47 regressões da auditoria, cobrindo propostas obsoletas, 
 Não são asserts e o `npm run asserts` não as roda (T-36 e T-60, 2026-12-22). `tempo-real.mjs <dist do PGlite>` conta as mensagens do
 tempo real por ação. `hospedagem-rp1.mjs <pasta RP-1> <pasta do playwright> [rico] [4096]` mede o WebP e a cota com as exportações reais.
 `base-sala.mjs` carrega o começo de `supabase/prova-mapa-pglite.mjs`: mudar o marcador do bloco 4 lá pede ajuste aqui.
+- `t-sala-notas-do-narrador.mjs` (2026-12-23): as Notas do Narrador, que o banco guarda numa linha só dos Mestres, voltam para dentro da ficha em `sala-cliente.js` sem fazer a ficha subir de novo. O corte no banco está em `supabase/prova-notas-do-narrador-pglite.mjs`, fora do lançador.
