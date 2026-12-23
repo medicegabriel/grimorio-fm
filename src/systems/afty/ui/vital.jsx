@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { NumeroComFontes } from "./fontes";
+import { pctNegativo } from "../ficha/ficha-vital";
 
 /**
  * ============================================================
@@ -44,6 +45,7 @@ export function Vital({
   const teto = Math.max(1, max);
   const pctVida = Math.min(100, (Math.max(0, atual) / teto) * 100);
   const pctTemp = Math.min(100, (Math.max(0, temp) / teto) * 100);
+  const pctNeg = pctNegativo(atual, max);
   // Duas faixas, como na 2.5.2: âmbar abaixo da metade e vermelho abaixo de um
   // quarto. ⚠ O PULSO é só do vermelho: metade do PV é comum no meio da luta, e
   // uma barra piscando o tempo todo deixa de ser aviso e vira ruído.
@@ -76,7 +78,11 @@ export function Vital({
           type="text"
           inputMode="numeric"
           className="afty-vital-numero"
+          style={String(atual).length > 4 ? { width: `${String(atual).length + 0.5}ch` } : undefined}
           value={rascunho ?? String(atual)}
+          placeholder={atual < 0 ? String(atual) : undefined}
+          /* ⚠ A Vida negativa sai do campo ao focar: o sinal seria lido como delta, e entrar e sair daria o dano de novo. */
+          onFocus={() => { if (atual < 0) setRascunho(""); }}
           onChange={(e) => setRascunho(e.target.value)}
           onBlur={(e) => confirma(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
@@ -105,6 +111,7 @@ export function Vital({
       </div>
       <div className="afty-vital-trilho mt-2 flex">
         <span className="afty-vital-barra" style={{ width: `${pctVida}%` }} />
+        {pctNeg > 0 && <span className="afty-vital-barra afty-vital-negativo" style={{ width: `${pctNeg}%` }} />}
         {pctTemp > 0 && (
           <span
             className="afty-vital-barra afty-vital-casca"

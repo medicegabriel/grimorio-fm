@@ -615,6 +615,15 @@ button.afty-chip:disabled { opacity: 0.45; cursor: not-allowed; }
   left: 0;
 }
 
+/* A Vida abaixo de zero: outro tom da cor do PV, e cresce da DIREITA para a esquerda até o limite do dano massivo. Da
+   esquerda, -12 de 40 seria lido como 12 de 40 de Vida. A casca fica por cima. */
+.afty-vital-trilho > .afty-vital-negativo {
+  --afty-vital-cor: color-mix(in srgb, var(--afty-pv) 60%, black);
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
 .afty-vital-barra {
   height: 100%;
   border-radius: 9999px;

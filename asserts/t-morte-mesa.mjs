@@ -17,6 +17,10 @@ const { deriveAfty } = await import(R + "afty-derive.js");
 const { createBlankAfty } = await import(R + "afty-schema.js");
 const S = await import(R + "ficha/ficha-sessao.js");
 const M = await import(R + "ficha/ficha-morte-mesa.js");
+const V = await import(R + "ficha/ficha-vital.js");
+const { recursos } = await import(R + "ficha/efeitos/pecas-logica.js");
+const { nivelDoMedidor } = await import(R + "ficha/ficha-estado-tema.js");
+const { motorAfty } = await import(R + "encontros/motores/afty.js");
 const { comModoMesa } = await import(R + "ficha/ficha-modo-mesa.js");
 
 let ok = 0;
@@ -41,6 +45,17 @@ for (const sistema of ["afty", "player"]) {
   const caido = S.aplicaDano({ ...base, hpAtual: 10 }, 22, d);
   t(`${tag} de pé não há CD`, M.cdParaEstabilizar(base), null);
   t(`${tag} 12 negativos: CD 17`, [caido.vital.saldo, M.cdParaEstabilizar(caido)], [12, 17]);
+  /* A Vida negativa na barra: só a exibição muda, a conta segue em `hpAtual` e `saldo`. */
+  const barra = (s) => recursos({ ficha: c, derived: d, sessao: s })[0].atual;
+  t(`${tag} a barra mostra -12 e a sessão segue em 0`, [barra(caido), V.pvExibido(caido), caido.hpAtual], [-12, -12, 0]);
+  t(`${tag} de pé a barra mostra a Vida`, [barra(base), V.pctNegativo(base.hpAtual, d.hp)], [base.hpAtual, 0]);
+  t(`${tag} em 0 sem saldo não há negativo`, V.pvExibido({ hpAtual: 0, vital: V.vitalEmBranco() }), 0);
+  t(`${tag} a barra cheia de negativo é o PV máximo`, [V.pctNegativo(-d.hp / 2, d.hp), V.pctNegativo(-d.hp, d.hp), V.pctNegativo(-d.hp * 3, d.hp)], [50, 100, 100]);
+  t(`${tag} dano 5 leva a -17, cura 5 volta a -12`, [barra(S.aplicaDano(caido, 5, d)), barra(S.aplicaCura(S.aplicaDano(caido, 5, d), 5, d.hp))], [-17, -12]);
+  t(`${tag} cura 12 chega a 0 e cura 15 a 3`, [barra(S.aplicaCura(caido, 12, d.hp)), barra(S.aplicaCura(caido, 15, d.hp))], [0, 3]);
+  t(`${tag} o nível da barra segue critico`, nivelDoMedidor(barra(caido), d.hp), "critico");
+  const resumo = motorAfty.resumo(caido, d);
+  t(`${tag} a linha de iniciativa leva o negativo`, [resumo.pv, resumo.caido, resumo.morto], [-12, true, false]);
   t(`${tag} o teste só abre no começo do turno`, [M.podeRolarMorte(caido), M.rolaMorteDaFicha(caido, d, {}, p()).aplicado], [false, false]);
   t(`${tag} Usando em Mesa rola sem passar turno`, M.rolaMorteDaFicha(comModoMesa(caido), d, { rng: d20(12) }, p()).sessao?.vital.sucessos, 1);
 

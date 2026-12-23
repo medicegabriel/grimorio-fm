@@ -4,6 +4,7 @@ import { AlertTriangle, ChevronRight, EyeOff, X } from "lucide-react";
 
 import { VISAO_ORDEM, VISAO_ROTULO } from "../modelo";
 import { LADO_PECA, VISAO_ICONE } from "./pecas-dados";
+import { pctNegativo } from "../../ficha/ficha-vital";
 import { useCamadaDeVoltar } from "../../../../celular/camadas";
 
 /**
@@ -67,12 +68,14 @@ export function BarraCurta({ tipo, atual, max, temp = 0, rotulo, semNumero = fal
   const teto = Math.max(1, max);
   const pct = Math.min(100, (Math.max(0, atual) / teto) * 100);
   const pctTemp = Math.min(100, (Math.max(0, temp) / teto) * 100);
+  const pctNeg = pctNegativo(atual, max);
   const nivel = max > 0 && tipo === "pv" ? ((atual / max) * 100 <= 25 ? "critico" : (atual / max) * 100 <= 50 ? "baixo" : "normal") : "normal";
   return (
     <span className="ec-barra" data-tipo={tipo} data-nivel={nivel}>
       <span className="ec-barra-rotulo">{rotulo}</span>
       <span className="ec-barra-trilho" aria-hidden="true">
         <span className="ec-barra-cheio" style={{ width: `${pct}%` }} />
+        {pctNeg > 0 && <span className="ec-barra-cheio ec-barra-negativa" style={{ width: `${pctNeg}%` }} />}
         {pctTemp > 0 && <span className="ec-barra-casca" style={{ width: `${pctTemp}%` }} />}
       </span>
       {!semNumero && (

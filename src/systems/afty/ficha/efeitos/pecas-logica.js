@@ -2,6 +2,7 @@
 import { useLayoutEffect, useState } from "react";
 import { parseTextoRico } from "../../afty-texto-rico";
 import { avisoDoEstadoDaAlma } from "../../afty-alma-estados";
+import { pvExibido } from "../ficha-vital";
 import { estaLigado, Sessao, AFTY_TIPOS, AFTY_PATAMARES, ehPlayer, regraDo, sistemaDaFicha, rotuloDoNivel, getEspecializacao, addonsVisiveisDaCriatura } from "./ponte";
 
 /* O texto tem MARCAÇÃO do Afty (negrito, itálico, sublinhado, riscado, título
@@ -56,7 +57,7 @@ export function recursos(m) {
   /* O recurso próprio da ficha (2026-11-16): nome e máximo digitados, sempre a última barra. `id` é o gancho de tema (`data-afty-proprio`). */
   const proprio = Sessao.recursoProprioDe(m.ficha);
   return [
-    { tipo: "pv", rotulo: "Vida", atual: sessao.hpAtual, max: derived.hp, temp: Sessao.pvTempTotal(sessao) },
+    { tipo: "pv", rotulo: "Vida", atual: pvExibido(sessao), max: derived.hp, temp: Sessao.pvTempTotal(sessao) },
     ...(derived.bloodfeast?.tem ? [] : [{ tipo: "pe", rotulo: derived.recursoLabel || "Energia", atual: sessao.peAtual, max: derived.pe, temp: Sessao.peTempTotal(sessao) }]),
     { tipo: "alma", rotulo: "Alma", atual: sessao.almaAtual, max: derived.almaMax, temp: 0, estado: avisoDoEstadoDaAlma(derived.almaEstado) },
     ...(derived.pontosPreparo > 0

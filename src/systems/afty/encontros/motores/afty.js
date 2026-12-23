@@ -7,6 +7,7 @@ import {
   proximaRodada, pvTempTotal, peTempTotal, desceDuracoesDe, marcaAplicador, repassaAplicador, registraPrimeiroAcertoProtegido,
 } from "../../ficha/ficha-sessao";
 import { aplicaDanoRecebido } from "../../ficha/ficha-dano-recebido";
+import { pvExibido } from "../../ficha/ficha-vital";
 import { registraAtaqueRecebido } from "../../ficha/ficha-combate-eventos";
 import { encerraTurnoArmas } from "../../afty-propriedades-armas";
 import { maximosRecursosNaSessao } from "../../afty-addons";
@@ -212,7 +213,7 @@ export const motorAfty = {
      publica (etapa 7a), por isso só números e nomes, nunca a sessão. */
   resumo: (sessao, derived) => {
     const maximos = maximosRecursosNaSessao(derived, sessao?.combate);
-    const pv = Math.trunc(Number(sessao?.hpAtual) || 0);
+    const pv = pvExibido(sessao);
     const pvMax = inteiroPositivo(maximos.hp);
     return {
       pv,

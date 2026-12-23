@@ -51,7 +51,7 @@ import {
 import {
   useSessaoDaLoja, atualizar as atualizarNaLoja, descarregar as descarregarDaLoja, definirAparo as definirAparoDaLoja,
 } from "./sessao-loja";
-import { avisoDoVital } from "./ficha-vital";
+import { avisoDoVital, pvExibido } from "./ficha-vital";
 import { avisoDoEstadoDaAlma } from "../afty-alma-estados";
 import { prepararRolagemEspecializacao, registrarAtaqueEspecializacao, aplicarCuraRoladaEspecializacao } from "./ficha-especializacoes";
 import { prepararRolagem } from "./abas-g2/rolagem-g2";
@@ -1087,7 +1087,7 @@ export default function AftyFicha({
           <div className={`grid grid-cols-1 gap-2 pb-2 ${derived.pontosPreparo > 0 ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"}`}>
             <Vital
               tipo="pv" icone={Heart} rotulo="Vida"
-              atual={sessao.hpAtual} max={derived.hp} temp={pvTempTotal(sessao)}
+              atual={pvExibido(sessao)} max={derived.hp} temp={pvTempTotal(sessao)}
               partes={derived.partes?.hp}
               aviso={avisoDoVital(sessao.vital)}
               onSet={(v) => setVital("hpAtual", v)}

@@ -1042,6 +1042,7 @@ export const CONTRATO_DE_CLASSES = [
   { grupo: "Cabeçalho", seletor: ".afty-vital-temp", oque: "o PV temporário" },
   { grupo: "Cabeçalho", seletor: ".afty-vital-trilho", oque: "o sulco da barra" },
   { grupo: "Cabeçalho", seletor: ".afty-vital-barra", oque: "o preenchimento da barra" },
+  { grupo: "Cabeçalho", seletor: ".afty-vital-negativo", oque: "a Vida abaixo de zero, que cresce da direita" },
   /* Guarda Inabalável: só existe no Calamidade e no Beyond, então quem pinta um
      tema para uma criatura Comum nunca vê esta tira. Fica listada mesmo assim,
      senão o tema do chefe é feito no escuro. */

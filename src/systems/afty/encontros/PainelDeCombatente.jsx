@@ -24,7 +24,7 @@ import {
   alteraTreinoAtivo, alteraEstadoCombate, aplicaPatchCombate,
   usosGastosDe, marcaUso, consomeEstadoCombate,
 } from "../ficha/ficha-sessao";
-import { avisoDoVital } from "../ficha/ficha-vital";
+import { avisoDoVital, pvExibido } from "../ficha/ficha-vital";
 import { avisoDoEstadoDaAlma } from "../afty-alma-estados";
 import { rolarTeste, rolarDano, textoDaRolagem } from "../ficha/ficha-rolagem";
 import { prepararRolagemEspecializacao, registrarAtaqueEspecializacao, aplicarCuraRoladaEspecializacao } from "../ficha/ficha-especializacoes";
@@ -377,7 +377,7 @@ export default function PainelDeCombatente({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <Vital
             tipo="pv" icone={Heart} rotulo="PV"
-            atual={sessao.hpAtual} max={derived.hp} temp={pvTempTotal(sessao)}
+            atual={pvExibido(sessao)} max={derived.hp} temp={pvTempTotal(sessao)}
             aviso={avisoDoVital(sessao.vital)}
             onSet={(v) => onSessao((s) => ({ ...s, hpAtual: v }))}
             onDelta={(n) => onSessao((s) => n < 0 ? aplicaDano(s, -n, derived) : aplicaCura(s, n, derived.hp))}
