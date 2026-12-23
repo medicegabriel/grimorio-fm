@@ -312,7 +312,7 @@ function EscolhasDoRascunho({ gr, m, valores, aoMudar, exigeUm = false, semRaiz 
     return (
       <div key={f.id} className="g2-preparo-linha" data-filho={f.id}>
         <span className="x-ctrl-nome">{NOME_DO_FILHO[f.id] ?? f.label}</span>
-        <Controle c={{ id: f.id, rotulo: f.label, estados: [f] }} m={mm} />
+        <Controle c={{ id: f.id, rotulo: f.label, estados: [f] }} m={mm} limite={limiteDe(f)} />
       </div>
     );
   });

@@ -2156,6 +2156,11 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     // Para esconder o Feitiço cujo efeito não existe no nível dele.
     nd,
     bonusFeitico,
+    invocacoes: [
+      ...(creature?.invocacoes ?? []),
+      // Na mesa a Quimera responde por `quimera:<id>`.
+      ...(creature?.quimeras ?? []).map((q) => ({ id: `quimera:${q.id}`, nome: q.nome || "Quimera" })),
+    ],
   });
   const estadosAptidoes = estadosCombateAptidoes({
     aptidoesIds,
@@ -4961,6 +4966,8 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
        até aqui nada escrito à mão alcançava um shikigami. Ver
        `efeitosInvocacaoEscritos` em afty-invocacoes.js. */
     ...semTecnicaBloqueada(efeitosInvocacaoEscritos(creature)),
+    // O Feitiço Auxiliar ligado com uma invocação no Alvo (2026-12-23).
+    ...semFeiticoExausto(auxiliaresAtivos.efeitosInvocacao),
   ];
   // MARCADORES: uma Habilidade que vale só para ALGUMAS invocações (Concentrar
   // Poder, as 4 Melhorias, Fantoche Supremo, Companheiro, Econômicas) entra por

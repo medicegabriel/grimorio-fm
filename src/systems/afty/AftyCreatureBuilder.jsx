@@ -13212,7 +13212,7 @@ function SimulacaoCombateCard({ derived, patchCombate, gatilhosTreino = [], onGa
                         key={o.id}
                         ativo={ativo}
                         bloqueado={!ativo && cheio}
-                        lockTitle="Teto do Grau Atingido"
+                        lockTitle={e.cheioTitulo ?? "Teto do Grau Atingido"}
                         title={o.title}
                         onToggle={() => patchCombate({
                           [e.id]: ativo ? atuais.filter((id) => id !== o.id) : cheio ? atuais : [...atuais, o.id],

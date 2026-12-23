@@ -351,11 +351,13 @@ export function Controle({ c, m, compacto = false, limite = null }) {
       </span>
     );
   }
+  const vazio = e.opcaoPadrao ? [] : [{ id: null, label: "Nenhuma" }];
+  const atual = v ?? e.opcaoPadrao ?? null;
   if (ops.length <= (compacto ? 3 : 5)) {
     return (
       <span className="m-seg" role="radiogroup" aria-label={e.label}>
-        {[{ id: null, label: "Nenhuma" }, ...ops].map((o) => (
-          <button key={o.id ?? "nenhuma"} type="button" className="m-seg-op" role="radio" aria-checked={(v ?? null) === o.id} disabled={fora} onClick={() => m.estadoMuda(e, o.id, c.id)}>
+        {[...vazio, ...ops].map((o) => (
+          <button key={o.id ?? "nenhuma"} type="button" className="m-seg-op" role="radio" aria-checked={atual === o.id} disabled={fora} onClick={() => m.estadoMuda(e, o.id, c.id)}>
             {rotuloOpcao(o.label)}
           </button>
         ))}
@@ -364,8 +366,8 @@ export function Controle({ c, m, compacto = false, limite = null }) {
   }
   return (
     <span className="m-ctrl m-select">
-      <select className="afty-campo" value={v ?? ""} disabled={fora} aria-label={e.label} onChange={(ev) => m.estadoMuda(e, ev.target.value || null, c.id)}>
-        <option value="">Nenhuma</option>
+      <select className="afty-campo" value={atual ?? ""} disabled={fora} aria-label={e.label} onChange={(ev) => m.estadoMuda(e, ev.target.value || null, c.id)}>
+        {vazio.length > 0 && <option value="">Nenhuma</option>}
         {ops.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
       </select>
       <ChevronDown aria-hidden="true" />

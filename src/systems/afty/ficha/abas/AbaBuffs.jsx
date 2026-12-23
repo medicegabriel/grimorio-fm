@@ -317,7 +317,7 @@ function LinhaEstado({ estado, valor, delta, opcoes, onValor, derived, bloqueado
                   data-afty-tom={ativo ? "destaque" : undefined}
                   aria-pressed={ativo}
                   disabled={!ativo && cheio}
-                  title={!ativo && cheio ? "Teto do Grau Atingido" : o.title}
+                  title={!ativo && cheio ? estado.cheioTitulo ?? "Teto do Grau Atingido" : o.title}
                   onClick={() => onValor(
                     estado,
                     ativo ? atuais.filter((id) => id !== o.id) : cheio ? atuais : [...atuais, o.id],
@@ -821,7 +821,7 @@ function DetalheDoEstado({ estado, valor, opcoes, derived, onValor }) {
                   data-afty-tom={ativo ? "destaque" : undefined}
                   aria-pressed={ativo}
                   disabled={estado.tipo === "multi" && !ativo && cheio}
-                  title={estado.tipo === "multi" && !ativo && cheio ? "Teto do Grau Atingido" : o.title}
+                  title={estado.tipo === "multi" && !ativo && cheio ? estado.cheioTitulo ?? "Teto do Grau Atingido" : o.title}
                   onClick={() => onValor(
                     estado,
                     estado.tipo === "multi"

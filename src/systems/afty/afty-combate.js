@@ -1039,7 +1039,7 @@ export const comDonoDeBancada = (lista, dono) => (Array.isArray(lista) ? lista :
 export function estadoVisivel(estado, combate = {}) {
   if (estado?.soConfiguracao) return false;
   if (!estado?.requerEstado) return true;
-  const proprio = combate[estado.id];
+  const proprio = estado.soComPai ? null : combate[estado.id];
   if (Array.isArray(proprio) ? proprio.length > 0 : proprio) return true;
   const pai = combate[estado.requerEstado];
   if (!estado.requerOpcao) return Array.isArray(pai) ? pai.length > 0 : !!pai;
