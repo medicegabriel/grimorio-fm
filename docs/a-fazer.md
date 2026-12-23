@@ -261,12 +261,6 @@ aceita pelo autor em 2026-12-09.
 O `espacoDe` (C-08) mora em `encontros/motores/` (assert `t-vtt-espaco`). Quem consome usa `espacoDoCombatente`, de
 `motores/index.js`, que também atende o marcador sem Vida. O que o motor não sabe volta nulo e o item fica Manual.
 
-### Sentidos e escalada sem número
-**Onde:** `sentidosM` e `deslocamentoM.escalada`
-**Situação:** só o Vislumbre Celeste dá alcance (Percepção às Cegas). A anatomia Olhos Sombrios dá Visão no Escuro sem metros, a Característica Sentido às Cegas da 2.5.2 também, e nenhum motor tem Sentido Sísmico ou deslocamento de escalada. Tudo isso volta nulo.
-**Precisa:** o autor dizer se algum desses tem um alcance fixo de mesa. Sem isso, T-17 trata como Manual.
-**Anotado:** 2026-12-08, T-06
-
 ### Voo da criatura da 2.5.2
 **Onde:** `espaco252`, no fim de `motores/m252-vital.js`
 **Situação:** o voo só sai com a Característica Deslocamento Aéreo, igual ao deslocamento ao vivo. Sem ela é nulo (um voo por Feitiço ou texto livre não aparece). Com a condição Caído é zero, com ou sem a Característica.
@@ -445,12 +439,6 @@ formato das chaves. Nenhuma tela o usa ainda.
 **Precisa:** T-17 decidir se a memória é da cena ou também do Encontro e cobrar os 64 KB. T-10 apagar as entradas das duas lojas ao apagar uma cena.
 **Anotado:** 2026-12-08, T-09
 
-### O Uso de Memória não conta as imagens
-**Onde:** `src/components/StorageMeter.jsx`
-**Situação:** o medidor soma o armazém e o localStorage contra a cota do navegador, e o `grimorio_midia_v1` fica de fora. O arquivo é somente-leitura.
-**Precisa:** o autor dizer se abre uma exceção para o medidor somar as imagens, ou se basta o aviso do mapa.
-**Anotado:** 2026-12-08, T-09
-
 ### Importação medida só no Chrome do computador
 **Onde:** `gerarNoNavegador`
 **Situação:** o recorte sai do `createImageBitmap` (resposta ao recado de T-59). Num Chrome com janela, um 8192 x 8192 levou de 5 a 6 s, a aba subiu uns 300 MB (a decodificação) e a placa de vídeo de 93 a 139 MB, contra 297 MB desenhando o original inteiro. Não foi rodado em Worker, Firefox, Safari nem Android.
@@ -555,12 +543,6 @@ anterior sai de `git show 4259477`). O roteiro do projeto real está no cabeçal
 **Onde:** `sala_interno.tetos.versao_minima_cliente` e o build de produção 4afb3d5
 **Situação:** com o mínimo em 0, o Mestre e o co-Mestre de build anterior entram numa Sala do modelo 2 e leem, e toda escrita de estrutura recusa com Atualize a Página (a sessão segue por versão e o lance seguinte a relê). Subir para 1 barra o build anterior, como o plano pede. Mas o build T-67 de produção só manda `p_build` com `dev_vtt`, então o Mestre dele sem a chave também é barrado (provado em `prova-lance-pglite.mjs`, seção 5). O build da Onda 7 manda sempre, e com o mínimo em 1 o piso de volta do modelo 2 passa a ser ele.
 **Precisa:** o autor subir `versao_minima_cliente` para 1 só depois do build da Onda 7 no ar, antes de abrir Salas do modelo 2 a testadores (passo 6 do roteiro), e tratar esse build como o novo piso de reversão enquanto houver Sala do modelo 2 aberta.
-**Anotado:** 2026-12-21, T-56 (Onda 7)
-
-### Entradas órfãs da fila do lance no aparelho
-**Onde:** `sala_cache_v1:<sala>:fila` e `recuperarGuardado` em `src/nuvem/sala-lance.js`
-**Situação:** o registro é um mapa por `opId`, e cada aba grava e apaga só a sua entrada (`t-sala-fila`, seção 5a). Duas sobras ficam: a recarga recupera só a entrada mais antiga (a de uma segunda aba que fechou parada espera a próxima abertura da Sala), e a entrada de uma Sala que fechou com a fila parada nunca é apagada, porque ninguém abre de novo aquela Sala no modo de condução. O dado é pequeno, fica só no navegador e o reenvio dele é idempotente. Revisto em 2026-12-22 (T-50): ao ver a Sala fechada, o aparelho com `dev_vtt` apaga a fila, a vista, os retratos e o projetor (`esquecerMapa`). As macros ficam de propósito.
-**Precisa:** recuperar em sequência as entradas que sobram na recarga, ou o autor aceitar a sobra.
 **Anotado:** 2026-12-21, T-56 (Onda 7)
 
 ### Duas conexões no PGlite (próxima revisão do plano)
@@ -3976,12 +3958,6 @@ A calibração e a importação moram em `encontros/vtt/importar/imagem.js` (ass
 traz a ordem das chamadas. Nenhuma tela as usa ainda. A prova no navegador rodou fora do repositório, sobre os módulos
 crus, com mapas desenhados no próprio roteiro (PNG, JPEG e WEBP, até 8192 x 8192), em Chrome e no WebKit do Playwright.
 
-### A tela da calibração não tem dono
-**Onde:** `vtt/telas/PreviaImportacao.jsx` (`Calibrar`) e `vtt/importar/imagem.js`
-**Situação:** Importar Mapa abre a Prévia, que calibra a imagem por números digitados (pixels por célula, deslocamento e metros). Os passos 2 a 4 da seção 3.8 (arrastar o quadrado sobre o mapa e ajustar pelas setas) não têm tela: `marcaDoArrasto` e `refinarMarcaNoArquivo` não são chamadas por ninguém.
-**Precisa:** o autor dizer se os números digitados bastam ou qual tarefa faz a marca arrastada.
-**Anotado:** 2026-12-13, T-24. Revisto em 2026-12-22 (T-50)
-
 ### O ajuste pelas linhas nem sempre pega
 **Onde:** `refinarMarca`
 **Situação:** sem ele o critério não fecha com arrasto a olho (1 px no lado de 3 células são 6,7 px na linha 20). Em cerca de 1 arrasto em 100 sobre os mapas da prova ele não achou linhas que concordassem e a marca ficou crua, e aí o erro depende da mão e pode passar de 0,1 célula. Mapas reais (Dungeon Alchemist, Inkarnate, foto) não foram testados.
@@ -4114,12 +4090,6 @@ A confirmação completa da ficha atende ataques de uma linha do Afty contra um 
 
 A matriz está em `asserts/t-vtt-automacao-motores.mjs`. Os itens abaixo estão em arquivos de outras tarefas e nada neles foi mudado.
 
-### De Afty para Afty, o ataque com arma não passa pelos modos dos itens
-**Onde:** `encontros/vtt/telas/AtaqueNoMapa.jsx` (`rolar` e `ConfirmarNoMapa`), de T-38 e T-46
-**Situação:** com alvo do Afty, o ataque com arma abre a confirmação da Ficha (`confirmaAtaqueConteudo`). Crítico, Raio Negro, RD e Desfazer funcionam, mas Automático, Sugerir e Desligado de Rolar Contra a Defesa, Crítico, Dano por Tipo e Dano e Cura não mudam nada nesse caminho: o dano é sempre confirmado à mão.
-**Precisa:** o autor dizer se é assim que ele quer. Se não, o dono decide como o modo Automático confirma sozinho.
-**Anotado:** 2026-12-21, T-57
-
 ### PERGUNTA: condição de Ação da 2.5.2 num alvo do Afty não tem duração
 **Onde:** `encontros/vtt/automacao/ataque.js` (`usoDaAcao252` e `condicaoNoMotorDoAlvo`)
 **Situação:** a Ação da 2.5.2 guarda só o nome e o nível da condição. No alvo da 2.5.2 vale o padrão do painel: 1 rodada, que desce no fim do turno de quem atacou, menos as permanentes (como Caído), que entram sem duração. No alvo do Afty toda condição dessas entra sem rodadas e fica até o Mestre tirar.
@@ -4129,7 +4099,7 @@ A matriz está em `asserts/t-vtt-automacao-motores.mjs`. Os itens abaixo estão 
 ### Aumento do Multiplicador de Crítico só vale nos Servos da Guerra
 **Onde:** `afty-derive.js` (canal `criticoMultBonus`) e `afty-efeitos.js`
 **Situação:** o canal aparece em Ataque e Dano para qualquer efeito, mas só o Servo da Guerra o lê. Nas linhas de ataque da criatura e do personagem ele não muda nada. A matriz prova o multiplicador 3 com o Servo no Afty, e nas linhas de Player e Eclesiastes com um grupo montado à mão.
-**Precisa:** o autor dizer se o canal deve valer também nas armas, ou se é só dos Servos.
+**Precisa:** decidido em 2026-12-22: fica só nos Servos da Guerra por ora. A regra é de um amigo do autor, que revê depois.
 **Anotado:** 2026-12-21, T-57
 
 ## VTT, T-34: o que a delegação deixou para ligar e decidir (2026-12-21)
@@ -4174,23 +4144,11 @@ Entregue: `src/nuvem/sala-mascara.js` e `src/nuvem/sala-arte.js` pelo encaixe do
 **Precisa:** T-54 contar a borda da área como dentro, dos quatro lados.
 **Anotado:** 2026-12-21, T-69
 
-### PERGUNTA: segurar a vista quando o arquivo velho não apaga
-**Onde:** `apagarAntes` e `PRAZO_DO_VAZIO_MS` em `src/nuvem/sala-mascara.js`
-**Situação:** quando o jogador perde o que lembrava, o arquivo mascarado velho é apagado antes da vista nova. Com o R2 fora do ar a espera acaba em 5 s, a vista vai e o arquivo velho segue legível até o envio dar certo. As contas esperam juntas, e o lugar em que o prazo venceu não espera de novo até o vazio chegar. Ao assumir sem conseguir ler a lista da mídia, a vista também segue depois de três leituras falhas (até uns 22 s com a chamada pendurada). Um primeiro envio ainda a caminho nessa hora também pode chegar logo depois da vista nova, e a correção vem em seguida.
-**Precisa:** o autor escolher entre soltar a vista em 5 s (como está) e segurar até apagar.
-**Anotado:** 2026-12-21, T-69
-
 ### A Prévia de Jogador não recorta a borda
 **Onde:** `telas/PreviaDeJogador.jsx` em `encontros/vtt`, `resultadoDe` em `src/nuvem/sala-mascara.js`
 **Situação:** a prévia do Mestre mostra a projeção antes da máscara: os blocos da borda contam como concedidos e a porta aparece inteira. No Estrito o jogador recebe a borda recortada em quadrados de 16 px e a porta só no trecho visível, então o Mestre vê na prévia um pouco mais do que o jogador vê. Nada vaza, a diferença é só na tela do Mestre.
 **Precisa:** a prévia passar a vista pela mesma conta da máscara, que hoje mora em `src/nuvem` e o mapa não importa.
 **Anotado:** 2026-12-22, fiscal da T-69
-
-### PERGUNTA: a porta visível só em parte
-**Onde:** `recortarPorta` em `src/nuvem/sala-mascara.js`
-**Situação:** a porta chega ao jogador só com o trecho que ele vê ou lembra, e com o maior quando são dois. O recorte aceita até 1,5 px de distância da borda, por causa do arredondamento. Região pública continua inteira quando toca a área.
-**Precisa:** o autor dizer se a porta pode ir inteira quando uma parte dela aparece.
-**Anotado:** 2026-12-21, T-69
 
 ## VTT, T-32: o mapa na Sala (2026-12-22)
 
@@ -4202,18 +4160,6 @@ Entradas antigas que esta entrega fecha: Ligar a mídia na Sala (T-33), Cena aci
 **Onde:** `src/nuvem/sala-ui/PainelDaSala.jsx` (as chamadas de `aceitarPedidoRecebido` e `recusarPedidoRecebido`)
 **Situação:** o pedido feito ao combatente delegado só aparece para o dono (`pedidosDoJogador` filtra pelo dono). O painel já recebe as escritas da delegação, mas `aceitarPedidoRecebido` aplica na loja da sessão do aparelho, que não pode guardar a ficha de outra pessoa.
 **Precisa:** `pedidosDoJogador` incluir quem o jogador controla, e o Aceitar passar pela sessão delegada (`criarSessaoDelegada`).
-**Anotado:** 2026-12-22, T-32
-
-### Jogador sem o registro da delegação
-**Onde:** `RegistroDaDelegacao` em `src/nuvem/sala-ui/PecasDoMapa.jsx`
-**Situação:** o registro da delegação aparece só para o Mestre.
-**Precisa:** o autor dizer se o jogador também vê.
-**Anotado:** 2026-12-22, T-32
-
-### Levar um jogador para outro piso sem mover o token dele
-**Onde:** `levados`, no estado local do projetor
-**Situação:** a projeção aceita, e nenhuma tela produz. O jogador vê os pisos onde tem token ou memória.
-**Precisa:** o autor dizer se a mesa quer esse botão.
 **Anotado:** 2026-12-22, T-32
 
 ### Cena e imagem que chegam depois
@@ -4256,30 +4202,18 @@ O texto das Salas com mapa está em `public/privacidade.html` (seção Salas com
 **Precisa:** conferir o texto contra `sala-extensoes.js`, `sala-notas.js` e a perda de acesso entregues. Se a extensão com código tiver rede ou armazenamento próprio, dizer isso.
 **Anotado:** 2026-12-22, T-49
 
-### PERGUNTA: o que fica no servidor depois de recuperar o Encontro
-**Onde:** `confirmar_recuperacao` e `sala_interno.varrer` em `supabase/salas.sql`
-**Situação:** a seção 4.7 diz que o Encontro fica até o criador recuperar, no máximo 14 dias. O SQL só apaga as imagens na recuperação: o Encontro, as cenas, as posições, as vistas e as fichas dos Mestres ficam os 14 dias inteiros. O texto descreve o SQL.
-**Precisa:** o autor escolher entre manter os 14 dias (como está) e apagar na recuperação (muda o `salas.sql` e o texto).
-**Anotado:** 2026-12-22, T-49
-
 ## VTT, T-36 e T-60: o que a medição deixou (2026-12-22)
 
 ### Orçamento de tempo real reprovado
 **Onde:** `docs/vtt-t36-medicao.md` e `asserts/medicao/tempo-real.mjs`
 **Situação:** pico de 168 mensagens em 1 s (entre 92 e 168 conforme a fila do Registro, aceite 30) e 39.899 na sessão de 3 horas simulada (35.381 por cliente, pico 156; aceite 10.000). No Pro (D-04) cabem cerca de 125 sessões por mês, e o teto de gasto ligado bloqueia o Realtime depois disso.
-**Precisa:** o autor decidir entre aceitar o orçamento maior, aplicar os cortes (donos: T-68. Testado só o do `finalizado_em`: 38.095 e pico 164. Os quatro, simulados: 28.629 e pico 140, e os cortes 3 e 4 quebram coisa se feitos sem substituto) ou trocar o desenho do tempo real, e se o teto de gasto fica ligado. Depois, rodar o roteiro do relatório numa Sala de teste.
+**Precisa:** decidido em 2026-12-22: aceito por ora. O plano de redesenho está em `docs/vtt-tempo-real-plano.md` e espera o autor responder T1, T2 e T3 dele.
 **Anotado:** 2026-12-22, T-36
 
 ### Troca de mapa enche a Sala só com mapa grande e detalhado
 **Onde:** `docs/vtt-t60-hospedagem.md`
 **Situação:** responde a entrada "Mídia de Sala aberta não tem como sair". Com mapas como os do RP-1 cabem de 19 a 80 trocas. Com mapa denso de 4096 px no Estrito, 4 pisos de cena enchem os 40 MB.
-**Precisa:** decisão do autor sobre a saída B (RPC de Mestre que tira a mídia de uma cena da Sala aberta).
-**Anotado:** 2026-12-22, T-60
-
-### Blocos do mapa baixados de novo a cada recarga
-**Onde:** `src/nuvem/sala-midia.js` (`SEM_CACHE`) e `sala-vtt.js` (cache só em memória)
-**Situação:** o plano 4.10 contava com o cache por SHA-256 entre sessões, e ele não existe.
-**Precisa:** decisão do autor (guardar no aparelho ou manter). A tabela de hospedagem já conta sem cache.
+**Precisa:** decidido em 2026-12-22: fica como está até medir com um mapa real. Só então pensar na saída B.
 **Anotado:** 2026-12-22, T-60
 
 ### Aceite da T-36 e da T-60 espera o projeto real
@@ -4298,24 +4232,6 @@ Entregue: `src/nuvem/sala-notas.js`, os painéis Lista de Notas e Materiais (`en
 **Precisa:** tirar a edição de nota dali, ou usar `EscolhaDePublico` e `publico-da-mesa`.
 **Anotado:** 2026-12-22, T-45
 
-### Nota, desenho e material do jogador não voltam da Sala fechada
-**Onde:** `sala_desenhos` e `sala_materiais`, contra a recuperação do Encontro
-**Situação:** a nota do Mestre e os desenhos dele ficam na cena e voltam. O que o jogador escreveu e os materiais somem com a Sala.
-**Precisa:** decisão do autor (somem com a Sala, ou a recuperação os traz para a cena).
-**Anotado:** 2026-12-22, T-45
-
-### Espectador que era jogador continua no público
-**Onde:** `sala_interno.no_publico` em `supabase/salas.sql`
-**Situação:** o público é uma lista de contas e não olha o papel. Quem passou a espectador segue lendo o que foi endereçado a ele.
-**Precisa:** decisão do autor. Se for para cortar, é uma condição de papel no banco.
-**Anotado:** 2026-12-22, T-45
-
-### Desenho do Mestre feito antes de abrir a Sala não chega ao jogador
-**Onde:** `cena.desenhos` e `sala-notas.js`
-**Situação:** só o desenho feito com a Sala aberta ganha a linha que o jogador lê. A nota antiga do Mestre chega, porque vai pela vista.
-**Precisa:** decidir se a abertura da Sala sobe os desenhos da camada pública, ou se o Mestre os refaz.
-**Anotado:** 2026-12-22, T-45
-
 ### O botão Fechar da janela tem 24 px
 **Onde:** `Dialogo` em `encontros/telas/pecas-encontro.jsx`, usado pela janela do material
 **Situação:** é a peça comum do Encontro, abaixo dos 36 px de toque dos painéis.
@@ -4330,12 +4246,6 @@ Entregue: `src/systems/afty/encontros/vtt/extensoes.js`, `src/nuvem/sala-extenso
 **Onde:** `gravar_operacao` em `supabase/salas.sql`
 **Situação:** as extensões não produzem o caso: só o aparelho que gravou o lance despacha. Continua possível numa macro que dois Mestres executem à mão com o mesmo id e fichas divergentes.
 **Precisa:** T-68 recusar no `gravar_operacao` a rolagem de um passo que já tem operação, e o contrário.
-**Anotado:** 2026-12-22, T-47
-
-### Macro de evento perdida quando o aparelho cai
-**Onde:** `aoLance` em `src/nuvem/sala-extensoes.js`
-**Situação:** quem executa é o Mestre que gravou o lance. Se o aparelho dele fechar entre o lance e a macro, ninguém executa aquela vez. A escolha evita o dano em dobro, e o preço é um dano a menos.
-**Precisa:** o autor dizer se basta (o Mestre dá o dano à mão) ou se outro Mestre deve assumir.
 **Anotado:** 2026-12-22, T-47
 
 ### Eventos que as extensões ainda não recebem
@@ -4354,12 +4264,6 @@ Entregue: `src/systems/afty/encontros/vtt/extensoes.js`, `src/nuvem/sala-extenso
 **Onde:** `marcar` em `src/nuvem/sala-extensoes.js` e `ativar_extensao` em `supabase/salas.sql`
 **Situação:** marcar relê a lista e grava o pacote inteiro. Dois Mestres marcando no mesmo segundo podem perder uma das marcas, e marcar no instante em que o outro desativa liga a extensão de novo.
 **Precisa:** T-68 conferir a versão da linha no banco, ou uma RPC só das marcas.
-**Anotado:** 2026-12-22, T-47
-
-### Tocha num combatente Oculto
-**Onde:** `luzesDaVista` em `vtt/projecao.js` (vale para qualquer luz presa) e a lista Tocha em `ExtensoesNaSala.jsx`
-**Situação:** o jogador não recebe id nem nome, mas recebe o centro da luz, que é a posição exata do token.
-**Precisa:** o autor dizer se a luz acesa num Oculto deve aparecer.
 **Anotado:** 2026-12-22, T-47
 
 ### Isolamento do código só provado no Chrome
@@ -4399,12 +4303,6 @@ O teto de dez extensões por Sala conta só as ativas, e ao ligar uma nova com d
 **Precisa:** a T-47 mandar `atualizado_em` da linha em `ativar_extensao` (um parâmetro novo, com padrão nulo). No Dano Anulado, nada, até a macro da Sala gravar o passo antes de aplicar.
 **Anotado:** 2026-12-22, T-68
 
-### Intervir não recusa o pedido de operação que já estava na fila
-**Onde:** `intervir` em `supabase/salas.sql`
-**Situação:** a intervenção recusa os pedidos de movimento do delegado e fecha a vista e a ficha dele. O pedido de Dano ou Cura que ele mandou antes, em nome da criatura, continua na fila, e o Mestre decide. Encerrar a delegação recusa os dois.
-**Precisa:** o autor dizer se Intervir deve recusar também. É uma linha.
-**Anotado:** 2026-12-22, T-68
-
 ### O que ainda sobra para quem saiu ou observa
 **Onde:** `salasDeQueSai` em `sala-rede.js`, `useRetratos` em `MapaDoJogador.jsx`, `sala_membros.epoca_vista`, a política de `sala_operacoes`
 **Situação:** quatro restos, e só o último aparece na tela. (1) Quem foi removido com o site fechado guarda a cópia da Sala até abrir qualquer Sala de novo. (2) A aba aberta segura na memória as imagens dos retratos que já baixou, até recarregar. (3) Todo membro lê a época dos outros (T-28): na aba Rede dá para ver que o Rui perdeu alguma coisa, nunca o quê. (4) O ex-delegado segue lendo no Registro as rolagens e os pedidos que ele mesmo fez pela criatura, e a trilha de quando a movia: o plano fixa esse público na hora em que a linha nasce. O co-Mestre rebaixado não: o que ele escreveu como Mestre vira só a versão pública.
@@ -4415,12 +4313,6 @@ O teto de dez extensões por Sala conta só as ativas, e ao ligar uma nova com d
 **Onde:** `sala-cliente.js`, o estado removido
 **Situação:** uma leitura de `sala_membros` sem erro e sem linha passou a ser definitiva, e apaga a cópia da Sala no aparelho. Se um dia uma falha do banco devolver vazio sem erro, o aparelho apaga sem a pessoa ter saído.
 **Precisa:** nada para a estreia. Conferir no roteiro com o projeto real.
-**Anotado:** 2026-12-22, T-68
-
-### Dono perde o histórico da delegação quando o personagem sai do Encontro
-**Onde:** a política de leitura de `sala_delegacoes` em `supabase/salas.sql`
-**Situação:** quem não é Mestre nem delegado só lê a delegação enquanto for o dono do combatente. Retirado o personagem, o dono deixa de ler aquelas linhas. Só o modelo 2.
-**Precisa:** o autor dizer se o dono deve continuar lendo depois de retirar.
 **Anotado:** 2026-12-22, T-68
 
 ### Editar o desenho de um co-Mestre rebaixado apaga o espelho sem recriar
