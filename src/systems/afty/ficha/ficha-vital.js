@@ -186,6 +186,9 @@ export function normalizaVital(bruto, legado = null) {
 export const estaMorrendo = (vital) => vital?.estado === "morrendo";
 export const estaMorto = (vital) => vital?.estado === "morto";
 
+/** O teste de morte passa com 10 ou mais no resultado (p.313). */
+export const CD_TESTE_DE_MORTE = 10;
+
 /** A CD do teste de Medicina que estabiliza: 15 + 1 para cada 5 PV negativos (p.313). */
 export const cdDeMedicina = (saldo) => 15 + Math.floor(naoNegativo(saldo) / 5);
 

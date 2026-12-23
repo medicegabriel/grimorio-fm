@@ -29,6 +29,7 @@ import { avisoDoEstadoDaAlma } from "../afty-alma-estados";
 import { rolarTeste, rolarDano, textoDaRolagem } from "../ficha/ficha-rolagem";
 import { prepararRolagemEspecializacao, registrarAtaqueEspecializacao, aplicarCuraRoladaEspecializacao } from "../ficha/ficha-especializacoes";
 import { prepararRolagem } from "../ficha/abas-g2/rolagem-g2";
+import PainelDeMorte from "../ficha/PainelDeMorte";
 import { preparaRolagemCura } from "../afty-cura";
 import { preparaRolagemArma, registraRolagemArma, configuraArmaNaSessao, marcaErroDaArma, danoDaAmpla, usaAmpla } from "../afty-propriedades-armas";
 import { deltaDosEstados, saldoDoAgora } from "../ficha/ficha-buffs";
@@ -423,6 +424,8 @@ export default function PainelDeCombatente({
             onCura={(n) => onSessao((s) => aplicaCura(s, n, derived.hp))}
           />
         </div>
+
+        <PainelDeMorte sessao={sessao} derived={derived} onSessao={onSessao} alvos={alvosOrigens} onOperacaoAlvo={onOperacaoOrigem} />
 
         {/* Guarda Inabalável, do Calamidade e do Beyond. É AQUI que ela mais
             trabalha: quem conta os golpes que o chefe sofre é o mestre, e ele

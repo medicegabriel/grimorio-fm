@@ -1140,6 +1140,10 @@
       "modo": "INTERFACE",
       "justificativa": "CL2 (2026-10-30): estado vital da sessão (saldo negativo, Portas da Morte, Ferimentos Complexos, p.313 e 314) como funções puras; a tabela de ferimentos é a do Livro, sem catálogo próprio de regra"
     },
+    "ficha/ficha-morte-mesa.js": {
+      "modo": "INTERFACE",
+      "justificativa": "Liga os botões do Teste de Morte e da Medicina às operações do núcleo vital, sem regra própria."
+    },
     "ficha/ficha-morte.js": {
       "modo": "INTERFACE",
       "justificativa": "CL2 (2026-10-30): operações de teste de morte, Medicina e Ferimentos Complexos sobre a sessão (p.313 e 314); sem catálogo de regra do Livro"

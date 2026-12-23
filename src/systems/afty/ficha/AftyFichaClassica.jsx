@@ -55,6 +55,7 @@ import { avisoDoVital } from "./ficha-vital";
 import { avisoDoEstadoDaAlma } from "../afty-alma-estados";
 import { prepararRolagemEspecializacao, registrarAtaqueEspecializacao, aplicarCuraRoladaEspecializacao } from "./ficha-especializacoes";
 import { prepararRolagem } from "./abas-g2/rolagem-g2";
+import PainelDeMorte from "./PainelDeMorte";
 import { rolarTeste, rolarDano } from "./ficha-rolagem";
 import { preparaRolagemArma, registraRolagemArma, configuraArmaNaSessao, marcaErroDaArma, danoDaAmpla, usaAmpla } from "../afty-propriedades-armas";
 import PrimitivasDeAddon from "../ui/PrimitivasDeAddon";
@@ -1135,6 +1136,7 @@ export default function AftyFicha({
             )}
           </div>
           <ControleVidaTemporaria sessao={sessao} hpMax={derived.hp} onSessao={atualiza} />
+          <PainelDeMorte sessao={sessao} derived={derived} onSessao={atualiza} modo={modo} className="mb-2" />
 
           {/* ---------- Guarda Inabalável ----------
               Some inteira fora do Calamidade e do Beyond, que é a maioria das

@@ -39,6 +39,7 @@ import { registraRolagemArma, configuraArmaNaSessao, marcaErroDaArma, danoDaAmpl
    A etapa da rolagem sem sorteio (`prepararRolagem`) vale para todo o G2: o `rolar` passa por ela, e as abas novas perguntam a ela a
    disponibilidade de cada operação. Ver docs/afty-ficha-final.md. */
 import { prepararRolagem } from "./abas-g2/rolagem-g2";
+import PainelDeMorte from "./PainelDeMorte";
 import AcoesG2 from "./abas-g2/AcoesG2";
 import PericiasG2 from "./abas-g2/PericiasG2";
 import FuriaLutador from "../../eclesiastes/lutador/FuriaLutador";
@@ -1315,6 +1316,8 @@ export default function AftyFicha({
                   ))}
                 </div>
               )}
+              <PainelDeMorte sessao={sessao} derived={derived} onSessao={atualiza} modo={modo} alvos={alvosAliados}
+                onOperacaoAlvo={onOperacaoAlvo} soLeitura={soLeitura} className="mb-4" />
               {previaAbasG2 ? (
                 <>
                   {/* Ações, Perícias e Equipamentos da prévia: montadas depois da primeira visita, ocultas e congeladas fora dela. */}
