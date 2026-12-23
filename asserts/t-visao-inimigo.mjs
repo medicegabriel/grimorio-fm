@@ -59,9 +59,11 @@ t("treino com texto", cheia.treinos[0].texto.length > 0, true);
 t("notas do narrador", cheia.notas, "Foge na metade.");
 t("nenhum travessão na consulta", JSON.stringify(cheia).includes(TRAVESSAO), false);
 
-/* O painel também abre para o jogador com a ficha delegada na Sala: as Notas só com `doMestre`, que só a tela do Mestre passa. */
+/* O painel também abre para o jogador com a ficha delegada na Sala: a consulta só com `doMestre`, que só a tela do Mestre passa. */
 const ler = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
 t("as Notas pedem doMestre", ler("systems/afty/encontros/telas/PainelCriatura252.jsx").includes("{doMestre && consulta.notas && ("), true);
+for (const trecho of ["{doMestre && consulta.defesas.length", '{doMestre && <div className="ec-p252-grade">', '{doMestre && [["Aptidões Amaldiçoadas"'])
+  t(`só o Mestre: ${trecho}`, ler("systems/afty/encontros/telas/PainelCriatura252.jsx").includes(trecho), true);
 t("a luta do Mestre passa e a Sala não", [/\sdoMestre\s/.test(ler("systems/afty/encontros/telas/LutaDoMestre.jsx")), ler("nuvem/sala-ui/TelaDoJogador.jsx").includes("doMestre")], [true, false]);
 
 if (bad.length) { console.log(`FALHAS (${bad.length}):`); for (const b of bad) console.log("  " + b); process.exit(1); }

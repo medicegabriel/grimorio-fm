@@ -297,7 +297,8 @@ function LinhaDaConsulta({ item }) {
   );
 }
 
-/* `doMestre` libera as Notas do Narrador: este painel também abre para o jogador com a ficha delegada na Sala. */
+/* `doMestre` libera a consulta da ficha (Imunidades, Atributos, Perícias, Aptidões, Características, Dotes, Treinos e Notas): este painel
+   também abre para o jogador com a ficha delegada na Sala, e o que ele vê disso ainda é decisão do autor. */
 export default function PainelCriatura252({ combatente: c, derivado: d, estado: cs, resumo, combatentes, acoes, doMestre = false }) {
   const passo = (fn) => acoes.sessao(c.id, (s) => fn(s));
   const morte = useMemo(() => V.desafiandoAMorte(cs, { abatido: c.flags.abatido }), [cs, c.flags.abatido]);
@@ -466,7 +467,7 @@ export default function PainelCriatura252({ combatente: c, derivado: d, estado: 
           )}
         </Secao>
 
-        {consulta.defesas.length > 0 && (
+        {doMestre && consulta.defesas.length > 0 && (
           <Secao titulo="Imunidades e Resistências" icone={ShieldAlert}>
             <dl className="m-0! grid gap-1 text-[13px]">
               {consulta.defesas.map((g) => (
@@ -555,7 +556,7 @@ export default function PainelCriatura252({ combatente: c, derivado: d, estado: 
         </Secao>
       )}
 
-      <div className="ec-p252-grade">
+      {doMestre && <div className="ec-p252-grade">
         <Secao titulo="Atributos Base" icone={Dna}>
           <dl className="ec-stats">
             {consulta.atributos.map((a) => <div key={a.id} className="ec-stat"><dt>{a.nome}</dt><dd className="afty-valor">{a.valor} <small>({comSinal(a.mod)})</small></dd></div>)}
@@ -582,9 +583,9 @@ export default function PainelCriatura252({ combatente: c, derivado: d, estado: 
             </dl>
           </Secao>
         )}
-      </div>
+      </div>}
 
-      {[["Aptidões Amaldiçoadas", consulta.aptidoes], ["Características", consulta.caracteristicas], ["Dotes Gerais", consulta.dotes], ["Treinamentos", consulta.treinos]]
+      {doMestre && [["Aptidões Amaldiçoadas", consulta.aptidoes], ["Características", consulta.caracteristicas], ["Dotes Gerais", consulta.dotes], ["Treinamentos", consulta.treinos]]
         .filter(([, itens]) => itens.length > 0).map(([nome, itens]) => (
           <Secao key={nome} titulo={nome} icone={ScrollText} contagem={itens.length}>
             <ul className="ec-acoes">{itens.map((x) => <LinhaDaConsulta key={x.id} item={x} />)}</ul>
