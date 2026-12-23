@@ -12,7 +12,7 @@ import {
   colegasDaSala, criaturasDaSala, linhasDoRegistro, nomesDosMembros, pedidosDoJogador,
 } from "../sala-telas";
 import {
-  aceitarPedidoRecebido, desfazerNoMeuPersonagem, enviarChat, pedirNoAlvo, recusarPedidoRecebido, rolarEscondido,
+  aceitarPedidoRecebido, desfazerNoMeuPersonagem, enviarChat, pedirNoAlvo, recusarPedidoRecebido, rolarNaSala,
 } from "../sala-jogador";
 import { PontoOnline } from "./PecasSala";
 import { horaDe, ROTULO_PAPEL } from "./sala-ui-dados";
@@ -287,6 +287,7 @@ function AbaHistorico({ retrato, cliente, meus }) {
 /* ---------- o Registro e o chat ---------- */
 
 export function RegistroDaSala({ retrato, cliente, podeEscrever = true, comEscondida = false }) {
+  const podeRolar = podeEscrever && retrato.eu?.papel !== "espectador"; // o banco também recusa a rolagem do Espectador
   const linhas = useMemo(() => linhasDoRegistro(retrato), [retrato.operacoes, retrato.publicas, retrato.membros, retrato.resumos]); // eslint-disable-line react-hooks/exhaustive-deps
   const feed = useRef(null);
   const [texto, setTexto] = useState("");
@@ -303,11 +304,10 @@ export function RegistroDaSala({ retrato, cliente, podeEscrever = true, comEscon
     setErro(null);
     try { await enviarChat(cliente, t); } catch (e) { setTexto(t); setErro(e?.codigo ?? "Falha ao Enviar"); }
   };
-  const rolar = async (ev) => {
-    ev.preventDefault();
+  const rolar = async (escondida) => {
     setErro(null);
     try {
-      const r = await rolarEscondido(cliente, formula);
+      const r = await rolarNaSala(cliente, formula, { escondida });
       if (!r.ok) { setResultado(null); setErro(r.erro); return; }
       setResultado(`${r.rolagem.formula}: ${r.rolagem.total}`);
       setFormula("");
@@ -322,10 +322,11 @@ export function RegistroDaSala({ retrato, cliente, podeEscrever = true, comEscon
         <LinhasDoRegistro linhas={linhas} refLista={feed} className="sl-feed" />
       )}
       {erro && <div className="sl-aviso-pad"><Aviso onFechar={() => setErro(null)}>{erro}</Aviso></div>}
-      {comEscondida && (
-        <form className="sl-escondida" onSubmit={rolar}>
-          <input className="ec-campo" value={formula} onChange={(e) => setFormula(e.target.value)} placeholder="d20+5" aria-label="Fórmula da Rolagem Escondida" maxLength={20} />
-          <button type="submit" className="afty-botao" disabled={!formula.trim()}><EyeOff aria-hidden="true" />Rolar Escondido</button>
+      {podeRolar && (
+        <form className="sl-escondida" onSubmit={(ev) => { ev.preventDefault(); rolar(false); }}>
+          <input className="ec-campo" value={formula} onChange={(e) => setFormula(e.target.value)} placeholder="d20+5" aria-label="Fórmula dos Dados" maxLength={20} />
+          <button type="submit" className="afty-botao" disabled={!formula.trim()}><Dices aria-hidden="true" />Rolar</button>
+          {comEscondida && <button type="button" className="afty-botao" disabled={!formula.trim()} onClick={() => rolar(true)}><EyeOff aria-hidden="true" />Rolar Escondido</button>}
           {resultado && <span className="sl-resultado" role="status">{resultado}</span>}
         </form>
       )}
