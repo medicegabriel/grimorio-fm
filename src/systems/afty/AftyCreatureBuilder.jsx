@@ -14043,7 +14043,7 @@ function FerramentaEditor({
   // Física no jogador, e dizer "Geral" nos dois seria mentir num deles.
   const rotuloRd = canalRdEscudo(sistema) === "rdFisico" ? "RD Física" : "RD Geral";
   const beneficio =
-    tipo === "arma" ? `Acerto +${fa.bonusArma}` :
+    tipo === "arma" ? (regraDo(sistema, "danoPorArma") === "player" ? null : `Acerto +${fa.bonusArma}`) :
     tipo === "escudo" ? `${rotuloRd} +${(def.rdEscudo ?? 0) + fa.rdGrau}` :
     tipo === "uniforme" ? `Defesa +${defesaDaArmadura(def, fa.defesaGrau, sistema)}` : null;
   const nomesEscolhidos = fa.escolhidos.map((id) => getEncantamento(id)?.nome ?? id);
