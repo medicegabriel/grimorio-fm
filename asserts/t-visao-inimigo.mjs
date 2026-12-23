@@ -11,7 +11,7 @@ globalThis.localStorage ??= { getItem: (k) => mem.get(k) ?? null, setItem: (k, v
 const SRC = new URL("../src/", import.meta.url).href;
 await import(SRC + "systems/afty/afty-derive.js");
 const V = await import(SRC + "systems/afty/encontros/motores/m252-vital.js");
-const { consultaDaFicha } = await import(SRC + "systems/afty/encontros/motores/m252-consulta.js");
+const { consultaDaFicha, rotuloDaCondicao } = await import(SRC + "systems/afty/encontros/motores/m252-consulta.js");
 const { normalizeDraft } = await import(SRC + "components/fm-creature-ops.js");
 const { deriveStats } = await import(SRC + "components/fm-derive.js");
 const { getDoteByKey, resolveDoteDescription } = await import(SRC + "components/fm-dotes.js");
@@ -65,6 +65,8 @@ t("as Notas pedem doMestre", ler("systems/afty/encontros/telas/PainelCriatura252
 for (const trecho of ["{doMestre && consulta.defesas.length", '{doMestre && <div className="ec-p252-grade">', '{doMestre && [["Aptidões Amaldiçoadas"'])
   t(`só o Mestre: ${trecho}`, ler("systems/afty/encontros/telas/PainelCriatura252.jsx").includes(trecho), true);
 t("a luta do Mestre passa e a Sala não", [/\sdoMestre\s/.test(ler("systems/afty/encontros/telas/LutaDoMestre.jsx")), ler("nuvem/sala-ui/TelaDoJogador.jsx").includes("doMestre")], [true, false]);
+
+t("condição com o nome do catálogo", ["caido", "imovel", "enfeiticado", "sangramento medio"].map(rotuloDaCondicao), ["Caído", "Imóvel", "Enfeitiçado", "Sangramento Médio"]);
 
 if (bad.length) { console.log(`FALHAS (${bad.length}):`); for (const b of bad) console.log("  " + b); process.exit(1); }
 console.log(`TODOS OS ${ok} ASSERTS PASSARAM`);

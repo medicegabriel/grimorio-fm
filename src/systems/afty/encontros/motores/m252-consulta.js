@@ -22,7 +22,7 @@ const ROTULOS = new Map([
   ...Object.keys(CONDICAO_TEXTOS).map((n) => [normCond(n), n]),
   ["doenca", "Doença"], ["sangramento medio", "Sangramento Médio"],
 ]);
-const rotuloDaCondicao = (c) => ROTULOS.get(normCond(c)) ?? c;
+export const rotuloDaCondicao = (c) => ROTULOS.get(normCond(c)) ?? c;
 
 const limpo = (texto) => semTravessao(texto ?? "").trim();
 const lista = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);

@@ -4,7 +4,7 @@ import {
 } from "lucide-react";
 
 import * as V from "../motores/m252-vital";
-import { consultaDaFicha } from "../motores/m252-consulta";
+import { consultaDaFicha, rotuloDaCondicao } from "../motores/m252-consulta";
 import { Vital } from "../../ui/vital";
 import { DicaDeTexto } from "../../ui/fontes";
 import { Aviso, BarraCurta, Vazio } from "./pecas-encontro";
@@ -45,6 +45,7 @@ const TR = [
 ];
 
 const titulo = (s) => String(s ?? "").replace(/(^|\s)(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+const nomeDaCondicao = (c) => titulo(rotuloDaCondicao(c));
 const numero = (v) => (typeof v === "number" ? (Number.isInteger(v) ? v : v.toLocaleString("pt-BR")) : v ?? "0");
 
 function Secao({ titulo: t, icone: Icone, contagem: n, direita = null, children }) {
@@ -84,8 +85,8 @@ function NovaCondicao({ combatentes, alvoId, imunes = [], ativas = [], onAdicion
       <select className="ec-campo" value={nome} onChange={(e) => setNome(e.target.value)} aria-label="Condição">
         <option value="">Escolher Condição</option>
         {Object.entries(faixas).map(([faixa, nomes]) => (
-          <optgroup key={faixa} label={titulo(faixa)}>
-            {nomes.map((n) => <option key={n} value={n}>{titulo(n)}</option>)}
+          <optgroup key={faixa} label={faixa === "medias" ? "Médias" : titulo(faixa)}>
+            {nomes.map((n) => <option key={n} value={n}>{nomeDaCondicao(n)}</option>)}
           </optgroup>
         ))}
       </select>
@@ -96,8 +97,8 @@ function NovaCondicao({ combatentes, alvoId, imunes = [], ativas = [], onAdicion
       <button type="button" className="afty-botao" disabled={!nome || repetida} onClick={() => { onAdicionar(nome, aplicador || null); setNome(""); }}>
         <Plus aria-hidden="true" />Adicionar
       </button>
-      {imune && <Aviso>{titulo(nome)}: a criatura é imune a esta condição</Aviso>}
-      {repetida && <Aviso>{titulo(nome)} já está ativa</Aviso>}
+      {imune && <Aviso>{nomeDaCondicao(nome)}: a criatura é imune a esta condição</Aviso>}
+      {repetida && <Aviso>{nomeDaCondicao(nome)} já está ativa</Aviso>}
     </div>
   );
 }
@@ -484,19 +485,19 @@ export default function PainelCriatura252({ combatente: c, derivado: d, estado: 
           <ul className="ec-condicoes">
             {condicoes.map((x) => (
               <li key={x.id} className="ec-condicao">
-                <span className="ec-condicao-nome">{titulo(x.name)}</span>
+                <span className="ec-condicao-nome">{nomeDaCondicao(x.name)}</span>
                 <span className="ec-condicao-meta">
                   {x.duracao == null ? "Permanente" : `${x.duracao} ${x.duracao === 1 ? "Rodada" : "Rodadas"}`}
                   {x.aplicadorId && nomes.has(x.aplicadorId) ? ` · De ${nomes.get(x.aplicadorId)}` : ""}
                 </span>
-                <button type="button" className="afty-passo" onClick={() => acoes.operar({ tipo: "condicao", alvo: c.id, entrada: { modo: "remover", condicao: { id: x.id, name: x.name } } })} aria-label={`Tirar ${titulo(x.name)}`} title={`Tirar ${titulo(x.name)}`}>
+                <button type="button" className="afty-passo" onClick={() => acoes.operar({ tipo: "condicao", alvo: c.id, entrada: { modo: "remover", condicao: { id: x.id, name: x.name } } })} aria-label={`Tirar ${nomeDaCondicao(x.name)}`} title={`Tirar ${nomeDaCondicao(x.name)}`}>
                   <X aria-hidden="true" />
                 </button>
               </li>
             ))}
             {daAlma.map((n) => (
               <li key={`alma:${n}`} className="ec-condicao" data-origem="alma">
-                <span className="ec-condicao-nome">{titulo(n)}</span>
+                <span className="ec-condicao-nome">{nomeDaCondicao(n)}</span>
                 <span className="ec-condicao-meta">Estado da Alma</span>
               </li>
             ))}
