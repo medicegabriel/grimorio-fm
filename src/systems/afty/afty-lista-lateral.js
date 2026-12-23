@@ -97,6 +97,20 @@ export function tiposPresentes(itens, tipos = []) {
 }
 
 /**
+ * Para onde o item anda no Mover para Cima ou para Baixo (2026-12-23): o
+ * vizinho VISÍVEL do mesmo grupo, ou nulo na ponta. Agrupada, a lista só troca
+ * dentro do Tipo, e sem agrupar o item passa por qualquer um. `podeMover` deixa
+ * de fora o que não mora na mesma lista gravada (a Expansão de Domínio).
+ */
+export function alvoDoMovimento(grupos, id, passo, podeMover = () => true) {
+  const itens = (grupos ?? []).map((g) => g.itens).find((l) => l.some((i) => i.id === id)) ?? [];
+  const atual = itens.findIndex((i) => i.id === id);
+  if (atual < 0 || !podeMover(itens[atual])) return null;
+  const alvo = itens[atual + passo];
+  return alvo && podeMover(alvo) ? alvo.id : null;
+}
+
+/**
  * O vizinho na ordem VISÍVEL, para as setas do teclado. Com o selecionado fora
  * da lista (filtrado), a seta leva ao primeiro ou ao último.
  */
