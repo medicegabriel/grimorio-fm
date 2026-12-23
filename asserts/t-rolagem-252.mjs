@@ -15,7 +15,7 @@ import { readFileSync } from "node:fs";
 
 const R = new URL("../src/systems/afty/", import.meta.url).href;
 await import(R + "afty-derive.js");
-const { gruposDaNotacao, rolarPedido252 } = await import(R + "ui/rolagem-252.js");
+const { gruposDaNotacao, rolarPedido252, comExplosaoEmCadeia } = await import(R + "ui/rolagem-252.js");
 const { textoDaRolagem } = await import(R + "ficha/ficha-rolagem.js");
 
 let ok = 0;
@@ -52,6 +52,21 @@ t("a Vantagem fica com o maior d20", [van.d20, van.natural], [[3, 17], 17]);
 t("pedido sem rótulo não rola", rolarPedido252({ tipo: "teste", bonus: 2 }), null);
 t("dano com notação ruim não rola", rolarPedido252({ tipo: "dano", rotulo: "X", notacao: "especial" }), null);
 
+/* 1b. O Dote Explosão em Cadeia (feedback do Lucky, 2026-12-23): só Feitiço de dano, e o dado a mais não explode de novo. */
+const golpe = { name: "Garra", attackType: "acerto", damage: { roll: "2d6+3" } };
+const feitico = { name: "Sopro", attackType: "tr_area", damage: { roll: "3d6+5" } };
+const criatura = { dotes: [{ key: "explosao_cadeia" }], actions: { list: [golpe, feitico] } };
+const pede = (a) => ({ tipo: "dano", rotulo: `${a.name} · Dano`, notacao: a.damage.roll });
+const explodiu = comExplosaoEmCadeia(pede(feitico), criatura);
+t("o Feitiço de dano leva a explosão, achado pelo rótulo", explodiu.explosao, { fixoPorDado: 0 });
+t("e pela própria Ação, no Encontro", comExplosaoEmCadeia(pede(feitico), criatura, feitico).explosao, { fixoPorDado: 0 });
+t("o golpe do corpo não", comExplosaoEmCadeia(pede(golpe), criatura).explosao, undefined);
+t("sem o Dote, nada", comExplosaoEmCadeia(pede(feitico), { ...criatura, dotes: [] }).explosao, undefined);
+t("nome repetido com um golpe não explode", comExplosaoEmCadeia(pede(feitico), { ...criatura, actions: { list: [feitico, { ...golpe, name: "Sopro" }] } }).explosao, undefined);
+const nums = [6, 2, 6, 6, 1];
+const cadeia = rolarPedido252(explodiu, {}, () => (nums.shift() - 0.5) / 6);
+t("6, 2 e 6 rolam mais dois, e o 6 do dado a mais para ali", [cadeia.dados, cadeia.explosao.dados, cadeia.total], [[6, 2, 6, 6, 1], [6, 1], 26]);
+
 /* 2. Sem `onRolar`, a ficha da 2.5.2 é a de sempre. */
 const PAINEL = lê("../src/components/CombatantPanel.jsx");
 t("o painel recebe onRolar como prop opcional", PAINEL.includes("  isTrackerMode = false, onRolar "), true);
@@ -69,7 +84,7 @@ t("o CombatTracker só repassa", [TRACKER.includes("onExit, onRolar })"), TRACKE
 const APP = lê("../src/App.jsx");
 t("o / carrega a casca com rolagem", APP.includes('const CombatTracker = telaSobDemanda(() => import("./systems/afty/ui/CriaturaComRolagem252"));'), true);
 const CASCA = lê("../src/systems/afty/ui/CriaturaComRolagem252.jsx");
-t("e a casca passa o onRolar", /<CombatTracker\b[^>]*\bonRolar=\{rolar\}/.test(CASCA), true);
+t("e a casca passa o onRolar", CASCA.includes("onRolar={(pedido) => rolar(comExplosaoEmCadeia(pedido, exibida))}"), true);
 const P252 = lê("../src/systems/afty/encontros/telas/PainelCriatura252.jsx");
 t("o painel do Encontro rola no próprio painel", [P252.includes("useRolagens252()"), P252.includes('variante="embutida"')], [true, true]);
 t("e continua sem importar de src/components", /from "[./]*components\//.test(P252), false);

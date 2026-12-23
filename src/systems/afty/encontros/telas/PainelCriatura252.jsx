@@ -9,6 +9,7 @@ import { Vital } from "../../ui/vital";
 import { DicaDeTexto } from "../../ui/fontes";
 import { Aviso, BarraCurta, Vazio } from "./pecas-encontro";
 import BandejaDeRolagens252 from "../../ui/BandejaDeRolagens252";
+import { comExplosaoEmCadeia } from "../../ui/rolagem-252";
 import { useRolagens252 } from "../../ui/usar-rolagens-252";
 
 /**
@@ -535,7 +536,7 @@ export default function PainelCriatura252({ combatente: c, derivado: d, estado: 
       <Secao titulo="Ações" icone={Swords} contagem={acoesDaFicha.length}>
         {acoesDaFicha.length === 0 ? <Vazio titulo="Nenhuma Ação na Ficha" /> : (
           <ul className="ec-acoes">
-            {acoesDaFicha.map((a) => <LinhaDaAcao key={a.id ?? a.name} a={a} nomeDaCriatura={snap.name ?? c.nome} onRolar={rolar} margemAtaque={snap.critMargins?.ataque} />)}
+            {acoesDaFicha.map((a) => <LinhaDaAcao key={a.id ?? a.name} a={a} nomeDaCriatura={snap.name ?? c.nome} onRolar={(pedido) => rolar(comExplosaoEmCadeia(pedido, snap, a))} margemAtaque={snap.critMargins?.ataque} />)}
           </ul>
         )}
       </Secao>
