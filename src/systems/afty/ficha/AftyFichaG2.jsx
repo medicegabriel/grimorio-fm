@@ -364,7 +364,7 @@ export default function AftyFicha({
     onSalvarPacotesAliados(novo);
     return novo;
   } : null), [onSalvarPacotesAliados]);
-  const modelo = useModeloG2({ alvoId, ficha, sessao, derived, calculo, atualiza, gravarRecebidos, gravarPacotesAliados, soLeitura });
+  const modelo = useModeloG2({ alvoId, ficha, sessao, derived, calculo, atualiza, gravarRecebidos, gravarPacotesAliados, soLeitura: soLeitura || semEfeito });
   const g = useGestor(modelo);
   const ui = useEfeitosG2({ tab, setTab, m: modelo, g, raiz: raizRef, lembrarPainel: !soLeitura });
   /* Toda troca de aba (clique, teclas 1 a 6) passa por `ui.irPara`: ele guarda a posição de leitura de quem sai e lembra de onde se veio. A aba Efeitos
