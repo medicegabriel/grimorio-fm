@@ -7,6 +7,7 @@ import { getDoteByKey, resolveDoteDescription } from "../../../../components/fm-
 import { getBarreiraAptidaoBonus, getTreinamentoByKey } from "../../../../components/fm-treinamentos";
 import { getModifier } from "../../../../components/fm-tables";
 import { exigirDerivado, normCond, semTravessao } from "./m252-vital";
+import { CONDICAO_TEXTOS } from "../../afty-condicoes";
 
 const ATRIBUTOS = [
   ["forca", "Força"], ["destreza", "Destreza"], ["constituicao", "Constituição"],
@@ -15,6 +16,13 @@ const ATRIBUTOS = [
 const NIVEIS = [["au", "Aura"], ["cl", "Controle e Leitura"], ["bar", "Barreira"], ["dom", "Domínio"], ["er", "Energia Reversa"]];
 const NIVEL_MAX = 5;
 const DEFESAS = [["imunidades", "Imunidades"], ["resistencias", "Resistências"], ["vulnerabilidades", "Vulnerabilidades"]];
+
+/* A ficha da 2.5.2 grava a condição sem acento ("caido"). O nome de tela é o do catálogo, e o que ele não tem fica aqui. */
+const ROTULOS = new Map([
+  ...Object.keys(CONDICAO_TEXTOS).map((n) => [normCond(n), n]),
+  ["doenca", "Doença"], ["sangramento medio", "Sangramento Médio"],
+]);
+const rotuloDaCondicao = (c) => ROTULOS.get(normCond(c)) ?? c;
 
 const limpo = (texto) => semTravessao(texto ?? "").trim();
 const lista = (v) => (Array.isArray(v) ? v.filter(Boolean) : []);
@@ -30,7 +38,7 @@ export function consultaDaFicha(d, imunesAgora = []) {
 
   const fixas = lista(f.defenses?.condicoesImunes);
   const daFicha = new Set(fixas.map(normCond));
-  const condicoes = [...fixas, ...lista(imunesAgora).filter((c) => !daFicha.has(normCond(c)))].map(limpo);
+  const condicoes = [...fixas, ...lista(imunesAgora).filter((c) => !daFicha.has(normCond(c)))].map((c) => limpo(rotuloDaCondicao(c)));
 
   return {
     atributos: ATRIBUTOS.map(([id, nome]) => {

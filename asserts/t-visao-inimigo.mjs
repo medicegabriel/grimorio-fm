@@ -49,7 +49,9 @@ const cheia = consulta(criatura({
 }), ["Caído", "Cego"]);
 t("perícias da maior para a menor, sem a de nome vazio", cheia.pericias.map((p) => [p.nome, p.treinada]), [["Atletismo", true], ["Percepção", false]]);
 t("só os níveis de aptidão que a criatura tem", cheia.niveis, [{ id: "au", nome: "Aura", nivel: 2 }]);
-t("defesas, com a condição da automação ligada sem repetir a fixa", cheia.defesas.map((g) => [g.id, g.itens]), [["imunidades", ["venenoso"]], ["resistencias", ["cortante 2"]], ["condicoes", ["caido", "Cego"]]]);
+t("defesas, com a condição da automação ligada sem repetir a fixa", cheia.defesas.map((g) => [g.id, g.itens]), [["imunidades", ["venenoso"]], ["resistencias", ["cortante 2"]], ["condicoes", ["Caído", "Cego"]]]);
+t("condição gravada sem acento sai com o rótulo", consulta(criatura({ defenses: { condicoesImunes: ["doenca", "enfeiticado", "sangramento medio", "imovel"] } })).defesas[0].itens,
+  ["Doença", "Enfeitiçado", "Sangramento Médio", "Imóvel"]);
 t("aptidão própria usa o texto gravado, sem travessão", cheia.aptidoes[0].texto, "Texto : da mesa".replace(" :", ":"));
 t("dote do livro traz o texto do catálogo", cheia.dotes[0].texto.length > 20 && cheia.dotes[0].texto.slice(0, 20) === resolveDoteDescription(getDoteByKey("aparar_ataque"), {}).slice(0, 20), true);
 t("característica traz a tabela", [cheia.caracteristicas[0].tabela?.colunas.length, cheia.caracteristicas[0].tabela?.linhas.length], [7, 5]);
