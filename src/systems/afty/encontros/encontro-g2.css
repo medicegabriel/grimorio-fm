@@ -165,7 +165,8 @@
 .ec-busca input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--ec-t1); font: inherit; }
 .ec-busca:focus-within { border-color: var(--afty-destaque); }
 .ec-inv-lista, .ec-esc-lista, .ec-fila-lista, .ec-reg-lista, .ec-pedidos, .ec-hist, .ec-condicoes, .ec-acoes, .ec-habilidades, .ec-pastas-lista, .ec-cartoes, .ec-faixa-ordem { list-style: none; margin: 0; padding: 0; }
-.ec-inv-lista { display: grid; max-height: 26rem; overflow-y: auto; }
+/* `max-content`: sem ele as linhas encolhem para caber nos 26rem e, no celular, cobrem o botão Adicionar. */
+.ec-inv-lista { display: grid; grid-auto-rows: max-content; max-height: 26rem; overflow-y: auto; }
 .ec-inv-linha { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 4px 2px; border-bottom: 1px solid var(--ec-linha); }
 .ec-inv-texto, .ec-esc-texto, .ec-fila-texto { display: grid; min-width: 0; flex: 1; }
 .ec-inv-nome, .ec-esc-nome, .ec-fila-nome { font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
