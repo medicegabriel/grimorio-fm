@@ -3,8 +3,8 @@ import { AlertTriangle, ChevronDown, ChevronRight } from "lucide-react";
 
 import { DicaDeTexto, NumeroComFontes } from "../../ui/fontes";
 import { sinalDe } from "../../ui/formato";
-import { pedidoAcertoDeFeitico } from "../abas-g2/rolagens-acoes";
-import { travaDoFeitico } from "../abas-g2/rolagem-g2";
+import { pedidoAcertoDeFeitico, pedidoDano } from "../abas-g2/rolagens-acoes";
+import { danoMaximizado, travaDoFeitico } from "../abas-g2/rolagem-g2";
 import { curaNoGasto, rotuloBloco, recursoDeCuraConteudo } from "../../afty-cura";
 import { tituloCustoFeitico, TIPO_FEITICO_LABEL } from "../../afty-feiticos";
 import { textoDaEscada, TM_ACAO_LABEL } from "../../afty-tecnicas-marciais";
@@ -59,7 +59,7 @@ function Secao({ titulo, controles = null, children }) {
  * A marca é CONSUMIDA pelo Dano. Ela some depois de usada, senão o próximo golpe
  * herdaria um crítico que não é dele.
  */
-function LinhaDano({ e, rolar, critico, onCritico, destacado, onImbuir, modoDano, onArma, onAmpla, rodadaArmas, onAtaqueBasico }) {
+function LinhaDano({ e, rolar, critico, onCritico, destacado, onImbuir, modoDano, onArma, onAmpla, rodadaArmas, onAtaqueBasico, prova }) {
   const raiz = useDestaque(destacado);
   const feiticoImbuido = e.imbuir?.escolhido ?? null;
   const condicoesImbuidas = feiticoImbuido?.propriedades?.find((p) => p.id === "condicoes")?.valor;
@@ -74,6 +74,7 @@ function LinhaDano({ e, rolar, critico, onCritico, destacado, onImbuir, modoDano
   const danoExibido = modoVisual === "critico"
     ? e.formulaCritico
     : modoVisual === "raio_negro" ? e.formulaRaioNegro : (e.formulaNormal ?? e.texto);
+  const maximo = prova ? danoMaximizado(prova(pedidoDano(e, modoVisual))) : null;
   const rolarModo = (modoDano) => {
     const resultado = rolar({ tipo: "dano", rotulo: e.nome, grupos: e.gruposDano, modoDano, rerrola: e.rerrola, linhaArma: e,
       consomeAcoesAddon: e.consomeAcoesAddon });
@@ -130,6 +131,7 @@ function LinhaDano({ e, rolar, critico, onCritico, destacado, onImbuir, modoDano
         )}
         {e.tipoDanoLabel && <span className="afty-chip">{e.tipoDanoLabel}</span>}
         {critico && <span className="afty-chip" data-afty-tom="destaque">Crítico</span>}
+        {maximo != null && <span className="afty-chip" data-afty-tom="destaque">Dano Máximo {maximo}</span>}
         {/* O modo que o MOTOR dá à jogada de ataque desta linha (2026-10-07,
             canal `vantagemAtaque`): a rolagem já sai assim, e a dica nomeia a
             fonte. Uma de cada se anulam, e aí não há chip. */}
@@ -553,16 +555,18 @@ export function ControlesRitual({
  * golpe acertou. É a mesma rolagem do `LinhaDano` (o crítico do Acerto amarra no
  * Dano seguinte), sem os controles de arma, que são da linha da arma e não do golpe.
  */
-function LinhaDeGolpe({ titulo, e, rolar, critico, onCritico, acertou, onAcertou, consomeEstado, modoDano }) {
+function LinhaDeGolpe({ titulo, e, rolar, critico, onCritico, acertou, onAcertou, consomeEstado, modoDano, prova }) {
   const modoVisual = modoDano !== "normal" ? modoDano : critico ? "critico" : "normal";
   const danoExibido = modoVisual === "critico"
     ? e.formulaCritico
     : modoVisual === "raio_negro" ? e.formulaRaioNegro : (e.formulaNormal ?? e.texto);
+  const maximo = prova ? danoMaximizado(prova(pedidoDano(e, modoVisual))) : null;
   return (
     <div className="flex items-center gap-2 flex-wrap px-2 py-1.5" data-afty-golpe={titulo}>
       <span className="flex-1 min-w-[6rem] text-[12px] font-semibold truncate">{titulo}</span>
       {e.ignoraRD > 0 && <span className="afty-rotulo text-[11px] whitespace-nowrap">Ignora RD {e.ignoraRD}</span>}
       {critico && <span className="afty-chip" data-afty-tom="destaque">Crítico</span>}
+        {maximo != null && <span className="afty-chip" data-afty-tom="destaque">Dano Máximo {maximo}</span>}
       {e.acerto != null && (
         <span className="afty-rotulo text-[11px] whitespace-nowrap">
           Acerto{" "}
@@ -630,7 +634,7 @@ function LinhaDeGolpe({ titulo, e, rolar, critico, onCritico, acertou, onAcertou
  * Amplificadora ("só no primeiro"), e as demais não.
  */
 function LinhaTecnicaAtaque({
-  f, info, usos, contadorUsos, rolar, destacado, modoDano, escolhaArma, onEscolhaArma, consomeEstadoNoPrimeiro,
+  f, info, usos, contadorUsos, rolar, destacado, modoDano, escolhaArma, onEscolhaArma, consomeEstadoNoPrimeiro, prova,
 }) {
   const raiz = useDestaque(destacado);
   const [acertos, setAcertos] = useState({});
@@ -700,6 +704,7 @@ function LinhaTecnicaAtaque({
                 onAcertou={() => setAcertos((a) => ({ ...a, [i]: !a[i] }))}
                 consomeEstado={i === 0 ? consomeEstadoNoPrimeiro : null}
                 modoDano={modoDano}
+                prova={prova}
               />
             ))}
           </div>
@@ -1358,6 +1363,8 @@ export default function AbaAcoes({
   // O contador de usos das habilidades fixadas no Rápido. Ver `ItemDeFicha`.
   contadorUsos = null,
   operacaoProvocar = null,
+  /* A preparação sem sorteio (`prepararRolagem`), para a linha de Dano mostrar o golpe que sai no máximo. */
+  prova = null,
 }) {
   const dano = derived.dano?.entradas ?? [];
   const cura = derived.cura?.linhas ?? [];
@@ -1479,6 +1486,7 @@ export default function AbaAcoes({
               onAtaqueBasico={onAtaqueBasico}
               modoDano={modoDanoAtivo}
               onArma={onArma} onAmpla={onAmpla} rodadaArmas={rodadaArmas}
+              prova={prova}
             />
           ))}
         </Secao>
@@ -1508,6 +1516,7 @@ export default function AbaAcoes({
               escolhaArma={armasDaTecnica?.[t.id] ?? null}
               onEscolhaArma={onArmaDaTecnica}
               consomeEstadoNoPrimeiro={derived.tecnicasMarciais?.consomeEstadoNoPrimeiro ?? null}
+              prova={prova}
             />
           ) : (
             <LinhaFeitico modoServo={modoDanoAtivo}

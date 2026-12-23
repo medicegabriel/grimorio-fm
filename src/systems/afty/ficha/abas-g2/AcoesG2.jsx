@@ -36,7 +36,7 @@ import MesaG2 from "./MesaG2";
 import { celulasDaMesa } from "./mesa-celulas";
 import { Motivo, PropriedadesDaArma, Rolar, Secao } from "./pecas-mesa";
 import { useDestaqueG2 } from "./usar-destaque-g2";
-import { motivoDaRecusa, travaDoFeitico, etapaDoRitual } from "./rolagem-g2";
+import { danoMaximizado, motivoDaRecusa, travaDoFeitico, etapaDoRitual } from "./rolagem-g2";
 import {
   pedidoAcerto, pedidoDano, estadoDaCura, pedidoCura, pedidoFeitico, pedidoAcertoDeFeitico, notacaoDoFeitico, pedidoConflito,
 } from "./rolagens-acoes";
@@ -186,7 +186,9 @@ function LinhaDano({ e, rolar, prova, avisar, critico, onCritico, modoDano, aber
   const pedA = e.acerto != null ? pedidoAcerto(e) : null;
   const motA = pedA ? motivoDaRecusa(prova(pedA), pedA) : null;
   const pedD = pedidoDano(e, modoVisual);
-  const motD = motivoDaRecusa(prova(pedD), pedD);
+  const provaD = prova(pedD);
+  const motD = motivoDaRecusa(provaD, pedD);
+  const maximo = danoMaximizado(provaD);
   const { idDe, nos: motivos } = useMotivos([{ quem: "Acerto", texto: motA }, { quem: "Dano", texto: motD }]);
   const info = e.armaPropriedades;
   const feiticoImbuido = e.imbuir?.escolhido ?? null;
@@ -226,6 +228,7 @@ function LinhaDano({ e, rolar, prova, avisar, critico, onCritico, modoDano, aber
             </DicaDeTexto>
           )}
           {critico && <span className="m-chip" data-tom="destaque">Crítico Pendente</span>}
+          {maximo != null && <span className="m-chip" data-tom="destaque" data-m-dano-maximo="">Dano Máximo {maximo}</span>}
           {feiticoImbuido && (
             <span className="m-chip" data-tom="destaque" title={[feiticoImbuido.conjuracaoTexto, feiticoImbuido.descricao].filter(Boolean).join("\n\n")}>
               {feiticoImbuido.rolagens?.length ? (feiticoImbuido.nome || "Feitiço Sem Nome") : `+${feiticoImbuido.valor || feiticoImbuido.nome || "Efeito"}`}
@@ -357,7 +360,9 @@ function LinhaDeGolpe({ titulo, e, rolar, prova, avisar, critico, onCritico, mod
   const pedA = e.acerto != null ? { ...pedidoAcerto(e), rotulo: `${titulo} · Acerto` } : null;
   const motA = pedA ? motivoDaRecusa(prova(pedA), pedA) : null;
   const pedD = { ...pedidoDano(e, modoVisual), rotulo: titulo, ...(consomeEstado ? { consomeEstado } : {}) };
-  const motD = motivoDaRecusa(prova(pedD), pedD);
+  const provaD = prova(pedD);
+  const motD = motivoDaRecusa(provaD, pedD);
+  const maximo = danoMaximizado(provaD);
   const { idDe, nos: motivos } = useMotivos([{ quem: "Acerto", texto: motA }, { quem: "Dano", texto: motD }]);
   return (
     <div className="m-golpe" data-m-golpe={titulo}>
@@ -366,6 +371,7 @@ function LinhaDeGolpe({ titulo, e, rolar, prova, avisar, critico, onCritico, mod
         <span className="m-metas">
           {e.ignoraRD > 0 && <span className="m-meta">Ignora RD {e.ignoraRD}</span>}
           {critico && <span className="m-chip" data-tom="destaque">Crítico Pendente</span>}
+          {maximo != null && <span className="m-chip" data-tom="destaque" data-m-dano-maximo="">Dano Máximo {maximo}</span>}
         </span>
         <span className="m-acoes">
           {pedA && (

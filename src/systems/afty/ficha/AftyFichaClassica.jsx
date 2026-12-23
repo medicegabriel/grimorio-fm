@@ -54,6 +54,7 @@ import {
 import { avisoDoVital } from "./ficha-vital";
 import { avisoDoEstadoDaAlma } from "../afty-alma-estados";
 import { prepararRolagemEspecializacao, registrarAtaqueEspecializacao, aplicarCuraRoladaEspecializacao } from "./ficha-especializacoes";
+import { prepararRolagem } from "./abas-g2/rolagem-g2";
 import { rolarTeste, rolarDano } from "./ficha-rolagem";
 import { preparaRolagemArma, registraRolagemArma, configuraArmaNaSessao, marcaErroDaArma, danoDaAmpla, usaAmpla } from "../afty-propriedades-armas";
 import PrimitivasDeAddon from "../ui/PrimitivasDeAddon";
@@ -752,6 +753,7 @@ export default function AftyFicha({
         controleExpansao={(d) => <ControleExpansao d={d} sessao={sessao} onSessao={atualiza} rolar={rolar} feiticaria={derived.testes?.pericias?.find((p) => p.id === "feiticaria")?.bonus ?? null} />}
         exaustaoTecnica={<PainelExaustaoTecnica sessao={sessao} onSessao={atualiza} />}
         derived={derived}
+        prova={(pedido) => prepararRolagem(pedido, { sessao, derived, modo })}
         onAtaqueBasico={(ataqueBasicoId) => atualiza((s) => ({ ...s, ataqueBasicoId }))}
         onPrimeiroKokusen={onSalvarPrimeiroKokusen}
         armasDaTecnica={sessao.armasDaTecnica}

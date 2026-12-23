@@ -819,6 +819,7 @@ export default function AftyFicha({
         controleExpansao={(d) => <ControleExpansao d={d} sessao={sessao} onSessao={atualiza} rolar={rolar} feiticaria={derived.testes?.pericias?.find((p) => p.id === "feiticaria")?.bonus ?? null} />}
         exaustaoTecnica={<PainelExaustaoTecnica sessao={sessao} onSessao={atualiza} />}
         derived={derived}
+        prova={prova}
         onAtaqueBasico={(ataqueBasicoId) => atualiza((s) => ({ ...s, ataqueBasicoId }))}
         adaptacao={<PainelDeAdaptacao derived={derived} sessao={sessao} onSessao={atualiza} onGuardar={onGuardarAdaptacao} feiticos={ficha.feiticosEcl} rolar={rolar} />}
         vislumbre={<PainelDoVislumbre derived={derived} sessao={sessao} onSessao={atualiza} />}

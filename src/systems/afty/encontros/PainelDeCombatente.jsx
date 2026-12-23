@@ -28,6 +28,7 @@ import { avisoDoVital } from "../ficha/ficha-vital";
 import { avisoDoEstadoDaAlma } from "../afty-alma-estados";
 import { rolarTeste, rolarDano, textoDaRolagem } from "../ficha/ficha-rolagem";
 import { prepararRolagemEspecializacao, registrarAtaqueEspecializacao, aplicarCuraRoladaEspecializacao } from "../ficha/ficha-especializacoes";
+import { prepararRolagem } from "../ficha/abas-g2/rolagem-g2";
 import { preparaRolagemCura } from "../afty-cura";
 import { preparaRolagemArma, registraRolagemArma, configuraArmaNaSessao, marcaErroDaArma, danoDaAmpla, usaAmpla } from "../afty-propriedades-armas";
 import { deltaDosEstados, saldoDoAgora } from "../ficha/ficha-buffs";
@@ -505,6 +506,7 @@ export default function PainelDeCombatente({
         controleExpansao={(d) => <ControleExpansao d={d} sessao={sessao} onSessao={onSessao} rolar={rolar} feiticaria={derived.testes?.pericias?.find((p) => p.id === "feiticaria")?.bonus ?? null} />}
         exaustaoTecnica={<PainelExaustaoTecnica sessao={sessao} onSessao={onSessao} />}
           derived={derived}
+          prova={(pedido) => prepararRolagem(pedido, { sessao, derived })}
           onAtaqueBasico={(ataqueBasicoId) => onSessao((s) => ({ ...s, ataqueBasicoId }))}
           armasDaTecnica={sessao.armasDaTecnica}
           onArmaDaTecnica={(feiticoId, linhaId) => onSessao((s) => ({
