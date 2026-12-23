@@ -29,7 +29,8 @@
      item TR do Alvo (autor, 2026-12-09: "mesma coisa que Afty e Player"). Uso com condição e sem TR fica com o aviso Condição
      Sem TR. O nome cruza as edições pela tabela explícita `CONDICAO_252_PARA_AFTY`, e a Imunidade a Condições do alvo da
      2.5.2 barra a condição com aviso. A condição leva `aplicadorId` de quem atacou: a duração desce no fim do turno dele
-     (autor, 2026-12-22).
+     (autor, 2026-12-22). A da Ação da 2.5.2 num alvo do Afty segue a regra da 2.5.2: 1 rodada, menos as permanentes, que
+     entram sem duração (autor, 2026-12-22).
    - Custos de PE: pelo verbo `gastarPe` do motor do atacante (cobrança manual do CL1 por padrão, por isso o item nasce Manual).
 
    O ITEM NÃO SORTEIA (contrato de ./registro.js). As rolagens chegam prontas em `contexto.rolagens`, e as funções `rolar*`
@@ -75,6 +76,7 @@
 
 /* O motor entra PRIMEIRO, pela mesma porta do modelo e das operações (o afty-derive resolve o ciclo). */
 import { motorDe, motor252 } from "../../motores/index";
+import { PERMANENT_CONDITIONS } from "../../motores/m252-vital";
 import { resolveAtaque, resolveTR, COBERTURA } from "../../../ficha/ficha-ataque";
 import { preparaDanoRecebido, calculaDanoRecebido } from "../../../ficha/ficha-dano-recebido";
 import { rolarTeste, rolarDano } from "../../../ficha/ficha-rolagem";
@@ -168,9 +170,11 @@ export function condicaoNoMotorDoAlvo(c, motorDoAtacante, motorDoAlvo) {
       return { condicao: { nome, ...extras, ...(FAIXAS_DE_SANGRAMENTO.includes(c.sangramento) ? { sangramento: c.sangramento } : {}) } };
     }
     if (motorDoAtacante !== "252") return { semPar: true };
+    // A duração do painel da 2.5.2 (`novaCondicao`): 1 rodada, e nenhuma nas permanentes.
+    const dura = extras.rodadas || PERMANENT_CONDITIONS.has(chave) ? extras : { ...extras, rodadas: 1 };
     const faixa = /^sangramento (fraco|medio|forte|extremo)$/.exec(chave)?.[1];
-    if (faixa) return { condicao: { nome: "Sangramento", ...extras, sangramento: faixa } };
-    return Object.hasOwn(CONDICAO_252_PARA_AFTY, chave) ? { condicao: { nome: CONDICAO_252_PARA_AFTY[chave], ...extras } } : { semPar: true };
+    if (faixa) return { condicao: { nome: "Sangramento", ...dura, sangramento: faixa } };
+    return Object.hasOwn(CONDICAO_252_PARA_AFTY, chave) ? { condicao: { nome: CONDICAO_252_PARA_AFTY[chave], ...dura } } : { semPar: true };
   }
   return { semPar: true };
 }

@@ -127,13 +127,20 @@ t("sem aviso, o pedido não leva a lista", Object.hasOwn(r.pedido.entrada, "avis
   const rolar = () => Q.rolarAtaqueDoJogador({ retrato: naLuta, meu: eu, uso: Q.armasDoPersonagem(eu)[0].uso, alvoId: "lobo", previa: previaLonge }, rng);
   const primeira = rolar();
   const depois = gravada();
-  t("rolou fora de alcance, e o pedido avisa o Mestre", [primeira.ok, primeira.pedido?.entrada.avisos], [true, ["Fora de Alcance"]]);
+  t("rolou fora de alcance, e o pedido avisa o Mestre", [primeira.ok, primeira.pedido?.entrada.avisos, Object.hasOwn(primeira.pedido?.entrada ?? {}, "esperaMestre")], [true, ["Fora de Alcance"], false]);
   t("a ação saiu", JSON.stringify(depois.uso) !== JSON.stringify(emLuta.uso), true);
   const segunda = rolar();
   t("a segunda com a mesma tela recusa, sem gastar nem rolar", [segunda.ok, typeof segunda.erro, gravada() === depois], [false, "string", true]);
   Loja.gravar("rui-1", emLuta);
   const naLia = Q.rolarAtaqueDoJogador({ retrato: naLuta, meu: eu, uso: Q.armasDoPersonagem(eu)[0].uso, alvoId: LIA, previa: previaLonge }, rng);
   t("o alvo de outra conta não recebe o aviso", [naLia.ok, Object.hasOwn(naLia.pedido?.entrada ?? {}, "avisos")], [true, false]);
+  // N3 (autor, 2026-12-22): a marca que não diz o motivo, e o Aceitar Sozinho deixa os dois na fila.
+  t("o alvo de outra conta leva só a marca, sem o motivo", [naLia.pedido?.entrada.esperaMestre, /Alcance|Vis|Cobertura/.test(JSON.stringify(naLia.pedido?.entrada))], [true, false]);
+  const { pedidosQueEntramSozinhos } = await import(new URL("nuvem/sala-encontro.js", SRC).href);
+  const fila = [{ ...primeira.pedido, id: "com-aviso" }, { ...naLia.pedido, id: "com-marca" }, { ...r.pedido, id: "sem-nada" }];
+  const ids = new Set(fila.map((p) => p.id));
+  t("Aceitar Sozinho aceita só o pedido sem aviso", pedidosQueEntramSozinhos(fila, ids).map((p) => p.id), ["sem-nada"]);
+  t("e não repete o que já aceitou", pedidosQueEntramSozinhos(fila, ids, new Set(["sem-nada"])), []);
 }
 const { AVISOS_DO_PEDIDO } = await import(A + "encontros/operacoes.js");
 const { AVISOS_DE_ALCANCE } = await import(A + "encontros/vtt/automacao/alcance.js");
@@ -153,7 +160,7 @@ const sug = passo(SUG, ...L(8));
 t("sugerir pergunta a ação que falta", [sug.estado, sug.escolha?.sugeridas], ["escolherAcao", ["bonus"]]);
 t("e com ela anda", passo(SUG, ...L(8), { usarAcoes: ["bonus"] }).estado, "mover");
 t("sem ação que baste, nenhum dos dois pergunta", [passo(SUG, 160 + 64 * 0, 160 + 64 * 17, { espaco: { deslocamentoM: { caminhada: 6 } } }).erro, passo(AUTO, ...L(17), { espaco: { deslocamentoM: { caminhada: 6 } } }).erro], [FALTA, FALTA]);
-t("fora da vez não há orçamento, como no mapa do Mestre", [SUG, AUTO].map((r2) => passo(r2, ...L(4), { faixa: { ...naVez, vezId: "lobo" } }).erro), [FALTA, FALTA]);
+t("fora da vez não há orçamento, e o jogador não anda", [SUG, AUTO].map((r2) => passo(r2, ...L(4), { faixa: { ...naVez, vezId: "lobo" } }).erro), [FALTA, FALTA]);
 t("sem combate anda", passo(AUTO, ...L(17), { faixa: { ativa: false, rodada: 0, vezId: null } }).erro ?? null, null);
 const primeiro = passo(AUTO, ...L(12));
 t("automatico gasta as ações que precisa", [primeiro.custoM, primeiro.gasto?.acoes], [18, ["movimento", "bonus"]]);

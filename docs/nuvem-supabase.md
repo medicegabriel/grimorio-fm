@@ -604,7 +604,8 @@ apagar não tem quem a esvazie (o segredo da faxina também não foi configurado
 ### Custo do tempo real no modelo 2 (T-36, 2026-12-22)
 
 A medição **reprovou** o orçamento: pico de 168 mensagens em 1 s (entre 92 e 168 conforme a rede; o aceite era 30) e 39.899
-numa sessão simulada de 3 horas (o aceite era 10.000). O pico pode passar dos 100 por segundo do plano grátis, que é o plano de
+numa sessão simulada de 3 horas (o aceite era 10.000). A meta que vale desde 2026-12-22 e o redesenho, que espera um sinal
+para começar, estão em `docs/vtt-tempo-real-plano.md`. O pico pode passar dos 100 por segundo do plano grátis, que é o plano de
 hoje. A decisão D-04 do autor é o Supabase Pro (cerca de 125 sessões por mês), ainda não assinado. Os cortes propostos estão em
 `docs/vtt-t36-medicao.md` e a hospedagem com os gatilhos em `docs/vtt-t60-hospedagem.md`.
 
@@ -621,7 +622,8 @@ hoje. A decisão D-04 do autor é o Supabase Pro (cerca de 125 sessões por mês
   Grave lá a versão que o dono pode ver (sem o combatente Oculto que agiu, sem a rolagem de criatura
   que ele não vê). O banco não enxerga dentro da sessão.
 - Aceitar Sozinho é do aparelho do Mestre: o pedido nasce pendente e o Mestre aceita pelo
-  `responder_pedido` (o jogador não consegue medir o delta de uma criatura que não lê).
+  `responder_pedido` (o jogador não consegue medir o delta de uma criatura que não lê). O pedido com aviso de ataque, ou com
+  a marca `entrada.esperaMestre` (alvo com dono, sem dizer o motivo), não é aceito sozinho (`pedidosQueEntramSozinhos`).
 - Presence com `supabase.channel('sala:<id>', { config: { private: true } })`. Com "Allow public access" desligado
   TODO canal é privado, e a documentação não diz se um canal só de `postgres_changes` entra sem política em
   `realtime.messages`. O mais simples é pôr as `postgres_changes` no mesmo canal `sala:<id>`, e a 7b confirma no projeto.

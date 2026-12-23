@@ -707,7 +707,7 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
       avisoDasReacoes = [...descartes, ...(!p?.pedidos?.length && p?.aviso ? [p.aviso] : [])].join(", ") || null;
       return p?.pedidos ?? [];
     };
-    const r = operarMovimentoLocal(acoes, contexto, entrada, null, filtrarReacoes);
+    const r = operarMovimentoLocal(acoes, contexto, { ...entrada, andarSemAcoes: true }, null, filtrarReacoes);
     setAvisoMapa(r?.erro ?? r?.aviso ?? avisoDasReacoes);
     if (r?.estado === "escolherAcao") setEscolhaDeMovimento({ entrada, escolha: r.escolha });
     if (r?.estado !== "mover") return;

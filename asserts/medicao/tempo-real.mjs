@@ -1,5 +1,6 @@
-/* CONTADOR DE MENSAGENS DO TEMPO REAL (VTT, T-36, entrega E-18). Aceite: até 30 mensagens por segundo por Sala nos picos e até
-   10.000 numa sessão de 3 horas.
+/* CONTADOR DE MENSAGENS DO TEMPO REAL (VTT, T-36, entrega E-18). A meta que vale (autor, 2026-12-22, T1 de
+   docs/vtt-tempo-real-plano.md): até 30 mensagens em 1 s numa ação isolada, até 60 com várias pessoas agindo juntas, média de até
+   12 por ação e até 21.000 numa sessão de 3 horas.
 
      npm install --prefix <pasta fora do repositório> @electric-sql/pglite@0.5.15
      node asserts/medicao/tempo-real.mjs <pasta>/node_modules/@electric-sql/pglite/dist [corte1]
@@ -252,8 +253,10 @@ const totalUnico = MIX.reduce((n, [p, v]) => n + Math.round(m(p, "unico") * v), 
 console.log(`Com todos os cortes propostos: ${MIX.reduce((n, [p, v]) => n + Math.round(m(p, "corte") * v), 0) + PRESENCE} na sessão, maior pico ${Math.max(...resultados.map((r) => r.picoCorte ?? 0))}.`);
 console.log(`Envios de arte mascarada nesta medição: ${H.envios.total}.`);
 console.log(`Sem canal repetido no aparelho do Mestre: ${totalUnico} na sessão, maior pico ${Math.max(...resultados.map((r) => r.picoUnico ?? 0))}.`);
-console.log(`\nMédia por ação: ${Math.round(total / acoes * 10) / 10}. Cabem em 10.000: ${Math.floor(10000 / (total / acoes))} ações.`);
-console.log(`Maior pico em 1 s: ${Math.max(...resultados.map((r) => r.pico ?? 0))} (aceite: 30).`);
+const META = { isolada: 30, juntas: 60, media: 12, sessao: 21000 };
+const picoIsolado = Math.max(...resultados.filter((r) => !r.nome.startsWith("Rajada")).map((r) => r.pico ?? 0));
+console.log(`\nMédia por ação: ${Math.round(total / acoes * 10) / 10} (meta: até ${META.media}). Sessão de 3 horas: ${total} (meta: até ${META.sessao}).`);
+console.log(`Maior pico em 1 s numa ação isolada: ${picoIsolado} (meta: até ${META.isolada}). Com várias pessoas agindo juntas: ${m("Rajada", "pico")} (meta: até ${META.juntas}).`);
 console.log(`Saída do Supabase estimada na sessão, sem as fichas: ${(MIX.reduce((n, [p, v]) => n + (m(p, "saida") ?? 0) * v, 0) / 1048576).toFixed(1)} MB pelas ações e ${(m("Sala parada", "saida") * 240 / 1048576).toFixed(1)} MB pela releitura a cada 45 s.`);
 const tamanhos = [];
 for (const { t } of await su("select table_name as t from information_schema.tables where table_schema in ('public', 'sala_interno') and (table_name like 'sala%' or table_schema = 'sala_interno')")) {

@@ -24278,3 +24278,16 @@ Oportunidade inteiro (Enviar, Aceitar, reação gasta na sessão, diálogo medid
 
 **Falta.** As pendências com responsável estão em `docs/a-fazer.md`, seção "VTT, T-38, T-41 e T-42: o que a integração com o mapa
 deixou em aberto".
+
+## 2026-12-22: VTT, as respostas N1 a N3 e T1 a T3 (sem commit)
+
+- **N1.** A condição de uma Ação da 2.5.2 num alvo do Afty segue a regra da 2.5.2: 1 rodada, menos as permanentes
+  (`PERMANENT_CONDITIONS`: Caído e a escada do Sangramento), em `condicaoNoMotorDoAlvo`.
+- **N2.** No mapa do Mestre, com Limitar ao Deslocamento em Sugerir, sem ação que baste ou fora da vez, o token anda
+  (`entrada.andarSemAcoes`, só o `mover` do Mestre manda). Gasta só o Movimento que já iniciaria, nunca Bônus ou Comum sem
+  perguntar. O jogador e o Automático não mudaram.
+- **N3.** Com Aceitar Sozinho, o pedido de ataque com aviso espera o Mestre (`esperaOMestre`). Com alvo de outra conta vai
+  `entrada.esperaMestre`, sem o motivo. O `salas.sql` guarda a entrada inteira e não a copia para a versão pública: sem SQL novo.
+  O dono do alvo segue podendo aceitar à mão.
+- **T1 a T3.** Meta nova do tempo real valendo, redesenho só com um dos sinais, sem juntar campainhas
+  (`docs/vtt-tempo-real-plano.md`, parte 8).

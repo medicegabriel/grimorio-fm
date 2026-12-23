@@ -4090,12 +4090,6 @@ A confirmação completa da ficha atende ataques de uma linha do Afty contra um 
 
 A matriz está em `asserts/t-vtt-automacao-motores.mjs`. Os itens abaixo estão em arquivos de outras tarefas e nada neles foi mudado.
 
-### PERGUNTA: condição de Ação da 2.5.2 num alvo do Afty não tem duração
-**Onde:** `encontros/vtt/automacao/ataque.js` (`usoDaAcao252` e `condicaoNoMotorDoAlvo`)
-**Situação:** a Ação da 2.5.2 guarda só o nome e o nível da condição. No alvo da 2.5.2 vale o padrão do painel: 1 rodada, que desce no fim do turno de quem atacou, menos as permanentes (como Caído), que entram sem duração. No alvo do Afty toda condição dessas entra sem rodadas e fica até o Mestre tirar.
-**Precisa:** o autor dizer se o alvo do Afty deve seguir a regra da 2.5.2 (1 rodada, menos as permanentes).
-**Anotado:** 2026-12-22, lote das decisões
-
 ### Aumento do Multiplicador de Crítico só vale nos Servos da Guerra
 **Onde:** `afty-derive.js` (canal `criticoMultBonus`) e `afty-efeitos.js`
 **Situação:** o canal aparece em Ataque e Dano para qualquer efeito, mas só o Servo da Guerra o lê. Nas linhas de ataque da criatura e do personagem ele não muda nada. A matriz prova o multiplicador 3 com o Servo no Afty, e nas linhas de Player e Eclesiastes com um grupo montado à mão.
@@ -4204,12 +4198,6 @@ O texto das Salas com mapa está em `public/privacidade.html` (seção Salas com
 
 ## VTT, T-36 e T-60: o que a medição deixou (2026-12-22)
 
-### Orçamento de tempo real reprovado
-**Onde:** `docs/vtt-t36-medicao.md` e `asserts/medicao/tempo-real.mjs`
-**Situação:** pico de 168 mensagens em 1 s (entre 92 e 168 conforme a fila do Registro, aceite 30) e 39.899 na sessão de 3 horas simulada (35.381 por cliente, pico 156; aceite 10.000). No Pro (D-04) cabem cerca de 125 sessões por mês, e o teto de gasto ligado bloqueia o Realtime depois disso.
-**Precisa:** decidido em 2026-12-22: aceito por ora. O plano de redesenho está em `docs/vtt-tempo-real-plano.md` e espera o autor responder T1, T2 e T3 dele.
-**Anotado:** 2026-12-22, T-36
-
 ### Troca de mapa enche a Sala só com mapa grande e detalhado
 **Onde:** `docs/vtt-t60-hospedagem.md`
 **Situação:** responde a entrada "Mídia de Sala aberta não tem como sair". Com mapas como os do RP-1 cabem de 19 a 80 trocas. Com mapa denso de 4096 px no Estrito, 4 pisos de cena enchem os 40 MB.
@@ -4289,7 +4277,7 @@ Entregue: `src/systems/afty/encontros/vtt/extensoes.js`, `src/nuvem/sala-extenso
 
 Entregue: a perda na mesma transação em `supabase/salas.sql` (`subir_epocas`) e a limpeza do aparelho em `sala-cliente.js`, `sala-rede.js`, `sala-vtt.js`, `sala-lance.js` e `SalaPagina.jsx`. Provas: `supabase/prova-acesso-pglite.mjs`, com o roteiro de três contas no cabeçalho, e `t-sala-acesso`. Trocar de conta no mesmo aparelho não é perda: cada conta só apaga o que é dela. O mapa explorado de quem só troca de lugar ficou resolvido com `T-68-ligacao.mjs`.
 
-O teto de dez extensões por Sala conta só as ativas, e ao ligar uma nova com dez guardadas sai a desligada há mais tempo, com as marcas dela. Em Orçamento de tempo real reprovado (T-36), o corte do `finalizado_em` está feito, e sobram os outros três.
+O teto de dez extensões por Sala conta só as ativas, e ao ligar uma nova com dez guardadas sai a desligada há mais tempo, com as marcas dela. No tempo real (T-36), o corte do `finalizado_em` está feito, e o resto espera os sinais de `docs/vtt-tempo-real-plano.md`.
 
 ### Rodar o roteiro da perda de acesso com três contas
 **Onde:** o cabeçalho de `supabase/prova-acesso-pglite.mjs`
@@ -4331,11 +4319,11 @@ Os passos 5 a 16 da seção 6.5 rodaram numa bancada (Chrome com cinco contas, o
 **Precisa:** o autor dizer se entram depois da estreia.
 **Anotado:** 2026-12-22, lote, frente P
 
-### Sugerir sem ação que baste, no mapa do Mestre, pergunta sem fim
-**Onde:** `escolhaDeMovimento` em `EncontroTela.jsx`, `avaliarOrcamento` em `encontros/vtt/movimento.js`
-**Situação:** com Limitar ao Deslocamento em Sugerir, se as ações que sobram não cobrem o caminho (ou não é a vez do token), a janela lista menos ações que o preciso e Mover abre a mesma janela. No mapa do jogador isso já recusa com Deslocamento Insuficiente.
-**Precisa:** o autor dizer se o Mestre anda mesmo assim ou se recusa também.
-**Anotado:** 2026-12-22, lote, frente P
+### O delegado do alvo sem dono ainda lê o aviso do ataque
+**Onde:** `rolarAtaqueDoJogador` em `src/nuvem/sala-ataque.js`, a política de `sala_operacoes` em `supabase/salas.sql`
+**Situação:** o aviso só vira a marca sem motivo quando o alvo tem dono. Quem controla a criatura por delegação Mover e Agir também lê o pedido dela, com o texto (Fora de Alcance, Sem Linha de Visão, Cobertura Total). É de antes das respostas de 2026-12-22.
+**Precisa:** mandar só a marca também para o alvo delegado, se o jogador souber da delegação, ou o banco tirar os avisos de quem não é Mestre.
+**Anotado:** 2026-12-22, respostas N3
 
 ### O jogador que aceita um pedido sem efeito fica com ele aberto
 **Onde:** `aceitarPedidoRecebido` em `src/nuvem/sala-jogador.js`
