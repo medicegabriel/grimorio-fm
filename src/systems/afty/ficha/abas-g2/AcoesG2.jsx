@@ -28,7 +28,8 @@ import { ControleDeEnergica } from "../ControlesDeArma";
 import { danoDaAmpla } from "../../afty-propriedades-armas";
 import { situacaoDaTecnicaMaxima, usosGastosDe, marcaUso } from "../ficha-sessao";
 import { recursoDeCuraConteudo } from "../../afty-cura";
-import { curaAceitaAliado } from "../ficha-conteudo-uso";
+import { curaAceitaAliado, curaExecutavel } from "../ficha-conteudo-uso";
+import { usosMedicinaInfalivel } from "../ficha-conteudo-medicina";
 import { CuraDoItem } from "../PainelConteudo";
 import { ControlesRitual } from "../abas/AbaAcoes";
 import MesaG2 from "./MesaG2";
@@ -307,6 +308,8 @@ function LinhaCura({ l, usos = null, derived, sessao, onSessao, rolar, prova, av
   const pedido = pedidoCura(l, estado);
   const motivo = motivoDaRecusa(prova(pedido), pedido);
   const { idDe, nos: motivos } = useMotivos([{ texto: motivo }]);
+  const comMedicina = curaExecutavel(l) && (l.dados > 0 || l.gruposCura?.some((g) => g.dados > 0))
+    && usosMedicinaInfalivel(sessao, derived).max > 0;
   return (
     <div ref={raiz} id={`afty-item-${chave}`} className="afty-linha m-linha" data-afty-alvo={destaque?.chave === chave ? "sim" : undefined} data-m-linha={chave}>
       <div className="m-linha-topo">
@@ -334,10 +337,11 @@ function LinhaCura({ l, usos = null, derived, sessao, onSessao, rolar, prova, av
         </span>
       </div>
       {motivos}
-      {mesaAliada?.onOperacaoAlvo && curaAceitaAliado(l) && (
+      {(comMedicina || (mesaAliada?.onOperacaoAlvo && curaAceitaAliado(l))) && (
         <div className="m-cura-aliado">
           <CuraDoItem linha={l} derived={derived} sessao={sessao} onSessao={onSessao}
-            {...mesaAliada} somenteAliados blocosEscolhidos={usados} />
+            {...mesaAliada} onOperacaoAlvo={curaAceitaAliado(l) ? mesaAliada?.onOperacaoAlvo : undefined}
+            somenteAliados blocosEscolhidos={usados} medicinaPropria={comMedicina} />
         </div>
       )}
     </div>

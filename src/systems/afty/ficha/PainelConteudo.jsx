@@ -58,7 +58,8 @@ function Alvo({ alvos, valor, onValor, rotulo = "Alvo do Efeito", vazio = "Selec
 const pedido = () => ({ opId: novaOperacao(), registraAcao: true });
 
 export function CuraDoItem({ linha, derived, sessao, onSessao, alvos = [], onOperacaoAlvo, fluxo = false, turnoEmCurso,
-  emSeuTurno = true, alvosSaoAliados = false, somenteAliados = false, blocosEscolhidos = null }) {
+  emSeuTurno = true, alvosSaoAliados = false, somenteAliados = false, blocosEscolhidos = null,
+  medicinaPropria = false }) {
   const [blocos, setBlocos] = useState(1), [alvo, setAlvo] = useState(""), [erro, setErro] = useState(null), [gatilho, setGatilho] = useState(""), [aliado, setAliado] = useState(false);
   const [aguardar, setAguardar] = useState(false), [indices, setIndices] = useState([]);
   const quota = usosMedicinaInfalivel(sessao, derived);
@@ -119,12 +120,14 @@ export function CuraDoItem({ linha, derived, sessao, onSessao, alvos = [], onOpe
     {linha.unidade && blocosEscolhidos == null && <label className="text-xs">{linha.unidade.rotulo} <input aria-label="Pontos da Cura" className={`${campo} w-16`} type="number" min="1" max={linha.blocos} value={blocos} onChange={(e) => setBlocos(Number(e.target.value))} /></label>}
     {fluxo && <select aria-label="Gatilho de Fluxo Constante" className={campo} value={gatilho} onChange={(e) => setGatilho(e.target.value)}><option value="">Selecione o Gatilho</option><option value="inicio">Início do Seu Turno</option><option value="dano">Após Perder PV</option></select>}
     {onOperacaoAlvo && !fluxo && linha.alcance !== "Você" && <select aria-label="Alvo da Cura" className={campo} value={alvo} onChange={(e) => { setAlvo(e.target.value); setAliado(false); }}>
-      <option value="">{somenteAliados ? "Selecione o Aliado" : "Você"}</option>{alvos.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}
+      <option value="">{somenteAliados && !medicinaPropria ? "Selecione o Aliado" : "Você"}</option>{alvos.map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}
     </select>}
     {alvo && sintoniza && !alvosSaoAliados && <label className="text-xs"><input type="checkbox" checked={aliado} onChange={(e) => setAliado(e.target.checked)} />Alvo é Aliado</label>}
-    {podeMaximizar && <label className="inline-flex items-center gap-1 text-xs"><input type="checkbox" checked={aguardar}
-      onChange={(e) => setAguardar(e.target.checked)} />Medicina Infalível ({quota.restantes}/{quota.max})</label>}
-    <button type="button" className={botao} disabled={restantes === 0 || (somenteAliados && !alvo)} onClick={executar}>{aguardar && podeMaximizar ? "Rolar Cura" : "Curar"}</button>
+    {(podeMaximizar || medicinaPropria) && <label className="inline-flex items-center gap-1 text-xs"><input type="checkbox" checked={aguardar && podeMaximizar}
+      disabled={!podeMaximizar} onChange={(e) => setAguardar(e.target.checked)} />Medicina Infalível ({quota.restantes}/{quota.max})</label>}
+    {/* Na linha de Cura da aba Ações o botão "Cura" já rola em você: este só entra com aliado ou Medicina. */}
+    {(!medicinaPropria || alvo || (aguardar && podeMaximizar)) && <button type="button" className={botao}
+      disabled={restantes === 0 || (somenteAliados && !medicinaPropria && !alvo)} onClick={executar}>{aguardar && podeMaximizar ? "Rolar Cura" : "Curar"}</button>}
     <Erro erro={erro} />
   </div>;
 }
