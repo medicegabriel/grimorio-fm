@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Heart, Zap, Sparkles, ShieldHalf, Shield, Swords, ScrollText, Activity, Plus, X, Minus, Crosshair, Lock, ShieldAlert, ChevronDown,
+  Heart, Zap, Sparkles, ShieldHalf, Shield, Swords, ScrollText, Activity, Plus, X, Minus, Crosshair, Lock, ShieldAlert, ChevronDown, Dna, Target, StickyNote,
 } from "lucide-react";
 
 import * as V from "../motores/m252-vital";
+import { consultaDaFicha } from "../motores/m252-consulta";
 import { Vital } from "../../ui/vital";
 import { DicaDeTexto } from "../../ui/fontes";
 import { Aviso, BarraCurta, Vazio } from "./pecas-encontro";
@@ -259,11 +260,49 @@ function LinhaDaAcao({ a, nomeDaCriatura, onRolar, margemAtaque }) {
   );
 }
 
-export default function PainelCriatura252({ combatente: c, derivado: d, estado: cs, resumo, combatentes, acoes }) {
+const comSinal = (n) => (n >= 0 ? `+${n}` : `${n}`);
+
+/* Uma Aptidão, Característica, Dote ou Treino da ficha (2026-12-23). O nome abre o texto embaixo, igual à Ação, e serve ao toque. */
+function LinhaDaConsulta({ item }) {
+  const [aberta, setAberta] = useState(false);
+  const { nome, grupo, texto, tabela } = item;
+  const temCorpo = !!texto || !!tabela;
+  return (
+    <li className="ec-acao">
+      <button
+        type="button" onClick={() => setAberta((v) => !v)} aria-expanded={aberta} disabled={!temCorpo}
+        className="flex items-center gap-1 min-w-0 text-left bg-transparent border-0 p-0 cursor-pointer" style={{ color: "inherit" }}
+      >
+        {temCorpo && <ChevronDown aria-hidden="true" className={`w-3.5 h-3.5 flex-shrink-0 transition-transform ${aberta ? "" : "-rotate-90"}`} style={{ color: "var(--ec-t2)" }} />}
+        <span className="ec-acao-nome">{nome}</span>
+        {grupo && <small className="ec-condicao-meta">{titulo(grupo)}</small>}
+      </button>
+      {aberta && texto && <p className="afty-base m-0! text-[13px] leading-relaxed whitespace-pre-wrap">{texto}</p>}
+      {aberta && tabela && (
+        <div className="overflow-x-auto">
+          <table className="text-[12px] text-left" aria-label={tabela.titulo || nome}>
+            <thead><tr>{tabela.colunas.map((x) => <th key={x} className="pr-4 py-1 whitespace-nowrap">{x}</th>)}</tr></thead>
+            <tbody>
+              {tabela.linhas.map((l, i) => (
+                <tr key={i} style={i === tabela.destaque ? { color: "var(--afty-destaque)", fontWeight: 700 } : undefined}>
+                  {l.map((x, j) => <td key={j} className="pr-4 py-1">{x}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </li>
+  );
+}
+
+/* `doMestre` libera as Notas do Narrador: este painel também abre para o jogador com a ficha delegada na Sala. */
+export default function PainelCriatura252({ combatente: c, derivado: d, estado: cs, resumo, combatentes, acoes, doMestre = false }) {
   const passo = (fn) => acoes.sessao(c.id, (s) => fn(s));
   const morte = useMemo(() => V.desafiandoAMorte(cs, { abatido: c.flags.abatido }), [cs, c.flags.abatido]);
   const nomes = useMemo(() => new Map(combatentes.map((x) => [x.id, x.nome])), [combatentes]);
   const extras = useMemo(() => (cs && d ? V.extrasDoPainel(d, cs) : null), [d, cs]);
+  const consulta = useMemo(() => (extras ? consultaDaFicha(d, extras.imunes) : null), [d, extras]);
   const [retorno, setRetorno] = useState(null);
   /* Rolar direto no painel (2026-11-23, feedback do lançamento): o mesmo rolador da ficha do `/`, com a bandeja grudada no topo. */
   const { rolagens, modo, setModo, rolar, limpar } = useRolagens252();
@@ -425,6 +464,16 @@ export default function PainelCriatura252({ combatente: c, derivado: d, estado: 
             </div>
           )}
         </Secao>
+
+        {consulta.defesas.length > 0 && (
+          <Secao titulo="Imunidades e Resistências" icone={ShieldAlert}>
+            <dl className="m-0! grid gap-1 text-[13px]">
+              {consulta.defesas.map((g) => (
+                <div key={g.id}><dt className="inline font-semibold">{g.nome}: </dt><dd className="inline m-0!">{g.itens.map(titulo).join(", ")}</dd></div>
+              ))}
+            </dl>
+          </Secao>
+        )}
       </div>
 
       <Secao titulo="Condições" icone={Activity} contagem={condicoes.length + daAlma.length}>
@@ -502,6 +551,48 @@ export default function PainelCriatura252({ combatente: c, derivado: d, estado: 
               </li>
             ))}
           </ul>
+        </Secao>
+      )}
+
+      <div className="ec-p252-grade">
+        <Secao titulo="Atributos Base" icone={Dna}>
+          <dl className="ec-stats">
+            {consulta.atributos.map((a) => <div key={a.id} className="ec-stat"><dt>{a.nome}</dt><dd className="afty-valor">{a.valor} <small>({comSinal(a.mod)})</small></dd></div>)}
+          </dl>
+        </Secao>
+
+        {consulta.pericias.length > 0 && (
+          <Secao titulo="Perícias" icone={Target} contagem={consulta.pericias.length}>
+            <dl className="ec-stats">
+              {consulta.pericias.map((p) => (
+                <div key={p.id} className="ec-stat">
+                  <dt>{p.nome}</dt>
+                  <dd className="afty-valor"><BotaoDeRolar titulo={`Rolar ${p.nome}`} onClick={pedeTeste(p.nome, p.mod)}>{comSinal(p.mod)}</BotaoDeRolar></dd>
+                </div>
+              ))}
+            </dl>
+          </Secao>
+        )}
+
+        {consulta.niveis.length > 0 && (
+          <Secao titulo="Níveis de Aptidão" icone={Sparkles}>
+            <dl className="ec-stats">
+              {consulta.niveis.map((n) => <div key={n.id} className="ec-stat"><dt>{n.nome}</dt><dd className="afty-valor">{n.nivel}</dd></div>)}
+            </dl>
+          </Secao>
+        )}
+      </div>
+
+      {[["Aptidões Amaldiçoadas", consulta.aptidoes], ["Características", consulta.caracteristicas], ["Dotes Gerais", consulta.dotes], ["Treinamentos", consulta.treinos]]
+        .filter(([, itens]) => itens.length > 0).map(([nome, itens]) => (
+          <Secao key={nome} titulo={nome} icone={ScrollText} contagem={itens.length}>
+            <ul className="ec-acoes">{itens.map((x) => <LinhaDaConsulta key={x.id} item={x} />)}</ul>
+          </Secao>
+        ))}
+
+      {doMestre && consulta.notas && (
+        <Secao titulo="Notas do Narrador" icone={StickyNote}>
+          <p className="afty-base m-0! text-[13px] leading-relaxed whitespace-pre-wrap">{consulta.notas}</p>
         </Secao>
       )}
     </div>
