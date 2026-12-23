@@ -4277,12 +4277,15 @@ function ajusteAcaoAux(efeitoKey, valor, { acao, nivel, duracao, umGolpe, notas 
 //      Básico e o Motor de Automação já fazem em todo canal de dano).
 // ---------------------------------------------------------------
 
-/** "Metade de uma Sustentada" (arredondado). `null` quando a tabela não tem
- *  Sustentada naquele nível (ex.: Defesa e TR não têm nos níveis 0-1). */
+/** "Metade de uma Sustentada" (arredondado para baixo). `null` quando a tabela não
+ *  tem Sustentada naquele nível (ex.: Defesa e TR não têm nos níveis 0-1).
+ *  Movimento arredonda na grade de 1,5 m (15 m vira 7,5 m), o resto no inteiro. */
 function metadeSustentada(efeitoAux, nivel) {
   const nNum = nivel === "max" ? 5 : Math.max(0, Math.min(5, Math.trunc(Number(nivel) || 0)));
   const bruto = AUX_TABELAS[efeitoAux]?.[nNum]?.sustentada;
-  return typeof bruto === "number" ? Math.floor(bruto / 2) : null;
+  if (typeof bruto !== "number") return null;
+  const passo = efeitoAux === "movimento" ? 1.5 : 1;
+  return Math.floor(bruto / 2 / passo + 1e-9) * passo;
 }
 
 // Tabelas próprias de Passivo, verbatim do livro. Dano em MÉDIA.
