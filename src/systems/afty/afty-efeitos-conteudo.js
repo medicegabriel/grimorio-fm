@@ -1864,8 +1864,7 @@ export const ESCOLHA_EFEITOS = {
   ],
   // Refino: "você passa a somar metade do seu bônus de treinamento no cálculo de
   // todas as suas CDs e em jogadas de ataque amaldiçoado."
-  // ⚠ A Aptidão OU Feitiço adicional é uma escolha DENTRO de uma opção, e o
-  // shape só tem um nível de aninhamento. Ficou de fora, como a Mente Afiada.
+  // A Aptidão OU Feitiço adicional é escolhida em afty-especializacao-config.js.
   cnj_foco_refino: [
     { canal: "cd", expr: "piso(maestria / 2)" },
     { canal: "bonusAcerto", alvo: "amaldicoado", expr: "piso(maestria / 2)" },
