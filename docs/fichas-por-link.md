@@ -393,7 +393,7 @@ Os três extras de tela (os dois botões de provedor, "Enviar Link" e o estado `
 | Nº | Decisão |
 |---|---|
 | D1 | V1 aceita fichas com rulesVersion resolvido `player` ou `afty` nos quatro inventários (seção 6), sem `isTemplate` nem `isBuiltIn` verdadeiros. A 2.5.2 fica fora, inclusive a ficha que grava `"2.5.2"` noutro inventário. A projeção grava o rulesVersion resolvido quando falta |
-| D2 | Sessão fora do link. O visitante vê recursos cheios |
+| D2 | Sessão fora do link, menos a Vida e a Energia (2026-12-23): `supabase/migrations/20261223120000_ficha_por_link_vida_energia.sql` acrescenta `sessao: { hpAtual, peAtual, pvTempFontes, peTempFontes }` à leitura quando `public.chaves` tem a sessão da ficha. Sem a linha (ou sem o SQL colado) o visitante vê recursos cheios. Prova: `supabase/prova-links-vida-pglite.mjs` |
 | D3 | Retrato (`portraitUrl`, `portraitFocus`) e tema (`aparencia`) viajam |
 | D4 | Autor, 2026-12-02, "Tratar como o export": a ficha viaja com os addons que carrega, inclusive cópia de pacote privado, como no export JSON e na Sala. Nenhum bloqueio nem marca nova de pacote |
 | D5 | Endereço `/Ficha/<token>` |
