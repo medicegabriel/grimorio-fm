@@ -26,6 +26,7 @@ const BLO = await modulo("blocos.js");
 const COM = await modulo("desenho-comum.js");
 const MED = await modulo("medidas-do-token.js").catch(() => ({}));
 const RET = await modulo("retrato-do-token.js").catch(() => ({}));
+const ARR = await modulo("arranjo.js").catch(() => ({}));
 const { criarDesenhistaCanvas } = await modulo("desenhista-canvas.js");
 const { criarDesenhistaPixi } = await modulo("desenhista-pixi.js");
 const { faltasDoDesenhista, normalizarMedida } = await import(new URL("contrato-desenhista.js", VTT).href);
@@ -674,6 +675,44 @@ t("no trilho só um fica aceso", [
     /title=\{rotulo\}\s*aria-label=\{rotulo\}/.test(doSite("nuvem/ContaNuvem.jsx")),
   ], [true, true, true, true]);
   t("o menu da conta abre por cima do mapa", /:root\[data-mapa-aberto\] \.biblioteca-publica > \.barra-lateral-site \{ z-index: 42; \}/.test(css), true);
+}
+
+/* ---------------------------------------------------------------- 14. revisão visual, etapa 11: a moldura flutuante */
+
+{
+  const texto = (n) => (fontes.find(([m]) => m === `telas/${n}`)?.[1] ?? "").replaceAll("\r", "");
+  const moldura = texto("MolduraDoMapa.jsx");
+  const guardado = new Map();
+  const armazem = { getItem: (k) => guardado.get(k) ?? null, setItem: (k, v) => guardado.set(k, v), removeItem: (k) => guardado.delete(k) };
+  const quebrado = { getItem: () => { throw new Error("x"); }, setItem: () => { throw new Error("x"); } };
+  t("moldura: sem a chave vale a Fixa", PRE.lerMoldura?.(armazem), "fixa");
+  PRE.gravarMoldura?.("flutuante", armazem);
+  t("moldura: a escolha fica", [PRE.lerMoldura?.(armazem), [...guardado.entries()]], ["flutuante", [["afty_mapa_moldura_aparelho_v1", "flutuante"]]]);
+  PRE.gravarMoldura?.("fixa", armazem);
+  PRE.gravarMoldura?.("lixo", armazem);
+  t("moldura: a Fixa também fica gravada, e valor estranho não entra", [...guardado.values()], ["fixa"]);
+  guardado.set("afty_mapa_moldura_aparelho_v1", "lixo");
+  t("moldura: valor estranho e armazenamento bloqueado são a Fixa", [PRE.lerMoldura?.(armazem), PRE.lerMoldura?.(quebrado), PRE.gravarMoldura?.("flutuante", quebrado)], ["fixa", "fixa", undefined]);
+  t("moldura: só o Mestre fora do celular, e com ela desligada a faixa continua na raiz", [
+    moldura.includes('useArranjo(raizRef, moldura === "flutuante" && papel === "mestre", noToque)'), moldura.includes('const flutuante = arranjo?.leiaute === "ilhas";'),
+    moldura.includes('data-faixa={flutuante ? undefined : faixa} data-moldura={flutuante ? "flutuante" : undefined}'),
+  ], [true, true, true]);
+  t("moldura: há um palco só, que não troca de elemento", (moldura.match(/className="vtt-palco"/g) ?? []).length, 1);
+  t("moldura: a raiz não vira contêiner, que prenderia a folha e a dica", /container(-type|-name)?\s*:/.test(texto("vtt.css")), false);
+
+  const em = (largura, altura, dedo = false) => ARR.arranjar?.({ largura, altura, dedo }) ?? {};
+  // Cada limite da seção 9.2, um pixel antes e nele.
+  const doisLados = (campo, de, ate) => [em(...de)[campo], em(...ate)[campo]];
+  t("arranjo: celular é menos de 640 de largura ou de 560 de altura", [doisLados("leiaute", [639, 900], [640, 900]), doisLados("leiaute", [1200, 559], [1200, 560])], [["celular", "ilhas"], ["celular", "ilhas"]]);
+  t("arranjo: 1360, 1240 e 900 de largura", [
+    doisLados("turnoInteiro", [1359, 900], [1360, 900]), doisLados("painelAcima", [1239, 900], [1240, 900]), doisLados("painel", [899, 900], [900, 900]), doisLados("salaInteira", [899, 900], [900, 900]),
+  ], [[false, true], [true, false], ["baixo", "lado"], [false, true]]);
+  t("arranjo: duas colunas de 740 a 899, e o nome da cena a partir de 700", [
+    doisLados("duasColunas", [739, 900], [740, 900]), doisLados("duasColunas", [899, 900], [900, 900]), doisLados("nomeDaCena", [699, 900], [700, 900]),
+  ], [[false, true], [true, false], [false, true]]);
+  t("arranjo: 660 de altura no trilho, e 620 ou 720 no toque na câmera", [
+    doisLados("trilhoInteiro", [1200, 659], [1200, 660]), doisLados("cameraInteira", [1200, 619], [1200, 620]), doisLados("cameraInteira", [1200, 719, true], [1200, 720, true]),
+  ], [[false, true], [false, true], [false, true]]);
 }
 
 t("toda caixa de marcar do mapa é a do site (a do Atacar é de outra tarefa)", fontes

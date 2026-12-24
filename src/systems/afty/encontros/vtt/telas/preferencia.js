@@ -29,3 +29,26 @@ export function gravarPreferencia(preferencia, armazem) {
     /* armazenamento bloqueado: a escolha vale até recarregar */
   }
 }
+
+/* A moldura do mapa (revisão visual, etapa 11): `fixa` são as barras em volta do mapa, `flutuante` são as ilhas por cima
+   dele. Também é do aparelho. Não é a `dev_moldura_encontros`, que repinta as telas dos Encontros. */
+export const CHAVE_DA_MOLDURA = "afty_mapa_moldura_aparelho_v1";
+export const MOLDURAS = Object.freeze(["fixa", "flutuante"]);
+export const MOLDURA_PADRAO = "fixa"; // vira `flutuante` na etapa 17
+
+export function lerMoldura(armazem) {
+  try {
+    const v = (armazem ?? doNavegador())?.getItem(CHAVE_DA_MOLDURA);
+    return MOLDURAS.includes(v) ? v : MOLDURA_PADRAO;
+  } catch {
+    return MOLDURA_PADRAO;
+  }
+}
+/** As duas escolhas ficam gravadas: quem escolheu a Fixa continua nela quando o padrão mudar. */
+export function gravarMoldura(moldura, armazem) {
+  try {
+    if (MOLDURAS.includes(moldura)) (armazem ?? doNavegador())?.setItem(CHAVE_DA_MOLDURA, moldura);
+  } catch {
+    /* armazenamento bloqueado: a escolha vale até recarregar */
+  }
+}

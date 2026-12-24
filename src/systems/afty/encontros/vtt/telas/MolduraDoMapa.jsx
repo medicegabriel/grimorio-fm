@@ -17,7 +17,8 @@ import { celulaDe, ladoDoToken } from "./geometria.js";
 import { limitesDaCena, pisoDaCena } from "./mapas.js";
 import { faixaDoToken, marcasDoToken } from "./medidas-do-token.js";
 import { aroDeste } from "./retrato-do-token.js";
-import { gravarPreferencia, lerPreferencia } from "./preferencia.js";
+import { useArranjo } from "./ilhas.jsx";
+import { gravarMoldura, gravarPreferencia, lerMoldura, lerPreferencia } from "./preferencia.js";
 import { NOMES, criarDesenhistaComQueda, sondarAceleracao } from "./selecao.js";
 import { useDicaDeToque, useGestos } from "./usar-gestos.js";
 
@@ -37,6 +38,10 @@ import { useDicaDeToque, useGestos } from "./usar-gestos.js";
    - estreita (celular): mapa em tela cheia, a faixa da luta embaixo da barra (`faixaDaLuta`), o botão de
      ferramentas no canto de baixo, e o painel das abas numa folha inferior. A biblioteca só abre para o
      Mestre.
+   MOLDURA FLUTUANTE (revisão visual, etapa 11, 2026-12-24): com a chave de aparelho em `flutuante`, no Mestre e fora do
+   tamanho de celular, o mapa ocupa a área toda e as peças ficam por cima dele (`arranjo`, em ./ilhas.jsx). Aí `estreita` é
+   sempre falso e `data-faixa` some, para nenhuma regra das faixas valer. O palco é o mesmo elemento nos dois casos.
+
    Controle `soNoComputador` fica Indisponível no toque (ponteiro de dedo, e não a largura), sem texto, nunca some do lugar.
 
    TOQUE (T-44, 2026-12-13, seção 2.10). Os gestos do mapa moram em ./usar-gestos.js e o texto que o hover mostraria,
@@ -70,6 +75,7 @@ let sondaDoAparelho = null;
 const sondar = () => (sondaDoAparelho ??= sondarAceleracao());
 
 const OPCOES_DE_DESENHISTA = [["automatico", "Automático"], ["pixijs", NOMES.pixijs], ["canvas2d", NOMES.canvas2d]];
+const OPCOES_DE_MOLDURA = [["fixa", "Fixa"], ["flutuante", "Flutuante"]];
 
 const componentesDePainel = new Map(); // o `lazy` precisa ser sempre o mesmo por painel
 const componenteDe = (painel) => {
@@ -115,7 +121,7 @@ class GuardaDoPainel extends Component {
   }
 }
 
-function PainelDeConfiguracoes({ preferencia, aoEscolher, emUso }) {
+function PainelDeConfiguracoes({ preferencia, aoEscolher, emUso, moldura = null, aoEscolherMoldura = null }) {
   return (
     <details className="vtt-avancadas">
       <summary><ChevronRight size={16} aria-hidden="true" />Avançadas</summary>
@@ -129,6 +135,17 @@ function PainelDeConfiguracoes({ preferencia, aoEscolher, emUso }) {
         ))}
       </fieldset>
       {emUso && <div className="vtt-em-uso">Em Uso: {NOMES[emUso]}</div>}
+      {moldura && (
+        <fieldset className="vtt-opcoes">
+          <legend>Moldura</legend>
+          {OPCOES_DE_MOLDURA.map(([valor, rotulo]) => (
+            <label key={valor} className="vtt-opcao">
+              <input type="radio" name="vtt-moldura" value={valor} checked={moldura === valor} onChange={() => aoEscolherMoldura(valor)} />
+              {rotulo}
+            </label>
+          ))}
+        </fieldset>
+      )}
     </details>
   );
 }
@@ -272,8 +289,11 @@ export default function MolduraDoMapa({
     setRaiz(el);
   }, []);
   const faixa = useFaixaDeLargura(raizRef, FAIXAS);
-  const estreita = faixa === "estreita";
   const noToque = useCelular(DE_DEDO);
+  const [moldura, setMoldura] = useState(lerMoldura);
+  const arranjo = useArranjo(raizRef, moldura === "flutuante" && papel === "mestre", noToque);
+  const flutuante = arranjo?.leiaute === "ilhas";
+  const estreita = !flutuante && faixa === "estreita";
 
   // A marca que esconde o botão flutuante dos Livros (biblioteca-publica.css): com o mapa aberto eles ficam no trilho.
   useLayoutEffect(() => {
@@ -637,7 +657,8 @@ export default function MolduraDoMapa({
 
   /* ---- painéis ---- */
 
-  const colunaFixa = faixa === "larga";
+  const colunaFixa = faixa === "larga"; // aberta desde o começo, e nem o Voltar nem o Esc a fecham
+  const painelPorCima = flutuante || !colunaFixa;
   /* Os painéis da direita são as abas de um painel só, e as Configurações são a última aba. Aba Indisponível
      (soNoComputador no toque, ou `indisponivel` do painel) fica apagada no lugar e não abre. */
   const abasDaDireita = [
@@ -729,6 +750,11 @@ export default function MolduraDoMapa({
         setAviso(null);
         setFalhou(false);
         setPreferencia(valor);
+      }}
+      moldura={papel === "mestre" ? moldura : null}
+      aoEscolherMoldura={(valor) => {
+        gravarMoldura(valor);
+        setMoldura(valor);
       }}
     />
   );
@@ -866,7 +892,7 @@ export default function MolduraDoMapa({
   ) : null;
 
   return (
-    <div ref={guardarRaiz} className="afty-ficha vtt" data-faixa={faixa} data-papel={papel} onKeyDown={aoTeclar}>
+    <div ref={guardarRaiz} className="afty-ficha vtt" data-faixa={flutuante ? undefined : faixa} data-moldura={flutuante ? "flutuante" : undefined} data-papel={papel} onKeyDown={aoTeclar}>
       <header className="vtt-topo">
         {onVoltar && <BotaoDeIcone icone={ArrowLeft} rotulo="Voltar" onClick={onVoltar} />}
         <div className="vtt-titulo">
@@ -904,81 +930,84 @@ export default function MolduraDoMapa({
             data-ferramenta={ferramenta ? "sim" : "nao"} data-desenhista={emUso ?? ""}
           />
 
-          {/* Escondida até ganhar o foco: aí o token da vez do Tab aparece no canto do mapa. */}
-          <ul className="vtt-so-leitor" aria-label="Tokens">
-            {tokensDoTeclado.map((t) => (
-              <li key={t.id}>
-                <button
-                  type="button" className="vtt-botao" aria-pressed={selecao.includes(t.id)}
-                  onFocus={() => { selecionar([t.id]); mostrarToken(t); }}
-                  onKeyDown={(e) => teclaNoToken(e, t)}
-                  onClick={() => selecionar([t.id])}
-                >
-                  {estadoDoToken(t, vezTokenId)}
-                </button>
-              </li>
-            ))}
-          </ul>
+          {/* Na moldura flutuante é a coluna livre entre as ilhas, que deixa o gesto passar para o mapa. Na fixa é como se não existisse. */}
+          <div className="vtt-camada">
+            {/* Escondida até ganhar o foco: aí o token da vez do Tab aparece no canto do mapa. */}
+            <ul className="vtt-so-leitor" aria-label="Tokens">
+              {tokensDoTeclado.map((t) => (
+                <li key={t.id}>
+                  <button
+                    type="button" className="vtt-botao" aria-pressed={selecao.includes(t.id)}
+                    onFocus={() => { selecionar([t.id]); mostrarToken(t); }}
+                    onKeyDown={(e) => teclaNoToken(e, t)}
+                    onClick={() => selecionar([t.id])}
+                  >
+                    {estadoDoToken(t, vezTokenId)}
+                  </button>
+                </li>
+              ))}
+            </ul>
 
-          {tokens.length === 0 && (
-            <div className="vtt-vazio">
-              <span role="status">Nenhum Token no Mapa</span>
-              {acaoDoVazio && (
-                <button type="button" className="vtt-botao" onClick={acaoDoVazio.aoAcionar}>
-                  {acaoDoVazio.icone && <acaoDoVazio.icone size={18} aria-hidden="true" />}{acaoDoVazio.rotulo}
-                </button>
+            {tokens.length === 0 && (
+              <div className="vtt-vazio">
+                <span role="status">Nenhum Token no Mapa</span>
+                {acaoDoVazio && (
+                  <button type="button" className="vtt-botao" onClick={acaoDoVazio.aoAcionar}>
+                    {acaoDoVazio.icone && <acaoDoVazio.icone size={18} aria-hidden="true" />}{acaoDoVazio.rotulo}
+                  </button>
+                )}
+              </div>
+            )}
+
+            <div className="vtt-avisos">
+              {avisosDaCena}
+              {falhou && <Aviso erro acao={botaoDeRecarregar}>Não Foi Possível Desenhar o Mapa</Aviso>}
+              {avisoDoDesenhista && <Aviso onFechar={() => setAviso(null)}>{avisoDoDesenhista}</Aviso>}
+              {imagemAusente && (
+                <Aviso acao={aoProcurarArquivo && (
+                  <button type="button" className="vtt-botao" onClick={aoProcurarArquivo}>
+                    <FolderSearch size={16} aria-hidden="true" />Procurar Arquivo
+                  </button>
+                )}
+                >
+                  Imagem Ausente
+                </Aviso>
               )}
             </div>
-          )}
 
-          <div className="vtt-avisos">
-            {avisosDaCena}
-            {falhou && <Aviso erro acao={botaoDeRecarregar}>Não Foi Possível Desenhar o Mapa</Aviso>}
-            {avisoDoDesenhista && <Aviso onFechar={() => setAviso(null)}>{avisoDoDesenhista}</Aviso>}
-            {imagemAusente && (
-              <Aviso acao={aoProcurarArquivo && (
-                <button type="button" className="vtt-botao" onClick={aoProcurarArquivo}>
-                  <FolderSearch size={16} aria-hidden="true" />Procurar Arquivo
-                </button>
-              )}
-              >
-                Imagem Ausente
-              </Aviso>
+            {painelEsquerdo && !estreita && (
+              <aside className="vtt-gaveta" aria-label={painelEsquerdo.titulo}>
+                <div className="vtt-painel-topo">
+                  <strong>{painelEsquerdo.titulo}</strong>
+                  <BotaoDeIcone icone={X} rotulo="Fechar" onClick={fecharGaveta} disabled={ocupado} />
+                </div>
+                {conteudoDoPainel(painelEsquerdo)}
+              </aside>
+            )}
+
+            <div className="vtt-camera" role="group" aria-label="Câmera">
+              <BotaoDeIcone icone={ZoomIn} rotulo="Aproximar" onClick={() => camera.zoom(1.25)} disabled={falhou} />
+              <BotaoDeIcone icone={ZoomOut} rotulo="Afastar" onClick={() => camera.zoom(0.8)} disabled={falhou} />
+              <BotaoDeIcone icone={Maximize2} rotulo="Ver o Mapa Inteiro" onClick={enquadrar} disabled={falhou} />
+              <BotaoDeIcone icone={Crosshair} rotulo="Centralizar na Vez" onClick={centralizarNaVez} disabled={falhou || !tokens.some((t) => t.id === vezTokenId)} />
+              <BotaoDeIcone icone={LocateFixed} rotulo="Seguir Token" ativo={seguindo !== null} onClick={alternarSeguir} disabled={falhou || (seguindo === null && !alvoDeSeguir)} />
+            </div>
+
+            {estreita && (
+              <button type="button" className="vtt-botao vtt-abrir-folha" aria-label="Ferramentas" title="Ferramentas" onClick={() => setFolha(true)}>
+                <Wrench size={20} aria-hidden="true" />
+              </button>
+            )}
+
+            {(bandeja || (barraDeGrupo && selecao.length > 0) || (estreita && somando)) && (
+              <div className="vtt-rodape">
+                {/* No celular o botão mora na folha: ligado, ele fica à vista para desligar. */}
+                {estreita && somando && botaoDeSomar(true)}
+                {barraDeGrupo && selecao.length > 0 && barraDeGrupo(selecao)}
+                {bandeja}
+              </div>
             )}
           </div>
-
-          {painelEsquerdo && !estreita && (
-            <aside className="vtt-gaveta" aria-label={painelEsquerdo.titulo}>
-              <div className="vtt-painel-topo">
-                <strong>{painelEsquerdo.titulo}</strong>
-                <BotaoDeIcone icone={X} rotulo="Fechar" onClick={fecharGaveta} disabled={ocupado} />
-              </div>
-              {conteudoDoPainel(painelEsquerdo)}
-            </aside>
-          )}
-
-          <div className="vtt-camera" role="group" aria-label="Câmera">
-            <BotaoDeIcone icone={ZoomIn} rotulo="Aproximar" onClick={() => camera.zoom(1.25)} disabled={falhou} />
-            <BotaoDeIcone icone={ZoomOut} rotulo="Afastar" onClick={() => camera.zoom(0.8)} disabled={falhou} />
-            <BotaoDeIcone icone={Maximize2} rotulo="Ver o Mapa Inteiro" onClick={enquadrar} disabled={falhou} />
-            <BotaoDeIcone icone={Crosshair} rotulo="Centralizar na Vez" onClick={centralizarNaVez} disabled={falhou || !tokens.some((t) => t.id === vezTokenId)} />
-            <BotaoDeIcone icone={LocateFixed} rotulo="Seguir Token" ativo={seguindo !== null} onClick={alternarSeguir} disabled={falhou || (seguindo === null && !alvoDeSeguir)} />
-          </div>
-
-          {estreita && (
-            <button type="button" className="vtt-botao vtt-abrir-folha" aria-label="Ferramentas" title="Ferramentas" onClick={() => setFolha(true)}>
-              <Wrench size={20} aria-hidden="true" />
-            </button>
-          )}
-
-          {(bandeja || (barraDeGrupo && selecao.length > 0) || (estreita && somando)) && (
-            <div className="vtt-rodape">
-              {/* No celular o botão mora na folha: ligado, ele fica à vista para desligar. */}
-              {estreita && somando && botaoDeSomar(true)}
-              {barraDeGrupo && selecao.length > 0 && barraDeGrupo(selecao)}
-              {bandeja}
-            </div>
-          )}
 
           {menu && !estreita && (
             <MenuFlutuante x={menu.x} y={menu.y} area={camera.tamanho}>
@@ -988,7 +1017,7 @@ export default function MolduraDoMapa({
         </div>
 
         {!estreita && idDireito && (
-          <aside className="vtt-painel" data-por-cima={colunaFixa ? "nao" : "sim"} aria-label="Painel">
+          <aside className="vtt-painel" data-por-cima={painelPorCima ? "sim" : "nao"} aria-label="Painel">
             <div className="vtt-painel-topo">
               <AbasDoPainel abas={abasDaDireita} ativa={idDireito} aoEscolher={escolherAba} base={idDasAbas} />
               <BotaoDeIcone icone={X} rotulo="Fechar" onClick={fecharDireito} />

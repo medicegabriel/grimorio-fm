@@ -327,3 +327,17 @@
     font-size: 16px;
   }
 }
+
+/* ---------- a moldura flutuante (revisão visual, etapa 11) ----------
+   O mapa ocupa a raiz inteira, e o resto fica por cima. As peças seguem no fluxo, e por isso nenhuma cobre a outra: a
+   `.vtt-camada` é a coluna que sobra entre as ilhas. */
+.vtt-camada { display: contents; }
+
+.vtt[data-moldura="flutuante"] > .vtt-corpo { position: static; z-index: auto; }
+.vtt[data-moldura="flutuante"] .vtt-area { position: static; display: contents; }
+.vtt[data-moldura="flutuante"] .vtt-palco { z-index: 0; }
+.vtt[data-moldura="flutuante"] .vtt-camada { position: relative; z-index: 1; display: block; flex: 1; min-width: 0; pointer-events: none; }
+.vtt[data-moldura="flutuante"] .vtt-camada > * { pointer-events: auto; }
+.vtt[data-moldura="flutuante"] .vtt-camada > :is(.vtt-avisos, .vtt-rodape, .vtt-vazio) { pointer-events: none; }
+.vtt[data-moldura="flutuante"] :is(.vtt-trilho, .vtt-painel) { position: relative; z-index: 1; }
+.vtt[data-moldura="flutuante"] > .vtt-controles-cena { background: var(--afty-card); }
