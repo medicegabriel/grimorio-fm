@@ -40,6 +40,7 @@ const MOTIVO_ROTULO = { mudou: "Mudou Depois", foraDoLimite: "Passa do Limite", 
 const useSessaoDoAparelho = (fichaId) => useSyncExternalStore(
   (fn) => ouvirDaLoja(String(fichaId), fn),
   () => lerDaLoja(String(fichaId)),
+  () => lerDaLoja(String(fichaId)),
 );
 
 /* ---------- pedir Dano ou Cura ---------- */
@@ -258,15 +259,16 @@ function AbaPedidos({ retrato, cliente, meus }) {
 
 /* ---------- histórico com Desfazer ---------- */
 
-function HistoricoDaFicha({ meu, retrato, cliente }) {
+export function HistoricoDaFicha({ meu, retrato, cliente }) {
   const sessao = useSessaoDoAparelho(meu.ficha.id);
   const membros = nomesDosMembros(retrato);
   const [falhas, setFalhas] = useState({});
   const lista = historicoDe(sessao);
-  if (!lista.length) return null;
+  const titulo = <h3 className="sl-secao-titulo"><History aria-hidden="true" />{meu.resumo.nome}<small>{lista.length}</small></h3>;
+  if (!lista.length) return <>{titulo}<Vazio icone={History} titulo="Nenhuma Operação" /></>;
   return (
     <>
-      <h3 className="sl-secao-titulo"><History aria-hidden="true" />{meu.resumo.nome}<small>{lista.length}</small></h3>
+      {titulo}
       <ul className="sl-cartoes">
         {lista.map((op) => {
           const falha = falhas[op.id];

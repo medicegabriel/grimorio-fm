@@ -130,6 +130,8 @@
 .ec-registro-corpo > .sl-registro { flex: 1; height: auto; min-height: 16rem; }
 .ec-registro-corpo > .ec-secao:not(:last-child) { flex: none; max-height: 40%; overflow-y: auto; }
 .sl-feed { flex: 1; min-height: 12rem; overflow-y: auto; overscroll-behavior: contain; padding: 6px 10px; list-style: none; margin: 0; scrollbar-width: thin; scrollbar-color: var(--afty-borda-forte) transparent; }
+/* O .ec-linhas zera o respiro com a mesma força, e quem vence seria a ordem dos arquivos. */
+.sl-feed.ec-linhas { padding: 6px 10px; }
 .sl-chat { display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--ec-linha); background: var(--ec-painel); }
 .sl-chat .ec-campo { flex: 1; min-width: 0; }
 .sl-escondida { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--ec-linha); }

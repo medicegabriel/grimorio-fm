@@ -150,6 +150,7 @@
 .ec-veu { position: fixed; inset: 0; z-index: 9999; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 16px; background: var(--afty-veu, rgb(0 0 0 / 0.55)); }
 .ec-dialogo { width: 100%; min-width: 0; max-height: calc(100dvh - 32px); display: flex; flex-direction: column; }
 .ec-dialogo-topo { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--ec-linha); }
+.ec-dialogo-topo:has(+ .ec-dialogo-rodape) { border-bottom: 0; }
 .ec-dialogo-titulo { flex: 1; font: 700 16.5px var(--ec-display) !important; }
 .ec-dialogo-corpo { padding: 14px; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .ec-dialogo-rodape { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--ec-linha); }
@@ -164,6 +165,10 @@
 .ec-adicionar { container: ec-adicionar / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .ec-busca { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 8px; border: 1px solid var(--afty-borda-forte); border-radius: var(--ec-r); background: var(--afty-poco); color: var(--ec-t3); }
 .ec-busca input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--ec-t1); font: inherit; }
+.ec-cenas { list-style: none; margin: 0; padding: 0; }
+.ec-cena { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--ec-linha); }
+.ec-cena:first-child { border-top: 0; }
+.ec-cena-nome { flex: 1 0 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ec-busca:focus-within { border-color: var(--afty-destaque); }
 .ec-inv-lista, .ec-esc-lista, .ec-fila-lista, .ec-reg-lista, .ec-pedidos, .ec-hist, .ec-condicoes, .ec-acoes, .ec-habilidades, .ec-pastas-lista, .ec-cartoes, .ec-faixa-ordem { list-style: none; margin: 0; padding: 0; }
 /* `max-content`: sem ele as linhas encolhem para caber nos 26rem e, no celular, cobrem o botão Adicionar. */
@@ -267,6 +272,8 @@
 
 .ec-meio { padding: 12px; background: var(--afty-fundo); }
 .ec-meio > .ec-aviso { margin-bottom: 12px; }
+.ec-arma-corpo { display: flex; margin-bottom: 12px; gap: 4px; }
+.ec-arma-corpo .ec-campo { width: 100%; }
 .ec-escolhido { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 10px 12px; margin-bottom: 12px;
   border: 1px solid var(--afty-borda); border-radius: calc(var(--afty-raio, 12px) * 14 / 12);
   background: radial-gradient(120% 140% at 0% 0%, color-mix(in oklab, var(--afty-destaque) 14%, transparent), transparent 55%), var(--afty-card); }
@@ -366,7 +373,8 @@
 
 /* ---------- 2.5.2 ---------- */
 .ec-p252 { display: grid; gap: 12px; }
-.ec-p252-vitais { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+/* Abaixo de 280 px o número come o rótulo (PV, PE, Alma) do cartão. */
+.ec-p252-vitais { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
 /* Com o "+N" de temporário o cartão estreito não cabe os dois passos: eles descem para a linha de baixo, à direita. */
 .ec-p252-vitais .afty-vital:has(.afty-vital-temp) > .afty-base { flex-wrap: wrap; }
 .ec-p252-vitais .afty-vital:has(.afty-vital-temp) > .afty-base > [data-afty-alinha="centro"] { margin-left: auto; }

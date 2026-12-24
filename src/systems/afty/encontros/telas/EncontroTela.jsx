@@ -2,7 +2,7 @@ import { vttLigado } from "../vtt/telas/preferencia";
 import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ArrowLeft, Copy, Skull, RotateCcw, Trophy, ScrollText, Settings, Inbox, Sparkles, Map as IconeDoMapa, Grid3x3, FileUp,
-  List, UserPlus, RotateCw, Flag, SkipForward, Play, ListOrdered, FileText, FolderOpen,
+  List, UserPlus, RotateCw, Flag, SkipForward, Play, ListOrdered, FileText, FolderOpen, Search,
 } from "lucide-react";
 
 import "../../ficha/ficha.css";
@@ -411,7 +411,7 @@ function PainelDaFicha({ contexto }) {
   return (
     <section className="ec-coluna ec-meio" data-afty-rolagem data-ficha-do-mapa aria-label="Combatente Escolhido">
       <style>{PAINEL_COM_FICHA}</style>
-      {m.armas?.length > 0 && <label className="afty-card-titulo">Arma Corpo a Corpo
+      {m.armas?.length > 0 && <label className="ec-rotulado ec-arma-corpo"><span>Arma Corpo a Corpo</span>
         <select className="ec-campo" value={m.linhaAtiva ?? ""} onChange={(ev) => m.escolherLinha(ev.target.value)}>
           <option value="">Ataque Básico</option>
           {m.armas.map((arma) => <option key={arma.id} value={arma.id}>{arma.rotulo} · {arma.alcance.curto} m</option>)}
@@ -1247,19 +1247,22 @@ export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, 
       )}
       {biblioteca && (
         <Dialogo titulo="Cenas Salvas" icone={FolderOpen} largura="36rem" onFechar={() => { if (!exportando) setBiblioteca(null); }}>
-          <input className="afty-campo" aria-label="Buscar Cena" placeholder="Buscar Cena" value={buscaCena} onChange={(e) => setBuscaCena(e.target.value)} />
+          <label className="ec-busca">
+            <Search aria-hidden="true" />
+            <input aria-label="Buscar Cena" placeholder="Buscar Cena" value={buscaCena} onChange={(e) => setBuscaCena(e.target.value)} />
+          </label>
           {biblioteca.carregando && <span role="status">Carregando</span>}
           {biblioteca.erro && <Aviso>{biblioteca.erro}</Aviso>}
           {erroDaCena && <Aviso onFechar={() => setErroDaCena(null)}>{erroDaCena}</Aviso>}
           {!biblioteca.carregando && !biblioteca.erro && !biblioteca.entradas.length && <Vazio titulo="Nenhuma Cena Salva" />}
-          <ul>
+          <ul className="ec-cenas">
             {biblioteca.entradas.filter((e) => (e.nome || e.id).toLocaleLowerCase().includes(buscaCena.trim().toLocaleLowerCase())).map((e) => {
               const indisponivel = e.futura || e.ilegivel || exportando;
               // O Encontro Finalizado guarda a cena das posições finais: só a exportação continua.
               const semTroca = indisponivel || finalizado;
               return (
-                <li key={e.id} className="vtt-controles-cena">
-                  <strong>{e.nome || e.id}</strong>
+                <li key={e.id} className="ec-cena">
+                  <strong className="ec-cena-nome" title={e.nome || e.id}>{e.nome || e.id}</strong>
                   {e.id !== cenaId && (cena ? (
                     <>
                       <button type="button" className="afty-botao" disabled={semTroca} onClick={() => trocarCena(e.id, "todos")}>Levar Todos</button>

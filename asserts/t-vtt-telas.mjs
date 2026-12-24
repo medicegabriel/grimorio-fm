@@ -388,6 +388,17 @@ t("o pixi.js está travado na versão aprovada", JSON.parse(readFileSync(new URL
   t("todos os painéis entram na conferência de ícone", icones.length, 11);
   t("cada painel tem o seu ícone", icones.filter((x, i) => icones.indexOf(x) !== i), []);
 }
+/* Etapa 1B: o rótulo da arma, a busca das cenas, o diálogo sem corpo e o respiro do Registro. */
+{
+  const ler = (n) => readFileSync(new URL(n, VTT), "utf8").replace(/\r\n/g, "\n");
+  const tela = ler("../telas/EncontroTela.jsx");
+  const css = ler("../encontro-g2.css");
+  t("a arma tem o rótulo fora do campo", [/className="ec-rotulado ec-arma-corpo"><span>Arma Corpo a Corpo<\/span>/.test(tela), css.includes(".ec-arma-corpo {")], [true, true]);
+  t("a busca das Cenas Salvas usa a caixa com a lupa", /<label className="ec-busca">\s*<Search aria-hidden="true" \/>\s*<input aria-label="Buscar Cena"/.test(tela), true);
+  t("cada cena salva tem o nome na própria linha", [tela.includes('className="ec-cena-nome"'), /\.ec-cena-nome \{ flex: 1 0 100%/.test(css)], [true, true]);
+  t("o diálogo sem conteúdo não desenha o corpo", /toArray\(children\)\.length > 0 && <div className="ec-dialogo-corpo">/.test(ler("../telas/pecas-encontro.jsx")), true);
+  t("o respiro do Registro vence o da lista", ler("../../../../nuvem/sala-ui/sala-ui.css").includes(".sl-feed.ec-linhas { padding: 6px 10px; }"), true);
+}
 t("no trilho só um fica aceso", [
   ENC.acesoNoTrilho?.({}), ENC.acesoNoTrilho?.({ ferramenta: "medir" }), ENC.acesoNoTrilho?.({ somando: true }),
   ENC.acesoNoTrilho?.({ gaveta: "importar-mapa" }), ENC.acesoNoTrilho?.({ gaveta: "importar-mapa", ferramenta: "medir", somando: true }),

@@ -10,7 +10,8 @@
      5. os sinais do jogador para o Mestre (iniciativa e Encerrar Meu Turno): agem uma vez, na vez certa, na rodada certa,
         e o que já foi tratado não volta (nem num aparelho que releu a Sala desde o começo);
      6. a rolagem de fórmula do Mestre e a rolagem da Ficha na forma que o banco aceita;
-     7. o texto de tela dos arquivos novos: sem ponto e vírgula e sem travessão. */
+     7. o Histórico desenhado sem operação;
+     8. o texto de tela dos arquivos novos: sem ponto e vírgula e sem travessão. */
 import { readFileSync, readdirSync } from "node:fs";
 import { register } from "node:module";
 register(
@@ -228,7 +229,27 @@ const retratoBase = () => ({
   t("rolagens novas: sem diferença não há nenhuma", T.rolagensNovas(depois, depois), []);
 }
 
-/* ---------- 7. texto de tela ---------- */
+/* ---------- 7. as telas desenhadas (revisão visual) ---------- */
+{
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { createServer } = await import("vite");
+  const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom", logLevel: "silent", optimizeDeps: { noDiscovery: true } });
+  const erro = console.error;
+  console.error = () => {}; // o useLayoutEffect avisa no servidor
+  try {
+    const { HistoricoDaFicha } = await server.ssrLoadModule("/src/nuvem/sala-ui/PainelDaSala.jsx");
+    const vazio = HistoricoDaFicha ? renderToStaticMarkup(createElement(HistoricoDaFicha, {
+      meu: { resumo: { nome: "Lia", combatente: "pj_lia" }, ficha: { id: "sem-sessao" } }, retrato: retratoBase(), cliente: null,
+    })) : "";
+    t("Histórico sem operação diz isso, com o nome da ficha", [vazio.includes("Nenhuma Operação"), vazio.includes("Lia")], [true, true]);
+  } finally {
+    console.error = erro;
+    await server.close();
+  }
+}
+
+/* ---------- 8. texto de tela ---------- */
 {
   const pasta = new URL("../src/nuvem/", import.meta.url);
   const arquivos = readdirSync(pasta).filter((f) => /^sala-(telas|frases)\.js$/.test(f));

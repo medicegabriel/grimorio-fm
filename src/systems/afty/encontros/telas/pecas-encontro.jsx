@@ -239,7 +239,7 @@ export function Dialogo({ titulo, onFechar, children, rodape = null, largura = "
           <h2 className="ec-dialogo-titulo">{titulo}</h2>
           <button type="button" className="afty-passo" onClick={onFechar} aria-label="Fechar" title="Fechar"><X aria-hidden="true" /></button>
         </div>
-        <div className="ec-dialogo-corpo">{children}</div>
+        {React.Children.toArray(children).length > 0 && <div className="ec-dialogo-corpo">{children}</div>}
         {rodape && <div className="ec-dialogo-rodape">{rodape}</div>}
       </div>
     </div>,
