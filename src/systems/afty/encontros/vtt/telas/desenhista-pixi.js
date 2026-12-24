@@ -14,8 +14,9 @@ import {
 import {
   COR_MEMORIA, COR_VISAO_NO_ESCURO, DURACAO_DO_PING, FONTE_DO_MAPA, OPACIDADE_GRADE, OPACIDADE_MEMORIA,
   TEXTO_IMAGEM_AUSENTE, blocosDoQuadro, corDoAmbiente, criarCacheDeSprites, criarDesenhista, degrausDaLuz, faseDoPing,
-  spriteDoToken,
+  TEXTO_DA_REGUA, spriteDoToken,
 } from "./desenho-comum.js";
+import { CONTORNO, marcasDoToken } from "./medidas-do-token.js";
 import { ladoDoToken, linhasDaGrade, pontosDaForma, raioDoCirculo, tracejar } from "./geometria.js";
 
 const LADO_DO_GRADIENTE = 256;
@@ -363,16 +364,35 @@ function criarPintorPixi(aoPerder) {
     }
   }
 
-  function anelDoToken(id, folga, cor, z, tracejado) {
+  /* A vez e a seleção de um token, em px da tela. */
+  function marcas(id, z) {
     const t = s.tokens.find((x) => x.id === id);
     if (!t) return;
-    const r = ladoDoToken(t, s.modelo.celula) / 2 + folga / z;
-    if (tracejado) {
-      for (const [a, b] of tracejar(circuloEmPontos(t.x, t.y, r), true, 10 / z, 6 / z)) traco.moveTo(a[0], a[1]).lineTo(b[0], b[1]);
-      traco.stroke({ color: cor, width: 3 / z });
-    } else {
-      traco.circle(t.x, t.y, r).stroke({ color: cor, width: 3 / z });
+    const { arcos, ponta } = marcasDoToken({
+      d: ladoDoToken(t, s.modelo.celula) * z, vez: id === s.interface.vez, selecionado: s.interface.selecao.includes(id),
+    });
+    for (const a of arcos) {
+      const r = a.r / z;
+      traco.moveTo(t.x + Math.cos(a.de) * r, t.y + Math.sin(a.de) * r).arc(t.x, t.y, r, a.de, a.ate)
+        .stroke({ color: a.contorno ? CONTORNO : s.cores.destaqueTexto, width: a.largura / z });
     }
+    if (!ponta) return;
+    traco.poly(ponta.flatMap(([x, y]) => [t.x + x / z, t.y + y / z]), true)
+      .stroke({ color: CONTORNO, width: 2.4 / z, join: "round" }).fill(s.cores.destaqueTexto);
+  }
+
+  function textoDaRegua(conteudo, x, y, z) {
+    const { tamanho, x: afasta, margemX, margemY, cor, fundo, opacidade } = TEXTO_DA_REGUA;
+    const t = new Text({ text: conteudo, style: { fill: cor, fontSize: tamanho, fontWeight: "600", fontFamily: FONTE_DO_MAPA } });
+    t.anchor.set(0, 0.5);
+    t.position.set(afasta, 0);
+    const caixa = new Graphics()
+      .roundRect(afasta - margemX, -tamanho / 2 - margemY, t.width + margemX * 2, tamanho + margemY * 2, 4).fill({ color: fundo, alpha: opacidade });
+    const junto = new Container();
+    junto.addChild(caixa, t);
+    junto.position.set(x, y);
+    junto.scale.set(1 / z);
+    textosDaInterface.addChild(junto);
   }
 
   function interfaceDoMapa(agora, z) {
@@ -381,14 +401,13 @@ function criarPintorPixi(aoPerder) {
     for (const f of formas) if (f.camada === "areas") grafico(parte.areas, f, z);
     traco.clear();
     esvaziar(textosDaInterface);
-    if (vez) anelDoToken(vez, 8, s.cores.aviso, z, true);
-    for (const id of selecao) anelDoToken(id, 3, s.cores.destaqueTexto, z, false);
+    for (const id of new Set(vez ? [...selecao, vez] : selecao)) marcas(id, z);
     for (const f of formas) if (f.camada !== "areas") grafico(textosDaInterface, f, z);
     if (regua) {
       const pontos = regua.pontos ?? [regua.de, regua.ate];
       traco.poly(pontos.flat(), false).stroke({ color: s.cores.texto, width: 3 / z, cap: "round" });
       const [x, y] = pontos[pontos.length - 1];
-      if (regua.texto) textosDaInterface.addChild(rotulo(regua.texto, x + 10 / z, y, 14 / z, s.cores.texto));
+      if (regua.texto) textoDaRegua(regua.texto, x, y, z);
     }
     for (const p of pings) {
       const idade = agora - p.inicio;
@@ -483,7 +502,6 @@ function criarPintorPixi(aoPerder) {
           const { sprite } = spritesDeToken.de(t.id);
           const lado = ladoDoToken(t, s.modelo.celula);
           sprite.position.set(t.x - lado / 2, t.y - lado / 2);
-          sprite.alpha = t.escondido ? 0.55 : 1;
           sprite.zIndex = i;
         });
         camadaTokens.sortableChildren = true;

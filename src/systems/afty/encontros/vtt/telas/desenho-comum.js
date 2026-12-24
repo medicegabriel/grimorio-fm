@@ -7,8 +7,9 @@
      desenharCena({ cena, piso, blocos, papel, conta })
        `cena` de C-02, `piso` o id, `blocos` a fonte de `blocos.js` (ou null), `papel` mestre, jogador ou
        espectador (o corte de exibição), `conta` quem está olhando (para o público por conta).
-     desenharTokens([{ id, x, y, lado, nome, cor, vida, retrato, personagem, abatido, escondido }])
-       `x` e `y` no centro, em px da cena. `lado` em quadrados. `vida` de 0 a 1, ou null sem barra.
+     desenharTokens([{ id, x, y, lado, nome, cor, vida, retrato, personagem, abatido, escondido, oculto }])
+       `x` e `y` no centro, em px da cena. `lado` em quadrados. `vida` de 0 a 1, ou null sem barra. `escondido` e
+       `oculto` só vêm na vista do Mestre, e têm a mesma marca: os jogadores não veem aquele token.
      desenharVisao({ area, memoria })
        `area` null é "sem névoa". Senão `{ poligono: anéis, luzes?: [{ x, y, claro, penumbra, cor,
        intensidade, poligono? }], visaoNoEscuro?: { x, y, raio } ou lista }`, em px da cena. `memoria` é a
@@ -24,6 +25,7 @@ import {
 import { blocosVisiveis, colocacaoDoMapa, limitesDaCena, pisoDaCena, retanguloNaImagem } from "./mapas.js";
 import { primitivasDaCena } from "./primitivas.js";
 import { chaveDoBloco } from "./blocos.js";
+import { CLARO_DA_MARCA, CONTORNO } from "./medidas-do-token.js";
 
 export const DPR_MAXIMO = 2;
 export const ESCALA_DA_VISAO = 0.5; // névoa e luz em meia resolução de tela
@@ -123,9 +125,12 @@ const idDoRetrato = (r) => {
   return idsDeRetrato.get(r);
 };
 
+/** Escondido no mapa ou com a Visão Oculta: a marca é a mesma. */
+const naoVisto = (t) => Boolean(t.escondido || t.oculto);
+
 /** Muda quando o desenho do token muda. A posição não entra: mover não redesenha o sprite. */
 export const assinaturaDoToken = (t, celula) => JSON.stringify([
-  t.nome, t.cor, t.lado, t.vida ?? null, Boolean(t.personagem), Boolean(t.abatido), Boolean(t.escondido),
+  t.nome, t.cor, t.lado, t.vida ?? null, Boolean(t.personagem), Boolean(t.abatido), naoVisto(t),
   idDoRetrato(t.retrato), celula,
 ]);
 
@@ -151,6 +156,7 @@ export function spriteDoToken(token, celula, cores) {
   c.arc(meio, meio, raio, 0, Math.PI * 2);
   c.clip();
   if (token.abatido) c.filter = "grayscale(1) brightness(0.6)";
+  if (naoVisto(token)) c.globalAlpha = 0.55;
   if (token.retrato) {
     const w = token.retrato.width;
     const h = token.retrato.height;
@@ -171,20 +177,25 @@ export function spriteDoToken(token, celula, cores) {
   }
   c.restore();
 
-  // O aro diz quem é: dobrado no personagem, simples no resto (a cor não é a única pista).
-  c.lineWidth = borda;
-  c.strokeStyle = token.personagem ? cores.destaqueTexto : cores.texto;
-  if (token.escondido) c.setLineDash([lado * 0.08, lado * 0.06]);
-  c.beginPath();
-  c.arc(meio, meio, raio, 0, Math.PI * 2);
-  c.stroke();
-  if (token.personagem) {
-    c.lineWidth = Math.max(1, borda * 0.4);
+  // O aro diz quem é: dobrado no personagem, simples no resto (a cor não é a única pista). Quem os jogadores não veem
+  // troca o aro por um claro tracejado sobre base escura.
+  const circulo = (r, largura, cor) => {
+    c.lineWidth = largura;
+    c.strokeStyle = cor;
     c.beginPath();
-    c.arc(meio, meio, raio - borda * 1.3, 0, Math.PI * 2);
+    c.arc(meio, meio, r, 0, Math.PI * 2);
     c.stroke();
+  };
+  if (naoVisto(token)) {
+    const traco = (2 * Math.PI * raio) / 14;
+    circulo(raio, borda * 2, CONTORNO);
+    c.setLineDash([traco * 0.58, traco * 0.42]);
+    circulo(raio, borda * 1.4, CLARO_DA_MARCA);
+    c.setLineDash([]);
+  } else {
+    circulo(raio, borda, token.personagem ? cores.destaqueTexto : cores.texto);
+    if (token.personagem) circulo(raio - borda * 1.3, Math.max(1, borda * 0.4), cores.destaqueTexto);
   }
-  c.setLineDash([]);
 
   if (typeof token.vida === "number" && !token.abatido) {
     const alto = Math.max(4, lado * 0.08);
@@ -326,6 +337,9 @@ export function blocosDoQuadro(modelo, fonte, camera, dpr) {
   fonte?.reter(emUso);
   return lista;
 }
+
+/** Onde o texto da régua fica, em px da tela a partir da ponta dela, e a caixa escura dele. */
+export const TEXTO_DA_REGUA = Object.freeze({ tamanho: 14, x: 16, margemX: 6, margemY: 4, cor: CLARO_DA_MARCA, fundo: CONTORNO, opacidade: 0.88 });
 
 /* ---- o desenhista ---- */
 

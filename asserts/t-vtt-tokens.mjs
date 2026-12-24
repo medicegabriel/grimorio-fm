@@ -336,7 +336,7 @@ const cena = { id: "c1", grade: { metrosPorCelula: 1.5 }, pisos: [{ id: "p1", or
   const montar = (e, extra = {}) => TK.tokensDoMapa({ encontro: e, chave, cena, pisoId: null, resumos, cores: { jogador: "#112233", inimigo: "#aa0000" }, ...extra });
   let mapa = montar(enc);
   t("o piso 1 mostra só o token dele", mapa.map((x) => x.id), ["a"]);
-  t("o token vem do combatente de agora", mapa[0], { id: "a", x: 10, y: 10, lado: 1, nome: "Ana", cor: "#112233", vida: 0.25, retrato: null, personagem: false, abatido: false, escondido: false, elevacao: 0, versao: 0, ladoDaMesa: "jogador", marcador: true });
+  t("o token vem do combatente de agora", mapa[0], { id: "a", x: 10, y: 10, lado: 1, nome: "Ana", cor: "#112233", vida: 0.25, retrato: null, personagem: false, abatido: false, escondido: false, oculto: false, elevacao: 0, versao: 0, ladoDaMesa: "jogador", marcador: true });
   t("o piso 2", montar(enc, { pisoId: "p2" }).map((x) => [x.id, x.cor, x.vida]), [["b", "#aa0000", null]]);
   const ambos = comTokens({ a: pos(10, 10), b: pos(20, 20) });
   t("a ordem é a da iniciativa", TK.tokensDoMapa({ encontro: enc, chave: ambos, cena }).map((x) => x.id), ["b", "a"]);
@@ -348,6 +348,13 @@ const cena = { id: "c1", grade: { metrosPorCelula: 1.5 }, pisos: [{ id: "p1", or
     TK.tokensDoMapa({ encontro: enc, cena, chave: comTokens({ a: pos(1, 1), b: pos(2, 2, { tamanhoManual: "enorme" }) }), espacos: { a: { tamanho: "grande", metrosOcupados: 3 } } }).map((x) => [x.id, x.lado]),
     [["b", 3], ["a", 2]]);
   t("Escondido vai com a marca na vista do Mestre", TK.tokensDoMapa({ encontro: enc, cena, chave: comTokens({ a: pos(1, 1, { escondido: true }) }) })[0].escondido, true);
+  {
+    const comVisao = (visao) => ({ ...enc, combatentes: enc.combatentes.map((c) => (c.id === "a" ? { ...c, visao } : c)) });
+    const ver = (visao, escondido) => { const [x] = TK.tokensDoMapa({ encontro: comVisao(visao), cena, chave: comTokens({ a: pos(1, 1, { escondido }) }) }); return [x.oculto, x.escondido]; };
+    t("Oculto e Escondido são independentes", [ver("oculta", false), ver("nome", true), ver("oculta", true), ver("aberta", false)], [[true, false], [false, true], [true, true], [false, false]]);
+    const pessoa = { ...enc, combatentes: enc.combatentes.map((c) => (c.id === "a" ? { ...c, tipo: M.TIPO.PERSONAGEM, visao: "oculta" } : c)) };
+    t("personagem nunca é Oculto", TK.tokensDoMapa({ encontro: pessoa, cena, chave: comTokens({ a: pos(1, 1) }) })[0].oculto, false);
+  }
   t("sem Encontro ou sem cena, nada", [TK.tokensDoMapa({ encontro: null, cena, chave }), TK.tokensDoMapa({ encontro: enc, cena: null, chave })], [[], []]);
   const espacos = TK.espacosDoEncontro({ encontro: enc });
   t("o espaço do marcador pelo motor: Médio", [espacos.a.tamanho, espacos.d.tamanho], ["medio", "medio"]);

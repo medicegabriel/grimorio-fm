@@ -24,6 +24,7 @@ const ENC = await modulo("encaixes.js");
 const PRE = await modulo("preferencia.js");
 const BLO = await modulo("blocos.js");
 const COM = await modulo("desenho-comum.js");
+const MED = await modulo("medidas-do-token.js").catch(() => ({}));
 const { criarDesenhistaCanvas } = await modulo("desenhista-canvas.js");
 const { criarDesenhistaPixi } = await modulo("desenhista-pixi.js");
 const { faltasDoDesenhista, normalizarMedida } = await import(new URL("contrato-desenhista.js", VTT).href);
@@ -300,7 +301,7 @@ t("a cor ambiente tinge", COM.corDoAmbiente({ luz: "plena", cor: "#8080ff" }, tr
   const base = { id: "a", nome: "Ana", cor: "#123456", lado: 1, vida: 1, x: 0, y: 0 };
   const a = COM.assinaturaDoToken(base, 100);
   t("mover não redesenha o token", COM.assinaturaDoToken({ ...base, x: 9, y: 9 }, 100), a);
-  t("a Vida, o estado e o retrato redesenham", [{ vida: 0.5 }, { abatido: true }, { escondido: true }, { retrato: {} }, { nome: "Bia" }]
+  t("a Vida, o estado e o retrato redesenham", [{ vida: 0.5 }, { abatido: true }, { escondido: true }, { oculto: true }, { retrato: {} }, { nome: "Bia" }]
     .every((mudanca) => COM.assinaturaDoToken({ ...base, ...mudanca }, 100) !== a), true);
 }
 
@@ -453,6 +454,28 @@ t("no trilho só um fica aceso", [
     (moldura.match(/mostrarToken\(t\)/g) ?? []).length, (moldura.match(/camera\.centrar\(t\.x, t\.y\)/g) ?? []).length,
   ], [2, 1]);
   t("o painel por cima do mapa e a gaveta contam como folga", /folga: \{ direita: larguraDe\('\.vtt-painel\[data-por-cima="sim"\]'\), esquerda: larguraDe\("\.vtt-gaveta"\) \}/.test(moldura), true);
+}
+
+/* ---------------------------------------------------------------- 9. revisão visual, etapa 3: a vez, a seleção e a régua */
+
+{
+  const marcas = (x) => MED.marcasDoToken?.({ d: 60, ...x }) ?? { arcos: [], ponta: null };
+  const dentro = (m) => Math.min(...m.arcos.map((a) => a.r - a.largura / 2));
+  const [so, vez, juntas] = [marcas({ selecionado: true }), marcas({ vez: true }), marcas({ vez: true, selecionado: true })];
+  t("sem vez nem seleção, nada em volta do token", marcas({}), { arcos: [], ponta: null, alcance: 30, topo: 30 });
+  t("a seleção é contínua, com base escura por baixo e sem ponta", [so.arcos.map((a) => [a.contorno, Math.round((a.ate - a.de) / Math.PI * 180)]), so.ponta], [[[true, 360], [false, 360]], null]);
+  t("a vez é tracejada, com um contorno por traço, e tem ponta", [vez.arcos.length, vez.arcos.filter((a) => a.contorno).length, vez.ponta?.length], [16, 8, 3]);
+  t("os anéis ficam por fora do token", [dentro(so) >= 30, dentro(vez) >= 30], [true, true]);
+  t("juntas, a vez passa por fora da seleção sem encostar", Math.min(...juntas.arcos.slice(2).filter((a) => !a.contorno).map((a) => a.r - a.largura / 2)) > so.alcance, true);
+  t("a ponta aponta para o token por cima do anel", vez.ponta && [vez.ponta[2][0], vez.ponta[2][1] < -vez.arcos[0].r, vez.ponta[0][1] < vez.ponta[2][1], -vez.ponta[0][1] <= vez.topo], [0, true, true, true]);
+  t("o alcance cobre todo o traço", [so, vez, juntas].every((m) => m.arcos.every((a) => a.r + a.largura / 2 <= m.alcance + 1e-9)), true);
+  t("os anéis seguem a borda de fora do token", marcas({ fora: 40, selecionado: true }).arcos[0]?.r, 43.5);
+
+  const pintores = ["telas/desenhista-canvas.js", "telas/desenhista-pixi.js"].map((n) => fontes.find(([m]) => m === n)[1]);
+  t("nenhum desenhista marca a vez em âmbar", pintores.map((x) => /(vez|anelDoToken)[^\n]*cores\.aviso/.test(x)), [false, false]);
+  t("os dois usam a mesma conta e a mesma caixa da régua", pintores.map((x) => [x.includes("marcasDoToken({"), x.includes("TEXTO_DA_REGUA;")]), [[true, true], [true, true]]);
+  t("a opacidade de quem não é visto mora na imagem do token, e não no desenhista", pintores.map((x) => /escondido|oculto/.test(x)), [false, false]);
+  t("as medidas do token são folha", /^\s*import\b|\bfrom "/m.test(fontes.find(([n]) => n === "telas/medidas-do-token.js")?.[1] ?? 'import "x"'), false);
 }
 
 /* ---------------------------------------------------------------- fim */

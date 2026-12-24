@@ -1,7 +1,7 @@
 /* Os motores entram PRIMEIRO, pela mesma porta do modelo (ver o topo de ../modelo.js). */
 import { espacoDoCombatente } from "../motores/index";
 import {
-  TIPO, VISAO_ORDEM, VISAO_ROTULO, combatenteDe, estadoDoCombatente, fichaDoCombatente, semIniciativa,
+  TIPO, VISAO, VISAO_ORDEM, VISAO_ROTULO, combatenteDe, estadoDoCombatente, fichaDoCombatente, semIniciativa,
 } from "../modelo";
 import { ENCONTRO_STATUS, ordenarPorIniciativa } from "../afty-encontro";
 import { passoDoVtt, ACOES_DO_VTT, AVISOS_DO_VTT } from "../redutor";
@@ -124,6 +124,8 @@ export function tokensDoMapa({
       personagem: c.tipo === TIPO.PERSONAGEM,
       abatido: !!c.flags?.abatido,
       escondido: t.escondido === true,
+      // A Visão Oculta não é Esconder no Mapa: o menu lê `escondido`. Só o Mestre recebe este campo.
+      oculto: c.tipo !== TIPO.PERSONAGEM && c.visao === VISAO.OCULTA,
       elevacao: t.elevacao ?? 0,
       versao: t.versao ?? 0,
       ladoDaMesa: c.flags?.lado ?? null,

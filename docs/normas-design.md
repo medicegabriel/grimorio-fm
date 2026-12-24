@@ -91,6 +91,7 @@ A cor tem significado fixo. Usar uma cor fora do significado dela é erro.
 | D-34 | Vermelho pulsando é só da Vida abaixo de um quarto. Nada mais pisca |
 | D-35 | Contraste mínimo de 4,5 para texto e de 3 para borda de controle, medido nos cinco temas (Padrão, Pergaminho, Sangue, Abissal, Terminal) |
 | D-36 | Véu, sombra e brilho também são tokens. Um véu preto fixo empasta um tema claro |
+| D-107 | No mapa, a vez é anel roxo tracejado e a seleção é anel roxo contínuo. Âmbar não marca vez |
 
 ## 5. Texto e tipografia
 

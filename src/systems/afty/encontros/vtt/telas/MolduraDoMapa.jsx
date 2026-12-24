@@ -15,6 +15,7 @@ import { ferramentas as lerFerramentas } from "../ferramentas/itens.js";
 import { estadoDasFerramentas } from "../ferramentas/estado.js";
 import { celulaDe, ladoDoToken } from "./geometria.js";
 import { limitesDaCena, pisoDaCena } from "./mapas.js";
+import { marcasDoToken } from "./medidas-do-token.js";
 import { gravarPreferencia, lerPreferencia } from "./preferencia.js";
 import { NOMES, criarDesenhistaComQueda, sondarAceleracao } from "./selecao.js";
 import { useDicaDeToque, useGestos } from "./usar-gestos.js";
@@ -181,9 +182,6 @@ function useDevolverFoco(aberto, reserva) {
   }, [aberto, reserva]);
 }
 
-/* O que o mapa desenha fora do círculo do token, em px da tela: o anel da vez. O nome, embaixo, entra na conta de quem mostra. */
-const VOLTA_DO_TOKEN = Object.freeze({ cima: 10, direita: 10, baixo: 10, esquerda: 10 });
-
 const TECLA_DO_MENU = (e) => e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey);
 
 function BotaoDeIcone({ icone: Icone, rotulo, ativo, botaoRef, ...resto }) {
@@ -195,7 +193,7 @@ function BotaoDeIcone({ icone: Icone, rotulo, ativo, botaoRef, ...resto }) {
 }
 
 /* O nome do token na lista do teclado, com o que o mapa só mostra em desenho (norma D-32). */
-const estadoDoToken = (t, vez) => [t.nome, t.id === vez && "Na Vez", t.abatido && "Abatido", t.escondido && "Escondido"]
+const estadoDoToken = (t, vez) => [t.nome, t.id === vez && "Na Vez", t.abatido && "Abatido", t.escondido && "Escondido", t.oculto && "Oculto"]
   .filter(Boolean).join(", ");
 
 /* O que só lê, e continua de pé no mapa só de leitura (`somenteLeitura`, o Encontro Finalizado, plano 2.2).
@@ -421,9 +419,13 @@ export default function MolduraDoMapa({
   const mostrarToken = useCallback((t) => {
     // Token embaixo do painel que abre por cima do mapa, ou da gaveta, não está à vista.
     const larguraDe = (seletor) => raizRef.current?.querySelector(seletor)?.offsetWidth ?? 0;
-    const lado = ladoDoToken(t, celulaDe(agora.current.cena));
+    const s = agora.current;
+    const lado = ladoDoToken(t, celulaDe(s.cena));
+    const d = lado * camera.estado.z;
+    const { alcance, topo } = marcasDoToken({ d, vez: t.id === s.vez, selecionado: (s.selecao ?? []).includes(t.id) });
+    const lados = alcance - d / 2;
     camera.mostrar(t.x, t.y, {
-      raio: lado / 2, volta: { ...VOLTA_DO_TOKEN, baixo: VOLTA_DO_TOKEN.baixo + lado * 0.2 * camera.estado.z }, limites: limitesDeAgora(),
+      raio: lado / 2, volta: { cima: topo - d / 2, direita: lados, baixo: lados + d * 0.2, esquerda: lados }, limites: limitesDeAgora(),
       folga: { direita: larguraDe('.vtt-painel[data-por-cima="sim"]'), esquerda: larguraDe(".vtt-gaveta") },
     });
   }, [camera, limitesDeAgora]);

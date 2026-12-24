@@ -8,8 +8,9 @@
 import {
   COR_MEMORIA, COR_VISAO_NO_ESCURO, DURACAO_DO_PING, FONTE_DO_MAPA, OPACIDADE_GRADE, OPACIDADE_MEMORIA,
   TEXTO_IMAGEM_AUSENTE, blocosDoQuadro, corDoAmbiente, criarCacheDeSprites, criarDesenhista, degrausDaLuz, faseDoPing, rgba,
-  spriteDoToken,
+  TEXTO_DA_REGUA, spriteDoToken,
 } from "./desenho-comum.js";
+import { CONTORNO, marcasDoToken } from "./medidas-do-token.js";
 import { ladoDoToken, linhasDaGrade, pontosDaForma, raioDoCirculo } from "./geometria.js";
 
 const caminhoDe = (pontos, fechado, caminho = new Path2D()) => {
@@ -132,9 +133,7 @@ function criarPintorCanvas() {
       const sprite = sprites.de(t.id);
       if (!sprite) continue;
       const lado = ladoDoToken(t, s.modelo.celula);
-      if (t.escondido) ctx.globalAlpha = 0.55;
       ctx.drawImage(sprite.canvas, t.x - lado / 2, t.y - lado / 2, sprite.largura, sprite.altura);
-      ctx.globalAlpha = 1;
     }
   }
 
@@ -241,28 +240,56 @@ function criarPintorCanvas() {
     for (const f of s.modelo.desenhosDoMestre) forma(f, z);
   }
 
-  function anelDoToken(id, folga, cor, z, tracejado) {
+  /* A vez e a seleção de um token, em px da tela. */
+  function marcas(id, z) {
     const t = s.tokens.find((x) => x.id === id);
     if (!t) return;
+    const { arcos, ponta } = marcasDoToken({
+      d: ladoDoToken(t, s.modelo.celula) * z, vez: id === s.interface.vez, selecionado: s.interface.selecao.includes(id),
+    });
+    ctx.lineCap = "butt";
+    for (const a of arcos) {
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, a.r / z, a.de, a.ate);
+      ctx.lineWidth = a.largura / z;
+      ctx.strokeStyle = a.contorno ? CONTORNO : s.cores.destaqueTexto;
+      ctx.stroke();
+    }
+    if (!ponta) return;
+    const triangulo = caminhoDe(ponta.map(([x, y]) => [t.x + x / z, t.y + y / z]), true);
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 2.4 / z;
+    ctx.strokeStyle = CONTORNO;
+    ctx.stroke(triangulo);
+    ctx.fillStyle = s.cores.destaqueTexto;
+    ctx.fill(triangulo);
+  }
+
+  function textoDaRegua(texto, x, y, z) {
+    const { tamanho, x: afasta, margemX, margemY, cor, fundo, opacidade } = TEXTO_DA_REGUA;
+    ctx.font = `600 ${tamanho / z}px ${FONTE_DO_MAPA}`;
+    const largura = ctx.measureText(texto).width;
+    ctx.globalAlpha = opacidade;
+    ctx.fillStyle = fundo;
     ctx.beginPath();
-    ctx.arc(t.x, t.y, ladoDoToken(t, s.modelo.celula) / 2 + folga / z, 0, Math.PI * 2);
-    ctx.lineWidth = 3 / z;
-    ctx.strokeStyle = cor;
-    if (tracejado) ctx.setLineDash([10 / z, 6 / z]);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    ctx.roundRect(x + (afasta - margemX) / z, y - (tamanho / 2 + margemY) / z, largura + (margemX * 2) / z, (tamanho + margemY * 2) / z, 4 / z);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = cor;
+    ctx.fillText(texto, x + afasta / z, y);
+    ctx.textBaseline = "alphabetic";
   }
 
   function interfaceDoMapa(agora, z) {
     const { regua, selecao, vez, pings, formas } = s.interface;
-    if (vez) anelDoToken(vez, 8, s.cores.aviso, z, true);
-    for (const id of selecao) anelDoToken(id, 3, s.cores.destaqueTexto, z, false);
+    for (const id of new Set(vez ? [...selecao, vez] : selecao)) marcas(id, z);
     for (const f of formas) if (f.camada !== "areas") forma(f, z);
     if (regua) {
       const pontos = regua.pontos ?? [regua.de, regua.ate];
       forma({ tipo: "linha", pontos, cor: s.cores.texto, largura: 3 / z, preenchimento: 0 }, z);
       const [x, y] = pontos[pontos.length - 1];
-      if (regua.texto) rotulo(regua.texto, x + 10 / z, y, 14 / z, s.cores.texto);
+      if (regua.texto) textoDaRegua(regua.texto, x, y, z);
     }
     for (const p of pings) {
       const idade = agora - p.inicio;

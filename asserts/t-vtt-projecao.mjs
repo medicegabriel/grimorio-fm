@@ -232,6 +232,9 @@ const base = (extra = {}) => ({ cena: cena(), piso: "p1", tokens, visoes, donos,
   const desenho = P.calcularParaMapa({ cena: c.cena, previa: { canonico: c, participante: delegado } });
   t("mapa aplica o corte da projeção", desenho.projetados, mover.tokens);
   t("sem barra do Mestre no mapa", PREVIA.tokensDaPrevia([{ id: "a" }, { id: "sombra", vida: 0.53 }], desenho.projetados)[1].vida, null);
+  t("a prévia não recebe a marca de Oculto nem a de Escondido", PREVIA.tokensDaPrevia([{ id: "a" }, { id: "sombra", oculto: true, escondido: true }], desenho.projetados)
+    .filter((x) => "oculto" in x || "escondido" in x), []);
+  t("nem a projeção leva o campo", JSON.stringify(P.calcularParaMapa({ cena: c.cena, previa: { canonico: base({ tokens: [tokens[0], { ...sombra, oculto: true }], delegacoes: [d] }), participante: delegado } })).includes("oculto"), false);
 }
 
 // Uma luz sem vínculo público segue a posição atual. Esconder a fonte corta iluminação e concessão.
