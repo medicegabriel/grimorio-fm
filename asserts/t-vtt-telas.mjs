@@ -417,7 +417,17 @@ t("no trilho só um fica aceso", [
   t("câmera: ponto à vista não move nem avisa", [mostrar(k, 690, 640, { limites }), k.avisos], [[false, 500, 500], 0]);
   t("câmera: ponto fora vai para o centro, só no eixo que precisa", mostrar(k, 900, 500, { limites }), [true, 900, 500]);
   t("câmera: a borda do mapa segura", mostrar(c(), 1950, 20, { limites }), [true, 1800, 150]);
-  t("câmera: já na borda, com o token no canto, fica parada", (() => { const x = c(1, 1800, 150); return [mostrar(x, 1990, 10, { limites, raio: 32 }), x.avisos]; })(), [[false, 1800, 150], 0]);
+  t("câmera: já na borda, com o token no canto à vista, fica parada", (() => { const x = c(1, 1800, 150); return [mostrar(x, 1968, 32, { limites, raio: 32 }), x.avisos]; })(), [[false, 1800, 150], 0]);
+  t("câmera: a borda do mapa cede só o que falta para o token caber", mostrar(c(1, 1800, 150), 1990, 10, { limites, raio: 32 }), [true, 1822, 128]);
+  // O defeito do canto: Orc Oculto na última casa, com o anel, a ponta da vez, a barra e o nome fora do círculo.
+  const volta = { cima: 26, direita: 14, baixo: 30, esquerda: 14 };
+  t("câmera: anel, ponta, barra e nome cabem inteiros nos quatro cantos", [[1968, 32], [32, 32], [32, 968], [1968, 968]].map(([x, y]) => {
+    const noCanto = c(1, Math.min(1800, Math.max(200, x)), Math.min(850, Math.max(150, y)));
+    return mostrar(noCanto, x, y, { limites, raio: 32, volta });
+  }), [[true, 1814, 124], [true, 186, 124], [true, 186, 880], [true, 1814, 880]]);
+  t("câmera: a volta é da tela, e o zoom a encolhe na cena", mostrar(c(2, 1900, 75), 1968, 32, { limites, raio: 32, volta }), [true, 1907, 62]);
+  t("câmera: com a volta, a folga dos painéis continua valendo", mostrar(c(1, 1900, 500), 1968, 500, { limites, raio: 32, volta, folga: { direita: 100 } }), [true, 1914, 500]);
+  t("câmera: token maior que a área livre fica no meio dela", mostrar(c(), 900, 500, { limites, raio: 400 }), [true, 900, 500]);
   t("câmera: token cortado na beirada conta como fora", [mostrar(c(), 690, 500, { limites, raio: 32 })[0], mostrar(c(), 690, 500, { limites })[0]], [true, false]);
   t("câmera: a folga de cada lado conta", [
     mostrar(c(), 650, 500, { limites, folga: { direita: 100 } }), // coberto pela direita: vai para o meio da área livre

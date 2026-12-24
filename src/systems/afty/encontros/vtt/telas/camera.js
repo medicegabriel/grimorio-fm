@@ -68,26 +68,32 @@ export function criarCamera() {
     /**
      * Traz o ponto do mundo para a vista SÓ SE PRECISAR (autor, 2026-12-24). Na área livre (a tela menos a `folga`), nada anda.
      * Fora dela, a câmera o põe no meio da área livre e para na borda de `limites` (o retângulo do mapa). O eixo em que o mapa
-     * cabe inteiro fica no centro. `raio` (px da cena) é o tamanho do que tem de aparecer em volta do ponto. Devolve se andou.
+     * cabe inteiro fica no centro. O que tem de aparecer em volta do ponto é `raio` (px da cena) mais a `volta` de cada lado
+     * (px da tela: o anel, a ponta da vez, a barra e o nome), e a borda do mapa cede só o que faltar para isso caber. Devolve
+     * se andou.
      */
-    mostrar(x, y, { raio = 0, folga = SEM_FOLGA, limites = null } = {}) {
+    mostrar(x, y, { raio = 0, volta = SEM_FOLGA, folga = SEM_FOLGA, limites = null } = {}) {
       if (!finito(x) || !finito(y)) return false;
       const livre = { ...SEM_FOLGA, ...folga };
-      const eixo = (ponto, atual, tela, antes, depois, de, ate) => {
+      const emVolta = { ...SEM_FOLGA, ...volta };
+      const eixo = (ponto, atual, tela, antes, depois, voltaAntes, voltaDepois, de, ate) => {
         const meia = Math.max(1, tela - antes - depois) / 2 / estado.z;
         const desvio = (antes - depois) / 2 / estado.z; // do centro da tela ao centro da área livre
-        const borda = Math.max(0, meia - raio);
-        if (Math.abs(ponto - atual - desvio) <= borda + 1e-6) return null;
+        // Onde o centro da área livre pode ficar com o token inteiro à vista. O que não cabe fica no meio.
+        let minimo = ponto + raio + voltaDepois / estado.z - meia;
+        let maximo = ponto - raio - voltaAntes / estado.z + meia;
+        if (minimo > maximo) minimo = maximo = (minimo + maximo) / 2;
+        if (atual + desvio >= minimo - 1e-6 && atual + desvio <= maximo + 1e-6) return null;
         let centro = ponto;
         if (finito(de) && finito(ate)) {
           centro = ate - de <= meia * 2 ? (de + ate) / 2 : Math.min(ate - meia, Math.max(de + meia, ponto));
           // Token fora do mapa: a borda o deixaria de fora.
           if (Math.abs(ponto - centro) > meia) centro = ponto;
         }
-        return centro - desvio;
+        return Math.min(maximo, Math.max(minimo, centro)) - desvio;
       };
-      const novoX = eixo(x, estado.x, largura, livre.esquerda, livre.direita, limites?.x0, limites?.x1);
-      const novoY = eixo(y, estado.y, altura, livre.cima, livre.baixo, limites?.y0, limites?.y1);
+      const novoX = eixo(x, estado.x, largura, livre.esquerda, livre.direita, emVolta.esquerda, emVolta.direita, limites?.x0, limites?.x1);
+      const novoY = eixo(y, estado.y, altura, livre.cima, livre.baixo, emVolta.cima, emVolta.baixo, limites?.y0, limites?.y1);
       const ficou = (novo, atual) => novo === null || Math.abs(novo - atual) < 1e-6;
       if (ficou(novoX, estado.x) && ficou(novoY, estado.y)) return false;
       estado.seguindo = null;

@@ -181,6 +181,9 @@ function useDevolverFoco(aberto, reserva) {
   }, [aberto, reserva]);
 }
 
+/* O que o mapa desenha fora do círculo do token, em px da tela: o anel da vez. O nome, embaixo, entra na conta de quem mostra. */
+const VOLTA_DO_TOKEN = Object.freeze({ cima: 10, direita: 10, baixo: 10, esquerda: 10 });
+
 const TECLA_DO_MENU = (e) => e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey);
 
 function BotaoDeIcone({ icone: Icone, rotulo, ativo, botaoRef, ...resto }) {
@@ -418,8 +421,9 @@ export default function MolduraDoMapa({
   const mostrarToken = useCallback((t) => {
     // Token embaixo do painel que abre por cima do mapa, ou da gaveta, não está à vista.
     const larguraDe = (seletor) => raizRef.current?.querySelector(seletor)?.offsetWidth ?? 0;
+    const lado = ladoDoToken(t, celulaDe(agora.current.cena));
     camera.mostrar(t.x, t.y, {
-      raio: ladoDoToken(t, celulaDe(agora.current.cena)) / 2, limites: limitesDeAgora(),
+      raio: lado / 2, volta: { ...VOLTA_DO_TOKEN, baixo: VOLTA_DO_TOKEN.baixo + lado * 0.2 * camera.estado.z }, limites: limitesDeAgora(),
       folga: { direita: larguraDe('.vtt-painel[data-por-cima="sim"]'), esquerda: larguraDe(".vtt-gaveta") },
     });
   }, [camera, limitesDeAgora]);
