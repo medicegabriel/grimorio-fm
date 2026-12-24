@@ -99,5 +99,5 @@ export function arteDoRetrato(img, ler = lerPontos) {
 
 /** O aro DESTE token com `d` px de lado na tela. `fora` é a borda de onde os anéis e a barra partem. */
 export const aroDeste = (t, d) => aroDoToken({
-  d, inteira: arteDoRetrato(t.retrato)?.modo === MODO.INTEIRA, lado: t.ladoDaMesa ?? null, marca: naoVisto(t),
+  d, inteira: arteDoRetrato(t.retrato)?.modo === MODO.INTEIRA, marca: naoVisto(t),
 });

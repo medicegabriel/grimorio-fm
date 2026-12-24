@@ -8,11 +8,9 @@
 export const CONTORNO = "#020617"; // a base escura que separa o desenho do mapa, claro ou escuro
 export const CLARO_DA_MARCA = "#f8fafc"; // o tracejado de quem os jogadores não veem
 
-/* A cor de cada lado, pelo token do tema, no mapa do Mestre, no do jogador e na Prévia. O azul do Aliado é provisório: o
-   autor julga pela captura (2026-12-24). */
+/* A cor de cada lado, pelo token do tema, no mapa do Mestre, no do jogador e na Prévia. Escolha do
+   autor (2026-12-24), que dispensou no aro uma segunda pista além da cor: o lado continua escrito na Ordem. */
 export const COR_DO_LADO = Object.freeze({ jogador: "--afty-destaque", aliado: "--afty-pe", inimigo: "--afty-pv" });
-/* A segunda pista além da cor (norma D-32): uma linha fina por fora do aro. Também provisória. Com null ninguém a tem. */
-export const LADO_COM_LINHA = "jogador";
 
 export const CASA_DE_PERTO = 40; // px da casa na tela: daqui para cima todo token mostra o nome
 export const LETRAS_DO_NOME = 16;
@@ -37,25 +35,19 @@ export const passoDoZoom = (d) => (d >= LADO_CHEIO ? 0 : Math.min(PASSO_MAXIMO, 
 export const ladoDoPasso = (passo) => LADO_CHEIO / 2 ** (passo / 2);
 
 /**
- * O aro: `{ r, largura, base, linha, fora }`. `r` é o raio do meio da linha, `base` a base escura `{ r, largura }` e `linha` a
- * fina de fora, ou null. A arte inteira fica por cima dele, e por isso ele passa um pouco do token. Na recortada e na inicial
- * ele fica dentro. `marca` é a de quem os jogadores não veem, no lugar do aro.
+ * O aro: `{ r, largura, base, fora }`. `r` é o raio do meio da linha e `base` a largura da base escura, que sobra dos dois
+ * lados dela. A arte inteira fica por cima dele, e por isso ele passa um pouco do token. Na recortada e na inicial ele fica
+ * dentro. `marca` é a de quem os jogadores não veem, no lugar do aro.
  */
-export function aroDoToken({ d, inteira = false, lado = null, marca = false }) {
+export function aroDoToken({ d, inteira = false, marca = false }) {
   const n = ladoDoPasso(passoDoZoom(d)); // as contas são no lado do passo, e `f` as leva ao tamanho de agora
   const f = d / n;
   const borda = Math.max(n < 34 ? 1.5 : 2, n * 0.045);
   const r = inteira ? n / 2 + borda / 2 : n / 2 - borda;
   const largura = marca ? Math.max(2.4, n * 0.075) : Math.max(2.2, n * 0.06);
   const escuro = Math.max(1.2, n * 0.02);
-  const comLinha = !marca && lado !== null && lado === LADO_COM_LINHA;
-  const fina = Math.max(1.1, n * 0.022);
-  const linha = comLinha ? { r: r + largura / 2 + Math.max(1, n * 0.018) + fina / 2, largura: fina } : null;
-  const [de, ate] = [r - largura / 2 - escuro, (linha ? linha.r + fina / 2 : r + largura / 2) + escuro];
-  return {
-    r: r * f, largura: largura * f, base: { r: ((de + ate) / 2) * f, largura: (ate - de) * f },
-    linha: linha && { r: linha.r * f, largura: fina * f }, fora: Math.max(d / 2, ate * f),
-  };
+  const base = largura + escuro * 2;
+  return { r: r * f, largura: largura * f, base: base * f, fora: Math.max(d / 2, (r + base / 2) * f) };
 }
 
 /** De perto todos mostram o nome. De longe, só quem importa agora. No celular o toque seleciona, e o nome aparece. */

@@ -7,10 +7,9 @@
      desenharCena({ cena, piso, blocos, papel, conta })
        `cena` de C-02, `piso` o id, `blocos` a fonte de `blocos.js` (ou null), `papel` mestre, jogador ou
        espectador (o corte de exibição), `conta` quem está olhando (para o público por conta).
-     desenharTokens([{ id, x, y, lado, nome, cor, vida, retrato, ladoDaMesa, abatido, escondido, oculto }])
+     desenharTokens([{ id, x, y, lado, nome, cor, vida, retrato, abatido, escondido, oculto }])
        `x` e `y` no centro, em px da cena. `lado` em quadrados. `vida` de 0 a 1, ou null sem barra. `cor` é a
-       do lado, ou null sem lado conhecido, e `ladoDaMesa` (jogador, aliado, inimigo) dá a segunda pista. `escondido` e
-       `oculto` só vêm na vista do Mestre, e têm a mesma marca: os jogadores não veem aquele token.
+       do lado, ou null sem lado conhecido. `escondido` e `oculto` só vêm na vista do Mestre, e têm a mesma marca: os jogadores não veem aquele token.
      desenharVisao({ area, memoria })
        `area` null é "sem névoa". Senão `{ poligono: anéis, luzes?: [{ x, y, claro, penumbra, cor,
        intensidade, poligono? }], visaoNoEscuro?: { x, y, raio } ou lista }`, em px da cena. `memoria` é a
@@ -127,7 +126,7 @@ const passoDe = (t, celula, z) => passoDoZoom(ladoDoToken(t, celula) * z);
 
 /** Muda quando a imagem do token muda. A posição, o nome e a Vida não entram: mover, renomear e ferir não a redesenham. */
 export const assinaturaDoToken = (t, celula, z = 1) => JSON.stringify([
-  arteDe(t) ? null : inicialDe(t), t.cor, t.lado, t.ladoDaMesa ?? null, Boolean(t.abatido), naoVisto(t),
+  arteDe(t) ? null : inicialDe(t), t.cor, t.lado, Boolean(t.abatido), naoVisto(t),
   idDoRetrato(t.retrato), celula, passoDe(t, celula, z),
 ]);
 
@@ -202,7 +201,7 @@ export function spriteDoToken(token, celula, cores, z = 1) {
 
   // O aro diz de que lado o token está. Quem os jogadores não veem o troca por um claro tracejado.
   const pintarAro = () => {
-    anel(aro.base.r, aro.base.largura, CONTORNO);
+    anel(aro.r, aro.base, CONTORNO);
     if (naoVisto(token)) {
       const traco = (2 * Math.PI * aro.r) / TRACOS_DA_MARCA;
       c.setLineDash([traco * 0.58, traco * 0.42]);
@@ -211,7 +210,6 @@ export function spriteDoToken(token, celula, cores, z = 1) {
       return;
     }
     anel(aro.r, aro.largura, token.cor || cores.texto);
-    if (aro.linha) anel(aro.linha.r, aro.linha.largura, token.cor || cores.texto);
   };
 
   if (inteira) pintarAro();

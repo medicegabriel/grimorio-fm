@@ -571,25 +571,23 @@ t("no trilho só um fica aceso", [
   t("arte: a que não deixa ler vira círculo sem erro, e não é lida de novo", [RET.arteDoRetrato?.(ruim, barrada)?.modo, RET.arteDoRetrato?.(ruim, barrada)?.legivel, leituras], ["recortada", false, 2]);
   t("arte: sem retrato, nada", RET.arteDoRetrato?.(null, ler), null);
 
-  const aro = (x) => MED.aroDoToken?.({ d: 72, ...x }) ?? { base: {} };
+  const aro = (x) => MED.aroDoToken?.({ d: 72, ...x }) ?? {};
   const deFora = (x) => aro(x).r + aro(x).largura / 2;
   t("aro: 6% do lado, e nunca menos de 2,2 px na tela", [Math.round(aro({}).largura / 72 * 1000), [8, 12, 18, 26, 36, 44, 60].every((d) => aro({ d }).largura >= 2.2 - 1e-9 && aro({ d }).largura <= 3.8)], [60, true]);
   t("aro: na arte inteira passa da borda, na recortada fica dentro", [deFora({ inteira: true }) > 36, deFora({}) < 36], [true, true]);
-  t("aro: a base escura sobra dos dois lados da linha", [true, false].map((inteira) => [18, 72, 300].every((d) => { const x = aro({ d, inteira }); return x.base.r - x.base.largura / 2 < x.r - x.largura / 2 && x.base.r + x.base.largura / 2 > x.r + x.largura / 2; })), [true, true]);
-  t("aro: só o lado Jogador tem a linha fina, por fora do aro e dentro da base", ["jogador", "aliado", "inimigo", null].map((lado) => { const x = aro({ lado }); return x.linha ? x.linha.r - x.linha.largura / 2 > x.r + x.largura / 2 && x.linha.r + x.linha.largura / 2 < x.base.r + x.base.largura / 2 : null; }), [true, null, null, null]);
-  t("aro: a marca de Oculto não leva a linha do Jogador", aro({ lado: "jogador", marca: true }).linha, null);
-  t("a seleção e a vez ficam sempre fora do aro", [true, false].flatMap((inteira) => ["jogador", "inimigo"].map((lado) => [12, 26, 72, 288].every((d) => {
-    const x = aro({ d, inteira, lado });
-    return [{ vez: true }, { selecionado: true }].every((m) => MED.marcasDoToken?.({ d, fora: x.fora, ...m }).arcos.every((k) => k.r - k.largura / 2 >= x.base.r + x.base.largura / 2 - 1e-9));
-  }))), [true, true, true, true]);
+  t("aro: a base escura sobra dos dois lados da linha", [true, false].map((inteira) => [18, 72, 300].every((d) => { const x = aro({ d, inteira }); return x.r - x.base / 2 < x.r - x.largura / 2 && x.r + x.base / 2 > x.r + x.largura / 2; })), [true, true]);
+  t("a seleção e a vez ficam sempre fora do aro", [true, false].map((inteira) => [12, 26, 72, 288].every((d) => {
+    const x = aro({ d, inteira });
+    return [{ vez: true }, { selecionado: true }].every((m) => MED.marcasDoToken?.({ d, fora: x.fora, ...m }).arcos.every((k) => k.r - k.largura / 2 >= x.r + x.base / 2 - 1e-9));
+  })), [true, true]);
   t("o passo do zoom só anda no token pequeno na tela", [300, 60, 59, 42, 30, 15].map((d) => MED.passoDoZoom?.(d)), [0, 0, 1, 2, 2, 4]);
 
-  const base = { id: "a", nome: "Ana", cor: "#123456", lado: 1, x: 0, y: 0, ladoDaMesa: "inimigo" };
+  const base = { id: "a", nome: "Ana", cor: "#123456", lado: 1, x: 0, y: 0 };
   const assinatura = (m, z) => COM.assinaturaDoToken({ ...base, ...m }, 72, z);
   t("trocar de lado redesenha o token, mover não, e o zoom só quando ele fica pequeno", [
-    assinatura({ cor: "#654321" }) === assinatura({}), assinatura({ ladoDaMesa: "jogador" }) === assinatura({}), assinatura({ x: 9 }) === assinatura({}),
+    assinatura({ cor: "#654321" }) === assinatura({}), assinatura({ x: 9 }) === assinatura({}),
     assinatura({}, 1) === assinatura({}, 3), assinatura({}, 1) === assinatura({}, 0.3),
-  ], [false, false, true, true, false]);
+  ], [false, true, true, false]);
   t("a cor de cada lado é a mesma nas duas telas", MED.COR_DO_LADO, { jogador: "--afty-destaque", aliado: "--afty-pe", inimigo: "--afty-pv" });
   t("as duas telas leem dali", ["../telas/EncontroTela.jsx", "../../../../nuvem/sala-ui/MapaDoJogador.jsx"].map((n) => /Object\.entries\(COR_DO_LADO\)/.test(readFileSync(new URL(n, VTT), "utf8"))), [true, true]);
 }

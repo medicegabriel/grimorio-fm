@@ -66,7 +66,7 @@ export function tokensDaPrevia(tokens, projetados = []) {
   return projetados.map(({ combatenteId, nome, x, y, elevacao, barra }) => {
     const t = porId.get(combatenteId);
     const vida = barra?.pvMax > 0 ? barra.pv / barra.pvMax : FRACAO[barra?.faixa] ?? null;
-    return { id: combatenteId, nome, x, y, elevacao, vida, lado: t.lado, cor: t.cor, ladoDaMesa: t.ladoDaMesa ?? null,
+    return { id: combatenteId, nome, x, y, elevacao, vida, lado: t.lado, cor: t.cor,
       personagem: t.personagem, retrato: t.retrato, abatido: t.abatido };
   });
 }
