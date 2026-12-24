@@ -13,10 +13,10 @@ import {
 } from "pixi.js";
 import {
   COR_MEMORIA, COR_VISAO_NO_ESCURO, DURACAO_DO_PING, FONTE_DO_MAPA, OPACIDADE_GRADE, OPACIDADE_MEMORIA,
-  TEXTO_IMAGEM_AUSENTE, blocosDoQuadro, corDoAmbiente, criarCacheDeSprites, criarDesenhista, degrausDaLuz, faseDoPing,
-  TEXTO_DA_REGUA, spriteDoToken,
+  TEXTO_IMAGEM_AUSENTE, blocosDoQuadro, corDoAmbiente, criarCacheDeNomes, criarCacheDeSprites, criarDesenhista, criarFaixas,
+  degrausDaLuz, faseDoPing, imagemDoNome, TEXTO_DA_REGUA, spriteDoToken,
 } from "./desenho-comum.js";
-import { CONTORNO, marcasDoToken } from "./medidas-do-token.js";
+import { BORDA_DA_BARRA, CLARO_DA_MARCA, CONTORNO, marcasDoToken } from "./medidas-do-token.js";
 import { ladoDoToken, linhasDaGrade, pontosDaForma, raioDoCirculo, tracejar } from "./geometria.js";
 
 const LADO_DO_GRADIENTE = 256;
@@ -102,6 +102,8 @@ function criarPintorPixi(aoPerder) {
   const grade = new Graphics();
   const parte = { regioes: new Container(), desenhos: new Container(), areas: new Container() };
   const camadaTokens = new Container();
+  const barras = new Graphics();
+  const camadaNomes = new Container();
 
   const cima = new Container();
   const camadaNotas = new Container();
@@ -154,6 +156,44 @@ function criarPintorPixi(aoPerder) {
       largar(textura);
     },
   );
+
+  const nomes = criarCacheDeNomes(
+    (escrito, px, dpr) => {
+      const { canvas, largura } = imagemDoNome(escrito, px, dpr);
+      return { largura, dpr, textura: new Texture({ source: new CanvasSource({ resource: canvas }) }) };
+    },
+    ({ textura }) => largar(textura),
+  );
+  const faixasDoQuadro = criarFaixas();
+  let faixas = new Map();
+
+  /* A barra de Vida e o nome, do mesmo tamanho na tela em qualquer zoom. Moram no mundo, embaixo da luz e da névoa. */
+  function nomesEVidas(z) {
+    const novas = faixasDoQuadro(s);
+    if (novas === faixas) return;
+    faixas = novas;
+    barras.clear();
+    esvaziar(camadaNomes);
+    const emUso = new Set();
+    for (const { t, barra: b } of faixas.values()) {
+      if (!b) continue;
+      const e = BORDA_DA_BARRA;
+      barras.roundRect(t.x + (b.x - e) / z, t.y + (b.y - e) / z, (b.largura + e * 2) / z, (b.altura + e * 2) / z, (b.altura / 2 + e) / z)
+        .fill(CONTORNO).stroke({ color: CLARO_DA_MARCA, alpha: 0.75, width: 0.9 / z });
+      if (b.cheio > 0) barras.roundRect(t.x + b.x / z, t.y + b.y / z, b.cheio / z, b.altura / z, b.altura / 2 / z).fill(s.cores.pv);
+    }
+    for (const { t, nome } of faixas.values()) {
+      if (!nome) continue;
+      const imagem = nomes.de(nome.texto, nome.px, s.dpr);
+      emUso.add(imagem);
+      const sprite = new Sprite(imagem.textura);
+      sprite.roundPixels = true; // no ponto exato da tela, senão a letra pequena sai borrada
+      sprite.scale.set(1 / (z * imagem.dpr));
+      sprite.position.set(t.x - imagem.largura / 2 / z, t.y + nome.y / z);
+      camadaNomes.addChild(sprite);
+    }
+    nomes.reter(emUso);
+  }
 
   const posicionar = (container, escala) => {
     const { x, y, z } = s.camera.estado;
@@ -370,6 +410,7 @@ function criarPintorPixi(aoPerder) {
     if (!t) return;
     const { arcos, ponta } = marcasDoToken({
       d: ladoDoToken(t, s.modelo.celula) * z, vez: id === s.interface.vez, selecionado: s.interface.selecao.includes(id),
+      barra: faixas.get(id)?.barra,
     });
     for (const a of arcos) {
       const r = a.r / z;
@@ -460,7 +501,7 @@ function criarPintorPixi(aoPerder) {
       spriteDeNevoa = new Sprite(texturaDeNevoa);
 
       camadaMapas.sortableChildren = true;
-      mundo.addChild(camadaMapas, grade, parte.regioes, parte.desenhos, parte.areas, camadaTokens);
+      mundo.addChild(camadaMapas, grade, parte.regioes, parte.desenhos, parte.areas, camadaTokens, barras, camadaNomes);
       cima.addChild(camadaNotas, paredes, desenhosDoMestre, traco, textosDaInterface);
       app.stage.addChild(mundo, spriteDeLuz, spriteDeNevoa, cima);
       app.stage.eventMode = "none";
@@ -513,6 +554,7 @@ function criarPintorPixi(aoPerder) {
       posicionar(mundo, 1);
       posicionar(cima, 1);
       tamanhoFixo(z);
+      nomesEVidas(z);
       interfaceDoMapa(agora, z);
 
       const ambiente = corDoAmbiente(s.modelo.cena.ambiente, s.visao.comVisao);
@@ -536,7 +578,7 @@ function criarPintorPixi(aoPerder) {
     bytes() {
       let total = app ? app.canvas.width * app.canvas.height * 4 : 0;
       for (const t of [texturaDeLuz, texturaDeNevoa]) if (t) total += t.width * t.height * 4;
-      for (const { textura } of spritesDeToken.valores()) total += textura.width * textura.height * 4;
+      for (const { textura } of [...spritesDeToken.valores(), ...nomes.valores()]) total += textura.width * textura.height * 4;
       return total;
     },
     desmontar() {
@@ -544,6 +586,8 @@ function criarPintorPixi(aoPerder) {
       app.canvas.removeEventListener("webglcontextlost", aoPerderContexto);
       limparMapas();
       spritesDeToken.limpar();
+      esvaziar(camadaNomes);
+      nomes.limpar();
       for (const textura of [...gradientesDeLuz.values(), gradienteNoEscuro]) largar(textura);
       gradientesDeLuz.clear();
       gradienteNoEscuro = null;

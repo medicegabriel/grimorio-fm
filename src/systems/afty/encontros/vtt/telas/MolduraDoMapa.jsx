@@ -15,7 +15,7 @@ import { ferramentas as lerFerramentas } from "../ferramentas/itens.js";
 import { estadoDasFerramentas } from "../ferramentas/estado.js";
 import { celulaDe, ladoDoToken } from "./geometria.js";
 import { limitesDaCena, pisoDaCena } from "./mapas.js";
-import { marcasDoToken } from "./medidas-do-token.js";
+import { faixaDoToken, marcasDoToken } from "./medidas-do-token.js";
 import { gravarPreferencia, lerPreferencia } from "./preferencia.js";
 import { NOMES, criarDesenhistaComQueda, sondarAceleracao } from "./selecao.js";
 import { useDicaDeToque, useGestos } from "./usar-gestos.js";
@@ -319,6 +319,7 @@ export default function MolduraDoMapa({
   /* O que os ouvintes e as ferramentas leem sem renderizar de novo. */
   const agora = useRef({});
   const arrasto = useRef(null); // { id, x, y, regua }
+  const sobre = useRef(null); // o token sob o mouse
   const formas = useRef([]);
   const reguaDaFerramenta = useRef(null);
   const instancia = useRef(null);
@@ -334,6 +335,7 @@ export default function MolduraDoMapa({
     s.desenhista?.desenharInterface({
       selecao: s.selecao,
       vez: s.vez,
+      sobre: sobre.current,
       pings: s.pings,
       formas: formas.current,
       regua: emPares(arrasto.current?.regua ?? reguaDaFerramenta.current ?? s.regua),
@@ -422,10 +424,11 @@ export default function MolduraDoMapa({
     const s = agora.current;
     const lado = ladoDoToken(t, celulaDe(s.cena));
     const d = lado * camera.estado.z;
-    const { alcance, topo } = marcasDoToken({ d, vez: t.id === s.vez, selecionado: (s.selecao ?? []).includes(t.id) });
-    const lados = alcance - d / 2;
+    const foco = { vez: t.id === s.vez, selecionado: (s.selecao ?? []).includes(t.id) };
+    const { topo } = marcasDoToken({ d, ...foco });
+    const { baixo, lados } = faixaDoToken({ d, casa: celulaDe(s.cena) * camera.estado.z, nome: t.nome, vida: t.vida, abatido: t.abatido, ...foco });
     camera.mostrar(t.x, t.y, {
-      raio: lado / 2, volta: { cima: topo - d / 2, direita: lados, baixo: lados + d * 0.2, esquerda: lados }, limites: limitesDeAgora(),
+      raio: 0, volta: { cima: topo, direita: lados, baixo, esquerda: lados }, limites: limitesDeAgora(),
       folga: { direita: larguraDe('.vtt-painel[data-por-cima="sim"]'), esquerda: larguraDe(".vtt-gaveta") },
     });
   }, [camera, limitesDeAgora]);
@@ -507,6 +510,11 @@ export default function MolduraDoMapa({
     abrirFicha: (id) => aoAbrirFicha?.(id),
     pedirMenu: abrirMenuDoToken,
     centralizarNaVez,
+    apontar: (id) => {
+      if (sobre.current === id) return;
+      sobre.current = id;
+      pintarInterface();
+    },
   }));
 
   /* ---- ferramentas e ações ---- */

@@ -301,7 +301,10 @@ t("a cor ambiente tinge", COM.corDoAmbiente({ luz: "plena", cor: "#8080ff" }, tr
   const base = { id: "a", nome: "Ana", cor: "#123456", lado: 1, vida: 1, x: 0, y: 0 };
   const a = COM.assinaturaDoToken(base, 100);
   t("mover não redesenha o token", COM.assinaturaDoToken({ ...base, x: 9, y: 9 }, 100), a);
-  t("a Vida, o estado e o retrato redesenham", [{ vida: 0.5 }, { abatido: true }, { escondido: true }, { oculto: true }, { retrato: {} }, { nome: "Bia" }]
+  // Desde a etapa 7 o nome e a Vida são outra camada. Sem retrato, a inicial ainda é da imagem.
+  t("a Vida e o nome não redesenham a imagem do token", [{ vida: 0.5 }, { nome: "Alma" }].map((m) => COM.assinaturaDoToken({ ...base, ...m }, 100) === a), [true, true]);
+  t("com retrato, nem a inicial importa", ((r) => COM.assinaturaDoToken({ ...base, retrato: r }, 100) === COM.assinaturaDoToken({ ...base, retrato: r, nome: "Bia" }, 100))({}), true);
+  t("o estado, o retrato, a cor e a inicial redesenham", [{ abatido: true }, { escondido: true }, { oculto: true }, { retrato: {} }, { nome: "Bia" }, { cor: "#000000" }]
     .every((mudanca) => COM.assinaturaDoToken({ ...base, ...mudanca }, 100) !== a), true);
 }
 
@@ -476,6 +479,62 @@ t("no trilho só um fica aceso", [
   t("os dois usam a mesma conta e a mesma caixa da régua", pintores.map((x) => [x.includes("marcasDoToken({"), x.includes("TEXTO_DA_REGUA;")]), [[true, true], [true, true]]);
   t("a opacidade de quem não é visto mora na imagem do token, e não no desenhista", pintores.map((x) => /escondido|oculto/.test(x)), [false, false]);
   t("as medidas do token são folha", /^\s*import\b|\bfrom "/m.test(fontes.find(([n]) => n === "telas/medidas-do-token.js")?.[1] ?? 'import "x"'), false);
+}
+
+/* ---------------------------------------------------------------- 10. revisão visual, etapa 7: nome e Vida na escala da tela */
+
+{
+  const mostra = (x) => MED.mostraNome?.({ casa: 24, ...x });
+  t("de perto todos mostram o nome, e a casa de 40 px já é perto", [mostra({ casa: 40 }), mostra({ casa: 39.9 })], [true, false]);
+  t("de longe só a vez, a seleção e o que está sob o mouse", [mostra({}), mostra({ vez: true }), mostra({ selecionado: true }), mostra({ sobre: true })], [false, true, true, true]);
+  t("o nome comprido ganha reticências, e o que cabe fica inteiro", [MED.nomeCurto?.("Dhegdheer, a Devoradora", 16), MED.nomeCurto?.("Dhegdheer, a Dev", 16), MED.nomeCurto?.(null, 16)], ["Dhegdheer, a De…", "Dhegdheer, a Dev", ""]);
+  const faixa = (x) => MED.faixaDoToken?.({ d: 24, casa: 24, nome: "Ana", vida: 0.5, ...x }) ?? {};
+  t("a barra tem no mínimo 4 px de altura e 26 de largura, embaixo do círculo", ((b) => b && [b.altura, b.largura, b.cheio, b.topo >= 11.5])(faixa().barra), [4, 26, 13, true]);
+  t("sem Vida conhecida, ou Abatido, não há barra", [faixa({ vida: null }).barra, faixa({ abatido: true }).barra], [null, null]);
+  t("o nome tem no mínimo 12 px", [faixa({ vez: true }).nome?.px, faixa({ d: 72, casa: 72 }).nome?.px], [12, 13]);
+  t("o nome fica abaixo da barra e dos anéis", [[24, true, true], [72, true, false], [72, false, true], [300, true, true], [60, false, false]].map(([d, vez, selecionado]) => {
+    const f = faixa({ d, casa: Math.min(d, 72), vez, selecionado });
+    return Boolean(f.nome) && f.nome.y > f.barra.base && f.nome.y > (vez || selecionado ? MED.marcasDoToken({ d, vez, selecionado }).alcance : 0);
+  }), [true, true, true, true, true]);
+  // O anel da interface é pintado por cima, e por isso abre onde a barra está.
+  const cruza = (arcos, b) => arcos.filter((a) => !a.contorno).some((a) => Array.from({ length: 41 }, (_, i) => a.de + ((a.ate - a.de) * i) / 40)
+    .some((g) => { const [x, y] = [Math.cos(g) * a.r, Math.sin(g) * a.r]; return Math.abs(x) < b.largura / 2 && y > b.topo && y < b.base; }));
+  t("nenhum anel passa por cima da barra, em nenhum tamanho", [16, 24, 40, 72, 144, 288].map((d) => [[true, false], [false, true], [true, true]].some(([vez, selecionado]) => {
+    const barra = MED.barraDoToken?.({ d, vida: 1 });
+    return !barra || cruza(MED.marcasDoToken({ d, vez, selecionado, barra }).arcos, barra);
+  })), [false, false, false, false, false, false]);
+
+  const visao = (poligono) => ({ comVisao: true, area: GEO.classificarAneis(poligono) });
+  const quadrado = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const tokens = [{ id: "dentro", x: 50, y: 50, nome: "D", vida: 1 }, { id: "coberto", x: 150, y: 250, nome: "C", vida: 1 }, { id: "beira", x: 150, y: 60, nome: "B", vida: 1 }];
+  const ids = (extra) => [...(COM.faixasDosTokens?.({ tokens, celula: 100, z: 0.1, ...extra }) ?? new Map()).entries()].map(([id, f]) => [id, f.nome?.texto ?? null, Boolean(f.barra)]);
+  // A área encosta por baixo do token coberto: de longe, o nome dele cairia no claro.
+  const area = visao([quadrado(0, 0, 130, 100), quadrado(100, 301, 300, 600)]);
+  t("token coberto pela névoa não deixa nome nem barra, nem na vez, selecionado ou sob o mouse", ids({ visao: area, vez: "coberto", selecao: ["coberto", "dentro"], sobre: "coberto" }).map((x) => x[0]), ["beira", "dentro"]);
+  t("token no buraco da área também está coberto", ids({ visao: visao([quadrado(0, 0, 400, 400), quadrado(80, 180, 220, 320)]) }).map((x) => x[0]), ["dentro", "beira"]);
+  t("sem névoa todos têm barra, e de longe só o de foco tem nome, pintado por último", ids({ visao: { comVisao: false, area: [] }, sobre: "dentro" }), [["coberto", null, true], ["beira", null, true], ["dentro", "D", true]]);
+
+  let feitos = 0;
+  const desfeitos = [];
+  const nomes = COM.criarCacheDeNomes?.((texto) => ({ texto, n: ++feitos }), (v) => desfeitos.push(v.texto));
+  if (nomes) { nomes.de("Ana", 12, 2); nomes.de("Ana", 12, 2); nomes.de("Bia", 12, 2); nomes.reter(new Set([nomes.de("Bia", 12, 2)])); }
+  t("a imagem do nome é feita uma vez e desfeita quando sai", [feitos, desfeitos, nomes?.valores().length], [2, ["Ana"], 1]);
+  if (COM.criarFaixas) {
+    const s = { camera: { estado: { x: 0, y: 0, z: 1 } }, modelo: { celula: 100 }, tokens, visao: { comVisao: false, area: [] }, sujo: {}, interface: { vez: null, selecao: [], sobre: null } };
+    const faixas = COM.criarFaixas();
+    const a = faixas(s);
+    s.camera.estado.x = 500;
+    const arrastou = faixas(s) === a;
+    s.camera.estado.z = 0.5;
+    const b = faixas(s);
+    s.interface = { ...s.interface, sobre: "dentro" };
+    t("arrastar o mapa não refaz os nomes, e o zoom e o foco refazem", [arrastou, b === a, faixas(s) === b], [true, false, false]);
+  } else t("arrastar o mapa não refaz os nomes, e o zoom e o foco refazem", null, true);
+
+  const [canvas, pixi] = ["telas/desenhista-canvas.js", "telas/desenhista-pixi.js"].map((n) => fontes.find(([m]) => m === n)[1]);
+  t("nome e Vida entram depois dos tokens e antes da luz e da névoa", [
+    /tokens\(\);\s*nomesEVidas\(z\);\s*luzENevoa\(\);/.test(canvas), /mundo\.addChild\([^)]*camadaTokens, barras, camadaNomes\)/.test(pixi), /stage\.addChild\(mundo, spriteDeLuz, spriteDeNevoa, cima\)/.test(pixi),
+  ], [true, true, true]);
 }
 
 /* ---------------------------------------------------------------- fim */

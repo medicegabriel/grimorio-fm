@@ -2,15 +2,15 @@
    reduzida, para a luz (multiplicada sobre o mapa) e a névoa (por cima). Só desenha quando algo muda.
    Tarefa T-11, 2026-12-08, a partir do benchmark (T-08).
 
-   Ordem das camadas (seção 3.3): Mapa, Grade, Regiões, Desenhos, Áreas, Tokens, Luz e Névoa, Notas,
+   Ordem das camadas (seção 3.3): Mapa, Grade, Regiões, Desenhos, Áreas, Tokens, Nome e Vida, Luz e Névoa, Notas,
    Camada do Mestre, Interface. */
 
 import {
   COR_MEMORIA, COR_VISAO_NO_ESCURO, DURACAO_DO_PING, FONTE_DO_MAPA, OPACIDADE_GRADE, OPACIDADE_MEMORIA,
-  TEXTO_IMAGEM_AUSENTE, blocosDoQuadro, corDoAmbiente, criarCacheDeSprites, criarDesenhista, degrausDaLuz, faseDoPing, rgba,
-  TEXTO_DA_REGUA, spriteDoToken,
+  TEXTO_IMAGEM_AUSENTE, blocosDoQuadro, corDoAmbiente, criarCacheDeNomes, criarCacheDeSprites, criarDesenhista, criarFaixas,
+  degrausDaLuz, faseDoPing, imagemDoNome, rgba, TEXTO_DA_REGUA, spriteDoToken,
 } from "./desenho-comum.js";
-import { CONTORNO, marcasDoToken } from "./medidas-do-token.js";
+import { BORDA_DA_BARRA, CLARO_DA_MARCA, CONTORNO, marcasDoToken } from "./medidas-do-token.js";
 import { ladoDoToken, linhasDaGrade, pontosDaForma, raioDoCirculo } from "./geometria.js";
 
 const caminhoDe = (pontos, fechado, caminho = new Path2D()) => {
@@ -38,6 +38,9 @@ function criarPintorCanvas() {
   let memoria = null;
   let luzes = [];
   const sprites = criarCacheDeSprites((t) => spriteDoToken(t, s.modelo.celula, s.cores));
+  const nomes = criarCacheDeNomes(imagemDoNome);
+  const faixasDoQuadro = criarFaixas();
+  let faixas = new Map();
 
   const noMundo = (c, escala) => {
     const { x, y, z } = s.camera.estado;
@@ -135,6 +138,40 @@ function criarPintorCanvas() {
       const lado = ladoDoToken(t, s.modelo.celula);
       ctx.drawImage(sprite.canvas, t.x - lado / 2, t.y - lado / 2, sprite.largura, sprite.altura);
     }
+  }
+
+  /* A barra de Vida e o nome, do mesmo tamanho na tela em qualquer zoom. */
+  function nomesEVidas(z) {
+    const antes = faixas;
+    faixas = faixasDoQuadro(s);
+    for (const { t, barra: b } of faixas.values()) {
+      if (!b) continue;
+      const e = BORDA_DA_BARRA;
+      ctx.beginPath();
+      ctx.roundRect(t.x + (b.x - e) / z, t.y + (b.y - e) / z, (b.largura + e * 2) / z, (b.altura + e * 2) / z, (b.altura / 2 + e) / z);
+      ctx.fillStyle = CONTORNO;
+      ctx.fill();
+      ctx.lineWidth = 0.9 / z;
+      ctx.strokeStyle = rgba(CLARO_DA_MARCA, 0.75);
+      ctx.stroke();
+      if (!(b.cheio > 0)) continue;
+      ctx.beginPath();
+      ctx.roundRect(t.x + b.x / z, t.y + b.y / z, b.cheio / z, b.altura / z, b.altura / 2 / z);
+      ctx.fillStyle = s.cores.pv;
+      ctx.fill();
+    }
+    // O nome cai no ponto exato da tela, senão a letra pequena sai borrada.
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const emUso = new Set();
+    for (const { t, nome } of faixas.values()) {
+      if (!nome) continue;
+      const imagem = nomes.de(nome.texto, nome.px, s.dpr);
+      emUso.add(imagem);
+      const p = s.camera.paraTela(t.x, t.y);
+      ctx.drawImage(imagem.canvas, Math.round((p.x - imagem.largura / 2) * s.dpr), Math.round((p.y + nome.y) * s.dpr));
+    }
+    if (faixas !== antes) nomes.reter(emUso);
+    noMundo(ctx, s.dpr);
   }
 
   function refazerVisao() {
@@ -246,6 +283,7 @@ function criarPintorCanvas() {
     if (!t) return;
     const { arcos, ponta } = marcasDoToken({
       d: ladoDoToken(t, s.modelo.celula) * z, vez: id === s.interface.vez, selecionado: s.interface.selecao.includes(id),
+      barra: faixas.get(id)?.barra,
     });
     ctx.lineCap = "butt";
     for (const a of arcos) {
@@ -339,17 +377,19 @@ function criarPintorCanvas() {
       for (const f of s.modelo.desenhos) forma(f, z);
       for (const f of s.interface.formas) if (f.camada === "areas") forma(f, z);
       tokens();
+      nomesEVidas(z);
       luzENevoa();
       porCimaDaNevoa(z);
       interfaceDoMapa(agora, z);
     },
     bytes() {
       let total = 0;
-      for (const c of [tela, luz, nevoa, ...sprites.valores().map((v) => v.canvas)]) total += c.width * c.height * 4;
+      for (const c of [tela, luz, nevoa, ...[...sprites.valores(), ...nomes.valores()].map((v) => v.canvas)]) total += c.width * c.height * 4;
       return total;
     },
     desmontar() {
       sprites.limpar();
+      nomes.limpar();
       tela?.remove();
       tela = ctx = luz = ctxLuz = nevoa = ctxNevoa = null;
     },

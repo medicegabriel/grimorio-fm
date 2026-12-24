@@ -16,7 +16,10 @@
    `ler()` devolve o estado do momento:
    { camera, tokens, celula, podeMover(token), encaixar(ponto, token), ferramenta, somando, selecionar(id, somar),
      limpar(), arrastar(token, ponto), soltar(token, ponto), cancelarArrasto(), abrirFicha(id), pedirMenu(id, tela),
-     centralizarNaVez(), ping(mundo) ou null } */
+     centralizarNaVez(), ping(mundo) ou null, apontar(id ou null) }
+
+   `apontar` diz qual token está sob o mouse, para o mapa afastado mostrar o nome dele. No dedo não há hover: tocar no
+   token já o seleciona, e o selecionado mostra o nome. */
 
 import { useEffect, useRef, useState } from "react";
 import { fatorDaRoda, pinca } from "./camera.js";
@@ -126,7 +129,10 @@ export function useGestos(palco, ler) {
       const s = leitor.current();
       const tela = local(e);
       if (!dedos.has(e.pointerId)) {
-        if (!gesto && s.ferramenta?.aoMover) s.ferramenta.aoMover(evento(e, tela));
+        if (gesto) return;
+        const visto = evento(e, tela);
+        if (e.pointerType !== "touch") s.apontar?.(visto.tokenId);
+        s.ferramenta?.aoMover?.(visto);
         return;
       }
       const antes = dedos.get(e.pointerId);
@@ -226,6 +232,10 @@ export function useGestos(palco, ler) {
       fazer?.();
     }
 
+    function saiu() {
+      if (!gesto) leitor.current().apontar?.(null);
+    }
+
     function perdido(e) {
       dedos.delete(e.pointerId);
       toqueAnterior = null;
@@ -258,7 +268,7 @@ export function useGestos(palco, ler) {
 
     const ouvintes = [
       ["pointerdown", apertar], ["pointermove", mover], ["pointerup", soltar], ["pointercancel", perdido],
-      ["contextmenu", menu], ["dblclick", duplo],
+      ["pointerleave", saiu], ["contextmenu", menu], ["dblclick", duplo],
     ];
     for (const [nome, f] of ouvintes) el.addEventListener(nome, f);
     el.addEventListener("wheel", roda, { passive: false });
