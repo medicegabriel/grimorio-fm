@@ -504,13 +504,16 @@
   width: var(--vtt-ordem);
   max-height: 100%;
 }
-.vtt[data-moldura="flutuante"] .vtt-aba { min-width: 34px; justify-content: center; }
+.vtt[data-moldura="flutuante"] .vtt-aba { min-width: var(--vtt-alvo); justify-content: center; }
 .vtt[data-moldura="flutuante"]:is([data-arranjo~="painel-acima"], [data-turno-cruza]) .vtt-painel { max-height: calc(100% - var(--vtt-acima)); }
 .vtt[data-arranjo~="painel-baixo"][data-moldura] .vtt-painel { width: 100%; }
 .vtt[data-arranjo~="duas-colunas"] .vtt-painel .ec-fila-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* A Ficha alarga o painel (o `PAINEL_COM_FICHA` do EncontroTela), até onde o mapa deixa. */
 .vtt[data-arranjo~="painel-lado"][data-moldura] .vtt-painel:has([data-ficha-do-mapa]) { width: 560px; }
 .vtt[data-arranjo~="painel-lado"][data-arranjo~="painel-acima"] .vtt-painel:has([data-ficha-do-mapa]) { width: 430px; }
+/* Sem isto, um nome ou uma lista longa alarga os cartões da criatura da 2.5.2 além do painel. */
+.vtt[data-moldura="flutuante"] :is(.ec-p252, .ec-p252 .ec-secao) { grid-template-columns: minmax(0, 1fr); }
+.vtt[data-moldura="flutuante"] .ec-p252 .ec-campo { max-width: 100%; }
 
 /* O Mais de uma ilha, na raiz da moldura para a ilha que rola não o cortar. */
 .vtt.afty-ficha > .vtt-mais {

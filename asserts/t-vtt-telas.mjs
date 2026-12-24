@@ -796,6 +796,7 @@ t("no trilho só um fica aceso", [
   t("câmera: seguindo um token, nenhum zoom o tira do meio livre", (() => { const k = camera(cobre); k.c.acompanhar(() => ({ x: 700, y: 700 })); k.c.seguir("a"); k.c.zoom(2); const a = k.onde(700, 700); k.c.zoomEm(0.4, 10, 10); return [a, k.onde(700, 700)]; })(), [[380, 420], [380, 420]]);
   t("câmera: o desenho e o menu continuam vendo a tela inteira", (() => { const k = camera(cobre); const v = k.c.visiveis(); return [k.c.tamanho(), v.x1 - v.x0, v.y1 - v.y0]; })(), [{ largura: 1000, altura: 800 }, 1000, 800]);
   t("câmera: a moldura usa a medida das ilhas, e ao voltar para a fixa a folga some", [moldura.includes('dataset.moldura === "flutuante" ? medirFolga(raizRef.current) : {'), texto("usar-ilhas.js").includes("camera.guardarFolga(SEM_FOLGA);")], [true, true]);
+  t("ilhas: a aba só com ícone tem o tamanho de alvo do aparelho, e a ficha da 2.5.2 com nome longo não passa do painel", ((css) => [/\.vtt-aba \{ min-width: var\(--vtt-alvo\);/.test(css), /\[data-moldura="flutuante"\] :is\(\.ec-p252, \.ec-p252 \.ec-secao\) \{ grid-template-columns: minmax\(0, 1fr\); \}/.test(css)])(texto("vtt.css")), [true, true]);
   t("encaixe: a ação sem lugar é da ilha do turno", (() => { const e = ENC.criarEncaixes(); const a = { id: "x", rotulo: "X", icone: {}, aoAcionar() {} }; e.registrarAcaoDaBarra(a); e.registrarAcaoDaBarra({ ...a, id: "y", lugar: "trilho" }); return e.acoes().map((i) => i.lugar); })(), ["turno", "trilho"]);
 }
 
