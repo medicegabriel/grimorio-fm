@@ -363,7 +363,6 @@
 }
 .vtt[data-moldura="flutuante"] .vtt-area { display: contents; }
 .vtt[data-moldura="flutuante"] .vtt-palco { z-index: 0; }
-.vtt[data-moldura="flutuante"] > .vtt-controles-cena { background: var(--afty-card); }
 
 .vtt-ilha {
   position: relative;
@@ -381,6 +380,40 @@
 .vtt.afty-ficha .vtt-ilha .vtt-botao { min-width: var(--vtt-alvo); min-height: var(--vtt-alvo); padding: 0 8px; }
 .vtt-ilha .vtt-botao:not(.vtt-principal, [aria-pressed="true"], [data-aceso]) { border-color: transparent; background: transparent; }
 .vtt-ilha .vtt-botao[data-aceso] { border-color: var(--afty-destaque); background: var(--afty-destaque-fundo); color: var(--afty-destaque-texto); }
+/* Os botões da Sala e os campos vêm de fora, com a classe da ficha, que a `dev_moldura_encontros` repinta com mais força. */
+.vtt[data-moldura="flutuante"].afty-ficha .vtt-ilha .afty-botao { min-height: var(--vtt-alvo); padding: 0 8px; border-color: transparent; border-radius: var(--afty-raio-peq); background: transparent; color: var(--afty-texto-suave); font-size: 0.8125rem; }
+.vtt[data-moldura="flutuante"].afty-ficha .vtt-ilha .afty-campo {
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  min-width: 72px;
+  max-width: 168px;
+  height: var(--vtt-alvo);
+  padding: 0 6px 0 8px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: var(--afty-raio-peq);
+  background: color-mix(in srgb, var(--afty-texto) 8%, var(--afty-card));
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vtt[data-moldura="flutuante"].afty-ficha .vtt-ilha .afty-campo option { background: var(--afty-card); }
+@media (hover: hover) {
+  .vtt[data-moldura="flutuante"].afty-ficha .vtt-ilha .afty-botao:hover:not(:disabled) { border-color: var(--afty-destaque); background: transparent; color: var(--afty-texto); }
+}
+
+/* As duas de cima ficam acima do painel, porque a lista de Presentes abre por cima dele. */
+.vtt.afty-ficha > .vtt-cima { z-index: 3; display: flex; flex: none; align-items: flex-start; justify-content: space-between; gap: var(--vtt-vao); padding: var(--vtt-margem) var(--vtt-margem) 0; pointer-events: none; }
+.vtt-cima > .vtt-ilha { pointer-events: auto; }
+.vtt-cena { flex: 0 1 auto; min-width: 0; }
+.vtt-sala { flex: none; }
+.vtt-cena .vtt-controles-cena { flex: 0 1 auto; flex-wrap: nowrap; gap: 4px; min-width: 0; padding: 0; }
+.vtt-cena .vtt-titulo { flex: 0 1 auto; flex-direction: column; align-items: stretch; gap: 2px; min-width: 56px; max-width: 190px; padding: 0 10px 0 6px; line-height: 1.2; }
+.vtt-cena .vtt-titulo strong { font-size: 0.875rem; }
+.vtt-cena .vtt-titulo span { font-size: 0.75rem; }
+/* Sem largura somem os rostos e o código, que seguem na lista de Presentes e nos controles da Sala. */
+.vtt[data-arranjo~="painel-baixo"] .vtt-sala :is(.sl-rostos, .sl-botao-sala b) { display: none; }
+.vtt[data-arranjo~="painel-baixo"] .vtt-sala .sl-presentes[data-conectado] .sl-presentes-botao::before { content: ""; width: 8px; height: 8px; border-radius: 9999px; background: var(--afty-cura); }
 .vtt-separador { flex: none; align-self: stretch; width: 1px; margin: 4px 5px; background: var(--afty-borda-forte); }
 
 .vtt[data-moldura="flutuante"] .vtt-trilho {
@@ -415,7 +448,10 @@
 /* De cima para baixo: o token focado pelo teclado, os avisos, o cartão, e embaixo a barra de grupo e a bandeja. */
 .vtt[data-moldura="flutuante"] .vtt-so-leitor:focus-within { position: relative; top: auto; left: auto; flex: none; align-self: flex-start; max-width: 100%; }
 .vtt[data-moldura="flutuante"] .vtt-avisos { position: static; order: 1; flex: 0 1 auto; width: 100%; min-height: 0; }
-.vtt[data-moldura="flutuante"] .vtt-avisos:empty { display: none; }
+/* Sem aviso nenhum, a caixa e o lugar dos avisos da tela não ocupam nada. */
+.vtt[data-moldura="flutuante"] .vtt-avisos:not(:has(:not(.vtt-avisos-da-tela, .ec-avisos))) { display: none; }
+.vtt-avisos-da-tela, .vtt-avisos-da-tela > .ec-avisos { display: contents; }
+.vtt-avisos .ec-avisos > * { flex: none; max-width: 100%; pointer-events: auto; }
 .vtt[data-moldura="flutuante"] .vtt-avisos .ec-aviso { background: color-mix(in oklab, var(--afty-aviso) 10%, var(--afty-card)); }
 .vtt[data-moldura="flutuante"] .vtt-gaveta {
   position: static;

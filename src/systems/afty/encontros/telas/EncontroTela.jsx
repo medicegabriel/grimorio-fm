@@ -1,8 +1,9 @@
 import { vttLigado } from "../vtt/telas/preferencia";
 import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowLeft, Copy, Skull, RotateCcw, Trophy, ScrollText, Settings, Inbox, Sparkles, Map as IconeDoMapa, Grid3x3, FileUp,
-  List, UserPlus, RotateCw, Flag, SkipForward, Play, ListOrdered, FileText, FolderOpen, Search, Shapes, Wand2,
+  List, UserPlus, RotateCw, Flag, SkipForward, Play, ListOrdered, FileText, FolderOpen, Search, Shapes, Undo2, Wand2,
 } from "lucide-react";
 
 import "../../ficha/ficha.css";
@@ -499,7 +500,7 @@ const lerSemNotas = () => null;
 
 const SEM_VINCULOS = Object.freeze({});
 
-function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConfig, onEncerrar, aoProcurarArquivo, aoAbrirBiblioteca, revisaoMidia, portaDoPacote, acoesDaSala = null }) {
+function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConfig, onEncerrar, aoProcurarArquivo, aoAbrirBiblioteca, revisaoMidia, portaDoPacote, acoesDaSala = null, aoLugarDosAvisos = null, avisosNoMapa = false }) {
   const { encontro, derivado, acoes, mundo, sessoes, fichas, inventario, vtt } = estado;
   const { MapaDoEncontro, MenuDoToken, MOTIVOS_DO_MENU, AtaqueNoMapa, ataque: ponteDoAtaque } = doMapa;
   const ativo = encontro.status === ENCONTRO_STATUS.ATIVO;
@@ -868,6 +869,7 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
         selecao={selecaoViva} aoSelecionar={selecionar} ordemDoTeclado={derivado.ordem.map((c) => c.id)}
         aoSoltarToken={finalizado || previaVisao ? null : soltar} encaixar={encaixar} reguaDoArrasto={reguaDoArrasto}
         aoProcurarArquivo={() => aoProcurarArquivo(pisoId)}
+        aoLugarDosAvisos={aoLugarDosAvisos}
         controlesDaCena={(ilhas) => (
           <div className="vtt-controles-cena">
             {pisos.length > 1 && (
@@ -888,13 +890,15 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
                 {participantes.map((t) => <option value={t.id} key={t.id}>{t.rotulo}</option>)}
               </select>
             )}
-            {!finalizado && ultimoMovimento && <button type="button" className="afty-botao" onClick={desfazer}>Desfazer Movimento</button>}
+            {!finalizado && ultimoMovimento && (ilhas
+              ? <button type="button" className="vtt-botao" aria-label="Desfazer Movimento" title="Desfazer Movimento" onClick={desfazer}><Undo2 size={18} aria-hidden="true" /></button>
+              : <button type="button" className="afty-botao" onClick={desfazer}>Desfazer Movimento</button>)}
           </div>
         )}
         avisosDaCena={(
           <>
             {/* A Sala sem rede (Onda 7, T-56): o mapa segue usável no aparelho e as ações saem quando a rede volta. */}
-            {sala?.semConexao && !finalizado && <Aviso>Sem Conexão com a Sala</Aviso>}
+            {!avisosNoMapa && sala?.semConexao && !finalizado && <Aviso>Sem Conexão com a Sala</Aviso>}
             {!finalizado && naSala?.avisosDoMapa}
             {avisoMapa && <Aviso onFechar={() => setAvisoMapa(null)}>{avisoMapa}</Aviso>}
             {vistaDoPiso.aviso && <Aviso>{vistaDoPiso.aviso}</Aviso>}
@@ -1227,6 +1231,8 @@ export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, 
   const noMapa = !!cena && vistaAtual.qual === "mapa";
   const raiz = useRef(null);
   const areaDoMapa = useAreaDoMapa(raiz, noMapa);
+  // Na moldura flutuante do mapa os avisos desta tela moram na camada dele, e não em cima, onde empurrariam o mapa.
+  const [lugarDosAvisos, setLugarDosAvisos] = useState(null);
 
   if (!encontro) {
     return (
@@ -1266,6 +1272,7 @@ export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, 
           key={cena.id} estado={estado} sala={sala} cena={cena} loja={loja} onVoltar={onVoltar} onVerLista={verLista}
           onConfig={abrirConfig} onEncerrar={() => setEncerrar(true)}
           aoAbrirBiblioteca={abrirBiblioteca} revisaoMidia={revisaoMidia} portaDoPacote={portaDoPacote} acoesDaSala={sala?.acoesTopo ?? acoesSala}
+          aoLugarDosAvisos={setLugarDosAvisos} avisosNoMapa={Boolean(lugarDosAvisos)}
           aoProcurarArquivo={(pisoId) => { pisoDaMidia.current = pisoId; arquivoDaMidia.current?.click(); }}
         />
       </Suspense>
@@ -1283,7 +1290,7 @@ export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, 
   return (
     <div ref={raiz} className="afty-ficha ec-raiz" data-status={encontro.status} data-mapa={noMapa ? "" : undefined}
       data-menu-do-site={noMapa || (encontro.status === "ativo" && larguraMedia) ? "icones" : undefined} style={areaDoMapa}>
-      {avisos}
+      {lugarDosAvisos ? createPortal(avisos, lugarDosAvisos) : avisos}
       {tela}
       {macrosSala && painelMacros && <Suspense fallback={null}><PainelDeMacros compacto encontro={encontro} acoes={estado.acoes} onFechar={() => abrirMacros(false)} /></Suspense>}
       {noMapa && (

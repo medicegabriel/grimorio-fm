@@ -747,8 +747,23 @@ t("no trilho só um fica aceso", [
   t("turno: em 1359 os três últimos vão para o Mais, e em 1360 não", [1359, 1360].map((l) => turno({ inteiro: em(l, 900).turnoInteiro })?.[1]), [["mesa-rodada", "mesa-config", "mesa-encerrar"], []]);
   t("turno: Planejando e Finalizado só têm o que vale fora da luta, sem um Mais de um item só", [turno({ acoes: foraDaLuta, inteiro: false }), turno({ acoes: foraDaLuta, pausa: false, inteiro: false })], [[["mesa-lista", "pausa", "mesa-config"], []], [["mesa-lista", "mesa-config"], []]]);
   t("turno: o que a câmera perde por falta de altura vai para o Mais dele", turno({ cameraInteira: false })?.[1], ["vez", "seguir"]);
-  t("turno: a barra de cima não repete o que está na ilha", ["{!flutuante && !(estreita && faixaDaLuta) && andamento}", "{!flutuante && !estreita && botoesDeAcao(false)}", "{!flutuante && !estreita && botaoDePausa(false)}", "const principalNaBarra = acaoPrincipal && !flutuante"].map((x) => moldura.includes(x)), [true, true, true, true]);
+
   t("câmera: os cinco botões num lugar só, e o quinto é Seguir Token", ["Aproximar", "Afastar", "Ver o Mapa Inteiro", "Centralizar na Vez", "Seguir Token"].map((n) => (moldura.match(new RegExp(`<BotaoDeIcone [^\\n]*rotulo="${n}"`, "g")) ?? []).length), [1, 1, 1, 1, 1]);
+  /* 11D: cada controle da barra antiga mora em uma ilha só. As ilhas são trechos do arquivo da moldura. */
+  const trecho = (de) => { const i = moldura.indexOf(de); return i < 0 ? "" : moldura.slice(i, moldura.indexOf("\n  );", i)); };
+  const deCima = trecho("const ilhasDeCima = flutuante && (");
+  const [cena = "", sala = ""] = deCima.split('aria-label="Sala"');
+  const ilhas = { cena, sala, turno: trecho("const ilhaDoTurno = turno && ("), trilho: trecho("const ilhaDoTrilho = trilho && (") };
+  const ondeEsta = (x) => Object.entries(ilhas).flatMap(([n, tx]) => Array(tx.split(x).length - 1).fill(n));
+  t("ilhas: cada controle da barra antiga está em uma ilha, uma vez só", ["{voltar}", "&& nome}", "{controles}", "{botoesDaSala}", "{botaoPainel}", "{botaoPrincipal}", "{turno.itens.map(botaoDaIlha)}", "{rodada}", "Vez de"].map(ondeEsta),
+    [["cena"], ["cena"], ["cena"], ["sala"], ["sala"], ["turno"], ["turno"], ["turno"], ["turno"]]);
+  t("ilhas: na flutuante a barra antiga não é montada, e na fixa os controles continuam fora dela", [/\{!flutuante && \(\s*<header className="vtt-topo">/.test(moldura), moldura.includes("{!flutuante && controles}")], [true, true]);
+  t("ilhas: na Sala, fora dela e sem nuvem o Painel fica no mesmo canto, e o traço só existe com o que separar", [sala.includes("{botoesDaSala && <span className=\"vtt-separador\""), tela.includes("acoesDaSala={sala?.acoesTopo ?? acoesSala}")], [true, true]);
+  t("ilhas: Piso só com mais de um, e Desfazer só com movimento a desfazer, nas duas molduras", [tela.includes("{pisos.length > 1 && ("), /\{!finalizado && ultimoMovimento && \(ilhas\s*\? <button [^\n]*aria-label="Desfazer Movimento" title="Desfazer Movimento"[^\n]*\s*: <button [^\n]*>Desfazer Movimento<\/button>\)\}/.test(tela)], [true, true]);
+  t("avisos: os da tela vão para a camada do mapa só com as ilhas, e Sem Conexão não aparece duas vezes", [
+    tela.includes("{lugarDosAvisos ? createPortal(avisos, lugarDosAvisos) : avisos}"), moldura.includes("{flutuante && aoLugarDosAvisos && <div ref={aoLugarDosAvisos}"), tela.includes("{!avisosNoMapa && sala?.semConexao && !finalizado && <Aviso>"),
+  ], [true, true, true]);
+  t("ilhas: o fundo é opaco com as duas chaves de moldura ligadas", ((css) => [/\.vtt-ilha \{[^}]*background: var\(--afty-card\);/.test(css), /\.vtt-rodape > \* \{[^}]*background: var\(--afty-card\);/.test(css), /\.ec-aviso \{ background: color-mix\(in oklab, var\(--afty-aviso\) 10%, var\(--afty-card\)\); \}/.test(css)])(texto("vtt.css")), [true, true, true]);
   t("encaixe: a ação sem lugar é da ilha do turno", (() => { const e = ENC.criarEncaixes(); const a = { id: "x", rotulo: "X", icone: {}, aoAcionar() {} }; e.registrarAcaoDaBarra(a); e.registrarAcaoDaBarra({ ...a, id: "y", lugar: "trilho" }); return e.acoes().map((i) => i.lugar); })(), ["turno", "trilho"]);
 }
 

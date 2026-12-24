@@ -268,6 +268,7 @@ export default function MolduraDoMapa({
   mostrar = null, aoAbrirFicha = null, renderMenuDoToken = null,
   pings = [], regua = null, contexto = null, bandeja = null, barraDeGrupo = null,
   aoProcurarArquivo = null, controlesDaCena = null, avisosDaCena = null,
+  aoLugarDosAvisos = null, // recebe o elemento em que a tela põe os avisos dela na moldura flutuante, ou null
   rodada = null, vezNome = null, pausa = null, acoesDaSala = null, faixaDaLuta = null, somenteLeitura = null, acaoDoVazio = null,
 }) {
   const [raiz, setRaiz] = useState(null);
@@ -905,7 +906,7 @@ export default function MolduraDoMapa({
   const IconeDaAcao = acaoPrincipal?.icone;
   const temTrilho = !estreita && !flutuante && (ferramentas.length > 0 || daEsquerda.length > 0 || podeSomar);
   // Quando a faixa da luta carrega o Encerrar Meu Turno, a barra de cima não repete a ação principal.
-  const principalNaBarra = acaoPrincipal && !flutuante && !(estreita && faixaDaLuta);
+  const principalNaBarra = acaoPrincipal && !(estreita && faixaDaLuta);
   const botaoPrincipal = acaoPrincipal && (
     <button type="button" className="vtt-botao vtt-principal" onClick={acaoPrincipal.onClick} disabled={acaoPrincipal.desabilitada}>
       {IconeDaAcao && <IconeDaAcao size={16} aria-hidden="true" />}
@@ -951,27 +952,52 @@ export default function MolduraDoMapa({
     </div>
   );
 
+  const botaoPainel = (
+    <BotaoDeIcone
+      icone={PanelRight} rotulo="Painel" ativo={Boolean(idDireito)} aria-expanded={Boolean(idDireito)} botaoRef={botaoDoPainel}
+      onClick={alternarPainel}
+    />
+  );
+  const voltar = onVoltar && <BotaoDeIcone icone={ArrowLeft} rotulo="Voltar" onClick={onVoltar} />;
+  const nome = (
+    <div className="vtt-titulo">
+      <strong title={titulo}>{titulo}</strong>
+      {subtitulo && <span title={subtitulo}>{subtitulo}</span>}
+    </div>
+  );
+  const controles = typeof controlesDaCena === "function" ? controlesDaCena(flutuante) : controlesDaCena;
+  const botoesDaSala = daSala(false);
+  const ilhasDeCima = flutuante && (
+    <div className="vtt-cima">
+      <section className="vtt-ilha vtt-cena" aria-label="Cena">
+        {voltar}
+        {arranjo.nomeDaCena && nome}
+        {controles}
+      </section>
+      <section className="vtt-ilha vtt-sala" aria-label="Sala">
+        {botoesDaSala}
+        {botoesDaSala && <span className="vtt-separador" aria-hidden="true" />}
+        {botaoPainel}
+      </section>
+    </div>
+  );
+
   return (
     <div ref={guardarRaiz} className="afty-ficha vtt" data-faixa={flutuante ? undefined : faixa} data-moldura={flutuante ? "flutuante" : undefined} data-arranjo={flutuante ? marcasDoArranjo(arranjo) : undefined} data-papel={papel} onKeyDown={aoTeclar}>
-      <header className="vtt-topo">
-        {onVoltar && <BotaoDeIcone icone={ArrowLeft} rotulo="Voltar" onClick={onVoltar} />}
-        <div className="vtt-titulo">
-          <strong title={titulo}>{titulo}</strong>
-          {subtitulo && <span title={subtitulo}>{subtitulo}</span>}
-        </div>
-        {!flutuante && !(estreita && faixaDaLuta) && andamento}
-        {principalNaBarra && botaoPrincipal}
-        {!flutuante && !estreita && botoesDeAcao(false)}
-        {!flutuante && !estreita && botaoDePausa(false)}
-        {!estreita && daSala(false)}
-        {!estreita && (
-          <BotaoDeIcone
-            icone={PanelRight} rotulo="Painel" ativo={Boolean(idDireito)} aria-expanded={Boolean(idDireito)} botaoRef={botaoDoPainel}
-            onClick={alternarPainel}
-          />
-        )}
-      </header>
-      {typeof controlesDaCena === "function" ? controlesDaCena(flutuante) : controlesDaCena}
+      {!flutuante && (
+        <header className="vtt-topo">
+          {voltar}
+          {nome}
+          {!(estreita && faixaDaLuta) && andamento}
+          {principalNaBarra && botaoPrincipal}
+          {!estreita && botoesDeAcao(false)}
+          {!estreita && botaoDePausa(false)}
+          {!estreita && botoesDaSala}
+          {!estreita && botaoPainel}
+        </header>
+      )}
+      {ilhasDeCima}
+      {!flutuante && controles}
       {estreita && faixaDaLuta}
 
       <div className="vtt-corpo">
@@ -1014,6 +1040,7 @@ export default function MolduraDoMapa({
             )}
 
             <div className="vtt-avisos">
+              {flutuante && aoLugarDosAvisos && <div ref={aoLugarDosAvisos} className="vtt-avisos-da-tela" />}
               {avisosDaCena}
               {falhou && <Aviso erro acao={botaoDeRecarregar}>Não Foi Possível Desenhar o Mapa</Aviso>}
               {avisoDoDesenhista && <Aviso onFechar={() => setAviso(null)}>{avisoDoDesenhista}</Aviso>}
