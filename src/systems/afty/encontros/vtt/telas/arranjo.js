@@ -62,3 +62,20 @@ export function itensDoTrilho({ ferramentas = [], paineis = [], acoes = [], pode
   const mais = inteiro ? [] : grupos.flat().filter((x) => x.item.raro);
   return { grupos: grupos.map((g) => g.filter((x) => !mais.includes(x))).filter((g) => g.length), mais };
 }
+
+const ORDEM_DA_PAUSA = 25; // entre Reforços e Nova Rodada
+
+/**
+ * A ilha do turno, depois da ação principal: `{ itens, mais }`, com itens `{ tipo, id, item }`. Sem largura, o que é `raro` vai
+ * para o Mais, e sem altura vão também os dois botões que a ilha da câmera perde. Um Mais de um item só não existe.
+ */
+export function itensDoTurno({ acoes = [], pausa = false, inteiro = true, cameraInteira = true }) {
+  const todos = [
+    ...acoes.filter((a) => a.lugar !== "trilho").map((item) => ({ tipo: "acao", id: item.id, item, ordem: item.ordemNaIlha ?? item.ordem })),
+    ...(pausa ? [{ tipo: "pausa", id: "pausa", item: {}, ordem: ORDEM_DA_PAUSA }] : []),
+  ].sort((a, b) => a.ordem - b.ordem);
+  const raros = inteiro ? [] : todos.filter((x) => x.item.raro);
+  const daCamera = cameraInteira ? [] : ["vez", "seguir"].map((id) => ({ tipo: "camera", id, item: {} }));
+  if (raros.length + daCamera.length < 2) return { itens: todos, mais: [] };
+  return { itens: todos.filter((x) => !raros.includes(x)), mais: [...daCamera, ...raros] };
+}

@@ -737,6 +737,18 @@ t("no trilho só um fica aceso", [
     moldura.includes('acoes.filter((a) => a.lugar !== "trilho").map((a) => botaoDeAcao(a, comNome))'), /\{!ilhas && \(\s*<>\s*<button [^\n]*>Cenas Salvas<\/button>[^]*?Regiões<\/button>\}[^]*?Macros<\/button>\}\s*<\/>\s*\)\}/.test(tela),
     moldura.includes('typeof controlesDaCena === "function" ? controlesDaCena(flutuante) : controlesDaCena'),
   ], [true, true, true]);
+  /* 11C: a ilha do turno, lida do que a tela registra. Fora da luta somem as que só valem nela. */
+  const registradas = [...tela.matchAll(/\bacao\("([a-z-]+)", "[^"]+", \w+, (\d+), "\w+"(, true)?(?:, \{ ([^}]*) \})?\)/g)]
+    .map(([, id, ordem, naLuta, extra = ""]) => ({ id, ordem: Number(ordem), naLuta: Boolean(naLuta), raro: /raro: true/.test(extra), ordemNaIlha: Number(extra.match(/ordemNaIlha: (\d+)/)?.[1]) || undefined }))
+    .concat({ id: "mesa-config", ordem: 50, raro: /ordem: 50, papeis: \["mestre"\], raro: true,/.test(tela) });
+  const turno = (x) => { const r = ARR.itensDoTurno?.({ acoes: [...registradas, ...daCena], pausa: true, ...x }); return r && [r.itens.map((i) => i.id), r.mais.map((i) => i.id)]; };
+  const foraDaLuta = [...registradas.filter((a) => !a.naLuta), ...daCena];
+  t("turno: na luta, os seis na ordem da maquete, com Encerrar por último", turno({}), [["mesa-lista", "mesa-reforcos", "pausa", "mesa-rodada", "mesa-config", "mesa-encerrar"], []]);
+  t("turno: em 1359 os três últimos vão para o Mais, e em 1360 não", [1359, 1360].map((l) => turno({ inteiro: em(l, 900).turnoInteiro })?.[1]), [["mesa-rodada", "mesa-config", "mesa-encerrar"], []]);
+  t("turno: Planejando e Finalizado só têm o que vale fora da luta, sem um Mais de um item só", [turno({ acoes: foraDaLuta, inteiro: false }), turno({ acoes: foraDaLuta, pausa: false, inteiro: false })], [[["mesa-lista", "pausa", "mesa-config"], []], [["mesa-lista", "mesa-config"], []]]);
+  t("turno: o que a câmera perde por falta de altura vai para o Mais dele", turno({ cameraInteira: false })?.[1], ["vez", "seguir"]);
+  t("turno: a barra de cima não repete o que está na ilha", ["{!flutuante && !(estreita && faixaDaLuta) && andamento}", "{!flutuante && !estreita && botoesDeAcao(false)}", "{!flutuante && !estreita && botaoDePausa(false)}", "const principalNaBarra = acaoPrincipal && !flutuante"].map((x) => moldura.includes(x)), [true, true, true, true]);
+  t("câmera: os cinco botões num lugar só, e o quinto é Seguir Token", ["Aproximar", "Afastar", "Ver o Mapa Inteiro", "Centralizar na Vez", "Seguir Token"].map((n) => (moldura.match(new RegExp(`<BotaoDeIcone [^\\n]*rotulo="${n}"`, "g")) ?? []).length), [1, 1, 1, 1, 1]);
   t("encaixe: a ação sem lugar é da ilha do turno", (() => { const e = ENC.criarEncaixes(); const a = { id: "x", rotulo: "X", icone: {}, aoAcionar() {} }; e.registrarAcaoDaBarra(a); e.registrarAcaoDaBarra({ ...a, id: "y", lugar: "trilho" }); return e.acoes().map((i) => i.lugar); })(), ["turno", "trilho"]);
 }
 

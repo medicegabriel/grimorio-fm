@@ -17,9 +17,9 @@ import { celulaDe, ladoDoToken } from "./geometria.js";
 import { limitesDaCena, pisoDaCena } from "./mapas.js";
 import { faixaDoToken, marcasDoToken } from "./medidas-do-token.js";
 import { aroDeste } from "./retrato-do-token.js";
-import { itensDoTrilho, marcasDoArranjo } from "./arranjo.js";
+import { itensDoTrilho, itensDoTurno, marcasDoArranjo } from "./arranjo.js";
 import { Grupos, Mais } from "./ilhas.jsx";
-import { useArranjo, useDevolverFoco } from "./usar-ilhas.js";
+import { useArranjo, useCruzamento, useDevolverFoco } from "./usar-ilhas.js";
 import { gravarMoldura, gravarPreferencia, lerMoldura, lerPreferencia } from "./preferencia.js";
 import { NOMES, criarDesenhistaComQueda, sondarAceleracao } from "./selecao.js";
 import { useDicaDeToque, useGestos } from "./usar-gestos.js";
@@ -862,7 +862,7 @@ export default function MolduraDoMapa({
   const botaoDePausa = (comNome) => pausa && (
     <button
       type="button" className="vtt-botao" aria-pressed={Boolean(pausa.ativa)} disabled={Boolean(pausa.indisponivel)}
-      aria-label="Pausar Automação" title={pausa.indisponivel || "Pausar Automação"} onClick={pausa.aoAlternar}
+      key="pausa" aria-label="Pausar Automação" title={pausa.indisponivel || "Pausar Automação"} onClick={pausa.aoAlternar}
     >
       {pausa.ativa ? <Play size={18} aria-hidden="true" /> : <Pause size={18} aria-hidden="true" />}
       {comNome && <span>Pausar Automação</span>}
@@ -880,11 +880,18 @@ export default function MolduraDoMapa({
   });
   const botaoDaIlha = ({ tipo, item }) => ({
     mover: () => botaoDeMover(false), somar: () => botaoDeSomar(false), ferramenta: () => botaoDeFerramenta(item, false),
-    painel: () => botaoDePainel(item, false), acao: () => botaoDeAcao(item, false),
+    painel: () => botaoDePainel(item, false), acao: () => botaoDeAcao(item, false), pausa: () => botaoDePausa(false),
   })[tipo]();
-  const noMais = ({ tipo, id, item }) => (tipo === "painel"
-    ? { id, rotulo: item.titulo, icone: item.icone, motivo: ocupado ? item.titulo : motivo(item, consulta), ativo: aceso === id, fazer: () => abrirPainel(item) }
-    : { id, rotulo: item.rotulo, icone: item.icone, motivo: motivoDe(item, consulta, noToque), fazer: () => acionar(item) });
+  const naCamera = {
+    vez: { rotulo: "Centralizar na Vez", icone: Crosshair, apagado: falhou || !tokens.some((t) => t.id === vezTokenId) },
+    seguir: { rotulo: "Seguir Token", icone: LocateFixed, apagado: falhou || (seguindo === null && !alvoDeSeguir), ativo: seguindo !== null },
+  };
+  const mexerNaCamera = (id) => (id === "vez" ? centralizarNaVez() : alternarSeguir());
+  const noMais = ({ tipo, id, item }) => {
+    if (tipo === "painel") return { id, rotulo: item.titulo, icone: item.icone, motivo: ocupado ? item.titulo : motivo(item, consulta), ativo: aceso === id, fazer: () => abrirPainel(item) };
+    if (tipo === "camera") return { id, ...naCamera[id], motivo: naCamera[id].apagado ? naCamera[id].rotulo : null, fazer: () => mexerNaCamera(id) };
+    return { id, rotulo: item.rotulo, icone: item.icone, motivo: motivoDe(item, consulta, noToque), fazer: () => acionar(item) };
+  };
   const escolherNoMais = (sair, fazer) => depoisDeSair(true, sair, fazer);
   const ilhaDoTrilho = trilho && (
     <nav className="vtt-trilho vtt-ilha" aria-label="Ferramentas">
@@ -893,10 +900,18 @@ export default function MolduraDoMapa({
     </nav>
   );
 
+  useCruzamento(raizRef, flutuante, idDireito);
+
   const IconeDaAcao = acaoPrincipal?.icone;
   const temTrilho = !estreita && !flutuante && (ferramentas.length > 0 || daEsquerda.length > 0 || podeSomar);
   // Quando a faixa da luta carrega o Encerrar Meu Turno, a barra de cima não repete a ação principal.
-  const principalNaBarra = acaoPrincipal && !(estreita && faixaDaLuta);
+  const principalNaBarra = acaoPrincipal && !flutuante && !(estreita && faixaDaLuta);
+  const botaoPrincipal = acaoPrincipal && (
+    <button type="button" className="vtt-botao vtt-principal" onClick={acaoPrincipal.onClick} disabled={acaoPrincipal.desabilitada}>
+      {IconeDaAcao && <IconeDaAcao size={16} aria-hidden="true" />}
+      {acaoPrincipal.rotulo}
+    </button>
+  );
   const andamento = rodada != null || vezNome ? (
     <span className="vtt-luta" aria-live="polite">
       {rodada != null && <span><Swords size={14} aria-hidden="true" />Rodada{" "}<b>{rodada}</b></span>}
@@ -904,6 +919,37 @@ export default function MolduraDoMapa({
       {vezNome && <span>Vez de{" "}<b title={vezNome}>{vezNome}</b></span>}
     </span>
   ) : null;
+
+  const turno = flutuante && itensDoTurno({
+    acoes: acoesAVista, pausa: Boolean(pausa), inteiro: arranjo.turnoInteiro, cameraInteira: arranjo.cameraInteira,
+  });
+  const ilhaDoTurno = turno && (
+    <section className="vtt-turno vtt-ilha" aria-label="Turno">
+      {(rodada != null || vezNome) && (
+        <div className="vtt-vez" aria-live="polite">
+          {rodada != null && <span>Rodada{" "}<b>{rodada}</b></span>}
+          {vezNome && <strong title={vezNome}>Vez de{" "}{vezNome}</strong>}
+        </div>
+      )}
+      {botaoPrincipal}
+      {acaoPrincipal && turno.itens.length > 0 && <span className="vtt-separador" aria-hidden="true" />}
+      {turno.itens.map(botaoDaIlha)}
+      {turno.mais.length > 0 && <Mais rotulo="Mais" lado="cima" dentro={raiz} itens={turno.mais.map(noMais)} aoEscolher={escolherNoMais} />}
+    </section>
+  );
+  const camadaDaCamera = (
+    <div className={`vtt-camera${flutuante ? " vtt-ilha" : ""}`} role="group" aria-label="Câmera">
+      <BotaoDeIcone icone={ZoomIn} rotulo="Aproximar" onClick={() => camera.zoom(1.25)} disabled={falhou} />
+      <BotaoDeIcone icone={ZoomOut} rotulo="Afastar" onClick={() => camera.zoom(0.8)} disabled={falhou} />
+      <BotaoDeIcone icone={Maximize2} rotulo="Ver o Mapa Inteiro" onClick={enquadrar} disabled={falhou} />
+      {(!flutuante || arranjo.cameraInteira) && (
+        <>
+          <BotaoDeIcone icone={Crosshair} rotulo="Centralizar na Vez" onClick={centralizarNaVez} disabled={naCamera.vez.apagado} />
+          <BotaoDeIcone icone={LocateFixed} rotulo="Seguir Token" ativo={seguindo !== null} onClick={alternarSeguir} disabled={naCamera.seguir.apagado} />
+        </>
+      )}
+    </div>
+  );
 
   return (
     <div ref={guardarRaiz} className="afty-ficha vtt" data-faixa={flutuante ? undefined : faixa} data-moldura={flutuante ? "flutuante" : undefined} data-arranjo={flutuante ? marcasDoArranjo(arranjo) : undefined} data-papel={papel} onKeyDown={aoTeclar}>
@@ -913,17 +959,10 @@ export default function MolduraDoMapa({
           <strong title={titulo}>{titulo}</strong>
           {subtitulo && <span title={subtitulo}>{subtitulo}</span>}
         </div>
-        {!(estreita && faixaDaLuta) && andamento}
-        {principalNaBarra && (
-          <button
-            type="button" className="vtt-botao vtt-principal" onClick={acaoPrincipal.onClick} disabled={acaoPrincipal.desabilitada}
-          >
-            {IconeDaAcao && <IconeDaAcao size={16} aria-hidden="true" />}
-            {acaoPrincipal.rotulo}
-          </button>
-        )}
-        {!estreita && botoesDeAcao(false)}
-        {!estreita && botaoDePausa(false)}
+        {!flutuante && !(estreita && faixaDaLuta) && andamento}
+        {principalNaBarra && botaoPrincipal}
+        {!flutuante && !estreita && botoesDeAcao(false)}
+        {!flutuante && !estreita && botaoDePausa(false)}
         {!estreita && daSala(false)}
         {!estreita && (
           <BotaoDeIcone
@@ -1000,13 +1039,7 @@ export default function MolduraDoMapa({
               </aside>
             )}
 
-            <div className="vtt-camera" role="group" aria-label="Câmera">
-              <BotaoDeIcone icone={ZoomIn} rotulo="Aproximar" onClick={() => camera.zoom(1.25)} disabled={falhou} />
-              <BotaoDeIcone icone={ZoomOut} rotulo="Afastar" onClick={() => camera.zoom(0.8)} disabled={falhou} />
-              <BotaoDeIcone icone={Maximize2} rotulo="Ver o Mapa Inteiro" onClick={enquadrar} disabled={falhou} />
-              <BotaoDeIcone icone={Crosshair} rotulo="Centralizar na Vez" onClick={centralizarNaVez} disabled={falhou || !tokens.some((t) => t.id === vezTokenId)} />
-              <BotaoDeIcone icone={LocateFixed} rotulo="Seguir Token" ativo={seguindo !== null} onClick={alternarSeguir} disabled={falhou || (seguindo === null && !alvoDeSeguir)} />
-            </div>
+            {!flutuante && camadaDaCamera}
 
             {estreita && (
               <button type="button" className="vtt-botao vtt-abrir-folha" aria-label="Ferramentas" title="Ferramentas" onClick={() => setFolha(true)}>
@@ -1031,6 +1064,8 @@ export default function MolduraDoMapa({
           )}
         </div>
 
+        {ilhaDoTurno}
+
         {!estreita && idDireito && (
           <aside className="vtt-painel" data-por-cima={painelPorCima ? "sim" : "nao"} aria-label="Painel">
             <div className="vtt-painel-topo">
@@ -1040,6 +1075,7 @@ export default function MolduraDoMapa({
             {corpoDoPainel}
           </aside>
         )}
+        {flutuante && camadaDaCamera}
       </div>
 
       {estreita && (

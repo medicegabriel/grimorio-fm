@@ -371,15 +371,15 @@ function registrarNoMapa({ registrarPainel, registrarAcaoDaBarra }) {
   painel("mesa-ordem", "Ordem", ListOrdered, 10, PainelDaOrdem, false);
   painel("mesa-ficha", "Ficha", FileText, 20, PainelDaFicha, false);
   painel("mesa-registro", "Registro", ScrollText, 30, PainelDoRegistro, true);
-  const acao = (id, rotulo, icone, ordem, fazer, soNaLuta = false) => registrarAcaoDaBarra({
-    id, rotulo, icone, ordem, papeis: ["mestre"],
+  const acao = (id, rotulo, icone, ordem, fazer, soNaLuta = false, naIlha = {}) => registrarAcaoDaBarra({
+    id, rotulo, icone, ordem, papeis: ["mestre"], ...naIlha,
     visivel: (api) => !!mesaDe(api) && (!soNaLuta || mesaDe(api).status === ENCONTRO_STATUS.ATIVO),
     aoAcionar: (api) => mesaDe(api)?.[fazer]?.(),
   });
   acao("mesa-lista", "Lista", List, 10, "verLista");
   acao("mesa-reforcos", "Reforços", UserPlus, 20, "reforcos", true);
-  acao("mesa-rodada", "Nova Rodada", RotateCw, 30, "novaRodada", true);
-  acao("mesa-encerrar", "Encerrar", Flag, 40, "encerrar", true);
+  acao("mesa-rodada", "Nova Rodada", RotateCw, 30, "novaRodada", true, { raro: true });
+  acao("mesa-encerrar", "Encerrar", Flag, 40, "encerrar", true, { raro: true, ordemNaIlha: 60 });
   // As do trilho da moldura flutuante. Na fixa são os botões de `controlesDaCena`.
   const daCena = (id, rotulo, icone, ordem, fazer) => registrarAcaoDaBarra({
     id, rotulo, icone, ordem, papeis: ["mestre"], lugar: "trilho", raro: true,
@@ -389,7 +389,7 @@ function registrarNoMapa({ registrarPainel, registrarAcaoDaBarra }) {
   daCena("mesa-regioes", "Regiões", Shapes, 70, "regioes");
   daCena("mesa-macros", "Macros", Wand2, 80, "macros");
   registrarAcaoDaBarra({
-    id: "mesa-config", rotulo: "Configurações do Encontro", icone: Settings, ordem: 50, papeis: ["mestre"],
+    id: "mesa-config", rotulo: "Configurações do Encontro", icone: Settings, ordem: 50, papeis: ["mestre"], raro: true,
     visivel: (api) => !!mesaDe(api),
     indisponivel: (api) => (mesaDe(api)?.status === ENCONTRO_STATUS.FINALIZADO ? "Encontro Finalizado" : null),
     aoAcionar: (api) => mesaDe(api)?.config(),

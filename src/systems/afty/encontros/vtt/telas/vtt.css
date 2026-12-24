@@ -335,7 +335,15 @@
    cartões dos Encontros translúcidos. */
 .vtt-camada { display: contents; }
 
-.vtt[data-moldura="flutuante"] { --vtt-margem: 12px; --vtt-vao: 8px; --vtt-alvo: 36px; --vtt-ordem: 340px; --vtt-cartao: 280px; }
+.vtt[data-moldura="flutuante"] {
+  --vtt-margem: 12px;
+  --vtt-vao: 8px;
+  --vtt-alvo: 36px;
+  --vtt-ordem: 340px;
+  --vtt-cartao: 280px;
+  --vtt-ilha: calc(var(--vtt-alvo) + 12px); /* a espessura de uma ilha */
+  --vtt-acima: calc(var(--vtt-ilha) + var(--vtt-vao)); /* o que a ilha do turno toma embaixo */
+}
 .vtt[data-arranjo~="medio"] { --vtt-ordem: 324px; }
 .vtt[data-arranjo~="painel-baixo"] { --vtt-cartao: 256px; }
 
@@ -343,10 +351,15 @@
   position: static;
   z-index: auto;
   display: grid;
-  grid-template: "trilho camada painel" minmax(0, 1fr) / auto minmax(0, 1fr) auto;
+  grid-template: "trilho camada painel camera" minmax(0, 1fr) / var(--vtt-ilha) minmax(0, 1fr) auto var(--vtt-ilha);
   gap: var(--vtt-vao);
   align-items: start;
   padding: var(--vtt-margem);
+}
+.vtt[data-arranjo~="painel-baixo"] > .vtt-corpo {
+  grid-template:
+    "trilho camada camera" minmax(0, 1fr)
+    "trilho painel camera" fit-content(calc(40% + var(--vtt-acima))) / var(--vtt-ilha) minmax(0, 1fr) var(--vtt-ilha);
 }
 .vtt[data-moldura="flutuante"] .vtt-area { display: contents; }
 .vtt[data-moldura="flutuante"] .vtt-palco { z-index: 0; }
@@ -390,11 +403,13 @@
   flex-direction: column;
   align-items: center;
   gap: var(--vtt-vao);
-  height: 100%;
+  height: calc(100% - var(--vtt-acima));
   min-width: 0;
   min-height: 0;
   pointer-events: none;
 }
+/* Com o painel embaixo, é ele quem fica logo acima da ilha do turno. */
+.vtt[data-arranjo~="painel-baixo"]:has(.vtt-painel) .vtt-camada { height: 100%; }
 .vtt[data-moldura="flutuante"] .vtt-camada > * { pointer-events: auto; }
 .vtt[data-moldura="flutuante"] .vtt-camada > :is(.vtt-avisos, .vtt-rodape, .vtt-vazio) { pointer-events: none; }
 /* De cima para baixo: o token focado pelo teclado, os avisos, o cartão, e embaixo a barra de grupo e a bandeja. */
@@ -415,6 +430,29 @@
 .vtt[data-moldura="flutuante"] .vtt-vazio { position: static; order: 3; flex: none; margin-block: auto; transform: none; }
 .vtt[data-moldura="flutuante"] .vtt-rodape { position: static; order: 4; flex: 0 1 auto; width: 100%; min-height: 0; margin-top: auto; }
 .vtt[data-moldura="flutuante"] .vtt-vazio ~ .vtt-rodape { margin-top: 0; }
+.vtt[data-moldura="flutuante"] .vtt-rodape > * { box-sizing: border-box; background: var(--afty-card); }
+.vtt[data-moldura="flutuante"] .vtt-rodape > .ec-grupo { flex: 0 1 auto; min-height: 0; }
+.vtt[data-moldura="flutuante"] .vtt-rodape > :not(.ec-grupo) { flex: none; border: 1px solid var(--afty-borda-forte); border-radius: var(--afty-raio, 12px); }
+
+/* Embaixo, no meio do mapa inteiro, e nunca sobre as duas colunas. */
+.vtt[data-moldura="flutuante"] .vtt-turno {
+  position: absolute;
+  bottom: var(--vtt-margem);
+  right: 0;
+  left: 0;
+  width: fit-content;
+  max-width: calc(100% - 2 * (var(--vtt-margem) + var(--vtt-ilha) + var(--vtt-vao)));
+  height: var(--vtt-ilha);
+  margin-inline: auto;
+}
+.vtt-vez { display: grid; flex: 0 1 152px; gap: 2px; box-sizing: border-box; min-width: 72px; width: 152px; padding: 0 8px; color: var(--afty-texto-suave); font-size: 0.75rem; line-height: 1.2; }
+.vtt-vez > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.vtt-vez b { font-family: var(--afty-fonte-num); color: var(--afty-texto); }
+.vtt-vez strong { color: var(--afty-destaque-texto); font-size: 0.875rem; }
+.vtt.afty-ficha .vtt-ilha .vtt-principal { padding: 0 14px; border-color: transparent; background: color-mix(in oklab, var(--afty-destaque) 72%, black); color: var(--afty-texto); white-space: nowrap; }
+
+.vtt[data-moldura="flutuante"] .vtt-camera { position: relative; right: auto; bottom: auto; grid-area: camera; flex-direction: column; align-self: end; gap: 2px; }
+.vtt[data-moldura="flutuante"] .vtt-camera .vtt-botao { box-shadow: none; }
 
 .vtt[data-moldura="flutuante"] :is(.vtt-painel, .vtt-gaveta) {
   border: 1px solid var(--afty-borda-forte);
@@ -430,6 +468,13 @@
   width: var(--vtt-ordem);
   max-height: 100%;
 }
+.vtt[data-moldura="flutuante"] .vtt-aba { min-width: 34px; justify-content: center; }
+.vtt[data-moldura="flutuante"]:is([data-arranjo~="painel-acima"], [data-turno-cruza]) .vtt-painel { max-height: calc(100% - var(--vtt-acima)); }
+.vtt[data-arranjo~="painel-baixo"][data-moldura] .vtt-painel { width: 100%; }
+.vtt[data-arranjo~="duas-colunas"] .vtt-painel .ec-fila-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* A Ficha alarga o painel (o `PAINEL_COM_FICHA` do EncontroTela), até onde o mapa deixa. */
+.vtt[data-arranjo~="painel-lado"][data-moldura] .vtt-painel:has([data-ficha-do-mapa]) { width: 560px; }
+.vtt[data-arranjo~="painel-lado"][data-arranjo~="painel-acima"] .vtt-painel:has([data-ficha-do-mapa]) { width: 430px; }
 
 /* O Mais de uma ilha, na raiz da moldura para a ilha que rola não o cortar. */
 .vtt.afty-ficha > .vtt-mais {
