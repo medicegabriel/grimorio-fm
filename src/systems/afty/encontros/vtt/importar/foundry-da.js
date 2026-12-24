@@ -191,7 +191,9 @@ function converterLuzes(fontes, imagem, avisos) {
     }
     if (pontoFora(x, y, imagem)) avisos.add(A.PONTOS_FORA);
     luzes.push({
-      id: novoId("luz-"), x, y, cor, intensidade: alfa,
+      // `tintAlpha` e `config.alpha` são a transparência da COR, e o Dungeon Alchemist exporta zero em luz acesa. Zero entra com
+      // intensidade 1 (autor, 2026-12-24), porque zero aqui apagaria a luz. Quem a desliga é `hidden`.
+      id: novoId("luz-"), x, y, cor, intensidade: alfa === 0 ? 1 : alfa,
       raioClaroM: bright * METROS_POR_PE, raioPenumbraM: dim * METROS_POR_PE,
       bloqueadaPorParede: fonte.walls, ligada: fonte.hidden !== true,
     });
