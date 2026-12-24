@@ -894,6 +894,10 @@
       "modo": "INTERFACE",
       "justificativa": "Encontro Unificado, etapa 4 (2026-11-17): adaptador da 2.5.2 sobre m252-vital.js, sem regra própria do Afty"
     },
+    "encontros/motores/m252-consulta.js": {
+      "modo": "INTERFACE",
+      "justificativa": "Consulta só de leitura da ficha da 2.5.2 no Encontro, com os textos e as contas da própria 2.5.2; fora do catálogo do Afty"
+    },
     "encontros/motores/m252-vital.js": {
       "modo": "INTERFACE",
       "justificativa": "Encontro Unificado, etapa 4 (2026-11-17): cópia fiel da conta da 2.5.2 (CombatantPanel, EncounterTracker, useEncounter) com a origem anotada; regra do livro 2.5.2, fora do catálogo do Afty"
@@ -1139,6 +1143,10 @@
     "ficha/ficha-vital.js": {
       "modo": "INTERFACE",
       "justificativa": "CL2 (2026-10-30): estado vital da sessão (saldo negativo, Portas da Morte, Ferimentos Complexos, p.313 e 314) como funções puras; a tabela de ferimentos é a do Livro, sem catálogo próprio de regra"
+    },
+    "ficha/ficha-morte-mesa.js": {
+      "modo": "INTERFACE",
+      "justificativa": "Liga os botões do Teste de Morte e da Medicina às operações do núcleo vital, sem regra própria."
     },
     "ficha/ficha-morte.js": {
       "modo": "INTERFACE",

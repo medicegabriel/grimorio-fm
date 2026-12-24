@@ -301,14 +301,15 @@ Para verificar o SQL localmente, instale `@electric-sql/pglite@0.5.15` fora do r
 - Qualquer pessoa com o endereço `/Ficha/<token>` pode abrir a ficha em modo **Só Leitura**, sem conta.
 - Cada abertura ou recarga lê a última versão sincronizada. Uma página já aberta mantém a versão que recebeu.
 - O acesso inclui o retrato, o tema e os addons que a ficha carrega, inclusive cópias de pacotes privados.
-- O acesso deixa de fora as anotações do narrador, o estado de jogo, a biblioteca de pacotes recebidos de aliados e os dados da conta.
+- A página mostra a Vida e a Energia atuais do dono, com o total de pontos temporários de cada uma, sem o nome das fontes.
+- O acesso deixa de fora as anotações do narrador, o restante do estado de jogo, a biblioteca de pacotes recebidos de aliados e os dados da conta.
 - O site não lista o link e pede aos buscadores que não indexem a página.
 - Cada ficha tem um link ativo por vez, sem expiração. Reabrir o diálogo mostra o mesmo endereço.
 - **Revogar Link** corta novas leituras do endereço. **Trocar Link** invalida o anterior e cria outro.
 
 ### O que a migração cria
 
-- O esquema `link_interno`, fora da Data API, com 12 funções de apoio sem execução por `PUBLIC`, `anon` ou `authenticated`.
+- O esquema `link_interno`, fora da Data API, com 13 funções de apoio (uma delas, `sessao_do_link`, vem do SQL de Vida e Energia) sem execução por `PUBLIC`, `anon` ou `authenticated`.
 - A tabela `link_interno.links`, com RLS ligada e sem políticas, guarda uma linha por código. A ficha é identificada por
   `user_id`, `chave` e `ficha_id`. `criado_em` registra a criação e `revogado_em`, quando preenchido, registra a revogação.
 - O índice parcial `links_um_ativo` garante um link ativo por ficha. `links_por_ficha` indexa a referência à ficha, e a chave
@@ -317,7 +318,7 @@ Para verificar o SQL localmente, instale `@electric-sql/pglite@0.5.15` fora do r
 
 | Função | Quem executa | O que faz |
 |---|---|---|
-| `ler_ficha_por_link(p_token text)` | `anon`, `authenticated` | Devolve `versao`, `atualizadoEm` e a ficha filtrada. Código inválido, inexistente, revogado ou ligado a ficha apagada ou inelegível devolve `null` |
+| `ler_ficha_por_link(p_token text)` | `anon`, `authenticated` | Devolve `versao`, `atualizadoEm`, a ficha filtrada e, se o dono tem sessão na nuvem, `sessao` com a Vida e a Energia atuais. Código inválido, inexistente, revogado ou ligado a ficha apagada ou inelegível devolve `null` |
 | `link_da_ficha(p_chave text, p_id text)` | `authenticated` | Consulta o código ativo da própria ficha, com a data de criação e a última sincronização |
 | `criar_link_ficha(p_chave text, p_id text)` | `authenticated` | Cria o link da própria ficha ou devolve o que já está ativo |
 | `trocar_link_ficha(p_chave text, p_id text)` | `authenticated` | Revoga o link ativo da própria ficha, se houver, e cria outro |
@@ -341,6 +342,10 @@ o código do endereço para buscar uma única ficha. A migração preserva as po
 5. Com o teste aprovado, repita a aplicação e as conferências no projeto de produção antes do push do recurso. Se a
    migração já estiver aplicada, confira a estrutura e as permissões. O registro da E5 em [afty-status.md](afty-status.md)
    confirma que o autor aplicou a migração no `fichafm` e que a leitura, a troca e a revogação passaram no banco real.
+6. **Vida e Energia atuais (2026-12-23).** Publique o site e, logo depois, cole no **SQL Editor** o arquivo inteiro
+   [`20261223170000_ficha_por_link_vida_energia.sql`](../supabase/migrations/20261223170000_ficha_por_link_vida_energia.sql) e clique em
+   **Run**. Entre um e outro nada quebra: sem este SQL o link segue abrindo com a Vida e a Energia cheias. Ele pode rodar de
+   novo. Se a migração do passo 2 for reaplicada, cole este outra vez, porque ela volta a leitura para a versão sem sessão.
 
 ### Conferências de estrutura
 
@@ -367,7 +372,7 @@ select has_schema_privilege('anon', 'link_interno', 'USAGE') as anon_acessa_esqu
        (select count(*) from pg_policies where schemaname = 'link_interno') as politicas_internas;
 ```
 
-Espere 17 funções de `postgres`, todas com `search_path` vazio. Só as cinco de `public` têm `definer` verdadeiro.
+Espere 18 funções de `postgres` (17 antes do passo 6), todas com `search_path` vazio. Só as cinco de `public` têm `definer` verdadeiro.
 `public_executa` deve ser falso em todas. A leitura pública permite `anon` e `authenticated`, as quatro do dono permitem
 só `authenticated`, e as internas não permitem nenhum dos dois. Na segunda consulta, só `links_rls` deve ser verdadeiro,
 com `politicas_internas` igual a zero.
@@ -381,9 +386,11 @@ teste fora de registros públicos.
    **Compartilhar**, crie e copie o link. Feche e reabra o diálogo. O endereço deve ser o mesmo. Se você começou sem conta,
    volte à ficha e abra **Compartilhar** de novo após o login.
 2. **Visitante (`anon`).** Abra o link copiado sem login, também no celular. A ficha deve mostrar **Só Leitura**, o retrato e
-   o tema, sem anotações do narrador nem o estado de jogo do dono. Na aba **Rede** do navegador, confira o `POST` para
+   o tema, sem anotações do narrador. A Vida e a Energia são as atuais do dono, com o total de temporários, e o
+   restante do estado de jogo fica de fora. Na aba **Rede** do navegador, confira o `POST` para
    `/rest/v1/rpc/ler_ficha_por_link`, com `apikey` publicável e corpo `{"p_token":"<token>"}`. A página envia o pedido sem
-   `Authorization`. Confira que a resposta tem `versao`, `atualizadoEm` e `ficha`, sem o token, o ID da ficha ou dados da conta.
+   `Authorization`. Confira que a resposta tem `versao`, `atualizadoEm`, `ficha` e `sessao` (só Vida, Energia e a chave
+   `Temporários`), sem nome de aliado, o token, o ID da ficha ou dados da conta.
 3. **Visitante (`anon`), permissões.** No cliente HTTP de teste, envie o mesmo `POST` com um código curto e outro de 43
    caracteres inexistente. Ambos devem devolver `null`. Usando só o `apikey`, chame as quatro funções do dono por `POST`
    em `/rest/v1/rpc/<função>` com `{"p_chave":"fm_creatures_player_v1","p_id":"<id da ficha de teste>"}`. As quatro devem
@@ -552,19 +559,57 @@ conta anônima é recusada), e a tabela `salas` fica fora da publicação do tem
 
 - **Tabelas** em `public` (todas com RLS e só com SELECT para o `authenticated`): `salas`,
   `sala_membros`, `sala_estado`, `sala_ordem_mestre`, `sala_resumos`, `sala_fichas` (ficha e sessão em
-  linhas separadas), `sala_compartilhamentos`, `sala_operacoes`, `sala_operacoes_publicas`. Em
+  linhas separadas), `sala_compartilhamentos`, `sala_operacoes`, `sala_operacoes_publicas`, `sala_vitais`. Em
   `sala_interno` (fora da Data API, sem grant): `tetos`, `varredura`, `resumos_completos`, `tentativas`.
 - O **modelo 2** (VTT) tem mais tabelas, na lista de "O banco no modelo 2". A lista acima é a do modelo 1.
 - **Nenhuma escrita direta.** Tudo passa por RPC: `ver_sala`, `criar_sala`, `entrar_na_sala`,
   `minhas_salas`, `trocar_senha`, `trancar`, `remover_membro`, `promover_mestre`, `fechar_sala`,
   `adicionar_combatente`, `remover_combatente`, `definir_visao`, `definir_dono`, `publicar_resumo`,
-  `gravar_ficha`, `compartilhar_ficha`, `gravar_estado`, `gravar_operacao`, `responder_pedido`.
-- **Publicação** `supabase_realtime`: 25 tabelas, as 8 do modelo 1 e as 17 do modelo 2, sem `salas`. A publicação passa a mandar só
+  `gravar_ficha`, `compartilhar_ficha`, `gravar_estado`, `gravar_operacao`, `responder_pedido`, `ocultar_vitais`.
+- **Publicação** `supabase_realtime`: 26 tabelas, as 8 do modelo 1, `sala_vitais` e as 17 do modelo 2, sem `salas`. A publicação passa a mandar só
   insert e update (nenhum DELETE sai do banco). Hoje nada mais do projeto usa o tempo real.
 - **Presence** em `realtime.messages`, canal privado `sala:<id>`, só para membro. Os avisos (Broadcast) do modelo 2 usam
   outros tópicos (ver abaixo).
 - **pg_cron**: a tarefa `sala_varrer` a cada 15 minutos (fecha as paradas, apaga as velhas). Sem
   pg_cron, as RPCs de entrada varrem sozinhas, no máximo a cada 5 minutos.
+
+### Notas do Narrador só para os Mestres (2026-12-23)
+
+A ficha da criatura 2.5.2 leva as Notas do Narrador, e a ficha de criatura Aberta é lida por todo membro (a delegada, pelo
+delegado). Um gatilho em `sala_fichas` tira o campo da ficha e o guarda numa linha `parte = 'mestre'`, que uma política
+restritiva deixa só para Mestre. O app junta as notas de volta (`comNotasDoMestre`, em `sala-cliente.js`). Notas vazias ficam
+na ficha.
+
+A ficha apagada (Sala fechada, combatente tirado) leva a linha do Mestre junto. Para o banco que já existe, depois de publicar o
+site e sem Sala do modelo 2 aberta (uma aba com o site antigo não junta as notas ao recuperar o Encontro), cole o arquivo inteiro
+[`20261223190000_sala_notas_do_narrador.sql`](../supabase/migrations/20261223190000_sala_notas_do_narrador.sql) no SQL Editor.
+Ele pode rodar de novo, move as notas já gravadas e continua valendo se um `salas.sql` anterior for colado por cima. Prova:
+`node supabase/prova-notas-do-narrador-pglite.mjs <pasta>/node_modules/@electric-sql/pglite/dist`.
+
+### Vida, PE e Alma escondidos dos outros (2026-12-23)
+
+O jogador pede para esconder a Vida, o PE e a Alma do próprio personagem, o Mestre (ou co-Mestre) aceita ou nega, e os dois podem
+voltar a mostrar. Vale nos dois modelos. Tudo passa pela RPC `ocultar_vitais(p_sala, p_combatente, p_acao)`, com `pedir`,
+`cancelar` e `mostrar` para o dono e `aceitar`, `negar` e `mostrar` para o Mestre. O personagem de um Mestre, ou sem dono, o Mestre
+esconde sem pedido (só pela RPC, a tela do Mestre ainda não tem esse botão).
+
+- **Onde fica.** `sala_vitais`, uma linha por personagem: o `estado` (`visivel`, `pedido`, `oculto`, `negado`) e, no oculto, o
+  `resumo` inteiro. Só o dono e os Mestres leem a linha. O personagem que sai da Sala leva o pedido e os números, e o oculto espera
+  (`dono_ao_sair`): se ele voltar com o mesmo id e o mesmo dono, já entra cortado.
+- **O corte.** Um gatilho em `sala_interno.resumos_completos` tira os números antes de qualquer cópia, e outro guarda
+  `sala_resumos.publico`. Sobram condições, efeitos, Caído, Morto e a marca `vitaisOcultos`. O Registro público perde a Vida de antes e
+  de depois e os valores de PE e de Alma, inclusive nas linhas antigas (que não voltam ao mostrar). O valor de um dano ou de uma
+  cura segue público, como nas criaturas. No mapa, a barra do token só vai a quem é dono ou tem Mover e Agir.
+- **Fica de fora.** A ficha compartilhada com um colega e a delegada com Mover e Agir levam a sessão, com os números.
+- **Custo.** O aceite regrava as linhas do Registro do personagem que têm número, e cada uma é um evento do tempo real.
+- **No aparelho.** `retrato.vitais` (`sala-cliente.js`) é null no banco sem este SQL, e aí o controle não aparece e a tabela não entra no
+  canal. Cada releitura pergunta de novo, e o canal reabre com a tabela quando ela aparece. Leitura em `estadoDosVitais` e `vitaisDoMestre` (`sala-telas.js`), telas em `sala-ui/VitaisNaSala.jsx`.
+
+Para o banco que já existe, depois de publicar o site, cole o arquivo inteiro
+[`20261223200000_sala_vitais_ocultos.sql`](../supabase/migrations/20261223200000_sala_vitais_ocultos.sql) no SQL Editor. Ele pode rodar de
+novo e continua valendo se um `salas.sql` anterior for colado por cima. Prova:
+`node supabase/prova-vitais-ocultos-pglite.mjs <pasta>/node_modules/@electric-sql/pglite/dist [outro salas.sql]` (o segundo argumento
+prova a migração sobre o `salas.sql` de outro ramo).
 
 ### O banco no modelo 2
 
@@ -957,7 +1002,7 @@ As telas moram em `src/nuvem/sala-ui/` (guia delas em `docs/afty-encontros.md`, 
 - **Sinais do jogador ao Mestre** como linha de `rolagem` (sem SQL novo): `dados.iniciativa` e `dados.fimDeTurno`. O banco confere que o jogador é dono do combatente que
   rola. O Mestre trata uma vez por linha, e o tratado fica em `encontro.sala.sinais` (`sala-telas.js`, `sinaisDoJogador`).
 - **Rolagens da Ficha** viram linha de `rolagem` (id `rol:<id da rolagem>`): o espelho do jogador publica o que o `log` da sessão ganhou, e a ligação do Mestre o que o `log`
-  de uma criatura ganhou. A rolagem escondida é só do Mestre (`escondida: true`).
+  de uma criatura ganhou. A rolagem escondida (`escondida: true`) é do Mestre ou do jogador, e só quem rolou e os Mestres leem (`migrations/20261223180000_sala_rolagem_escondida_do_jogador.sql`).
 - **Pedido do jogador**: `registrar("pedido", ...)` com a intenção e `delta: []`. O dono do alvo responde por `responder_pedido` com a operação medida no aparelho dele.
 - **Escrita que desiste**: `useSalaDoEncontro` devolve `falhas` e `tentarDeNovo`, e a tela do Mestre mostra o aviso.
 - **Perda de Vida** (T-46, 2026-12-21) é tipo próprio nas duas `gravar_operacao` e na `publica` (o valor aparece em toda visão, como o Dano). O Dano pela Metade gravado como

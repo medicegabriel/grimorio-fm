@@ -17,11 +17,13 @@ import { ChevronDown, Minus, Plus, RotateCcw, Check, X, AlertTriangle } from "lu
 import TextoRico from "../../ui/TextoRico";
 import { ListaDeFontes } from "./ui-fontes";
 import { estaLigado, Sessao } from "./ponte";
+import DadosDeVida from "../DadosDeVida";
 import { useCamadaDeVoltar } from "../../../../celular/camadas";
 import { sinal } from "./util";
 
 import { temMarcacao, rotuloOpcao, atalhosDoRecurso } from "./pecas-logica";
 import { nivelDoMedidor } from "../ficha-estado-tema";
+import { pctNegativo, pvExibido } from "../ficha-vital";
 export { ListaDeFontes };
 
 /* ---------------- painel flutuante ---------------- */
@@ -160,9 +162,11 @@ function Barra({ r, classe = "" }) {
   const teto = Math.max(1, r.max);
   const pctVida = Math.min(100, (Math.max(0, r.atual) / teto) * 100);
   const pctTemp = Math.min(100, (Math.max(0, r.temp) / teto) * 100);
+  const pctNeg = pctNegativo(r.atual, r.max);
   return (
     <span className={`afty-vital-trilho m-barra ${classe}`} data-recurso={r.tipo} aria-hidden="true">
       <span className="afty-vital-barra m-barra-cheia" style={{ width: `${pctVida}%` }} />
+      {pctNeg > 0 && <span className="afty-vital-barra afty-vital-negativo" style={{ width: `${pctNeg}%` }} />}
       {pctTemp > 0 && (
         <span className="afty-vital-barra afty-vital-casca m-barra-temp"
           style={{ width: `${pctTemp}%`, "--afty-vital-cor": r.tipo === "pe" ? "var(--afty-petemp)" : "var(--afty-pvtemp)" }} />
@@ -214,7 +218,7 @@ export function PainelVital({ tipo, m, onFechar, atalhos = false }) {
   const proprio = tipo === "proprio" ? Sessao.recursoProprioDe(m.ficha) : null;
   const gasta = tipo === "pe" || tipo === "preparo" || tipo === "proprio";
   const max = { pv: derived.hp, pe: derived.pe, alma: derived.almaMax, preparo: derived.pontosPreparo, proprio: proprio?.max ?? 0 }[tipo];
-  const atual = { pv: sessao.hpAtual, pe: sessao.peAtual, alma: sessao.almaAtual, preparo: Sessao.preparoDe(sessao, derived.pontosPreparo), proprio: Sessao.proprioDe(sessao, proprio?.max ?? 0) }[tipo];
+  const atual = { pv: pvExibido(sessao), pe: sessao.peAtual, alma: sessao.almaAtual, preparo: Sessao.preparoDe(sessao, derived.pontosPreparo), proprio: Sessao.proprioDe(sessao, proprio?.max ?? 0) }[tipo];
   const fontes = tipo === "pv" ? sessao.pvTempFontes : tipo === "pe" ? sessao.peTempFontes : null;
   const partes = derived.partes?.[{ pv: "hp", pe: "pe", alma: "almaMax", preparo: "pontosPreparo" }[tipo]] ?? null;
   const rotulo = { pv: "Vida", pe: derived.recursoLabel || "Energia", alma: "Alma", preparo: "Preparo", proprio: proprio?.nome ?? "Recurso" }[tipo];
@@ -266,6 +270,7 @@ export function PainelVital({ tipo, m, onFechar, atalhos = false }) {
       {avisoTemp && avisoTemp.marca === tempManual && (
         <div className="m-pv-aviso" role="status"><AlertTriangle aria-hidden="true" />{avisoTemp.texto}</div>
       )}
+      {tipo === "pv" && acoes.gastarDadosDeVida && <DadosDeVida sessao={sessao} derived={derived} onSessao={acoes.gastarDadosDeVida} onCurou={acoes.curouComDados} className="m-pv-dados" />}
       {fontes && Object.keys(fontes).length > 0 && (
         <div className="m-pv-bloco">
           <div className="m-rotulo">{tipo === "pv" ? "Vida Temporária" : `${rotulo} Temporário`}</div>
@@ -349,11 +354,13 @@ export function Controle({ c, m, compacto = false, limite = null }) {
       </span>
     );
   }
+  const vazio = e.opcaoPadrao ? [] : [{ id: null, label: "Nenhuma" }];
+  const atual = v ?? e.opcaoPadrao ?? null;
   if (ops.length <= (compacto ? 3 : 5)) {
     return (
       <span className="m-seg" role="radiogroup" aria-label={e.label}>
-        {[{ id: null, label: "Nenhuma" }, ...ops].map((o) => (
-          <button key={o.id ?? "nenhuma"} type="button" className="m-seg-op" role="radio" aria-checked={(v ?? null) === o.id} disabled={fora} onClick={() => m.estadoMuda(e, o.id, c.id)}>
+        {[...vazio, ...ops].map((o) => (
+          <button key={o.id ?? "nenhuma"} type="button" className="m-seg-op" role="radio" aria-checked={atual === o.id} disabled={fora} onClick={() => m.estadoMuda(e, o.id, c.id)}>
             {rotuloOpcao(o.label)}
           </button>
         ))}
@@ -362,8 +369,8 @@ export function Controle({ c, m, compacto = false, limite = null }) {
   }
   return (
     <span className="m-ctrl m-select">
-      <select className="afty-campo" value={v ?? ""} disabled={fora} aria-label={e.label} onChange={(ev) => m.estadoMuda(e, ev.target.value || null, c.id)}>
-        <option value="">Nenhuma</option>
+      <select className="afty-campo" value={atual ?? ""} disabled={fora} aria-label={e.label} onChange={(ev) => m.estadoMuda(e, ev.target.value || null, c.id)}>
+        {vazio.length > 0 && <option value="">Nenhuma</option>}
         {ops.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
       </select>
       <ChevronDown aria-hidden="true" />

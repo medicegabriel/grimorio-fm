@@ -45,6 +45,7 @@ import { RegistroDaSala } from "./sala-ui/PainelDaSala";
 import { AvisosDoMapa, RegistroDaDelegacao } from "./sala-ui/PecasDoMapa";
 import { Casca, Presentes } from "./sala-ui/PecasSala";
 import TelaDoJogador from "./sala-ui/TelaDoJogador";
+import { PedidosDeVitais } from "./sala-ui/VitaisNaSala";
 import useExtensoesDaSala from "./sala-ui/usar-extensoes";
 import useNotasDaSala from "./sala-ui/usar-notas";
 
@@ -150,8 +151,11 @@ function useProjetorDaSala({ cliente, retrato, ligado, aoEstado, mapa }) {
     projetor.receberEstado(e, retratos);
   }, [aoEstado, projetor, mapa]);
   const previaDeJogador = useMemo(
-    () => (projetor ? { participantes: projetor.participantesDoBanco(retrato.membros, retrato.ordem?.memorias), delegacoes: estado.delegacoes } : undefined),
-    [projetor, retrato.membros, retrato.ordem?.memorias, estado.delegacoes],
+    () => (projetor ? {
+      participantes: projetor.participantesDoBanco(retrato.membros, retrato.ordem?.memorias), delegacoes: estado.delegacoes,
+      vitaisOcultos: Object.values(retrato.vitais ?? {}).filter((v) => v.estado === "oculto").map((v) => v.combatente),
+    } : undefined),
+    [projetor, retrato.membros, retrato.ordem?.memorias, estado.delegacoes, retrato.vitais],
   );
   const avisos = [
     falhou ? RECUSAS.ATUALIZE_A_PAGINA : estado.aviso,
@@ -301,6 +305,7 @@ function MestreNaSala({ cliente, lista, encontroId, onVoltar, loja = null, lerSe
         </Aviso>
       )}
       {avisoDaFila && <Aviso onFechar={loja.limparAviso}>{avisoDaFila.codigo}</Aviso>}
+      <PedidosDeVitais retrato={retrato} cliente={cliente} />
       {falhou && <Aviso>{RECUSAS.ATUALIZE_A_PAGINA}</Aviso>}
       {projetor.avisos.map((texto) => <Aviso key={texto}>{texto}</Aviso>)}
       {falhas.length > 0 && (

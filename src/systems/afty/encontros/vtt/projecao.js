@@ -151,6 +151,7 @@ function tokensDoPiso(brutos, cena, pisoId, primeiro) {
       pvMax: Number.isInteger(t.pvMax) ? t.pvMax : null,
       retrato: t.retrato ?? null,
       sentidos: sentidosDe(t.sentidos),
+      vitaisOcultos: t.vitaisOcultos === true,
     });
   }
   return out.sort(porId);
@@ -660,7 +661,8 @@ function projetar(canonico, participanteBruto, opcoesBrutas, cache, desenho = nu
       y: t.y,
       elevacao: t.elevacao,
       nome: t.nome,
-      barra: barraDe(t, efetivo),
+      // O personagem que escondeu a Vida (2026-12-23): a barra só vai a quem é dono ou age por ele, como no banco.
+      barra: t.vitaisOcultos && !proprios.has(t.id) && !agir.has(t.id) ? null : barraDe(t, efetivo),
       retrato: t.retrato,
     });
   }

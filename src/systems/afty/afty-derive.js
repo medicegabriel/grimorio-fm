@@ -215,7 +215,7 @@ import {
   aplicarEfeitos, resolverExclusivos, carimbarGrupoExclusivo, atencaoSoPelaPercepcao, valorCanal, furaTetoEm, efeitosDaTecnica, efeitosDosBuffsNativos, efeitosDosPassivos,
   efeitosDaSessao, EFEITO_CANAIS,
   ehAtributoPermanente, ehAtributoTemporario, ehEstagio2, ehPreContexto, ehPosAptidao, efeitoUsaDadosDanoFinal,
-  separarEfeitosDeBancada, CANAIS_LIDOS_NO_MONTANTE,
+  separarEfeitosDeBancada, efeitoLeBancada, CANAIS_LIDOS_NO_MONTANTE,
   mesclarEfeitos, detalhesDoCanal, detalhesDeCustoPe, custoEmPe, normalizarAlvoEfeito, CUSTO_PE_FEITICO_DE_CURA,
   varsDeEspecializacao, APTIDAO_EFEITOS, canalPermitidoEmExpansao,
 } from "./afty-efeitos";
@@ -1702,6 +1702,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       nd, bt,
       // ⚠ É O ND. Ver a nota em `derived.invocacoes`, mais abaixo.
       nivelControlador: nd,
+      nivelControladorReal: nivelEspec.controlador?.real ?? 0,
       sessaoInvocacoes: opcoes.invocacoes,
     }),
   ], poolEmGrupos);
@@ -2155,6 +2156,11 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     // Para esconder o Feitiço cujo efeito não existe no nível dele.
     nd,
     bonusFeitico,
+    invocacoes: [
+      ...(creature?.invocacoes ?? []),
+      // Na mesa a Quimera responde por `quimera:<id>`.
+      ...(creature?.quimeras ?? []).map((q) => ({ id: `quimera:${q.id}`, nome: q.nome || "Quimera" })),
+    ],
   });
   const estadosAptidoes = estadosCombateAptidoes({
     aptidoesIds,
@@ -2270,6 +2276,8 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     nd,
     beneficiosOrigem: beneficiosOrigemFeiticos,
     armasEquipadas: armasParaDano.map((a) => a.id),
+    // O Auxiliar em Ritual liga com o mesmo número que a linha dele mostra.
+    rituais: opcoes.rituais,
     // O acesso inteiro, para a Técnica Máxima ligada sair na escala dela
     // (2026-10-08). Sem o nível de Conjurador o Adiantar Evolução ficaria de fora.
     nivelConjurador,
@@ -3076,7 +3084,23 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       segundaHabilidadeEfeitos: a.segundaHabilidadeEfeitos.map(reavaliarUnica),
     })),
   };
-  const resolverEfeitosEditaveis = (lista) => (Array.isArray(lista) ? lista : [])
+  /* ⚠ O CONTEXTO DA PRÉVIA É O DO ESTÁGIO EM QUE O MOTOR LÊ A LINHA (2026-12-23).
+     O `atributo` é avaliado com o atributo de ANTES dele, e a prévia usava o final:
+     um Voto de `constituicao + 3` sobre CON 8 dava 11 na ficha e +22 no editor.
+     O Voto tem caminho próprio: a linha que não lê a bancada fica no montante,
+     mesmo a temporária. A Técnica de Estilo é sempre temporária no Motor.
+     Preguiçosos, porque quase nenhuma ficha escreve atributo à mão. */
+  let ctxAttrBase = null;
+  let ctxAttrPermanente = null;
+  const contextoDaPrevia = (e, { voto = false, sempreTemporaria = false } = {}) => {
+    if (e?.canal !== "atributo" && e?.canal !== "limiteAtributo") return ctxTecnica;
+    if (voto && !efeitoLeBancada(e, ctxMontante)) return ctxMontante;
+    if (e.canal === "atributo" && (sempreTemporaria || e.duracao === "temporaria")) {
+      return (ctxAttrPermanente ??= montarCtx(attrPermanente, modPermanente));
+    }
+    return (ctxAttrBase ??= montarCtx(attrBase, modBase));
+  };
+  const resolverEfeitosEditaveis = (lista, fonte = {}) => (Array.isArray(lista) ? lista : [])
     .map((e) => {
       /* A linha mirada na INVOCAÇÃO (2026-09-15) lê o catálogo do shikigami, e
          não o da criatura: os dois espaços repetem nomes de canal com sentidos
@@ -3108,6 +3132,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
           ativo: !!expr,
         };
       }
+      const ctxPrevia = contextoDaPrevia(e, fonte);
       return {
         canal: e?.canal ?? "", alvo: normalizarAlvoEfeito(e?.alvo) ?? "", expr,
         quando: e?.quando ?? "", duracao: e?.duracao ?? "permanente",
@@ -3125,8 +3150,8 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
            achado M01-UI-01): sem alvo o número cairia em todo tamanho de dado. */
         alvoObrigatorio: !!def?.alvoObrigatorio,
         nota: def?.nota ?? null,
-        valor: expr ? (valorTardio ? null : evalNumberDsl(expr, ctxTecnica, 0)) : 0,
-        ativo: !e?.quando || condicaoTardia || evalNumberDsl(String(e.quando), ctxTecnica, 0) !== 0,
+        valor: expr ? (valorTardio ? null : evalNumberDsl(expr, ctxPrevia, 0)) : 0,
+        ativo: !e?.quando || condicaoTardia || evalNumberDsl(String(e.quando), ctxPrevia, 0) !== 0,
       };
     });
   const tecnicaEfeitos = resolverEfeitosEditaveis(creature?.core?.tecnicaEfeitos);
@@ -3157,7 +3182,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   const votosEfeitos = Object.fromEntries(
     votosDaFicha(creature).mecanicos.map((voto, indice) => {
       const dentroDoBt = indice < bt;
-      const resolverLado = (lado) => resolverEfeitosEditaveis(lado?.efeitos)
+      const resolverLado = (lado) => resolverEfeitosEditaveis(lado?.efeitos, { voto: true })
         .map((efeito) => (dentroDoBt ? efeito : { ...efeito, ativo: false }));
       return [voto.id, {
         beneficio: resolverLado(voto.beneficio),
@@ -3171,7 +3196,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
   const estiloEfeitos = Object.fromEntries(
     estilo.conhecidas
       .filter((t) => t.tipo === "especial")
-      .map((t) => [t.id, resolverEfeitosEditaveis(t.efeitos)]),
+      .map((t) => [t.id, resolverEfeitosEditaveis(t.efeitos, { sempreTemporaria: true })]),
   );
 
   // Alma: o teto (100 + Melhoria de Alma) e o multiplicador de PV. Sai aqui, e
@@ -4941,6 +4966,8 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
        até aqui nada escrito à mão alcançava um shikigami. Ver
        `efeitosInvocacaoEscritos` em afty-invocacoes.js. */
     ...semTecnicaBloqueada(efeitosInvocacaoEscritos(creature)),
+    // O Feitiço Auxiliar ligado com uma invocação no Alvo (2026-12-23).
+    ...semFeiticoExausto(auxiliaresAtivos.efeitosInvocacao),
   ];
   // MARCADORES: uma Habilidade que vale só para ALGUMAS invocações (Concentrar
   // Poder, as 4 Melhorias, Fantoche Supremo, Companheiro, Econômicas) entra por

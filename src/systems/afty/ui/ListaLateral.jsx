@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ChevronDown, Layers, Plus, Search, X } from "lucide-react";
-import { organizarLista, tiposPresentes, vizinhoNaLista } from "../afty-lista-lateral";
+import { ArrowDown, ArrowUp, ChevronDown, Layers, Plus, Search, X } from "lucide-react";
+import { alvoDoMovimento, organizarLista, tiposPresentes, vizinhoNaLista } from "../afty-lista-lateral";
 
 /**
  * ============================================================
@@ -37,6 +37,8 @@ import { organizarLista, tiposPresentes, vizinhoNaLista } from "../afty-lista-la
  *   onNova         nulo some com o botão (a ficha que perdeu o acesso só lê)
  *   rotuloNovo, rotuloBusca, rotuloVazio
  *   children       o editor
+ *   onMover        (id, alvoId), liga as setas de Mover, só na ordem de Criação
+ *   podeMover      (item) => boolean, quem aceita as setas
  *
  * Opções que a aba de Addons acrescentou (2026-10-29), todas com padrão que não
  * muda Feitiços nem Invocações:
@@ -54,6 +56,7 @@ export default function ListaLateral({
   onNova = null, rotuloNovo, rotuloBusca, rotuloVazio,
   textoDeBusca = null, filtros = [], destaqueDe = null, rotuloDestaque = "Em Destaque",
   ordens = null, rotuloTipo = "Tipo",
+  onMover = null, podeMover = () => true,
   children,
 }) {
   const [termo, setTermo] = useState("");
@@ -76,9 +79,12 @@ export default function ListaLateral({
   const filtrando = termo.trim() !== "" || ativosValidos.length > 0 || filtrosVivos.length > 0;
   const selecionado = itens.find((i) => i.id === selecionadoId) ?? null;
 
+  const movivel = onMover && ordem === "criacao" && selecionado && podeMover(selecionado);
+  const posicao = itens.indexOf(selecionado);
+
   const lista = useRef(null);
   const linhas = useRef(new Map());
-  /* ⚠ SÓ QUANDO O SELECIONADO MUDA. Rodando a cada render, qualquer tecla no
+  /* ⚠ SÓ QUANDO O SELECIONADO MUDA (ou muda de lugar, pelas setas de Mover). Rodando a cada render, qualquer tecla no
      editor puxaria a lista de volta para o selecionado enquanto a pessoa rola
      para procurar outro. */
   useEffect(() => {
@@ -89,7 +95,7 @@ export default function ListaLateral({
     const f = fila.getBoundingClientRect();
     if (c.top < f.top) fila.scrollTop -= f.top - c.top + 4;
     else if (c.bottom > f.bottom) fila.scrollTop += c.bottom - f.bottom + 4;
-  }, [selecionadoId]);
+  }, [selecionadoId, posicao]);
 
   const escolher = (id) => {
     onSelecionar(id);
@@ -223,6 +229,22 @@ export default function ListaLateral({
               );
             })}
             <span className="ml-auto flex items-center gap-1">
+              {movivel && [[-1, ArrowUp, "Mover para Cima"], [1, ArrowDown, "Mover para Baixo"]].map(([passo, Seta, rotulo]) => {
+                const alvo = alvoDoMovimento(grupos, selecionadoId, passo, podeMover);
+                return (
+                  <button
+                    key={passo}
+                    type="button"
+                    onClick={() => onMover(selecionadoId, alvo)}
+                    disabled={!alvo}
+                    title={rotulo}
+                    aria-label={rotulo}
+                    className="w-6 h-6 flex items-center justify-center rounded border border-slate-700 text-slate-400 enabled:hover:text-white enabled:hover:border-slate-600 disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-purple-500"
+                  >
+                    <Seta className="w-3.5 h-3.5" />
+                  </button>
+                );
+              })}
               <select
                 value={ordem}
                 onChange={(e) => setOrdem(e.target.value)}

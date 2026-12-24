@@ -625,7 +625,7 @@ const NOVAS = ["gravar_encontro", "trazer_personagem", "retirar_personagem", "se
   t("o sala-rede.js de hoje chama as RPCs do build anterior com os mesmos argumentos, e a entrada leva o p_build",
     [formasHoje, /entrarComBuild\(rpc, \{ p_codigo: codigo, p_senha: senha, p_papel: papel \}\)/.test(hoje),
       /chamar\("entrar_na_sala", \{ \.\.\.args, p_build: BUILD_DA_SALA \}\)/.test(hoje), /"PGRST202", "42883"/.test(hoje)],
-    [{ ...antigasSemEntrar, emitir: ["p_sala", "p_publico", "p_conta", "p_evento", "p_payload"] }, true, true, true]); // `emitir` é a das Reações (T-38), que o build anterior não tinha
+    [{ ...antigasSemEntrar, emitir: ["p_sala", "p_publico", "p_conta", "p_evento", "p_payload"], ocultar_vitais: ["p_sala", "p_combatente", "p_acao"] }, true, true, true]); // `emitir` é a das Reações (T-38) e `ocultar_vitais` a de 2026-12-23, que o build anterior não tinha
   t("a troca do cliente supabase no build anterior acha a linha", ANTIGO.rede.split(LINHA_DA_NUVEM).length, 2);
   const sobrecargas = Object.fromEntries([...Object.keys(FORMAS_ANTIGAS), ...NOVAS].map((n) => [n, (ASSINATURAS.get(n) ?? []).length]));
   t("uma sobrecarga só de cada RPC, depois de rodar o SQL duas vezes", Object.entries(sobrecargas).filter(([, n]) => n !== 1), []);

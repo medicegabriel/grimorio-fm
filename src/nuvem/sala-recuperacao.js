@@ -46,6 +46,7 @@ import { aplicarRemoto } from "../systems/afty/ficha/sessao-loja";
 import { MODELO_SALA } from "../systems/afty/encontros/vtt/contrato-sala";
 import { chaveDaCena, normalizarCena, normalizarNevoa, versaoFutura } from "../systems/afty/encontros/vtt/contrato-cena";
 import { vttLigado } from "../systems/afty/encontros/vtt/telas/preferencia";
+import { partesRecuperadas } from "./sala-cliente";
 import { sessaoDoMestre } from "./sala-oculto";
 import { nomesDosMembros } from "./sala-telas";
 import { CHAVE_DA_SALA, encontroDoDocumento, locaisDoEncontro } from "./sala-lance";
@@ -115,12 +116,7 @@ const ehDaSala = (c) => c?.tipo === TIPO.PERSONAGEM && c?.fichaRef?.chave === CH
  */
 export function finalizadoRecuperado({ rec, salaId, local = null, segredo = "", membros = [], registro = null, codigo = null }) {
   if (!ehObjeto(rec?.documento)) return null;
-  const fichas = {};
-  const sessoesDoBanco = {};
-  for (const f of Array.isArray(rec.fichas) ? rec.fichas : []) {
-    if (f?.parte === "ficha") fichas[f.combatente] = f.dados;
-    else if (f?.parte === "sessao") sessoesDoBanco[f.combatente] = f.dados;
-  }
+  const { fichas, sessoes: sessoesDoBanco } = partesRecuperadas(rec.fichas);
   const montado = encontroDoDocumento(rec.documento, { fichas, sessoes: sessoesDoBanco, locais: locaisDoEncontro(local), segredo });
   if (!montado) return null;
   const ids = montado.combatentes.map((c) => c.id);

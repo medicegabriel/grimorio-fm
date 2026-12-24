@@ -16,8 +16,8 @@ import { lerFichaPorLink } from "../link-leitura.js";
  * ============================================================
  * A FICHA POR LINK, A PÁGINA DO VISITANTE (etapa 2, 2026-12-02)
  * ============================================================
- * `/Ficha/<token>`. Guia: docs/fichas-por-link.md. A ficha de outra pessoa, só leitura, sem conta: a G2 embutida com uma
- * sessão cheia (D2) e funções que não gravam nada, no molde do `FichaDoColega` da `TelaDoJogador.jsx`. Recarregar mostra a
+ * `/Ficha/<token>`. Guia: docs/fichas-por-link.md. A ficha de outra pessoa, só leitura, sem conta: a G2 embutida com a
+ * Vida e a Energia atuais do dono (o resto da sessão fica em branco) e funções que não gravam nada, no molde do `FichaDoColega` da `TelaDoJogador.jsx`. Recarregar mostra a
  * última versão sincronizada.
  *
  * ⚠ ESTA PÁGINA NÃO É O APP. Nada aqui lê ou grava inventário, nuvem pessoal, loja da sessão ou tema do aparelho, e o
@@ -37,7 +37,7 @@ const naoGrava = () => {};
 
 async function carregarMotor() {
   const { deriveAfty } = await import("../../systems/afty/afty-derive");
-  const [{ mesclaFichaAfty }, addons, compostos, { sessaoEmBranco }, { temaEmBranco }] = await Promise.all([
+  const [{ mesclaFichaAfty }, addons, compostos, { normalizaSessao }, { temaEmBranco }] = await Promise.all([
     import("../../systems/afty/afty-schema"),
     import("../../systems/afty/afty-addons"),
     import("../../systems/afty/afty-addons-compostos"),
@@ -45,14 +45,14 @@ async function carregarMotor() {
     import("../../systems/afty/ficha/ficha-tema"),
   ]);
   return {
-    deriveAfty, mesclaFichaAfty, sessaoEmBranco, temaEmBranco,
+    deriveAfty, mesclaFichaAfty, normalizaSessao, temaEmBranco,
     aplicarAddons: addons.aplicarAddons, unirAddons: addons.unirAddons,
     fontesCompostas: compostos.fontesCompostas, removerFonteComposta: compostos.removerFonteComposta,
   };
 }
 
 /* A ficha desenhada e a sessão dela, a partir da projeção que o banco mandou. */
-function montarFicha(motor, projecao, token) {
+function montarFicha(motor, projecao, token, sessaoDoDono) {
   /* NADA DO APARELHO DO VISITANTE MUDA A FICHA. Quem tem a fonte de um addon composto instalada a veria refazer a cópia
      que a ficha carrega, com outros números. Sai só da memória desta página, sem gravar. */
   for (const fonte of motor.fontesCompostas()) motor.removerFonteComposta(fonte.id, { persistir: false });
@@ -65,8 +65,9 @@ function montarFicha(motor, projecao, token) {
   };
   // Os addons antes de derivar (S-44, S-45).
   motor.aplicarAddons(motor.unirAddons([ficha]).pacotes);
-  // A sessão do primeiro uso, como a G2 a monta: recursos cheios sobre o derive da ficha mesclada.
-  const sessao = motor.sessaoEmBranco(motor.deriveAfty(motor.mesclaFichaAfty(ficha)));
+  /* A sessão do primeiro uso, como a G2 a monta, sobre o derive da ficha mesclada. Por cima entram a Vida e a Energia que o
+     banco mandou (só elas). Sem sessão na nuvem, os recursos saem cheios. */
+  const sessao = motor.normalizaSessao(sessaoDoDono, motor.deriveAfty(motor.mesclaFichaAfty(ficha)));
   return { ficha, sessao };
 }
 
@@ -183,7 +184,7 @@ function Leitura({ token }) {
       }
       if (!vivo) return;
       try {
-        publica({ estado, ...montarFicha(pronto, dados.ficha, token), atualizadoEm: dados.atualizadoEm });
+        publica({ estado, ...montarFicha(pronto, dados.ficha, token, dados.sessao), atualizadoEm: dados.atualizadoEm });
       } catch (erro) {
         console.error("[FichaPorLink]", erro);
         publica({ estado: INDISPONIVEL });

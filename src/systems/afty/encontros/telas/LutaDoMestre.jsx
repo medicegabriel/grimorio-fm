@@ -9,6 +9,7 @@ import { TIPO, MOTOR, ehLigado, estadoDoCombatente, fichaDoCombatente } from "..
 import { aliadosDisponiveis, avisosDoPedido, esperaOMestre, mensagemDaOperacao, ROTULO_OPERACAO, turnoEmCursoDe } from "../operacoes";
 import { LOG_TIPOS } from "../afty-encontro";
 import { dadosVidaDoConteudo } from "../../ficha/ficha-conteudo-uso";
+import { cdParaEstabilizar } from "../../ficha/ficha-morte-mesa";
 import {
   Retrato, RotuloLado, BarraCurta, Aviso, CampoNumero, SeletorDeVisao, MarcaDeVisao, Dialogo, Confirmar, Trilha, Vazio,
 } from "./pecas-encontro";
@@ -410,14 +411,14 @@ export function PainelDoEscolhido({ c, encontro, derivado, mundo, acoes, onRemov
     corpo = (
       <PainelCriatura252
         combatente={c} derivado={derivado.derivados[c.id]} estado={estado} resumo={derivado.resumos[c.id]}
-        combatentes={encontro.combatentes} acoes={acoes}
+        combatentes={encontro.combatentes} acoes={acoes} doMestre rodada={encontro.rodada}
       />
     );
   } else if (erro || !estado) {
     corpo = <section className="afty-card ec-secao"><Aviso>Ficha sem Cálculo: {erro ?? "sessão ausente"}</Aviso></section>;
   } else {
     const alvos = aliadosDisponiveis(mundo, c, derivado).map(({ c: aliado, sessao, derived }) => ({
-      id: aliado.id, nome: aliado.nome, rolagens: sessao.log ?? [], condicoes: derived.condicoes.lista,
+      id: aliado.id, nome: aliado.nome, cdMedicina: cdParaEstabilizar(sessao), rolagens: sessao.log ?? [], condicoes: derived.condicoes.lista,
       dadosVida: dadosVidaDoConteudo(sessao, derived), conflitoImpacto: derived.defesasDano.porTipo.im.conflito,
       conflitosDano: Object.values(derived.defesasDano.porTipo).filter((d) => d.conflito).map((d) => ({ tipo: d.tipo, label: d.label })),
       podeReceberEnergiaReversa: sessao.vital?.estado !== "morto" && derived.origemEstruturalId !== "maldicao",

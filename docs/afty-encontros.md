@@ -593,7 +593,7 @@ apagou volta na próxima rodada, porque a chave antiga ainda o tem.
 Tudo em `encontros/telas/`, com o CSS em `encontros/encontro-g2.css`. A raiz de cada tela é `.afty-ficha` sem tema (os tokens do padrão)
 mais `.ec-raiz`, que é onde os diálogos entram por portal. Cor só por token `--afty-*`, e os derivados `--ec-*` seguem as fórmulas dos `--e-*`
 do G2. O fim do CSS tem a camada do celular (etapa E10 do app, 2026-11-20, `docs/app-celular.md`): alvos de 44 px com dedo,
-a barra de grupo da luta em grade até 720 px, o Adicionar em duas linhas até 480 px e o botão dos Livros como aba na borda até 640 px.
+a barra de grupo da luta em grade até 720 px, a lista de adicionar em uma linha por ficha quando a coluna tem até 460 px (`@container ec-adicionar`: ícone no botão, seletor na quantidade) e o botão dos Livros como aba na borda até 640 px (no Planejamento, também no toque e até 1180 px). Em tela de toque com até 700 px de altura o topo do Planejamento rola com a página.
 No App a lista de Encontros chega por uma ponte sob demanda (`src/celular/usar-lista-adiada.js`), com `pronto` em false até chegar.
 
 | Arquivo | O que é |
@@ -919,7 +919,7 @@ já foi tratado fica em `encontro.sala.sinais` (os últimos 200), e o sinal de u
 
 **O Registro** junta as linhas completas que a conta lê e as públicas que não têm completa (`linhasDoRegistro`). Rolagem nova na Ficha do jogador (e do Mestre numa
 criatura) vira linha (autor, "Só as Rolagens"): o espelho publica o que o `log` ganhou desde a última base, e a primeira subida da sessão não republica as antigas. A
-rolagem escondida é só do Mestre e não toca sessão nenhuma.
+rolagem escondida (Mestre e jogador) só quem rolou e os Mestres leem, e não toca sessão nenhuma.
 
 **Pedir, aceitar, Desfazer (Dano e Cura do Painel).** O pedido do jogador leva a intenção sem delta. Quem aceita é o dono do alvo, no aparelho dele: o motor mede contra a sessão de agora, o
 banco responde primeiro (`responder_pedido`) e só com o aceite a operação entra na sessão (o Mestre pode ter aceitado na mesma hora). O Desfazer da Ficha segue a regra

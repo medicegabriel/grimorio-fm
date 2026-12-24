@@ -5,6 +5,7 @@ import { Aviso, Confirmar, Dialogo } from "../../systems/afty/encontros/telas/pe
 import { ARTE_DO_MAPA } from "../sala-arte";
 import { Avatar, CampoCopiavel, PontoOnline } from "./PecasSala";
 import { ROTULO_PAPEL, linkDaSala } from "./sala-ui-dados";
+import { VitaisNosControles } from "./VitaisNaSala";
 
 const ExtensoesNaSala = lazy(() => import("./ExtensoesNaSala")); // só com dev_vtt (T-47)
 
@@ -115,6 +116,8 @@ export default function ControlesDaSala({ retrato, cliente, onFechar, onFecharSa
         </form>
         {aviso && <p className="sl-resultado" role="status">{aviso}</p>}
       </section>
+
+      <VitaisNosControles retrato={retrato} cliente={cliente} />
 
       {arteDoMapa && (
         <section className="ec-config-grupo" aria-label="Mapa">

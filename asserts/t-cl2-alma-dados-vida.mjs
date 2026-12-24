@@ -195,6 +195,18 @@ for (const sistema of ["player", "afty"]) {
   }
 }
 
+/* O botão da Ficha (`DadosDeVida.jsx`, 2026-12-23) sorteia antes, um número por dado, e roda a operação de novo dentro do `atualiza`:
+   a prévia e a gravação têm de dar a mesma cura. */
+{
+  const d = deriveAfty(ficha("player", { classes: [{ id: "lutador", nivel: 4 }], con: 14 }));
+  const s = com(SE.sessaoEmBranco(d), 5);
+  const roda = () => {
+    const sorteio = [0, 0.5, 0.9];
+    return DV.gastaDadosDeVida(s, d, { classeId: "lutador", quantidade: 3, rng: () => sorteio.shift() ?? 99 }, { opId: "botao-dados" });
+  };
+  t("botão: 1, 6 e 10 mais 2 por dado curam 23, e os dados saem da pilha", [roda().cura, roda().sessao.hpAtual, roda().sessao.dadosVida], [23, 28, { gastos: { lutador: 3 } }]);
+}
+
 if (bad.length) {
   console.log(bad.join("\n"));
   console.log(`\n${bad.length} FALHA(S), ${ok} passaram`);

@@ -6,7 +6,20 @@
    ============================================================ */
 import React, { useId } from "react";
 import { AlertTriangle } from "lucide-react";
-import { NumeroComFontes } from "../../ui/fontes";
+import { DicaDeTexto, NumeroComFontes } from "../../ui/fontes";
+
+/** Os chips de Propriedades de uma arma, cada um com o texto do livro no hover (toque longo no celular). */
+export function PropriedadesDaArma({ lista }) {
+  return (
+    <div className="m-chips">
+      {lista.map((p) => (
+        <DicaDeTexto key={p.id} titulo={p.rotulo} texto={p.descricao}>
+          <span className="m-chip" tabIndex={0} data-tom={p.concedida ? "destaque" : undefined}>{p.rotulo}</span>
+        </DicaDeTexto>
+      ))}
+    </div>
+  );
+}
 
 /** Um grupo de linhas com título e contagem, no desenho dos grupos de Habilidades do G2. */
 export function Secao({ id, titulo, contagem = null, controles = null, children, className = "" }) {

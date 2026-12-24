@@ -13,11 +13,12 @@ import { FASE, meusCombatentes } from "../sala-cliente";
 import { ligarEspelho } from "../sala-espelho";
 import { acoesDa252, avisoDaPerda, controladasPorDelegacao, criarSessaoDelegada, motorDaFicha } from "../sala-ficha-delegada";
 import { enviarFimDeTurno, prepararUsoEmAliados, turnoDoAliado } from "../sala-jogador";
-import { alvosAliadosDaSala, colegasDaSala, criaturasDaSala, faixaDoJogador, nomesDosMembros, pedidosDoJogador } from "../sala-telas";
+import { alvosAliadosDaSala, colegasDaSala, criaturasDaSala, faixaDoJogador, nomesDosMembros, pedidosDoJogador, vitaisDoMestre } from "../sala-telas";
 import EscolhaDeFichas from "./EscolhaDeFichas";
 import PainelDaSala from "./PainelDaSala";
 import { Avatar, PontoOnline, Presentes } from "./PecasSala";
 import { ARMAZEM_DO_GRUPO, ROTULO_PAPEL, rotaDoGrupo } from "./sala-ui-dados";
+import { PedidosDeVitais } from "./VitaisNaSala";
 import { inventarioDoGrupo } from "../../systems/afty/encontros/listas";
 import { useCamadaDeVoltar } from "../../celular/camadas";
 import { useCelular } from "../../celular/usar-celular";
@@ -71,7 +72,7 @@ function FichaDoColega({ retrato, combatente, minhas, onFechar }) {
       {ficha && sessao ? (
         <div ref={ref} className="ec-g2" data-largura={largura}>
           <Suspense fallback={null}>
-            <AftyFichaG2 key={combatente} creature={ficha} sessao={sessao} onSessao={naoGrava} onVoltar={naoGrava} onEditar={naoGrava} />
+            <AftyFichaG2 key={combatente} creature={ficha} sessao={sessao} onSessao={naoGrava} onVoltar={naoGrava} onEditar={naoGrava} semEfeito />
           </Suspense>
         </div>
       ) : (
@@ -366,9 +367,10 @@ export default function TelaDoJogador({ modelo2, cliente, retrato, grupo, person
           cliente={cliente} retrato={retrato} meus={meus} epoca={epoca} conta={retrato.eu.conta} />
       </Suspense>}
       <FaixaDaLuta dados={avisoEncontroDoMestre ? { ...faixa, minhas: [] } : { ...faixa, minhas: [...faixa.minhas, ...controladas.map((d) => d.combatente)] }} onEncerrar={encerrar} enviando={enviando} acoes={botaoPainel} />
-      {(avisoEncontroDoMestre || erro || reenvio || retrato.fase === FASE.SEM_CONEXAO) && (
+      {(avisoEncontroDoMestre || erro || reenvio || retrato.fase === FASE.SEM_CONEXAO || vitaisDoMestre(retrato).some((v) => v.estado === "pedido")) && (
         <div className="afty-ficha ec-raiz sl-avisos">
           {avisoEncontroDoMestre}
+          <PedidosDeVitais retrato={retrato} cliente={cliente} />
           {retrato.fase === FASE.SEM_CONEXAO && <Aviso>Sem Conexão com a Sala</Aviso>}
           {reenvio ? (
             <Aviso acao={<button type="button" className="afty-botao" onClick={() => enviarPedidosAliados(reenvio)}>Tentar de Novo</button>}>

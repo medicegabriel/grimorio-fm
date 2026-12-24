@@ -99,6 +99,7 @@ export function canonicoDaPrevia({ cena, cenaId = cena?.id, piso, encontro, toke
       pv: Number.isInteger(r?.pv) ? r.pv : null,
       pvMax: Number.isInteger(r?.pvMax) ? r.pvMax : null,
       sentidos: sentidos?.[t.id] ?? null,
+      ...(sala?.vitaisOcultos?.includes(t.id) ? { vitaisOcultos: true } : {}),
     });
     if (tipo !== "personagem" && typeof c?.visao === "string") visoes[t.id] = c.visao;
   }

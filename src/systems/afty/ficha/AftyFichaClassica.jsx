@@ -51,9 +51,12 @@ import {
 import {
   useSessaoDaLoja, atualizar as atualizarNaLoja, descarregar as descarregarDaLoja, definirAparo as definirAparoDaLoja,
 } from "./sessao-loja";
-import { avisoDoVital } from "./ficha-vital";
+import { avisoDoVital, pvExibido } from "./ficha-vital";
 import { avisoDoEstadoDaAlma } from "../afty-alma-estados";
 import { prepararRolagemEspecializacao, registrarAtaqueEspecializacao, aplicarCuraRoladaEspecializacao } from "./ficha-especializacoes";
+import { prepararRolagem } from "./abas-g2/rolagem-g2";
+import PainelDeMorte from "./PainelDeMorte";
+import DadosDeVida from "./DadosDeVida";
 import { rolarTeste, rolarDano } from "./ficha-rolagem";
 import { preparaRolagemArma, registraRolagemArma, configuraArmaNaSessao, marcaErroDaArma, danoDaAmpla, usaAmpla } from "../afty-propriedades-armas";
 import PrimitivasDeAddon from "../ui/PrimitivasDeAddon";
@@ -752,6 +755,7 @@ export default function AftyFicha({
         controleExpansao={(d) => <ControleExpansao d={d} sessao={sessao} onSessao={atualiza} rolar={rolar} feiticaria={derived.testes?.pericias?.find((p) => p.id === "feiticaria")?.bonus ?? null} />}
         exaustaoTecnica={<PainelExaustaoTecnica sessao={sessao} onSessao={atualiza} />}
         derived={derived}
+        prova={(pedido) => prepararRolagem(pedido, { sessao, derived, modo })}
         onAtaqueBasico={(ataqueBasicoId) => atualiza((s) => ({ ...s, ataqueBasicoId }))}
         onPrimeiroKokusen={onSalvarPrimeiroKokusen}
         armasDaTecnica={sessao.armasDaTecnica}
@@ -1083,7 +1087,7 @@ export default function AftyFicha({
           <div className={`grid grid-cols-1 gap-2 pb-2 ${derived.pontosPreparo > 0 ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"}`}>
             <Vital
               tipo="pv" icone={Heart} rotulo="Vida"
-              atual={sessao.hpAtual} max={derived.hp} temp={pvTempTotal(sessao)}
+              atual={pvExibido(sessao)} max={derived.hp} temp={pvTempTotal(sessao)}
               partes={derived.partes?.hp}
               aviso={avisoDoVital(sessao.vital)}
               onSet={(v) => setVital("hpAtual", v)}
@@ -1133,6 +1137,8 @@ export default function AftyFicha({
             )}
           </div>
           <ControleVidaTemporaria sessao={sessao} hpMax={derived.hp} onSessao={atualiza} />
+          <DadosDeVida sessao={sessao} derived={derived} onSessao={atualiza} className="max-w-md pb-2" />
+          <PainelDeMorte sessao={sessao} derived={derived} onSessao={atualiza} modo={modo} className="mb-2" />
 
           {/* ---------- Guarda Inabalável ----------
               Some inteira fora do Calamidade e do Beyond, que é a maioria das

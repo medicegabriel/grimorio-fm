@@ -2216,6 +2216,7 @@ function resolverMotorDaCaracteristica(lista, inv, dono, warnings) {
   });
 }
 
+const ATRIBUTO_MAX_COM_FEITICO = 30;
 /**
  * Os atributos da invocação com o canal `atributo` somado.
  *
@@ -2224,6 +2225,9 @@ function resolverMotorDaCaracteristica(lista, inv, dono, warnings) {
  * parcela negativa no hover: bônus perdido calado é o bug de julho dos
  * atributos da criatura. Um valor que JÁ passava do máximo (ficha fora da
  * regra) não é rebaixado aqui, porque o aviso dele é outro.
+ *
+ * O Aumento de Atributo de um Feitiço (`passaDoLimite`) passa desse máximo na
+ * medida dele, até 30 (Livro, p.219).
  *
  * ⚠ Só entram as chaves com bônus. Sem nenhum, a invocação volta a MESMA, e
  * nada muda para quem não usa o canal.
@@ -2246,9 +2250,11 @@ function atributosEfetivos(inv, efe) {
     const bruto = at[k] ?? base;
     let v = bruto + bonus[k];
     const max = tab.max + limiteGeral + Math.max(0, Math.trunc(Number(limitePorAtributo[k]) || 0));
-    const teto = Math.max(bruto, max);
+    const doFeitico = efe.atributoPassaLimite?.[k] || 0;
+    const comFeitico = doFeitico > 0 ? Math.max(max, Math.min(ATRIBUTO_MAX_COM_FEITICO, max + doFeitico)) : max;
+    const teto = Math.max(bruto, comFeitico);
     if (bonus[k] > 0 && v > teto) {
-      perdas.push({ k, perdido: v - teto, max });
+      perdas.push({ k, perdido: v - teto, max: comFeitico, doGrau: comFeitico === max });
       v = teto;
     }
     at[k] = v;
@@ -2600,6 +2606,8 @@ function efeitosHabilidade(inv, dono) {
   /* Os canais com ALVO somam por destino, fora do número do canal: um +2 em
      Fortitude não pode entrar nos outros quatro TRs. */
   acc.porAlvo = {};
+  // Quanto do canal `atributo` vem de Feitiço, por atributo. Ver `atributosEfetivos`.
+  acc.atributoPassaLimite = {};
   /* Efeito de canal com alvo obrigatório que chegou sem ele (ou com um que não
      existe). Mesma família do canal desconhecido: sem aviso, a habilidade
      simplesmente não faria nada. */
@@ -2666,6 +2674,7 @@ function efeitosHabilidade(inv, dono) {
       continue;
     }
     somaNoAcumulador(acc, e.canal, alvo, valor, nome);
+    if (e.passaDoLimite && alvo && valor > 0) acc.atributoPassaLimite[alvo] = (acc.atributoPassaLimite[alvo] || 0) + valor;
     if (e.canal === "pv" && !alvo && doDono.includes(e)) {
       acc.pvDoDono += valor;
       acc.fontesPvDoDono.push({ nome, canal: "pv", valor });
@@ -3490,7 +3499,7 @@ export function resolveInvocacao(invCru, dono = {}) {
         return [k, [
           { label: "Base", valor: resumoAttr.valores[k] },
           ...parcelasDoAlvo(efe.detalhes, "atributo", k),
-          ...(perda ? [{ label: "Acima do Máximo do Grau", valor: -perda.perdido }] : []),
+          ...(perda ? [{ label: perda.doGrau ? "Acima do Máximo do Grau" : `Acima do Máximo ${perda.max}`, valor: -perda.perdido }] : []),
         ]];
       })),
     }
@@ -3722,8 +3731,11 @@ export function resolveInvocacao(invCru, dono = {}) {
      são mantidos" e "Seus Treinamentos e Masterizações são mantidos", então os
      avisos do point-buy e da cota de perícias do guia de criação não valem nela.
      O limite de Ações e Características continua ("Elas ainda devem seguir o seu
-     limite máximo de Características e Ações"). */
-  const warnings = [...(regras.fichaAdaptada ? [] : atributos.warnings), ...caract.warnings, ...her.warnings];
+     limite máximo de Características e Ações").
+     A QUIMERA também pula os de atributo, e só esses (2026-12-23): ela recebe o maior
+     valor de cada componente, que já passou pela compra de pontos na ficha própria. */
+  const semCompraDePontos = regras.fichaAdaptada || !!inv?.atributosDaFusao;
+  const warnings = [...(semCompraDePontos ? [] : atributos.warnings), ...caract.warnings, ...her.warnings];
   // Tipo antigo, lido como Shikigami e nunca convertido sozinho.
   if (tipoLegadoDispositivo(inv)) warnings.push("Tipo antigo Dispositivo lido como Invocação.");
   /* Pré-requisito de classe, pelo nível REAL (DA-13): "É preciso ter nível 17
@@ -3788,7 +3800,7 @@ export function resolveInvocacao(invCru, dono = {}) {
     warnings.push(`${d.nome}: ${INV_EFEITO_CANAL_LABEL[d.canal] ?? d.canal} sem alvo.`);
   }
   for (const p of attrEf.perdas) {
-    warnings.push(`${rotuloAttrInv(p.k)}: ${p.perdido} de bônus acima do máximo ${p.max} do grau.`);
+    warnings.push(`${rotuloAttrInv(p.k)}: ${p.perdido} de bônus acima do máximo ${p.max}${p.doGrau ? " do grau" : ""}.`);
   }
 
   return {
@@ -4182,6 +4194,36 @@ export function aurasLigadasDa(inv, dono = {}) {
   return out;
 }
 
+/**
+ * A cópia LEVE de cada Quimera válida, para quem só precisa dos auxílios e das Auras
+ * dela (o Motor do dono e o Pacote para Aliados). Tem o mesmo id, as mesmas Ações e
+ * Características e o mesmo grau da cópia que o `resolveQuimera` monta, sem resolver a
+ * fusão inteira: o valor do auxílio sai do grau e da classe da ação, e não lê nenhum
+ * outro número que a fusão mexe.
+ *
+ * ⚠ AS DUAS REGRAS GUARDAM AS AÇÕES EM LUGARES DIFERENTES: a do addon em `q.acoes`, e a
+ * do Mecânicas na principal mais as `escolhas`. Nesta o `q.acoes` nasce `[]`, e lê-lo
+ * deixava o interruptor aceso sem efeito nenhum no dono (2026-12-23).
+ */
+export function quimerasLeves(quimeras, invocacoes = [], nivelControladorReal = 0) {
+  const fichas = Array.isArray(invocacoes) ? invocacoes : [];
+  return (Array.isArray(quimeras) ? quimeras : []).flatMap((q) => {
+    const fusao = regraDaQuimera(q) === "mecanicas" ? fusaoMecanicas(q, fichas, nivelControladorReal) : null;
+    const principal = fichas.find((x) => x.id === q?.principalId);
+    const fundidas = (Array.isArray(q?.fundidasIds) ? q.fundidasIds : [])
+      .filter((id) => id !== principal?.id && fichas.some((x) => x.id === id));
+    if (!principal || !fundidas.length) return [];
+    return [{
+      ...principal,
+      id: `quimera:${q.id}`,
+      nome: q.nome || principal.nome,
+      ...(fusao
+        ? { grau: fusao.grau, acoes: fusao.acoes, caracteristicas: fusao.caracteristicas }
+        : { acoes: Array.isArray(q.acoes) ? q.acoes : principal.acoes }),
+    }];
+  });
+}
+
 export function efeitosDeInvocacao(creature, ctx = {}) {
   const lista = Array.isArray(creature?.invocacoes) ? creature.invocacoes : [];
   if (!lista.length) return [];
@@ -4194,22 +4236,8 @@ export function efeitosDeInvocacao(creature, ctx = {}) {
   const out = [];
   /* ⚠ A QUIMERA TAMBÉM ENTREGA AUXÍLIO (2026-09-23). Ela ganhou ficha na mesa, com
      o interruptor de cada auxílio, e um interruptor que acende sem mexer no número
-     do dono é pior que nenhum. Entra a mesma cópia leve que o `resolveQuimera`
-     monta (id `quimera:<id>`, Ações próprias ou as da principal), sem resolver a
-     fusão inteira: o valor do auxílio sai do grau e da classe da ação, e não lê
-     nenhum número que a fusão mexe. */
-  const quimeras = (Array.isArray(creature?.quimeras) ? creature.quimeras : []).flatMap((q) => {
-    const principal = lista.find((x) => x.id === q?.principalId);
-    const fundidas = (Array.isArray(q?.fundidasIds) ? q.fundidasIds : [])
-      .filter((id) => id !== principal?.id && lista.some((x) => x.id === id));
-    if (!principal || !fundidas.length) return [];
-    return [{
-      ...principal,
-      id: `quimera:${q.id}`,
-      nome: q.nome || principal.nome,
-      acoes: Array.isArray(q.acoes) ? q.acoes : principal.acoes,
-    }];
-  });
+     do dono é pior que nenhum. Ver `quimerasLeves`. */
+  const quimeras = quimerasLeves(creature?.quimeras, lista, ctx.nivelControladorReal);
   /* As auras de TODAS as invocações, para a disputa: duas Auras iguais (o mesmo
      tipo de Aura no mesmo alvo) não acumulam, vale a maior (decisão do autor),
      mesmo vindo de invocações diferentes. ⚠ Não usa o pool exclusivo do Motor: na
@@ -4701,6 +4729,7 @@ export function resolveQuimera(quimera, invocacoes = [], dono = {}, base = null)
     marcadores: { ...(principal.marcadores || {}), [QUIMERA_MARCADOR]: true },
     marcadorFontes: { ...(principal.marcadorFontes || {}), [QUIMERA_MARCADOR]: [principal.id, ...usadas.map((f) => f.id)] },
     // CALCULADOS e nunca salvos: vivem só nesta cópia. Ver o `pvFixo` do resolveInvocacao.
+    atributosDaFusao: true,
     pvFixo,
     pvFixoPartes: [...partesPv, { label: "Quimera", valor: pvFixo - somaPv }],
     custoFixo,
@@ -4727,6 +4756,47 @@ export function resolveQuimera(quimera, invocacoes = [], dono = {}, base = null)
 }
 
 /**
+ * Quem entra na Quimera do Mecânicas e o que ela herda: as componentes que cabem no
+ * teto do Controlador, o maior grau, e as Ações e Características da principal mais até
+ * duas `escolhas` de cada adicional. O item copiado ganha id próprio
+ * (`componente:item`), e o que passar de duas fica de fora.
+ */
+function fusaoMecanicas(quimera, fichas, nivelControladorReal) {
+  const principal = fichas.find((x) => x.id === quimera?.principalId) || null;
+  const limite = limiteDeQuimeraMecanicas(nivelControladorReal);
+  const teto = Math.max(2, limite || 4);
+  const vistos = new Set(principal ? [principal.id] : []);
+  const fundidas = [];
+  for (const id of Array.isArray(quimera?.fundidasIds) ? quimera.fundidasIds : []) {
+    const f = fichas.find((x) => x.id === id);
+    if (f && !vistos.has(f.id)) { vistos.add(f.id); fundidas.push(f); }
+  }
+  const usadas = fundidas.slice(0, teto - 1);
+  const escolhas = (quimera?.escolhas && typeof quimera.escolhas === "object") ? quimera.escolhas : {};
+  const acoesEscolhidas = [];
+  const caractEscolhidas = [];
+  const avisosEscolhas = [];
+  for (const f of usadas) {
+    const lista = (Array.isArray(escolhas[f.id]) ? escolhas[f.id] : []);
+    if (lista.length > 2) avisosEscolhas.push(`${f.nome || "Componente"}: ${lista.length} escolhas, e a Quimera recebe até duas.`);
+    for (const e of lista.slice(0, 2)) {
+      const campo = e?.tipo === "caracteristica" ? "caracteristicas" : "acoes";
+      const item = (f[campo] ?? []).find((x) => x.id === e?.id);
+      if (!item) continue;
+      const copia = { ...item, id: `${f.id}:${item.id}` };
+      (campo === "acoes" ? acoesEscolhidas : caractEscolhidas).push(copia);
+    }
+  }
+  return {
+    principal, limite, teto, fundidas, usadas, avisosEscolhas,
+    grau: usadas.reduce((m, c) => (grauMeta(c.grau).rank > grauMeta(m).rank ? c.grau : m), principal?.grau),
+    acoes: [...(principal?.acoes ?? []), ...acoesEscolhidas],
+    caracteristicas: [...(principal?.caracteristicas ?? []), ...caractEscolhidas],
+    nEscolhas: acoesEscolhidas.length + caractEscolhidas.length,
+  };
+}
+
+/**
  * A QUIMERA DO MECÂNICAS (DA-06 e PV-03, 2026-10-01, Etapa 9). Monta a mesma
  * cópia sintética da do addon, com as regras do *Mecânicas*:
  *   quantas      pelo nível REAL de Controlador (`limiteDeQuimeraMecanicas`)
@@ -4745,15 +4815,9 @@ export function resolveQuimera(quimera, invocacoes = [], dono = {}, base = null)
  */
 function resolveQuimeraMecanicas(quimera, invocacoes = [], dono = {}, base = null) {
   const fichas = Array.isArray(invocacoes) ? invocacoes : [];
-  const principal = fichas.find((x) => x.id === quimera?.principalId) || null;
-  const limite = limiteDeQuimeraMecanicas(dono.nivelControladorReal);
+  const fusao = fusaoMecanicas(quimera, fichas, dono.nivelControladorReal);
+  const { principal, limite, teto, fundidas, usadas, nEscolhas } = fusao;
   const warnings = [];
-  const vistos = new Set(principal ? [principal.id] : []);
-  const fundidas = [];
-  for (const id of Array.isArray(quimera?.fundidasIds) ? quimera.fundidasIds : []) {
-    const f = fichas.find((x) => x.id === id);
-    if (f && !vistos.has(f.id)) { vistos.add(f.id); fundidas.push(f); }
-  }
   const out = {
     id: quimera?.id, nome: quimera?.nome || "", principalId: quimera?.principalId || "",
     fundidasIds: fundidas.map((f) => f.id), nivel: limite, regra: "mecanicas",
@@ -4761,9 +4825,7 @@ function resolveQuimeraMecanicas(quimera, invocacoes = [], dono = {}, base = nul
   };
   if (!limite) warnings.push("Quimera pede 5 níveis de Controlador.");
   if (!principal) { warnings.push("Escolha a Invocação principal da Quimera."); return out; }
-  const teto = Math.max(2, limite || 4);
   if (fundidas.length + 1 > teto) warnings.push(`O Controlador funde até ${teto} Invocações, contando a principal.`);
-  const usadas = fundidas.slice(0, teto - 1);
   out.total = usadas.length + 1;
   if (!usadas.length) { warnings.push("Escolha ao menos uma Invocação para fundir com a principal."); return out; }
   const componentes = [principal, ...usadas];
@@ -4792,7 +4854,7 @@ function resolveQuimeraMecanicas(quimera, invocacoes = [], dono = {}, base = nul
     ? resolveInvocacoesList(fichas, { ...dono, efeitos: semPvDoDono }).lista
     : (Array.isArray(base) ? base : resolveInvocacoesList(fichas, dono).lista);
   const pvDe = (id) => resolvidasBase.find((r) => r.id === id)?.pv ?? 0;
-  const grauQ = componentes.reduce((m, c) => (grauMeta(c.grau).rank > grauMeta(m).rank ? c.grau : m), principal.grau);
+  const grauQ = fusao.grau;
   const rankQ = grauMeta(grauQ).rank;
   const pvBase = pvDe(principal.id);
   const somaOutros = usadas.reduce((t, f) => t + pvDe(f.id), 0);
@@ -4800,24 +4862,7 @@ function resolveQuimeraMecanicas(quimera, invocacoes = [], dono = {}, base = nul
   const abate = rankQ * usadas.length;
   const pvFixo = Math.max(0, pvBase + terco - abate);
 
-  /* As escolhas: até duas Ações ou Características de cada adicional. O item
-     copiado ganha id próprio (`componente:item`), e quem passar de duas avisa e
-     fica de fora. */
-  const escolhas = (quimera?.escolhas && typeof quimera.escolhas === "object") ? quimera.escolhas : {};
-  const acoesEscolhidas = [];
-  const caractEscolhidas = [];
-  for (const f of usadas) {
-    const lista = (Array.isArray(escolhas[f.id]) ? escolhas[f.id] : []);
-    if (lista.length > 2) warnings.push(`${f.nome || "Componente"}: ${lista.length} escolhas, e a Quimera recebe até duas.`);
-    for (const e of lista.slice(0, 2)) {
-      const campo = e?.tipo === "caracteristica" ? "caracteristicas" : "acoes";
-      const item = (f[campo] ?? []).find((x) => x.id === e?.id);
-      if (!item) continue;
-      const copia = { ...item, id: `${f.id}:${item.id}` };
-      (campo === "acoes" ? acoesEscolhidas : caractEscolhidas).push(copia);
-    }
-  }
-  const nEscolhas = acoesEscolhidas.length + caractEscolhidas.length;
+  warnings.push(...fusao.avisosEscolhas);
   /* "O custo em PE é calculado somando o custo de PE base das Invocações." A
      Maldição não tem custo base, e com a liberação ela soma o do grau dela, como
      um Shikigami do mesmo grau (autor, 2026-10-14). */
@@ -4831,8 +4876,8 @@ function resolveQuimeraMecanicas(quimera, invocacoes = [], dono = {}, base = nul
     id: `quimera:${quimera.id}`,
     nome: quimera.nome || principal.nome,
     grau: grauQ,
-    acoes: [...(principal.acoes ?? []), ...acoesEscolhidas],
-    caracteristicas: [...(principal.caracteristicas ?? []), ...caractEscolhidas],
+    acoes: fusao.acoes,
+    caracteristicas: fusao.caracteristicas,
     portraitUrl: typeof quimera.portraitUrl === "string" ? quimera.portraitUrl : "",
     portraitFocus: quimera.portraitFocus || { x: 50, y: 50 },
     aparencia: null,
@@ -4841,6 +4886,7 @@ function resolveQuimeraMecanicas(quimera, invocacoes = [], dono = {}, base = nul
     marcadores: { ...(principal.marcadores || {}), [QUIMERA_MARCADOR]: true },
     marcadorFontes: { ...(principal.marcadorFontes || {}), [QUIMERA_MARCADOR]: componentes.map((f) => f.id) },
     // CALCULADOS e nunca salvos: vivem só nesta cópia.
+    atributosDaFusao: true,
     pvFixo,
     pvDoDonoAposFusao: true,
     pvFixoPartes: [

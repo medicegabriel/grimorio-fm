@@ -135,6 +135,7 @@
 .e-g2 .h-proprio-rodape { gap: 6px; }
 .e-g2 [data-recurso-proprio-config] .m-pv-linha { align-items: center; flex-wrap: nowrap; gap: 10px; }
 .e-g2 [data-recurso-proprio-config] .m-rotulo { flex: 0 0 56px; }
+.e-g2 .m-barra > .afty-vital-negativo { border-radius: inherit; background: var(--afty-vital-cor); box-shadow: none; }
 .e-g2 .m-barra .m-barra-temp { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--afty-vital-cor); box-shadow: none; }
 .e-g2 .m-flash { position: absolute; right: 8px; top: -12px; padding: 0 6px; border-radius: calc(var(--afty-raio, 12px) * 6 / 12); background: var(--afty-fundo); font-style: normal; font-size: var(--e-fs-corpo, 13.5px); font-weight: 700; animation: e-sobe 2.4s ease-out forwards; }
 .e-g2 .m-flash[data-sinal="menos"] { color: var(--afty-pv); }
@@ -459,6 +460,7 @@
 .e-g2 .m-pv-motivo { display: flex; align-items: center; gap: 8px; font-size: var(--e-fs-corpo, 13.5px); color: var(--e-t2); }
 .e-g2 .m-pv-definir { align-self: flex-start; }
 .e-g2 .m-pv-bloco { display: grid; gap: 4px; padding-top: 8px; border-top: 1px solid var(--e-linha); }
+.e-g2 .m-pv-dados { padding-top: 8px; border-top: 1px solid var(--e-linha); }
 .e-g2 .m-pv-rodape { display: flex; justify-content: flex-end; }
 .e-g2 .pf-fontes { min-width: 220px; font-size: var(--e-fs-corpo, 13.5px); }
 .e-g2 .pf-fontes-titulo { font-weight: 700; margin-bottom: 6px; }

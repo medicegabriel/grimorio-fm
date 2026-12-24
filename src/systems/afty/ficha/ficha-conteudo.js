@@ -28,7 +28,7 @@ import { getEspecializacao } from "../afty-especializacoes";
 import { caracteristicasEfetivas, getOrigem, getCla, anatomiasEscolhidas } from "../afty-origens";
 import { getAnatomia } from "../afty-anatomias";
 import { AFTY_ATTRS, funcionamentosDaFicha } from "../afty-schema";
-import { TIPOS_DANO } from "../afty-equipamentos";
+import { TIPOS_DANO, propriedadesDaArma } from "../afty-equipamentos";
 import { NIVEL_LABEL } from "../afty-feiticos";
 import { DOMINIO_SIMPLES_APTIDAO } from "../afty-dominio-simples";
 import { numeroBr } from "../ui/formato";
@@ -781,7 +781,7 @@ export function equipamentosDaFicha(derived) {
     if (e.fa?.grauLabel) tags.push(e.fa.grauLabel);
     if (e.engenhoAtivo && e.engenhoRecebido) tags.push("Vantagem na Primeira Rolagem");
     if (e.espacos) tags.push({ label: `${e.espacos} Esp.`, tipo: "espacos" });
-    return item({
+    const linha = item({
       id: e.uid ?? `${tipo}:${e.refId}:${i}`,
       // O `uid` é único por entrada, e é ele que separa duas Katanas iguais com
       // encantamentos diferentes.
@@ -803,6 +803,8 @@ export function equipamentosDaFicha(derived) {
           descricao: x.enc?.descricao ?? null,
         })),
     });
+    // As Propriedades da arma, equipada ou não (a linha de Dano só existe para a equipada).
+    return tipo === "arma" ? { ...linha, propriedades: propriedadesDaArma(e.def, e.fa) } : linha;
   });
 }
 
