@@ -19,7 +19,7 @@ import { faixaDoToken, marcasDoToken } from "./medidas-do-token.js";
 import { aroDeste } from "./retrato-do-token.js";
 import { itensDoTrilho, itensDoTurno, marcasDoArranjo } from "./arranjo.js";
 import { Grupos, Mais } from "./ilhas.jsx";
-import { medirFolga, useArranjo, useDevolverFoco, useIlhas } from "./usar-ilhas.js";
+import { medirFolga, useArranjo, useDevolverFoco, useFocoNaColuna, useIlhas } from "./usar-ilhas.js";
 import { gravarMoldura, gravarPreferencia, lerMoldura, lerPreferencia } from "./preferencia.js";
 import { NOMES, criarDesenhistaComQueda, sondarAceleracao } from "./selecao.js";
 import { useDicaDeToque, useGestos } from "./usar-gestos.js";
@@ -210,16 +210,22 @@ const SO_LE = new Set(["medir", "area", "ping", "mesa-ordem", "mesa-ficha", "mes
 /** O motivo de um painel ou ação estar Indisponível agora, ou null. No toque o `soNoComputador` apaga sem motivo escrito. */
 const motivoDe = (item, consulta, noToque) => (item.soNoComputador && noToque ? item.rotulo ?? item.titulo : item.indisponivel?.(consulta) ?? null);
 
-/** As abas do painel da direita (e da folha do celular). Setas e Home e End trocam de aba, como em toda lista de abas. */
-function AbasDoPainel({ abas, ativa, aoEscolher, base }) {
+/**
+ * As abas do painel da direita (e da folha do celular). Setas e Home e End trocam de aba, como em toda lista de abas.
+ * Com `coluna` são os ícones da moldura flutuante: aí o painel pode estar fechado, e as setas só andam entre eles.
+ */
+function AbasDoPainel({ abas, ativa, aoEscolher, base, coluna = false }) {
   const lista = useRef(null);
+  const [focada, setFocada] = useState(null);
+  const livre = (id) => abas.find((a) => a.id === id && !a.motivo)?.id;
+  const noTab = ativa ?? livre(focada) ?? abas.find((a) => !a.motivo)?.id; // a única que o Tab alcança
   // Onde as abas rolam, a que está aberta fica à vista.
   useLayoutEffect(() => {
     lista.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [ativa]);
   const teclar = (e) => {
     const livres = abas.filter((a) => !a.motivo);
-    const i = livres.findIndex((a) => a.id === ativa);
+    const i = livres.findIndex((a) => a.id === noTab);
     const salto = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     let alvo = null;
     if (salto) alvo = livres[(Math.max(i, 0) + salto + livres.length) % livres.length];
@@ -227,19 +233,22 @@ function AbasDoPainel({ abas, ativa, aoEscolher, base }) {
     else if (e.key === "End") alvo = livres.at(-1);
     if (!alvo) return;
     e.preventDefault();
-    aoEscolher(alvo.id);
+    if (ativa) aoEscolher(alvo.id);
     lista.current?.querySelector(`[data-aba="${CSS.escape(alvo.id)}"]`)?.focus();
   };
   return (
-    <div ref={lista} className="vtt-abas" role="tablist" aria-label="Painéis" onKeyDown={teclar}>
+    <div
+      ref={lista} className={coluna ? "vtt-coluna vtt-ilha" : "vtt-abas"} role="tablist" aria-label="Painéis"
+      aria-orientation={coluna ? "vertical" : undefined} onKeyDown={teclar}
+    >
       {abas.map((a) => (
         <button
-          key={a.id} type="button" role="tab" className="vtt-aba" data-aba={a.id} aria-selected={ativa === a.id}
+          key={a.id} type="button" role="tab" className={coluna ? "vtt-botao" : "vtt-aba"} data-aba={a.id} aria-selected={ativa === a.id}
           id={`${base}-${a.id}`} aria-controls={ativa === a.id ? `${base}-corpo` : undefined}
-          tabIndex={ativa === a.id ? 0 : -1} disabled={Boolean(a.motivo)} title={a.motivo ?? a.titulo}
-          aria-label={a.soIcone ? a.titulo : undefined} onClick={() => aoEscolher(a.id)}
+          tabIndex={noTab === a.id ? 0 : -1} disabled={Boolean(a.motivo)} title={coluna && a.motivo ? `${a.titulo}: ${a.motivo}` : a.motivo ?? a.titulo}
+          aria-label={coluna || a.soIcone ? a.titulo : undefined} onFocus={() => setFocada(a.id)} onClick={() => aoEscolher(a.id)}
         >
-          <a.icone size={16} aria-hidden="true" />{!a.soIcone && <span>{a.titulo}</span>}
+          <a.icone size={coluna ? 18 : 16} aria-hidden="true" />{!coluna && !a.soIcone && <span>{a.titulo}</span>}
         </button>
       ))}
     </div>
@@ -311,6 +320,7 @@ export default function MolduraDoMapa({
   const [ocupado, setOcupado] = useState(false); // um painel do lado esquerdo está gravando
   const idDasAbas = useId();
   const botaoDoPainel = useRef(null);
+  const [topoDoPainel, setTopoDoPainel] = useState(null); // onde o painel aberto põe a contagem dele, nas ilhas
   const dica = useDicaDeToque(raiz);
   const podeSomar = noToque && Boolean(barraDeGrupo);
   const somando = somar && podeSomar;
@@ -700,7 +710,8 @@ export default function MolduraDoMapa({
   useCamadaDeVoltar(!estreita && Boolean(painelEsquerdo), fecharGaveta);
   useCamadaDeVoltar(!estreita && Boolean(menu), () => setMenu(null));
 
-  useDevolverFoco(!estreita && Boolean(idDireito), botaoDoPainel);
+  useDevolverFoco(!estreita && !flutuante && Boolean(idDireito), botaoDoPainel);
+  useFocoNaColuna(raizRef, flutuante, idDireito);
   useDevolverFoco(!estreita && Boolean(painelEsquerdo), palco);
   useDevolverFoco(!estreita && Boolean(menu), palco);
 
@@ -722,7 +733,7 @@ export default function MolduraDoMapa({
         <Suspense fallback={<div className="vtt-carregando" role="status">Carregando</div>}>
           <Painel
             cena={cena} piso={piso} papel={papel} camera={camera} contexto={contexto}
-            formas={desenharFormas} escolherFerramenta={escolherFerramenta}
+            formas={desenharFormas} escolherFerramenta={escolherFerramenta} lugarDoTopo={flutuante ? topoDoPainel : null}
             aoOcupar={painel.lado === "esquerdo" ? setOcupado : undefined}
             fechar={() => (painel.lado === "esquerdo" ? setGaveta(null) : fecharDireito())}
           />
@@ -902,8 +913,9 @@ export default function MolduraDoMapa({
     </nav>
   );
 
+  const botoesDaSala = daSala(false);
   const temRodape = bandeja || (barraDeGrupo && selecao.length > 0) || (estreita && somando);
-  useIlhas(raizRef, camera, flutuante, [idDireito, painelEsquerdo?.id, Boolean(temRodape), arranjo && marcasDoArranjo(arranjo)].join());
+  useIlhas(raizRef, camera, flutuante, [idDireito, painelEsquerdo?.id, Boolean(temRodape), Boolean(botoesDaSala), arranjo && marcasDoArranjo(arranjo)].join());
 
   const IconeDaAcao = acaoPrincipal?.icone;
   const temTrilho = !estreita && !flutuante && (ferramentas.length > 0 || daEsquerda.length > 0 || podeSomar);
@@ -968,7 +980,6 @@ export default function MolduraDoMapa({
     </div>
   );
   const controles = typeof controlesDaCena === "function" ? controlesDaCena(flutuante) : controlesDaCena;
-  const botoesDaSala = daSala(false);
   const ilhasDeCima = flutuante && (
     <div className="vtt-cima">
       <section className="vtt-ilha vtt-cena" aria-label="Cena">
@@ -976,16 +987,18 @@ export default function MolduraDoMapa({
         {arranjo.nomeDaCena && nome}
         {controles}
       </section>
-      <section className="vtt-ilha vtt-sala" aria-label="Sala">
-        {botoesDaSala}
-        {botoesDaSala && <span className="vtt-separador" aria-hidden="true" />}
-        {botaoPainel}
-      </section>
+      {botoesDaSala && <section className="vtt-ilha vtt-sala" aria-label="Sala">{botoesDaSala}</section>}
     </div>
+  );
+  const abas = (coluna) => (
+    <AbasDoPainel
+      abas={abasDaDireita} ativa={idDireito} base={idDasAbas} coluna={coluna}
+      aoEscolher={(id) => (coluna && id === idDireito ? fecharDireito() : escolherAba(id))}
+    />
   );
 
   return (
-    <div ref={guardarRaiz} className="afty-ficha vtt" data-faixa={flutuante ? undefined : faixa} data-moldura={flutuante ? "flutuante" : undefined} data-arranjo={flutuante ? marcasDoArranjo(arranjo) : undefined} data-papel={papel} onKeyDown={aoTeclar}>
+    <div ref={guardarRaiz} className="afty-ficha vtt" data-faixa={flutuante ? undefined : faixa} data-moldura={flutuante ? "flutuante" : undefined} data-arranjo={flutuante ? marcasDoArranjo(arranjo) : undefined} data-sem-sala={flutuante && !botoesDaSala ? "sim" : undefined} data-papel={papel} onKeyDown={aoTeclar}>
       {!flutuante && (
         <header className="vtt-topo">
           {voltar}
@@ -1095,10 +1108,12 @@ export default function MolduraDoMapa({
 
         {ilhaDoTurno}
 
+        {flutuante && abas(true)}
         {!estreita && idDireito && (
-          <aside className="vtt-painel" data-por-cima={painelPorCima ? "sim" : "nao"} aria-label="Painel">
+          <aside className="vtt-painel" data-por-cima={painelPorCima ? "sim" : "nao"} aria-label={flutuante ? abaAtiva.titulo : "Painel"}>
             <div className="vtt-painel-topo">
-              <AbasDoPainel abas={abasDaDireita} ativa={idDireito} aoEscolher={escolherAba} base={idDasAbas} />
+              {flutuante ? <strong>{abaAtiva.titulo}</strong> : abas(false)}
+              {flutuante && <div ref={setTopoDoPainel} className="vtt-painel-resumo" />}
               <BotaoDeIcone icone={X} rotulo="Fechar" onClick={fecharDireito} />
             </div>
             {corpoDoPainel}
@@ -1126,7 +1141,7 @@ export default function MolduraDoMapa({
             </div>
           </FolhaInferior>
           <FolhaInferior aberta={Boolean(idDireito)} onFechar={fecharDireito} rotulo="Painel" dentro={raiz} classe="vtt-folha" conterFoco>
-            <AbasDoPainel abas={abasDaDireita} ativa={idDireito} aoEscolher={escolherAba} base={idDasAbas} />
+            {abas(false)}
             {corpoDoPainel}
           </FolhaInferior>
           <FolhaInferior aberta={Boolean(painelEsquerdo)} onFechar={fecharGaveta} titulo={painelEsquerdo?.titulo} dentro={raiz} classe="vtt-folha" conterFoco>

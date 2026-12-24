@@ -397,13 +397,13 @@ function registrarNoMapa({ registrarPainel, registrarAcaoDaBarra }) {
   });
 }
 
-function PainelDaOrdem({ contexto }) {
+function PainelDaOrdem({ contexto, lugarDoTopo = null }) {
   const m = contexto?.mesa;
   if (!m) return null;
   return (
     <ColunaOrdem
       encontro={m.encontro} derivado={m.derivado} focoId={m.focoId} selecionados={new Set(m.selecao)}
-      outroPiso={m.outroPiso} onFocar={m.focar} onSelecionar={m.alternarSelecao} onSelecionarTodos={m.selecionarTodos}
+      outroPiso={m.outroPiso} lugarDoTopo={lugarDoTopo} onFocar={m.focar} onSelecionar={m.alternarSelecao} onSelecionarTodos={m.selecionarTodos}
     />
   );
 }

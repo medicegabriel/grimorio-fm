@@ -1,5 +1,5 @@
-import { useLayoutEffect, useState } from "react";
-import { arranjar, folgaDasIlhas } from "./arranjo.js";
+import { useLayoutEffect, useRef, useState } from "react";
+import { arranjar, cruzaNaLargura, folgaDasIlhas } from "./arranjo.js";
 import { SEM_FOLGA } from "./camera.js";
 
 /* VTT dos Encontros, o que MEDE a moldura flutuante (./ilhas.jsx). Revisão visual, etapa 11, 2026-12-24. */
@@ -42,6 +42,17 @@ export function useDevolverFoco(aberto, reserva) {
   }, [aberto, reserva]);
 }
 
+/* Na moldura flutuante, fechar o painel devolve o foco ao ícone dele, e não a quem o abriu: a aba pode ter mudado no caminho. */
+export function useFocoNaColuna(raizRef, ligada, aberto) {
+  const anterior = useRef(null);
+  useLayoutEffect(() => {
+    const antes = anterior.current;
+    anterior.current = ligada ? aberto : null;
+    if (!ligada || !antes || aberto || (document.activeElement && document.activeElement !== document.body)) return;
+    raizRef.current?.querySelector(`.vtt-coluna [data-aba="${CSS.escape(antes)}"]`)?.focus({ preventScroll: true });
+  }, [raizRef, ligada, aberto]);
+}
+
 /* As peças que tomam lugar do mapa. O chip do token focado fica de fora: ele empurra os avisos, que contam. */
 const PECAS = [
   [".vtt-ilha"], [".vtt-avisos"], [".vtt-rodape"], [".vtt-painel", { cresce: true }], [".vtt-gaveta", { cresce: true, passageira: true }],
@@ -68,7 +79,7 @@ export function useIlhas(raizRef, camera, ligada, montadas) {
     const [painel, turno] = [".vtt-painel", ".vtt-turno"].map((s) => raiz.querySelector(s));
     const medir = () => {
       const [p, t] = [painel, turno].map((e) => e?.getBoundingClientRect());
-      raiz.toggleAttribute("data-turno-cruza", Boolean(p && t) && p.left < t.right + 8 && p.right > t.left - 8);
+      raiz.toggleAttribute("data-turno-cruza", Boolean(p && t) && cruzaNaLargura(p, t));
       camera.guardarFolga(medirFolga(raiz));
     };
     medir();

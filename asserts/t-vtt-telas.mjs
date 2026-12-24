@@ -31,6 +31,7 @@ const { criarDesenhistaCanvas } = await modulo("desenhista-canvas.js");
 const { criarDesenhistaPixi } = await modulo("desenhista-pixi.js");
 const { faltasDoDesenhista, normalizarMedida } = await import(new URL("contrato-desenhista.js", VTT).href);
 const { normalizarCena } = await import(new URL("contrato-cena.js", VTT).href);
+const DADOS = await import(new URL("../telas/pecas-dados.js", VTT).href);
 const { chaveDaPessoa } = await import("../src/nuvem/nuvem-config.js");
 
 let ok = 0;
@@ -755,10 +756,10 @@ t("no trilho só um fica aceso", [
   const [cena = "", sala = ""] = deCima.split('aria-label="Sala"');
   const ilhas = { cena, sala, turno: trecho("const ilhaDoTurno = turno && ("), trilho: trecho("const ilhaDoTrilho = trilho && (") };
   const ondeEsta = (x) => Object.entries(ilhas).flatMap(([n, tx]) => Array(tx.split(x).length - 1).fill(n));
-  t("ilhas: cada controle da barra antiga está em uma ilha, uma vez só", ["{voltar}", "&& nome}", "{controles}", "{botoesDaSala}", "{botaoPainel}", "{botaoPrincipal}", "{turno.itens.map(botaoDaIlha)}", "{rodada}", "Vez de"].map(ondeEsta),
-    [["cena"], ["cena"], ["cena"], ["sala"], ["sala"], ["turno"], ["turno"], ["turno"], ["turno"]]);
+  t("ilhas: cada controle da barra antiga está em uma ilha, uma vez só", ["{voltar}", "&& nome}", "{controles}", "{botoesDaSala}", "{botaoPrincipal}", "{turno.itens.map(botaoDaIlha)}", "{rodada}", "Vez de"].map(ondeEsta),
+    [["cena"], ["cena"], ["cena"], ["sala"], ["turno"], ["turno"], ["turno"], ["turno"]]);
   t("ilhas: na flutuante a barra antiga não é montada, e na fixa os controles continuam fora dela", [/\{!flutuante && \(\s*<header className="vtt-topo">/.test(moldura), moldura.includes("{!flutuante && controles}")], [true, true]);
-  t("ilhas: na Sala, fora dela e sem nuvem o Painel fica no mesmo canto, e o traço só existe com o que separar", [sala.includes("{botoesDaSala && <span className=\"vtt-separador\""), tela.includes("acoesDaSala={sala?.acoesTopo ?? acoesSala}")], [true, true]);
+  t("ilhas: sem botões da Sala não sobra uma ilha vazia, e o painel sobe", [moldura.includes('{botoesDaSala && <section className="vtt-ilha vtt-sala" aria-label="Sala">{botoesDaSala}</section>}'), moldura.includes('data-sem-sala={flutuante && !botoesDaSala ? "sim" : undefined}'), tela.includes("acoesDaSala={sala?.acoesTopo ?? acoesSala}")], [true, true, true]);
   t("ilhas: Piso só com mais de um, e Desfazer só com movimento a desfazer, nas duas molduras", [tela.includes("{pisos.length > 1 && ("), /\{!finalizado && ultimoMovimento && \(ilhas\s*\? <button [^\n]*aria-label="Desfazer Movimento" title="Desfazer Movimento"[^\n]*\s*: <button [^\n]*>Desfazer Movimento<\/button>\)\}/.test(tela)], [true, true]);
   t("avisos: os da tela vão para a camada do mapa só com as ilhas, e Sem Conexão não aparece duas vezes", [
     tela.includes("{lugarDosAvisos ? createPortal(avisos, lugarDosAvisos) : avisos}"), moldura.includes("{flutuante && aoLugarDosAvisos && <div ref={aoLugarDosAvisos}"), tela.includes("{!avisosNoMapa && sala?.semConexao && !finalizado && <Aviso>"),
@@ -796,11 +797,41 @@ t("no trilho só um fica aceso", [
   t("câmera: seguindo um token, nenhum zoom o tira do meio livre", (() => { const k = camera(cobre); k.c.acompanhar(() => ({ x: 700, y: 700 })); k.c.seguir("a"); k.c.zoom(2); const a = k.onde(700, 700); k.c.zoomEm(0.4, 10, 10); return [a, k.onde(700, 700)]; })(), [[380, 420], [380, 420]]);
   t("câmera: o desenho e o menu continuam vendo a tela inteira", (() => { const k = camera(cobre); const v = k.c.visiveis(); return [k.c.tamanho(), v.x1 - v.x0, v.y1 - v.y0]; })(), [{ largura: 1000, altura: 800 }, 1000, 800]);
   t("câmera: a moldura usa a medida das ilhas, e ao voltar para a fixa a folga some", [moldura.includes('dataset.moldura === "flutuante" ? medirFolga(raizRef.current) : {'), texto("usar-ilhas.js").includes("camera.guardarFolga(SEM_FOLGA);")], [true, true]);
-  t("ilhas: a aba só com ícone tem o tamanho de alvo do aparelho, e a ficha da 2.5.2 com nome longo não passa do painel", ((css) => [/\.vtt-aba \{ min-width: var\(--vtt-alvo\);/.test(css), /\[data-moldura="flutuante"\] :is\(\.ec-p252, \.ec-p252 \.ec-secao\) \{ grid-template-columns: minmax\(0, 1fr\); \}/.test(css)])(texto("vtt.css")), [true, true]);
+  t("ilhas: a ficha da 2.5.2 com nome longo não passa do painel", /\[data-moldura="flutuante"\] :is\(\.ec-p252, \.ec-p252 \.ec-secao\) \{ grid-template-columns: minmax\(0, 1fr\); \}/.test(texto("vtt.css")), true);
   t("ficha: no painel baixo da flutuante o cabeçalho do jogador não gruda, e a parte pedida vai para o começo", [
     /\[data-moldura="flutuante"\]\[data-arranjo~="painel-baixo"\] \.vtt-painel \.afty-ficha \.afty-cabecalho \{ position: static; \}/.test(texto("vtt.css")),
     /getComputedStyle\(topo\)\.position === "static";\s*\(\(solto \? null : ficha\) \?\? el\)\.scrollIntoView\(/.test(readFileSync(new URL("../src/systems/afty/encontros/telas/parte-da-ficha.js", import.meta.url), "utf8")),
   ], [true, true]);
+  /* Etapa 12: os ícones dos painéis e o cartão da Ordem. */
+  t("coluna: na flutuante as abas são ícones em pé, cada um com nome e dica, e o botão Painel não existe", [
+    moldura.includes("{flutuante && abas(true)}"), moldura.includes('aria-orientation={coluna ? "vertical" : undefined}'),
+    moldura.includes("title={coluna && a.motivo ? `${a.titulo}: ${a.motivo}` : a.motivo ?? a.titulo}"), moldura.includes("aria-label={coluna || a.soIcone ? a.titulo : undefined}"), deCima.length > 0 && !deCima.includes("botaoPainel"),
+  ], [true, true, true, true, true]);
+  t("coluna: o ícone do painel aberto o fecha, e o foco volta ao ícone de quem estava aberto", [
+    moldura.includes("coluna && id === idDireito ? fecharDireito() : escolherAba(id)"), moldura.includes("useFocoNaColuna(raizRef, flutuante, idDireito);"),
+    texto("usar-ilhas.js").includes('`.vtt-coluna [data-aba="${CSS.escape(antes)}"]`'),
+  ], [true, true, true]);
+  t("coluna: com o painel fechado o Tab ainda chega a um ícone, e as setas para cima e para baixo andam entre eles", [
+    moldura.includes("const noTab = ativa ?? livre(focada) ?? abas.find((a) => !a.motivo)?.id;"), moldura.includes("tabIndex={noTab === a.id ? 0 : -1}"),
+    /ArrowDown/.test(moldura) && /ArrowUp/.test(moldura), moldura.includes("if (ativa) aoEscolher(alvo.id);"),
+  ], [true, true, true, true]);
+  t("coluna: a marca de câmera curta sai no limite de altura da câmera", [[1200, 619], [1200, 620], [1200, 719, true], [1200, 720, true]].map((x) => ARR.marcasDoArranjo(em(...x)).split(" ").includes("camera-curta")), [true, false, true, false]);
+  t("painel: a Ficha larga só termina acima da ilha do turno quando as duas dividem a mesma largura", [1024, 1240, 1440, 1920].map((l) => {
+    const direita = l - 56, larga = l < 1240 ? 430 : 560;
+    return ARR.cruzaNaLargura?.({ left: direita - larga, right: direita }, { left: l / 2 - 250, right: l / 2 + 250 });
+  }), [true, true, true, false]);
+  t("painel: o vão de 8 px entre as peças conta", [7, 8].map((v) => ARR.cruzaNaLargura?.({ left: 500 + v, right: 900 }, { left: 0, right: 500 })), [true, false]);
+  const luta = readFileSync(new URL("../telas/LutaDoMestre.jsx", VTT), "utf8").replaceAll("\r", "");
+  t("Ordem: na flutuante a contagem e a caixa de todos vão para o cabeçalho do cartão, e a lista rola até a vez", [
+    moldura.includes("lugarDoTopo={flutuante ? topoDoPainel : null}"), luta.includes("lugarDoTopo ? createPortal(resumo, lugarDoTopo) : ("), /if \(lugarDoTopo\) lista\.current\?\.querySelector\("\[data-vez\]"\)/.test(luta),
+    (luta.match(/aria-label="Selecionar Todos com Ficha"/g) ?? []).length,
+  ], [true, true, true, 1]);
+  t("Ordem: cada Visão tem um ícone só dela no cartão, e no mapa o personagem não ganha nenhum", [
+    new Set(Object.values(DADOS.VISAO_ICONE)).size, Object.keys(DADOS.VISAO_ICONE).join(), /\.vtt-painel \.ec-fila-meta > \.ec-marca \{ order: 1; \}/.test(texto("vtt.css")),
+  ], [4, "oculta,nome,barra,aberta", true]);
+  t("Ordem: as barras reservam o lugar do maior PV e do maior PE da lista", [
+    DADOS.larguraDosNumeros?.([{ pv: 34, pvMax: 34, pe: 6, peMax: 8 }, { pv: 1240, pvMax: 1980 }]), DADOS.larguraDosNumeros?.([{ pv: 34, pvMax: 34, pvTemp: 12 }])?.["--ec-num-pv"],
+  ], [{ "--ec-num-pv": "calc(8.35ch)", "--ec-num-pe": "calc(2.80ch)" }, "calc(4.65ch + 3ch + 4px)"]);
   t("encaixe: a ação sem lugar é da ilha do turno", (() => { const e = ENC.criarEncaixes(); const a = { id: "x", rotulo: "X", icone: {}, aoAcionar() {} }; e.registrarAcaoDaBarra(a); e.registrarAcaoDaBarra({ ...a, id: "y", lugar: "trilho" }); return e.acoes().map((i) => i.lugar); })(), ["turno", "trilho"]);
 }
 

@@ -36,6 +36,7 @@ export const marcasDoArranjo = (a) => [
   a.painelAcima && "painel-acima",
   a.duasColunas && "duas-colunas",
   !a.turnoInteiro && "medio",
+  !a.cameraInteira && "camera-curta",
 ].filter(Boolean).join(" ");
 
 const DEPOIS_DA_CENA = 100; // o painel do lado esquerdo com esta ordem ou mais fica por último (os Livros)
@@ -79,6 +80,9 @@ export function itensDoTurno({ acoes = [], pausa = false, inteiro = true, camera
   if (raros.length + daCamera.length < 2) return { itens: todos, mais: [] };
   return { itens: todos.filter((x) => !raros.includes(x)), mais: [...daCamera, ...raros] };
 }
+
+/** Se duas peças dividem a mesma faixa de largura, contando o vão entre elas. */
+export const cruzaNaLargura = (a, b, vao = 8) => a.left < b.right + vao && a.right > b.left - vao;
 
 /** Abaixo disto a área livre não serve para nada, e o que é passageiro sai da conta. */
 export const LIVRE_MINIMO = 160;

@@ -1,4 +1,5 @@
-import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import React, { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowLeft, UserPlus, Settings, RotateCw, SkipForward, Flag, PanelRightClose, PanelRightOpen, MoreHorizontal,
   Skull, CircleSlash, Trash2, ScrollText, Inbox, History, Undo2, Check, X, Swords, Heart, Activity, Clock, Users,
@@ -13,7 +14,7 @@ import { cdParaEstabilizar } from "../../ficha/ficha-morte-mesa";
 import {
   Retrato, RotuloLado, BarraCurta, Aviso, CampoNumero, SeletorDeVisao, MarcaDeVisao, Dialogo, Confirmar, Trilha, Vazio,
 } from "./pecas-encontro";
-import { useFaixaDeLargura, contagem } from "./pecas-dados";
+import { useFaixaDeLargura, contagem, larguraDosNumeros } from "./pecas-dados";
 import PainelCriatura252 from "./PainelCriatura252";
 import AdicionarCombatentes from "./AdicionarCombatentes";
 
@@ -191,23 +192,35 @@ function LinhaDaOrdem({ c, resumo, erro, vez, foco, selecionado, piso = null, on
   );
 }
 
-/* `outroPiso` (só o mapa do Mestre passa): o nome do piso de quem não está no piso aberto, por id. */
-export function ColunaOrdem({ encontro, derivado, focoId, selecionados, outroPiso = null, onFocar, onSelecionar, onSelecionarTodos }) {
+/* `outroPiso` (só o mapa do Mestre passa): o nome do piso de quem não está no piso aberto, por id. `lugarDoTopo` é o cabeçalho
+   do cartão flutuante do mapa, que já tem o nome: a contagem e a caixa de todos vão para ele, e a lista rola até quem está na vez. */
+export function ColunaOrdem({ encontro, derivado, focoId, selecionados, outroPiso = null, lugarDoTopo = null, onFocar, onSelecionar, onSelecionarTodos }) {
   const todos = derivado.ordem.filter((c) => c.tipo !== TIPO.MARCADOR);
   const todosMarcados = todos.length > 0 && todos.every((c) => selecionados.has(c.id));
+  const lista = useRef(null);
+  useLayoutEffect(() => {
+    if (lugarDoTopo) lista.current?.querySelector("[data-vez]")?.scrollIntoView({ block: "center" });
+  }, [lugarDoTopo, encontro.ativoId]);
+  const resumo = (
+    <>
+      <span className="ec-contagem">{derivado.elegiveis.length} de {contagem(derivado.total, "Combatente", "Combatentes")}</span>
+      <label className="ec-caixa ec-caixa-todos" title="Selecionar Todos com Ficha">
+        <input type="checkbox" checked={todosMarcados} onChange={() => onSelecionarTodos(!todosMarcados)} aria-label="Selecionar Todos com Ficha" disabled={!todos.length} />
+      </label>
+    </>
+  );
   return (
     <section className="ec-coluna ec-ordem" aria-label="Ordem de Iniciativa">
-      <div className="ec-coluna-topo">
-        <h2 className="afty-card-titulo" data-afty-linha><ListOrdered aria-hidden="true" />Ordem</h2>
-        <span className="ec-contagem">{derivado.elegiveis.length} de {contagem(derivado.total, "Combatente", "Combatentes")}</span>
-        <label className="ec-caixa ec-caixa-todos" title="Selecionar Todos com Ficha">
-          <input type="checkbox" checked={todosMarcados} onChange={() => onSelecionarTodos(!todosMarcados)} aria-label="Selecionar Todos com Ficha" disabled={!todos.length} />
-        </label>
-      </div>
+      {lugarDoTopo ? createPortal(resumo, lugarDoTopo) : (
+        <div className="ec-coluna-topo">
+          <h2 className="afty-card-titulo" data-afty-linha><ListOrdered aria-hidden="true" />Ordem</h2>
+          {resumo}
+        </div>
+      )}
       {derivado.ordem.length === 0 ? (
         <Vazio icone={Users} titulo="Nenhum Combatente" />
       ) : (
-        <ol className="ec-fila-lista">
+        <ol ref={lista} className="ec-fila-lista" style={lugarDoTopo ? larguraDosNumeros(Object.values(derivado.resumos)) : undefined}>
           {derivado.ordem.map((c) => (
             <LinhaDaOrdem
               key={c.id} c={c}

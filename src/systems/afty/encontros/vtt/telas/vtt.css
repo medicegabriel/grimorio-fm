@@ -402,6 +402,19 @@
   .vtt[data-moldura="flutuante"].afty-ficha .vtt-ilha .afty-botao:hover:not(:disabled) { border-color: var(--afty-destaque); background: transparent; color: var(--afty-texto); }
 }
 
+/* Os ícones dos painéis (etapa 12). Moram na mesma coluna da câmera, em cima, e rolam se faltar altura. */
+.vtt[data-moldura="flutuante"] .vtt-coluna {
+  grid-area: camera;
+  flex-direction: column;
+  max-height: calc(100% - 5 * var(--vtt-alvo) - 20px - var(--vtt-vao));
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.vtt[data-arranjo~="camera-curta"] .vtt-coluna { max-height: calc(100% - 3 * var(--vtt-alvo) - 16px - var(--vtt-vao)); }
+.vtt-ilha .vtt-botao[aria-selected="true"]:not(.vtt-principal) { border-color: var(--afty-destaque); background: var(--afty-destaque-fundo); color: var(--afty-destaque-texto); }
+/* Sem a ilha da Sala o canto de cima fica livre, e o painel sobe. Abaixo de 1240 px a ilha da cena pode chegar até ele. */
+.vtt[data-sem-sala]:not([data-arranjo~="painel-acima"]) :is(.vtt-coluna, .vtt-painel) { --vtt-sobe: calc(var(--vtt-ilha) + var(--vtt-margem)); margin-top: calc(-1 * var(--vtt-sobe)); }
+
 /* As duas de cima ficam acima do painel, porque a lista de Presentes abre por cima dele. */
 .vtt.afty-ficha > .vtt-cima { z-index: 3; display: flex; flex: none; align-items: flex-start; justify-content: space-between; gap: var(--vtt-vao); padding: var(--vtt-margem) var(--vtt-margem) 0; pointer-events: none; }
 .vtt-cima > .vtt-ilha { pointer-events: auto; }
@@ -502,10 +515,41 @@
   grid-area: painel;
   box-sizing: border-box;
   width: var(--vtt-ordem);
-  max-height: 100%;
+  max-height: calc(100% + var(--vtt-sobe, 0px));
 }
-.vtt[data-moldura="flutuante"] .vtt-aba { min-width: var(--vtt-alvo); justify-content: center; }
-.vtt[data-moldura="flutuante"]:is([data-arranjo~="painel-acima"], [data-turno-cruza]) .vtt-painel { max-height: calc(100% - var(--vtt-acima)); }
+/* O cabeçalho fica parado, e quem rola é a lista de dentro. */
+.vtt[data-moldura="flutuante"] .vtt-painel { gap: 6px; padding: 8px 10px 10px; overflow: hidden; }
+.vtt[data-moldura="flutuante"] .vtt-painel .vtt-aba-corpo { flex: 0 1 auto; margin-right: -4px; padding-right: 4px; overflow-y: auto; scrollbar-width: thin; }
+.vtt[data-moldura="flutuante"] .vtt-painel-topo { flex: none; align-items: center; min-height: var(--vtt-alvo); padding-left: 4px; }
+.vtt[data-moldura="flutuante"] .vtt-painel-topo > strong { min-width: 0; margin-right: auto; overflow: hidden; font-size: 0.9375rem; text-overflow: ellipsis; white-space: nowrap; }
+.vtt[data-moldura="flutuante"].afty-ficha .vtt-painel-topo > .vtt-botao { min-width: var(--vtt-alvo); min-height: var(--vtt-alvo); border-color: transparent; background: transparent; }
+.vtt-painel-resumo { display: flex; flex: none; align-items: center; gap: 8px; }
+.vtt-painel-resumo > .ec-contagem { color: var(--afty-texto-suave); }
+
+/* O cartão da Ordem: PV e PE numa linha só, e todos do mesmo tamanho, com nome longo ou sem barra. */
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-ordem { padding: 0; border: 0; background: none; }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila { align-content: start; min-height: 76px; box-sizing: border-box; border-radius: var(--afty-raio-peq); }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila[data-vez] { border-color: transparent; background: color-mix(in srgb, var(--afty-destaque) 26%, var(--afty-card)); }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila[data-selecionado] { border-color: var(--afty-destaque); }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila .afty-chip { flex: none; border-radius: var(--afty-raio-peq); }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila-texto { grid-template-columns: minmax(0, 1fr); }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila-meta { flex-wrap: nowrap; }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila-meta > * { flex: none; white-space: nowrap; }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila-meta > .ec-piso { flex: 0 1 auto; color: var(--afty-texto); }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila-meta > .ec-marca { order: 1; }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila:has(.ec-marca[data-visao="oculta"]) .ec-retrato { outline: 2px dashed var(--afty-texto-suave); outline-offset: 1px; }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila > .ec-fila-barras {
+  grid-column: 1 / -1;
+  grid-template-columns: calc(50% - 5px + (var(--ec-num-pv) - var(--ec-num-pe)) / 2) minmax(0, 1fr);
+  gap: 10px;
+  padding: 0 2px;
+  font: 700 13px var(--afty-fonte-num); /* a letra dos números, que é a medida do ch */
+}
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila-barras > .ec-barra { grid-template-columns: 18px minmax(0, 1fr) auto; }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila-barras .ec-barra-num { min-width: var(--ec-num-pv); text-align: right; white-space: nowrap; }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila-barras [data-tipo="pe"] .ec-barra-num { min-width: var(--ec-num-pe); }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila-barras .ec-barra-num small { color: var(--afty-texto-suave); font-size: 0.85em; }
+.vtt[data-moldura="flutuante"]:is([data-arranjo~="painel-acima"], [data-turno-cruza]) .vtt-painel { max-height: calc(100% + var(--vtt-sobe, 0px) - var(--vtt-acima)); }
 .vtt[data-arranjo~="painel-baixo"][data-moldura] .vtt-painel { width: 100%; }
 .vtt[data-arranjo~="duas-colunas"] .vtt-painel .ec-fila-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* A Ficha alarga o painel (o `PAINEL_COM_FICHA` do EncontroTela), até onde o mapa deixa. */
