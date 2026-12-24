@@ -1,5 +1,5 @@
-/* VTT dos Encontros, as MEDIDAS do que o mapa desenha em volta do token: os anéis da vez e da seleção, a ponta, a
-   barra de Vida e o nome.
+/* VTT dos Encontros, as MEDIDAS do que o mapa desenha em volta do token: o aro do lado, os anéis da vez e da
+   seleção, a ponta, a barra de Vida e o nome.
    Revisão visual do VTT, lote 2, 2026-12-24 (_revisao-visual-vtt-20261222/maquetes/final-arte).
 
    FOLHA, zero imports. Uma conta só para os dois desenhistas, para a imagem do token e para a câmera, que precisa saber
@@ -7,6 +7,12 @@
 
 export const CONTORNO = "#020617"; // a base escura que separa o desenho do mapa, claro ou escuro
 export const CLARO_DA_MARCA = "#f8fafc"; // o tracejado de quem os jogadores não veem
+
+/* A cor de cada lado, pelo token do tema, no mapa do Mestre, no do jogador e na Prévia. O azul do Aliado é provisório: o
+   autor julga pela captura (2026-12-24). */
+export const COR_DO_LADO = Object.freeze({ jogador: "--afty-destaque", aliado: "--afty-pe", inimigo: "--afty-pv" });
+/* A segunda pista além da cor (norma D-32): uma linha fina por fora do aro. Também provisória. Com null ninguém a tem. */
+export const LADO_COM_LINHA = "jogador";
 
 export const CASA_DE_PERTO = 40; // px da casa na tela: daqui para cima todo token mostra o nome
 export const LETRAS_DO_NOME = 16;
@@ -17,6 +23,40 @@ const CIMA = -Math.PI / 2;
 const BAIXO = Math.PI / 2;
 const TRACOS_DA_VEZ = 8;
 const CHEIO = 0.62; // quanto de cada pedaço da vez é traço
+
+/** Escondido no mapa ou com a Visão Oculta: a marca é a mesma. */
+export const naoVisto = (t) => Boolean(t.escondido || t.oculto);
+
+const LADO_CHEIO = 60; // px: daqui para baixo as linhas do aro parariam de se ver, e passam a ter largura mínima
+
+/* O aro mora na imagem guardada do token, que estica com o zoom. Token pequeno na tela a refaz a cada `passo`, meia oitava
+   de zoom, para a linha não ficar abaixo do mínimo. De `LADO_CHEIO` para cima tudo é proporcional, e o passo é um só. */
+const PASSO_MAXIMO = 12;
+export const passoDoZoom = (d) => (d >= LADO_CHEIO ? 0 : Math.min(PASSO_MAXIMO, Math.ceil(2 * Math.log2(LADO_CHEIO / d) - 1e-9)));
+/** O lado, em px da tela, em que a imagem do passo é desenhada: o menor que ela atende. */
+export const ladoDoPasso = (passo) => LADO_CHEIO / 2 ** (passo / 2);
+
+/**
+ * O aro: `{ r, largura, base, linha, fora }`. `r` é o raio do meio da linha, `base` a base escura `{ r, largura }` e `linha` a
+ * fina de fora, ou null. A arte inteira fica por cima dele, e por isso ele passa um pouco do token. Na recortada e na inicial
+ * ele fica dentro. `marca` é a de quem os jogadores não veem, no lugar do aro.
+ */
+export function aroDoToken({ d, inteira = false, lado = null, marca = false }) {
+  const n = ladoDoPasso(passoDoZoom(d)); // as contas são no lado do passo, e `f` as leva ao tamanho de agora
+  const f = d / n;
+  const borda = Math.max(n < 34 ? 1.5 : 2, n * 0.045);
+  const r = inteira ? n / 2 + borda / 2 : n / 2 - borda;
+  const largura = marca ? Math.max(2.4, n * 0.075) : Math.max(2.2, n * 0.06);
+  const escuro = Math.max(1.2, n * 0.02);
+  const comLinha = !marca && lado !== null && lado === LADO_COM_LINHA;
+  const fina = Math.max(1.1, n * 0.022);
+  const linha = comLinha ? { r: r + largura / 2 + Math.max(1, n * 0.018) + fina / 2, largura: fina } : null;
+  const [de, ate] = [r - largura / 2 - escuro, (linha ? linha.r + fina / 2 : r + largura / 2) + escuro];
+  return {
+    r: r * f, largura: largura * f, base: { r: ((de + ate) / 2) * f, largura: (ate - de) * f },
+    linha: linha && { r: linha.r * f, largura: fina * f }, fora: Math.max(d / 2, ate * f),
+  };
+}
 
 /** De perto todos mostram o nome. De longe, só quem importa agora. No celular o toque seleciona, e o nome aparece. */
 export const mostraNome = ({ casa, vez = false, selecionado = false, sobre = false }) => casa >= CASA_DE_PERTO || vez || selecionado || sobre;
@@ -47,8 +87,9 @@ function semABarra(arco, barra) {
   const de = angulo(barra.base + 1.8);
   const ate = Math.min(angulo(barra.topo - 3.5), Math.asin(Math.min(1, (barra.largura / 2 + BORDA_DA_BARRA) / arco.r)));
   if (ate <= de) return [arco];
+  const farelo = (arco.contorno ? 8.4 : 5) / arco.r; // o toco que sobra de um traço parece sujeira
   return [[arco.de, BAIXO - ate], [BAIXO - de, BAIXO + de], [BAIXO + ate, arco.ate]]
-    .map(([a, b]) => ({ ...arco, de: Math.max(arco.de, a), ate: Math.min(arco.ate, b) })).filter((a) => a.ate - a.de > 1e-6);
+    .map(([a, b]) => ({ ...arco, de: Math.max(arco.de, a), ate: Math.min(arco.ate, b) })).filter((a) => a.ate - a.de > farelo);
 }
 
 /**

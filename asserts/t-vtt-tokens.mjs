@@ -355,6 +355,13 @@ const cena = { id: "c1", grade: { metrosPorCelula: 1.5 }, pisos: [{ id: "p1", or
     const pessoa = { ...enc, combatentes: enc.combatentes.map((c) => (c.id === "a" ? { ...c, tipo: M.TIPO.PERSONAGEM, visao: "oculta" } : c)) };
     t("personagem nunca é Oculto", TK.tokensDoMapa({ encontro: pessoa, cena, chave: comTokens({ a: pos(1, 1) }) })[0].oculto, false);
   }
+  {
+    const cores = { jogador: "#a855f7", aliado: "#38bdf8", inimigo: "#f43f5e" };
+    const comLado = (tipo, lado) => ({ ...enc, combatentes: enc.combatentes.map((c) => (c.id === "a" ? { ...c, tipo, flags: { ...c.flags, lado } } : c)) });
+    const ver = (tipo, lado) => { const [x] = TK.tokensDoMapa({ encontro: comLado(tipo, lado), cena, cores, chave: comTokens({ a: pos(1, 1) }) }); return [x.cor, x.ladoDaMesa]; };
+    t("a cor é a do lado, e não a do tipo", [ver("personagem", "jogador"), ver("personagem", "inimigo"), ver("criatura", "aliado"), ver("criatura", "inimigo"), ver("marcador", "jogador")],
+      [["#a855f7", "jogador"], ["#f43f5e", "inimigo"], ["#38bdf8", "aliado"], ["#f43f5e", "inimigo"], ["#a855f7", "jogador"]]);
+  }
   t("sem Encontro ou sem cena, nada", [TK.tokensDoMapa({ encontro: null, cena, chave }), TK.tokensDoMapa({ encontro: enc, cena: null, chave })], [[], []]);
   const espacos = TK.espacosDoEncontro({ encontro: enc });
   t("o espaço do marcador pelo motor: Médio", [espacos.a.tamanho, espacos.d.tamanho], ["medio", "medio"]);

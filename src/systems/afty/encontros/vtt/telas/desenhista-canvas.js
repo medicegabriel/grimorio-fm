@@ -11,6 +11,7 @@ import {
   degrausDaLuz, faseDoPing, imagemDoNome, rgba, TEXTO_DA_REGUA, spriteDoToken,
 } from "./desenho-comum.js";
 import { BORDA_DA_BARRA, CLARO_DA_MARCA, CONTORNO, marcasDoToken } from "./medidas-do-token.js";
+import { aroDeste } from "./retrato-do-token.js";
 import { ladoDoToken, linhasDaGrade, pontosDaForma, raioDoCirculo } from "./geometria.js";
 
 const caminhoDe = (pontos, fechado, caminho = new Path2D()) => {
@@ -37,7 +38,8 @@ function criarPintorCanvas() {
   let visivel = null; // Path2D, refeito quando a visão muda (o primeiro quadro sempre refaz)
   let memoria = null;
   let luzes = [];
-  const sprites = criarCacheDeSprites((t) => spriteDoToken(t, s.modelo.celula, s.cores));
+  const sprites = criarCacheDeSprites((t) => spriteDoToken(t, s.modelo.celula, s.cores, s.camera.estado.z));
+  let zoomDosSprites = null;
   const nomes = criarCacheDeNomes(imagemDoNome);
   const faixasDoQuadro = criarFaixas();
   let faixas = new Map();
@@ -130,14 +132,17 @@ function criarPintorCanvas() {
     ctx.stroke();
   }
 
-  function tokens() {
-    if (s.sujo.tokens) sprites.atualizar(s.tokens, s.modelo.celula);
+  function tokens(z) {
+    if (s.sujo.tokens || z !== zoomDosSprites) sprites.atualizar(s.tokens, s.modelo.celula, z);
+    zoomDosSprites = z;
+    ctx.imageSmoothingQuality = "medium"; // a imagem do token tem o dobro da cena
     for (const t of s.tokens) {
       const sprite = sprites.de(t.id);
       if (!sprite) continue;
-      const lado = ladoDoToken(t, s.modelo.celula);
-      ctx.drawImage(sprite.canvas, t.x - lado / 2, t.y - lado / 2, sprite.largura, sprite.altura);
+      const { canvas, tamanho } = sprite;
+      ctx.drawImage(canvas, t.x - tamanho / 2, t.y - tamanho / 2, tamanho, tamanho);
     }
+    ctx.imageSmoothingQuality = "low";
   }
 
   /* A barra de Vida e o nome, do mesmo tamanho na tela em qualquer zoom. */
@@ -281,8 +286,9 @@ function criarPintorCanvas() {
   function marcas(id, z) {
     const t = s.tokens.find((x) => x.id === id);
     if (!t) return;
+    const d = ladoDoToken(t, s.modelo.celula) * z;
     const { arcos, ponta } = marcasDoToken({
-      d: ladoDoToken(t, s.modelo.celula) * z, vez: id === s.interface.vez, selecionado: s.interface.selecao.includes(id),
+      d, fora: aroDeste(t, d).fora, vez: id === s.interface.vez, selecionado: s.interface.selecao.includes(id),
       barra: faixas.get(id)?.barra,
     });
     ctx.lineCap = "butt";
@@ -376,7 +382,7 @@ function criarPintorCanvas() {
       for (const f of s.modelo.regioes) forma(f, z);
       for (const f of s.modelo.desenhos) forma(f, z);
       for (const f of s.interface.formas) if (f.camada === "areas") forma(f, z);
-      tokens();
+      tokens(z);
       nomesEVidas(z);
       luzENevoa();
       porCimaDaNevoa(z);

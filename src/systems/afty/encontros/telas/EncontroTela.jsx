@@ -26,6 +26,7 @@ import {
 } from "../vtt/automacao/reacoes";
 import { modoDasPassagens, modoEfetivoDasPassagens, passagemAoEntrar, passoDaPassagem, passoDaTrocaDeCena, pisosOrdenados } from "../vtt/pisos";
 import { useVisaoDoMapa } from "../vtt/ferramentas/visao";
+import { COR_DO_LADO } from "../vtt/telas/medidas-do-token";
 import { acoesDoRevelar, candidatosAoRevelar, prepararRevelar } from "../vtt/ferramentas/revelar-ao-ser-visto";
 import { marcasSismicas } from "../vtt/visao-worker";
 import { historicoDe, turnoEmCursoDe } from "../operacoes";
@@ -287,7 +288,7 @@ function coresDosLados(elemento) {
     const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
     return `#${[r, g, b].map((n) => n.toString(16).padStart(2, "0")).join("")}`;
   };
-  return { jogador: hex("--afty-destaque"), aliado: hex("--afty-pe"), inimigo: hex("--afty-pv") };
+  return Object.fromEntries(Object.entries(COR_DO_LADO).map(([lado, variavel]) => [lado, hex(variavel)]));
 }
 
 /* O retrato de cada combatente, já carregado (o desenhista recebe a imagem). O que não carregar fica com a inicial. */

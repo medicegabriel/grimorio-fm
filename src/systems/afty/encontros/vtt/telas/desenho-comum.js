@@ -7,8 +7,9 @@
      desenharCena({ cena, piso, blocos, papel, conta })
        `cena` de C-02, `piso` o id, `blocos` a fonte de `blocos.js` (ou null), `papel` mestre, jogador ou
        espectador (o corte de exibição), `conta` quem está olhando (para o público por conta).
-     desenharTokens([{ id, x, y, lado, nome, cor, vida, retrato, personagem, abatido, escondido, oculto }])
-       `x` e `y` no centro, em px da cena. `lado` em quadrados. `vida` de 0 a 1, ou null sem barra. `escondido` e
+     desenharTokens([{ id, x, y, lado, nome, cor, vida, retrato, ladoDaMesa, abatido, escondido, oculto }])
+       `x` e `y` no centro, em px da cena. `lado` em quadrados. `vida` de 0 a 1, ou null sem barra. `cor` é a
+       do lado, ou null sem lado conhecido, e `ladoDaMesa` (jogador, aliado, inimigo) dá a segunda pista. `escondido` e
        `oculto` só vêm na vista do Mestre, e têm a mesma marca: os jogadores não veem aquele token.
      desenharVisao({ area, memoria })
        `area` null é "sem névoa". Senão `{ poligono: anéis, luzes?: [{ x, y, claro, penumbra, cor,
@@ -26,7 +27,8 @@ import {
 import { blocosVisiveis, colocacaoDoMapa, limitesDaCena, pisoDaCena, retanguloNaImagem } from "./mapas.js";
 import { primitivasDaCena } from "./primitivas.js";
 import { chaveDoBloco } from "./blocos.js";
-import { CLARO_DA_MARCA, CONTORNO, faixaDoToken } from "./medidas-do-token.js";
+import { CLARO_DA_MARCA, CONTORNO, faixaDoToken, ladoDoPasso, naoVisto, passoDoZoom } from "./medidas-do-token.js";
+import { MODO, aroDeste, arteDoRetrato } from "./retrato-do-token.js";
 
 export const DPR_MAXIMO = 2;
 export const ESCALA_DA_VISAO = 0.5; // névoa e luz em meia resolução de tela
@@ -104,7 +106,9 @@ export function degrausDaLuz(luz) {
 
 /* ---- sprite do token ---- */
 
-const LADO_MAXIMO_DO_SPRITE = 384;
+const LADO_MAXIMO_DO_SPRITE = 512;
+const LADO_MINIMO_DO_SPRITE = 128;
+const TRACOS_DA_MARCA = 14;
 let proximoRetrato = 0;
 const idsDeRetrato = new WeakMap();
 const idDoRetrato = (r) => {
@@ -113,103 +117,133 @@ const idDoRetrato = (r) => {
   return idsDeRetrato.get(r);
 };
 
-/** Escondido no mapa ou com a Visão Oculta: a marca é a mesma. */
-const naoVisto = (t) => Boolean(t.escondido || t.oculto);
-
 const inicialDe = (t) => (String(t.nome ?? "").trim()[0] ?? "?").toUpperCase();
+/** A arte que vai ao mapa, ou null: sem retrato, ou com um todo transparente, aparece a inicial. */
+const arteDe = (t) => {
+  const arte = arteDoRetrato(t.retrato);
+  return arte && arte.modo !== MODO.VAZIA ? arte : null;
+};
+const passoDe = (t, celula, z) => passoDoZoom(ladoDoToken(t, celula) * z);
 
 /** Muda quando a imagem do token muda. A posição, o nome e a Vida não entram: mover, renomear e ferir não a redesenham. */
-export const assinaturaDoToken = (t, celula) => JSON.stringify([
-  t.retrato ? null : inicialDe(t), t.cor, t.lado, Boolean(t.personagem), Boolean(t.abatido), naoVisto(t),
-  idDoRetrato(t.retrato), celula,
+export const assinaturaDoToken = (t, celula, z = 1) => JSON.stringify([
+  arteDe(t) ? null : inicialDe(t), t.cor, t.lado, t.ladoDaMesa ?? null, Boolean(t.abatido), naoVisto(t),
+  idDoRetrato(t.retrato), celula, passoDe(t, celula, z),
 ]);
 
 /**
- * O token pronto (retrato ou inicial, e o aro) num canvas, igual nos dois desenhistas. O nome e a Vida são outra camada, na
- * escala da tela. `{ canvas, largura, altura }` com o tamanho em px da cena.
+ * O token pronto (a arte ou a inicial, e o aro do lado) num canvas, igual nos dois desenhistas. O nome e a Vida são outra
+ * camada, na escala da tela. `{ canvas, tamanho }`, com o lado do canvas em px da cena. O centro dele é o do token, e ele
+ * sobra em volta: o aro da arte inteira, um espinho e um brilho passam do círculo.
  */
-export function spriteDoToken(token, celula, cores) {
+export function spriteDoToken(token, celula, cores, z = 1) {
   const mundo = ladoDoToken(token, celula);
-  const lado = Math.max(32, Math.min(LADO_MAXIMO_DO_SPRITE, Math.round(mundo)));
-  const canvas = document.createElement("canvas");
-  canvas.width = lado;
-  canvas.height = lado;
-  const c = canvas.getContext("2d");
-  const meio = lado / 2;
-  const borda = Math.max(2, lado * 0.045);
-  const raio = meio - borda;
+  const passo = passoDe(token, celula, z);
+  const d = ladoDoPasso(passo);
+  const m = d / 2;
+  const arte = arteDe(token);
+  const inteira = arte?.modo === MODO.INTEIRA;
+  const aro = aroDeste(token, d);
+  const { caixa } = arte ?? {};
 
-  c.save();
-  c.beginPath();
-  c.arc(meio, meio, raio, 0, Math.PI * 2);
-  c.clip();
-  if (token.abatido) c.filter = "grayscale(1) brightness(0.6)";
-  if (naoVisto(token)) c.globalAlpha = 0.55;
-  if (token.retrato) {
-    const w = token.retrato.width;
-    const h = token.retrato.height;
-    const corte = Math.min(w, h);
-    c.drawImage(token.retrato, (w - corte) / 2, (h - corte) / 2, corte, corte, meio - raio, meio - raio, raio * 2, raio * 2);
-  } else {
-    c.fillStyle = token.cor || cores.destaque;
-    c.fillRect(0, 0, lado, lado);
-    c.fillStyle = "#ffffff";
-    c.strokeStyle = "#000000";
-    c.lineWidth = lado * 0.04;
-    c.font = `700 ${Math.round(lado * 0.42)}px ${FONTE_DO_MAPA}`;
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    const inicial = inicialDe(token);
-    c.strokeText(inicial, meio, meio);
-    c.fillText(inicial, meio, meio);
+  // A arte inteira: a caixa visível no centro, com o lado maior no lado do token. A imagem toda entra nessa escala.
+  let desenho = null;
+  if (inteira) {
+    const e = d / Math.max(caixa.largura, caixa.altura);
+    desenho = { x: -(caixa.x + caixa.largura / 2) * e, y: -(caixa.y + caixa.altura / 2) * e, largura: arte.largura * e, altura: arte.altura * e };
   }
-  c.restore();
+  const passa = desenho ? Math.max(-desenho.x, -desenho.y, desenho.x + desenho.largura, desenho.y + desenho.altura) : 0;
+  const meio = Math.max(aro.fora + 1, Math.min(passa, d * 0.85));
 
-  // O aro diz quem é: dobrado no personagem, simples no resto (a cor não é a única pista). Quem os jogadores não veem
-  // troca o aro por um claro tracejado sobre base escura.
-  const circulo = (r, largura, cor) => {
+  const nitidez = passo ? LADO_MINIMO_DO_SPRITE : Math.max(LADO_MINIMO_DO_SPRITE, Math.min(LADO_MAXIMO_DO_SPRITE, Math.round(mundo * 2)));
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = Math.ceil((meio * 2 * nitidez) / d);
+  const c = canvas.getContext("2d");
+  const escala = canvas.width / (meio * 2);
+  c.setTransform(escala, 0, 0, escala, canvas.width / 2, canvas.height / 2);
+  c.imageSmoothingQuality = "high";
+  const circulo = (r) => {
+    c.beginPath();
+    c.arc(0, 0, r, 0, Math.PI * 2);
+  };
+  const anel = (r, largura, cor) => {
     c.lineWidth = largura;
     c.strokeStyle = cor;
-    c.beginPath();
-    c.arc(meio, meio, r, 0, Math.PI * 2);
+    circulo(r);
     c.stroke();
   };
-  if (naoVisto(token)) {
-    const traco = (2 * Math.PI * raio) / 14;
-    circulo(raio, borda * 2, CONTORNO);
-    c.setLineDash([traco * 0.58, traco * 0.42]);
-    circulo(raio, borda * 1.4, CLARO_DA_MARCA);
-    c.setLineDash([]);
-  } else {
-    circulo(raio, borda, token.personagem ? cores.destaqueTexto : cores.texto);
-    if (token.personagem) circulo(raio - borda * 1.3, Math.max(1, borda * 0.4), cores.destaqueTexto);
-  }
+
+  const pintarArte = () => {
+    c.save();
+    if (token.abatido) c.filter = "grayscale(1) brightness(0.6)";
+    if (naoVisto(token)) c.globalAlpha = 0.55;
+    if (desenho) c.drawImage(arte.imagem, desenho.x, desenho.y, desenho.largura, desenho.altura);
+    else if (arte) {
+      const corte = Math.min(caixa.largura, caixa.altura);
+      circulo(aro.r);
+      c.clip();
+      c.drawImage(arte.imagem, caixa.x + (caixa.largura - corte) / 2, caixa.y + (caixa.altura - corte) / 2, corte, corte, -aro.r, -aro.r, aro.r * 2, aro.r * 2);
+    } else {
+      circulo(aro.r);
+      c.fillStyle = token.cor || cores.card;
+      c.fill();
+      c.fillStyle = "#ffffff";
+      c.strokeStyle = "#000000";
+      c.lineJoin = "round";
+      c.lineWidth = d * 0.05;
+      c.font = `700 ${d * 0.42}px ${FONTE_DO_MAPA}`;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.strokeText(inicialDe(token), 0, d * 0.02);
+      c.fillText(inicialDe(token), 0, d * 0.02);
+    }
+    c.restore();
+  };
+
+  // O aro diz de que lado o token está. Quem os jogadores não veem o troca por um claro tracejado.
+  const pintarAro = () => {
+    anel(aro.base.r, aro.base.largura, CONTORNO);
+    if (naoVisto(token)) {
+      const traco = (2 * Math.PI * aro.r) / TRACOS_DA_MARCA;
+      c.setLineDash([traco * 0.58, traco * 0.42]);
+      anel(aro.r, aro.largura, CLARO_DA_MARCA);
+      c.setLineDash([]);
+      return;
+    }
+    anel(aro.r, aro.largura, token.cor || cores.texto);
+    if (aro.linha) anel(aro.linha.r, aro.linha.largura, token.cor || cores.texto);
+  };
+
+  if (inteira) pintarAro();
+  pintarArte();
+  if (!inteira) pintarAro();
 
   if (token.abatido) {
-    c.strokeStyle = cores.pv;
-    c.lineWidth = borda * 1.6;
+    const x = m * 0.52;
     c.lineCap = "round";
-    const d = raio * 0.55;
-    c.beginPath();
-    c.moveTo(meio - d, meio - d);
-    c.lineTo(meio + d, meio + d);
-    c.moveTo(meio + d, meio - d);
-    c.lineTo(meio - d, meio + d);
-    c.stroke();
+    for (const [cor, largura] of [[CONTORNO, d * 0.11], [cores.pv, d * 0.07]]) {
+      c.strokeStyle = cor;
+      c.lineWidth = largura;
+      c.beginPath();
+      c.moveTo(-x, -x);
+      c.lineTo(x, x);
+      c.moveTo(x, -x);
+      c.lineTo(-x, x);
+      c.stroke();
+    }
   }
-
-  return { canvas, largura: mundo, altura: mundo };
+  return { canvas, tamanho: (mundo * meio * 2) / d };
 }
 
 /** Guarda o que o pintor fez de cada token enquanto o desenho dele não muda. */
 export function criarCacheDeSprites(fazer, desfazer = () => {}) {
   const itens = new Map(); // id -> { assinatura, valor }
   return {
-    atualizar(tokens, celula) {
+    atualizar(tokens, celula, z = 1) {
       const vivos = new Set();
       for (const t of tokens) {
         vivos.add(t.id);
-        const assinatura = assinaturaDoToken(t, celula);
+        const assinatura = assinaturaDoToken(t, celula, z);
         const atual = itens.get(t.id);
         if (atual?.assinatura === assinatura) continue;
         if (atual) desfazer(atual.valor);
@@ -293,7 +327,7 @@ export function faixasDosTokens({ tokens, celula, z, visao, vez = null, selecao 
   return new Map([...lista.filter((t) => !emFoco(t)), ...lista.filter(emFoco)].map((t) => [t.id, {
     t,
     ...faixaDoToken({
-      d: ladoDoToken(t, celula) * z, casa: celula * z, nome: t.nome, vida: t.vida, abatido: t.abatido,
+      d: ladoDoToken(t, celula) * z, fora: aroDeste(t, ladoDoToken(t, celula) * z).fora, casa: celula * z, nome: t.nome, vida: t.vida, abatido: t.abatido,
       vez: t.id === vez, selecionado: selecao.includes(t.id), sobre: t.id === sobre,
     }),
   }]));

@@ -17,6 +17,7 @@ import {
   degrausDaLuz, faseDoPing, imagemDoNome, TEXTO_DA_REGUA, spriteDoToken,
 } from "./desenho-comum.js";
 import { BORDA_DA_BARRA, CLARO_DA_MARCA, CONTORNO, marcasDoToken } from "./medidas-do-token.js";
+import { aroDeste, arteDoRetrato } from "./retrato-do-token.js";
 import { ladoDoToken, linhasDaGrade, pontosDaForma, raioDoCirculo, tracejar } from "./geometria.js";
 
 const LADO_DO_GRADIENTE = 256;
@@ -142,12 +143,27 @@ function criarPintorPixi(aoPerder) {
   let larguraDasParedes = 0;
   let fonteDosBlocos = null;
 
+  /* O WebGL recusa imagem de outro site que não deixa ler, e o quadro inteiro parava. Esse token fica com a inicial. */
+  function imagemDoToken(t) {
+    const pintar = (token) => spriteDoToken(token, s.modelo.celula, s.cores, s.camera.estado.z);
+    const feito = pintar(t);
+    if (!t.retrato || arteDoRetrato(t.retrato).legivel) return feito;
+    try {
+      feito.canvas.getContext("2d").getImageData(0, 0, 1, 1);
+      return feito;
+    } catch {
+      return pintar({ ...t, retrato: null });
+    }
+  }
+
+  let zoomDosSprites = null;
   const spritesDeToken = criarCacheDeSprites(
     (t) => {
-      const feito = spriteDoToken(t, s.modelo.celula, s.cores);
-      const textura = new Texture({ source: new CanvasSource({ resource: feito.canvas }) });
+      const feito = imagemDoToken(t);
+      const textura = new Texture({ source: new CanvasSource({ resource: feito.canvas, autoGenerateMipmaps: true }) });
       const sprite = new Sprite(textura);
-      sprite.setSize(feito.largura, feito.altura);
+      sprite.anchor.set(0.5);
+      sprite.setSize(feito.tamanho);
       camadaTokens.addChild(sprite);
       return { sprite, textura };
     },
@@ -408,8 +424,9 @@ function criarPintorPixi(aoPerder) {
   function marcas(id, z) {
     const t = s.tokens.find((x) => x.id === id);
     if (!t) return;
+    const d = ladoDoToken(t, s.modelo.celula) * z;
     const { arcos, ponta } = marcasDoToken({
-      d: ladoDoToken(t, s.modelo.celula) * z, vez: id === s.interface.vez, selecionado: s.interface.selecao.includes(id),
+      d, fora: aroDeste(t, d).fora, vez: id === s.interface.vez, selecionado: s.interface.selecao.includes(id),
       barra: faixas.get(id)?.barra,
     });
     for (const a of arcos) {
@@ -537,12 +554,12 @@ function criarPintorPixi(aoPerder) {
       const z = s.camera.estado.z;
       if (s.sujo.cena) refazerCena();
       if (s.sujo.visao) refazerVisao();
-      if (s.sujo.tokens) {
-        spritesDeToken.atualizar(s.tokens, s.modelo.celula);
+      if (s.sujo.tokens || z !== zoomDosSprites) {
+        zoomDosSprites = z;
+        spritesDeToken.atualizar(s.tokens, s.modelo.celula, z);
         s.tokens.forEach((t, i) => {
           const { sprite } = spritesDeToken.de(t.id);
-          const lado = ladoDoToken(t, s.modelo.celula);
-          sprite.position.set(t.x - lado / 2, t.y - lado / 2);
+          sprite.position.set(t.x, t.y);
           sprite.zIndex = i;
         });
         camadaTokens.sortableChildren = true;

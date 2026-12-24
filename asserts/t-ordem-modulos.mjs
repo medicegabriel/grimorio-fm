@@ -154,6 +154,7 @@ const FOLHAS = [
   ["encontros/vtt/telas/camera.js", "a câmera do mapa, lida pelos dois desenhistas e pela moldura"],
   ["encontros/vtt/telas/mapas.js", "blocos, níveis e colocação da imagem, que a importação e o depósito também vão ler"],
   ["encontros/vtt/telas/geometria.js", "anéis, grade e acerto do token, lidos pelos dois desenhistas e pelos gestos"],
+  ["encontros/vtt/telas/medidas-do-token.js", "o aro, os anéis, a barra e o nome do token, lidos pelos desenhistas, pela moldura e pelas telas que leem a cor do lado"],
   ["encontros/vtt/telas/primitivas.js", "o que a cena manda desenhar por papel, lido pelos dois desenhistas"],
   ["encontros/vtt/telas/selecao.js", "a escolha do renderizador, que carrega os desenhistas só por import()"],
   ["encontros/vtt/telas/preferencia.js", "a preferência de aparelho e a chave dev_vtt, lidas antes de qualquer tela"],

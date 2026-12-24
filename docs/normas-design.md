@@ -92,6 +92,7 @@ A cor tem significado fixo. Usar uma cor fora do significado dela é erro.
 | D-35 | Contraste mínimo de 4,5 para texto e de 3 para borda de controle, medido nos cinco temas (Padrão, Pergaminho, Sangue, Abissal, Terminal) |
 | D-36 | Véu, sombra e brilho também são tokens. Um véu preto fixo empasta um tema claro |
 | D-107 | No mapa, a vez é anel roxo tracejado e a seleção é anel roxo contínuo. Âmbar não marca vez |
+| D-108 | No mapa, o aro do token é a cor do lado: vermelho no Inimigo e roxo no Jogador, com borda escura. Arte com moldura ou contorno próprio aparece inteira, por cima do aro. Foto opaca é recortada em círculo |
 
 ## 5. Texto e tipografia
 

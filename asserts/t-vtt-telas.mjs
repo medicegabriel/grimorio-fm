@@ -25,6 +25,7 @@ const PRE = await modulo("preferencia.js");
 const BLO = await modulo("blocos.js");
 const COM = await modulo("desenho-comum.js");
 const MED = await modulo("medidas-do-token.js").catch(() => ({}));
+const RET = await modulo("retrato-do-token.js").catch(() => ({}));
 const { criarDesenhistaCanvas } = await modulo("desenhista-canvas.js");
 const { criarDesenhistaPixi } = await modulo("desenhista-pixi.js");
 const { faltasDoDesenhista, normalizarMedida } = await import(new URL("contrato-desenhista.js", VTT).href);
@@ -533,8 +534,64 @@ t("no trilho só um fica aceso", [
 
   const [canvas, pixi] = ["telas/desenhista-canvas.js", "telas/desenhista-pixi.js"].map((n) => fontes.find(([m]) => m === n)[1]);
   t("nome e Vida entram depois dos tokens e antes da luz e da névoa", [
-    /tokens\(\);\s*nomesEVidas\(z\);\s*luzENevoa\(\);/.test(canvas), /mundo\.addChild\([^)]*camadaTokens, barras, camadaNomes\)/.test(pixi), /stage\.addChild\(mundo, spriteDeLuz, spriteDeNevoa, cima\)/.test(pixi),
+    /tokens\(z\);\s*nomesEVidas\(z\);\s*luzENevoa\(\);/.test(canvas), /mundo\.addChild\([^)]*camadaTokens, barras, camadaNomes\)/.test(pixi), /stage\.addChild\(mundo, spriteDeLuz, spriteDeNevoa, cima\)/.test(pixi),
   ], [true, true, true]);
+}
+
+/* ---------------------------------------------------------------- 11. revisão visual, etapa 7B: a arte inteira e o aro do lado */
+
+{
+  /* Imagens feitas aqui: `dentro(x, y)` diz se o ponto, de -1 a 1 em cada eixo, é opaco. */
+  const gerar = (dentro, largura = 200, altura = 200) => {
+    const dados = new Uint8ClampedArray(largura * altura * 4);
+    for (let y = 0; y < altura; y++) for (let x = 0; x < largura; x++) if (dentro(((x + 0.5) / largura) * 2 - 1, ((y + 0.5) / altura) * 2 - 1)) dados[(y * largura + x) * 4 + 3] = 255;
+    return { dados, largura, altura };
+  };
+  const medir = (...a) => { const g = gerar(...a); const m = RET.medirArte?.(g.dados, g.largura, g.altura); return m && [m.modo, Math.round(m.fora * 100), m.caixa && [m.caixa.x, m.caixa.y, m.caixa.largura, m.caixa.altura]]; };
+  const cantos = (r) => (x, y) => { const [a, b] = [Math.max(0, Math.abs(x) - (1 - r)), Math.max(0, Math.abs(y) - (1 - r))]; return a * a + b * b <= r * r; };
+  const espinhos = (x, y) => Math.hypot(x, y) <= 0.72 + 0.28 * Math.max(0, Math.cos(8 * Math.atan2(y, x))) ** 6;
+  t("arte: foto opaca vira círculo", medir(() => true), ["recortada", 100, [0, 0, 200, 200]]);
+  t("arte: foto retangular também", medir(() => true, 120, 200), ["recortada", 100, [0, 0, 120, 200]]);
+  t("arte: a margem transparente sai da conta", medir((x, y) => Math.abs(x) < 0.7 && Math.abs(y) < 0.8), ["recortada", 100, [30, 20, 140, 160]]);
+  t("arte: cantos arredondados em 10% e 25% do lado ainda são foto", [medir(cantos(0.2)), medir(cantos(0.5))].map((m) => m?.slice(0, 2)), [["recortada", 96], ["recortada", 75]]);
+  t("arte: moldura redonda, vazada ou não, aparece inteira", [medir((x, y) => Math.hypot(x, y) <= 1), medir((x, y) => Math.hypot(x, y) <= 0.9 && Math.hypot(x, y) > 0.7)].map((m) => m?.slice(0, 2)), [["inteira", 0], ["inteira", 0]]);
+  t("arte: figura com pontas aparece inteira", medir(espinhos)?.[0], "inteira");
+  t("arte: silhueta em pé aparece inteira, com a caixa dela", medir((x, y) => (Math.hypot(x, (y + 0.7) / 1) < 0.2) || (Math.abs(x) < 0.15 + 0.15 * y && y > -0.6)), ["inteira", medir((x, y) => (Math.hypot(x, (y + 0.7) / 1) < 0.2) || (Math.abs(x) < 0.15 + 0.15 * y && y > -0.6))?.[1], [70, 10, 60, 190]]);
+  t("arte: toda transparente fica com a inicial", medir(() => false), ["vazia", 0, null]);
+  t("arte: brilho fraco não aumenta a caixa", (() => { const g = gerar((x, y) => Math.hypot(x, y) <= 0.5); for (let i = 3; i < g.dados.length; i += 4) if (!g.dados[i]) g.dados[i] = 100; return RET.medirArte?.(g.dados, 200, 200).caixa.largura; })(), 100);
+
+  let leituras = 0;
+  const imagem = { width: 400, height: 200 };
+  const ler = () => { leituras++; return gerar((x) => Math.abs(x) < 0.5, 200, 100); };
+  const [a, b] = [RET.arteDoRetrato?.(imagem, ler), RET.arteDoRetrato?.(imagem, ler)];
+  t("arte: uma leitura por imagem, mesmo em dois tokens", [leituras, Boolean(a) && a === b], [1, true]);
+  t("arte: a caixa volta no tamanho da imagem", a?.caixa, { x: 100, y: 0, largura: 200, altura: 200 });
+  const ruim = { width: 90, height: 60 };
+  const barrada = () => { leituras++; throw new Error("SecurityError"); };
+  t("arte: a que não deixa ler vira círculo sem erro, e não é lida de novo", [RET.arteDoRetrato?.(ruim, barrada)?.modo, RET.arteDoRetrato?.(ruim, barrada)?.legivel, leituras], ["recortada", false, 2]);
+  t("arte: sem retrato, nada", RET.arteDoRetrato?.(null, ler), null);
+
+  const aro = (x) => MED.aroDoToken?.({ d: 72, ...x }) ?? { base: {} };
+  const deFora = (x) => aro(x).r + aro(x).largura / 2;
+  t("aro: 6% do lado, e nunca menos de 2,2 px na tela", [Math.round(aro({}).largura / 72 * 1000), [8, 12, 18, 26, 36, 44, 60].every((d) => aro({ d }).largura >= 2.2 - 1e-9 && aro({ d }).largura <= 3.8)], [60, true]);
+  t("aro: na arte inteira passa da borda, na recortada fica dentro", [deFora({ inteira: true }) > 36, deFora({}) < 36], [true, true]);
+  t("aro: a base escura sobra dos dois lados da linha", [true, false].map((inteira) => [18, 72, 300].every((d) => { const x = aro({ d, inteira }); return x.base.r - x.base.largura / 2 < x.r - x.largura / 2 && x.base.r + x.base.largura / 2 > x.r + x.largura / 2; })), [true, true]);
+  t("aro: só o lado Jogador tem a linha fina, por fora do aro e dentro da base", ["jogador", "aliado", "inimigo", null].map((lado) => { const x = aro({ lado }); return x.linha ? x.linha.r - x.linha.largura / 2 > x.r + x.largura / 2 && x.linha.r + x.linha.largura / 2 < x.base.r + x.base.largura / 2 : null; }), [true, null, null, null]);
+  t("aro: a marca de Oculto não leva a linha do Jogador", aro({ lado: "jogador", marca: true }).linha, null);
+  t("a seleção e a vez ficam sempre fora do aro", [true, false].flatMap((inteira) => ["jogador", "inimigo"].map((lado) => [12, 26, 72, 288].every((d) => {
+    const x = aro({ d, inteira, lado });
+    return [{ vez: true }, { selecionado: true }].every((m) => MED.marcasDoToken?.({ d, fora: x.fora, ...m }).arcos.every((k) => k.r - k.largura / 2 >= x.base.r + x.base.largura / 2 - 1e-9));
+  }))), [true, true, true, true]);
+  t("o passo do zoom só anda no token pequeno na tela", [300, 60, 59, 42, 30, 15].map((d) => MED.passoDoZoom?.(d)), [0, 0, 1, 2, 2, 4]);
+
+  const base = { id: "a", nome: "Ana", cor: "#123456", lado: 1, x: 0, y: 0, ladoDaMesa: "inimigo" };
+  const assinatura = (m, z) => COM.assinaturaDoToken({ ...base, ...m }, 72, z);
+  t("trocar de lado redesenha o token, mover não, e o zoom só quando ele fica pequeno", [
+    assinatura({ cor: "#654321" }) === assinatura({}), assinatura({ ladoDaMesa: "jogador" }) === assinatura({}), assinatura({ x: 9 }) === assinatura({}),
+    assinatura({}, 1) === assinatura({}, 3), assinatura({}, 1) === assinatura({}, 0.3),
+  ], [false, false, true, true, false]);
+  t("a cor de cada lado é a mesma nas duas telas", MED.COR_DO_LADO, { jogador: "--afty-destaque", aliado: "--afty-pe", inimigo: "--afty-pv" });
+  t("as duas telas leem dali", ["../telas/EncontroTela.jsx", "../../../../nuvem/sala-ui/MapaDoJogador.jsx"].map((n) => /Object\.entries\(COR_DO_LADO\)/.test(readFileSync(new URL(n, VTT), "utf8"))), [true, true]);
 }
 
 /* ---------------------------------------------------------------- fim */

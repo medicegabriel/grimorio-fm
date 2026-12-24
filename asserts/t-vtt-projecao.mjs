@@ -234,7 +234,10 @@ const base = (extra = {}) => ({ cena: cena(), piso: "p1", tokens, visoes, donos,
   t("sem barra do Mestre no mapa", PREVIA.tokensDaPrevia([{ id: "a" }, { id: "sombra", vida: 0.53 }], desenho.projetados)[1].vida, null);
   t("a prévia não recebe a marca de Oculto nem a de Escondido", PREVIA.tokensDaPrevia([{ id: "a" }, { id: "sombra", oculto: true, escondido: true }], desenho.projetados)
     .filter((x) => "oculto" in x || "escondido" in x), []);
-  t("nem a projeção leva o campo", JSON.stringify(P.calcularParaMapa({ cena: c.cena, previa: { canonico: base({ tokens: [tokens[0], { ...sombra, oculto: true }], delegacoes: [d] }), participante: delegado } })).includes("oculto"), false);
+  t("a prévia mostra a cor e a segunda pista do lado, como o jogador vê", PREVIA.tokensDaPrevia([{ id: "a", cor: "#a855f7", ladoDaMesa: "jogador" }, { id: "sombra", cor: "#f43f5e", ladoDaMesa: "inimigo" }], desenho.projetados)
+    .map((x) => [x.cor, x.ladoDaMesa]), [["#a855f7", "jogador"], ["#f43f5e", "inimigo"]]);
+  const marcada = P.calcularParaMapa({ cena: c.cena, previa: { canonico: { ...c, tokens: c.tokens.map((x) => ({ ...x, oculto: true })) }, participante: delegado } }).projetados;
+  t("nem a projeção leva o campo", [marcada.map((x) => x.combatenteId), JSON.stringify(marcada).includes("oculto")], [["a", "sombra"], false]);
 }
 
 // Uma luz sem vínculo público segue a posição atual. Esconder a fonte corta iluminação e concessão.

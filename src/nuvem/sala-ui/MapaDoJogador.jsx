@@ -10,6 +10,7 @@ import MenuDoToken from "../../systems/afty/encontros/vtt/menu/MenuDoToken";
 import { contextoDoMenu, montarMenu } from "../../systems/afty/encontros/vtt/menu/menu-do-token";
 import { celulaDe } from "../../systems/afty/encontros/vtt/telas/geometria";
 import MapaDoEncontro from "../../systems/afty/encontros/vtt/telas/MapaDoEncontro";
+import { COR_DO_LADO } from "../../systems/afty/encontros/vtt/telas/medidas-do-token";
 import "../../systems/afty/encontros/vtt/telas/paineis";
 import { AVISOS_DO_PROJETOR, semMestre } from "../sala-projetor";
 import {
@@ -117,7 +118,7 @@ function coresDosLados(elemento) {
     c.fillRect(0, 0, 1, 1);
     return `#${[...c.getImageData(0, 0, 1, 1).data].slice(0, 3).map((n) => n.toString(16).padStart(2, "0")).join("")}`;
   };
-  return { jogador: hex("--afty-destaque"), aliado: hex("--afty-pe"), inimigo: hex("--afty-pv") };
+  return Object.fromEntries(Object.entries(COR_DO_LADO).map(([lado, variavel]) => [lado, hex(variavel)]));
 }
 
 /** Os retratos concedidos, por SHA-256, só na memória. O que o banco não deixa mais ler fica com a inicial. */

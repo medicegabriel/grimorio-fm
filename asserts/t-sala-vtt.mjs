@@ -511,6 +511,25 @@ const areaDe = (x0, x1, extra = {}) => ({
   t("T-61. o diálogo do ataque diz Crítico", fonte("systems/afty/encontros/vtt/telas/AtaqueNoMapa.jsx").includes('{ataque.critico || dano?.critico ? " · Crítico" : ""}'), true);
 }
 
+/* Revisão visual do VTT, etapa 7B: a cor do lado na tela do jogador, e os retratos que não sobem de novo. */
+{
+  const token = (id) => ({ id, cenaId: "c1", piso: "p1", x: 1, y: 2, lado: 1, nome: id, barra: null, retrato: null, elevacao: 0, versao: 1 });
+  const vistos = V.tokensDaVista([token("lia"), token("ogro"), token("novo")], {
+    cenaId: "c1", piso: "p1", cores: { jogador: "#a855f7", inimigo: "#f43f5e" }, lados: { lia: "jogador", ogro: "inimigo" },
+  });
+  t("7B. a cor do token do jogador vem do lado no resumo, e sem lado conhecido fica neutra", vistos.map((x) => [x.cor, x.ladoDaMesa]), [["#a855f7", "jogador"], ["#f43f5e", "inimigo"], [null, null]]);
+  t("7B. a vista do jogador não tem a marca de Oculto", vistos.some((x) => "oculto" in x || x.escondido), false);
+
+  const feito = [];
+  const armazem = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  const abrir = () => V.criarRetratosDaSala({
+    salaId: S, armazem, midia: { ligada: () => true, enviar: async () => { feito.push("enviar"); return { ok: true }; } },
+    converter: async () => { feito.push("converter"); return { ok: true, bytes: new Uint8Array([1, 2, 3]) }; },
+  });
+  for (let i = 0; i < 2; i++) { const r = abrir(); r.atualizar({ lia: "data:image/png;base64,AAAA" }); await r.esperar(); }
+  t("7B. retrato já guardado não converte nem sobe de novo", feito, ["converter", "enviar"]);
+}
+
 if (bad.length) { console.log(`${bad.length} FALHARAM, ${ok} passaram:\n` + bad.map((x) => "  - " + x).join("\n")); process.exit(1); }
 console.log(`TODOS OS ${ok} ASSERTS PASSARAM`);
 process.exit(0);
