@@ -240,6 +240,9 @@
 .vtt-grade-de-botoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .vtt-grade-de-botoes .vtt-botao { justify-content: flex-start; }
 
+.vtt-livros { display: grid; gap: 8px; }
+.vtt-livros .vtt-botao { justify-content: flex-start; min-height: 40px; }
+
 .vtt-dica {
   position: fixed;
   z-index: 150; /* acima da folha de baixo */

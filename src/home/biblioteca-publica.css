@@ -34,6 +34,10 @@
 
 .biblioteca-painel input::placeholder { color: var(--central-suave); }
 
+/* O envoltório do botão flutuante dos Livros não tem caixa: o botão é `fixed` e fica onde sempre esteve. */
+.botao-dos-livros { display: contents; }
+:root[data-mapa-aberto] .botao-dos-livros { display: none; }
+
 .biblioteca-rodape { border-top: 1px solid var(--central-borda); }
 
 @media (min-width: 640px) {

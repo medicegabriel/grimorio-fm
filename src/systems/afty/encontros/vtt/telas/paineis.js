@@ -14,3 +14,4 @@ export * from "./encaixes.js";
 import "./importacao.js"; // T-22
 import "./previa-de-jogador.js"; // T-54
 import "./notas-e-materiais.js"; // T-45
+import "./livros.js"; // Livros nas ferramentas, 2026-12-24

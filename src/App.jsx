@@ -6,7 +6,7 @@ import { quandoOcioso, useListaAdiada } from "./celular/usar-lista-adiada";
 import { grupoDaRota } from "./systems/afty/encontros/listas";
 /* A volta da Sala e a chave de aparelho da moldura nova vêm do rework dos Encontros (etapa 1, 2026-11-18). */
 import { caminhoDe, lerCaminho, lerOrigemDaSala, ligarMolduraDoAparelho } from "./systems/afty/encontros/rota-encontros";
-import PdfFab from "./components/PdfFab";
+import LivrosDoSite from "./home/LivrosDoSite";
 import useCreatureStorage from "./components/useCreatureStorage";
 import useDashboardView from "./useDashboardView";
 import { vocabularioDoDashboard, vocabularioDeFichas, sistemaGravado, getSistema } from "./systems/afty/afty-sistema";
@@ -820,7 +820,7 @@ function GrimorioApp() {
             </a>
           </footer>
         )}
-        <PdfFab />
+        <LivrosDoSite />
       </div>
       {/* A lista de Encontros chega por aqui, sob demanda (etapa E10). Não desenha nada. */}
       {ponteDaLista}

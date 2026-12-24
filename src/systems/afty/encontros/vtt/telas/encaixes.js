@@ -10,7 +10,8 @@
                `carregar: () => import("./MeuPainel.jsx")`, com o componente no `default`. Ele recebe
                { cena, piso, papel, camera, contexto, formas, fechar }. O `import()` mantém o painel fora
                do pedaço da moldura. Os painéis do lado direito viram abas de UM painel só (Ordem, Ficha e
-               Registro entram assim). Na faixa estreita o lado esquerdo (a biblioteca) só abre para o Mestre.
+               Registro entram assim). Na faixa estreita o lado esquerdo (a biblioteca) só abre para o Mestre, salvo com
+               `naFaixaEstreita: true` (os Livros).
    AÇÃO        { id, rotulo, icone, ordem, papeis, soNoComputador, aoAcionar(api), ativa?(api),
                indisponivel?(api), visivel?(api) }. `indisponivel` devolve o motivo em Title Case, ou null.
    FERRAMENTA  { id, rotulo, icone, ordem, papeis, soNoComputador, criar(api) }. `criar` devolve

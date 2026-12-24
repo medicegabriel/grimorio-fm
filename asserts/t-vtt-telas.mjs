@@ -385,7 +385,7 @@ t("o pixi.js está travado na versão aprovada", JSON.parse(readFileSync(new URL
     ...fontes.flatMap(([, x]) => [...x.matchAll(/registrarPainel\(\{[^}]*?icone: (\w+)/g)].map((m) => m[1])),
     ...[...encontroTela.matchAll(/\bpainel\("mesa-[a-z]+", "[^"]+", (\w+)/g)].map((m) => m[1]),
   ];
-  t("todos os painéis entram na conferência de ícone", icones.length, 10);
+  t("todos os painéis entram na conferência de ícone", icones.length, 11);
   t("cada painel tem o seu ícone", icones.filter((x, i) => icones.indexOf(x) !== i), []);
 }
 t("no trilho só um fica aceso", [
@@ -607,6 +607,38 @@ t("no trilho só um fica aceso", [
   ], [false, true, true, false]);
   t("a cor de cada lado é a mesma nas duas telas", MED.COR_DO_LADO, { jogador: "--afty-destaque", aliado: "--afty-pe", inimigo: "--afty-pv" });
   t("as duas telas leem dali", ["../telas/EncontroTela.jsx", "../../../../nuvem/sala-ui/MapaDoJogador.jsx"].map((n) => /Object\.entries\(COR_DO_LADO\)/.test(readFileSync(new URL(n, VTT), "utf8"))), [true, true]);
+}
+
+/* ---------------------------------------------------------------- 12. revisão visual, etapa 9: os Livros no trilho */
+
+{
+  const doSite = (n) => readFileSync(new URL(`../src/${n}`, import.meta.url), "utf8");
+  const [moldura, registro, painel] = ["MolduraDoMapa.jsx", "livros.js", "PainelDeLivros.jsx"].map((n) => fontes.find(([m]) => m === `telas/${n}`)?.[1] ?? "");
+  const lista = (nome) => registro.match(new RegExp(`${nome}: ([^\\n]+),`))?.[1] ?? null;
+  t("Livros é item do trilho nos três papéis, no celular e no Encontro Finalizado", ["lado", "papeis", "naFaixaEstreita", "soLeitura", "soNoComputador"].map(lista),
+    ['"esquerdo"', '["mestre", "jogador", "espectador"]', "true", "true", null]);
+  t("o painel entra pelos encaixes", /^import "\.\/livros\.js";/m.test(fontes.find(([n]) => n === "telas/paineis.js")[1]), true);
+  t("na faixa estreita jogador e espectador só veem o que pede para aparecer", moldura.includes('(!estreita || papel === "mestre" || p.naFaixaEstreita)'), true);
+  t("a janela do livro não entra no pedaço do mapa, nem os documentos no da moldura", [quem((x) => importsDe(x).some((i) => /PdfViewerModal|PdfFab|LivrosDoSite/.test(i))), quem((x) => importsDe(x).some((i) => /fm-docs/.test(i))), registro.includes('() => import("./PainelDeLivros.jsx")')],
+    [[], ["telas/PainelDeLivros.jsx"], true]);
+  t("escolher o livro abre e fecha o painel", /abrirLivro\(livro\); fechar\(\);/.test(painel), true);
+  t("a moldura põe a marca na página e a tira ao sair", [/dataset\.mapaAberto = "sim";/.test(moldura), /return \(\) => \{ delete document\.documentElement\.dataset\.mapaAberto; \}/.test(moldura)], [true, true]);
+  const app = doSite("App.jsx");
+  t("o botão flutuante só some pelo envoltório, e nunca desmonta", [
+    /:root\[data-mapa-aberto\] \.botao-dos-livros \{ display: none; \}/.test(doSite("home/biblioteca-publica.css")),
+    app.includes("        <LivrosDoSite />"), app.includes("PdfFab"),
+  ], [true, true, false]);
+  t("o envoltório só tem o botão", (await import("node:fs")).existsSync(new URL("../src/home/LivrosDoSite.jsx", import.meta.url)) && doSite("home/LivrosDoSite.jsx").includes('<div className="botao-dos-livros"><PdfFab /></div>'), true);
+  const L = await import("../src/home/livro-aberto.js").catch(() => null);
+  const vistos = [];
+  const doc = { id: "x", label: "X", file: "/x.pdf" };
+  const parar = L?.assinarLivro(() => vistos.push(L.livroAberto()));
+  L?.abrirLivro(doc);
+  L?.abrirLivro(doc);
+  L?.abrirLivro(null);
+  parar?.();
+  L?.abrirLivro(doc);
+  t("cada escolha é um pedido novo, que restaura o minimizado, e fechar limpa", [vistos.length, vistos[0]?.id, vistos[0] !== vistos[1], vistos[2]], [3, "x", true, null]);
 }
 
 /* ---------------------------------------------------------------- fim */

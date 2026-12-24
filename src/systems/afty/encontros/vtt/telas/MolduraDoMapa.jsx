@@ -274,6 +274,12 @@ export default function MolduraDoMapa({
   const estreita = faixa === "estreita";
   const noToque = useCelular(DE_DEDO);
 
+  // A marca que esconde o botão flutuante dos Livros (biblioteca-publica.css): com o mapa aberto eles ficam no trilho.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.mapaAberto = "sim";
+    return () => { delete document.documentElement.dataset.mapaAberto; };
+  }, []);
+
   const palco = useRef(null);
   const [camera] = useState(criarCamera);
   const [preferencia, setPreferencia] = useState(lerPreferencia);
@@ -303,8 +309,8 @@ export default function MolduraDoMapa({
   const acoes = doPapel(useSyncExternalStore(assinarEncaixes, lerAcoes), papel);
   const ferramentas = doPapel(useSyncExternalStore(assinarEncaixes, lerFerramentas), papel);
   const daDireita = paineis.filter((p) => p.lado === "direito");
-  // A biblioteca na faixa estreita é só do Mestre (seção 2.3), seja qual for o papel que o painel declarou.
-  const daEsquerda = paineis.filter((p) => p.lado === "esquerdo" && !(estreita && papel !== "mestre"));
+  // A biblioteca na faixa estreita é só do Mestre (seção 2.3), salvo o painel que declara `naFaixaEstreita`.
+  const daEsquerda = paineis.filter((p) => p.lado === "esquerdo" && (!estreita || papel === "mestre" || p.naFaixaEstreita));
 
   const piso = pisoDaCena(cena, pisoId);
   const celula = celulaDe(cena);
