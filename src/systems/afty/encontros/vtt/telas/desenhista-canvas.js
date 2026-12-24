@@ -7,8 +7,8 @@
 
 import {
   COR_MEMORIA, COR_VISAO_NO_ESCURO, DURACAO_DO_PING, FONTE_DO_MAPA, OPACIDADE_GRADE, OPACIDADE_MEMORIA,
-  TEXTO_IMAGEM_AUSENTE, blocosDoQuadro, corDoAmbiente, criarCacheDeNomes, criarCacheDeSprites, criarDesenhista, criarFaixas,
-  degrausDaLuz, faseDoPing, imagemDoNome, rgba, TEXTO_DA_REGUA, spriteDoToken,
+  NOMES_DE_RESERVA, TEXTO_IMAGEM_AUSENTE, blocosDoQuadro, corDoAmbiente, criarCacheDeNomes, criarCacheDeSprites,
+  criarDesenhista, criarFaixas, degrausDaLuz, faseDoPing, imagemDoNome, rgba, TEXTO_DA_REGUA, spriteDoToken,
 } from "./desenho-comum.js";
 import { BORDA_DA_BARRA, CLARO_DA_MARCA, CONTORNO, marcasDoToken } from "./medidas-do-token.js";
 import { aroDeste } from "./retrato-do-token.js";
@@ -40,6 +40,7 @@ function criarPintorCanvas() {
   let luzes = [];
   const sprites = criarCacheDeSprites((t) => spriteDoToken(t, s.modelo.celula, s.cores, s.camera.estado.z));
   let zoomDosSprites = null;
+  let faltamSprites = false;
   const nomes = criarCacheDeNomes(imagemDoNome);
   const faixasDoQuadro = criarFaixas();
   let faixas = new Map();
@@ -133,7 +134,7 @@ function criarPintorCanvas() {
   }
 
   function tokens(z) {
-    if (s.sujo.tokens || z !== zoomDosSprites) sprites.atualizar(s.tokens, s.modelo.celula, z);
+    if (s.sujo.tokens || faltamSprites || z !== zoomDosSprites) faltamSprites = sprites.atualizar(s.tokens, s.modelo.celula, z);
     zoomDosSprites = z;
     ctx.imageSmoothingQuality = "medium"; // a imagem do token tem o dobro da cena
     for (const t of s.tokens) {
@@ -175,7 +176,7 @@ function criarPintorCanvas() {
       const p = s.camera.paraTela(t.x, t.y);
       ctx.drawImage(imagem.canvas, Math.round((p.x - imagem.largura / 2) * s.dpr), Math.round((p.y + nome.y) * s.dpr));
     }
-    if (faixas !== antes) nomes.reter(emUso);
+    if (faixas !== antes) nomes.reter(emUso, NOMES_DE_RESERVA);
     noMundo(ctx, s.dpr);
   }
 
@@ -373,7 +374,7 @@ function criarPintorCanvas() {
       ctx.globalCompositeOperation = "source-over";
       ctx.fillStyle = s.cores.fundo;
       ctx.fillRect(0, 0, tela.width, tela.height);
-      if (!s.modelo) return;
+      if (!s.modelo) return false;
       if (s.sujo.visao) refazerVisao();
       ctx.imageSmoothingQuality = "low";
       noMundo(ctx, s.dpr);
@@ -387,6 +388,7 @@ function criarPintorCanvas() {
       luzENevoa();
       porCimaDaNevoa(z);
       interfaceDoMapa(agora, z);
+      return faltamSprites;
     },
     bytes() {
       let total = 0;

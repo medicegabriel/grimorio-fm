@@ -124,11 +124,13 @@ const arteDe = (t) => {
 };
 const passoDe = (t, celula, z) => passoDoZoom(ladoDoToken(t, celula) * z);
 
-/** Muda quando a imagem do token muda. A posição, o nome e a Vida não entram: mover, renomear e ferir não a redesenham. */
-export const assinaturaDoToken = (t, celula, z = 1) => JSON.stringify([
+/* O que muda a imagem do token sem contar o zoom. */
+const estadoDoToken = (t, celula) => JSON.stringify([
   arteDe(t) ? null : inicialDe(t), t.cor, t.lado, Boolean(t.abatido), naoVisto(t),
-  idDoRetrato(t.retrato), celula, passoDe(t, celula, z),
+  idDoRetrato(t.retrato), celula,
 ]);
+/** Muda quando a imagem do token muda. A posição, o nome e a Vida não entram: mover, renomear e ferir não a redesenham. */
+export const assinaturaDoToken = (t, celula, z = 1) => `${estadoDoToken(t, celula)}${passoDe(t, celula, z)}`;
 
 /**
  * O token pronto (a arte ou a inicial, e o aro do lado) num canvas, igual nos dois desenhistas. O nome e a Vida são outra
@@ -233,25 +235,50 @@ export function spriteDoToken(token, celula, cores, z = 1) {
   return { canvas, tamanho: (mundo * meio * 2) / d };
 }
 
-/** Guarda o que o pintor fez de cada token enquanto o desenho dele não muda. */
+const QUADROS_DO_PASSO = 10; // com o zoom parado, em quantos quadros todas as imagens se refazem
+const ATRASO_NO_ZOOM = 2; // passos (uma oitava de zoom) que a imagem espera enquanto o zoom ainda anda
+
+/**
+ * Guarda o que o pintor fez de cada token enquanto o desenho dele não muda. Token novo ou mudado (cor, lado, Oculto, Abatido)
+ * é refeito na hora. Quando só o `passo` do zoom mudou, a imagem de antes ainda serve por alguns quadros, e refazer a mesa
+ * inteira de uma vez travava o zoom: vai um pouco por quadro, a mais antiga primeiro, e quase tudo depois que ele para.
+ * `atualizar` devolve true enquanto falta.
+ */
 export function criarCacheDeSprites(fazer, desfazer = () => {}) {
-  const itens = new Map(); // id -> { assinatura, valor }
+  const itens = new Map(); // id -> { estado, passo, valor }, da imagem mais antiga para a mais nova
+  let zoomDeAntes = null;
+  const refazer = (t, estado, passo) => {
+    const atual = itens.get(t.id);
+    if (atual) desfazer(atual.valor);
+    itens.delete(t.id);
+    itens.set(t.id, { estado, passo, valor: fazer(t) });
+  };
   return {
     atualizar(tokens, celula, z = 1) {
-      const vivos = new Set();
+      const espera = z === zoomDeAntes ? 1 : ATRASO_NO_ZOOM;
+      zoomDeAntes = z;
+      const vivos = new Map();
+      let falta = false;
       for (const t of tokens) {
-        vivos.add(t.id);
-        const assinatura = assinaturaDoToken(t, celula, z);
-        const atual = itens.get(t.id);
-        if (atual?.assinatura === assinatura) continue;
-        if (atual) desfazer(atual.valor);
-        itens.set(t.id, { assinatura, valor: fazer(t) });
+        const passo = passoDe(t, celula, z);
+        const estado = estadoDoToken(t, celula);
+        vivos.set(t.id, { t, passo });
+        if (itens.get(t.id)?.estado !== estado) refazer(t, estado, passo);
       }
+      const atrasados = [];
       for (const [id, item] of itens) {
-        if (vivos.has(id)) continue;
-        desfazer(item.valor);
-        itens.delete(id);
+        const vivo = vivos.get(id);
+        if (!vivo) {
+          desfazer(item.valor);
+          itens.delete(id);
+        } else if (vivo.passo !== item.passo) {
+          falta = true;
+          if (Math.abs(vivo.passo - item.passo) >= espera) atrasados.push([vivo, item.estado]);
+        }
       }
+      const agora = Math.ceil(tokens.length / QUADROS_DO_PASSO);
+      for (const [{ t, passo }, estado] of atrasados.slice(0, agora)) refazer(t, estado, passo);
+      return falta;
     },
     de: (id) => itens.get(id)?.valor,
     valores: () => [...itens.values()].map((i) => i.valor),
@@ -285,7 +312,10 @@ export function imagemDoNome(texto, px, dpr) {
   return { canvas, largura: canvas.width / dpr, altura: canvas.height / dpr };
 }
 
-/** As imagens de nome em uso. O que sai de `reter` é desfeito. */
+/* Nomes fora da tela que ficam prontos: o zoom que passa e volta pela casa de perto refazia todos. */
+export const NOMES_DE_RESERVA = 120;
+
+/** As imagens de nome em uso. O que sai de `reter` é desfeito, do mais antigo para o mais novo, até sobrar `reserva`. */
 export function criarCacheDeNomes(fazer, desfazer = () => {}) {
   const itens = new Map();
   return {
@@ -294,9 +324,12 @@ export function criarCacheDeNomes(fazer, desfazer = () => {}) {
       if (!itens.has(chave)) itens.set(chave, fazer(texto, px, dpr));
       return itens.get(chave);
     },
-    reter(valores) {
+    reter(valores, reserva = 0) {
+      let sobra = itens.size - valores.size - reserva;
       for (const [chave, valor] of itens) {
+        if (sobra <= 0) break;
         if (valores.has(valor)) continue;
+        sobra--;
         desfazer(valor);
         itens.delete(chave);
       }
@@ -430,7 +463,8 @@ const SEM_INTERFACE = Object.freeze({ regua: null, selecao: [], vez: null, sobre
 
 /**
  * O Desenhista de C-21 em cima de um pintor `{ montar(elemento, estado), ajustar(), quadro(agora),
- * descartar(chave)?, bytes(), desmontar() }`. O pintor lê `estado` e refaz o que `estado.sujo` marcar.
+ * descartar(chave)?, bytes(), desmontar() }`. O pintor lê `estado` e refaz o que `estado.sujo` marcar. O `quadro` devolve
+ * true quando ficou trabalho para o próximo.
  */
 export function criarDesenhista(nome, pintor, extras = {}) {
   const relogio = criarRelogio();
@@ -466,12 +500,12 @@ export function criarDesenhista(nome, pintor, extras = {}) {
     quadro = 0;
     if (!montado || !(estado.largura > 0) || !(estado.altura > 0)) return;
     const inicio = performance.now();
-    pintor.quadro(agora);
+    const falta = pintor.quadro(agora);
     // Sem cena o pintor não consumiu nada: o que está sujo continua sujo.
     if (estado.modelo) estado.sujo.cena = estado.sujo.tokens = estado.sujo.visao = false;
     relogio.desenhou(inicio, performance.now());
     // O ping pulsa sozinho: enquanto houver um vivo, o quadro se repete.
-    if (estado.interface.pings.some((p) => agora - p.inicio < DURACAO_DO_PING)) agendar();
+    if (falta || estado.interface.pings.some((p) => agora - p.inicio < DURACAO_DO_PING)) agendar();
   }
 
   function ajustar() {

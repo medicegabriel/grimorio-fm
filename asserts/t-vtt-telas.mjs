@@ -520,6 +520,23 @@ t("no trilho só um fica aceso", [
   const nomes = COM.criarCacheDeNomes?.((texto) => ({ texto, n: ++feitos }), (v) => desfeitos.push(v.texto));
   if (nomes) { nomes.de("Ana", 12, 2); nomes.de("Ana", 12, 2); nomes.de("Bia", 12, 2); nomes.reter(new Set([nomes.de("Bia", 12, 2)])); }
   t("a imagem do nome é feita uma vez e desfeita quando sai", [feitos, desfeitos, nomes?.valores().length], [2, ["Ana"], 1]);
+  const guardados = COM.criarCacheDeNomes((texto) => ({ texto }));
+  for (const n of ["a", "b", "c", "d"]) guardados.de(n, 12, 2);
+  guardados.reter(new Set([guardados.de("a", 12, 2)]), 2);
+  t("os nomes que saíram da tela ficam prontos até a reserva, e os mais antigos saem", guardados.valores().map((v) => v.texto), ["a", "c", "d"]);
+
+  // Mudar o zoom refaz as imagens aos poucos. Mudar o token refaz na hora.
+  let refeitos = [];
+  const cache = COM.criarCacheDeSprites((x) => { refeitos.push(x.id); return x.id; });
+  const mesa = Array.from({ length: 20 }, (_, i) => ({ id: `t${i}`, nome: "T", lado: 1, x: 0, y: 0 }));
+  const quadro = (z, lista = mesa) => { refeitos = []; const falta = cache.atualizar(lista, 100, z); return [refeitos.length, falta]; };
+  t("token novo é desenhado na hora, e parado nada se refaz", [quadro(0.5), quadro(0.5)], [[20, false], [0, false]]);
+  const ida = [quadro(0.12)];
+  while (ida.at(-1)[1] && ida.length < 50) ida.push(quadro(0.12));
+  t("o zoom refaz no máximo um décimo da mesa por quadro, e termina", [Math.max(...ida.map(([n]) => n)), ida.reduce((n, [x]) => n + x, 0), ida.at(-1)[1], quadro(0.12)], [2, 20, false, [0, false]]);
+  quadro(0.5);
+  const oculto = mesa.map((x) => (x.id === "t19" ? { ...x, oculto: true } : x));
+  t("Oculto no meio do zoom aparece na hora", quadro(0.5, oculto) && refeitos.includes("t19"), true);
   if (COM.criarFaixas) {
     const s = { camera: { estado: { x: 0, y: 0, z: 1 } }, modelo: { celula: 100 }, tokens, visao: { comVisao: false, area: [] }, sujo: {}, interface: { vez: null, selecao: [], sobre: null } };
     const faixas = COM.criarFaixas();
