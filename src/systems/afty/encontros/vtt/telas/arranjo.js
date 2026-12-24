@@ -79,3 +79,36 @@ export function itensDoTurno({ acoes = [], pausa = false, inteiro = true, camera
   if (raros.length + daCamera.length < 2) return { itens: todos, mais: [] };
   return { itens: todos.filter((x) => !raros.includes(x)), mais: [...daCamera, ...raros] };
 }
+
+/** Abaixo disto a área livre não serve para nada, e o que é passageiro sai da conta. */
+export const LIVRE_MINIMO = 160;
+
+/**
+ * Quanto as ilhas cobrem de cada lado: `{ cima, direita, baixo, esquerda }`, em px. `area` e cada ilha são
+ * `{ left, top, right, bottom }`, no mesmo plano.
+ *
+ * O lado sai do lugar medido, e não do nome da peça: é aquele em que descontar a ilha custa a menor parte do eixo. Assim o
+ * painel conta à direita, e embaixo quando desce. `cresce` é a peça que rola por dentro (painel e cartão): vale até o chão,
+ * senão com pouca coisa dentro ela contaria em cima. `passageira` é o cartão da ferramenta, que sai da conta se em um dos
+ * eixos sobrar menos de `LIVRE_MINIMO`.
+ */
+export function folgaDasIlhas(area, ilhas) {
+  const largura = area.right - area.left;
+  const altura = area.bottom - area.top;
+  const contar = (lista) => {
+    const folga = { cima: 0, direita: 0, baixo: 0, esquerda: 0 };
+    for (const i of lista) {
+      if (!(i.right > i.left) || !(i.bottom > i.top)) continue;
+      const custos = [
+        ["cima", (i.cresce ? area.bottom : i.bottom) - area.top, altura], ["baixo", area.bottom - i.top, altura],
+        ["esquerda", i.right - area.left, largura], ["direita", area.right - i.left, largura],
+      ];
+      const [lado, custo] = custos.reduce((a, b) => (b[1] / b[2] < a[1] / a[2] ? b : a));
+      folga[lado] = Math.max(folga[lado], Math.round(custo));
+    }
+    return folga;
+  };
+  const cabe = (f) => largura - f.esquerda - f.direita >= LIVRE_MINIMO && altura - f.cima - f.baixo >= LIVRE_MINIMO;
+  const todas = contar(ilhas);
+  return cabe(todas) ? todas : contar(ilhas.filter((i) => !i.passageira));
+}

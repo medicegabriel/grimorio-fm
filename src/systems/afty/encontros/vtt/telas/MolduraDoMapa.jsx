@@ -19,7 +19,7 @@ import { faixaDoToken, marcasDoToken } from "./medidas-do-token.js";
 import { aroDeste } from "./retrato-do-token.js";
 import { itensDoTrilho, itensDoTurno, marcasDoArranjo } from "./arranjo.js";
 import { Grupos, Mais } from "./ilhas.jsx";
-import { useArranjo, useCruzamento, useDevolverFoco } from "./usar-ilhas.js";
+import { medirFolga, useArranjo, useDevolverFoco, useIlhas } from "./usar-ilhas.js";
 import { gravarMoldura, gravarPreferencia, lerMoldura, lerPreferencia } from "./preferencia.js";
 import { NOMES, criarDesenhistaComQueda, sondarAceleracao } from "./selecao.js";
 import { useDicaDeToque, useGestos } from "./usar-gestos.js";
@@ -454,7 +454,8 @@ export default function MolduraDoMapa({
     const { baixo, lados } = faixaDoToken({ d, casa: celulaDe(s.cena) * camera.estado.z, nome: t.nome, vida: t.vida, abatido: t.abatido, ...foco });
     camera.mostrar(t.x, t.y, {
       raio: 0, volta: { cima: topo, direita: lados, baixo, esquerda: lados }, limites: limitesDeAgora(),
-      folga: {
+      // Com as ilhas, o que elas cobrem é medido na hora: o aviso pode ter acabado de voltar.
+      folga: raizRef.current?.dataset.moldura === "flutuante" ? medirFolga(raizRef.current) : {
         cima: avisos?.offsetHeight ? avisos.offsetTop + avisos.offsetHeight : 0,
         direita: larguraDe('.vtt-painel[data-por-cima="sim"]'), esquerda: larguraDe(".vtt-gaveta"),
       },
@@ -901,7 +902,8 @@ export default function MolduraDoMapa({
     </nav>
   );
 
-  useCruzamento(raizRef, flutuante, idDireito);
+  const temRodape = bandeja || (barraDeGrupo && selecao.length > 0) || (estreita && somando);
+  useIlhas(raizRef, camera, flutuante, [idDireito, painelEsquerdo?.id, Boolean(temRodape), arranjo && marcasDoArranjo(arranjo)].join());
 
   const IconeDaAcao = acaoPrincipal?.icone;
   const temTrilho = !estreita && !flutuante && (ferramentas.length > 0 || daEsquerda.length > 0 || podeSomar);
@@ -1074,7 +1076,7 @@ export default function MolduraDoMapa({
               </button>
             )}
 
-            {(bandeja || (barraDeGrupo && selecao.length > 0) || (estreita && somando)) && (
+            {temRodape && (
               <div className="vtt-rodape">
                 {/* No celular o botão mora na folha: ligado, ele fica à vista para desligar. */}
                 {estreita && somando && botaoDeSomar(true)}

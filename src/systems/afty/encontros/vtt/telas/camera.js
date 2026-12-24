@@ -9,7 +9,7 @@
 export const ZOOM_MIN = 0.02; // um mapa de 16.384 px cabe num celular de 375 px
 export const ZOOM_MAX = 4;
 
-/** Quanto da tela a interface cobre de cada lado, em px. Zero até a moldura flutuante (etapa 11 da revisão visual). */
+/** Quanto da tela a interface cobre de cada lado, em px. Só a moldura flutuante guarda outra (`guardarFolga`). */
 export const SEM_FOLGA = Object.freeze({ cima: 0, direita: 0, baixo: 0, esquerda: 0 });
 
 const finito = (v) => typeof v === "number" && Number.isFinite(v);
@@ -21,15 +21,20 @@ export function criarCamera() {
   let largura = 0;
   let altura = 0;
   let posicaoDoToken = () => null;
+  let folga = SEM_FOLGA;
+  // Do centro da tela ao centro da área livre, em px da cena, no zoom de agora. Sem folga é zero, e nada muda.
+  const desvio = () => ({ x: (folga.esquerda - folga.direita) / 2 / estado.z, y: (folga.cima - folga.baixo) / 2 / estado.z });
+  const porNoMeio = (x, y) => {
+    const d = desvio();
+    estado.x = x - d.x;
+    estado.y = y - d.y;
+  };
 
   const avisar = () => { for (const f of ouvintes) f(estado); };
   const acompanhar = (fonte) => {
     if (fonte) posicaoDoToken = fonte;
     const p = estado.seguindo === null ? null : posicaoDoToken(estado.seguindo);
-    if (p && finito(p.x) && finito(p.y)) {
-      estado.x = p.x;
-      estado.y = p.y;
-    }
+    if (p && finito(p.x) && finito(p.y)) porNoMeio(p.x, p.y);
   };
 
   /** Da tela (px a partir do canto do mapa) para o mundo (px da cena). */
@@ -51,6 +56,19 @@ export function criarCamera() {
       altura = h;
     },
     tamanho: () => ({ largura, altura }),
+    /**
+     * O que as ilhas cobrem agora. Daí em diante `centrar`, `seguir`, `mostrar`, `enquadrar` e o zoom dos botões usam o meio
+     * da área livre. O mapa não anda, e ninguém é avisado (o aviso fecha o menu do token), a não ser que a câmera siga um
+     * token: aí ele volta ao meio.
+     */
+    guardarFolga(nova) {
+      const f = { ...SEM_FOLGA, ...nova };
+      if (Object.keys(f).every((k) => f[k] === folga[k])) return;
+      folga = Object.freeze(f);
+      if (estado.seguindo === null) return;
+      acompanhar();
+      avisar();
+    },
     /** O retângulo do mundo que a tela mostra. */
     visiveis: () => ({
       x0: estado.x - largura / 2 / estado.z,
@@ -61,8 +79,7 @@ export function criarCamera() {
     centrar(x, y) {
       if (!finito(x) || !finito(y)) return;
       estado.seguindo = null;
-      estado.x = x;
-      estado.y = y;
+      porNoMeio(x, y);
       avisar();
     },
     /**
@@ -72,9 +89,9 @@ export function criarCamera() {
      * (px da tela: o anel, a ponta da vez, a barra e o nome), e a borda do mapa cede só o que faltar para isso caber. Devolve
      * se andou.
      */
-    mostrar(x, y, { raio = 0, volta = SEM_FOLGA, folga = SEM_FOLGA, limites = null } = {}) {
+    mostrar(x, y, { raio = 0, volta = SEM_FOLGA, folga: pedida = folga, limites = null } = {}) {
       if (!finito(x) || !finito(y)) return false;
-      const livre = { ...SEM_FOLGA, ...folga };
+      const livre = { ...SEM_FOLGA, ...pedida };
       const emVolta = { ...SEM_FOLGA, ...volta };
       const eixo = (ponto, atual, tela, antes, depois, voltaAntes, voltaDepois, de, ate) => {
         const meia = Math.max(1, tela - antes - depois) / 2 / estado.z;
@@ -102,9 +119,13 @@ export function criarCamera() {
       avisar();
       return true;
     },
+    /** O zoom dos botões e do teclado, que mantém parado o meio da área livre. */
     zoom(fator) {
       if (!finito(fator) || fator <= 0) return;
+      const d = desvio();
+      const [x, y] = [estado.x + d.x, estado.y + d.y];
       estado.z = limitarZoom(estado.z * fator);
+      porNoMeio(x, y);
       avisar();
     },
     /** Zoom que mantém parado o ponto da tela (a roda e a pinça). Seguindo um token, aproxima no centro. */
@@ -115,7 +136,7 @@ export function criarCamera() {
       if (estado.seguindo === null) {
         estado.x = preso.x - (tx - largura / 2) / estado.z;
         estado.y = preso.y - (ty - altura / 2) / estado.z;
-      }
+      } else acompanhar();
       avisar();
     },
     /** Arrasto em px da tela. Solta o token seguido. */
@@ -132,13 +153,13 @@ export function criarCamera() {
       avisar();
     },
     /** Põe o retângulo do mundo inteiro na área livre da tela. Sem tamanho medido, ou retângulo vazio, não mexe. */
-    enquadrar(r, margem = 16, folga = SEM_FOLGA) {
+    enquadrar(r, margem = 16, pedida = folga) {
       if (!r || !(largura > 0) || !(altura > 0)) return false;
       const w = r.x1 - r.x0;
       const h = r.y1 - r.y0;
       if (!(w > 0) || !(h > 0)) return false;
       estado.seguindo = null;
-      const { cima, direita, baixo, esquerda } = { ...SEM_FOLGA, ...folga };
+      const { cima, direita, baixo, esquerda } = { ...SEM_FOLGA, ...pedida };
       estado.z = limitarZoom(Math.min(
         Math.max(1, largura - esquerda - direita - margem * 2) / w, Math.max(1, altura - cima - baixo - margem * 2) / h,
       ));

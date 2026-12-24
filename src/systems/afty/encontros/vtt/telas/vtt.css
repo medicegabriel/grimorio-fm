@@ -408,9 +408,9 @@
 .vtt-cena { flex: 0 1 auto; min-width: 0; }
 .vtt-sala { flex: none; }
 .vtt-cena .vtt-controles-cena { flex: 0 1 auto; flex-wrap: nowrap; gap: 4px; min-width: 0; padding: 0; }
-.vtt-cena .vtt-titulo { flex: 0 1 auto; flex-direction: column; align-items: stretch; gap: 2px; min-width: 56px; max-width: 190px; padding: 0 10px 0 6px; line-height: 1.2; }
+.vtt-cena .vtt-titulo { flex: 0 1 auto; flex-direction: column; align-items: stretch; gap: 1px; min-width: 56px; max-width: 190px; padding: 0 10px 0 6px; line-height: 1.2; }
 .vtt-cena .vtt-titulo strong { font-size: 0.875rem; }
-.vtt-cena .vtt-titulo span { font-size: 0.75rem; }
+.vtt-cena .vtt-titulo span { font-size: 0.75rem; line-height: 1.35; }
 /* Sem largura somem os rostos e o código, que seguem na lista de Presentes e nos controles da Sala. */
 .vtt[data-arranjo~="painel-baixo"] .vtt-sala :is(.sl-rostos, .sl-botao-sala b) { display: none; }
 .vtt[data-arranjo~="painel-baixo"] .vtt-sala .sl-presentes[data-conectado] .sl-presentes-botao::before { content: ""; width: 8px; height: 8px; border-radius: 9999px; background: var(--afty-cura); }
@@ -481,7 +481,7 @@
   height: var(--vtt-ilha);
   margin-inline: auto;
 }
-.vtt-vez { display: grid; flex: 0 1 152px; gap: 2px; box-sizing: border-box; min-width: 72px; width: 152px; padding: 0 8px; color: var(--afty-texto-suave); font-size: 0.75rem; line-height: 1.2; }
+.vtt-vez { display: grid; flex: 0 1 168px; gap: 2px; box-sizing: border-box; min-width: 72px; width: 168px; padding: 0 8px; color: var(--afty-texto-suave); font-size: 0.75rem; line-height: 1.2; }
 .vtt-vez > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .vtt-vez b { font-family: var(--afty-fonte-num); color: var(--afty-texto); }
 .vtt-vez strong { color: var(--afty-destaque-texto); font-size: 0.875rem; }

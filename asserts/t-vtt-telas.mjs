@@ -764,6 +764,38 @@ t("no trilho só um fica aceso", [
     tela.includes("{lugarDosAvisos ? createPortal(avisos, lugarDosAvisos) : avisos}"), moldura.includes("{flutuante && aoLugarDosAvisos && <div ref={aoLugarDosAvisos}"), tela.includes("{!avisosNoMapa && sala?.semConexao && !finalizado && <Aviso>"),
   ], [true, true, true]);
   t("ilhas: o fundo é opaco com as duas chaves de moldura ligadas", ((css) => [/\.vtt-ilha \{[^}]*background: var\(--afty-card\);/.test(css), /\.vtt-rodape > \* \{[^}]*background: var\(--afty-card\);/.test(css), /\.ec-aviso \{ background: color-mix\(in oklab, var\(--afty-aviso\) 10%, var\(--afty-card\)\); \}/.test(css)])(texto("vtt.css")), [true, true, true]);
+  /* 11E: a folga. As ilhas são retângulos num mapa de 1400 x 860, como na maquete. */
+  const caixa = (left, top, w, h, extra) => ({ left, top, right: left + w, bottom: top + h, ...extra });
+  const area = caixa(0, 0, 1400, 860);
+  const deCena = caixa(12, 12, 446, 48), daSala = caixa(1140, 12, 248, 48), noTrilho = caixa(12, 72, 48, 564), noTurno = caixa(432, 800, 536, 48), naCamera = caixa(1340, 640, 48, 208);
+  const painel = (h) => caixa(992, 72, 340, h, { cresce: true });
+  const cartao = caixa(68, 72, 280, 200, { cresce: true, passageira: true });
+  const folga = (ilhas, a = area) => ((f) => f && [f.cima, f.direita, f.baixo, f.esquerda])(ARR.folgaDasIlhas?.(a, ilhas));
+  const base = [deCena, daSala, noTrilho, noTurno, naCamera];
+  t("folga: sem ilha nenhuma, nada", folga([]), [0, 0, 0, 0]);
+  t("folga: cada ilha conta no lado em que está", [folga([deCena]), folga([noTrilho]), folga([noTurno]), folga([naCamera]), folga(base)], [[60, 0, 0, 0], [0, 0, 0, 60], [0, 0, 60, 0], [0, 60, 0, 0], [60, 60, 60, 60]]);
+  t("folga: o painel conta à direita, com muita ou pouca coisa dentro", [folga([...base, painel(776)]), folga([...base, painel(120)])], [[60, 408, 60, 60], [60, 408, 60, 60]]);
+  t("folga: o cartão ao lado do trilho conta à esquerda, e avisos e barra de grupo em cima e embaixo", [folga([...base, cartao]), folga([...base, caixa(68, 72, 1264, 40), caixa(68, 730, 1264, 62)])], [[60, 60, 60, 348], [112, 60, 130, 60]]);
+  const estreito = caixa(0, 0, 768, 1024);
+  t("folga: o painel que desceu conta embaixo, pelo lugar e não pelo nome", folga([caixa(12, 12, 446, 48), caixa(12, 72, 48, 564), caixa(68, 574, 632, 374, { cresce: true })], estreito), [60, 0, 450, 60]);
+  t("folga: com menos de 160 px livres o cartão da ferramenta sai da conta, e com 160 fica", [159, 160].map((livre) => folga([noTrilho, cartao, caixa(348 + livre, 72, 1400 - 348 - livre, 700, { cresce: true })])?.[3]), [60, 348]);
+  t("folga: peça de tamanho zero não conta", folga([caixa(68, 792, 1264, 0), caixa(0, 0, 0, 0)]), [0, 0, 0, 0]);
+
+  const camera = (f) => { const c = CAM.criarCamera(); c.medida(1000, 800); let avisos = 0; c.assinar(() => { avisos += 1; }); if (f) c.guardarFolga?.(f); return { c, avisos: () => avisos, onde: (x, y) => ((p) => [p.x, p.y].map(Math.round))(c.paraTela(x, y)) }; };
+  const cobre = { cima: 100, direita: 300, baixo: 60, esquerda: 60 }; // o meio livre é (380, 420), e o da tela (500, 400)
+  const fazer = {
+    centrar: (k) => { k.c.centrar(700, 700); return k.onde(700, 700); },
+    seguir: (k) => { k.c.acompanhar(() => ({ x: 700, y: 700 })); k.c.seguir("a"); return k.onde(700, 700); },
+    enquadrar: (k) => { k.c.enquadrar({ x0: 0, y0: 0, x1: 2000, y1: 2000 }); return k.onde(1000, 1000); },
+    mostrar: (k) => { k.c.mostrar(5000, 5000); return k.onde(5000, 5000); },
+  };
+  t("câmera: os quatro movimentos usam o meio da tela sem folga, e o meio da área livre com ela", Object.values(fazer).map((f) => [f(camera()), f(camera(cobre))]), Array(4).fill([[500, 400], [380, 420]]));
+  t("câmera: guardar a folga não anda nem avisa, e o menu do token continua aberto", (() => { const k = camera(); k.c.guardarFolga?.(cobre); return [Boolean(k.c.guardarFolga), k.avisos(), k.c.estado.x, k.c.estado.y]; })(), [true, 0, 0, 0]);
+  t("câmera: seguindo um token, a folga nova o traz ao meio e avisa uma vez, e a mesma folga não", (() => { const k = camera(); k.c.acompanhar(() => ({ x: 700, y: 700 })); k.c.seguir("a"); const antes = k.avisos(); k.c.guardarFolga?.(cobre); k.c.guardarFolga?.({ ...cobre }); return [k.onde(700, 700), k.avisos() - antes]; })(), [[380, 420], 1]);
+  t("câmera: o zoom dos botões deixa parado o meio livre, e o da roda o ponto do mouse", (() => { const k = camera(cobre); k.c.centrar(700, 700); k.c.zoom(2); const a = k.onde(700, 700); const p = k.c.paraMundo(100, 200); k.c.zoomEm(1.5, 100, 200); return [a, k.onde(p.x, p.y)]; })(), [[380, 420], [100, 200]]);
+  t("câmera: seguindo um token, nenhum zoom o tira do meio livre", (() => { const k = camera(cobre); k.c.acompanhar(() => ({ x: 700, y: 700 })); k.c.seguir("a"); k.c.zoom(2); const a = k.onde(700, 700); k.c.zoomEm(0.4, 10, 10); return [a, k.onde(700, 700)]; })(), [[380, 420], [380, 420]]);
+  t("câmera: o desenho e o menu continuam vendo a tela inteira", (() => { const k = camera(cobre); const v = k.c.visiveis(); return [k.c.tamanho(), v.x1 - v.x0, v.y1 - v.y0]; })(), [{ largura: 1000, altura: 800 }, 1000, 800]);
+  t("câmera: a moldura usa a medida das ilhas, e ao voltar para a fixa a folga some", [moldura.includes('dataset.moldura === "flutuante" ? medirFolga(raizRef.current) : {'), texto("usar-ilhas.js").includes("camera.guardarFolga(SEM_FOLGA);")], [true, true]);
   t("encaixe: a ação sem lugar é da ilha do turno", (() => { const e = ENC.criarEncaixes(); const a = { id: "x", rotulo: "X", icone: {}, aoAcionar() {} }; e.registrarAcaoDaBarra(a); e.registrarAcaoDaBarra({ ...a, id: "y", lugar: "trilho" }); return e.acoes().map((i) => i.lugar); })(), ["turno", "trilho"]);
 }
 

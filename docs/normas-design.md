@@ -64,6 +64,7 @@ Depois das respostas, três passos:
 | D-26 | Largura máxima do conteúdo: `max-w-7xl`. Grade de cartões: 1 coluna no celular, 2 a partir de `sm`, 3 a partir de `lg` |
 | D-27 | Peça que também aparece dentro de outra tela (aba da Ficha dentro do Encontro) mede por `@container`, e não pela largura da janela |
 | D-28 | Painel por cima da tela (diálogo) fecha no Esc e no clique fora, e põe o foco no primeiro campo ou no botão seguro |
+| D-109 | No mapa do VTT, o mapa ocupa a área toda e a interface flutua por cima em ilhas. A câmera desconta a área coberta. Fora da Sala, no computador, o menu do site fica só com ícones ao lado do mapa |
 
 ## 4. Cor
 

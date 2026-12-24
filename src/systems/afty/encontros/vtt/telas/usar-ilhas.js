@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState } from "react";
-import { arranjar } from "./arranjo.js";
+import { arranjar, folgaDasIlhas } from "./arranjo.js";
+import { SEM_FOLGA } from "./camera.js";
 
 /* VTT dos Encontros, o que MEDE a moldura flutuante (./ilhas.jsx). Revisão visual, etapa 11, 2026-12-24. */
 
@@ -41,26 +42,48 @@ export function useDevolverFoco(aberto, reserva) {
   }, [aberto, reserva]);
 }
 
+/* As peças que tomam lugar do mapa. O chip do token focado fica de fora: ele empurra os avisos, que contam. */
+const PECAS = [
+  [".vtt-ilha"], [".vtt-avisos"], [".vtt-rodape"], [".vtt-painel", { cresce: true }], [".vtt-gaveta", { cresce: true, passageira: true }],
+];
+const pecasDe = (raiz) => PECAS.flatMap(([seletor, extra]) => [...raiz.querySelectorAll(seletor)].map((el) => [el, extra]));
+
+/** Quanto as ilhas cobrem agora, por lado, para a câmera (`folga`). */
+export const medirFolga = (raiz) => folgaDasIlhas(raiz.getBoundingClientRect(), pecasDe(raiz).map(([el, extra]) => {
+  const { left, top, right, bottom } = el.getBoundingClientRect();
+  return { left, top, right, bottom, ...extra };
+}));
+
 /**
- * Marca na raiz (`data-turno-cruza`) que o painel e a ilha do turno dividem a mesma faixa de largura. O painel então termina
- * acima dela. Medido, porque a largura da ilha segue o nome de quem está na vez e a do painel segue a aba. A marca não muda
- * largura nenhuma, e por isso não oscila.
+ * O que depende do lugar das ilhas: a folga que a câmera guarda, e a marca `data-turno-cruza` na raiz, que diz que o painel e
+ * a ilha do turno dividem a mesma faixa de largura (o painel então termina acima dela). Medidas, porque a ilha do turno segue
+ * o nome de quem está na vez e o painel segue a aba. A marca não muda largura nenhuma, e por isso não oscila.
+ *
+ * `montadas` é um texto que muda quando alguma peça entra ou sai. O tamanho delas é do ResizeObserver, nunca de cada quadro.
  */
-export function useCruzamento(raizRef, ligada, painel) {
+export function useIlhas(raizRef, camera, ligada, montadas) {
   useLayoutEffect(() => {
     const raiz = raizRef.current;
     if (!ligada || !raiz) return undefined;
-    const pecas = [".vtt-painel", ".vtt-turno"].map((s) => raiz.querySelector(s));
+    const [painel, turno] = [".vtt-painel", ".vtt-turno"].map((s) => raiz.querySelector(s));
     const medir = () => {
-      const [p, t] = pecas.map((e) => e?.getBoundingClientRect());
+      const [p, t] = [painel, turno].map((e) => e?.getBoundingClientRect());
       raiz.toggleAttribute("data-turno-cruza", Boolean(p && t) && p.left < t.right + 8 && p.right > t.left - 8);
+      camera.guardarFolga(medirFolga(raiz));
     };
     medir();
     const observador = new ResizeObserver(medir);
-    for (const e of [raiz, ...pecas]) if (e) observador.observe(e);
+    observador.observe(raiz);
+    for (const [el] of pecasDe(raiz)) observador.observe(el);
+    return () => observador.disconnect();
+  }, [raizRef, camera, ligada, montadas]);
+
+  useLayoutEffect(() => {
+    const raiz = raizRef.current;
+    if (!ligada || !raiz) return undefined;
     return () => {
-      observador.disconnect();
       raiz.removeAttribute("data-turno-cruza");
+      camera.guardarFolga(SEM_FOLGA);
     };
-  }, [raizRef, ligada, painel]);
+  }, [raizRef, camera, ligada]);
 }
