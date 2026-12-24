@@ -21,7 +21,11 @@ export function mostrarParte(raiz, parte) {
     // O cabeçalho da Ficha G2 é grudado: rolar até o alvo o deixaria embaixo dele.
     // E o nome fica quase no começo do painel: no centro, a rolagem para no zero e a arma e o retrato aparecem inteiros.
     const cabeca = el.matches(PARTES_DA_FICHA.abrirFicha.alvo);
-    (el.closest(".ec-g2") ?? el).scrollIntoView({ block: cabeca ? "center" : "start" });
+    // No painel baixo da moldura flutuante o cabeçalho não gruda, e aí é o próprio alvo que vai para o começo.
+    const ficha = el.closest(".ec-g2");
+    const topo = ficha?.closest('[data-moldura="flutuante"]') && ficha.querySelector(".afty-cabecalho");
+    const solto = topo && getComputedStyle(topo).position === "static";
+    ((solto ? null : ficha) ?? el).scrollIntoView({ block: cabeca ? "center" : "start" });
     el.focus({ preventScroll: true });
   };
   const tentar = () => {

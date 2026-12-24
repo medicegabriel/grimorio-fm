@@ -514,6 +514,11 @@
 /* Sem isto, um nome ou uma lista longa alarga os cartões da criatura da 2.5.2 além do painel. */
 .vtt[data-moldura="flutuante"] :is(.ec-p252, .ec-p252 .ec-secao) { grid-template-columns: minmax(0, 1fr); }
 .vtt[data-moldura="flutuante"] .ec-p252 .ec-campo { max-width: 100%; }
+/* O cabeçalho da ficha do jogador passa de 320 px: grudado num painel baixo, ele cobriria as abas e o conteúdo inteiro. */
+.vtt.afty-ficha[data-moldura="flutuante"][data-arranjo~="painel-baixo"] .vtt-painel .afty-ficha .afty-cabecalho { position: static; }
+@media (max-height: 800px) {
+  .vtt.afty-ficha[data-moldura="flutuante"] .vtt-painel .afty-ficha .afty-cabecalho { position: static; }
+}
 
 /* O Mais de uma ilha, na raiz da moldura para a ilha que rola não o cortar. */
 .vtt.afty-ficha > .vtt-mais {
