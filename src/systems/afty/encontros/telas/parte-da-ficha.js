@@ -19,7 +19,9 @@ export function mostrarParte(raiz, parte) {
   let fim = null;
   const focar = (el) => {
     // O cabeçalho da Ficha G2 é grudado: rolar até o alvo o deixaria embaixo dele.
-    (el.closest(".ec-g2") ?? el).scrollIntoView({ block: "start" });
+    // E o nome fica quase no começo do painel: no centro, a rolagem para no zero e a arma e o retrato aparecem inteiros.
+    const cabeca = el.matches(PARTES_DA_FICHA.abrirFicha.alvo);
+    (el.closest(".ec-g2") ?? el).scrollIntoView({ block: cabeca ? "center" : "start" });
     el.focus({ preventScroll: true });
   };
   const tentar = () => {
