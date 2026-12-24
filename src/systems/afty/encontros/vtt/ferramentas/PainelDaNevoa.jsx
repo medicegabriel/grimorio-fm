@@ -56,8 +56,11 @@ export default function PainelDaNevoa({ cena, piso, papel, camera, contexto, for
   return (
     <div className="vtt-fer">
       <label className="vtt-opcao">
-        <input type="checkbox" checked={ligada} disabled={salvando}
-          onChange={(e) => void salvar(passoDeLigarNevoa({ ...alvo, ligada: e.target.checked }))} />Névoa Ligada
+        <span className="ec-caixa">
+          <input type="checkbox" checked={ligada} disabled={salvando}
+            onChange={(e) => void salvar(passoDeLigarNevoa({ ...alvo, ligada: e.target.checked }))} />
+        </span>
+        Névoa Ligada
       </label>
       <Grupo rotulo="Modo" valores={MODOS_DA_NEVOA} valor={dados.modo} aoEscolher={(modo) => estado.mudar({ modo, aviso: null })} />
       <Grupo rotulo="Forma" valores={FORMAS_DA_NEVOA} valor={dados.forma} aoEscolher={(forma) => estado.mudar({ forma, aviso: null })} />

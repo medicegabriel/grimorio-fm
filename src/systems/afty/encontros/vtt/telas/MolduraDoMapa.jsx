@@ -1,6 +1,6 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  AlertTriangle, ArrowLeft, Crosshair, FolderSearch, ListChecks, LocateFixed, Maximize2, MousePointer2, PanelRight, Pause, Play,
+  AlertTriangle, ArrowLeft, ChevronRight, Crosshair, FolderSearch, ListChecks, LocateFixed, Maximize2, MousePointer2, PanelRight, Pause, Play,
   RotateCw, Settings, Swords, Wrench, X, ZoomIn, ZoomOut,
 } from "lucide-react";
 import "../../../ficha/ficha.css";
@@ -10,7 +10,7 @@ import { useCamadaDeVoltar } from "../../../../../celular/camadas.js";
 import { useCelular } from "../../../../../celular/usar-celular.js";
 import { useFaixaDeLargura } from "../../telas/pecas-dados.js";
 import { criarCamera } from "./camera.js";
-import { acoes as lerAcoes, assinar as assinarEncaixes, doPapel, paineis as lerPaineis } from "./paineis.js";
+import { acesoNoTrilho, acoes as lerAcoes, assinar as assinarEncaixes, doPapel, paineis as lerPaineis } from "./paineis.js";
 import { ferramentas as lerFerramentas } from "../ferramentas/itens.js";
 import { estadoDasFerramentas } from "../ferramentas/estado.js";
 import { celulaDe } from "./geometria.js";
@@ -115,7 +115,7 @@ class GuardaDoPainel extends Component {
 function PainelDeConfiguracoes({ preferencia, aoEscolher, emUso }) {
   return (
     <details className="vtt-avancadas">
-      <summary>Avançadas</summary>
+      <summary><ChevronRight size={16} aria-hidden="true" />Avançadas</summary>
       <fieldset className="vtt-opcoes">
         <legend>Desenhista</legend>
         {OPCOES_DE_DESENHISTA.map(([valor, rotulo]) => (
@@ -143,21 +143,24 @@ function DicaDeToque({ dica }) {
   return <div ref={caixa} className="vtt-dica" role="tooltip">{dica.texto}</div>;
 }
 
-/* O menu do token no computador e no tablet: junto do dedo ou do cursor, e inteiro dentro do mapa. A altura é medida
-   (os itens têm 44 px no dedo, e o submenu troca de tamanho sem a moldura renderizar). */
+/* O menu do token no computador e no tablet: junto do dedo ou do cursor, e inteiro dentro do mapa. O tamanho é medido
+   (os itens têm 44 px no dedo, a largura vem do maior rótulo, e o submenu troca de tamanho sem a moldura renderizar). */
 function MenuFlutuante({ x, y, area, children }) {
   const caixa = useRef(null);
   useLayoutEffect(() => {
     const el = caixa.current;
-    const { altura } = area();
-    const acertar = () => { el.style.top = `${Math.max(8, Math.min(y, altura - el.offsetHeight - 8))}px`; };
+    const { largura, altura } = area();
+    const acertar = () => {
+      el.style.left = `${Math.max(8, Math.min(x, largura - el.offsetWidth - 8))}px`;
+      el.style.top = `${Math.max(8, Math.min(y, altura - el.offsetHeight - 8))}px`;
+    };
     acertar();
     const observador = new ResizeObserver(acertar);
     observador.observe(el);
     return () => observador.disconnect();
-  }, [y, area]);
+  }, [x, y, area]);
   return (
-    <div ref={caixa} className="vtt-menu" role="menu" aria-label="Menu do Token" style={{ left: Math.max(8, Math.min(x, (area().largura || 0) - 232)) }}>
+    <div ref={caixa} className="vtt-menu" role="menu" aria-label="Menu do Token">
       {children}
     </div>
   );
@@ -499,7 +502,10 @@ export default function MolduraDoMapa({
   /* Um painel que oferece a ferramenta dele (Paredes e Luzes vazio) pede por aqui, e o que está travado não liga. */
   const escolherFerramenta = (id) => {
     const f = ferramentas.find((x) => x.id === id);
-    if (f && !travado(f) && !(f.soNoComputador && noToque)) setFerramentaId(id);
+    if (f && !travado(f) && !(f.soNoComputador && noToque)) {
+      setFerramentaId(id);
+      fecharGaveta();
+    }
   };
   const apiDaFerramenta = useCallback((fechar) => ({
     get cena() { return agora.current.cena; },
@@ -583,8 +589,12 @@ export default function MolduraDoMapa({
   if (travado(daDireita.find((p) => p.id === painelAberto))) setPainelAberto("");
   if (!ocupado && travado(daEsquerda.find((p) => p.id === gaveta))) setGaveta(null);
   const abrirPainel = (p) => depoisDaFolha(() => {
-    if (p.lado === "esquerdo") setGaveta((g) => (g === p.id ? null : p.id));
-    else escolherAba(p.id);
+    if (p.lado === "esquerdo") {
+      // A gaveta toma o lugar da ferramenta, e escolher outra coisa no trilho a fecha.
+      setFerramentaId(null);
+      setSomar(false);
+      setGaveta((g) => (g === p.id ? null : p.id));
+    } else escolherAba(p.id);
   });
 
   // Fechar no meio de uma gravação perderia o fim dela (a cena salva sem o Abrir Cena).
@@ -697,11 +707,12 @@ export default function MolduraDoMapa({
 
   const imagemAusente = Boolean(blocos) && (piso?.mapas ?? []).some((m) => blocos.ausente(m.midia));
 
+  const aceso = acesoNoTrilho({ gaveta: painelEsquerdo?.id, somando, ferramenta: ferramenta?.id });
   const botaoDeSomar = (comNome) => (
     <button
-      type="button" className="vtt-botao" aria-pressed={somando} aria-label="Selecionar Vários" title="Selecionar Vários"
+      type="button" className="vtt-botao" aria-pressed={aceso === "somar"} aria-label="Selecionar Vários" title="Selecionar Vários"
       disabled={falhou}
-      onClick={() => { setSomar(!somando); setFerramentaId(null); setFolha(false); }}
+      onClick={() => { setSomar(!somando); setFerramentaId(null); fecharGaveta(); setFolha(false); }}
     >
       <ListChecks size={18} aria-hidden="true" />{comNome && <span>Selecionar Vários</span>}
     </button>
@@ -711,9 +722,9 @@ export default function MolduraDoMapa({
     <>
       {ferramentas.length > 0 && (
         <button
-          type="button" className="vtt-botao" aria-pressed={!ferramenta && !somando} aria-label="Mover" title="Mover"
+          type="button" className="vtt-botao" aria-pressed={aceso === "mover"} aria-label="Mover" title="Mover"
           disabled={falhou}
-          onClick={() => { setFerramentaId(null); setSomar(false); setFolha(false); }}
+          onClick={() => { setFerramentaId(null); setSomar(false); fecharGaveta(); setFolha(false); }}
         >
           <MousePointer2 size={18} aria-hidden="true" />{comNome && <span>Mover</span>}
         </button>
@@ -722,8 +733,8 @@ export default function MolduraDoMapa({
       {ferramentas.map((f) => (
         <button
           key={f.id} type="button" className="vtt-botao" aria-label={f.rotulo} title={travado(f) ?? f.rotulo}
-          aria-pressed={ferramenta?.id === f.id} disabled={falhou || (f.soNoComputador && noToque) || Boolean(travado(f))}
-          onClick={() => { setFerramentaId(ferramentaId === f.id ? null : f.id); setSomar(false); setFolha(false); }}
+          aria-pressed={aceso === f.id} disabled={falhou || (f.soNoComputador && noToque) || Boolean(travado(f))}
+          onClick={() => { setFerramentaId(ferramentaId === f.id ? null : f.id); setSomar(false); fecharGaveta(); setFolha(false); }}
         >
           <f.icone size={18} aria-hidden="true" />{comNome && <span>{f.rotulo}</span>}
         </button>
@@ -731,7 +742,7 @@ export default function MolduraDoMapa({
       {daEsquerda.map((p) => (
         <button
           key={p.id} type="button" className="vtt-botao" aria-label={p.titulo} title={motivo(p, consulta) ?? p.titulo}
-          aria-pressed={painelEsquerdo?.id === p.id} disabled={ocupado || Boolean(motivo(p, consulta))} onClick={() => abrirPainel(p)}
+          aria-pressed={aceso === p.id} disabled={ocupado || Boolean(motivo(p, consulta))} onClick={() => abrirPainel(p)}
         >
           <p.icone size={18} aria-hidden="true" />{comNome && <span>{p.titulo}</span>}
         </button>

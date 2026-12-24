@@ -372,6 +372,32 @@ t("sem travessão", quem((x) => x.includes(String.fromCharCode(0x2014))), []);
 t("a porta respeita a chave de aparelho", /if \(!vttLigado\(\)/.test(fontes.find(([n]) => n === "telas/MapaDoEncontro.jsx")[1]), true);
 t("o pixi.js está travado na versão aprovada", JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).dependencies["pixi.js"], "8.23.0");
 
+/* ---------------------------------------------------------------- 7. revisão visual, etapa 1A */
+
+{
+  const encontroTela = readFileSync(new URL("../telas/EncontroTela.jsx", VTT), "utf8");
+  const icones = [
+    ...fontes.flatMap(([, x]) => [...x.matchAll(/registrarPainel\(\{[^}]*?icone: (\w+)/g)].map((m) => m[1])),
+    ...[...encontroTela.matchAll(/\bpainel\("mesa-[a-z]+", "[^"]+", (\w+)/g)].map((m) => m[1]),
+  ];
+  t("todos os painéis entram na conferência de ícone", icones.length, 10);
+  t("cada painel tem o seu ícone", icones.filter((x, i) => icones.indexOf(x) !== i), []);
+}
+t("no trilho só um fica aceso", [
+  ENC.acesoNoTrilho?.({}), ENC.acesoNoTrilho?.({ ferramenta: "medir" }), ENC.acesoNoTrilho?.({ somando: true }),
+  ENC.acesoNoTrilho?.({ gaveta: "importar-mapa" }), ENC.acesoNoTrilho?.({ gaveta: "importar-mapa", ferramenta: "medir", somando: true }),
+], ["mover", "medir", "somar", "importar-mapa", "importar-mapa"]);
+{
+  const de = (nome) => fontes.find(([n]) => n === nome)[1];
+  const moldura = de("telas/MolduraDoMapa.jsx");
+  t("os quatro botões do trilho leem o mesmo aceso", (moldura.match(/aria-pressed=\{aceso === /g) ?? []).length, 4);
+  t("Névoa e Macros usam a caixa do Encontro", ["ferramentas/PainelDaNevoa.jsx", "telas/PainelDeMacros.jsx"]
+    .map((n) => [(de(n).match(/type="checkbox"/g) ?? []).length, /className="ec-caixa">\s*<input type="checkbox"/.test(de(n))]), [[1, true], [1, true]]);
+  t("Execuções só aparece com alguma", /\{macros\.execucoes\.length > 0 && <section aria-label="Execuções"/.test(de("telas/PainelDeMacros.jsx")), true);
+  t("Avançadas tem a seta que gira", [/<summary><ChevronRight /.test(moldura), /\.vtt-avancadas\[open\] summary > svg \{ transform: rotate/.test(de("telas/vtt.css"))], [true, true]);
+  t("o menu do token cresce com o rótulo", [/\.vtt-menu \{[^}]*width: max-content;/.test(de("telas/vtt.css")), /- 232/.test(moldura)], [true, false]);
+}
+
 /* ---------------------------------------------------------------- fim */
 
 if (bad.length) {

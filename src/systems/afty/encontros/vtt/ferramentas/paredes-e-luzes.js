@@ -1,4 +1,4 @@
-import { LampDesk, PanelsTopLeft, SlidersHorizontal } from "lucide-react";
+import { LampDesk, PanelsTopLeft } from "lucide-react";
 import { lojaDeCenasDoAparelho, novoId } from "../cena-loja.js";
 import { METROS_POR_CELULA_PADRAO } from "../contrato-cena.js";
 import { posicaoDaLuz } from "../paredes.js";
@@ -200,6 +200,6 @@ registrarFerramenta({
   criar: (api) => criarFerramenta(api, "luzes"),
 });
 registrarPainel({
-  id: "paredes-e-luzes", titulo: "Paredes e Luzes", icone: SlidersHorizontal, ordem: 65, soNoComputador: true,
+  id: "paredes-e-luzes", titulo: "Paredes e Luzes", icone: PanelsTopLeft, ordem: 65, soNoComputador: true,
   carregar: () => import("./PainelDeParedesELuzes.jsx"),
 });

@@ -88,5 +88,11 @@ export function criarEncaixes() {
 
 export const doPapel = (lista, papel) => lista.filter((item) => item.papeis.includes(papel));
 
+/**
+ * O botão aceso do trilho, um só: a gaveta aberta (o id do painel), senão Selecionar Vários (`"somar"`), senão a ferramenta (o id
+ * dela), senão Mover (`"mover"`).
+ */
+export const acesoNoTrilho = ({ gaveta = null, somando = false, ferramenta = null }) => gaveta ?? (somando ? "somar" : ferramenta ?? "mover");
+
 const encaixes = criarEncaixes();
 export const { registrarPainel, registrarAcaoDaBarra, registrarFerramenta, paineis, acoes, ferramentas, assinar } = encaixes;

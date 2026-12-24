@@ -478,6 +478,8 @@ body:has(.ec-raiz[data-mapa]) div:has(> button[aria-label="Abrir documentos"][ar
   /* A caixa de seleção fica com 18 px à vista e ganha uma área de toque invisível de 44 px (o rótulo inteiro marca). */
   .ec-caixa { position: relative; }
   .ec-caixa::before { content: ""; position: absolute; inset: -10px; }
+  /* Com o texto no mesmo rótulo, ele inteiro já marca, e a área a mais pegaria o toque da linha vizinha. */
+  .ec-rotulado .ec-caixa::before, .vtt-opcao .ec-caixa::before { content: none; }
   /* Os cartões da lista de Encontros: a alça de arrastar (24 por 28), o nome (21 de altura) e a pasta (30). */
   .ec-cartao-topo .ec-alca { width: 44px; height: 44px; }
   .ec-cartao .ec-cartao-nome { padding-block: 10px; }
