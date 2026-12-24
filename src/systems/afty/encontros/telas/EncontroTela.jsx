@@ -1057,6 +1057,7 @@ export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, 
   const pisoDaMidia = useRef(null);
   // Importar é só no computador, e segue o ponteiro (o `soNoComputador` da moldura).
   const noToque = useCelular("(pointer: coarse)");
+  const larguraMedia = useCelular("(max-width: 1399px)");
   // Enquanto a prévia grava, o diálogo não fecha: a cena ficaria salva sem o Abrir Cena.
   const gravandoMapa = useRef(false);
   const aoOcuparImportacao = useCallback((ocupado) => { gravandoMapa.current = ocupado; }, []);
@@ -1232,7 +1233,8 @@ export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, 
   }
 
   return (
-    <div ref={raiz} className="afty-ficha ec-raiz" data-status={encontro.status} data-mapa={noMapa ? "" : undefined} style={areaDoMapa}>
+    <div ref={raiz} className="afty-ficha ec-raiz" data-status={encontro.status} data-mapa={noMapa ? "" : undefined}
+      data-menu-do-site={noMapa || (encontro.status === "ativo" && larguraMedia) ? "icones" : undefined} style={areaDoMapa}>
       {avisos}
       {tela}
       {macrosSala && painelMacros && <Suspense fallback={null}><PainelDeMacros compacto encontro={encontro} acoes={estado.acoes} onFechar={() => abrirMacros(false)} /></Suspense>}

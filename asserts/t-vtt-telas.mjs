@@ -641,6 +641,26 @@ t("no trilho só um fica aceso", [
   t("cada escolha é um pedido novo, que restaura o minimizado, e fechar limpa", [vistos.length, vistos[0]?.id, vistos[0] !== vistos[1], vistos[2]], [3, "x", true, null]);
 }
 
+/* ---------------------------------------------------------------- 13. revisão visual, etapa 10: o Menu do Site só com ícones */
+
+{
+  const doSite = (n) => readFileSync(new URL(`../src/${n}`, import.meta.url), "utf8").replaceAll("\r", "");
+  const css = doSite("home/biblioteca-publica.css");
+  const [, media, regra] = css.match(/@media ([^{]+) \{\n {2}\.biblioteca-publica:has\(> \.biblioteca-painel-encontros > (\.ec-raiz\[[^)]+)\) \{\n {4}--central-menu-largura: 68px;/) ?? [];
+  t("a coluna de 68 px vale em qualquer largura de computador", [media, regra], ["(min-width: 761px)", '.ec-raiz[data-menu-do-site="icones"]']);
+  const tela = doSite("systems/afty/encontros/telas/EncontroTela.jsx");
+  t("ela vale com o mapa em qualquer momento, e na luta sem mapa só até 1399 px, como antes", [
+    tela.includes('data-menu-do-site={noMapa || (encontro.status === "ativo" && larguraMedia) ? "icones" : undefined}'),
+    tela.includes('const larguraMedia = useCelular("(max-width: 1399px)");'),
+  ], [true, true]);
+  const barra = doSite("home/BarraLateralSite.jsx");
+  t("cada ícone do menu tem a dica com o nome", [
+    barra.includes("href={href} title={rotulo}"), barra.includes("title={`${rotulo}, Destino a Definir`}"), /<a [^>]*title="Início">/.test(doSite("home/MarcaFichaFm.jsx")),
+    /title=\{rotulo\}\s*aria-label=\{rotulo\}/.test(doSite("nuvem/ContaNuvem.jsx")),
+  ], [true, true, true, true]);
+  t("o menu da conta abre por cima do mapa", /:root\[data-mapa-aberto\] \.biblioteca-publica > \.barra-lateral-site \{ z-index: 42; \}/.test(css), true);
+}
+
 /* ---------------------------------------------------------------- fim */
 
 if (bad.length) {

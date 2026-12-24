@@ -60,15 +60,20 @@
     grid-row: 1 / -1;
   }
 
+  /* O mapa do Encontro (z-index 41) vem depois da barra e cobria o menu da conta, que abre para o lado. */
+  :root[data-mapa-aberto] .biblioteca-publica > .barra-lateral-site { z-index: 42; }
+
   .biblioteca-publica > :not(.barra-lateral-site) { grid-column: 2; min-width: 0; }
 
   /* O convite do Balanceamento é fixo no canto de baixo à esquerda e a barra lateral (z-index 41) o cobria. Ele sai da
-     coluna da barra, que tem a largura de --central-menu-largura (226px, ou 68px na luta do Encontro). */
+     coluna da barra, que tem a largura de --central-menu-largura (226px, ou 68px com o mapa do Encontro e na luta). */
   .biblioteca-publica > .convite-balanceamento { left: calc(var(--central-menu-largura) + 20px); }
 }
 
-@media (min-width: 761px) and (max-width: 1399px) {
-  .biblioteca-publica:has(> .biblioteca-painel-encontros > .ec-raiz[data-status="ativo"]) {
+/* O Menu do Site só com ícones: com o mapa aberto em qualquer largura de computador (decisão do autor, 2026-12-24), e na
+   luta sem mapa até 1399 px. Quem decide é o EncontroTela, que põe `data-menu-do-site`. */
+@media (min-width: 761px) {
+  .biblioteca-publica:has(> .biblioteca-painel-encontros > .ec-raiz[data-menu-do-site="icones"]) {
     --central-menu-largura: 68px;
     --barra-lateral-gap: 16px;
     --barra-lateral-padding: 10px;

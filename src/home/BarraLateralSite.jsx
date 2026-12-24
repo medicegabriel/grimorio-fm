@@ -60,7 +60,7 @@ export default function BarraLateralSite({ atual, inicio = "/", encontros = "/Cr
                   <Icone aria-hidden="true" /><span>{rotulo}</span>
                 </a>
               ) : (
-                <button key={destino} type="button" disabled title="Destino a Definir">
+                <button key={destino} type="button" disabled title={`${rotulo}, Destino a Definir`}>
                   <Icone aria-hidden="true" /><span>{rotulo}</span>
                 </button>
               ))}
