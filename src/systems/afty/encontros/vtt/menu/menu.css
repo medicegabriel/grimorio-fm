@@ -19,6 +19,8 @@
   white-space: nowrap;
 }
 
+.vtt-menu-linha { flex: none; height: 1px; margin: 4px 8px; background: var(--afty-borda-forte); }
+
 .vtt-menu-item {
   display: flex;
   align-items: center;

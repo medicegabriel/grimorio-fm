@@ -331,6 +331,11 @@ export default function MolduraDoMapa({
   const formas = useRef([]);
   const reguaDaFerramenta = useRef(null);
   const instancia = useRef(null);
+  /* O jeito de quem está fora abrir um painel da direita: o menu do token e o toque duplo recebem `{ abrirPainel }`. No celular o
+     menu é uma folha, e o painel espera a entrada dela sair do histórico. */
+  const [pedidoDePainel, setPedidoDePainel] = useState(null);
+  const paraFora = { abrirPainel: (id) => setPedidoDePainel({ id, doMenu: false }) };
+  const paraOMenu = { abrirPainel: (id) => setPedidoDePainel({ id, doMenu: estreita }) };
 
   const pintarTokens = useCallback(() => {
     const a = arrasto.current;
@@ -539,7 +544,7 @@ export default function MolduraDoMapa({
       limparArrasto();
     },
     cancelarArrasto: limparArrasto,
-    abrirFicha: (id) => aoAbrirFicha?.(id),
+    abrirFicha: (id) => aoAbrirFicha?.(id, paraFora),
     pedirMenu: abrirMenuDoToken,
     centralizarNaVez,
     apontar: (id) => {
@@ -597,11 +602,11 @@ export default function MolduraDoMapa({
   /* `visivel`, `ativa` e `indisponivel` só consultam. `aoAcionar` recebe também o que desenha. */
   const consulta = { cena, piso, papel, contexto, selecao, camera };
 
-  /* Fechar a folha de Ferramentas e abrir outra camada no mesmo quadro deixaria a entrada dela no histórico, e um
+  /* Fechar a folha de Ferramentas (ou a do menu do token) e abrir outra camada no mesmo quadro deixaria a entrada dela no histórico, e um
      Voltar depois não faria nada (norma D-86). O que sai dela espera a entrada sair, e o prazo cobre o app sem a
      pilha de telas. */
-  const depoisDaFolha = (fazer) => {
-    if (!folha) {
+  function depoisDeSair(aberta, sair, fazer) {
+    if (!aberta) {
       fazer();
       return;
     }
@@ -613,8 +618,9 @@ export default function MolduraDoMapa({
     };
     window.addEventListener("popstate", ir);
     prazo = setTimeout(ir, 600);
-    setFolha(false);
-  };
+    sair();
+  }
+  const depoisDaFolha = (fazer) => depoisDeSair(folha, () => setFolha(false), fazer);
   const acionar = (acao) => depoisDaFolha(() => {
     acao.aoAcionar({ ...consulta, desenhar: desenharFormas, regua: porRegua, fechar: () => setPainelAberto("") });
   });
@@ -639,6 +645,11 @@ export default function MolduraDoMapa({
     ultimaAba.current = id;
     setPainelAberto(id);
   };
+  const abrirDeFora = useRef(null);
+  useEffect(() => { abrirDeFora.current = (id) => abaLivre(id) && escolherAba(id); });
+  useEffect(() => {
+    if (pedidoDePainel) depoisDeSair(pedidoDePainel.doMenu, () => {}, () => abrirDeFora.current(pedidoDePainel.id));
+  }, [pedidoDePainel]);
   const alternarPainel = () => {
     setFolha(false);
     if (idDireito) fecharDireito();
@@ -754,7 +765,7 @@ export default function MolduraDoMapa({
 
   const teclaNoToken = (e, token) => {
     const passo = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-    if (e.key === "Enter") aoAbrirFicha?.(token.id);
+    if (e.key === "Enter") aoAbrirFicha?.(token.id, paraFora);
     else if (TECLA_DO_MENU(e)) abrirMenuPeloTeclado(token);
     else if (passo && posso(token)) mover(token, { x: token.x + passo[0] * celula, y: token.y + passo[1] * celula });
     else return;
@@ -961,7 +972,7 @@ export default function MolduraDoMapa({
 
           {menu && !estreita && (
             <MenuFlutuante x={menu.x} y={menu.y} area={camera.tamanho}>
-              {renderMenuDoToken(menu.id, () => setMenu(null))}
+              {renderMenuDoToken(menu.id, () => setMenu(null), paraOMenu)}
             </MenuFlutuante>
           )}
         </div>
@@ -1003,7 +1014,7 @@ export default function MolduraDoMapa({
             {painelEsquerdo && conteudoDoPainel(painelEsquerdo)}
           </FolhaInferior>
           <FolhaInferior aberta={Boolean(menu)} onFechar={() => setMenu(null)} rotulo="Menu do Token" dentro={raiz} classe="vtt-folha" conterFoco>
-            {menu && <div role="menu" aria-label="Menu do Token">{renderMenuDoToken(menu.id, () => setMenu(null))}</div>}
+            {menu && <div role="menu" aria-label="Menu do Token">{renderMenuDoToken(menu.id, () => setMenu(null), paraOMenu)}</div>}
           </FolhaInferior>
         </>
       )}

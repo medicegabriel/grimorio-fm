@@ -6,13 +6,15 @@
 
    O que depende do momento fica Indisponível, sem sumir do lugar. O que nunca vale para aquela pessoa naquele token não
    aparece (autor, 2026-12-24). Quem sabe a diferença é a tela, em `ligados`. Na vez do token, Ações vem em primeiro.
+   Três grupos (autor, 2026-12-24): agir, ajustar e Tirar da Cena.
 
    ENCAIXE (seção 6.3: o menu é de T-13, depois T-34). Item de fora entra por `registrarItemDoMenu`, num arquivo
    próprio importado por ./itens.js (uma linha por tarefa):
-     { id, rotulo, icone, ordem, papeis, visivel?(ctx), indisponivel?(ctx), campos?(ctx), rotuloDoEnvio?, aoAcionar(ctx, valores?) }
+     { id, rotulo, icone, grupo?, ordem, papeis, visivel?(ctx), indisponivel?(ctx), campos?(ctx), rotuloDoEnvio?, aoAcionar(ctx, valores?) }
    `ctx` é `{ id, papel, ehDono, naVez, combatente, token, contexto }`, com `contexto` o que a tela mandou ao menu
    (a Sala manda o dela). `visivel` tira o que nunca vale, e `indisponivel` devolve o motivo do momento em Title Case, ou null. `ordem` 75 fica junto de Dono
    (Dono e Delegar), entre Dono (70) e Esconder no Mapa (80). `papeis` ausente é só o Mestre.
+   `grupo` é agir, ajustar (o padrão) ou tirar: o menu desenha uma linha entre os grupos, e a `ordem` vale dentro de cada um.
    `campos` (T-34) abre um submenu com escolhas antes de agir: `[{ id, rotulo, padrao, opcoes: [{ valor, rotulo }] }]`, e o
    `aoAcionar` recebe `{ [id]: valor }` quando todos têm valor.
 
@@ -31,19 +33,22 @@ export const MOTIVOS_DO_MENU = Object.freeze({
 /* `precisa`: o item só aparece se a tela mandou o que ele chama, ou o motivo de não dar agora. `comFicha`: o marcador, que não tem
    ficha, nunca o mostra. `doDono`: o jogador só vê no que é dele ou, com o `escopo`
    que o item pede ("mover" ou "moverEAgir"), no que lhe delegaram.
-   `submenu`: abre uma lista dentro do menu. `noMapa`: pede o token na cena. */
+   `grupo`: um de GRUPOS_DO_MENU. `submenu`: abre uma lista dentro do menu. `noMapa`: pede o token na cena. */
+export const GRUPOS_DO_MENU = Object.freeze(["agir", "ajustar", "tirar"]);
+const grupoDe = (g) => (GRUPOS_DO_MENU.includes(g) ? g : "ajustar");
+
 export const ITENS_DO_MENU = Object.freeze([
-  { id: "abrirFicha", rotulo: "Abrir Ficha", ordem: 10, papeis: ["mestre", "jogador", "espectador"], precisa: "aoAbrirFicha", comFicha: true },
-  { id: "marcarAlvo", rotulo: "Marcar Como Alvo", ordem: 20, papeis: ["mestre", "jogador"], precisa: "aoMarcarAlvo" },
-  { id: "acoes", rotulo: "Ações", ordem: 30, papeis: ["mestre", "jogador"], doDono: true, escopo: "moverEAgir", precisa: "aoAbrirAcoes", comFicha: true },
-  { id: "danoECura", rotulo: "Dano e Cura", ordem: 40, papeis: ["mestre", "jogador"], precisa: "aoDanoECura", comFicha: true },
-  { id: "condicoes", rotulo: "Condições", ordem: 50, papeis: ["mestre", "jogador"], doDono: true, escopo: "moverEAgir", precisa: "aoCondicoes", comFicha: true },
-  { id: "visao", rotulo: "Visão", ordem: 60, papeis: ["mestre"], submenu: true },
-  { id: "dono", rotulo: "Dono", ordem: 70, papeis: ["mestre"], submenu: true, precisa: "opcoesDeDono" },
-  { id: "esconder", rotulo: "Esconder no Mapa", ordem: 80, papeis: ["mestre"], noMapa: true },
-  { id: "elevacao", rotulo: "Elevação", ordem: 90, papeis: ["mestre", "jogador"], doDono: true, escopo: "mover", submenu: true, noMapa: true },
-  { id: "tamanho", rotulo: "Tamanho Manual", ordem: 100, papeis: ["mestre"], submenu: true, noMapa: true },
-  { id: "tirar", rotulo: "Tirar da Cena", ordem: 110, papeis: ["mestre"], noMapa: true },
+  { id: "abrirFicha", rotulo: "Abrir Ficha", grupo: "agir", ordem: 10, papeis: ["mestre", "jogador", "espectador"], precisa: "aoAbrirFicha", comFicha: true },
+  { id: "marcarAlvo", rotulo: "Marcar Como Alvo", grupo: "agir", ordem: 20, papeis: ["mestre", "jogador"], precisa: "aoMarcarAlvo" },
+  { id: "acoes", rotulo: "Ações", grupo: "agir", ordem: 30, papeis: ["mestre", "jogador"], doDono: true, escopo: "moverEAgir", precisa: "aoAbrirAcoes", comFicha: true },
+  { id: "danoECura", rotulo: "Dano e Cura", grupo: "agir", ordem: 40, papeis: ["mestre", "jogador"], precisa: "aoDanoECura", comFicha: true },
+  { id: "condicoes", rotulo: "Condições", grupo: "agir", ordem: 50, papeis: ["mestre", "jogador"], doDono: true, escopo: "moverEAgir", precisa: "aoCondicoes", comFicha: true },
+  { id: "visao", rotulo: "Visão", grupo: "ajustar", ordem: 60, papeis: ["mestre"], submenu: true },
+  { id: "dono", rotulo: "Dono", grupo: "ajustar", ordem: 70, papeis: ["mestre"], submenu: true, precisa: "opcoesDeDono" },
+  { id: "esconder", rotulo: "Esconder no Mapa", grupo: "ajustar", ordem: 80, papeis: ["mestre"], noMapa: true },
+  { id: "elevacao", rotulo: "Elevação", grupo: "ajustar", ordem: 90, papeis: ["mestre", "jogador"], doDono: true, escopo: "mover", submenu: true, noMapa: true },
+  { id: "tamanho", rotulo: "Tamanho Manual", grupo: "ajustar", ordem: 100, papeis: ["mestre"], submenu: true, noMapa: true },
+  { id: "tirar", rotulo: "Tirar da Cena", grupo: "tirar", ordem: 110, papeis: ["mestre"], noMapa: true },
 ].map((i) => Object.freeze(i)));
 
 export const ROTULO_MOSTRAR = "Mostrar no Mapa";
@@ -78,6 +83,7 @@ export function registrarItemDoMenu(item) {
   const pronto = Object.freeze({
     ordem: 75,
     ...item,
+    grupo: grupoDe(item.grupo),
     papeis: Array.isArray(item.papeis) ? item.papeis.filter((p) => PAPEIS_DO_MENU.includes(p)) : SO_MESTRE,
   });
   registrados.set(pronto.id, pronto);
@@ -135,7 +141,7 @@ export function contextoDoMenu({ id, papel = "mestre", ehDono = false, naVez = f
 }
 
 /**
- * Os itens do menu, na ordem, para um papel e um token. Cada um: `{ id, rotulo, motivo, submenu, doEncaixe }`, com
+ * Os itens do menu, por grupo e na ordem, para um papel e um token. Cada um: `{ id, rotulo, motivo, submenu, grupo, doEncaixe }`, com
  * `motivo` null quando está livre e o item de fora em `doEncaixe`.
  *
  * `ctx`: `{ id, papel, ehDono, naVez, combatente: { tipo }, token: { escondido }, ligados: { aoAbrirFicha: true, ... },
@@ -157,13 +163,14 @@ export function montarMenu(ctx = {}, extras = itensDoEncaixe()) {
     const motivo = i.noMapa && !ctx.token ? MOTIVOS_DO_MENU.INDISPONIVEL : texto(ligado) ? ligado : null;
     const rotulo = i.id === "esconder" && ctx.token?.escondido ? ROTULO_MOSTRAR : i.rotulo;
     const ordem = i.id === "acoes" && ctx.naVez ? 0 : i.ordem;
-    lista.push({ id: i.id, rotulo, motivo, submenu: !!i.submenu, ordem, doEncaixe: null });
+    lista.push({ id: i.id, rotulo, motivo, submenu: !!i.submenu, grupo: i.grupo, ordem, doEncaixe: null });
   }
   for (const e of extras) {
     if (!e.papeis.includes(papel)) continue;
     if (e.visivel && !chamar(e.visivel, ctx, false)) continue;
     const motivo = e.indisponivel ? chamar(e.indisponivel, ctx, MOTIVOS_DO_MENU.INDISPONIVEL) ?? null : null;
-    lista.push({ id: e.id, rotulo: e.rotulo, motivo, submenu: !!e.campos, ordem: e.ordem, doEncaixe: e });
+    lista.push({ id: e.id, rotulo: e.rotulo, motivo, submenu: !!e.campos, grupo: e.grupo, ordem: e.ordem, doEncaixe: e });
   }
-  return lista.sort((a, b) => a.ordem - b.ordem || a.id.localeCompare(b.id));
+  const lugar = (i) => GRUPOS_DO_MENU.indexOf(i.grupo);
+  return lista.sort((a, b) => lugar(a) - lugar(b) || a.ordem - b.ordem || a.id.localeCompare(b.id));
 }

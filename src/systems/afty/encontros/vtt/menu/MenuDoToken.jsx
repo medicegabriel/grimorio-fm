@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Activity, ArrowDownToLine, ArrowUpDown, Check, ChevronLeft, Crosshair, Eye, EyeOff, FileText, HeartPulse, Maximize2,
   Swords, UserCog,
@@ -177,9 +177,11 @@ export default function MenuDoToken({
       </form>
     );
   } else {
-    corpo = itens.map((item) => (
-      <Item key={item.id} icone={item.doEncaixe?.icone ?? ICONES[item.id]} rotulo={item.rotulo} motivo={item.motivo}
-        onClick={() => agir(item)} />
+    corpo = itens.map((item, i) => (
+      <Fragment key={item.id}>
+        {i > 0 && itens[i - 1].grupo !== item.grupo && <div className="vtt-menu-linha" role="separator" />}
+        <Item icone={item.doEncaixe?.icone ?? ICONES[item.id]} rotulo={item.rotulo} motivo={item.motivo} onClick={() => agir(item)} />
+      </Fragment>
     ));
   }
 

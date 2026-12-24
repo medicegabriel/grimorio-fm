@@ -36,6 +36,7 @@ import { contagem } from "./pecas-dados";
 import LinhasDoRegistro from "./LinhasDoRegistro";
 import { aplicarRespostasDaSala, controladorAtual, enviarAoControlador } from "../../../../nuvem/sala-reacoes";
 import { linhasDoFinalizado, pedidoComEfeito } from "../../../../nuvem/sala-telas";
+import { mostrarParte } from "./parte-da-ficha";
 import BotaoDeDescanso from "../../ficha/BotaoDeDescanso";
 import Planejamento from "./Planejamento";
 import LutaDoMestre, {
@@ -407,9 +408,22 @@ const PainelDeMacros = lazy(() => import("../vtt/telas/PainelDeMacros.jsx"));
 
 function PainelDaFicha({ contexto }) {
   const m = contexto?.mesa;
+  const caixa = useRef(null);
+  const parte = m?.parte ?? null; // o que o menu do token pediu: { parte }, um objeto novo a cada pedido
+  const aoMostrar = useRef(null);
+  const mostrando = useRef(null);
+  useEffect(() => { aoMostrar.current = m?.aoMostrarParte ?? null; });
+  useEffect(() => {
+    if (!parte || !caixa.current) return undefined;
+    aoMostrar.current?.(parte); // atendido uma vez: reabrir o painel não leva o foco de novo
+    mostrando.current?.();
+    mostrando.current = mostrarParte(caixa.current, parte.parte);
+    return undefined;
+  }, [parte]);
+  useEffect(() => () => mostrando.current?.(), []);
   if (!m) return null;
   return (
-    <section className="ec-coluna ec-meio" data-afty-rolagem data-ficha-do-mapa aria-label="Combatente Escolhido">
+    <section ref={caixa} className="ec-coluna ec-meio" data-afty-rolagem data-ficha-do-mapa aria-label="Combatente Escolhido">
       <style>{PAINEL_COM_FICHA}</style>
       {m.armas?.length > 0 && <label className="ec-rotulado ec-arma-corpo"><span>Arma Corpo a Corpo</span>
         <select className="ec-campo" value={m.linhaAtiva ?? ""} onChange={(ev) => m.escolherLinha(ev.target.value)}>
@@ -501,6 +515,7 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
   const [escolhaPrevia, setPreviaVisao] = useState("");
   const [editarRegioes, setEditarRegioes] = useState(false);
   const [macrosAbertas, setMacrosAbertas] = useState(false);
+  const [parteDaFicha, setParteDaFicha] = useState(null);
   // T-38, T-41 e T-42: o diálogo do ataque no mapa e a fila dos pedidos de reação (fora de encontro.pedidos, ver reacoes.js).
   const [ataqueAberto, setAtaqueAberto] = useState(null);
   const [filaReacoes, setFilaReacoes] = useState([]);
@@ -755,6 +770,8 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
     focoId: focoEfetivo, selecao: selecaoViva, escolhido, armas, linhaAtiva: linhas[focoEfetivo],
     escolherLinha: (id) => escolherVinculo("armas", id),
     focar: (id) => selecionar([id]),
+    parte: parteDaFicha,
+    aoMostrarParte: (p) => setParteDaFicha((atual) => (atual === p ? null : atual)),
     alternarSelecao: (id) => setSelecao((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id])),
     selecionarTodos: (sim) => setSelecao(sim ? derivado.ordem.filter((c) => c.tipo !== TIPO.MARCADOR).map((c) => c.id) : []),
     remover: setARemover,
@@ -795,14 +812,16 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
   const noPiso = (p) => p.cenaId === cena.id && p.piso === pisoId;
   const pingsDaqui = naSala?.pings ? naSala.pings.filter(noPiso) : pings;
 
-  const abrirFicha = ativo ? (id) => onVerLista(id) : null;
-  // O menu diferencia o que ainda não dá (o motivo) do que nunca vale. O toque duplo no mapa só quer a função.
-  const abrirDoMenu = abrirFicha ?? MOTIVOS_DO_MENU.ANTES_DA_LUTA;
-  const menu = finalizado ? null : (id, fechar) => (
+  // Cada item do menu abre o painel Ficha na parte dele, e o toque duplo no token abre do começo.
+  const abrirParte = (parte, id, moldura) => { selecionar([id]); setParteDaFicha({ parte }); moldura?.abrirPainel("mesa-ficha"); };
+  const abrirFicha = ativo ? (id, moldura) => abrirParte("abrirFicha", id, moldura) : null;
+  // O menu diferencia o que ainda não dá (o motivo) do que nunca vale.
+  const doMenu = (parte, moldura) => (ativo ? (id) => abrirParte(parte, id, moldura) : MOTIVOS_DO_MENU.ANTES_DA_LUTA);
+  const menu = finalizado ? null : (id, fechar, moldura) => (
     <MenuDoToken
       id={id} fechar={fechar} papel="mestre" encontro={encontro} vtt={vtt} acoes={acoes} contexto={contexto}
-      naVez={encontro.ativoId === id} aoAbrirFicha={abrirDoMenu} aoAbrirAcoes={abrirDoMenu}
-      aoDanoECura={abrirDoMenu} aoCondicoes={abrirDoMenu}
+      naVez={encontro.ativoId === id} aoAbrirFicha={doMenu("abrirFicha", moldura)} aoAbrirAcoes={doMenu("acoes", moldura)}
+      aoDanoECura={doMenu("danoECura", moldura)} aoCondicoes={doMenu("condicoes", moldura)}
     />
   );
 

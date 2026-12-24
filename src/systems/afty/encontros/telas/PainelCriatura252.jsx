@@ -48,9 +48,10 @@ const titulo = (s) => String(s ?? "").replace(/(^|\s)(\p{L})/gu, (m, a, b) => a 
 const nomeDaCondicao = (c) => titulo(rotuloDaCondicao(c));
 const numero = (v) => (typeof v === "number" ? (Number.isInteger(v) ? v : v.toLocaleString("pt-BR")) : v ?? "0");
 
-function Secao({ titulo: t, icone: Icone, contagem: n, direita = null, children }) {
+/* `parte`: aonde o menu do token leva o foco (./parte-da-ficha.js). */
+function Secao({ titulo: t, icone: Icone, contagem: n, direita = null, parte, children }) {
   return (
-    <section className="afty-card ec-secao">
+    <section className="afty-card ec-secao" data-parte={parte} tabIndex={parte ? -1 : undefined}>
       <div className="ec-secao-topo">
         <h3 className="afty-card-titulo" data-afty-linha>{Icone && <Icone aria-hidden="true" />}{t}{n != null && <small>{n}</small>}</h3>
         {direita}
@@ -348,7 +349,7 @@ export default function PainelCriatura252({ combatente: c, derivado: d, estado: 
           <BandejaDeRolagens252 rolagens={rolagens} modo={modo} onModo={setModo} onLimpar={limpar} variante="embutida" />
         </div>
       )}
-      <section className="afty-card ec-secao">
+      <section className="afty-card ec-secao" data-parte="vitais" tabIndex={-1} aria-label="Vida, PE e Alma">
         <div className="ec-p252-vitais">
           <Vital
             tipo="pv" icone={Heart} rotulo="PV"
@@ -480,7 +481,7 @@ export default function PainelCriatura252({ combatente: c, derivado: d, estado: 
         )}
       </div>
 
-      <Secao titulo="Condições" icone={Activity} contagem={condicoes.length + daAlma.length}>
+      <Secao titulo="Condições" parte="condicoes" icone={Activity} contagem={condicoes.length + daAlma.length}>
         {condicoes.length + daAlma.length === 0 ? <p className="ec-vazio-linha">Nenhuma Condição</p> : (
           <ul className="ec-condicoes">
             {condicoes.map((x) => (
@@ -536,7 +537,7 @@ export default function PainelCriatura252({ combatente: c, derivado: d, estado: 
         <NovoModificador onAdicionar={(m) => passo((x) => V.emModificadorAdicionado(x, m))} />
       </Secao>
 
-      <Secao titulo="Ações" icone={Swords} contagem={acoesDaFicha.length}>
+      <Secao titulo="Ações" parte="acoes" icone={Swords} contagem={acoesDaFicha.length}>
         {acoesDoTurno.length > 0 && (
           <div className="ec-contadores ec-acoes-turno" role="group" aria-label="Ações do Turno">
             {acoesDoTurno.map(([tipo, max]) => (

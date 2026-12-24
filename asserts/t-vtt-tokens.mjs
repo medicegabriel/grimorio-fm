@@ -538,6 +538,37 @@ const cena = { id: "c1", grade: { metrosPorCelula: 1.5 }, pisos: [{ id: "p1", or
     t(`registro recusa item ${nome}`, (() => { try { MENU.registrarItemDoMenu(item); return "aceitou"; } catch (e) { return e.message.startsWith("Item Inválido"); } })(), true);
   }
   tirarA(); tirarB(); tirarC();
+
+  // Três Grupos (revisão visual, etapa 5): agir, ajustar e Tirar da Cena.
+  const grupos = (lista) => lista.reduce((r, i) => ((r[i.grupo] ??= []).push(i.id), r), {});
+  t("os três grupos do Mestre, na ordem", grupos(MENU.montarMenu({ ...base, papel: "mestre" }, [])), {
+    agir: ["abrirFicha", "marcarAlvo", "acoes", "danoECura", "condicoes"], ajustar: ["visao", "dono", "esconder", "elevacao", "tamanho"], tirar: ["tirar"],
+  });
+  t("na vez, Ações em primeiro dentro de agir", grupos(MENU.montarMenu({ ...base, papel: "mestre", naVez: true }, [])).agir?.slice(0, 2), ["acoes", "abrirFicha"]);
+  t("os grupos do jogador no que é dele", grupos(MENU.montarMenu({ ...base, papel: "jogador", ehDono: true }, [])), {
+    agir: ["abrirFicha", "marcarAlvo", "acoes", "danoECura", "condicoes"], ajustar: ["elevacao"],
+  });
+  t("o espectador só tem agir", Object.keys(grupos(MENU.montarMenu({ ...base, papel: "espectador" }, []))), ["agir"]);
+  const deFora = [
+    { id: "x1", rotulo: "X", grupo: "tirar", ordem: 1 }, { id: "x2", rotulo: "X", ordem: 1 }, { id: "x3", rotulo: "X", grupo: "inventado" }, { id: "x4", rotulo: "X", grupo: "agir", ordem: 35 },
+  ].map((i) => MENU.registrarItemDoMenu({ ...i, icone, aoAcionar: () => {} }));
+  t("o item de fora entra no grupo que pede, e sem grupo em ajustar", grupos(MENU.montarMenu({ ...base, papel: "mestre" })), {
+    agir: ["abrirFicha", "marcarAlvo", "acoes", "x4", "danoECura", "condicoes"], ajustar: ["x2", "visao", "dono", "x3", "esconder", "elevacao", "tamanho"], tirar: ["x1", "tirar"],
+  });
+  deFora.forEach((f) => f());
+  // Quem registra de verdade (o módulo dos itens usa ícones, então vale a fonte).
+  const registros = (arquivo) => readFileSync(new URL(`menu/${arquivo}`, VTT), "utf8").match(/registrarItemDoMenu\(\{[\s\S]*?\n\}\);/g) ?? [];
+  t("Atacar é de agir e a delegação é de ajustar", [registros("item-atacar.js").map((r) => /grupo: "agir"/.test(r)), registros("item-delegacao.js").some((r) => /grupo:/.test(r))], [[true, true], false]);
+
+  // Quatro itens, quatro destinos.
+  const partes = await import(new URL("telas/parte-da-ficha.js", ENC)).then((m) => m.PARTES_DA_FICHA, () => ({}));
+  t("cada item da ficha tem a parte dele", [Object.keys(partes), new Set(Object.values(partes).map((p) => p.alvo)).size], [["abrirFicha", "acoes", "danoECura", "condicoes"], 4]);
+  const tela = readFileSync(new URL("telas/EncontroTela.jsx", ENC), "utf8");
+  t("o menu do Mestre manda cada item à parte dele, no painel do mapa", [
+    [...tela.matchAll(/(ao\w+)=\{doMenu\("(\w+)", moldura\)\}/g)].map((m) => m.slice(1).join(" ")), /abrirPainel\("mesa-ficha"\)/.test(tela),
+  ], [["aoAbrirFicha abrirFicha", "aoAbrirAcoes acoes", "aoDanoECura danoECura", "aoCondicoes condicoes"], true]);
+  const marcas = ["PainelCriatura252.jsx", "LutaDoMestre.jsx"].map((n) => readFileSync(new URL(`telas/${n}`, ENC), "utf8")).join("");
+  t("a ficha da 2.5.2 marca as quatro partes", ["cabeca", "vitais", "acoes", "condicoes"].filter((p) => !new RegExp(`(data-)?parte="${p}"`).test(marcas)), []);
   t("tirar o registro tira o item", MENU.itensDoEncaixe(), []);
 
   const textos = [...MENU.ITENS_DO_MENU.map((i) => i.rotulo), ...Object.values(MENU.MOTIVOS_DO_MENU), ...Object.values(MENU.ROTULOS_DE_TAMANHO),

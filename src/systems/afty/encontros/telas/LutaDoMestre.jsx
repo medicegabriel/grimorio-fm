@@ -361,7 +361,7 @@ function CabecaDoEscolhido({ c, vez, acoes, onRemover }) {
     <div className="ec-escolhido">
       <Retrato url={ficha?.portraitUrl} foco={ficha?.portraitFocus} nome={c.nome} tamanho="md" />
       <div className="ec-escolhido-texto">
-        <h2 className="ec-escolhido-nome" title={c.nome}>{c.nome}</h2>
+        <h2 className="ec-escolhido-nome" title={c.nome} data-parte="cabeca" tabIndex={-1}>{c.nome}</h2>
         <p className="ec-escolhido-meta">
           <RotuloLado lado={c.flags.lado} />
           <span>{TIPO_DO_COMBATENTE(c)}</span>
