@@ -259,7 +259,9 @@ function PreviaDaCena({ lote, indice, escolha, aoMudar }) {
       )}
       {previa.escolhas.objetos.length > 0 && (
         <label className="vtt-opcao">
-          <input type="checkbox" checked={escolha.objetosBloqueiam} onChange={(e) => aoMudar({ objetosBloqueiam: e.target.checked })} />
+          <span className="ec-caixa">
+            <input type="checkbox" checked={escolha.objetosBloqueiam} onChange={(e) => aoMudar({ objetosBloqueiam: e.target.checked })} />
+          </span>
           Objetos Bloqueiam Movimento
         </label>
       )}

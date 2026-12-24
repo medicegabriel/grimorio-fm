@@ -454,10 +454,14 @@ t("no trilho só um fica aceso", [
   t("câmera: sem folga, o enquadramento é o de sempre", [k.estado.z, k.estado.x, k.estado.y], [2, 100, 50]);
 
   const moldura = fontes.find(([n]) => n === "telas/MolduraDoMapa.jsx")[1];
-  t("a vez e o Tab só andam se precisar, e o pedido direto centraliza", [
+  t("a vez, o Tab e o aviso que volta só andam se precisar, e o pedido direto centraliza", [
     (moldura.match(/mostrarToken\(t\)/g) ?? []).length, (moldura.match(/camera\.centrar\(t\.x, t\.y\)/g) ?? []).length,
-  ], [2, 1]);
-  t("o painel por cima do mapa e a gaveta contam como folga", /folga: \{ direita: larguraDe\('\.vtt-painel\[data-por-cima="sim"\]'\), esquerda: larguraDe\("\.vtt-gaveta"\) \}/.test(moldura), true);
+  ], [3, 1]);
+  t("o painel por cima do mapa e a gaveta contam como folga", moldura.includes(`direita: larguraDe('.vtt-painel[data-por-cima="sim"]'), esquerda: larguraDe(".vtt-gaveta"),`), true);
+  t("os avisos do topo também contam como folga, só quando há algum", moldura.includes("cima: avisos?.offsetHeight ? avisos.offsetTop + avisos.offsetHeight : 0,"), true);
+  t("o aviso que volta depois faz a câmera conferir de novo, menos se a pessoa mexeu no mapa", [
+    moldura.includes("observador.observe(avisos, { childList: true, subtree: true });"), moldura.includes("performance.now() > m.ate || m.x !== x || m.y !== y || m.z !== z) return;"),
+  ], [true, true]);
 }
 
 /* ---------------------------------------------------------------- 9. revisão visual, etapa 3: a vez, a seleção e a régua */
@@ -660,6 +664,10 @@ t("no trilho só um fica aceso", [
   ], [true, true, true, true]);
   t("o menu da conta abre por cima do mapa", /:root\[data-mapa-aberto\] \.biblioteca-publica > \.barra-lateral-site \{ z-index: 42; \}/.test(css), true);
 }
+
+t("toda caixa de marcar do mapa é a do site (a do Atacar é de outra tarefa)", fontes
+  .filter(([nome, x]) => nome.endsWith(".jsx") && nome !== "telas/AtaqueNoMapa.jsx" && (x.match(/type="checkbox"/g) ?? []).length !== (x.match(/className="ec-caixa">\s*<input type="checkbox"/g) ?? []).length)
+  .map(([nome]) => nome), []);
 
 /* ---------------------------------------------------------------- fim */
 

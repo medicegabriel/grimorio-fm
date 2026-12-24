@@ -20,7 +20,7 @@ function Escolha({ rotulo, valores, ...props }) {
 }
 
 function Marca({ rotulo, ...props }) {
-  return <label className="vtt-opcao"><input type="checkbox" {...props} />{rotulo}</label>;
+  return <label className="vtt-opcao"><span className="ec-caixa"><input type="checkbox" {...props} /></span>{rotulo}</label>;
 }
 
 function Numero({ rotulo, ...props }) {

@@ -58,6 +58,7 @@ const FAIXAS = [["estreita", 0], ["media", 760], ["larga", 1180]]; // as da luta
 const DE_DEDO = "(pointer: coarse)";
 const PASSO_DO_TECLADO = 64; // px de tela por seta
 const CELULA_NA_CENA_VAZIA = 56; // px de tela
+const ESPERA_DO_AVISO = 1500; // ms em que um aviso que chega ainda move a câmera
 
 /* O `import()` mantém cada desenhista fora do pedaço da moldura, e o `pixi.js` só baixa se for usado. */
 const CARREGAR = {
@@ -424,10 +425,13 @@ export default function MolduraDoMapa({
     if (t) camera.centrar(t.x, t.y);
   }, [camera]);
 
+  const mostrado = useRef(null); // o último token que a câmera foi mostrar: { id, x, y, z, ate }
   /* Só anda se o token não estiver à vista. Centralizar na Vez e o toque duplo no vazio são pedidos diretos e sempre centralizam. */
   const mostrarToken = useCallback((t) => {
     // Token embaixo do painel que abre por cima do mapa, ou da gaveta, não está à vista.
     const larguraDe = (seletor) => raizRef.current?.querySelector(seletor)?.offsetWidth ?? 0;
+    // Nem o que está embaixo dos avisos do topo (o Visto por, a imagem ausente).
+    const avisos = raizRef.current?.querySelector(".vtt-avisos");
     const s = agora.current;
     const lado = ladoDoToken(t, celulaDe(s.cena));
     const d = lado * camera.estado.z;
@@ -436,9 +440,30 @@ export default function MolduraDoMapa({
     const { baixo, lados } = faixaDoToken({ d, casa: celulaDe(s.cena) * camera.estado.z, nome: t.nome, vida: t.vida, abatido: t.abatido, ...foco });
     camera.mostrar(t.x, t.y, {
       raio: 0, volta: { cima: topo, direita: lados, baixo, esquerda: lados }, limites: limitesDeAgora(),
-      folga: { direita: larguraDe('.vtt-painel[data-por-cima="sim"]'), esquerda: larguraDe(".vtt-gaveta") },
+      folga: {
+        cima: avisos?.offsetHeight ? avisos.offsetTop + avisos.offsetHeight : 0,
+        direita: larguraDe('.vtt-painel[data-por-cima="sim"]'), esquerda: larguraDe(".vtt-gaveta"),
+      },
     });
+    const { x, y, z } = camera.estado;
+    mostrado.current = { id: t.id, x, y, z, ate: performance.now() + ESPERA_DO_AVISO };
   }, [camera, limitesDeAgora]);
+
+  /* O Visto por some e volta a cada turno, às vezes no mesmo quadro (o ResizeObserver não veria). Se ele volta por cima do token que a câmera acabou
+     de mostrar, ela confere de novo, menos quando a pessoa já mexeu no mapa. */
+  useEffect(() => {
+    const avisos = raizRef.current?.querySelector(".vtt-avisos");
+    if (!avisos) return undefined;
+    const observador = new MutationObserver(() => {
+      const m = mostrado.current;
+      const { x, y, z } = camera.estado;
+      if (!m || !avisos.offsetHeight || performance.now() > m.ate || m.x !== x || m.y !== y || m.z !== z) return;
+      const t = (agora.current.tokens ?? []).find((o) => o.id === m.id);
+      if (t) mostrarToken(t);
+    });
+    observador.observe(avisos, { childList: true, subtree: true });
+    return () => observador.disconnect();
+  }, [camera, mostrarToken]);
 
   // A vez mudou: a câmera mostra quem está nela (seção 2.2, luta ativa). Quem segue um token continua nele.
   const vezAnterior = useRef(vezTokenId);
