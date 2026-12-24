@@ -298,6 +298,8 @@ const nega = (codigo) => async () => { throw new ErroDaSala(codigo); };
   const abrir = async (conta, linhas = []) => { const m = mesa(conta, { linhas }); await assentar(); return m; };
 
   t("sem a Sala, nada aparece", ["mestre", "jogador", "espectador"].flatMap((papel) => daqui({ id: "kaio", papel, ehDono: true, combatente: {}, token, contexto: {} })), []);
+  const atacar = (tipo) => montarMenu({ id: "x", papel: "mestre", combatente: { tipo }, token, contexto: { aoAtacar() {} } }).some((i) => i.id === "atacar");
+  t("Atacar aparece na criatura e nunca no marcador", [atacar("criatura"), atacar("marcador")], [true, false]);
   const livre = { lia: await abrir(LIA), rui: await abrir(RUI), mestra: await abrir(MESTRA) };
   t("livre: o dono delega o dele, o colega nada, o Mestre delega qualquer um",
     [daqui(ctxDe(livre.lia, "kaio", "jogador", true)), daqui(ctxDe(livre.lia, "orc", "jogador")), daqui(ctxDe(livre.rui, "kaio", "jogador")), daqui(ctxDe(livre.mestra, "orc", "mestre"))],

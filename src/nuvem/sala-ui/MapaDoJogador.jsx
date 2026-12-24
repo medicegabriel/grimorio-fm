@@ -7,6 +7,7 @@ import { inventarioDoGrupo } from "../../systems/afty/encontros/listas";
 import { cantoMaisProximo, celulaDoPonto, centroDaCelula, medirPixels, textoMetros } from "../../systems/afty/encontros/vtt/grade";
 import { DIAGONAL } from "../../systems/afty/encontros/vtt/contrato-chave";
 import MenuDoToken from "../../systems/afty/encontros/vtt/menu/MenuDoToken";
+import { contextoDoMenu, montarMenu } from "../../systems/afty/encontros/vtt/menu/menu-do-token";
 import { celulaDe } from "../../systems/afty/encontros/vtt/telas/geometria";
 import MapaDoEncontro from "../../systems/afty/encontros/vtt/telas/MapaDoEncontro";
 import "../../systems/afty/encontros/vtt/telas/paineis";
@@ -295,9 +296,10 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
   };
   const meus = tokens.filter((t) => controla(t.id));
   const celula = celulaDe(cena);
-  const combate = atacantesNoMapa({
-    retrato, tokens, faixa, noAparelho: (id) => doAparelho.has(id), delegado: (id) => !!menuDaDelegacao?.ativa?.(id),
+  const quemAtaca = (lista) => atacantesNoMapa({
+    retrato, tokens: lista, faixa, noAparelho: (id) => doAparelho.has(id), delegado: (id) => !!menuDaDelegacao?.ativa?.(id),
   });
+  const combate = quemAtaca(tokens);
   const alvos = alvosNoMapa(retrato, tokens);
   const vezAgora = vezDaFaixa(faixa);
   const janelaAberta = !!ataque && (!!rolado || (ataque.vez === vezAgora && combate.ids.length > 0));
@@ -334,19 +336,19 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
       },
       despachar: () => EDICAO_FORA,
     };
-    return (
-      <MenuDoToken
-        id={id} fechar={fechar} papel={papel} ehDono={resumos[id]?.dono === conta} naVez={faixa.vezId === id} acoes={acoes}
-        encontro={{ combatentes: [{ id, nome: t.nome, tipo: resumos[id]?.tipo ?? "criatura", visao: resumos[id]?.visao ?? null }] }}
-        vtt={{ tokens: { [id]: { elevacao: t.elevacao, escondido: false } } }}
-        aoMarcarAlvo={alvos.some((a) => a.id === id) ? setAlvoMarcado : null}
-        aoAbrirAcoes={combate.ids.includes(id) && alvos.length ? () => abrirAtaque(alvoAtual?.id ?? null) : null}
-        contexto={{
-          delegacao: menuDaDelegacao, aoAtacarAlvo: abrirAtaque,
-          motivoDoAtaque: (alvo) => (alvos.some((a) => a.id === alvo) ? combate.motivo : MOTIVOS_DO_ATAQUE.ALVO),
-        }}
-      />
-    );
+    const ehAlvo = alvos.some((a) => a.id === id);
+    // O motivo é o deste token, e não o do grupo. Quem não é personagem desta conta nunca ataca por aqui.
+    const { motivo } = quemAtaca([t]);
+    const aoAbrirAcoes = motivo === MOTIVOS_DO_ATAQUE.SEM_PERSONAGEM ? null
+      : motivo ?? (alvos.length ? () => abrirAtaque(alvoAtual?.id ?? null) : MOTIVOS_DO_ATAQUE.ALVO);
+    const props = {
+      id, papel, ehDono: resumos[id]?.dono === conta, naVez: faixa.vezId === id,
+      encontro: { combatentes: [{ id, nome: t.nome, tipo: resumos[id]?.tipo ?? "criatura", visao: resumos[id]?.visao ?? null }] },
+      vtt: { tokens: { [id]: { elevacao: t.elevacao, escondido: false } } },
+      aoMarcarAlvo: ehAlvo ? setAlvoMarcado : null, aoAbrirAcoes,
+      contexto: { delegacao: menuDaDelegacao, aoAtacarAlvo: ehAlvo ? abrirAtaque : null, motivoDoAtaque: () => combate.motivo },
+    };
+    return montarMenu(contextoDoMenu(props)).length ? <MenuDoToken {...props} fechar={fechar} acoes={acoes} /> : null;
   };
 
   const avisoDoPedido = !pedido || !estado.pedido ? null
@@ -372,7 +374,7 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
           const metros = custoDe(plano, de, ate);
           return Number.isFinite(metros) ? { de, ate, texto: textoMetros(metros) } : null;
         }}
-        renderMenuDoToken={menu} pings={estado.pings.filter((p) => p.cenaId === atual.cenaId && p.piso === atual.piso)}
+        renderMenuDoToken={papel === "espectador" ? null : menu} pings={estado.pings.filter((p) => p.cenaId === atual.cenaId && p.piso === atual.piso)}
         contexto={{ naSala: true, conta, diagonal, editarCena: notas ? (passo) => notas.editar(cenaDaVista, passo) : semEdicao, aoPing: mostrar, delegacao: menuDaDelegacao, ...notas?.contexto }}
         controlesDaCena={pisos.length > 1 || portas.length ? (
           <div className="vtt-controles-cena">

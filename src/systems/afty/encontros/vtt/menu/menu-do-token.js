@@ -4,14 +4,14 @@
    FOLHA, zero imports: o assert lê a lista sem o React nem o motor, e a Sala (T-34) registra os itens dela sem
    puxar a tela. Quem desenha é ./MenuDoToken.jsx, e a moldura o recebe por `renderMenuDoToken(id, fechar)`.
 
-   O menu mostra só o que o papel pode fazer. O que depende de outra coisa (a tela não ligou o painel, o personagem
-   não tem visão) fica Indisponível, sem sumir do lugar. Na vez do token, Ações vem em primeiro.
+   O que depende do momento fica Indisponível, sem sumir do lugar. O que nunca vale para aquela pessoa naquele token não
+   aparece (autor, 2026-12-24). Quem sabe a diferença é a tela, em `ligados`. Na vez do token, Ações vem em primeiro.
 
    ENCAIXE (seção 6.3: o menu é de T-13, depois T-34). Item de fora entra por `registrarItemDoMenu`, num arquivo
    próprio importado por ./itens.js (uma linha por tarefa):
      { id, rotulo, icone, ordem, papeis, visivel?(ctx), indisponivel?(ctx), campos?(ctx), rotuloDoEnvio?, aoAcionar(ctx, valores?) }
    `ctx` é `{ id, papel, ehDono, naVez, combatente, token, contexto }`, com `contexto` o que a tela mandou ao menu
-   (a Sala manda o dela). `indisponivel` devolve o motivo em Title Case, ou null. `ordem` 75 fica junto de Dono
+   (a Sala manda o dela). `visivel` tira o que nunca vale, e `indisponivel` devolve o motivo do momento em Title Case, ou null. `ordem` 75 fica junto de Dono
    (Dono e Delegar), entre Dono (70) e Esconder no Mapa (80). `papeis` ausente é só o Mestre.
    `campos` (T-34) abre um submenu com escolhas antes de agir: `[{ id, rotulo, padrao, opcoes: [{ valor, rotulo }] }]`, e o
    `aoAcionar` recebe `{ [id]: valor }` quando todos têm valor.
@@ -24,19 +24,20 @@ const SO_MESTRE = Object.freeze(["mestre"]);
 
 export const MOTIVOS_DO_MENU = Object.freeze({
   INDISPONIVEL: "Indisponível",
-  PERSONAGEM_SEM_VISAO: "Personagem Sem Visão",
+  ANTES_DA_LUTA: "Encontro Não Começou",
   SEM_PEGADA: "Sem Pegada Definida",
 });
 
-/* `precisa`: o item só funciona se a tela mandou o que ele chama. `doDono`: o jogador só vê no que é dele ou, com o `escopo`
+/* `precisa`: o item só aparece se a tela mandou o que ele chama, ou o motivo de não dar agora. `comFicha`: o marcador, que não tem
+   ficha, nunca o mostra. `doDono`: o jogador só vê no que é dele ou, com o `escopo`
    que o item pede ("mover" ou "moverEAgir"), no que lhe delegaram.
    `submenu`: abre uma lista dentro do menu. `noMapa`: pede o token na cena. */
 export const ITENS_DO_MENU = Object.freeze([
-  { id: "abrirFicha", rotulo: "Abrir Ficha", ordem: 10, papeis: ["mestre", "jogador", "espectador"], precisa: "aoAbrirFicha" },
+  { id: "abrirFicha", rotulo: "Abrir Ficha", ordem: 10, papeis: ["mestre", "jogador", "espectador"], precisa: "aoAbrirFicha", comFicha: true },
   { id: "marcarAlvo", rotulo: "Marcar Como Alvo", ordem: 20, papeis: ["mestre", "jogador"], precisa: "aoMarcarAlvo" },
-  { id: "acoes", rotulo: "Ações", ordem: 30, papeis: ["mestre", "jogador"], doDono: true, escopo: "moverEAgir", precisa: "aoAbrirAcoes" },
-  { id: "danoECura", rotulo: "Dano e Cura", ordem: 40, papeis: ["mestre", "jogador"], precisa: "aoDanoECura" },
-  { id: "condicoes", rotulo: "Condições", ordem: 50, papeis: ["mestre", "jogador"], doDono: true, escopo: "moverEAgir", precisa: "aoCondicoes" },
+  { id: "acoes", rotulo: "Ações", ordem: 30, papeis: ["mestre", "jogador"], doDono: true, escopo: "moverEAgir", precisa: "aoAbrirAcoes", comFicha: true },
+  { id: "danoECura", rotulo: "Dano e Cura", ordem: 40, papeis: ["mestre", "jogador"], precisa: "aoDanoECura", comFicha: true },
+  { id: "condicoes", rotulo: "Condições", ordem: 50, papeis: ["mestre", "jogador"], doDono: true, escopo: "moverEAgir", precisa: "aoCondicoes", comFicha: true },
   { id: "visao", rotulo: "Visão", ordem: 60, papeis: ["mestre"], submenu: true },
   { id: "dono", rotulo: "Dono", ordem: 70, papeis: ["mestre"], submenu: true, precisa: "opcoesDeDono" },
   { id: "esconder", rotulo: "Esconder no Mapa", ordem: 80, papeis: ["mestre"], noMapa: true },
@@ -119,12 +120,27 @@ export function valoresDosCampos(campos, escolhidos = {}) {
   }));
 }
 
+/** O que a tela passa ao `MenuDoToken`, no `ctx` de `montarMenu`. A tela usa os dois para saber, antes de abrir, se há algum item. */
+export function contextoDoMenu({ id, papel = "mestre", ehDono = false, naVez = false, encontro, vtt, contexto = null, opcoesDeDono, ...resto }) {
+  const chamadas = ["aoAbrirFicha", "aoMarcarAlvo", "aoAbrirAcoes", "aoDanoECura", "aoCondicoes"];
+  return {
+    id, papel, ehDono, naVez, contexto,
+    combatente: encontro?.combatentes?.find((c) => c.id === id) ?? null,
+    token: vtt?.tokens?.[id] ?? null,
+    ligados: {
+      ...Object.fromEntries(chamadas.map((k) => [k, typeof resto[k] === "function" || resto[k]])),
+      opcoesDeDono: Array.isArray(opcoesDeDono) && opcoesDeDono.length > 0,
+    },
+  };
+}
+
 /**
  * Os itens do menu, na ordem, para um papel e um token. Cada um: `{ id, rotulo, motivo, submenu, doEncaixe }`, com
  * `motivo` null quando está livre e o item de fora em `doEncaixe`.
  *
  * `ctx`: `{ id, papel, ehDono, naVez, combatente: { tipo }, token: { escondido }, ligados: { aoAbrirFicha: true, ... },
- * contexto }`. `ligados` diz o que a tela mandou (as chaves de `precisa`).
+ * contexto }`. `ligados` diz o que a tela mandou (as chaves de `precisa`): `true` está livre, um texto é o motivo de não dar
+ * agora, e o resto nunca vale aqui, então o item não aparece.
  */
 export function montarMenu(ctx = {}, extras = itensDoEncaixe()) {
   const papel = PAPEIS_DO_MENU.includes(ctx.papel) ? ctx.papel : "espectador";
@@ -135,9 +151,10 @@ export function montarMenu(ctx = {}, extras = itensDoEncaixe()) {
   const lista = [];
   for (const i of ITENS_DO_MENU) {
     if (!doPapel(i)) continue;
-    let motivo = null;
-    if ((i.precisa && !ligados[i.precisa]) || (i.noMapa && !ctx.token)) motivo = MOTIVOS_DO_MENU.INDISPONIVEL;
-    if (i.id === "visao" && ctx.combatente?.tipo === "personagem") motivo = MOTIVOS_DO_MENU.PERSONAGEM_SEM_VISAO;
+    const ligado = i.precisa ? ligados[i.precisa] : true;
+    if (!ligado || (i.comFicha && ctx.combatente?.tipo === "marcador")) continue;
+    if (i.id === "visao" && ctx.combatente?.tipo === "personagem") continue;
+    const motivo = i.noMapa && !ctx.token ? MOTIVOS_DO_MENU.INDISPONIVEL : texto(ligado) ? ligado : null;
     const rotulo = i.id === "esconder" && ctx.token?.escondido ? ROTULO_MOSTRAR : i.rotulo;
     const ordem = i.id === "acoes" && ctx.naVez ? 0 : i.ordem;
     lista.push({ id: i.id, rotulo, motivo, submenu: !!i.submenu, ordem, doEncaixe: null });

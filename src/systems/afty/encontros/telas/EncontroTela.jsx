@@ -336,10 +336,11 @@ function useAreaDoMapa(raiz, ligado) {
 let doMapa = null;
 
 const TelaDoMapa = lazy(async () => {
-  const [porta, paineis, menu, grade, geometria, mapas, midia, previa, ataque, telaDoAtaque] = await Promise.all([
+  const [porta, paineis, menu, itensDoMenu, grade, geometria, mapas, midia, previa, ataque, telaDoAtaque] = await Promise.all([
     import("../vtt/telas/MapaDoEncontro"),
     import("../vtt/telas/paineis"),
     import("../vtt/menu/MenuDoToken"),
+    import("../vtt/menu/menu-do-token"),
     import("../vtt/grade"),
     import("../vtt/telas/geometria"),
     import("../vtt/telas/mapas"),
@@ -349,7 +350,7 @@ const TelaDoMapa = lazy(async () => {
     import("../vtt/automacao/ataque-no-mapa"),
     import("../vtt/telas/AtaqueNoMapa"),
   ]);
-  doMapa = { MapaDoEncontro: porta.default, MenuDoToken: menu.default, grade, geometria, mapas, midia, previa, ataque, AtaqueNoMapa: telaDoAtaque.default };
+  doMapa = { MapaDoEncontro: porta.default, MenuDoToken: menu.default, MOTIVOS_DO_MENU: itensDoMenu.MOTIVOS_DO_MENU, grade, geometria, mapas, midia, previa, ataque, AtaqueNoMapa: telaDoAtaque.default };
   registrarNoMapa(paineis);
   return { default: MapaNoEncontro };
 });
@@ -477,7 +478,7 @@ const SEM_VINCULOS = Object.freeze({});
 
 function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConfig, onEncerrar, aoProcurarArquivo, aoAbrirBiblioteca, revisaoMidia, portaDoPacote, acoesDaSala = null }) {
   const { encontro, derivado, acoes, mundo, sessoes, fichas, inventario, vtt } = estado;
-  const { MapaDoEncontro, MenuDoToken, AtaqueNoMapa, ataque: ponteDoAtaque } = doMapa;
+  const { MapaDoEncontro, MenuDoToken, MOTIVOS_DO_MENU, AtaqueNoMapa, ataque: ponteDoAtaque } = doMapa;
   const ativo = encontro.status === ENCONTRO_STATUS.ATIVO;
   const finalizado = encontro.status === ENCONTRO_STATUS.FINALIZADO;
 
@@ -794,11 +795,13 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
   const pingsDaqui = naSala?.pings ? naSala.pings.filter(noPiso) : pings;
 
   const abrirFicha = ativo ? (id) => onVerLista(id) : null;
+  // O menu diferencia o que ainda não dá (o motivo) do que nunca vale. O toque duplo no mapa só quer a função.
+  const abrirDoMenu = abrirFicha ?? MOTIVOS_DO_MENU.ANTES_DA_LUTA;
   const menu = finalizado ? null : (id, fechar) => (
     <MenuDoToken
       id={id} fechar={fechar} papel="mestre" encontro={encontro} vtt={vtt} acoes={acoes} contexto={contexto}
-      naVez={encontro.ativoId === id} aoAbrirFicha={abrirFicha} aoAbrirAcoes={abrirFicha}
-      aoDanoECura={abrirFicha} aoCondicoes={abrirFicha}
+      naVez={encontro.ativoId === id} aoAbrirFicha={abrirDoMenu} aoAbrirAcoes={abrirDoMenu}
+      aoDanoECura={abrirDoMenu} aoCondicoes={abrirDoMenu}
     />
   );
 

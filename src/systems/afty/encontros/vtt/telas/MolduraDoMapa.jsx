@@ -440,7 +440,8 @@ export default function MolduraDoMapa({
   const posso = (token) => Boolean(aoSoltarToken) && (podeMover ? podeMover(token) : true);
 
   const abrirMenuDoToken = (id, tela) => {
-    if (!renderMenuDoToken) return;
+    // Token em que a pessoa não pode nada: o menu não abre, e a folha do celular não entra no histórico à toa.
+    if (!renderMenuDoToken?.(id, () => {})) return;
     if (!selecao.includes(id)) selecionar(somando ? [...selecao, id] : [id]);
     setMenu({ id, x: tela.x, y: tela.y });
   };

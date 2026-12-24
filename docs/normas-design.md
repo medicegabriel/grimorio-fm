@@ -169,7 +169,7 @@ Toda região de tela é desenhada nos cinco. Faltou um, a tela não está pronta
 | **Normal** | o caso comum |
 | **Cheio** | muitos itens, nome longo, número grande. Nada estoura nem empurra o vizinho |
 | **Erro** | o que deu errado, com o ícone de aviso, perto de onde aconteceu |
-| **Indisponível** | controle apagado (opacidade 40 a 50%) quando não pode ser usado agora, sem sumir do lugar |
+| **Indisponível** | controle apagado (opacidade 40 a 50%) quando não pode ser usado agora, sem sumir do lugar. O que aquela pessoa nunca poderá usar ali não aparece |
 
 | Nº | Regra |
 |---|---|

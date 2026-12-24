@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Activity, ArrowDownToLine, ArrowUpDown, Check, ChevronLeft, Crosshair, Eye, EyeOff, FileText, HeartPulse, Maximize2,
   Swords, UserCog,
@@ -6,7 +6,7 @@ import {
 import { operarNoMapa, tamanhoTemPegada, TAMANHOS, VISAO_ORDEM, VISAO_ROTULO } from "../tokens.js";
 import { assinarItensDoMenu, itensDoEncaixe } from "./itens.js";
 import {
-  camposDoItem, montarMenu, MOTIVOS_DO_MENU, ROTULO_APLICAR, ROTULO_AUTOMATICO, ROTULO_DO_MENU, ROTULO_METROS, ROTULO_VOLTAR,
+  camposDoItem, contextoDoMenu, montarMenu, MOTIVOS_DO_MENU, ROTULO_APLICAR, ROTULO_AUTOMATICO, ROTULO_DO_MENU, ROTULO_METROS, ROTULO_VOLTAR,
   ROTULOS_DE_TAMANHO, valoresDosCampos,
 } from "./menu-do-token.js";
 import "./menu.css";
@@ -16,7 +16,8 @@ import "./menu.css";
    A moldura (telas/MolduraDoMapa.jsx, T-11) abre o menu no toque longo ou no botão direito e chama
    `renderMenuDoToken(id, fechar)`. Quem monta o mapa (T-19) devolve este componente ali, com o Encontro, o `vtt` e as
    `acoes` do gancho. Os itens que abrem um painel do Encontro (Abrir Ficha, Ações, Dano e Cura, Condições) e o Marcar
-   Como Alvo chamam o que a tela mandar, e sem isso ficam Indisponível. Esconder, Elevação, Tamanho Manual e Tirar da
+   Como Alvo chamam o que a tela mandar: uma função liga o item, um texto o apaga com aquele motivo (não dá agora), e sem nada ele
+   não aparece (nunca vale ali). Sem nenhum item, a tela não o abre. Esconder, Elevação, Tamanho Manual e Tirar da
    Cena mudam só a chave do VTT, pelas ações do redutor. Visão e Dono são ações do Encontro.
 
    Os itens de fora (T-34) chegam pelo encaixe de ./itens.js. O que declara `campos` abre um submenu de escolhas aqui. */
@@ -62,17 +63,13 @@ export default function MenuDoToken({
   const extras = useSyncExternalStore(assinarItensDoMenu, itensDoEncaixe);
   const [sub, setSub] = useState(null);
   const caixa = useRef(null);
-  const combatente = encontro?.combatentes?.find((c) => c.id === id) ?? null;
-  const token = vtt?.tokens?.[id] ?? null;
+  const ctx = contextoDoMenu({
+    id, papel, ehDono, naVez, encontro, vtt, contexto, opcoesDeDono, aoAbrirFicha, aoMarcarAlvo, aoAbrirAcoes, aoDanoECura, aoCondicoes,
+  });
+  const { combatente, token } = ctx;
   const [elevacao, setElevacao] = useState(() => String(token?.elevacao ?? 0));
   const [escolhas, setEscolhas] = useState({});
 
-  const chamadas = { aoAbrirFicha, aoMarcarAlvo, aoAbrirAcoes, aoDanoECura, aoCondicoes };
-  const ligados = {
-    ...Object.fromEntries(Object.entries(chamadas).map(([k, f]) => [k, typeof f === "function"])),
-    opcoesDeDono: Array.isArray(opcoesDeDono) && opcoesDeDono.length > 0,
-  };
-  const ctx = { id, papel, ehDono, naVez, combatente, token, ligados, contexto };
   const itens = combatente ? montarMenu(ctx, extras) : [];
 
   /* O submenu aberto. Se o item saiu do menu enquanto isso (a delegação acabou), volta a lista. */
@@ -83,7 +80,13 @@ export default function MenuDoToken({
     caixa.current?.querySelector("button:not(:disabled), input")?.focus();
   }, [aberto]);
 
-  if (!combatente) return null;
+  // Aberto, o último item pode sair (o alvo sumiu). Sem nenhum desde o começo, a tela nem abre.
+  const vazio = Boolean(combatente) && itens.length === 0;
+  useLayoutEffect(() => {
+    if (vazio) fechar();
+  });
+
+  if (!combatente || vazio) return null;
 
   const mapa = (acao) => operarNoMapa(acoes, { ...acao, id });
   const feito = (f) => () => {

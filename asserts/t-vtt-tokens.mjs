@@ -11,7 +11,7 @@
       t-vtt-preserva: lista e mapa no mesmo estado (Remover tira o token, Abatido aparece, Levantar Todos), Voltar Turno
       e o Desfazer do Mestre não movem token, combatente sem token vai para a bandeja, Tirar da Cena, o reforço que
       pede iniciativa e o aviso da recusa.
-   5. O menu do token (vtt/menu/): papéis, Indisponível sem sumir, Ações primeiro na vez, o encaixe de T-34 e os textos. */
+   5. O menu do token (vtt/menu/): papéis, o que nunca vale some, o que não dá agora fica Indisponível, Ações primeiro na vez, o encaixe de T-34 e os textos. */
 import { register } from "node:module";
 
 const NOMES_REACT = ["useCallback", "useEffect", "useLayoutEffect", "useMemo", "useRef", "useState", "useSyncExternalStore",
@@ -479,9 +479,20 @@ const cena = { id: "c1", grade: { metrosPorCelula: 1.5 }, pisos: [{ id: "p1", or
   t("tudo livre quando a tela liga tudo", l.filter((i) => i.motivo).length, 0);
   t("na vez do token, Ações em primeiro", ids(MENU.montarMenu({ ...base, papel: "mestre", naVez: true }, []))[0], "acoes");
   l = MENU.montarMenu({ ...base, papel: "mestre", ligados: {} }, []);
-  t("sem o que a tela liga, Indisponível sem sumir do lugar", [l.length, l.filter((i) => i.motivo).map((i) => i.id)], [11, ["abrirFicha", "marcarAlvo", "acoes", "danoECura", "condicoes", "dono"]]);
-  t("o motivo em Title Case", MENU.montarMenu({ ...base, papel: "mestre", ligados: {} }, [])[0].motivo, "Indisponível");
-  t("personagem não tem visão", MENU.montarMenu({ ...base, papel: "mestre", combatente: { tipo: "personagem" } }, []).find((i) => i.id === "visao").motivo, MENU.MOTIVOS_DO_MENU.PERSONAGEM_SEM_VISAO);
+  t("nunca: o que a tela não liga some", [ids(l), l.filter((i) => i.motivo).length], [["visao", "esconder", "elevacao", "tamanho", "tirar"], 0]);
+  const espera = MENU.MOTIVOS_DO_MENU.ANTES_DA_LUTA;
+  const antes = { aoAbrirFicha: espera, aoMarcarAlvo: false, aoAbrirAcoes: espera, aoDanoECura: espera, aoCondicoes: espera, opcoesDeDono: false };
+  l = MENU.montarMenu({ ...base, papel: "mestre", ligados: antes }, []);
+  t("agora não: fica no lugar, apagado e com o motivo", [ids(l), l.filter((i) => i.motivo).map((i) => [i.id, i.motivo])], [
+    ["abrirFicha", "acoes", "danoECura", "condicoes", "visao", "esconder", "elevacao", "tamanho", "tirar"],
+    ["abrirFicha", "acoes", "danoECura", "condicoes"].map((id) => [id, "Encontro Não Começou"]),
+  ]);
+  t("personagem não tem Visão, e o resto continua", ids(MENU.montarMenu({ ...base, papel: "mestre", combatente: { tipo: "personagem" } }, [])),
+    ["abrirFicha", "marcarAlvo", "acoes", "danoECura", "condicoes", "dono", "esconder", "elevacao", "tamanho", "tirar"]);
+  t("marcador não tem ficha", ids(MENU.montarMenu({ ...base, papel: "mestre", combatente: { tipo: "marcador" }, ligados: antes }, [])), ["visao", "esconder", "elevacao", "tamanho", "tirar"]);
+  t("o jogador com a Ação esperando a vez, e sem o que a tela não liga", MENU.montarMenu({ ...base, papel: "jogador", ehDono: true, ligados: { aoAbrirAcoes: "Fora da Vez" } }, []).map((i) => [i.id, i.motivo]),
+    [["acoes", "Fora da Vez"], ["elevacao", null]]);
+  t("o espectador não tem item quando a tela não liga a ficha", MENU.montarMenu({ ...base, papel: "espectador", ligados: {} }, []), []);
   t("escondido vira Mostrar no Mapa", MENU.montarMenu({ ...base, papel: "mestre", token: { escondido: true } }, []).find((i) => i.id === "esconder").rotulo, "Mostrar no Mapa");
   t("sem token na cena, o que é do mapa fica Indisponível", MENU.montarMenu({ ...base, papel: "mestre", token: null }, []).filter((i) => i.motivo).map((i) => i.id), ["esconder", "elevacao", "tamanho", "tirar"]);
   t("o jogador no que é dele", ids(MENU.montarMenu({ ...base, papel: "jogador", ehDono: true }, [])), ["abrirFicha", "marcarAlvo", "acoes", "danoECura", "condicoes", "elevacao"]);
@@ -547,6 +558,10 @@ const cena = { id: "c1", grade: { metrosPorCelula: 1.5 }, pisos: [{ id: "p1", or
   t("o carregador reexporta o encaixe e importa os itens de fora", importsDe(fontes.itens), ["./menu-do-token.js", "./item-atacar.js", "./item-delegacao.js"]);
   t("o menu na tela entra por tokens.js antes do resto", importsDe(fontes.tela).filter((i) => i.startsWith(".")), ["../tokens.js", "./itens.js", "./menu-do-token.js", "./menu.css"]);
   t("o redutor do VTT não escreve versao nem removidos", /\bversao\s*:|removidos\s*:/.test(fontes.redutor.slice(fontes.redutor.indexOf("AS AÇÕES DO VTT (tarefa T-13"))), false);
+  const jogador = (tipo, extra) => MENU.montarMenu(MENU.contextoDoMenu({ id: "x", papel: "jogador", encontro: { combatentes: [{ id: "x", tipo }] }, vtt: { tokens: { x: {} } }, ...extra }), []);
+  t("jogador num marcador alheio não tem item, e numa criatura marca o alvo", [jogador("marcador"), jogador("criatura", { aoMarcarAlvo() {} }).map((i) => i.id)], [[], ["marcarAlvo"]]);
+  t("a moldura não abre menu vazio", /if \(!renderMenuDoToken\?\.\(id, \(\) => \{\}\)\) return;/.test(readFileSync(new URL("../src/systems/afty/encontros/vtt/telas/MolduraDoMapa.jsx", import.meta.url), "utf8")), true);
+  t("menu aberto que perde o último item fecha", /const vazio = [^;]*itens\.length === 0;\s*useLayoutEffect\(\(\) => \{\s*if \(vazio\) fechar\(\);/.test(fontes.tela), true);
   t("o menu nunca grava a chave por conta própria", /afty_vtt_v1:|setItem/.test(fontes.tela + fontes.menu), false);
 }
 
