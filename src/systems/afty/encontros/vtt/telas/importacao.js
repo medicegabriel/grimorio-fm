@@ -14,5 +14,6 @@ export const PAINEL_IMPORTACAO = registrarPainel({
   lado: "esquerdo",
   ordem: 20,
   soNoComputador: true,
+  raro: true, // sem altura para o trilho inteiro, vai para o Mais dele
   carregar: () => import("./PreviaImportacao.jsx"),
 });

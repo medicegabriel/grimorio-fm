@@ -329,15 +329,127 @@
 }
 
 /* ---------- a moldura flutuante (revisão visual, etapa 11) ----------
-   O mapa ocupa a raiz inteira, e o resto fica por cima. As peças seguem no fluxo, e por isso nenhuma cobre a outra: a
-   `.vtt-camada` é a coluna que sobra entre as ilhas. */
+   O mapa ocupa a raiz inteira, e o resto fica por cima dele, em ilhas. As peças seguem no fluxo de uma grade, e por isso
+   nenhuma cobre a outra: a `.vtt-camada` é a coluna que sobra entre elas, e deixa o gesto passar para o mapa.
+   `data-arranjo` diz o que o tamanho pede (./arranjo.js). Fundo opaco sempre: a chave `dev_moldura_encontros` deixa os
+   cartões dos Encontros translúcidos. */
 .vtt-camada { display: contents; }
 
-.vtt[data-moldura="flutuante"] > .vtt-corpo { position: static; z-index: auto; }
-.vtt[data-moldura="flutuante"] .vtt-area { position: static; display: contents; }
+.vtt[data-moldura="flutuante"] { --vtt-margem: 12px; --vtt-vao: 8px; --vtt-alvo: 36px; --vtt-ordem: 340px; --vtt-cartao: 280px; }
+.vtt[data-arranjo~="medio"] { --vtt-ordem: 324px; }
+.vtt[data-arranjo~="painel-baixo"] { --vtt-cartao: 256px; }
+
+.vtt[data-moldura="flutuante"] > .vtt-corpo {
+  position: static;
+  z-index: auto;
+  display: grid;
+  grid-template: "trilho camada painel" minmax(0, 1fr) / auto minmax(0, 1fr) auto;
+  gap: var(--vtt-vao);
+  align-items: start;
+  padding: var(--vtt-margem);
+}
+.vtt[data-moldura="flutuante"] .vtt-area { display: contents; }
 .vtt[data-moldura="flutuante"] .vtt-palco { z-index: 0; }
-.vtt[data-moldura="flutuante"] .vtt-camada { position: relative; z-index: 1; display: block; flex: 1; min-width: 0; pointer-events: none; }
+.vtt[data-moldura="flutuante"] > .vtt-controles-cena { background: var(--afty-card); }
+
+.vtt-ilha {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  box-sizing: border-box;
+  padding: 5px;
+  border: 1px solid var(--afty-borda-forte);
+  border-radius: var(--afty-raio, 12px);
+  background: var(--afty-card);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.4);
+}
+.vtt.afty-ficha .vtt-ilha .vtt-botao { min-width: var(--vtt-alvo); min-height: var(--vtt-alvo); padding: 0 8px; }
+.vtt-ilha .vtt-botao:not(.vtt-principal, [aria-pressed="true"], [data-aceso]) { border-color: transparent; background: transparent; }
+.vtt-ilha .vtt-botao[data-aceso] { border-color: var(--afty-destaque); background: var(--afty-destaque-fundo); color: var(--afty-destaque-texto); }
+.vtt-separador { flex: none; align-self: stretch; width: 1px; margin: 4px 5px; background: var(--afty-borda-forte); }
+
+.vtt[data-moldura="flutuante"] .vtt-trilho {
+  grid-area: trilho;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 100%;
+  padding: 5px;
+  border: 1px solid var(--afty-borda-forte);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.vtt-trilho > .vtt-separador { width: auto; height: 1px; margin: 4px; }
+
+.vtt[data-moldura="flutuante"] .vtt-camada {
+  position: relative;
+  z-index: 1;
+  grid-area: camada;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--vtt-vao);
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  pointer-events: none;
+}
 .vtt[data-moldura="flutuante"] .vtt-camada > * { pointer-events: auto; }
 .vtt[data-moldura="flutuante"] .vtt-camada > :is(.vtt-avisos, .vtt-rodape, .vtt-vazio) { pointer-events: none; }
-.vtt[data-moldura="flutuante"] :is(.vtt-trilho, .vtt-painel) { position: relative; z-index: 1; }
-.vtt[data-moldura="flutuante"] > .vtt-controles-cena { background: var(--afty-card); }
+/* De cima para baixo: o token focado pelo teclado, os avisos, o cartão, e embaixo a barra de grupo e a bandeja. */
+.vtt[data-moldura="flutuante"] .vtt-so-leitor:focus-within { position: relative; top: auto; left: auto; flex: none; align-self: flex-start; max-width: 100%; }
+.vtt[data-moldura="flutuante"] .vtt-avisos { position: static; order: 1; flex: 0 1 auto; width: 100%; min-height: 0; }
+.vtt[data-moldura="flutuante"] .vtt-avisos:empty { display: none; }
+.vtt[data-moldura="flutuante"] .vtt-avisos .ec-aviso { background: color-mix(in oklab, var(--afty-aviso) 10%, var(--afty-card)); }
+.vtt[data-moldura="flutuante"] .vtt-gaveta {
+  position: static;
+  order: 2;
+  flex: 0 1 auto;
+  align-self: flex-start;
+  box-sizing: border-box;
+  width: min(var(--vtt-cartao), 100%);
+  min-height: 0;
+}
+.vtt[data-moldura="flutuante"] .vtt-gaveta:has(.vtt-imp) { width: min(560px, 100%); }
+.vtt[data-moldura="flutuante"] .vtt-vazio { position: static; order: 3; flex: none; margin-block: auto; transform: none; }
+.vtt[data-moldura="flutuante"] .vtt-rodape { position: static; order: 4; flex: 0 1 auto; width: 100%; min-height: 0; margin-top: auto; }
+.vtt[data-moldura="flutuante"] .vtt-vazio ~ .vtt-rodape { margin-top: 0; }
+
+.vtt[data-moldura="flutuante"] :is(.vtt-painel, .vtt-gaveta) {
+  border: 1px solid var(--afty-borda-forte);
+  border-radius: var(--afty-raio, 12px);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.4);
+}
+.vtt[data-moldura="flutuante"] .vtt-painel {
+  position: relative;
+  z-index: 2;
+  inset: auto;
+  grid-area: painel;
+  box-sizing: border-box;
+  width: var(--vtt-ordem);
+  max-height: 100%;
+}
+
+/* O Mais de uma ilha, na raiz da moldura para a ilha que rola não o cortar. */
+.vtt.afty-ficha > .vtt-mais {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--afty-borda-forte);
+  border-radius: var(--afty-raio, 12px);
+  background: var(--afty-card);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.4);
+}
+.vtt-mais .vtt-botao { justify-content: flex-start; gap: 10px; min-height: 36px; border-color: transparent; background: transparent; }
+.vtt[data-moldura="flutuante"] .vtt-menu { z-index: 7; }
+
+@media (pointer: coarse) {
+  .vtt[data-moldura="flutuante"] { --vtt-alvo: 44px; }
+}

@@ -17,7 +17,9 @@ import { celulaDe, ladoDoToken } from "./geometria.js";
 import { limitesDaCena, pisoDaCena } from "./mapas.js";
 import { faixaDoToken, marcasDoToken } from "./medidas-do-token.js";
 import { aroDeste } from "./retrato-do-token.js";
-import { useArranjo } from "./ilhas.jsx";
+import { itensDoTrilho, marcasDoArranjo } from "./arranjo.js";
+import { Grupos, Mais } from "./ilhas.jsx";
+import { useArranjo, useDevolverFoco } from "./usar-ilhas.js";
 import { gravarMoldura, gravarPreferencia, lerMoldura, lerPreferencia } from "./preferencia.js";
 import { NOMES, criarDesenhistaComQueda, sondarAceleracao } from "./selecao.js";
 import { useDicaDeToque, useGestos } from "./usar-gestos.js";
@@ -39,7 +41,7 @@ import { useDicaDeToque, useGestos } from "./usar-gestos.js";
      ferramentas no canto de baixo, e o painel das abas numa folha inferior. A biblioteca só abre para o
      Mestre.
    MOLDURA FLUTUANTE (revisão visual, etapa 11, 2026-12-24): com a chave de aparelho em `flutuante`, no Mestre e fora do
-   tamanho de celular, o mapa ocupa a área toda e as peças ficam por cima dele (`arranjo`, em ./ilhas.jsx). Aí `estreita` é
+   tamanho de celular, o mapa ocupa a área toda e as peças ficam por cima dele (./ilhas.jsx e ./arranjo.js). Aí `estreita` é
    sempre falso e `data-faixa` some, para nenhuma regra das faixas valer. O palco é o mesmo elemento nos dois casos.
 
    Controle `soNoComputador` fica Indisponível no toque (ponteiro de dedo, e não a largura), sem texto, nunca some do lugar.
@@ -186,20 +188,6 @@ function MenuFlutuante({ x, y, area, children }) {
   );
 }
 
-/* Quem abriu recebe o foco de volta quando a peça some e o foco caiu no corpo da página (norma D-72). O efeito é de
-   leiaute para ler o foco antes de a peça aberta levá-lo para dentro dela. */
-function useDevolverFoco(aberto, reserva) {
-  useLayoutEffect(() => {
-    if (!aberto) return undefined;
-    const antes = document.activeElement;
-    const deReserva = reserva.current;
-    return () => {
-      if (document.activeElement && document.activeElement !== document.body) return;
-      const alvo = antes && antes !== document.body && antes.isConnected ? antes : deReserva;
-      alvo?.focus({ preventScroll: true });
-    };
-  }, [aberto, reserva]);
-}
 
 const TECLA_DO_MENU = (e) => e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey);
 
@@ -827,44 +815,49 @@ export default function MolduraDoMapa({
     </button>
   );
 
+  const botaoDeMover = (comNome) => (
+    <button
+      key="mover" type="button" className="vtt-botao" aria-pressed={aceso === "mover"} aria-label="Mover" title="Mover"
+      disabled={falhou}
+      onClick={() => { setFerramentaId(null); setSomar(false); fecharGaveta(); setFolha(false); }}
+    >
+      <MousePointer2 size={18} aria-hidden="true" />{comNome && <span>Mover</span>}
+    </button>
+  );
+  const botaoDeFerramenta = (f, comNome) => (
+    <button
+      key={f.id} type="button" className="vtt-botao" aria-label={f.rotulo} title={travado(f) ?? f.rotulo}
+      aria-pressed={aceso === f.id} disabled={falhou || (f.soNoComputador && noToque) || Boolean(travado(f))}
+      onClick={() => { setFerramentaId(ferramentaId === f.id ? null : f.id); setSomar(false); fecharGaveta(); setFolha(false); }}
+    >
+      <f.icone size={18} aria-hidden="true" />{comNome && <span>{f.rotulo}</span>}
+    </button>
+  );
+  const botaoDePainel = (p, comNome) => (
+    <button
+      key={p.id} type="button" className="vtt-botao" aria-label={p.titulo} title={motivo(p, consulta) ?? p.titulo}
+      aria-pressed={aceso === p.id} disabled={ocupado || Boolean(motivo(p, consulta))} onClick={() => abrirPainel(p)}
+    >
+      <p.icone size={18} aria-hidden="true" />{comNome && <span>{p.titulo}</span>}
+    </button>
+  );
   const botoesDeFerramenta = (comNome) => (
     <>
-      {ferramentas.length > 0 && (
-        <button
-          type="button" className="vtt-botao" aria-pressed={aceso === "mover"} aria-label="Mover" title="Mover"
-          disabled={falhou}
-          onClick={() => { setFerramentaId(null); setSomar(false); fecharGaveta(); setFolha(false); }}
-        >
-          <MousePointer2 size={18} aria-hidden="true" />{comNome && <span>Mover</span>}
-        </button>
-      )}
+      {ferramentas.length > 0 && botaoDeMover(comNome)}
       {podeSomar && botaoDeSomar(comNome)}
-      {ferramentas.map((f) => (
-        <button
-          key={f.id} type="button" className="vtt-botao" aria-label={f.rotulo} title={travado(f) ?? f.rotulo}
-          aria-pressed={aceso === f.id} disabled={falhou || (f.soNoComputador && noToque) || Boolean(travado(f))}
-          onClick={() => { setFerramentaId(ferramentaId === f.id ? null : f.id); setSomar(false); fecharGaveta(); setFolha(false); }}
-        >
-          <f.icone size={18} aria-hidden="true" />{comNome && <span>{f.rotulo}</span>}
-        </button>
-      ))}
-      {daEsquerda.map((p) => (
-        <button
-          key={p.id} type="button" className="vtt-botao" aria-label={p.titulo} title={motivo(p, consulta) ?? p.titulo}
-          aria-pressed={aceso === p.id} disabled={ocupado || Boolean(motivo(p, consulta))} onClick={() => abrirPainel(p)}
-        >
-          <p.icone size={18} aria-hidden="true" />{comNome && <span>{p.titulo}</span>}
-        </button>
-      ))}
+      {ferramentas.map((f) => botaoDeFerramenta(f, comNome))}
+      {daEsquerda.map((p) => botaoDePainel(p, comNome))}
     </>
   );
 
-  const botoesDeAcao = (comNome) => acoes.map((a) => (
+  const botaoDeAcao = (a, comNome) => (
     <BotaoDeAcao
       key={a.id} acao={a} consulta={consulta} comNome={comNome} noToque={noToque}
       aoAcionar={acionar}
     />
-  ));
+  );
+  // Na moldura fixa as ações do trilho são os botões que a tela põe em `controlesDaCena`.
+  const botoesDeAcao = (comNome) => acoes.filter((a) => a.lugar !== "trilho").map((a) => botaoDeAcao(a, comNome));
 
   const botaoDePausa = (comNome) => pausa && (
     <button
@@ -879,8 +872,29 @@ export default function MolduraDoMapa({
   // O botão da Sala chega pronto, ou como função de `comNome` (a folha do celular mostra o nome de cada botão).
   const daSala = (comNome) => (typeof acoesDaSala === "function" ? acoesDaSala(comNome) : acoesDaSala);
 
+  /* ---- as ilhas da moldura flutuante ---- */
+
+  const acoesAVista = acoes.filter((a) => !a.visivel || a.visivel(consulta));
+  const trilho = flutuante && itensDoTrilho({
+    ferramentas, paineis: daEsquerda, acoes: acoesAVista, podeSomar, dedo: noToque, inteiro: arranjo.trilhoInteiro,
+  });
+  const botaoDaIlha = ({ tipo, item }) => ({
+    mover: () => botaoDeMover(false), somar: () => botaoDeSomar(false), ferramenta: () => botaoDeFerramenta(item, false),
+    painel: () => botaoDePainel(item, false), acao: () => botaoDeAcao(item, false),
+  })[tipo]();
+  const noMais = ({ tipo, id, item }) => (tipo === "painel"
+    ? { id, rotulo: item.titulo, icone: item.icone, motivo: ocupado ? item.titulo : motivo(item, consulta), ativo: aceso === id, fazer: () => abrirPainel(item) }
+    : { id, rotulo: item.rotulo, icone: item.icone, motivo: motivoDe(item, consulta, noToque), fazer: () => acionar(item) });
+  const escolherNoMais = (sair, fazer) => depoisDeSair(true, sair, fazer);
+  const ilhaDoTrilho = trilho && (
+    <nav className="vtt-trilho vtt-ilha" aria-label="Ferramentas">
+      <Grupos grupos={trilho.grupos}>{botaoDaIlha}</Grupos>
+      {trilho.mais.length > 0 && <Mais rotulo="Mais" lado="direita" dentro={raiz} itens={trilho.mais.map(noMais)} aoEscolher={escolherNoMais} />}
+    </nav>
+  );
+
   const IconeDaAcao = acaoPrincipal?.icone;
-  const temTrilho = !estreita && (ferramentas.length > 0 || daEsquerda.length > 0 || podeSomar);
+  const temTrilho = !estreita && !flutuante && (ferramentas.length > 0 || daEsquerda.length > 0 || podeSomar);
   // Quando a faixa da luta carrega o Encerrar Meu Turno, a barra de cima não repete a ação principal.
   const principalNaBarra = acaoPrincipal && !(estreita && faixaDaLuta);
   const andamento = rodada != null || vezNome ? (
@@ -892,7 +906,7 @@ export default function MolduraDoMapa({
   ) : null;
 
   return (
-    <div ref={guardarRaiz} className="afty-ficha vtt" data-faixa={flutuante ? undefined : faixa} data-moldura={flutuante ? "flutuante" : undefined} data-papel={papel} onKeyDown={aoTeclar}>
+    <div ref={guardarRaiz} className="afty-ficha vtt" data-faixa={flutuante ? undefined : faixa} data-moldura={flutuante ? "flutuante" : undefined} data-arranjo={flutuante ? marcasDoArranjo(arranjo) : undefined} data-papel={papel} onKeyDown={aoTeclar}>
       <header className="vtt-topo">
         {onVoltar && <BotaoDeIcone icone={ArrowLeft} rotulo="Voltar" onClick={onVoltar} />}
         <div className="vtt-titulo">
@@ -918,11 +932,12 @@ export default function MolduraDoMapa({
           />
         )}
       </header>
-      {controlesDaCena}
+      {typeof controlesDaCena === "function" ? controlesDaCena(flutuante) : controlesDaCena}
       {estreita && faixaDaLuta}
 
       <div className="vtt-corpo">
         {temTrilho && <nav className="vtt-trilho" aria-label="Ferramentas">{botoesDeFerramenta(false)}</nav>}
+        {ilhaDoTrilho}
 
         <div className="vtt-area">
           <div

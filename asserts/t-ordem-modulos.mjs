@@ -285,7 +285,7 @@ const VTT_QUE_CARREGAM_SOZINHOS = [
   "encontros/vtt/automacao/catalogo.js", "encontros/vtt/automacao/registro.js", "encontros/vtt/automacao/itens.js",
   "encontros/vtt/ferramentas/itens.js", "encontros/vtt/importar/limites.js", "encontros/vtt/midia.js",
   "encontros/vtt/telas/blocos.js", "encontros/vtt/telas/desenho-comum.js", "encontros/vtt/telas/desenhista-canvas.js",
-  "encontros/vtt/telas/paineis.js", "encontros/vtt/telas/usar-gestos.js",
+  "encontros/vtt/telas/paineis.js", "encontros/vtt/telas/usar-gestos.js", "encontros/vtt/telas/usar-ilhas.js",
   // T-13 (2026-12-09): os tokens ligados aos combatentes e o carregador dos itens do menu.
   "encontros/vtt/tokens.js", "encontros/vtt/menu/itens.js",
   "encontros/vtt/importar/uvtt.js", // T-20: entrada isolada do Worker de importação.

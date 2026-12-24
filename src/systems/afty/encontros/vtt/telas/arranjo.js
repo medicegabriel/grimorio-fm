@@ -1,7 +1,7 @@
 /* VTT dos Encontros, o ARRANJO da moldura flutuante: as contas que dizem que ilha aparece, com o quê e em que tamanho de
    mapa. Revisão visual, etapa 11, 2026-12-24.
 
-   FOLHA, zero imports. Quem mede é ./ilhas.jsx, e a medida é sempre a da raiz da moldura, nunca a da janela nem a de uma
+   FOLHA, zero imports. Quem mede é ./usar-ilhas.js, e a medida é sempre a da raiz da moldura, nunca a da janela nem a de uma
    peça que muda de tamanho com o próprio arranjo. */
 
 /** Abaixo destes tamanhos é celular, que segue na moldura fixa até a etapa 16. */
@@ -28,4 +28,37 @@ export function arranjar({ largura, altura, dedo = false }) {
     trilhoInteiro: altura >= 660,
     cameraInteira: altura >= (dedo ? 720 : 620),
   };
+}
+
+/** O arranjo como lista de palavras, para o CSS (`data-arranjo~="painel-baixo"`). */
+export const marcasDoArranjo = (a) => [
+  a.painel === "baixo" ? "painel-baixo" : "painel-lado",
+  a.painelAcima && "painel-acima",
+  a.duasColunas && "duas-colunas",
+  !a.turnoInteiro && "medio",
+].filter(Boolean).join(" ");
+
+const DEPOIS_DA_CENA = 100; // o painel do lado esquerdo com esta ordem ou mais fica por último (os Livros)
+
+/**
+ * O trilho: Mover, Selecionar Vários (no dedo), as ferramentas e o Importar Mapa, depois as ações da cena, depois os Livros.
+ * Devolve `{ grupos, mais }`, com itens `{ tipo, id, item }`. No dedo some o que só funciona no computador (seção 9.3 do plano
+ * visual), e sem altura o que é `raro` vai para o Mais.
+ */
+export function itensDoTrilho({ ferramentas = [], paineis = [], acoes = [], podeSomar = false, dedo = false, inteiro = true }) {
+  const como = (tipo) => (item) => ({ tipo, id: item.id, item });
+  const cabe = (x) => !(dedo && x.item.soNoComputador);
+  const daCena = acoes.filter((a) => a.lugar === "trilho").map(como("acao"));
+  const grupos = [
+    [
+      ...(ferramentas.length ? [{ tipo: "mover", id: "mover", item: {} }] : []),
+      ...(podeSomar ? [{ tipo: "somar", id: "somar", item: {} }] : []),
+      ...ferramentas.map(como("ferramenta")),
+      ...paineis.filter((p) => p.ordem < DEPOIS_DA_CENA).map(como("painel")),
+    ],
+    daCena,
+    paineis.filter((p) => p.ordem >= DEPOIS_DA_CENA).map(como("painel")),
+  ].map((g) => g.filter(cabe));
+  const mais = inteiro ? [] : grupos.flat().filter((x) => x.item.raro);
+  return { grupos: grupos.map((g) => g.filter((x) => !mais.includes(x))).filter((g) => g.length), mais };
 }

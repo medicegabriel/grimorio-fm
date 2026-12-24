@@ -1,30 +1,97 @@
-import { useLayoutEffect, useState } from "react";
-import { arranjar } from "./arranjo.js";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { MoreHorizontal } from "lucide-react";
+import { useCamadaDeVoltar } from "../../../../../celular/camadas.js";
+import { useDevolverFoco } from "./usar-ilhas.js";
 
 /* VTT dos Encontros, as ILHAS da moldura flutuante do Mestre. Revisão visual, etapa 11, 2026-12-24.
 
    Só entra com a chave `afty_mapa_moldura_aparelho_v1` em `flutuante` (./preferencia.js). A MolduraDoMapa continua dona do
-   estado: aqui moram as peças e o que as mede. O que cada tamanho mostra é conta de ./arranjo.js. */
+   estado: aqui moram as peças, e o que as mede fica em ./usar-ilhas.js. O que cada tamanho mostra é conta de ./arranjo.js. */
 
-/** O arranjo para o tamanho de agora, medido na raiz da moldura. `null` com a moldura fixa. */
-export function useArranjo(raizRef, ligada, dedo) {
-  const [arranjo, setArranjo] = useState(null);
+const VAO = 8; // entre o botão e a lista, e entre a lista e a borda do mapa
+
+/**
+ * O Mais de uma ilha: os itens que não couberam, com nome. A lista abre ao `lado` do botão ("direita") ou em "cima" dele, e
+ * mora na raiz da moldura, porque a ilha rola e a cortaria. `itens` são `{ id, rotulo, icone, motivo, ativo, fazer }`, e
+ * `aoEscolher(sair, fazer)` espera a lista sair do histórico antes de fazer.
+ */
+export function Mais({ itens, lado, dentro, aoEscolher, rotulo }) {
+  const [aberto, setAberto] = useState(false);
+  const botao = useRef(null);
+  const lista = useRef(null);
+  const fechar = () => setAberto(false);
+  useCamadaDeVoltar(aberto, fechar);
+  useDevolverFoco(aberto, botao);
+
   useLayoutEffect(() => {
-    const el = raizRef.current;
-    if (!ligada || !el) {
-      setArranjo(null);
-      return undefined;
-    }
-    const medir = () => {
-      const { width, height } = el.getBoundingClientRect();
-      const novo = arranjar({ largura: width, altura: height, dedo });
-      // Arrastar a janela só renderiza de novo quando algum limite é cruzado.
-      setArranjo((a) => (JSON.stringify(a) === JSON.stringify(novo) ? a : novo));
+    const el = lista.current;
+    if (!aberto || !el || !dentro) return undefined;
+    const acertar = () => {
+      const r = dentro.getBoundingClientRect();
+      const b = botao.current.getBoundingClientRect();
+      const [x, y] = lado === "cima"
+        ? [b.left + b.width / 2 - r.left - el.offsetWidth / 2, b.top - r.top - el.offsetHeight - VAO]
+        : [b.right - r.left + VAO, b.top + b.height / 2 - r.top - el.offsetHeight / 2];
+      el.style.left = `${Math.max(VAO, Math.min(x, r.width - el.offsetWidth - VAO))}px`;
+      el.style.top = `${Math.max(VAO, Math.min(y, r.height - el.offsetHeight - VAO))}px`;
     };
-    medir();
-    const observador = new ResizeObserver(medir);
+    acertar();
+    el.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
+    const observador = new ResizeObserver(acertar);
     observador.observe(el);
+    observador.observe(dentro);
     return () => observador.disconnect();
-  }, [raizRef, ligada, dedo]);
-  return arranjo;
+  }, [aberto, lado, dentro]);
+
+  useEffect(() => {
+    if (!aberto) return undefined;
+    const fora = (e) => {
+      if (!lista.current?.contains(e.target) && !botao.current?.contains(e.target)) setAberto(false);
+    };
+    document.addEventListener("pointerdown", fora, true);
+    return () => document.removeEventListener("pointerdown", fora, true);
+  }, [aberto]);
+
+  const teclar = (e) => {
+    if (e.key !== "Escape" || !aberto) return;
+    e.stopPropagation(); // o Esc da moldura limparia a seleção junto
+    fechar();
+  };
+  const sairDoFoco = (e) => {
+    if (e.relatedTarget && !lista.current?.contains(e.relatedTarget) && e.relatedTarget !== botao.current) fechar();
+  };
+  return (
+    <>
+      <button
+        ref={botao} type="button" className="vtt-botao" aria-label={rotulo} title={rotulo} aria-expanded={aberto}
+        data-aceso={itens.some((i) => i.ativo) ? "sim" : undefined} onKeyDown={teclar} onClick={() => setAberto(!aberto)}
+      >
+        <MoreHorizontal size={18} aria-hidden="true" />
+      </button>
+      {aberto && dentro && createPortal(
+        <div ref={lista} className="vtt-mais" role="group" aria-label={rotulo} onKeyDown={teclar} onBlur={sairDoFoco}>
+          {itens.map((i) => (
+            <button
+              key={i.id} type="button" className="vtt-botao" title={i.motivo ?? undefined} disabled={Boolean(i.motivo)} aria-pressed={i.ativo}
+              onClick={() => aoEscolher(fechar, i.fazer)}
+            >
+              <i.icone size={18} aria-hidden="true" /><span>{i.rotulo}</span>
+            </button>
+          ))}
+        </div>,
+        dentro,
+      )}
+    </>
+  );
+}
+
+/** Os grupos de botões de uma ilha, com um traço entre eles. */
+export function Grupos({ grupos, children }) {
+  return grupos.map((g, i) => (
+    <Fragment key={g[0]?.id ?? i}>
+      {i > 0 && <span className="vtt-separador" aria-hidden="true" />}
+      {g.map(children)}
+    </Fragment>
+  ));
 }

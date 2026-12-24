@@ -14,6 +14,10 @@
                `naFaixaEstreita: true` (os Livros).
    AÇÃO        { id, rotulo, icone, ordem, papeis, soNoComputador, aoAcionar(api), ativa?(api),
                indisponivel?(api), visivel?(api) }. `indisponivel` devolve o motivo em Title Case, ou null.
+               Na moldura flutuante (./arranjo.js) a ação tem lugar: `lugar: "turno"` (o padrão) é a ilha do turno, e
+               `lugar: "trilho"` é a coluna das ferramentas. A do trilho não entra na barra da moldura fixa, onde quem usa
+               o mapa a desenha por conta própria. `raro: true`, em ação ou painel do lado esquerdo, é o que vai para o Mais
+               quando falta espaço. `ordemNaIlha` só existe quando a ordem da ilha não é a da barra.
    FERRAMENTA  { id, rotulo, icone, ordem, papeis, soNoComputador, criar(api) }. `criar` devolve
                { aoApertar(e) => bool, aoMover(e), aoSoltar(e), aoCancelar(), aoTecla(evento) => bool,
                desmontar() }, tudo opcional. `aoApertar` devolvendo true toma o gesto, senão a câmera e os
@@ -37,7 +41,7 @@ const texto = (v) => typeof v === "string" && v.trim() !== "";
 
 const FORMAS = {
   paineis: { campos: ["titulo"], funcoes: ["carregar"], padroes: { lado: "direito", soNoComputador: false } },
-  acoes: { campos: ["rotulo"], funcoes: ["aoAcionar"], padroes: { soNoComputador: false } },
+  acoes: { campos: ["rotulo"], funcoes: ["aoAcionar"], padroes: { soNoComputador: false, lugar: "turno" } },
   ferramentas: { campos: ["rotulo"], funcoes: ["criar"], padroes: { soNoComputador: false } },
 };
 

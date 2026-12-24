@@ -713,6 +713,31 @@ t("no trilho só um fica aceso", [
   t("arranjo: 660 de altura no trilho, e 620 ou 720 no toque na câmera", [
     doisLados("trilhoInteiro", [1200, 659], [1200, 660]), doisLados("cameraInteira", [1200, 619], [1200, 620]), doisLados("cameraInteira", [1200, 719, true], [1200, 720, true]),
   ], [[false, true], [false, true], [false, true]]);
+
+  /* 11B: o trilho. Os itens de verdade se registram em arquivos que o Node não abre, então a forma deles é lida do texto. */
+  const tela = readFileSync(new URL("../telas/EncontroTela.jsx", VTT), "utf8").replaceAll("\r", "");
+  const ferramentas = ["medir", "area", "desenhar", "nota", "ping", "paredes", "luzes", "nevoa"].map((id) => ({ id, soNoComputador: ["paredes", "luzes", "nevoa"].includes(id) }));
+  const importar = { id: "importar-mapa", ordem: 20, soNoComputador: true, raro: /raro: true/.test(texto("importacao.js")) };
+  const livros = { id: "livros", ordem: Number(texto("livros.js").match(/ordem: (\d+)/)[1]) };
+  const daCena = [...tela.matchAll(/daCena\("([a-z-]+)"/g)].map((m) => ({ id: m[1], lugar: "trilho", raro: true }));
+  const barra = [...tela.matchAll(/\bacao\("([a-z-]+)"/g)].map((m) => ({ id: m[1], lugar: "turno" }));
+  const trilho = (x) => {
+    const r = ARR.itensDoTrilho?.({ ferramentas, paineis: [importar, livros], acoes: [...barra, ...daCena], ...x });
+    return r && [r.grupos.map((g) => g.map((i) => i.id)), r.mais.map((i) => i.id)];
+  };
+  const soFerramentas = ["mover", "medir", "area", "desenhar", "nota", "ping", "paredes", "luzes", "nevoa"];
+  t("trilho: 14 itens em três grupos, com os Livros no fim, e nada da ilha do turno", trilho({}), [[[...soFerramentas, "importar-mapa"], ["mesa-cenas", "mesa-regioes", "mesa-macros"], ["livros"]], []]);
+  t("trilho: sem altura, os quatro raros vão para o Mais, e nenhum some", trilho({ inteiro: false }), [[soFerramentas, ["livros"]], ["importar-mapa", "mesa-cenas", "mesa-regioes", "mesa-macros"]]);
+  t("trilho: no toque entra Selecionar Vários e sai o que só funciona no computador", trilho({ dedo: true, podeSomar: true })?.[0], [["mover", "somar", "medir", "area", "desenhar", "nota", "ping"], ["mesa-cenas", "mesa-regioes", "mesa-macros"], ["livros"]]);
+  t("trilho: no Finalizado as Cenas Salvas ficam, e Regiões e Macros somem", [
+    trilho({ acoes: daCena.slice(0, 1) })?.[0][1], tela.includes("visivel: (api) => !!mesaDe(api)?.[fazer], aoAcionar"),
+    tela.includes("regioes: !finalizado && piso ? () => setEditarRegioes(true) : null,"), tela.includes("macros: finalizado ? null : () => setMacrosAbertas(true),"), /cenasSalvas: \(\) => aoAbrirBiblioteca\(selecaoViva\),/.test(tela),
+  ], [["mesa-cenas"], true, true, true, true]);
+  t("trilho: na moldura fixa os três continuam na barra da cena, uma vez só", [
+    moldura.includes('acoes.filter((a) => a.lugar !== "trilho").map((a) => botaoDeAcao(a, comNome))'), /\{!ilhas && \(\s*<>\s*<button [^\n]*>Cenas Salvas<\/button>[^]*?Regiões<\/button>\}[^]*?Macros<\/button>\}\s*<\/>\s*\)\}/.test(tela),
+    moldura.includes('typeof controlesDaCena === "function" ? controlesDaCena(flutuante) : controlesDaCena'),
+  ], [true, true, true]);
+  t("encaixe: a ação sem lugar é da ilha do turno", (() => { const e = ENC.criarEncaixes(); const a = { id: "x", rotulo: "X", icone: {}, aoAcionar() {} }; e.registrarAcaoDaBarra(a); e.registrarAcaoDaBarra({ ...a, id: "y", lugar: "trilho" }); return e.acoes().map((i) => i.lugar); })(), ["turno", "trilho"]);
 }
 
 t("toda caixa de marcar do mapa é a do site (a do Atacar é de outra tarefa)", fontes

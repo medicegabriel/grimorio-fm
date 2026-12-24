@@ -2,7 +2,7 @@ import { vttLigado } from "../vtt/telas/preferencia";
 import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ArrowLeft, Copy, Skull, RotateCcw, Trophy, ScrollText, Settings, Inbox, Sparkles, Map as IconeDoMapa, Grid3x3, FileUp,
-  List, UserPlus, RotateCw, Flag, SkipForward, Play, ListOrdered, FileText, FolderOpen, Search,
+  List, UserPlus, RotateCw, Flag, SkipForward, Play, ListOrdered, FileText, FolderOpen, Search, Shapes, Wand2,
 } from "lucide-react";
 
 import "../../ficha/ficha.css";
@@ -380,6 +380,14 @@ function registrarNoMapa({ registrarPainel, registrarAcaoDaBarra }) {
   acao("mesa-reforcos", "Reforços", UserPlus, 20, "reforcos", true);
   acao("mesa-rodada", "Nova Rodada", RotateCw, 30, "novaRodada", true);
   acao("mesa-encerrar", "Encerrar", Flag, 40, "encerrar", true);
+  // As do trilho da moldura flutuante. Na fixa são os botões de `controlesDaCena`.
+  const daCena = (id, rotulo, icone, ordem, fazer) => registrarAcaoDaBarra({
+    id, rotulo, icone, ordem, papeis: ["mestre"], lugar: "trilho", raro: true,
+    visivel: (api) => !!mesaDe(api)?.[fazer], aoAcionar: (api) => mesaDe(api)?.[fazer]?.(),
+  });
+  daCena("mesa-cenas", "Cenas Salvas", FolderOpen, 60, "cenasSalvas");
+  daCena("mesa-regioes", "Regiões", Shapes, 70, "regioes");
+  daCena("mesa-macros", "Macros", Wand2, 80, "macros");
   registrarAcaoDaBarra({
     id: "mesa-config", rotulo: "Configurações do Encontro", icone: Settings, ordem: 50, papeis: ["mestre"],
     visivel: (api) => !!mesaDe(api),
@@ -793,6 +801,10 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
     novaRodada: acoes.novaRodada,
     encerrar: onEncerrar,
     config: onConfig,
+    cenasSalvas: () => aoAbrirBiblioteca(selecaoViva),
+    // Sem a função, o botão não aparece no trilho (o Finalizado não edita a cena).
+    regioes: !finalizado && piso ? () => setEditarRegioes(true) : null,
+    macros: finalizado ? null : () => setMacrosAbertas(true),
   };
   const contexto = {
     mesa,
@@ -856,16 +868,20 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
         selecao={selecaoViva} aoSelecionar={selecionar} ordemDoTeclado={derivado.ordem.map((c) => c.id)}
         aoSoltarToken={finalizado || previaVisao ? null : soltar} encaixar={encaixar} reguaDoArrasto={reguaDoArrasto}
         aoProcurarArquivo={() => aoProcurarArquivo(pisoId)}
-        controlesDaCena={(
+        controlesDaCena={(ilhas) => (
           <div className="vtt-controles-cena">
             {pisos.length > 1 && (
               <select className="afty-campo" aria-label="Piso" value={pisoId ?? ""} onChange={(e) => trocarPiso(e.target.value)}>
                 {pisos.map((p) => <option key={p.id} value={p.id}>{pisosDeCadaUm ? `${p.nome} (${pisosDeCadaUm.contagem[p.id]})` : p.nome}</option>)}
               </select>
             )}
-            <button type="button" className="afty-botao" onClick={() => aoAbrirBiblioteca(selecaoViva)}>Cenas Salvas</button>
-            {!finalizado && piso && <button type="button" className="afty-botao" onClick={() => setEditarRegioes(true)}>Regiões</button>}
-            {!finalizado && <button type="button" className="afty-botao" onClick={() => setMacrosAbertas(true)}>Macros</button>}
+            {!ilhas && (
+              <>
+                <button type="button" className="afty-botao" onClick={mesa.cenasSalvas}>Cenas Salvas</button>
+                {mesa.regioes && <button type="button" className="afty-botao" onClick={mesa.regioes}>Regiões</button>}
+                {mesa.macros && <button type="button" className="afty-botao" onClick={mesa.macros}>Macros</button>}
+              </>
+            )}
             {participantes.length > 0 && (
               <select className="afty-campo vtt-previa-nome" title={participante?.rotulo} aria-label="Prévia de Jogador" value={previaVisao} onChange={(e) => setPreviaVisao(e.target.value)}>
                 <option value="">Visão do Mestre</option>
