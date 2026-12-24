@@ -117,6 +117,9 @@
 .ec-lado svg { width: 13px; height: 13px; }
 .ec-estado, .ec-marca { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ec-t2); }
 .ec-estado svg, .ec-marca svg { width: 13px; height: 13px; }
+.ec-piso { min-width: 0; max-width: 100%; }
+.ec-piso svg { flex: none; }
+.ec-piso > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ec-contagem { font-size: 12px; color: var(--ec-t3); }
 .ec-vazio { display: grid; justify-items: center; gap: 10px; padding: 28px 12px; text-align: center; color: var(--ec-t3); }
 .ec-vazio > svg { width: 28px; height: 28px; }

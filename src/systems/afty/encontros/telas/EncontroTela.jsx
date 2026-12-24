@@ -12,7 +12,7 @@ import { ENCONTRO_STATUS } from "../afty-encontro";
 import { TIPO, MOTOR, combatenteDe, estadoDoCombatente, fichaDoCombatente } from "../modelo";
 import { passoDoVtt } from "../redutor";
 import {
-  tokensDoMapa, separarTokens, espacosDoEncontro, ladoEmQuadrados, removerComToken, precisaIniciativa,
+  tokensDoMapa, separarTokens, pisosDosCombatentes, espacosDoEncontro, ladoEmQuadrados, removerComToken, precisaIniciativa,
   colocarDaBandeja,
 } from "../vtt/tokens";
 /* O catálogo da automação (T-37). `itens` é o carregador que registra cada item (decisão do autor de 2026-12-08). */
@@ -394,7 +394,7 @@ function PainelDaOrdem({ contexto }) {
   return (
     <ColunaOrdem
       encontro={m.encontro} derivado={m.derivado} focoId={m.focoId} selecionados={new Set(m.selecao)}
-      onFocar={m.focar} onSelecionar={m.alternarSelecao} onSelecionarTodos={m.selecionarTodos}
+      outroPiso={m.outroPiso} onFocar={m.focar} onSelecionar={m.alternarSelecao} onSelecionarTodos={m.selecionarTodos}
     />
   );
 }
@@ -516,6 +516,7 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
   const [editarRegioes, setEditarRegioes] = useState(false);
   const [macrosAbertas, setMacrosAbertas] = useState(false);
   const [parteDaFicha, setParteDaFicha] = useState(null);
+  const [mostrar, setMostrar] = useState(null); // quem a câmera vai mostrar: { id }
   // T-38, T-41 e T-42: o diálogo do ataque no mapa e a fila dos pedidos de reação (fora de encontro.pedidos, ver reacoes.js).
   const [ataqueAberto, setAtaqueAberto] = useState(null);
   const [filaReacoes, setFilaReacoes] = useState([]);
@@ -765,11 +766,23 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
     selecionar([id]);
   };
 
+  const trocarPiso = (id) => { setPassagem(null); setPisoVisto(id); };
+  // Outro Piso: na Prévia de Jogador a tela é a do jogador, então nem nome, nem contagem, nem troca de piso.
+  const pisosDeCadaUm = previaVisao ? null : pisosDosCombatentes({ encontro, chave: vtt.chave, cena });
+  const focar = (id) => {
+    selecionar([id]);
+    const dele = pisosDeCadaUm?.de[id];
+    if (!dele) return;
+    if (dele.id !== pisoId) trocarPiso(dele.id);
+    setMostrar({ id });
+  };
+
   const mesa = {
     encontro, derivado, mundo, acoes, status: encontro.status,
     focoId: focoEfetivo, selecao: selecaoViva, escolhido, armas, linhaAtiva: linhas[focoEfetivo],
     escolherLinha: (id) => escolherVinculo("armas", id),
-    focar: (id) => selecionar([id]),
+    focar,
+    outroPiso: Object.fromEntries(Object.entries(pisosDeCadaUm?.de ?? {}).filter(([, p]) => p.id !== pisoId).map(([id, p]) => [id, p.nome])),
     parte: parteDaFicha,
     aoMostrarParte: (p) => setParteDaFicha((atual) => (atual === p ? null : atual)),
     alternarSelecao: (id) => setSelecao((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id])),
@@ -846,8 +859,8 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
         controlesDaCena={(
           <div className="vtt-controles-cena">
             {pisos.length > 1 && (
-              <select className="afty-campo" aria-label="Piso" value={pisoId ?? ""} onChange={(e) => { setPassagem(null); setPisoVisto(e.target.value); }}>
-                {pisos.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+              <select className="afty-campo" aria-label="Piso" value={pisoId ?? ""} onChange={(e) => trocarPiso(e.target.value)}>
+                {pisos.map((p) => <option key={p.id} value={p.id}>{pisosDeCadaUm ? `${p.nome} (${pisosDeCadaUm.contagem[p.id]})` : p.nome}</option>)}
               </select>
             )}
             <button type="button" className="afty-botao" onClick={() => aoAbrirBiblioteca(selecaoViva)}>Cenas Salvas</button>
@@ -902,7 +915,7 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
             )}
           </>
         )}
-        aoAbrirFicha={previaVisao ? null : abrirFicha} renderMenuDoToken={previaVisao ? null : menu}
+        mostrar={mostrar} aoAbrirFicha={previaVisao ? null : abrirFicha} renderMenuDoToken={previaVisao ? null : menu}
         pings={previaVisao ? (pulsoSismico?.pedido === pedidoVisao ? pulsoSismico.marcas : []) : pingsDaqui} contexto={contexto}
         regua={naSala?.regua && noPiso(naSala.regua) ? naSala.regua : null}
         pausa={finalizado ? null : {

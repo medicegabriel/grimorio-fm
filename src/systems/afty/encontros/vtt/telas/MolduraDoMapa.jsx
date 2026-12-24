@@ -260,7 +260,7 @@ export default function MolduraDoMapa({
   titulo = cena?.nome, subtitulo = null, onVoltar = null, acaoPrincipal = null,
   vezTokenId = null, selecao: selecaoDeFora = null, aoSelecionar = null, ordemDoTeclado = null,
   podeMover = null, aoSoltarToken = null, encaixar = null, reguaDoArrasto = null,
-  aoAbrirFicha = null, renderMenuDoToken = null,
+  mostrar = null, aoAbrirFicha = null, renderMenuDoToken = null,
   pings = [], regua = null, contexto = null, bandeja = null, barraDeGrupo = null,
   aoProcurarArquivo = null, controlesDaCena = null, avisosDaCena = null,
   rodada = null, vezNome = null, pausa = null, acoesDaSala = null, faixaDaLuta = null, somenteLeitura = null, acaoDoVazio = null,
@@ -478,6 +478,16 @@ export default function MolduraDoMapa({
     const t = (agora.current.tokens ?? []).find((x) => x.id === vezTokenId);
     if (t && camera.estado.seguindo === null) mostrarToken(t);
   }, [vezTokenId, camera, mostrarToken]);
+
+  // O pedido de fora ({ id }, um objeto novo a cada vez): espera o token chegar à lista, porque o piso pode ter trocado junto.
+  const pedidoAtendido = useRef(mostrar);
+  useEffect(() => {
+    if (!mostrar || pedidoAtendido.current === mostrar) return;
+    const t = tokens.find((x) => x.id === mostrar.id);
+    if (!t) return;
+    pedidoAtendido.current = mostrar;
+    mostrarToken(t);
+  }, [mostrar, tokens, mostrarToken]);
 
   useEffect(() => camera.assinar((estado) => {
     setSeguindo(estado.seguindo);

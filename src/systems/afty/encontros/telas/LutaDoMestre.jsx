@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from "rea
 import {
   ArrowLeft, UserPlus, Settings, RotateCw, SkipForward, Flag, PanelRightClose, PanelRightOpen, MoreHorizontal,
   Skull, CircleSlash, Trash2, ScrollText, Inbox, History, Undo2, Check, X, Swords, Heart, Activity, Clock, Users,
-  ListOrdered, FileText, RefreshCw, Dices,
+  ListOrdered, FileText, RefreshCw, Dices, Layers,
 } from "lucide-react";
 
 import { TIPO, MOTOR, ehLigado, estadoDoCombatente, fichaDoCombatente } from "../modelo";
@@ -154,7 +154,7 @@ function TopoDaLuta({ encontro, ativo, faixa, onVoltar, acoes, onReforcos, onCon
 /* A ORDEM                                                       */
 /* ============================================================ */
 
-function LinhaDaOrdem({ c, resumo, erro, vez, foco, selecionado, onFocar, onSelecionar }) {
+function LinhaDaOrdem({ c, resumo, erro, vez, foco, selecionado, piso = null, onFocar, onSelecionar }) {
   // Sem cálculo, o resumo degrada (máximos 0) e a barra mentiria: a linha mostra o aviso no lugar dela.
   const temNumero = !!resumo && c.tipo !== TIPO.MARCADOR && !erro;
   const fora = c.flags.abatido ? "abatido" : c.flags.foraDaOrdem ? "ordem" : undefined;
@@ -174,6 +174,7 @@ function LinhaDaOrdem({ c, resumo, erro, vez, foco, selecionado, onFocar, onSele
             {c.flags.abatido && <span className="ec-estado"><Skull aria-hidden="true" />Abatido</span>}
             {!c.flags.abatido && c.flags.foraDaOrdem && <span className="ec-estado"><CircleSlash aria-hidden="true" />Fora da Ordem</span>}
             <MarcaDeVisao visao={c.visao} />
+            {piso && <span className="ec-estado ec-piso" title={`Piso: ${piso}`}><Layers aria-hidden="true" /><span>{piso}</span></span>}
           </span>
         </span>
         {vez && <span className="afty-chip" data-afty-tom="destaque">Vez</span>}
@@ -190,7 +191,8 @@ function LinhaDaOrdem({ c, resumo, erro, vez, foco, selecionado, onFocar, onSele
   );
 }
 
-export function ColunaOrdem({ encontro, derivado, focoId, selecionados, onFocar, onSelecionar, onSelecionarTodos }) {
+/* `outroPiso` (só o mapa do Mestre passa): o nome do piso de quem não está no piso aberto, por id. */
+export function ColunaOrdem({ encontro, derivado, focoId, selecionados, outroPiso = null, onFocar, onSelecionar, onSelecionarTodos }) {
   const todos = derivado.ordem.filter((c) => c.tipo !== TIPO.MARCADOR);
   const todosMarcados = todos.length > 0 && todos.every((c) => selecionados.has(c.id));
   return (
@@ -210,7 +212,7 @@ export function ColunaOrdem({ encontro, derivado, focoId, selecionados, onFocar,
             <LinhaDaOrdem
               key={c.id} c={c}
               resumo={derivado.resumos[c.id]} erro={derivado.erros[c.id]}
-              vez={c.id === encontro.ativoId} foco={c.id === focoId} selecionado={selecionados.has(c.id)}
+              vez={c.id === encontro.ativoId} foco={c.id === focoId} selecionado={selecionados.has(c.id)} piso={outroPiso?.[c.id]}
               onFocar={onFocar} onSelecionar={onSelecionar}
             />
           ))}

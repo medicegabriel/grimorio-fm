@@ -93,6 +93,23 @@ export function estaNoPiso(token, cena, pisoId = null) {
   return (pisoDaCena(cena, token.piso)?.id ?? null) === (pisoDaCena(cena, pisoId)?.id ?? null);
 }
 
+/**
+ * Onde está cada um nesta cena (Outro Piso, decisão A7): `de` leva o piso `{ id, nome }` por combatente, e `contagem` quantos há em
+ * cada piso. Quem não tem token, ou está noutra cena ou num piso apagado, fica fora dos dois. Só para o Mestre.
+ */
+export function pisosDosCombatentes({ encontro, chave, cena } = {}) {
+  const { noMapa } = separarTokens({ encontro, chave });
+  const contagem = Object.fromEntries((cena?.pisos ?? []).map((p) => [p.id, 0]));
+  const de = {};
+  for (const [id, t] of Object.entries(noMapa)) {
+    const piso = estaNoPiso(t, cena, t.piso) ? pisoDaCena(cena, t.piso) : null;
+    if (!piso) continue;
+    de[id] = { id: piso.id, nome: piso.nome };
+    contagem[piso.id] += 1;
+  }
+  return { contagem, de };
+}
+
 const vidaDe = (resumo) => (resumo && resumo.pvMax > 0 ? Math.max(0, Math.min(1, resumo.pv / resumo.pvMax)) : null);
 
 /**

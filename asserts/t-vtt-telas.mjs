@@ -465,9 +465,9 @@ t("no trilho só um fica aceso", [
   t("câmera: sem folga, o enquadramento é o de sempre", [k.estado.z, k.estado.x, k.estado.y], [2, 100, 50]);
 
   const moldura = fontes.find(([n]) => n === "telas/MolduraDoMapa.jsx")[1];
-  t("a vez, o Tab e o aviso que volta só andam se precisar, e o pedido direto centraliza", [
+  t("a vez, o Tab, o cartão da Ordem e o aviso que volta só andam se precisar, e o pedido direto centraliza", [
     (moldura.match(/mostrarToken\(t\)/g) ?? []).length, (moldura.match(/camera\.centrar\(t\.x, t\.y\)/g) ?? []).length,
-  ], [3, 1]);
+  ], [4, 1]);
   t("o painel por cima do mapa e a gaveta contam como folga", moldura.includes(`direita: larguraDe('.vtt-painel[data-por-cima="sim"]'), esquerda: larguraDe(".vtt-gaveta"),`), true);
   t("os avisos do topo também contam como folga, só quando há algum", moldura.includes("cima: avisos?.offsetHeight ? avisos.offsetTop + avisos.offsetHeight : 0,"), true);
   t("o aviso que volta depois faz a câmera conferir de novo, menos se a pessoa mexeu no mapa", [
