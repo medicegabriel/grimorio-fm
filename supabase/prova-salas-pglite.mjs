@@ -561,7 +561,10 @@ t("privilégios", priv[0], { anon_rpc: false, auth_rpc: true, auth_interna: fals
 const pub = await su("select pubinsert, pubupdate, pubdelete, pubtruncate from pg_publication where pubname = 'supabase_realtime'");
 t("publicação sem DELETE", pub[0], { pubinsert: true, pubupdate: true, pubdelete: false, pubtruncate: false });
 t("tabelas publicadas", (await su("select tablename from pg_publication_tables where pubname = 'supabase_realtime' order by 1")).map((r) => r.tablename),
-  ["sala_compartilhamentos", "sala_estado", "sala_fichas", "sala_membros", "sala_operacoes", "sala_operacoes_publicas", "sala_ordem_mestre", "sala_resumos"]);
+  ["sala_acesso_blocos", "sala_cena_blocos", "sala_cenas", "sala_compartilhamentos", "sala_delegacoes", "sala_desenhos", "sala_encontro",
+    "sala_estado", "sala_extensoes", "sala_extensoes_mestre", "sala_fichas", "sala_materiais", "sala_membros", "sala_midia", "sala_movimentos",
+    "sala_nevoa", "sala_operacoes", "sala_operacoes_publicas", "sala_ordem_mestre", "sala_pedidos_movimento", "sala_projetor", "sala_resumos",
+    "sala_tokens", "sala_vista_area", "sala_vista_tokens", "sala_vitais"]);
 t("replica identity padrão", (await su(`select count(*)::int as n from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relname like 'sala_%' and c.relkind = 'r' and c.relreplident <> 'd'`))[0].n, 0);
 t("RLS em toda tabela das Salas", (await su(`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
