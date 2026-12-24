@@ -9,6 +9,9 @@
 export const ZOOM_MIN = 0.02; // um mapa de 16.384 px cabe num celular de 375 px
 export const ZOOM_MAX = 4;
 
+/** Quanto da tela a interface cobre de cada lado, em px. Zero até a moldura flutuante (etapa 11 da revisão visual). */
+export const SEM_FOLGA = Object.freeze({ cima: 0, direita: 0, baixo: 0, esquerda: 0 });
+
 const finito = (v) => typeof v === "number" && Number.isFinite(v);
 export const limitarZoom = (z) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
 
@@ -62,6 +65,37 @@ export function criarCamera() {
       estado.y = y;
       avisar();
     },
+    /**
+     * Traz o ponto do mundo para a vista SÓ SE PRECISAR (autor, 2026-12-24). Na área livre (a tela menos a `folga`), nada anda.
+     * Fora dela, a câmera o põe no meio da área livre e para na borda de `limites` (o retângulo do mapa). O eixo em que o mapa
+     * cabe inteiro fica no centro. `raio` (px da cena) é o tamanho do que tem de aparecer em volta do ponto. Devolve se andou.
+     */
+    mostrar(x, y, { raio = 0, folga = SEM_FOLGA, limites = null } = {}) {
+      if (!finito(x) || !finito(y)) return false;
+      const livre = { ...SEM_FOLGA, ...folga };
+      const eixo = (ponto, atual, tela, antes, depois, de, ate) => {
+        const meia = Math.max(1, tela - antes - depois) / 2 / estado.z;
+        const desvio = (antes - depois) / 2 / estado.z; // do centro da tela ao centro da área livre
+        const borda = Math.max(0, meia - raio);
+        if (Math.abs(ponto - atual - desvio) <= borda + 1e-6) return null;
+        let centro = ponto;
+        if (finito(de) && finito(ate)) {
+          centro = ate - de <= meia * 2 ? (de + ate) / 2 : Math.min(ate - meia, Math.max(de + meia, ponto));
+          // Token fora do mapa: a borda o deixaria de fora.
+          if (Math.abs(ponto - centro) > meia) centro = ponto;
+        }
+        return centro - desvio;
+      };
+      const novoX = eixo(x, estado.x, largura, livre.esquerda, livre.direita, limites?.x0, limites?.x1);
+      const novoY = eixo(y, estado.y, altura, livre.cima, livre.baixo, limites?.y0, limites?.y1);
+      const ficou = (novo, atual) => novo === null || Math.abs(novo - atual) < 1e-6;
+      if (ficou(novoX, estado.x) && ficou(novoY, estado.y)) return false;
+      estado.seguindo = null;
+      estado.x = novoX ?? estado.x;
+      estado.y = novoY ?? estado.y;
+      avisar();
+      return true;
+    },
     zoom(fator) {
       if (!finito(fator) || fator <= 0) return;
       estado.z = limitarZoom(estado.z * fator);
@@ -91,16 +125,19 @@ export function criarCamera() {
       acompanhar();
       avisar();
     },
-    /** Põe o retângulo do mundo inteiro na tela. Sem tamanho medido, ou retângulo vazio, não mexe. */
-    enquadrar(r, margem = 16) {
+    /** Põe o retângulo do mundo inteiro na área livre da tela. Sem tamanho medido, ou retângulo vazio, não mexe. */
+    enquadrar(r, margem = 16, folga = SEM_FOLGA) {
       if (!r || !(largura > 0) || !(altura > 0)) return false;
       const w = r.x1 - r.x0;
       const h = r.y1 - r.y0;
       if (!(w > 0) || !(h > 0)) return false;
       estado.seguindo = null;
-      estado.z = limitarZoom(Math.min(Math.max(1, largura - margem * 2) / w, Math.max(1, altura - margem * 2) / h));
-      estado.x = (r.x0 + r.x1) / 2;
-      estado.y = (r.y0 + r.y1) / 2;
+      const { cima, direita, baixo, esquerda } = { ...SEM_FOLGA, ...folga };
+      estado.z = limitarZoom(Math.min(
+        Math.max(1, largura - esquerda - direita - margem * 2) / w, Math.max(1, altura - cima - baixo - margem * 2) / h,
+      ));
+      estado.x = (r.x0 + r.x1) / 2 - (esquerda - direita) / 2 / estado.z;
+      estado.y = (r.y0 + r.y1) / 2 - (cima - baixo) / 2 / estado.z;
       avisar();
       return true;
     },

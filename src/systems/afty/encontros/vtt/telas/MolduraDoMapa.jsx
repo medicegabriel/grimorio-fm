@@ -13,7 +13,7 @@ import { criarCamera } from "./camera.js";
 import { acesoNoTrilho, acoes as lerAcoes, assinar as assinarEncaixes, doPapel, paineis as lerPaineis } from "./paineis.js";
 import { ferramentas as lerFerramentas } from "../ferramentas/itens.js";
 import { estadoDasFerramentas } from "../ferramentas/estado.js";
-import { celulaDe } from "./geometria.js";
+import { celulaDe, ladoDoToken } from "./geometria.js";
 import { limitesDaCena, pisoDaCena } from "./mapas.js";
 import { gravarPreferencia, lerPreferencia } from "./preferencia.js";
 import { NOMES, criarDesenhistaComQueda, sondarAceleracao } from "./selecao.js";
@@ -384,9 +384,13 @@ export default function MolduraDoMapa({
 
   /* ---- a câmera ---- */
 
+  const limitesDeAgora = useCallback(() => {
+    const s = agora.current;
+    return limitesDaCena(s.cena, s.piso, (m) => blocos?.manifestoDe(m) ?? null);
+  }, [blocos]);
   const enquadrar = useCallback(() => {
     const s = agora.current;
-    const limites = limitesDaCena(s.cena, s.piso, (m) => blocos?.manifestoDe(m) ?? null);
+    const limites = limitesDeAgora();
     if (limites) return camera.enquadrar(limites);
     // Cena vazia: os tokens no meio, ou a origem, com a célula num tamanho de dedo.
     const lista = s.tokens ?? [];
@@ -394,7 +398,7 @@ export default function MolduraDoMapa({
     camera.centrar(meio("x"), meio("y"));
     camera.zoom(CELULA_NA_CENA_VAZIA / celulaDe(s.cena) / camera.estado.z);
     return true;
-  }, [camera, blocos]);
+  }, [camera, limitesDeAgora]);
 
   const enquadrada = useRef(null);
   // Imagem sem tamanho na cena só tem limite depois que a fonte diz o tamanho dela.
@@ -410,13 +414,24 @@ export default function MolduraDoMapa({
     if (t) camera.centrar(t.x, t.y);
   }, [camera]);
 
-  // A vez mudou: a câmera vai junto (seção 2.2, luta ativa). Quem segue um token continua nele.
+  /* Só anda se o token não estiver à vista. Centralizar na Vez e o toque duplo no vazio são pedidos diretos e sempre centralizam. */
+  const mostrarToken = useCallback((t) => {
+    // Token embaixo do painel que abre por cima do mapa, ou da gaveta, não está à vista.
+    const larguraDe = (seletor) => raizRef.current?.querySelector(seletor)?.offsetWidth ?? 0;
+    camera.mostrar(t.x, t.y, {
+      raio: ladoDoToken(t, celulaDe(agora.current.cena)) / 2, limites: limitesDeAgora(),
+      folga: { direita: larguraDe('.vtt-painel[data-por-cima="sim"]'), esquerda: larguraDe(".vtt-gaveta") },
+    });
+  }, [camera, limitesDeAgora]);
+
+  // A vez mudou: a câmera mostra quem está nela (seção 2.2, luta ativa). Quem segue um token continua nele.
   const vezAnterior = useRef(vezTokenId);
   useEffect(() => {
     if (vezAnterior.current === vezTokenId) return;
     vezAnterior.current = vezTokenId;
-    if (camera.estado.seguindo === null) centralizarNaVez();
-  }, [vezTokenId, camera, centralizarNaVez]);
+    const t = (agora.current.tokens ?? []).find((x) => x.id === vezTokenId);
+    if (t && camera.estado.seguindo === null) mostrarToken(t);
+  }, [vezTokenId, camera, mostrarToken]);
 
   useEffect(() => camera.assinar((estado) => {
     setSeguindo(estado.seguindo);
@@ -828,7 +843,7 @@ export default function MolduraDoMapa({
               <li key={t.id}>
                 <button
                   type="button" className="vtt-botao" aria-pressed={selecao.includes(t.id)}
-                  onFocus={() => { selecionar([t.id]); camera.centrar(t.x, t.y); }}
+                  onFocus={() => { selecionar([t.id]); mostrarToken(t); }}
                   onKeyDown={(e) => teclaNoToken(e, t)}
                   onClick={() => selecionar([t.id])}
                 >

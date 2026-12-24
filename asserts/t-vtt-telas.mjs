@@ -398,6 +398,53 @@ t("no trilho só um fica aceso", [
   t("o menu do token cresce com o rótulo", [/\.vtt-menu \{[^}]*width: max-content;/.test(de("telas/vtt.css")), /- 232/.test(moldura)], [true, false]);
 }
 
+/* ---------------------------------------------------------------- 8. revisão visual, etapa 6: Câmera Só se Precisar */
+
+{
+  const limites = { x0: 0, y0: 0, x1: 2000, y1: 1000 };
+  // Tela de 400 x 300 com o centro em (500, 500), num mapa de 2000 x 1000.
+  const c = (z = 1, x = 500, y = 500) => {
+    const k = CAM.criarCamera();
+    k.medida(400, 300);
+    k.zoom(z);
+    k.centrar(x, y);
+    k.avisos = 0;
+    k.assinar(() => { k.avisos++; });
+    return k;
+  };
+  const mostrar = (k, x, y, opcoes) => [k.mostrar?.(x, y, opcoes), k.estado.x, k.estado.y];
+  let k = c();
+  t("câmera: ponto à vista não move nem avisa", [mostrar(k, 690, 640, { limites }), k.avisos], [[false, 500, 500], 0]);
+  t("câmera: ponto fora vai para o centro, só no eixo que precisa", mostrar(k, 900, 500, { limites }), [true, 900, 500]);
+  t("câmera: a borda do mapa segura", mostrar(c(), 1950, 20, { limites }), [true, 1800, 150]);
+  t("câmera: já na borda, com o token no canto, fica parada", (() => { const x = c(1, 1800, 150); return [mostrar(x, 1990, 10, { limites, raio: 32 }), x.avisos]; })(), [[false, 1800, 150], 0]);
+  t("câmera: token cortado na beirada conta como fora", [mostrar(c(), 690, 500, { limites, raio: 32 })[0], mostrar(c(), 690, 500, { limites })[0]], [true, false]);
+  t("câmera: a folga de cada lado conta", [
+    mostrar(c(), 650, 500, { limites, folga: { direita: 100 } }), // coberto pela direita: vai para o meio da área livre
+    mostrar(c(), 350, 500, { limites, folga: { direita: 100 } }),
+    mostrar(c(), 500, 400, { limites, folga: { cima: 80 } }),
+  ], [[true, 700, 500], [false, 500, 500], [true, 500, 360]]);
+  t("câmera: com folga, a borda do mapa encosta na área livre", mostrar(c(), 1990, 500, { limites, folga: { direita: 100 } }), [true, 1900, 500]);
+  t("câmera: mapa menor que a tela fica no centro", mostrar(c(0.1, 9000, 9000), 100, 100, { limites }), [true, 1000, 500]);
+  t("câmera: token fora do mapa aparece mesmo assim", mostrar(c(), 3000, 500, { limites }), [true, 3000, 500]);
+  t("câmera: sem limites, só centraliza", mostrar(c(), 3000, 2000), [true, 3000, 2000]);
+  k = c();
+  k.acompanhar(() => ({ x: 500, y: 500 }));
+  k.seguir("a");
+  t("câmera: mostrar o que já está à vista não solta quem ela segue", [mostrar(k, 520, 500, { limites })[0], k.estado.seguindo], [false, "a"]);
+  k = c();
+  k.enquadrar({ x0: 0, y0: 0, x1: 200, y1: 100 }, 0, { direita: 200 });
+  t("câmera: Ver o Mapa Inteiro aceita folga por lado", [k.estado.z, k.estado.x, k.estado.y], [1, 200, 50]);
+  k.enquadrar({ x0: 0, y0: 0, x1: 200, y1: 100 }, 0);
+  t("câmera: sem folga, o enquadramento é o de sempre", [k.estado.z, k.estado.x, k.estado.y], [2, 100, 50]);
+
+  const moldura = fontes.find(([n]) => n === "telas/MolduraDoMapa.jsx")[1];
+  t("a vez e o Tab só andam se precisar, e o pedido direto centraliza", [
+    (moldura.match(/mostrarToken\(t\)/g) ?? []).length, (moldura.match(/camera\.centrar\(t\.x, t\.y\)/g) ?? []).length,
+  ], [2, 1]);
+  t("o painel por cima do mapa e a gaveta contam como folga", /folga: \{ direita: larguraDe\('\.vtt-painel\[data-por-cima="sim"\]'\), esquerda: larguraDe\("\.vtt-gaveta"\) \}/.test(moldura), true);
+}
+
 /* ---------------------------------------------------------------- fim */
 
 if (bad.length) {
