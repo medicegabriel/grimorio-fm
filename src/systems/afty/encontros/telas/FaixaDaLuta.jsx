@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef } from "react";
-import { Swords, SkipForward, EyeOff } from "lucide-react";
+import { Flag, Swords, SkipForward, EyeOff } from "lucide-react";
 
 import "../encontro-g2.css";
 import { BarraCurta } from "./pecas-encontro";
@@ -19,15 +19,15 @@ import { FAIXA_DE_EXEMPLO } from "./pecas-dados";
  * iniciativa (o banco só dá a posição), e a Vida em Barra vem em cinco faixas, sem
  * número. `FAIXA_DE_EXEMPLO` segue como padrão da prévia.
  *
- * `dados.ativa === false` é a Sala planejando: a faixa diz Planejando e o Encerrar
- * Meu Turno fica apagado. `acoes` é o lugar dos botões da Sala (abrir o painel).
+ * `dados.estado` é planejando, ativo ou finalizado, e só no ativo há rodada e vez. O Encerrar Meu Turno fica apagado fora da vez, e
+ * quem não joga (`semTurno`, o Espectador) nem o tem. `acoes` é o lugar dos botões da Sala (abrir o painel).
  *
  * A altura da faixa vai para `--ec-faixa-h` na raiz que a envolve, e o cabeçalho
  * da Ficha gruda logo abaixo dela (`encontro-g2.css`).
  * ============================================================
  */
 
-export default function FaixaDaLuta({ dados = FAIXA_DE_EXEMPLO, onEncerrar = () => {}, raizComFaixa = null, acoes = null, enviando = false }) {
+export default function FaixaDaLuta({ dados = FAIXA_DE_EXEMPLO, onEncerrar = () => {}, raizComFaixa = null, acoes = null, enviando = false, semTurno = false }) {
   const ref = useRef(null);
   /* A altura medida vai para a raiz, para o cabeçalho da Ficha grudar embaixo (ela muda quando a ordem quebra a linha). */
   useLayoutEffect(() => {
@@ -41,17 +41,18 @@ export default function FaixaDaLuta({ dados = FAIXA_DE_EXEMPLO, onEncerrar = () 
     return () => ro.disconnect();
   }, [raizComFaixa]);
 
-  const ativa = dados.ativa !== false;
+  const finalizado = dados.estado === "finalizado";
+  const ativa = dados.ativa !== false && !finalizado;
   const vez = dados.ordem.find((c) => c.id === dados.vezId) ?? null;
   const minha = ativa && !!vez && dados.minhas.includes(vez.id);
   return (
     /* A raiz `.afty-ficha` dá os tokens do tema padrão à faixa, que fica fora da Ficha. É ela que gruda no topo. */
     <div className="afty-ficha ec-faixa-raiz">
-    <div ref={ref} className="ec-faixa" data-minha-vez={minha ? "sim" : undefined} role="region" aria-label="Luta em Andamento">
+    <div ref={ref} className="ec-faixa" data-minha-vez={minha ? "sim" : undefined} role="region" aria-label={ativa ? "Luta em Andamento" : finalizado ? "Luta Finalizada" : "Luta em Planejamento"}>
       {ativa ? (
         <span className="ec-faixa-rodada"><Swords aria-hidden="true" />Rodada <b className="afty-valor">{dados.rodada}</b></span>
       ) : (
-        <span className="ec-faixa-rodada"><Swords aria-hidden="true" />Planejando</span>
+        <span className="ec-faixa-rodada">{finalizado ? <><Flag aria-hidden="true" />Finalizado</> : <><Swords aria-hidden="true" />Planejando</>}</span>
       )}
       {ativa && (
         <span className="ec-faixa-vez" aria-live="polite">
@@ -68,9 +69,11 @@ export default function FaixaDaLuta({ dados = FAIXA_DE_EXEMPLO, onEncerrar = () 
           </li>
         ))}
       </ol>
-      <button type="button" className="afty-botao ec-faixa-encerrar" data-afty-tom={minha ? "destaque" : undefined} disabled={!minha || enviando} onClick={onEncerrar}>
-        <SkipForward aria-hidden="true" />Encerrar Meu Turno
-      </button>
+      {!semTurno && (
+        <button type="button" className="afty-botao ec-faixa-encerrar" data-afty-tom={minha ? "destaque" : undefined} disabled={!minha || enviando} onClick={onEncerrar}>
+          <SkipForward aria-hidden="true" />Encerrar Meu Turno
+        </button>
+      )}
       {acoes}
     </div>
     </div>

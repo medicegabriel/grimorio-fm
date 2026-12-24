@@ -161,15 +161,18 @@
 .sl-presentes-aviso { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; font-size: 12.5px; color: var(--afty-aviso); }
 .sl-presentes-aviso svg { width: 14px; height: 14px; flex: none; }
 /* Na faixa do jogador no telefone, o botão dos rostos daria uma linha a mais à faixa grudada. Ele sobe para a ponta direita
-   da linha da Rodada (que sobra), só com o ponto e a contagem, e a lista segue no toque. A margem negativa mantém o toque de
-   44 px sem engordar a linha. */
+   da linha da Rodada (que sobra), só com o ponto e a contagem, e a lista segue no toque. O botão tem 28 px à vista, dentro da
+   faixa, e a área invisível leva o toque a 44 px. */
 @media (max-width: 720px) {
   .ec-faixa > :not(.ec-faixa-rodada, .ec-faixa-vez, .sl-presentes) { order: 1; }
-  .ec-faixa > .sl-presentes { margin-left: auto; margin-block: -8px -12px; }
+  .ec-faixa > .sl-presentes { margin-left: auto; }
+  .ec-faixa > .ec-faixa-ordem { flex-basis: 100%; }
   /* O topo do Mestre no telefone também: o ponto e a contagem, e o código sai do botão Sala (ele segue nos Controles). */
   :is(.ec-faixa, .ec-topo) .sl-rostos { display: none; }
   :is(.ec-faixa, .ec-topo) .sl-presentes[data-conectado] .sl-presentes-botao::before { content: ""; width: 8px; height: 8px; border-radius: 9999px; background: var(--afty-cura); }
   :is(.ec-faixa, .ec-topo) .sl-presentes-botao { min-height: 44px; min-width: 44px; padding-inline: 8px; gap: 5px; justify-content: center; }
+  .ec-faixa > .sl-presentes > .sl-presentes-botao { position: relative; min-height: 28px; height: 28px; padding-block: 0; }
+  .ec-faixa > .sl-presentes > .sl-presentes-botao::after { content: ""; position: absolute; inset: -8px 0; }
   .ec-topo .sl-botao-sala b { display: none; }
 }
 

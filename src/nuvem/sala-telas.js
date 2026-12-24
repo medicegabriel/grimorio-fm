@@ -73,6 +73,8 @@ export function barraDoResumo(resumo) {
 
 /* ---------- a faixa da luta ---------- */
 
+const ESTADOS_DA_FAIXA = ["planejando", "ativo", "finalizado"]; // os do Encontro (afty-encontro.js), que esta folha não importa
+
 /**
  * Os dados da `FaixaDaLuta` de quem está na Sala: a rodada, de quem é a vez e a ordem que esta conta pode ler. A criatura
  * Oculta não tem posição e não entra. Na vez dela nenhum resumo visível está `na_vez`: a faixa diz só que não é a vez
@@ -93,6 +95,7 @@ export function faixaDoJogador(retrato) {
   const vez = resumos.find((r) => r.na_vez && r.posicao != null) ?? null;
   return {
     rodada: Math.max(1, inteiro(retrato?.estado?.rodada) || 1),
+    estado: ESTADOS_DA_FAIXA.includes(retrato?.estado?.status) ? retrato.estado.status : "planejando",
     ativa: retrato?.estado?.status === "ativo",
     vezId: vez?.combatente ?? null,
     minhas: [...minhas],

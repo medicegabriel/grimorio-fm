@@ -366,7 +366,7 @@ export default function TelaDoJogador({ modelo2, cliente, retrato, grupo, person
         <ReacoesDoJogador key={JSON.stringify([retrato.eu.conta, epoca, faixa.rodada, meus.map((m) => m.resumo.combatente)])}
           cliente={cliente} retrato={retrato} meus={meus} epoca={epoca} conta={retrato.eu.conta} />
       </Suspense>}
-      <FaixaDaLuta dados={avisoEncontroDoMestre ? { ...faixa, minhas: [] } : { ...faixa, minhas: [...faixa.minhas, ...controladas.map((d) => d.combatente)] }} onEncerrar={encerrar} enviando={enviando} acoes={botaoPainel} />
+      <FaixaDaLuta dados={avisoEncontroDoMestre ? { ...faixa, minhas: [] } : { ...faixa, minhas: [...faixa.minhas, ...controladas.map((d) => d.combatente)] }} onEncerrar={encerrar} enviando={enviando} semTurno={!ehJogador} acoes={botaoPainel} />
       {(avisoEncontroDoMestre || erro || reenvio || retrato.fase === FASE.SEM_CONEXAO || vitaisDoMestre(retrato).some((v) => v.estado === "pedido")) && (
         <div className="afty-ficha ec-raiz sl-avisos">
           {avisoEncontroDoMestre}

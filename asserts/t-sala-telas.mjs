@@ -10,7 +10,7 @@
      5. os sinais do jogador para o Mestre (iniciativa e Encerrar Meu Turno): agem uma vez, na vez certa, na rodada certa,
         e o que já foi tratado não volta (nem num aparelho que releu a Sala desde o começo);
      6. a rolagem de fórmula do Mestre e a rolagem da Ficha na forma que o banco aceita;
-     7. o Histórico desenhado sem operação;
+     7. a faixa desenhada nos três estados e para o Espectador, e o Histórico sem operação;
      8. o texto de tela dos arquivos novos: sem ponto e vírgula e sem travessão. */
 import { readFileSync, readdirSync } from "node:fs";
 import { register } from "node:module";
@@ -83,6 +83,10 @@ const retratoBase = () => ({
   const f2 = T.faixaDoJogador(r);
   t("faixa: na vez da Oculta ninguém visível está na vez", f2.vezId, null);
   t("faixa: planejando não está ativa", T.faixaDoJogador({ ...r, estado: { status: "planejando", rodada: 1 } }).ativa, false);
+  t("faixa: os três estados", ["planejando", "ativo", "finalizado", undefined].map((status) => {
+    const x = T.faixaDoJogador({ ...r, estado: { status, rodada: 1 } });
+    return [x.estado, x.ativa];
+  }), [["planejando", false], ["ativo", true], ["finalizado", false], ["planejando", false]]);
 }
 
 /* ---------- 2. colegas e criaturas ---------- */
@@ -242,6 +246,18 @@ const retratoBase = () => ({
     const vazio = HistoricoDaFicha ? renderToStaticMarkup(createElement(HistoricoDaFicha, {
       meu: { resumo: { nome: "Lia", combatente: "pj_lia" }, ficha: { id: "sem-sessao" } }, retrato: retratoBase(), cliente: null,
     })) : "";
+    const { default: FaixaDaLuta } = await server.ssrLoadModule("/src/systems/afty/encontros/telas/FaixaDaLuta.jsx");
+    const faixa = (status, extra = {}) => {
+      const html = renderToStaticMarkup(createElement(FaixaDaLuta, { dados: T.faixaDoJogador({ ...retratoBase(), estado: { status, rodada: 3 } }), ...extra }));
+      const botao = html.match(/<button[^>]*>/)?.[0] ?? null;
+      return [["Planejando", "Rodada", "Finalizado", "Sua Vez"].filter((x) => html.includes(x)), botao && (/disabled/.test(botao) ? "apagado" : "aceso")];
+    };
+    t("faixa planejando", faixa("planejando"), [["Planejando"], "apagado"]);
+    t("faixa na luta", faixa("ativo"), [["Rodada", "Sua Vez"], "aceso"]);
+    t("faixa finalizada", faixa("finalizado"), [["Finalizado"], "apagado"]);
+    t("o Espectador não tem Encerrar Meu Turno", ["planejando", "ativo", "finalizado"].map((s) => faixa(s, { semTurno: true })[1]), [null, null, null]);
+    t("a tela da Sala diz quem não joga", readFileSync(new URL("../src/nuvem/sala-ui/TelaDoJogador.jsx", import.meta.url), "utf8").includes("semTurno={!ehJogador}"), true);
+    t("os presentes não saem da faixa no celular", /\.ec-faixa > \.sl-presentes \{[^}]*margin-block/.test(readFileSync(new URL("../src/nuvem/sala-ui/sala-ui.css", import.meta.url), "utf8")), false);
     t("Histórico sem operação diz isso, com o nome da ficha", [vazio.includes("Nenhuma Operação"), vazio.includes("Lia")], [true, true]);
   } finally {
     console.error = erro;
