@@ -505,6 +505,24 @@ const base = (extra = {}) => ({ cena: cena(), piso: "p1", tokens, visoes, donos,
   t("14. sem elas, a área não ganha campo", "regrasDeMovimento" in so.vista.area, false);
 }
 
+/* ------------------------------------------------------------------ 15. a porta fechada no próprio limite da visão */
+{
+  // Ela cai inteira na aresta reta de A, sem vértice nela. Dos quatro lados, a que fechou à vista sai Fechada.
+  const lados = { direita: [[500, 400], [500, 500], 400, 450], esquerda: [[500, 400], [500, 500], 600, 450], pe: [[400, 500], [500, 500], 450, 400], topo: [[400, 500], [500, 500], 450, 600] };
+  const fechou = ([a, b, x, y]) => {
+    const emPe = a[0] === b[0];
+    const paredes = [[emPe ? [500, 0] : [0, 500], a], [b, emPe ? [500, 1000] : [1000, 500]]].map(([p, q], i) => ({ id: `m${i}`, a: p, b: q, tipo: "parede" }));
+    let antes = null;
+    return ["aberta", "fechada"].map((estado) => {
+      antes = P.projetarVista(base({ cena: cena({ paredes, portas: [{ id: "d", a, b, estado }] }), tokens: [pj("a", x, y)] }), jogador("a"),
+        { memoriaAnterior: antes?.memoria ?? null, elementosAnteriores: antes?.elementos ?? null }).area;
+      return antes.elementos.portas[0].estado;
+    });
+  };
+  t("15. a porta que fecha à vista sai Fechada, dos quatro lados", Object.fromEntries(Object.entries(lados).map(([k, v]) => [k, fechou(v)])),
+    { direita: ["aberta", "fechada"], esquerda: ["aberta", "fechada"], pe: ["aberta", "fechada"], topo: ["aberta", "fechada"] });
+}
+
 if (falhas.length) {
   console.log(`FALHAS (${falhas.length}):`);
   for (const f of falhas) console.log("  " + f);

@@ -441,14 +441,23 @@ function paredesDaVista(piso, zona) {
   return out.sort((x, y) => x.a[0] - y.a[0] || x.a[1] - y.a[1] || x.b[0] - y.b[0] || x.b[1] - y.b[1] || (x.visao < y.visao ? -1 : x.visao > y.visao ? 1 : 0));
 }
 
+/* A porta fechada que cai inteira numa aresta reta de A é colinear a ela, e o teste de contato não a acha do lado de fora do par e
+   ímpar (a direita e o pé). Com 1 px de espessura ela a cruza. Sem isto, a porta à vista saía com o estado de antes. */
+function portaTocaA({ a, b }, zona) {
+  if (zona.tocaA([anelDoSegmento(a, b)])) return true;
+  const longo = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (!longo) return false;
+  const [nx, ny] = [(a[1] - b[1]) / longo, (b[0] - a[0]) / longo];
+  return zona.tocaA([[[a[0] - nx, a[1] - ny], [b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny], [a[0] + nx, a[1] + ny]]]);
+}
+
 function portasDaVista(piso, zona, anteriores) {
   const out = [];
   const vistas = new Map((Array.isArray(anteriores?.portas) ? anteriores.portas : []).filter((p) => idOuNull(p?.id)).map((p) => [p.id, p.estado]));
   for (const d of piso.portas ?? []) {
     if (d.secreta === true) continue;
-    const anel = [anelDoSegmento(d.a, d.b)];
-    if (zona.tocaA(anel)) out.push({ id: d.id, a: d.a, b: d.b, estado: d.estado });
-    else if (zona.toca(anel)) out.push({ id: d.id, a: d.a, b: d.b, estado: vistas.get(d.id) ?? "fechada" });
+    if (portaTocaA(d, zona)) out.push({ id: d.id, a: d.a, b: d.b, estado: d.estado });
+    else if (zona.toca([anelDoSegmento(d.a, d.b)])) out.push({ id: d.id, a: d.a, b: d.b, estado: vistas.get(d.id) ?? "fechada" });
   }
   return out.sort(porId);
 }
