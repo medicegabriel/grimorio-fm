@@ -17,10 +17,13 @@ function distanciaAoSegmento(p, [ax, ay], [bx, by]) {
   return Math.hypot(p.x - ax - t * dx, p.y - ay - t * dy);
 }
 
-/** As portas que se abrem e fecham agora: a até uma casa do centro de um token de `meus`, e nem secretas nem trancadas. `por` é o token. */
-export function portasAoAlcance(portas, meus, celula) {
+/**
+ * As portas que se abrem e fecham agora: nem secretas nem trancadas, e a até uma casa do centro de um token de `meus` que a vê
+ * (`ve(porta, token)`, de olharDasPortas em src/nuvem/sala-vtt.js). `por` é o token.
+ */
+export function portasAoAlcance(portas, meus, celula, ve = () => true) {
   return (portas ?? []).filter((p) => p.id && p.estado !== "trancada")
-    .map((p) => ({ ...p, por: meus.find((t) => distanciaAoSegmento(t, p.a, p.b) <= celula) ?? null })).filter((p) => p.por);
+    .map((p) => ({ ...p, por: meus.find((t) => distanciaAoSegmento(t, p.a, p.b) <= celula && ve(p, t)) ?? null })).filter((p) => p.por);
 }
 
 /* ---- o nome ---- */

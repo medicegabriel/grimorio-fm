@@ -572,7 +572,7 @@ const areaDe = (x0, x1, extra = {}) => ({
   t("14B. a secreta, a trancada e a que está a mais de uma casa não têm botão nem nome", [perto?.map((p) => p.id), Object.keys(L.nomesDasPortas(perto ?? [], 70) ?? {})], [["d1"], ["d1"]]);
   const mapa = semComentario(fonte("nuvem/sala-ui/MapaDoJogador.jsx"));
   t("14B. quem assiste não tem botão, e as duas molduras usam a mesma conta", [
-    mapa.includes('papel === "jogador" ? portasAoAlcance(vista.comMinhasPortas(atual.cenaId, atual.piso, cena.pisos[0].portas), meus, celula) : []'), mapa.split("portasAoAlcance(").length - 1, mapa.includes("{!ilhas && portas.map((p) => {"),
+    mapa.includes('papel === "jogador" ? vista.comMinhasPortas(atual.cenaId, atual.piso, cena.pisos[0].portas) : []'), mapa.split("portasAoAlcance(").length - 1, mapa.includes("{!ilhas && portas.map((p) => {"),
   ], [true, 1, true]);
   t("14B. o pedido leva a porta e o token dela, e a ação do banco é a de antes", [
     mapa.includes('vista.abrirPorta(id, p.por.id, { ...atual, aberta: p.estado !== "aberta" })'),
@@ -580,7 +580,7 @@ const areaDe = (x0, x1, extra = {}) => ({
   ], [true, true]);
 }
 
-/* A porta ao alcance mas fora da área à vista (2026-12-25): a projeção guarda o último estado visto, e o botão segue a resposta do banco. */
+/* A porta que sai de vista ao ser fechada (2026-12-25): a projeção guarda o último estado visto, e o botão segue a resposta do banco. */
 {
   const b = bancoFalso();
   let epoca = 1;
@@ -610,6 +610,78 @@ const areaDe = (x0, x1, extra = {}) => ({
   naVista("fechada");
   await v.reler();
   t("a época nova esquece a resposta", portas(), ["fechada"]);
+  v.desligar();
+}
+
+/* Só a porta que ele vê (autor, 2026-12-25): o botão sai da área que a projeção de verdade manda, e do caminho até o token. */
+{
+  const { projetarVista } = await import("../src/systems/afty/encontros/vtt/projecao.js");
+  const L = await import("../src/systems/afty/encontros/vtt/telas/lugar-das-portas.js");
+  const parede = (id, a, b, extra = {}) => ({ id, a, b, tipo: "parede", ...extra });
+  const tok = (id, x, y, extra = {}) => ({ id, cenaId: "c", piso: "t", tipo: "personagem", dono: LIA, nome: id, x, y, elevacao: 0, pv: 9, pvMax: 9, ...extra });
+  /* A porta `d` numa parede em pé, e a `v` do outro lado, encostada na quina dela. */
+  const DUAS = { paredes: [parede("w1", [1216, 0], [1216, 896]), parede("w2", [1216, 960], [1216, 2048])], portas: [{ id: "d", a: [1216, 896], b: [1216, 960] }, { id: "v", a: [1216, 960], b: [1280, 960] }] };
+  const vista = ({ tokens, estados = {}, luz = "plena", luzes = [], opcoes = {}, donos, ...piso }, antes = null) => {
+    const base = { ...DUAS, ...piso };
+    const cena = normalizarCena({ id: "c", nome: "T", largura: 2048, altura: 2048, grade: { celulaPx: 64, metrosPorCelula: 1.5 }, ambiente: { luz }, pisos: [{
+      id: "t", nome: "T", ordem: 0, luzes, paredes: base.paredes, portas: base.portas.map((p) => ({ ...p, estado: estados[p.id] ?? "fechada" })),
+    }] });
+    return projetarVista({ cena, piso: "t", tokens, visoes: {}, donos }, { conta: LIA, papel: "jogador", controla: tokens.filter((x) => x.dono === LIA).map((x) => x.id) },
+      { ...opcoes, memoriaAnterior: antes?.memoria ?? null, elementosAnteriores: antes?.elementos ?? null }).area;
+  };
+  const doPiso = (area) => V.cenaDaVista(area).pisos[0].portas;
+  const botoes = (area, meus) => L.portasAoAlcance(doPiso(area), meus, 64, V.olharDasPortas?.(area, doPiso(area))).map((p) => `${p.id}:${p.estado}:${p.por.id}`);
+  const lia = tok("lia", 1184, 928);
+  const fechada = vista({ tokens: [lia] });
+  t("porta vista: a fechada encostada tem botão, e a de trás, que só encosta na quina, não", [doPiso(fechada).map((p) => p.id), botoes(fechada, [lia])], [["d", "v"], ["d:fechada:lia"]]);
+  const aberta = vista({ tokens: [lia], estados: { d: "aberta" } }, fechada);
+  t("porta vista: aberta, ela segue com o botão, e a de trás aparece", botoes(aberta, [lia]), ["d:aberta:lia", "v:fechada:lia"]);
+  t("porta vista: fechada de novo, a de trás some", botoes(vista({ tokens: [lia] }, aberta), [lia]), ["d:fechada:lia"]);
+  const colada = tok("lia", 1217, 928);
+  t("porta vista: a 1 px dela, de cima dela e do lado de lá", [colada, tok("lia", 1216, 928), tok("lia", 1248, 928)].map((x) => botoes(vista({ tokens: [x] }, aberta), [x]).filter((b) => b.startsWith("d:")).length), [1, 1, 1]);
+  const viela = { paredes: [parede("w1", [600, 600], [700, 700]), parede("w2", [745, 745], [845, 845])], portas: [{ id: "g", a: [700, 700], b: [745, 745] }] };
+  const [deCa, deLa] = [tok("lia", 745, 700), tok("lia", 700, 745)];
+  t("porta vista: a diagonal, dos dois lados, fechada e aberta", [deCa, deLa].flatMap((x) => ["fechada", "aberta"].map((e) => botoes(vista({ ...viela, tokens: [x], estados: { g: e } }), [x]).length)), [1, 1, 1, 1]);
+  const atras = { paredes: [parede("w1", [1216, 0], [1216, 2048])], portas: [{ id: "v", a: [1216, 960], b: [1280, 960] }] };
+  const rui = tok("rui", 1248, 900, { dono: RUI });
+  const junto = vista({ ...atras, tokens: [lia, rui], donos: { lia: LIA, rui: RUI }, opcoes: { visaoCompartilhada: true } });
+  t("Visão Compartilhada: a porta que só o colega vê não ganha o botão de quem está atrás da parede", [doPiso(junto).map((p) => p.id), botoes(junto, [lia])], [["v"], []]);
+  const lobo = tok("lobo", 1248, 928);
+  const dois = vista({ ...atras, tokens: [lia, lobo] });
+  t("dois tokens da conta: a porta fica com o que a vê, e não com o primeiro ao alcance", botoes(dois, [lia, lobo]), ["v:fechada:lobo"]);
+  const janela = vista({ ...atras, paredes: [parede("w1", [1216, 0], [1216, 2048], { tipo: "janela" })], tokens: [lia] });
+  t("porta vista: pela janela conta", botoes(janela, [lia]), ["v:fechada:lia"]);
+  const escuro = { luz: "escuridao", luzes: [{ id: "l", x: 1400, y: 928, raioClaroM: 3, raioPenumbraM: 6, ligada: true }] };
+  const claro = vista({ ...escuro, tokens: [lia], estados: { d: "aberta" } });
+  const apagou = vista({ ...escuro, tokens: [lia] }, claro);
+  t("no escuro: a luz que vinha pela porta mostra o botão, e sem ela não há área", [botoes(claro, [lia]).includes("d:aberta:lia"), apagou.poligono.length, doPiso(apagou).find((p) => p.id === "d").estado, botoes(apagou, [lia])], [true, 0, "aberta", []]);
+  const noEscuro = tok("lia", 1184, 928, { sentidos: { visaoNoEscuro: 9 } });
+  t("no escuro: quem tem Visão no Escuro vê a porta", botoes(vista({ ...escuro, tokens: [noEscuro] }), [noEscuro]), ["d:fechada:lia"]);
+
+  /* Quem fechou a porta por onde vinha a luz continua podendo abri-la, enquanto não sai do lugar. */
+  const b = bancoFalso();
+  const naLinha = (x) => { b.tabelas.sala_vista_tokens = [{ combatente: "lia", cena_id: "c", piso: "t", x, y: 928, elevacao: 0, versao: 1, lado: 1, nome: "Lia", barra: null, retrato: null, epoca: 1 }]; };
+  const mandar = (area) => { b.tabelas.sala_vista_area = [{ cena_id: "c", piso: "t", epoca: 1, area }]; };
+  naLinha(1184);
+  mandar(claro);
+  // A vista nova chega antes da resposta do banco: o botão não pode sumir no meio.
+  let noMeio = null;
+  const rpc = async (nome, args) => { if (nome === "abrir_porta") { mandar(apagou); await v.reler(); noMeio = agora(); } return b.transporte.rpc(nome, args); };
+  const v = V.criarVistaDaSala({ salaId: S, conta: LIA, papel: "jogador", epocaVista: () => 1, transporte: { ...b.transporte, rpc }, armazem: null, relogio: relogioFalso(), midia: { ligada: () => false } });
+  await v.pronto;
+  const agora = () => {
+    const { area, cena } = v.vistaDoPiso("c", "t");
+    const portas = v.comMinhasPortas("c", "t", cena.pisos[0].portas);
+    return L.portasAoAlcance(portas, v.ler().tokens, 64, V.olharDasPortas?.(area, portas)).filter((p) => p.id === "d").map((p) => p.estado);
+  };
+  const mexer = (aberta) => v.abrirPorta("d", "lia", { cenaId: "c", piso: "t", aberta });
+  await mexer(false);
+  t("fechou e ficou no escuro: o botão não pisca, e passa a Abrir", [noMeio?.length, agora()], [1, ["fechada"]]);
+  naLinha(1248);
+  await v.reler();
+  naLinha(1183);
+  await v.reler();
+  t("saiu do lugar: a porta que ele não vê perde o botão", agora(), []);
   v.desligar();
 }
 

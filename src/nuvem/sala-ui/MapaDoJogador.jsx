@@ -24,7 +24,7 @@ import { faixaDoJogador, meusNumeros, pedidosDoJogador } from "../sala-telas";
 import { tokenDaSessao } from "../sala-encontro";
 import { transporteSupabase } from "../sala-lance";
 import { cliente as clienteDaNuvem } from "../sala-rede";
-import { criarMidiaDaSala, criarVistaDaSala, tokensDaVista, transporteDoMapa } from "../sala-vtt";
+import { criarMidiaDaSala, criarVistaDaSala, olharDasPortas, tokensDaVista, transporteDoMapa } from "../sala-vtt";
 import AtaqueDoJogador from "./AtaqueDoJogador";
 import { depoisDaCamada } from "./usar-barra-no-mapa";
 
@@ -324,7 +324,8 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
   const numeros = meusNumeros(retrato, {
     selecao: selecao.filter((id) => tokens.some((t) => t.id === id)), delegado: (id) => !!menuDaDelegacao?.escopoMeu?.(id),
   });
-  const portas = papel === "jogador" ? portasAoAlcance(vista.comMinhasPortas(atual.cenaId, atual.piso, cena.pisos[0].portas), meus, celula) : [];
+  const doMapa = papel === "jogador" ? vista.comMinhasPortas(atual.cenaId, atual.piso, cena.pisos[0].portas) : [];
+  const portas = portasAoAlcance(doMapa, meus, celula, olharDasPortas(doPiso.area, doMapa)); // só a que o personagem vê (autor, 2026-12-25)
   const nomes = nomesDasPortas(portas, celula, (t) => resumos[t.id]?.nome ?? t.nome); // o token do delegado leva a marca no nome
   const acionarPorta = (id) => {
     const p = portas.find((x) => x.id === id);

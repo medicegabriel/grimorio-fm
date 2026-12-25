@@ -31,6 +31,7 @@
 import { chaveDaCena, normalizarCena, versaoFutura } from "../systems/afty/encontros/vtt/contrato-cena.js";
 import { normalizarChaveVtt, TRILHA_MAX } from "../systems/afty/encontros/vtt/contrato-chave.js";
 import { normalizarRegrasDeMovimento } from "../systems/afty/encontros/vtt/contrato-vista.js";
+import { bloqueioNoPiso } from "../systems/afty/encontros/vtt/paredes.js";
 import { LADO_DO_BLOCO as LADO_LOCAL, manifestoDaImagem, nomeDoBloco, pisoDaCena } from "../systems/afty/encontros/vtt/telas/mapas.js";
 import { caminhoMascarado, EVENTO_DA_MASCARA } from "./sala-arte.js";
 import {
@@ -1408,6 +1409,51 @@ export function cenaDaVista(area, mapas = []) {
 /** O estado de uma porta nas áreas que chegaram, ou null sem ela. */
 const naVista = (areas, cenaId, piso, porta) => areas[chaveDe(cenaId, piso)]?.elementos?.portas?.find((p) => p.id === porta)?.estado ?? null;
 
+const PONTA_DA_PORTA = 4; // px da cena que não contam em cada ponta: a quina que a porta divide com a parede aparece do outro lado
+const AO_LADO_DA_PORTA = 3; // a área vem em px inteiros e acaba na porta fechada, então o olhar pergunta ao lado dela
+const EM_CIMA_DA_PORTA = 2;
+
+function pontoNaArea(poligono, x, y) {
+  let dentro = false;
+  for (const anel of poligono) {
+    for (let i = 0, j = anel.length - 1; i < anel.length; j = i++) {
+      const [[ax, ay], [bx, by]] = [anel[j], anel[i]];
+      if ((ay <= y) !== (by <= y) && x < ax + ((y - ay) * (bx - ax)) / (by - ay)) dentro = !dentro;
+    }
+  }
+  return dentro;
+}
+
+/**
+ * Quem vê qual porta agora (autor, 2026-12-25): `(porta, token) => boolean`, para o botão dela. `portas` são as de `comMinhasPortas`.
+ *
+ * A área é a união de todos os olhos da conta (os delegados, o grupo com Visão Compartilhada), já com a luz e a névoa. Ela diz o que
+ * está à vista, e o caminho sem parede nem porta fechada até o token diz que é ELE quem vê. Um pedaço da porta basta, de qualquer
+ * lado. Token em cima da porta a vê, e também a que ele acabou de abrir ou fechar.
+ */
+export function olharDasPortas(area, portas) {
+  const poligono = area?.poligono ?? [];
+  const piso = { portas, paredes: (area?.elementos?.paredes ?? []).map((p) => ({ a: p.a, b: p.b, bloqueia: { visao: p.visao } })) };
+  return ({ a: [ax, ay], b: [bx, by], feitaPor }, token) => {
+    if (feitaPor === token.id) return true;
+    const longo = Math.hypot(bx - ax, by - ay);
+    if (!longo) return false;
+    const [ux, uy] = [(bx - ax) / longo, (by - ay) / longo];
+    const ate = (token.x - ax) * ux + (token.y - ay) * uy;
+    if (ate >= 0 && ate <= longo && Math.abs((token.y - ay) * ux - (token.x - ax) * uy) <= EM_CIMA_DA_PORTA) return true;
+    const ponta = Math.min(PONTA_DA_PORTA, longo / 4);
+    const partes = Math.min(48, Math.ceil((longo - ponta * 2) / 4));
+    for (let i = 0; i <= partes; i++) {
+      const d = ponta + ((longo - ponta * 2) * i) / partes;
+      for (const lado of [AO_LADO_DA_PORTA, -AO_LADO_DA_PORTA]) {
+        const [x, y] = [ax + ux * d - uy * lado, ay + uy * d + ux * lado];
+        if (pontoNaArea(poligono, x, y) && bloqueioNoPiso({ a: [token.x, token.y], b: [x, y] }, piso).visao !== "sim") return true;
+      }
+    }
+    return false;
+  };
+}
+
 /** A névoa e a luz para o desenhista. A luz da área vem em metros, e a tela pede px da cena. */
 export function visaoDaVista(area) {
   if (!area) return { area: { poligono: [], luzes: [] }, memoria: null };
@@ -1455,7 +1501,7 @@ export function criarVistaDaSala({
   const imagens = new Map();    // chave da imagem -> a promessa do Blob
   const revisoes = new Map();   // chaveDe(cena, piso, bloco) -> quantas vezes a borda mudou
   const montadas = new Map();   // chaveDe(cena, piso) -> { area, blocos, revisao, cena, visao }
-  const minhasPortas = new Map(); // chaveDe(cena, piso, porta) -> { estado, vista }: o que o banco respondeu, e o que a vista dizia
+  const minhasPortas = new Map(); // chaveDe(cena, piso, porta) -> { estado, vista, pedido, por, vez }: o que o banco respondeu, o que a vista diz, o que se pediu e de onde o token agiu
   let desligado = false;
   let ligado = null;
   let epocaLida = null;
@@ -1531,7 +1577,10 @@ export function criarVistaDaSala({
     // Sai daqui, e não na leitura do botão: a porta que voltasse ao estado de antes reviveria a resposta velha.
     for (const [k, minha] of minhasPortas) {
       const [cenaId, piso, porta] = JSON.parse(k);
-      if (naVista(areasNovas, cenaId, piso, porta) !== minha.vista) minhasPortas.delete(k);
+      const nova = naVista(areasNovas, cenaId, piso, porta);
+      if (nova === minha.vista) continue;
+      if (nova === minha.pedido) minhasPortas.set(k, { ...minha, estado: nova, vista: nova });
+      else minhasPortas.delete(k);
     }
     const p = pedidos[0];
     mudar({
@@ -1703,22 +1752,36 @@ export function criarVistaDaSala({
   const abrirPorta = async (porta, combatente, { cenaId, piso, aberta }) => {
     const pedido = aberta ? "aberta" : "fechada";
     const vista = naVista(estado.areas, cenaId, piso, porta);
+    const k = chaveDe(cenaId, piso, porta);
+    const antes = minhasPortas.get(k);
+    const token = estado.tokens.find((t) => t.id === combatente);
+    // Entra antes da resposta: a vista nova pode chegar primeiro, já sem a porta à vista, e o botão piscaria.
+    const vez = {};
+    if (vista !== null) minhasPortas.set(k, { estado: antes?.estado ?? vista, vista, pedido, vez, por: token ? { id: token.id, x: token.x, y: token.y } : null });
     const r = await agir(() => acoes.executar("abrirPorta", { combatente, cenaId, piso, porta, estado: pedido }));
-    // A vista que já chegou com outro estado vale mais do que a resposta.
-    if (r.ok && vista !== null && naVista(estado.areas, cenaId, piso, porta) === vista) {
-      minhasPortas.set(chaveDe(cenaId, piso, porta), { estado: r.resultado?.estado ?? pedido, vista });
+    // A vista que já chegou com outro estado, ou a época nova, tirou a entrada e vale mais do que a resposta.
+    const minha = minhasPortas.get(k);
+    if (minha?.vez === vez) {
+      if (r.ok) minhasPortas.set(k, { ...minha, estado: r.resultado?.estado ?? pedido });
+      else if (antes?.vista === minha.vista) minhasPortas.set(k, antes);
+      else minhasPortas.delete(k);
       mudar({});
     }
     pedirLeitura();
     return r;
   };
   /**
-   * As portas da vista para o botão. A que está ao alcance mas fora da área à vista (atrás de outra porta, no escuro) chega com o
-   * último estado VISTO, e abri-la não muda isso: sem a resposta do banco o botão mandaria Abrir para sempre. A resposta vale até a
-   * vista trazer outro estado. O desenho do mapa continua com o da vista.
+   * As portas da vista para o botão. Quem fecha a porta por onde vinha a luz, ou com o token em cima dela, deixa de vê-la no mesmo
+   * instante, e ela segue na vista com o último estado VISTO: o botão ficaria em Fechar. A resposta do banco vale até a vista
+   * trazer outro estado, e `feitaPor` é o token que agiu, enquanto ele não sai do lugar. O desenho do mapa continua com o da vista.
    */
   function comMinhasPortas(cenaId, piso, portas) {
-    return portas.map((p) => ({ ...p, estado: minhasPortas.get(chaveDe(cenaId, piso, p.id))?.estado ?? p.estado }));
+    return portas.map((p) => {
+      const minha = minhasPortas.get(chaveDe(cenaId, piso, p.id));
+      const { por } = minha ?? {};
+      const parado = !!por && estado.saindo?.id !== por.id && estado.tokens.some((t) => t.id === por.id && t.cenaId === cenaId && t.piso === piso && t.x === por.x && t.y === por.y);
+      return { ...p, estado: minha?.estado ?? p.estado, feitaPor: parado ? por.id : null };
+    });
   }
   const ping = (ponto) => agir(() => acoes.executar("ping", ponto));
 

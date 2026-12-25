@@ -5,7 +5,8 @@
 Branch `visual-vtt`, fora do `main`. O autor aprovou as capturas do celular e a moldura flutuante virou o padrão do mapa (etapa 17), ainda atrás de `dev_vtt`. A Fixa volta por Configurações, Avançadas, Moldura, com `fixa` escrita na chave do aparelho. Descrição em `docs/afty-encontros.md`, "A moldura do mapa".
 
 - **Feito nas etapas de 1 a 16:** ilhas por cima do mapa, coluna de ícones, cartão da ferramenta, uma barra só para quem joga, PV e PE no canto, botão nas portas, barra fixa no celular, menu do token em três grupos sem o que nunca vale, câmera que só anda se precisar, vez e seleção em roxo, aro do lado, arte inteira, nome e Vida legíveis de longe, Livros no trilho e menu do site em ícones. A janela Atacar (etapa 1C) espera o Pistoleiro.
-- **Botão da porta:** abrir uma porta ao alcance e fora da vista deixava o botão em Abrir, e quem joga não conseguia fechá-la. A projeção guarda de propósito o último estado visto. O botão passou a seguir a resposta do banco.
+- **Botão na Porta, só a que ele vê** (decisão do autor): a porta atrás de outra porta ou de parede não tem botão, mesmo ao alcance. A regra é da tela, e o banco segue conferindo só a distância. O botão continua com o Encontro Finalizado, também por decisão do autor.
+- **Porta que fechava à vista:** inteira na borda direita ou no pé da área à vista, ela chegava a quem joga ainda Aberta, no desenho e no botão (`portaTocaA`, `vtt/projecao.js`).
 - **Decisão do autor:** Pedir Dano e Pedir Cura continuam disponíveis com o Encontro Finalizado.
 - **Saíram da fila:** o botão dos Livros sobre os controles, a faixa clara quando a área do mapa cresce (máscara do PixiJS que não acompanhava o tamanho) e a troca de painel de fora da moldura.
 

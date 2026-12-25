@@ -572,7 +572,7 @@ O tamanho que conta é o da moldura, e as contas são todas de `telas/arranjo.js
   e os painéis (Ordem, Ficha, Registro, Prévia de Jogador, Lista de Notas, Materiais, Ferramentas e Configurações) numa
   coluna de ícones à direita. As opções de Névoa, Paredes e Luzes abrem num cartão ao lado da ferramenta, sem fechar o painel.
 - **Jogador e espectador.** Uma barra só em cima, com o mapa na página inteira. Quem joga vê o próprio PV e PE no canto, a
-  ilha de Piso e o botão nas portas ao alcance (`BotoesDasPortas.jsx`, `lugar-das-portas.js`). O espectador não tem os números nem as portas.
+  ilha de Piso e o botão nas portas ao alcance que o personagem vê (`BotoesDasPortas.jsx`, `lugar-das-portas.js`). O espectador não tem os números nem as portas.
 - **Celular.** Barra fixa com quatro itens: Mover, Medir, Ordem (no Mestre) ou Ping, e Mais. O resto fica na folha do Mais, em
   Ferramentas, Luta e Painéis. O turno do Mestre fica logo acima da barra. Paredes, Luzes, Névoa e Importar Mapa não aparecem
   no toque, também no tablet.
@@ -580,9 +580,12 @@ O tamanho que conta é o da moldura, e as contas são todas de `telas/arranjo.js
 - **Token.** Vez em anel roxo tracejado, seleção em anel contínuo e aro na cor do lado (D-107 e D-108). Nome e Vida têm o mesmo
   tamanho na tela em qualquer zoom (`medidas-do-token.js`), e a arte com moldura própria aparece inteira (`retrato-do-token.js`).
 - **Livros.** O botão flutuante some com o mapa aberto (`data-mapa-aberto`), e os livros abrem pelo trilho ou pelo Mais.
-- **Porta ao alcance e fora da vista.** A porta a até uma casa do token, atrás de outra porta, chega com o último estado visto.
-  Quando quem joga a abre, o botão segue a resposta do banco (`comMinhasPortas`, `src/nuvem/sala-vtt.js`), e o desenho continua
-  com o que a pessoa viu.
+- **Só a porta que ele vê** (autor, 2026-12-25). O botão pede a porta a até uma casa do token, um pedaço dela na área à vista e o
+  caminho até o token sem parede nem porta fechada (`olharDasPortas`, `src/nuvem/sala-vtt.js`). Com vários olhos na mesma conta
+  (delegado, Visão Compartilhada) vale o do token que vai abrir. No escuro, sem luz nem sentido, a porta não tem botão. Quem fecha
+  a porta por onde vinha a luz, ou com o token em cima dela, fica com o botão enquanto não sai do lugar, e ele segue a resposta do
+  banco (`comMinhasPortas`). É regra de tela: `abrir_porta` confere só a distância.
+- **Porta depois da luta.** Com o Encontro Finalizado o Botão na Porta continua (autor, 2026-12-25).
 
 ## Migração
 

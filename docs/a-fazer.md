@@ -3944,12 +3944,6 @@ T-18 concluída tecnicamente na mesa local em 19/12, com configuração persiste
 **Precisa:** as cinco abas caberem, ou quebrarem a linha.
 **Anotado:** 2026-12-25, etapa 17
 
-### Porta atrás de outra porta
-**Onde:** `abrir_porta` em `supabase/salas.sql` e `vtt/telas/lugar-das-portas.js`
-**Situação:** quem joga abre qualquer porta comum a até uma casa do token, também atrás de uma parede ou de outra porta, se já a viu. O banco confere só a distância. O botão segue a resposta do banco, mas se outra pessoa mexer nessa porta sem ela ser vista, ou depois de recarregar a página, o botão erra a ação uma vez.
-**Precisa:** o autor dizer se a porta que o personagem não vê deve continuar com botão. Barrar de verdade pede mudança no banco.
-**Anotado:** 2026-12-25, etapa 17
-
 ## VTT, T-25: o que o pacote nativo deixou para as tarefas vizinhas (2026-12-13)
 
 O pacote `.grimorio-cena` está em `encontros/vtt/pacote.js`, preso por `asserts/t-vtt-pacote.mjs`.
