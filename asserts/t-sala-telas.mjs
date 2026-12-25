@@ -246,6 +246,12 @@ const retratoBase = () => ({
     const vazio = HistoricoDaFicha ? renderToStaticMarkup(createElement(HistoricoDaFicha, {
       meu: { resumo: { nome: "Lia", combatente: "pj_lia" }, ficha: { id: "sem-sessao" } }, retrato: retratoBase(), cliente: null,
     })) : "";
+    /* Revisão visual do VTT, etapa 14A: com o mapa na página inteira, Sair da Sala mora no painel. */
+    const { default: Painel } = await server.ssrLoadModule("/src/nuvem/sala-ui/PainelDaSala.jsx");
+    const painel = (extra) => renderToStaticMarkup(createElement(Painel, {
+      retrato: retratoBase(), cliente: { ler: retratoBase }, meus: [], meuCombatente: "pj_lia", podePedir: true, abas: ["colegas"], ...extra,
+    })).split("Sair da Sala").length - 1;
+    t("14A. Sair da Sala só no painel que está no mapa, e uma vez só", [painel({}), painel({ onSair: null }), painel({ onSair: () => {} })], [0, 0, 1]);
     const { default: FaixaDaLuta } = await server.ssrLoadModule("/src/systems/afty/encontros/telas/FaixaDaLuta.jsx");
     const faixa = (status, extra = {}) => {
       const html = renderToStaticMarkup(createElement(FaixaDaLuta, { dados: T.faixaDoJogador({ ...retratoBase(), estado: { status, rodada: 3 } }), ...extra }));

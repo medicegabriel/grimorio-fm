@@ -6,7 +6,7 @@ import { SEM_FOLGA } from "./camera.js";
 /* VTT dos Encontros, o que MEDE a moldura flutuante (./ilhas.jsx). Revisão visual, etapa 11, 2026-12-24. */
 
 /** O arranjo para o tamanho de agora, medido na raiz da moldura. `null` com a moldura fixa. */
-export function useArranjo(raizRef, ligada, dedo) {
+export function useArranjo(raizRef, ligada, dedo, semTurno = false) {
   const [arranjo, setArranjo] = useState(null);
   useLayoutEffect(() => {
     const el = raizRef.current;
@@ -16,7 +16,7 @@ export function useArranjo(raizRef, ligada, dedo) {
     }
     const medir = () => {
       const { width, height } = el.getBoundingClientRect();
-      const novo = arranjar({ largura: width, altura: height, dedo });
+      const novo = arranjar({ largura: width, altura: height, dedo, semTurno });
       // Arrastar a janela só renderiza de novo quando algum limite é cruzado.
       setArranjo((a) => (JSON.stringify(a) === JSON.stringify(novo) ? a : novo));
     };
@@ -24,7 +24,7 @@ export function useArranjo(raizRef, ligada, dedo) {
     const observador = new ResizeObserver(medir);
     observador.observe(el);
     return () => observador.disconnect();
-  }, [raizRef, ligada, dedo]);
+  }, [raizRef, ligada, dedo, semTurno]);
   return arranjo;
 }
 
@@ -70,7 +70,7 @@ export function useDuasCamadas(...camadas) {
 
 /* As peças que tomam lugar do mapa. O chip do token focado fica de fora: ele empurra os avisos, que contam. */
 const PECAS = [
-  [".vtt-ilha"], [".vtt-avisos"], [".vtt-rodape"], [".vtt-painel", { cresce: true }], [".vtt-gaveta", { lado: "esquerda", passageira: true }],
+  [".vtt-ilha:not(.vtt-piso)"], [".vtt-piso", { lado: "cima" }], [".vtt-avisos"], [".vtt-rodape"], [".vtt-painel", { cresce: true }], [".vtt-gaveta", { lado: "esquerda", passageira: true }],
 ];
 const pecasDe = (raiz) => PECAS.flatMap(([seletor, extra]) => [...raiz.querySelectorAll(seletor)].map((el) => [el, extra]));
 
@@ -92,14 +92,14 @@ export function useIlhas(raizRef, camera, ligada, montadas) {
     const raiz = raizRef.current;
     if (!ligada || !raiz) return undefined;
     const [painel, turno] = [".vtt-painel", ".vtt-turno"].map((s) => raiz.querySelector(s));
-    const [trilho, camada, avisos, cartao] = [".vtt-trilho", ".vtt-camada", ".vtt-avisos", ".vtt-gaveta:not([hidden])"].map((s) => raiz.querySelector(s));
+    const [trilho, camada, avisos, piso, cartao] = [".vtt-trilho", ".vtt-camada", ".vtt-avisos", ".vtt-piso", ".vtt-gaveta:not([hidden])"].map((s) => raiz.querySelector(s));
     const medir = () => {
       const [p, t] = [painel, turno].map((e) => e?.getBoundingClientRect());
       raiz.toggleAttribute("data-turno-cruza", Boolean(p && t) && cruzaNaLargura(p, t));
       const botao = cartao && trilho?.querySelector('[aria-pressed="true"], [data-aceso]')?.getBoundingClientRect();
       if (botao) {
         const meio = botao.top + botao.height / 2;
-        const livre = Math.max(camada.getBoundingClientRect().top, (avisos?.getBoundingClientRect().bottom || 0) + VAO);
+        const livre = Math.max(camada.getBoundingClientRect().top, ...[avisos, piso].map((e) => (e?.getBoundingClientRect().bottom || 0) + VAO));
         camada.style.setProperty("--vtt-desce", `${descidaDoCartao(meio, livre)}px`);
         const c = cartao.getBoundingClientRect();
         const bico = bicoDoCartao(meio, c);

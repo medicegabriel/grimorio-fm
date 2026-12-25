@@ -416,20 +416,20 @@
 /* Sem a ilha da Sala o canto de cima fica livre, e o painel sobe. No Finalizado o Abrir Sala não desenha nada, e a ilha some.
    Abaixo de 1240 px a ilha da cena pode chegar até ele. */
 .vtt-sala:empty { display: none; }
-.vtt[data-moldura="flutuante"]:not([data-arranjo~="painel-acima"]):not(:has(.vtt-sala:not(:empty))) :is(.vtt-coluna, .vtt-painel) { --vtt-sobe: calc(var(--vtt-ilha) + var(--vtt-margem)); margin-top: calc(-1 * var(--vtt-sobe)); }
+.vtt[data-moldura="flutuante"]:not([data-arranjo~="painel-acima"], [data-barra]):not(:has(.vtt-sala:not(:empty))) :is(.vtt-coluna, .vtt-painel) { --vtt-sobe: calc(var(--vtt-ilha) + var(--vtt-margem)); margin-top: calc(-1 * var(--vtt-sobe)); }
 
 /* As duas de cima ficam acima do painel, porque a lista de Presentes abre por cima dele. */
 .vtt.afty-ficha > .vtt-cima { z-index: 3; display: flex; flex: none; align-items: flex-start; justify-content: space-between; gap: var(--vtt-vao); padding: var(--vtt-margem) var(--vtt-margem) 0; pointer-events: none; }
 .vtt-cima > .vtt-ilha { pointer-events: auto; }
 .vtt-cena { flex: 0 1 auto; min-width: 0; }
 .vtt-sala { flex: none; }
-.vtt-cena .vtt-controles-cena { flex: 0 1 auto; flex-wrap: nowrap; gap: 4px; min-width: 0; padding: 0; }
+:is(.vtt-cena, .vtt-piso) .vtt-controles-cena { flex: 0 1 auto; flex-wrap: nowrap; gap: 4px; min-width: 0; padding: 0; }
 .vtt-cena .vtt-titulo { flex: 0 1 auto; flex-direction: column; align-items: stretch; gap: 1px; min-width: 56px; max-width: 190px; padding: 0 10px 0 6px; line-height: 1.2; }
 .vtt-cena .vtt-titulo strong { font-size: 0.875rem; }
 .vtt-cena .vtt-titulo span { font-size: 0.75rem; line-height: 1.35; }
 /* Sem largura somem os rostos e o código, que seguem na lista de Presentes e nos controles da Sala. */
-.vtt[data-arranjo~="painel-baixo"] .vtt-sala :is(.sl-rostos, .sl-botao-sala b) { display: none; }
-.vtt[data-arranjo~="painel-baixo"] .vtt-sala .sl-presentes[data-conectado] .sl-presentes-botao::before { content: ""; width: 8px; height: 8px; border-radius: 9999px; background: var(--afty-cura); }
+.vtt[data-arranjo~="painel-baixo"] :is(.vtt-sala, .vtt-barra) :is(.sl-rostos, .sl-botao-sala b) { display: none; }
+.vtt[data-arranjo~="painel-baixo"] :is(.vtt-sala, .vtt-barra) .sl-presentes[data-conectado] .sl-presentes-botao::before { content: ""; width: 8px; height: 8px; border-radius: 9999px; background: var(--afty-cura); }
 .vtt-separador { flex: none; align-self: stretch; width: 1px; margin: 4px 5px; background: var(--afty-borda-forte); }
 
 .vtt[data-moldura="flutuante"] .vtt-trilho {
@@ -603,6 +603,40 @@
 @media (max-height: 800px) {
   .vtt.afty-ficha[data-moldura="flutuante"] .vtt-painel .afty-ficha .afty-cabecalho { position: static; }
 }
+
+/* ---------- quem joga: uma barra só (etapa 14A) ---------- */
+/* Sem a ilha do turno, nada toma lugar embaixo. A faixa da luta (FaixaDaLuta.jsx) se desenha dentro da barra, e as peças dela são
+   peças da ilha: por isso o lugar e a faixa somem como caixa. */
+.vtt[data-barra] { --vtt-acima: 0px; }
+.vtt[data-barra] > .vtt-cima { justify-content: center; }
+.vtt[data-barra] .vtt-barra { min-width: 0; max-width: min(1240px, 100%); }
+.vtt-lugar, .vtt-barra .ec-faixa { display: contents; }
+.vtt-barra:has(.ec-faixa[data-minha-vez]) { border-color: var(--afty-destaque); background: color-mix(in oklab, var(--afty-destaque) 18%, var(--afty-card)); }
+.vtt .vtt-barra .ec-faixa > * { order: 0; flex: none; margin: 0; }
+.vtt-barra .ec-faixa-andamento { display: grid; gap: 2px; box-sizing: border-box; width: 148px; padding: 0 8px; color: var(--afty-texto-suave); font-size: 0.75rem; line-height: 1.2; }
+.vtt-barra .ec-faixa-andamento > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vtt-barra .ec-faixa-andamento svg { display: none; }
+.vtt-barra .ec-faixa-rodada .afty-valor { color: var(--afty-texto); font-size: inherit; }
+.vtt-barra .ec-faixa-rodada:only-child { color: var(--afty-texto); font-size: 0.875rem; font-weight: 600; }
+.vtt-barra .ec-faixa-vez { color: var(--afty-texto); font-size: 0.875rem; }
+.vtt-barra .ec-faixa-vez b { color: var(--afty-destaque-texto); font-family: inherit; font-weight: 700; }
+.vtt[data-barra] .vtt-barra .ec-faixa-ordem { flex: 1 1 auto; margin: 0 4px; padding: 0; overscroll-behavior: contain; --antes: #000; --depois: #000; mask-image: linear-gradient(90deg, var(--antes), #000 22px, #000 calc(100% - 22px), var(--depois)); }
+.vtt-barra .ec-faixa-ordem[data-antes] { --antes: transparent; }
+.vtt-barra .ec-faixa-ordem[data-depois] { --depois: transparent; }
+.vtt-barra .ec-faixa-item { box-sizing: border-box; height: 32px; border-color: var(--afty-borda-forte); font-size: 0.8125rem; }
+.vtt-barra .ec-faixa-item[data-vez] { border-color: var(--afty-destaque); background: color-mix(in oklab, var(--afty-destaque) 26%, var(--afty-card)); }
+.vtt-barra .ec-faixa-item .ec-barra { grid-template-columns: 40px; }
+.vtt-barra .ec-faixa-nome { max-width: 110px; }
+.vtt[data-moldura="flutuante"].afty-ficha .vtt-barra .ec-faixa-encerrar[data-afty-tom="destaque"] { padding: 0 14px; background: color-mix(in oklab, var(--afty-destaque) 72%, black); color: var(--afty-texto); font-weight: 600; }
+/* Sem largura, a ordem vai para a segunda linha. */
+.vtt[data-arranjo~="painel-baixo"] .vtt-barra { flex-wrap: wrap; width: 100%; }
+.vtt[data-arranjo~="painel-baixo"] .vtt-barra .ec-faixa > .ec-faixa-andamento { flex: 1 1 0; }
+.vtt[data-barra][data-arranjo~="painel-baixo"] .vtt-barra .ec-faixa-ordem { order: 9; flex: 1 0 100%; box-sizing: border-box; margin: 4px 0 0; }
+.vtt[data-moldura="flutuante"] .vtt-camada > .vtt-piso { flex: none; align-self: flex-start; max-width: 100%; }
+/* O painel da Sala no lugar do painel da direita: é ele quem tem o título e o que rola. */
+.vtt[data-moldura="flutuante"] .vtt-painel-da-sala { padding: 0; }
+.vtt-painel-da-sala .ec-aba-mini small:not([data-alerta]) { color: var(--afty-texto-suave); }
+.vtt-painel-da-sala .sl-painel { display: flex; flex: 0 1 auto; min-height: 0; border: 0; background: none; }
 
 /* O Mais de uma ilha, na raiz da moldura para a ilha que rola não o cortar. */
 .vtt.afty-ficha > .vtt-mais {

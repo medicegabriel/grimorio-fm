@@ -530,6 +530,34 @@ const areaDe = (x0, x1, extra = {}) => ({
   t("7B. retrato já guardado não converte nem sobe de novo", feito, ["converter", "enviar"]);
 }
 
+/* Revisão visual do VTT, etapa 14A: o mapa do jogador na página inteira, com uma barra só e nada preso embaixo dele. */
+{
+  const [tela, mapa, faixa, reacoes, moldura, ilhas, css] = [
+    "nuvem/sala-ui/TelaDoJogador.jsx", "nuvem/sala-ui/MapaDoJogador.jsx", "systems/afty/encontros/telas/FaixaDaLuta.jsx", "nuvem/sala-ui/ReacoesDoJogador.jsx",
+    "systems/afty/encontros/vtt/telas/MolduraDoMapa.jsx", "systems/afty/encontros/vtt/telas/usar-ilhas.js", "systems/afty/encontros/vtt/telas/vtt.css",
+  ].map((f) => fonte(f).replaceAll("\r", ""));
+  t("14A. a faixa, os avisos, as reações e o painel têm lugar por cima do mapa, e uma vez só cada", [
+    (tela.match(/<FaixaDaLuta /g) ?? []).length, tela.includes("lugar={noMapa?.barra}"), tela.includes("createPortal(<div className=\"ec-avisos\">{avisos}</div>, noMapa.avisos)"),
+    tela.includes("lugar={noMapa?.avisos}"), tela.includes("createPortal(painelDaSala, noMapa.painel)"), tela.includes("{!noMapa && painelDaSala && "),
+  ], [1, true, true, true, true, true]);
+  t("14A. a faixa se desenha na barra ou no lugar de sempre, nunca nos dois", faixa.includes('return lugar ? createPortal(faixa, lugar) : <div className="afty-ficha ec-faixa-raiz">{faixa}</div>;'), true);
+  t("14A. mudar de lugar não remonta as reações, que perderiam a resposta em andamento", [/key=\{JSON\.stringify\(\[retrato\.eu\.conta, epoca, faixa\.rodada, [^\n]*\n[^\n]*lugar=/.test(tela), reacoes.includes("createPortal(")], [true, true]);
+  t("14A. a barra só existe com as ilhas e o lugar da tela, e a página inteira só com a moldura flutuante fora do celular", [
+    moldura.includes("const comBarra = flutuante && Boolean(aoLugarDaBarra);"), mapa.includes('useLugar(visivel, moldura === "flutuante" && cabemAsIlhas)'),
+  ], [true, true]);
+  t("14A. na barra não há segundo Voltar nem segundo Encerrar", [
+    tela.includes("{!fichaAberta && !colega && !noMapa && ("), moldura.includes("const turno = flutuante && !comBarra && itensDoTurno({"),
+  ], [true, true]);
+  t("14A. o painel da Sala divide o lugar e a camada do Voltar com o da direita", [
+    moldura.includes("if (salaAberta) painelDaSala.fechar();"), moldura.includes('if (salaAberta && painelAberto) setPainelAberto("");'), tela.includes("useCamadaDeVoltar(painelAberto && !noMapa && !larga()"),
+  ], [true, true, true]);
+  t("14A. embaixo do mapa inteiro a página não recebe foco, e a ficha do colega fecha o mapa antes", [tela.includes('inert={noMapa ? "" : undefined}'), tela.includes("noMapa.fecharMapa(() => setColega(id))")], [true, true]);
+  t("14A. a ilha de Piso não existe com um piso só, e conta como peça de cima", [
+    mapa.includes("{pisos.length > 1 && ("), moldura.includes('{comBarra && controles && <section className="vtt-ilha vtt-piso" aria-label="Piso">'), ilhas.includes('[".vtt-piso", { lado: "cima" }]'),
+  ], [true, true, true]);
+  t("14A. o desenho da barra é só dela", css.includes(".vtt-barra") && !/^\.ec-faixa/m.test(css), true);
+}
+
 if (bad.length) { console.log(`${bad.length} FALHARAM, ${ok} passaram:\n` + bad.map((x) => "  - " + x).join("\n")); process.exit(1); }
 console.log(`TODOS OS ${ok} ASSERTS PASSARAM`);
 process.exit(0);

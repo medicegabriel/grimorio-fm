@@ -72,6 +72,7 @@
 .sl-abas .ec-aba-mini { flex: none; padding: 0 8px; }
 .sl-abas small[data-alerta] { color: var(--afty-destaque-texto); }
 .sl-painel-corpo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px; display: grid; gap: 10px; align-content: start; scrollbar-width: thin; scrollbar-color: var(--afty-borda-forte) transparent; }
+.sl-painel-pe { flex: none; padding: 8px 10px; border-top: 1px solid var(--ec-linha); }
 .sl-painel-corpo[data-aba="registro"] { padding: 0; align-content: stretch; }
 
 /* ---------- cartões de colega e de criatura ---------- */

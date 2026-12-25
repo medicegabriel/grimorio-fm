@@ -47,6 +47,7 @@ import { Casca, Presentes } from "./sala-ui/PecasSala";
 import TelaDoJogador from "./sala-ui/TelaDoJogador";
 import { PedidosDeVitais } from "./sala-ui/VitaisNaSala";
 import useExtensoesDaSala from "./sala-ui/usar-extensoes";
+import useBarraNoMapa from "./sala-ui/usar-barra-no-mapa";
 import useNotasDaSala from "./sala-ui/usar-notas";
 
 const MateriaisNaSala = lazy(() => import("./sala-ui/MateriaisNaSala"));
@@ -428,7 +429,8 @@ function MestreSemEncontro({ carregando, ...props }) {
   );
 }
 
-/* Quem joga ou assiste, com o mapa por cima da coluna principal. Sem `dev_vtt` ou no modelo 1, a tela de sempre. */
+/* Quem joga ou assiste, com o mapa por cima da coluna principal, ou da página inteira na moldura flutuante. Sem `dev_vtt` ou no
+   modelo 1, a tela de sempre. */
 function JogadorNaSala(props) {
   const { cliente, retrato, modelo2 } = props;
   const [vtt] = useState(() => vttLigado());
@@ -436,9 +438,10 @@ function JogadorNaSala(props) {
   const delegacao = useDelegacaoDaSala(cliente, comMapa);
   const extensoes = useExtensoesDaSala({ cliente, retrato, ligado: comMapa });
   const notas = useNotasDaSala(cliente, retrato, comMapa);
+  const barra = useBarraNoMapa();
   return (
     <>
-      <TelaDoJogador {...props} delegacao={delegacao.loja} />
+      <TelaDoJogador {...props} delegacao={delegacao.loja} barra={barra} />
       {notas && (
         <Suspense fallback={null}>
           <MateriaisNaSala loja={notas} />
@@ -446,7 +449,7 @@ function JogadorNaSala(props) {
       )}
       {comMapa && (
         <Suspense fallback={null}>
-          <MapaDoJogador key={`${retrato.eu.conta}:${retrato.eu.papel}`} cliente={cliente} retrato={retrato} delegacao={delegacao.loja} marcar={extensoes.marcar} notas={notas} />
+          <MapaDoJogador key={`${retrato.eu.conta}:${retrato.eu.papel}`} cliente={cliente} retrato={retrato} delegacao={delegacao.loja} marcar={extensoes.marcar} notas={notas} barra={barra} />
         </Suspense>
       )}
     </>

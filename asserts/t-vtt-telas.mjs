@@ -695,9 +695,9 @@ t("no trilho só um fica aceso", [
   t("moldura: a Fixa também fica gravada, e valor estranho não entra", [...guardado.values()], ["fixa"]);
   guardado.set("afty_mapa_moldura_aparelho_v1", "lixo");
   t("moldura: valor estranho e armazenamento bloqueado são a Fixa", [PRE.lerMoldura?.(armazem), PRE.lerMoldura?.(quebrado), PRE.gravarMoldura?.("flutuante", quebrado)], ["fixa", "fixa", undefined]);
-  t("moldura: só o Mestre fora do celular, e com ela desligada a faixa continua na raiz", [
-    moldura.includes('useArranjo(raizRef, moldura === "flutuante" && papel === "mestre", noToque)'), moldura.includes('const flutuante = arranjo?.leiaute === "ilhas";'),
-    moldura.includes('data-faixa={flutuante ? undefined : faixa} data-moldura={flutuante ? "flutuante" : undefined}'),
+  t("moldura: todos os papéis fora do celular, e com ela desligada a faixa continua na raiz", [
+    moldura.includes('useArranjo(raizRef, moldura === "flutuante", noToque, Boolean(aoLugarDaBarra))'), moldura.includes('const flutuante = arranjo?.leiaute === "ilhas";'),
+    moldura.includes('data-faixa={flutuante ? undefined : faixa} data-moldura={flutuante ? "flutuante" : undefined} data-barra={comBarra ? "sim" : undefined}'),
   ], [true, true, true]);
   t("moldura: há um palco só, que não troca de elemento", (moldura.match(/className="vtt-palco"/g) ?? []).length, 1);
   t("moldura: a raiz não vira contêiner, que prenderia a folha e a dica", /container(-type|-name)?\s*:/.test(texto("vtt.css")), false);
@@ -758,7 +758,7 @@ t("no trilho só um fica aceso", [
   const ilhas = { cena, sala, turno: trecho("const ilhaDoTurno = turno && ("), trilho: trecho("const ilhaDoTrilho = trilho && (") };
   const ondeEsta = (x) => Object.entries(ilhas).flatMap(([n, tx]) => Array(tx.split(x).length - 1).fill(n));
   t("ilhas: cada controle da barra antiga está em uma ilha, uma vez só", ["{voltar}", "&& nome}", "{controles}", "{botoesDaSala}", "{botaoPrincipal}", "{turno.itens.map(botaoDaIlha)}", "{rodada}", "Vez de"].map(ondeEsta),
-    [["cena"], ["cena"], ["cena"], ["sala"], ["turno"], ["turno"], ["turno"], ["turno"]]);
+    [["cena", "cena"], ["cena"], ["cena"], ["sala"], ["turno"], ["turno"], ["turno"], ["turno"]]);
   t("ilhas: na flutuante a barra antiga não é montada, e na fixa os controles continuam fora dela", [/\{!flutuante && \(\s*<header className="vtt-topo">/.test(moldura), moldura.includes("{!flutuante && controles}")], [true, true]);
   t("ilhas: sem botões da Sala não sobra uma ilha vazia, e o painel sobe", [moldura.includes('{botoesDaSala && <section className="vtt-ilha vtt-sala" aria-label="Sala">{botoesDaSala}</section>}'), texto("vtt.css").includes(".vtt-sala:empty { display: none; }") && texto("vtt.css").includes(':not(:has(.vtt-sala:not(:empty))) :is(.vtt-coluna, .vtt-painel) { --vtt-sobe:'), tela.includes("acoesDaSala={sala?.acoesTopo ?? acoesSala}")], [true, true, true]);
   t("ilhas: Piso só com mais de um, e Desfazer só com movimento a desfazer, nas duas molduras", [tela.includes("{pisos.length > 1 && ("), /\{!finalizado && ultimoMovimento && \(ilhas\s*\? <button [^\n]*aria-label="Desfazer Movimento" title="Desfazer Movimento"[^\n]*\s*: <button [^\n]*>Desfazer Movimento<\/button>\)\}/.test(tela)], [true, true]);
@@ -842,7 +842,7 @@ t("no trilho só um fica aceso", [
   ], [true, true, true, true]);
   t("cartão: o título segue a ferramenta, e fechar só o esconde, com os Livros e o Importar Mapa na mesma camada do Voltar", [
     moldura.includes('<aside className="vtt-gaveta" aria-label={ferramenta.rotulo} hidden={!cartaoAberto}>'), texto("vtt.css").includes(".vtt-gaveta[hidden] { display: none; }"),
-    /useDuasCamadas\(\s*\[!estreita && !colunaFixa && Boolean\(idDireito\), fecharDireito\],\s*\[!estreita && \(Boolean\(painelEsquerdo\) \|\| cartaoAberto\),/.test(moldura),
+    /useDuasCamadas\(\s*\[!estreita && !colunaFixa && \(Boolean\(idDireito\) \|\| salaAberta\), \(\) => \(salaAberta \? painelDaSala\.fechar\(\) : fecharDireito\(\)\)\],\s*\[!estreita && \(Boolean\(painelEsquerdo\) \|\| cartaoAberto\),/.test(moldura),
   ], [true, true, true]);
   t("Voltar: fecha o último que abriu, painel ou cartão, seja qual for a ordem", (() => {
     if (!ARR.ordemDasCamadas) return null;

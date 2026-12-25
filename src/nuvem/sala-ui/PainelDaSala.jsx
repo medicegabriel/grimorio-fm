@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  Activity, Check, Clock, Dices, EyeOff, FileText, Heart, History, Inbox, MessageSquare, ScrollText, Send, SkipForward, Swords,
+  Activity, Check, Clock, Dices, EyeOff, FileText, Heart, History, Inbox, LogOut, MessageSquare, ScrollText, Send, SkipForward, Swords,
   Undo2, Users, X,
 } from "lucide-react";
 
@@ -368,11 +368,11 @@ export function RegistroDaSala({ retrato, cliente, podeEscrever = true, comEscon
 /**
  * `meus`: `[{ resumo, ficha }]` dos personagens desta conta na Sala (do aparelho). `meuCombatente`: o que age nos pedidos (o da
  * Ficha aberta, ou o primeiro). `abas`: quais mostrar, na ordem. `podePedir`: só quem é jogador. `onFechar`: o painel que se fecha
- * (a gaveta do celular).
+ * (a gaveta do celular). `onSair`: o Sair da Sala, só no cartão por cima do mapa inteiro, onde o voltar da barra fecha o mapa.
  */
 export default function PainelDaSala({
   retrato, cliente, meus = [], meuCombatente = null, podePedir = false, abas = ["colegas", "criaturas", "pedidos", "historico", "registro"],
-  abaInicial = null, onAbrirColega = () => {}, onFechar = null,
+  abaInicial = null, onAbrirColega = () => {}, onFechar = null, onSair = null,
 }) {
   const [aba, setAba] = useState(abaInicial ?? abas[0]);
   const { recebidos } = pedidosDoJogador(retrato);
@@ -408,6 +408,7 @@ export default function PainelDaSala({
         {atual === "historico" && <AbaHistorico retrato={retrato} cliente={cliente} meus={meus} />}
         {atual === "registro" && <RegistroDaSala retrato={retrato} cliente={cliente} podeEscrever comEscondida />}
       </div>
+      {onSair && <div className="sl-painel-pe"><button type="button" className="afty-botao" onClick={onSair}><LogOut aria-hidden="true" />Sair da Sala</button></div>}
     </aside>
   );
 }

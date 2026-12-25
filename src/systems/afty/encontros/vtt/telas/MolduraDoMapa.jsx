@@ -40,9 +40,11 @@ import { useDicaDeToque, useGestos } from "./usar-gestos.js";
    - estreita (celular): mapa em tela cheia, a faixa da luta embaixo da barra (`faixaDaLuta`), o botão de
      ferramentas no canto de baixo, e o painel das abas numa folha inferior. A biblioteca só abre para o
      Mestre.
-   MOLDURA FLUTUANTE (revisão visual, etapa 11, 2026-12-24): com a chave de aparelho em `flutuante`, no Mestre e fora do
+   MOLDURA FLUTUANTE (revisão visual, etapa 11, 2026-12-24): com a chave de aparelho em `flutuante` e fora do
    tamanho de celular, o mapa ocupa a área toda e as peças ficam por cima dele (./ilhas.jsx e ./arranjo.js). Aí `estreita` é
    sempre falso e `data-faixa` some, para nenhuma regra das faixas valer. O palco é o mesmo elemento nos dois casos.
+   Quem joga e quem assiste (etapa 14A) não têm a ilha do turno nem as duas de cima: uma barra só, em que a tela da Sala põe a
+   faixa da luta (`aoLugarDaBarra`), com o piso numa ilha logo abaixo e o painel da Sala no lugar do da direita (`painelDaSala`).
 
    Controle `soNoComputador` fica Indisponível no toque (ponteiro de dedo, e não a largura), sem texto, nunca some do lugar.
 
@@ -278,6 +280,9 @@ export default function MolduraDoMapa({
   pings = [], regua = null, contexto = null, bandeja = null, barraDeGrupo = null,
   aoProcurarArquivo = null, controlesDaCena = null, avisosDaCena = null,
   aoLugarDosAvisos = null, // recebe o elemento em que a tela põe os avisos dela na moldura flutuante, ou null
+  aoLugarDaBarra = null, // o mesmo para a barra de quem joga, que toma o lugar das ilhas de cima e da do turno
+  painelDaSala = null, aoLugarDoPainel = null, // { aberto, fechar }: o painel de fora, que divide o lugar com o da direita, e o elemento dele
+  aoMudarMoldura = null,
   rodada = null, vezNome = null, pausa = null, acoesDaSala = null, faixaDaLuta = null, somenteLeitura = null, acaoDoVazio = null,
 }) {
   const [raiz, setRaiz] = useState(null);
@@ -289,8 +294,10 @@ export default function MolduraDoMapa({
   const faixa = useFaixaDeLargura(raizRef, FAIXAS);
   const noToque = useCelular(DE_DEDO);
   const [moldura, setMoldura] = useState(lerMoldura);
-  const arranjo = useArranjo(raizRef, moldura === "flutuante" && papel === "mestre", noToque);
+  const arranjo = useArranjo(raizRef, moldura === "flutuante", noToque, Boolean(aoLugarDaBarra));
   const flutuante = arranjo?.leiaute === "ilhas";
+  const comBarra = flutuante && Boolean(aoLugarDaBarra);
+  const salaAberta = comBarra && Boolean(painelDaSala?.aberto);
   const estreita = !flutuante && faixa === "estreita";
 
   // A marca que esconde o botão flutuante dos Livros (biblioteca-publica.css): com o mapa aberto eles ficam no trilho.
@@ -675,11 +682,13 @@ export default function MolduraDoMapa({
   const abaLivre = (id) => abasDaDireita.find((a) => a.id === id && !a.motivo)?.id ?? null;
   const ultimaAba = useRef(null);
   // Na faixa larga a primeira aba fica aberta, e `""` é o painel recolhido de propósito.
-  const idDireito = abaLivre(painelAberto === null ? (colunaFixa && daDireita.length ? abasDaDireita.find((a) => !a.motivo)?.id : null) : painelAberto);
+  const idDireito = abaLivre(painelAberto === null ? (colunaFixa && !comBarra && daDireita.length ? abasDaDireita.find((a) => !a.motivo)?.id : null) : painelAberto);
   const painelDireito = daDireita.find((p) => p.id === idDireito) ?? null;
   const emConfiguracoes = idDireito === "config";
   const fecharDireito = () => setPainelAberto("");
+  if (salaAberta && painelAberto) setPainelAberto("");
   const escolherAba = (id) => {
+    if (salaAberta) painelDaSala.fechar();
     ultimaAba.current = id;
     setPainelAberto(id);
   };
@@ -723,13 +732,14 @@ export default function MolduraDoMapa({
 
   // Os dois cartões do lado esquerdo são uma camada só: trocar um pelo outro não deixa uma entrada sobrando no histórico.
   useDuasCamadas(
-    [!estreita && !colunaFixa && Boolean(idDireito), fecharDireito],
+    [!estreita && !colunaFixa && (Boolean(idDireito) || salaAberta), () => (salaAberta ? painelDaSala.fechar() : fecharDireito())],
     [!estreita && (Boolean(painelEsquerdo) || cartaoAberto), () => (painelEsquerdo ? fecharGaveta() : fecharCartao())],
   );
   useCamadaDeVoltar(!estreita && Boolean(menu), () => setMenu(null));
 
   useDevolverFoco(!estreita && !flutuante && Boolean(idDireito), botaoDoPainel);
   useFocoNaColuna(raizRef, flutuante, idDireito);
+  useDevolverFoco(salaAberta, palco);
   useDevolverFoco(!estreita && Boolean(painelEsquerdo), palco);
   useDevolverFoco(!estreita && Boolean(menu), palco);
 
@@ -770,10 +780,11 @@ export default function MolduraDoMapa({
         setFalhou(false);
         setPreferencia(valor);
       }}
-      moldura={papel === "mestre" ? moldura : null}
+      moldura={moldura}
       aoEscolherMoldura={(valor) => {
         gravarMoldura(valor);
         setMoldura(valor);
+        aoMudarMoldura?.(valor);
       }}
     />
   );
@@ -795,6 +806,7 @@ export default function MolduraDoMapa({
       else if (cartaoAberto) fecharCartao();
       else if (ferramenta) setFerramentaId(null);
       else if (!colunaFixa && idDireito) fecharDireito();
+      else if (salaAberta) painelDaSala.fechar();
       else if (gaveta) fecharGaveta();
       else if (selecao.length) selecionar([]);
       return;
@@ -938,8 +950,9 @@ export default function MolduraDoMapa({
   );
 
   const botoesDaSala = daSala(false);
+  const controles = typeof controlesDaCena === "function" ? controlesDaCena(flutuante) : controlesDaCena;
   const temRodape = bandeja || (barraDeGrupo && selecao.length > 0) || (estreita && somando);
-  useIlhas(raizRef, camera, flutuante, [idDireito, painelEsquerdo?.id, cartaoAberto && ferramenta.id, Boolean(temRodape), Boolean(botoesDaSala), arranjo && marcasDoArranjo(arranjo)].join());
+  useIlhas(raizRef, camera, flutuante, [idDireito, painelEsquerdo?.id, cartaoAberto && ferramenta.id, Boolean(temRodape), Boolean(botoesDaSala), salaAberta, comBarra && Boolean(controles), arranjo && marcasDoArranjo(arranjo)].join());
 
   const IconeDaAcao = acaoPrincipal?.icone;
   const temTrilho = !estreita && !flutuante && (ferramentas.length > 0 || daEsquerda.length > 0 || podeSomar);
@@ -959,7 +972,7 @@ export default function MolduraDoMapa({
     </span>
   ) : null;
 
-  const turno = flutuante && itensDoTurno({
+  const turno = flutuante && !comBarra && itensDoTurno({
     acoes: acoesAVista, pausa: Boolean(pausa), inteiro: arranjo.turnoInteiro, cameraInteira: arranjo.cameraInteira,
   });
   const ilhaDoTurno = turno && (
@@ -1003,8 +1016,14 @@ export default function MolduraDoMapa({
       {subtitulo && <span title={subtitulo}>{subtitulo}</span>}
     </div>
   );
-  const controles = typeof controlesDaCena === "function" ? controlesDaCena(flutuante) : controlesDaCena;
-  const ilhasDeCima = flutuante && (
+  const ilhasDeCima = flutuante && (comBarra ? (
+    <div className="vtt-cima">
+      <div className="vtt-ilha vtt-barra">
+        {voltar}
+        <div ref={aoLugarDaBarra} className="vtt-lugar" />
+      </div>
+    </div>
+  ) : (
     <div className="vtt-cima">
       <section className="vtt-ilha vtt-cena" aria-label="Cena">
         {voltar}
@@ -1013,7 +1032,7 @@ export default function MolduraDoMapa({
       </section>
       {botoesDaSala && <section className="vtt-ilha vtt-sala" aria-label="Sala">{botoesDaSala}</section>}
     </div>
-  );
+  ));
   const abas = (coluna) => (
     <AbasDoPainel
       abas={abasDaDireita} ativa={idDireito} base={idDasAbas} coluna={coluna}
@@ -1022,7 +1041,7 @@ export default function MolduraDoMapa({
   );
 
   return (
-    <div ref={guardarRaiz} className="afty-ficha vtt" data-faixa={flutuante ? undefined : faixa} data-moldura={flutuante ? "flutuante" : undefined} data-arranjo={flutuante ? marcasDoArranjo(arranjo) : undefined} data-papel={papel} onKeyDown={aoTeclar}>
+    <div ref={guardarRaiz} className="afty-ficha vtt" data-faixa={flutuante ? undefined : faixa} data-moldura={flutuante ? "flutuante" : undefined} data-barra={comBarra ? "sim" : undefined} data-arranjo={flutuante ? marcasDoArranjo(arranjo) : undefined} data-papel={papel} onKeyDown={aoTeclar}>
       {!flutuante && (
         <header className="vtt-topo">
           {voltar}
@@ -1051,6 +1070,7 @@ export default function MolduraDoMapa({
 
           {/* Na moldura flutuante é a coluna livre entre as ilhas, que deixa o gesto passar para o mapa. Na fixa é como se não existisse. */}
           <div className="vtt-camada">
+            {comBarra && controles && <section className="vtt-ilha vtt-piso" aria-label="Piso">{controles}</section>}
             {/* Escondida até ganhar o foco: aí o token da vez do Tab aparece no canto do mapa. */}
             <ul className="vtt-so-leitor" aria-label="Tokens">
               {tokensDoTeclado.map((t) => (
@@ -1152,6 +1172,7 @@ export default function MolduraDoMapa({
             {corpoDoPainel}
           </aside>
         )}
+        {salaAberta && <div ref={aoLugarDoPainel} id="painel-da-sala" className="vtt-painel vtt-painel-da-sala" data-por-cima="sim" />}
         {flutuante && camadaDaCamera}
       </div>
 

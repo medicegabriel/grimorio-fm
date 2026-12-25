@@ -2,16 +2,19 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { DoorClosed, DoorOpen, Map as IconeDoMapa } from "lucide-react";
 
 import { useCamadaDeVoltar } from "../../celular/camadas";
+import { useCelular } from "../../celular/usar-celular";
 import { Aviso, Confirmar } from "../../systems/afty/encontros/telas/pecas-encontro";
 import { inventarioDoGrupo } from "../../systems/afty/encontros/listas";
 import { cantoMaisProximo, celulaDoPonto, centroDaCelula, medirPixels, textoMetros } from "../../systems/afty/encontros/vtt/grade";
 import { DIAGONAL } from "../../systems/afty/encontros/vtt/contrato-chave";
 import MenuDoToken from "../../systems/afty/encontros/vtt/menu/MenuDoToken";
 import { contextoDoMenu, montarMenu } from "../../systems/afty/encontros/vtt/menu/menu-do-token";
+import { CELULAR } from "../../systems/afty/encontros/vtt/telas/arranjo";
 import { celulaDe } from "../../systems/afty/encontros/vtt/telas/geometria";
 import MapaDoEncontro from "../../systems/afty/encontros/vtt/telas/MapaDoEncontro";
 import { COR_DO_LADO } from "../../systems/afty/encontros/vtt/telas/medidas-do-token";
 import "../../systems/afty/encontros/vtt/telas/paineis";
+import { lerMoldura } from "../../systems/afty/encontros/vtt/telas/preferencia";
 import { AVISOS_DO_PROJETOR, semMestre } from "../sala-projetor";
 import {
   alvosNoMapa, atacantesNoMapa, criarLeitorDoPersonagem, MOTIVOS_DO_ATAQUE, planejarPassoDoJogador, regrasDoPasso, somarGasto,
@@ -24,6 +27,7 @@ import { transporteSupabase } from "../sala-lance";
 import { cliente as clienteDaNuvem } from "../sala-rede";
 import { criarMidiaDaSala, criarVistaDaSala, tokensDaVista, transporteDoMapa } from "../sala-vtt";
 import AtaqueDoJogador from "./AtaqueDoJogador";
+import { depoisDaCamada } from "./usar-barra-no-mapa";
 
 /**
  * ============================================================
@@ -35,6 +39,9 @@ import AtaqueDoJogador from "./AtaqueDoJogador";
  * ONDE ELE FICA. Por cima da coluna principal da Tela do Jogador, e só dela: a faixa da luta (com o Encerrar Meu Turno), os
  * pedidos de reação e o painel da Sala continuam no lugar. Voltar mostra a Ficha e as listas, e o botão Mapa traz de volta. Sem
  * área em nenhum piso, ou com o mapa desligado no servidor, a tela é a de sempre (a Visão Compacta).
+ *
+ * NA MOLDURA FLUTUANTE (revisão visual, etapa 14A, 2026-12-24), fora do celular, ele cobre a página inteira. A faixa vira a barra de
+ * cima do mapa, e os avisos, as reações e o painel da Sala se desenham por cima dele, nos lugares de `barra` (usar-barra-no-mapa.js).
  *
  * MOVER. O token só anda se o banco mandou a versão dele, que é o que ele faz para quem controla. O movimento sai com ela, e o
  * que outra pessoa moveu antes volta como aviso, com o token no lugar do servidor. Com as regras da mesa na vista
@@ -50,6 +57,8 @@ const semOuvir = () => () => {};
 const lerSemDelegacao = () => SEM_DELEGACAO;
 const SEM_VISTA = Object.freeze({ pronto: false, ligado: null, tokens: [], areas: {}, blocos: {}, pedido: null, aviso: null, pings: [], saindo: null });
 const lerSemVista = () => SEM_VISTA;
+const PAGINA_INTEIRA = Object.freeze({ inset: 0 });
+const TELA_DE_ILHAS = `(min-width: ${CELULAR.largura}px) and (min-height: ${CELULAR.altura}px)`; // o que o arranjo decide com a página inteira
 const EDICAO_FORA = Object.freeze({ ok: false, erro: "Indisponível na Sala" });
 const semEdicao = () => EDICAO_FORA;
 
@@ -78,8 +87,8 @@ function useVistaDaSala({ cliente, retrato, conta, papel, delegacao }) {
   return vista;
 }
 
-/* O lugar da coluna principal na janela. A página fica parada enquanto o mapa está aberto. */
-function useLugar(aberto) {
+/* O lugar da coluna principal na janela, ou a página inteira. A página fica parada enquanto o mapa está aberto. */
+function useLugar(aberto, inteira) {
   const [lugar, setLugar] = useState(null);
   useLayoutEffect(() => {
     if (!aberto) return undefined;
@@ -103,7 +112,7 @@ function useLugar(aberto) {
       window.scrollTo(0, rolagem);
     };
   }, [aberto]);
-  return lugar;
+  return inteira ? PAGINA_INTEIRA : lugar;
 }
 
 /** A cor de cada lado em `#rrggbb` (o desenhista não entende `var()`), igual à do mapa do Mestre. */
@@ -160,27 +169,17 @@ const lerSemNotas = () => null;
 const NOME_DA_ACAO = { movimento: "Movimento", bonus: "Bônus", comum: "Comum" };
 const ESTADO_DO_PEDIDO = { pendente: "Aguardando Resposta", aceito: "Aceito", recusado: "Recusado" };
 
-/* O menu do token é uma camada do Voltar. Abrir outra antes de a entrada dele sair deixaria um Voltar morto (norma D-86). */
-function depoisDoMenu(fazer) {
-  let prazo = null;
-  const ir = () => {
-    clearTimeout(prazo);
-    window.removeEventListener("popstate", ir);
-    fazer();
-  };
-  window.addEventListener("popstate", ir);
-  prazo = setTimeout(ir, 600);
-}
-
 const mesmasMarcas = (marcas) => marcas;
 
-export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas, delegacao = null, notas = null }) {
+export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas, delegacao = null, notas = null, barra }) {
   const { conta, papel } = retrato.eu;
   const vista = useVistaDaSala({ cliente, retrato, conta, papel, delegacao });
   const estado = useSyncExternalStore(vista?.ouvir ?? semOuvir, vista?.ler ?? lerSemVista);
   const daDelegacao = useSyncExternalStore(delegacao?.ouvir ?? semOuvir, delegacao?.ler ?? lerSemDelegacao);
   useSyncExternalStore(notas?.ouvir ?? semOuvir, notas?.ler ?? lerSemNotas);
-  const [aberto, setAberto] = useState(true);
+  const { mapaAberto: aberto, setMapaAberto: setAberto } = barra;
+  const [moldura, setMoldura] = useState(lerMoldura);
+  const cabemAsIlhas = useCelular(TELA_DE_ILHAS);
   const [escolhido, setEscolhido] = useState(null);
   const [selecao, setSelecao] = useState([]);
   const [pedido, setPedido] = useState(null); // o que ESTA tela pediu, para o Recusado não voltar a cada recarga
@@ -219,7 +218,7 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
   const [teveCena, setTeveCena] = useState(false);
   if (cena && !teveCena) setTeveCena(true);
 
-  const lugar = useLugar(visivel);
+  const lugar = useLugar(visivel, moldura === "flutuante" && cabemAsIlhas);
   const retratos = useRetratos(vista, estado.tokens);
   useCamadaDeVoltar(visivel, () => setAberto(false));
 
@@ -304,7 +303,7 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
   const alvos = alvosNoMapa(retrato, tokens);
   const vezAgora = vezDaFaixa(faixa);
   const janelaAberta = !!ataque && (!!rolado || (ataque.vez === vezAgora && combate.ids.length > 0));
-  const abrirAtaque = (alvoId) => depoisDoMenu(() => { setEnviado(null); setAtaque({ alvoId, vez: vezAgora }); });
+  const abrirAtaque = (alvoId) => depoisDaCamada(() => { setEnviado(null); setAtaque({ alvoId, vez: vezAgora }); });
   // Dano zero não vira pedido: o aceite não teria o que mudar.
   const fecharAtaque = () => { setAtaque(null); if (rolado && !rolado.pedido.entrada.valor) setRolado(null); };
   const alvoAtual = alvos.find((t) => t.id === alvoMarcado) ?? null;
@@ -364,7 +363,9 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
     >
       <MapaDoEncontro
         cena={cena} pisoId={cena.pisos[0].id} tokens={tokens} papel={papel} conta={conta} naSala lerBloco={vista.lerBloco} manifestos={vista.manifestos}
-        visao={doPiso.visao} titulo={retrato.sala?.nome ?? cena.nome} subtitulo={cena.nome || null} onVoltar={() => setAberto(false)}
+        visao={doPiso.visao} titulo={retrato.sala?.nome ?? cena.nome} subtitulo={cena.nome || null} onVoltar={() => barra.fecharMapa()}
+        aoMudarMoldura={setMoldura} aoLugarDaBarra={barra.aoLugarDaBarra} aoLugarDosAvisos={barra.aoLugarDosAvisos}
+        painelDaSala={{ aberto: barra.painelAberto, fechar: () => barra.setPainelAberto(false) }} aoLugarDoPainel={barra.aoLugarDoPainel}
         vezTokenId={faixa.ativa ? faixa.vezId : null} rodada={faixa.ativa ? faixa.rodada : null} vezNome={faixa.ativa ? resumos[faixa.vezId]?.nome ?? null : null}
         selecao={selecao.filter((id) => tokens.some((t) => t.id === id))} aoSelecionar={setSelecao} ordemDoTeclado={faixa.ordem.map((c) => c.id)}
         podeMover={podeMover} aoSoltarToken={papel === "jogador" ? soltar : null} encaixar={(p, t) => encaixarNaCena(p, t, cena)}

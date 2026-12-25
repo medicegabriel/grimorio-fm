@@ -14,9 +14,9 @@ export const CELULAR = Object.freeze({ largura: 640, altura: 560 });
  * - `painelAcima`: o painel termina acima da ilha do turno, mesmo sem cruzar com ela
  * - `turnoInteiro`: Nova Rodada, Configurações do Encontro e Encerrar fora do Mais
  * - `trilhoInteiro`: Importar Mapa, Cenas Salvas, Regiões e Macros fora do Mais
- * - `cameraInteira`: Centralizar na Vez e Seguir Token na ilha da câmera
+ * - `cameraInteira`: Centralizar na Vez e Seguir Token na ilha da câmera. Com `semTurno` (quem joga) não há Mais que os guarde
  */
-export function arranjar({ largura, altura, dedo = false }) {
+export function arranjar({ largura, altura, dedo = false, semTurno = false }) {
   return {
     leiaute: largura < CELULAR.largura || altura < CELULAR.altura ? "celular" : "ilhas",
     painel: largura < 900 ? "baixo" : "lado",
@@ -26,7 +26,7 @@ export function arranjar({ largura, altura, dedo = false }) {
     salaInteira: largura >= 900,
     nomeDaCena: largura >= 700,
     trilhoInteiro: altura >= 660,
-    cameraInteira: altura >= (dedo ? 720 : 620),
+    cameraInteira: semTurno || altura >= (dedo ? 720 : 620),
   };
 }
 
