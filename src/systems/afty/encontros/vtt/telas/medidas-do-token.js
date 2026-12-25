@@ -43,7 +43,7 @@ export function aroDoToken({ d, inteira = false, marca = false }) {
   const n = ladoDoPasso(passoDoZoom(d)); // as contas são no lado do passo, e `f` as leva ao tamanho de agora
   const f = d / n;
   const borda = Math.max(n < 34 ? 1.5 : 2, n * 0.045);
-  const r = inteira ? n / 2 + borda / 2 : n / 2 - borda;
+  const r = inteira ? n / 2 + borda / 2 : Math.max(0, n / 2 - borda); // token de um ou dois px: raio negativo derruba o desenho
   const largura = marca ? Math.max(2.4, n * 0.075) : Math.max(2.2, n * 0.06);
   const escuro = Math.max(1.2, n * 0.02);
   const base = largura + escuro * 2;

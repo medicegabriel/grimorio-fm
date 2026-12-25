@@ -989,6 +989,8 @@ t("toda caixa de marcar do mapa é a do site (a do Atacar é de outra tarefa)", 
   t("nome: o token que quem olha não vê não muda o lugar do nome", y([a, baixo], 0.25, { visao }) === noLugar, true);
 }
 
+t("aro: nenhum zoom dá raio negativo, que parava o desenho do mapa", [0.64, 1.28, 2, 3, 5, 9, 60].map((d) => MED.aroDoToken({ d }).r >= 0), Array(7).fill(true));
+
 /* ---------------------------------------------------------------- fim */
 
 if (bad.length) {
