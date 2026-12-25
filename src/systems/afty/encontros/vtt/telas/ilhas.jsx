@@ -86,6 +86,43 @@ export function Mais({ itens, lado, dentro, aoEscolher, rotulo }) {
   );
 }
 
+const Rotulado = ({ item, classe, ...resto }) => (
+  <button type="button" className={classe} title={item.motivo ?? undefined} disabled={Boolean(item.motivo)} onClick={item.fazer} {...resto}>
+    <item.icone size={18} aria-hidden="true" /><span>{item.rotulo}</span>
+  </button>
+);
+
+/** A barra do celular (etapa 16): quatro itens com nome. O que abre a folha leva `aberto`, e o que se usa no mapa leva `ativo`. */
+export function BarraFixa({ itens }) {
+  return (
+    <nav className="vtt-fixa vtt-ilha" aria-label="Ferramentas">
+      {itens.map((i) => (
+        <Rotulado
+          key={i.id} item={i} classe="vtt-botao" aria-pressed={i.aberto === undefined ? i.ativo : undefined} aria-expanded={i.aberto}
+          data-aceso={i.aberto || i.aceso ? "sim" : undefined}
+        />
+      ))}
+    </nav>
+  );
+}
+
+/** O Mais do celular, em grupos com título. `daSala` são os botões da Sala, que chegam prontos, no fim do último grupo. */
+export function GruposDaFolha({ grupos, daSala = null }) {
+  return (
+    <div className="vtt-aba-corpo vtt-mais-da-folha">
+      {grupos.map((g, i) => (
+        <section key={g.titulo} aria-label={g.titulo}>
+          <strong>{g.titulo}</strong>
+          <div>
+            {g.itens.map((x) => <Rotulado key={x.id} item={x} classe="vtt-botao" aria-pressed={x.ativo} />)}
+            {i === grupos.length - 1 && daSala}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 /** Os grupos de botões de uma ilha, com um traço entre eles. */
 export function Grupos({ grupos, children }) {
   return grupos.map((g, i) => (

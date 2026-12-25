@@ -416,7 +416,7 @@
 /* Sem a ilha da Sala o canto de cima fica livre, e o painel sobe. No Finalizado o Abrir Sala não desenha nada, e a ilha some.
    Abaixo de 1240 px a ilha da cena pode chegar até ele. */
 .vtt-sala:empty { display: none; }
-.vtt[data-moldura="flutuante"]:not([data-arranjo~="painel-acima"], [data-barra]):not(:has(.vtt-sala:not(:empty))) :is(.vtt-coluna, .vtt-painel) { --vtt-sobe: calc(var(--vtt-ilha) + var(--vtt-margem)); margin-top: calc(-1 * var(--vtt-sobe)); }
+.vtt[data-moldura="flutuante"]:not([data-arranjo~="painel-acima"], [data-arranjo~="celular"], [data-barra]):not(:has(.vtt-sala:not(:empty))) :is(.vtt-coluna, .vtt-painel) { --vtt-sobe: calc(var(--vtt-ilha) + var(--vtt-margem)); margin-top: calc(-1 * var(--vtt-sobe)); }
 
 /* As duas de cima ficam acima do painel, porque a lista de Presentes abre por cima dele. */
 .vtt.afty-ficha > .vtt-cima { z-index: 3; display: flex; flex: none; align-items: flex-start; justify-content: space-between; gap: var(--vtt-vao); padding: var(--vtt-margem) var(--vtt-margem) 0; pointer-events: none; }
@@ -691,6 +691,146 @@
 }
 .vtt-mais .vtt-botao { justify-content: flex-start; gap: 10px; min-height: 36px; border-color: transparent; background: transparent; }
 .vtt[data-moldura="flutuante"] .vtt-menu { z-index: 7; }
+
+/* ---------- o celular (etapa 16) ----------
+   A mesma grade, com outras peças: em cima a ilha da cena ou a barra de quem joga, embaixo o turno e a barra fixa, e no meio o que
+   sobra. A folha entra na grade como peça, e por isso nem ela cobre outra. Com ela aberta a câmera e os números saem.
+   O recuo do aparelho (D-89) soma na margem. */
+.vtt[data-arranjo~="celular"] {
+  --vtt-margem: 8px;
+  --vtt-fixa: 58px;
+  --vtt-seguro-cima: env(safe-area-inset-top, 0px);
+  --vtt-seguro-direita: env(safe-area-inset-right, 0px);
+  --vtt-seguro-baixo: env(safe-area-inset-bottom, 0px);
+  --vtt-seguro-esquerda: env(safe-area-inset-left, 0px);
+}
+/* No app o mapa do Mestre começa onde o corpo da página começa, que já recuou à esquerda (celular.css). */
+:root[data-fm-app] .ec-raiz[data-mapa] .vtt[data-arranjo~="celular"] { --vtt-seguro-esquerda: 0px; }
+.vtt.afty-ficha[data-arranjo~="celular"] > .vtt-cima {
+  padding: calc(var(--vtt-margem) + var(--vtt-seguro-cima)) calc(var(--vtt-margem) + var(--vtt-seguro-direita)) 0 calc(var(--vtt-margem) + var(--vtt-seguro-esquerda));
+}
+.vtt[data-arranjo~="celular"] > .vtt-corpo {
+  grid-template:
+    "camada camera" minmax(0, 1fr)
+    "numeros camera" auto
+    "base base" auto / minmax(0, 1fr) auto;
+  padding: var(--vtt-margem) calc(var(--vtt-margem) + var(--vtt-seguro-direita)) calc(var(--vtt-margem) + var(--vtt-seguro-baixo)) calc(var(--vtt-margem) + var(--vtt-seguro-esquerda));
+}
+.vtt[data-arranjo~="celular"][data-folha] > .vtt-corpo {
+  grid-template:
+    "camada" minmax(auto, 1fr)
+    "folha" minmax(0, auto)
+    "base" auto / minmax(0, 1fr);
+}
+.vtt[data-moldura="flutuante"][data-arranjo~="celular"] .vtt-camada { height: 100%; }
+/* Com a folha em pé, a linha dos avisos não encolhe abaixo deles: é a folha que rola. */
+.vtt[data-moldura="flutuante"][data-arranjo~="em-pe"][data-folha] .vtt-camada { height: auto; min-height: auto; }
+.vtt[data-arranjo~="celular"][data-folha] .vtt-avisos { max-height: 104px; }
+.vtt[data-arranjo~="celular"] .vtt-numeros { grid-area: numeros; }
+.vtt[data-arranjo~="celular"] .vtt-camera { max-height: 100%; overflow-y: auto; scrollbar-width: none; }
+
+/* Em cima: a ilha da cena de ponta a ponta, e a barra de quem joga em duas linhas. */
+.vtt[data-arranjo~="celular"] .vtt-cena { flex: 1 1 auto; }
+.vtt[data-arranjo~="celular"] .vtt-cena .vtt-controles-cena { flex: 1 1 auto; }
+.vtt[data-moldura="flutuante"][data-arranjo~="celular"].afty-ficha .vtt-cena .afty-campo { flex: 1 1 0; min-width: 0; max-width: none; }
+.vtt[data-moldura="flutuante"][data-arranjo~="celular"].afty-ficha .vtt-cena .vtt-previa-nome { flex-grow: 1.3; }
+.vtt[data-arranjo~="celular"] .vtt-barra { width: 100%; }
+.vtt .vtt-barra .ec-faixa > .ec-faixa-andamento { min-width: 0; }
+.vtt[data-arranjo~="celular"] .vtt-barra .sl-presentes { display: none; }
+.vtt[data-moldura="flutuante"][data-arranjo~="celular"].afty-ficha .vtt-barra .sl-botao-sala { justify-content: center; width: var(--vtt-alvo); padding: 0; font-size: 0; }
+.vtt[data-arranjo~="celular"] .vtt-barra .sl-botao-sala small { font-size: 0.75rem; }
+.vtt[data-moldura="flutuante"][data-arranjo~="celular"].afty-ficha .vtt-barra .sl-botao-sala[aria-pressed="true"] { border-color: var(--afty-destaque); background: var(--afty-destaque-fundo); color: var(--afty-destaque-texto); }
+.vtt[data-arranjo~="em-pe"] .vtt-barra { flex-wrap: wrap; }
+.vtt[data-arranjo~="em-pe"] .vtt-barra .ec-faixa > .ec-faixa-andamento { flex: 1 1 0; }
+.vtt[data-barra][data-arranjo~="em-pe"] .vtt-barra .ec-faixa-ordem { order: 9; flex: 1 0 100%; box-sizing: border-box; margin: 4px 0 0; }
+.vtt[data-arranjo~="deitado"] .vtt-barra .ec-faixa > .ec-faixa-andamento { width: 128px; }
+
+.vtt[data-moldura="flutuante"][data-arranjo~="em-pe"].afty-ficha .vtt-barra .ec-faixa-encerrar { padding: 0 8px; }
+@media (max-width: 379.9px) {
+  .vtt[data-arranjo~="em-pe"] .vtt-barra .ec-faixa-encerrar > svg { display: none; }
+}
+.vtt[data-moldura="flutuante"][data-arranjo~="celular"] .vtt-painel-da-sala .ec-aba-mini { min-width: var(--vtt-alvo); }
+
+/* Embaixo: o turno por cima da barra fixa, ou os dois na mesma linha. */
+.vtt-base { grid-area: base; position: relative; z-index: 2; display: flex; flex-direction: column; gap: var(--vtt-vao); min-width: 0; }
+.vtt[data-moldura="flutuante"] .vtt-base > .vtt-turno { position: relative; right: auto; bottom: auto; left: auto; width: auto; max-width: none; height: var(--vtt-fixa); margin: 0; }
+.vtt-base .vtt-vez { flex: 1 1 0; width: auto; min-width: 0; }
+.vtt-base .vtt-principal:only-child { flex: 1; justify-content: center; }
+.vtt-fixa { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; height: var(--vtt-fixa); }
+.vtt.afty-ficha .vtt-fixa .vtt-botao { flex-direction: column; justify-content: center; gap: 3px; min-width: 0; min-height: 46px; padding: 0 2px; font-size: 0.75rem; line-height: 1.2; }
+
+.vtt.afty-ficha .fm-folha:focus-visible { outline: none; } /* ela recebe o foco ao abrir, e não é controle */
+/* A folha é um cartão da grade: sem véu e sem tomar a tela, porque o turno e a barra seguem valendo. */
+.vtt-corpo > .vtt-folha { display: contents; }
+.vtt-corpo > .vtt-folha > .fm-folha-veu, .vtt-corpo > .vtt-folha .fm-folha-alca { display: none; }
+.vtt-corpo > .vtt-folha > .fm-folha {
+  position: relative;
+  inset: auto;
+  z-index: 2;
+  grid-area: folha;
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  max-height: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--afty-borda-forte);
+  border-radius: var(--afty-raio, 12px);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.4);
+}
+.vtt[data-moldura="flutuante"] .fm-folha > .vtt-painel { position: relative; flex: 0 1 auto; width: 100%; min-height: 0; max-height: none; margin: 0; border: 0; box-shadow: none; }
+.vtt[data-moldura="flutuante"][data-arranjo~="celular"] .fm-folha > .vtt-painel:has([data-ficha-do-mapa]) { width: 100%; }
+.vtt[data-arranjo~="celular"] .fm-folha .afty-ficha .afty-cabecalho { position: static; }
+/* Na folha estreita é a contagem da Ordem que encolhe, e não o título. */
+.vtt[data-moldura="flutuante"] .fm-folha .vtt-painel-topo > strong { flex: none; max-width: calc(100% - 2 * var(--vtt-alvo) - 12px); }
+.fm-folha .vtt-painel-resumo { flex: 0 1 auto; min-width: 0; }
+.fm-folha .vtt-painel-resumo > .ec-contagem { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vtt-mais-da-folha { gap: 10px; }
+.vtt-mais-da-folha strong { display: block; margin: 0 0 6px 2px; font-size: 0.8125rem; }
+.vtt-mais-da-folha section > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(83px, 1fr)); gap: 4px; }
+.vtt.afty-ficha .vtt-mais-da-folha section > div :is(.vtt-botao, .afty-botao) { flex-direction: column; justify-content: flex-start; gap: 4px; box-sizing: border-box; width: 100%; min-width: 0; min-height: 64px; padding: 9px 0 5px; border-color: var(--afty-borda-forte); font-size: 0.75rem; font-weight: 600; line-height: 1.2; background: transparent; text-align: center; white-space: normal; overflow-wrap: anywhere; }
+.vtt.afty-ficha .vtt-mais-da-folha .afty-botao { color: var(--afty-texto-suave); }
+.vtt.afty-ficha .vtt-mais-da-folha :is(.vtt-botao, .afty-botao)[aria-pressed="true"] { border-color: var(--afty-destaque); background: var(--afty-destaque-fundo); color: var(--afty-destaque-texto); }
+.vtt-mais-da-folha svg { flex: none; width: 18px; height: 18px; }
+/* Os Presentes abrem dentro da folha, na largura toda, em vez de por cima dela. */
+.vtt-mais-da-folha .sl-presentes { display: contents; }
+.vtt.afty-ficha .vtt-mais-da-folha .sl-presentes-lista { position: static; order: 1; grid-column: 1 / -1; width: auto; max-width: none; box-shadow: none; }
+/* O menu do token já traz o nome dele: o X fica na mesma linha. */
+.fm-folha > .vtt-painel[data-mostra="menu"] > .vtt-botao { position: absolute; top: 6px; right: 8px; z-index: 1; }
+.vtt[data-moldura="flutuante"].afty-ficha .vtt-painel[data-mostra="menu"] > .vtt-botao { min-width: var(--vtt-alvo); min-height: var(--vtt-alvo); border-color: transparent; background: transparent; }
+.vtt-painel[data-mostra="menu"] .vtt-menu-token { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+.vtt-painel[data-mostra="menu"] .vtt-menu-item > span { white-space: normal; }
+.vtt-painel[data-mostra="menu"] .vtt-menu-token > :not(.vtt-menu-item) { grid-column: 1 / -1; }
+.vtt-painel[data-mostra="menu"] .vtt-menu-titulo { box-sizing: border-box; padding: 11px 52px 11px 8px; border: 0; font-size: 0.9375rem; }
+
+/* Deitado, a barra e o turno dividem a linha, e a folha sobe à direita até a borda de cima. */
+.vtt[data-arranjo~="deitado"] { --vtt-folha: clamp(300px, 44%, 380px); }
+.vtt[data-arranjo~="deitado"][data-barra] { --vtt-folha: min(clamp(300px, 44%, 380px), 100% - 312px); } /* a barra fixa e o vão ao lado dela */
+.vtt[data-arranjo~="deitado"] .vtt-base { flex-direction: row-reverse; align-items: stretch; justify-content: space-between; }
+.vtt[data-arranjo~="deitado"] .vtt-fixa { flex: 0 0 auto; grid-auto-columns: 70px; margin-right: auto; }
+.vtt[data-moldura="flutuante"][data-arranjo~="deitado"] .vtt-base > .vtt-turno { flex: 0 1 360px; min-width: 0; }
+.vtt[data-arranjo~="deitado"][data-barra] > .vtt-corpo {
+  grid-template:
+    "camada camera" minmax(0, 1fr)
+    "numeros camera" auto
+    "base camera" auto / minmax(0, 1fr) auto;
+}
+.vtt[data-arranjo~="deitado"][data-folha] > .vtt-corpo {
+  grid-template:
+    "camada folha" minmax(0, 1fr)
+    "base base" auto / minmax(0, 1fr) var(--vtt-folha);
+}
+.vtt[data-arranjo~="deitado"][data-folha][data-barra] > .vtt-corpo {
+  grid-template:
+    "camada folha" minmax(0, 1fr)
+    "base folha" auto / minmax(0, 1fr) var(--vtt-folha);
+}
+.vtt[data-arranjo~="deitado"]:not([data-barra]) { --vtt-sobe: calc(var(--vtt-ilha) + var(--vtt-vao)); }
+.vtt[data-arranjo~="deitado"]:not([data-barra]) :is(.vtt-camera, .fm-folha) { max-height: calc(100% + var(--vtt-sobe)); margin-top: calc(-1 * var(--vtt-sobe)); }
+.vtt[data-arranjo~="deitado"] .vtt-cena { flex: 0 1 auto; max-width: calc(100% - var(--vtt-ilha) - var(--vtt-vao)); }
+.vtt[data-arranjo~="deitado"][data-folha] .vtt-cena { max-width: calc(100% - var(--vtt-folha) - var(--vtt-vao)); }
 
 @media (pointer: coarse) {
   .vtt[data-moldura="flutuante"] { --vtt-alvo: 44px; }

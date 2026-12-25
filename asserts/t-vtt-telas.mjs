@@ -696,8 +696,8 @@ t("no trilho só um fica aceso", [
   t("moldura: a Fixa também fica gravada, e valor estranho não entra", [...guardado.values()], ["fixa"]);
   guardado.set("afty_mapa_moldura_aparelho_v1", "lixo");
   t("moldura: valor estranho e armazenamento bloqueado são a Fixa", [PRE.lerMoldura?.(armazem), PRE.lerMoldura?.(quebrado), PRE.gravarMoldura?.("flutuante", quebrado)], ["fixa", "fixa", undefined]);
-  t("moldura: todos os papéis fora do celular, e com ela desligada a faixa continua na raiz", [
-    moldura.includes('useArranjo(raizRef, moldura === "flutuante", noToque, Boolean(aoLugarDaBarra))'), moldura.includes('const flutuante = arranjo?.leiaute === "ilhas";'),
+  t("moldura: todos os papéis e todos os tamanhos, e com ela desligada a faixa continua na raiz", [
+    moldura.includes('useArranjo(raizRef, moldura === "flutuante", noToque, Boolean(aoLugarDaBarra))'), moldura.includes("const flutuante = Boolean(arranjo);") && moldura.includes('const emIlhas = flutuante && !noCelular;'),
     moldura.includes('data-faixa={flutuante ? undefined : faixa} data-moldura={flutuante ? "flutuante" : undefined} data-barra={comBarra ? "sim" : undefined}'),
   ], [true, true, true]);
   t("moldura: há um palco só, que não troca de elemento", (moldura.match(/className="vtt-palco"/g) ?? []).length, 1);
@@ -761,7 +761,7 @@ t("no trilho só um fica aceso", [
   t("ilhas: cada controle da barra antiga está em uma ilha, uma vez só", ["{voltar}", "&& nome}", "{controles}", "{botoesDaSala}", "{botaoPrincipal}", "{turno.itens.map(botaoDaIlha)}", "{rodada}", "Vez de"].map(ondeEsta),
     [["cena", "cena"], ["cena"], ["cena"], ["sala"], ["turno"], ["turno"], ["turno"], ["turno"]]);
   t("ilhas: na flutuante a barra antiga não é montada, e na fixa os controles continuam fora dela", [/\{!flutuante && \(\s*<header className="vtt-topo">/.test(moldura), moldura.includes("{!flutuante && controles}")], [true, true]);
-  t("ilhas: sem botões da Sala não sobra uma ilha vazia, e o painel sobe", [moldura.includes('{botoesDaSala && <section className="vtt-ilha vtt-sala" aria-label="Sala">{botoesDaSala}</section>}'), texto("vtt.css").includes(".vtt-sala:empty { display: none; }") && texto("vtt.css").includes(':not(:has(.vtt-sala:not(:empty))) :is(.vtt-coluna, .vtt-painel) { --vtt-sobe:'), tela.includes("acoesDaSala={sala?.acoesTopo ?? acoesSala}")], [true, true, true]);
+  t("ilhas: sem botões da Sala não sobra uma ilha vazia, e o painel sobe", [moldura.includes('{botoesDaSala && !noCelular && <section className="vtt-ilha vtt-sala" aria-label="Sala">{botoesDaSala}</section>}'), texto("vtt.css").includes(".vtt-sala:empty { display: none; }") && texto("vtt.css").includes(':not(:has(.vtt-sala:not(:empty))) :is(.vtt-coluna, .vtt-painel) { --vtt-sobe:'), tela.includes("acoesDaSala={sala?.acoesTopo ?? acoesSala}")], [true, true, true]);
   t("ilhas: Piso só com mais de um, e Desfazer só com movimento a desfazer, nas duas molduras", [tela.includes("{pisos.length > 1 && ("), /\{!finalizado && ultimoMovimento && \(ilhas\s*\? <button [^\n]*aria-label="Desfazer Movimento" title="Desfazer Movimento"[^\n]*\s*: <button [^\n]*>Desfazer Movimento<\/button>\)\}/.test(tela)], [true, true]);
   t("avisos: os da tela vão para a camada do mapa só com as ilhas, e Sem Conexão não aparece duas vezes", [
     tela.includes("{lugarDosAvisos ? createPortal(avisos, lugarDosAvisos) : avisos}"), moldura.includes("{flutuante && aoLugarDosAvisos && <div ref={aoLugarDosAvisos}"), tela.includes("{!avisosNoMapa && sala?.semConexao && !finalizado && <Aviso>"),
@@ -807,11 +807,11 @@ t("no trilho só um fica aceso", [
   ], [true, true]);
   /* Etapa 12: os ícones dos painéis e o cartão da Ordem. */
   t("coluna: na flutuante as abas são ícones em pé, cada um com nome e dica, e o botão Painel não existe", [
-    moldura.includes("{flutuante && abas(true)}"), moldura.includes('aria-orientation={coluna ? "vertical" : undefined}'),
+    moldura.includes("{emIlhas && abas(true)}"), moldura.includes('aria-orientation={coluna ? "vertical" : undefined}'),
     moldura.includes("title={coluna && a.motivo ? `${a.titulo}: ${a.motivo}` : a.motivo ?? a.titulo}"), moldura.includes("aria-label={coluna || a.soIcone ? a.titulo : undefined}"), deCima.length > 0 && !deCima.includes("botaoPainel"),
   ], [true, true, true, true, true]);
   t("coluna: o ícone do painel aberto o fecha, e o foco volta ao ícone de quem estava aberto", [
-    moldura.includes("coluna && id === idDireito ? fecharDireito() : escolherAba(id)"), moldura.includes("useFocoNaColuna(raizRef, flutuante, idDireito);"),
+    moldura.includes("coluna && id === idDireito ? fecharDireito() : escolherAba(id)"), moldura.includes("useFocoNaColuna(raizRef, emIlhas, idDireito);"),
     texto("usar-ilhas.js").includes('`.vtt-coluna [data-aba="${CSS.escape(antes)}"]`'),
   ], [true, true, true]);
   t("coluna: com o painel fechado o Tab ainda chega a um ícone, e as setas para cima e para baixo andam entre eles", [
@@ -838,12 +838,12 @@ t("no trilho só um fica aceso", [
   /* Etapa 13: o cartão junto da ferramenta. */
   const nevoa = readFileSync(new URL("ferramentas/nevoa.js", VTT), "utf8").replaceAll("\r", ""), geo = readFileSync(new URL("ferramentas/paredes-e-luzes.js", VTT), "utf8").replaceAll("\r", "");
   t("cartão: a Névoa tem um, Paredes e Luzes dividem outro, e na flutuante nenhum dos dois é ícone da coluna", [
-    nevoa.includes('ferramentas: ["nevoa"]'), geo.includes('ferramentas: ["paredes", "luzes"], aoEscolher: assinarEscolha'), moldura.includes("daDireita.filter((p) => !flutuante || !p.ferramentas)"),
-    moldura.includes("(flutuante && ferramenta && daDireita.find((p) => p.ferramentas?.includes(ferramenta.id))) || null"),
+    nevoa.includes('ferramentas: ["nevoa"]'), geo.includes('ferramentas: ["paredes", "luzes"], aoEscolher: assinarEscolha'), moldura.includes("daDireita.filter((p) => !emIlhas || !p.ferramentas)"),
+    moldura.includes("(emIlhas && ferramenta && daDireita.find((p) => p.ferramentas?.includes(ferramenta.id))) || null"),
   ], [true, true, true, true]);
   t("cartão: o título segue a ferramenta, e fechar só o esconde, com os Livros e o Importar Mapa na mesma camada do Voltar", [
     moldura.includes('<aside className="vtt-gaveta" aria-label={ferramenta.rotulo} hidden={!cartaoAberto}>'), texto("vtt.css").includes(".vtt-gaveta[hidden] { display: none; }"),
-    /useDuasCamadas\(\s*\[!estreita && !colunaFixa && \(Boolean\(idDireito\) \|\| salaAberta\), \(\) => \(salaAberta \? painelDaSala\.fechar\(\) : fecharDireito\(\)\)\],\s*\[!estreita && \(Boolean\(painelEsquerdo\) \|\| cartaoAberto\),/.test(moldura),
+    /useDuasCamadas\(\s*\[!abreEmFolha && !colunaFixa && \(Boolean\(idDireito\) \|\| salaAberta\), \(\) => \(salaAberta \? painelDaSala\.fechar\(\) : fecharDireito\(\)\)\],\s*\[!abreEmFolha && \(Boolean\(painelEsquerdo\) \|\| cartaoAberto\),/.test(moldura),
   ], [true, true, true]);
   t("Voltar: fecha o último que abriu, painel ou cartão, seja qual for a ordem", (() => {
     if (!ARR.ordemDasCamadas) return null;
@@ -990,6 +990,44 @@ t("toda caixa de marcar do mapa é a do site (a do Atacar é de outra tarefa)", 
 }
 
 t("aro: nenhum zoom dá raio negativo, que parava o desenho do mapa", [0.64, 1.28, 2, 3, 5, 9, 60].map((d) => MED.aroDoToken({ d }).r >= 0), Array(7).fill(true));
+
+/* ---------------------------------------------------------------- 19. o celular da moldura flutuante (etapa 16) */
+{
+  const texto = (n) => (fontes.find(([m]) => m === `telas/${n}`)?.[1] ?? "").replaceAll("\r", "");
+  const [moldura, css, ilhasUi] = ["MolduraDoMapa.jsx", "vtt.css", "ilhas.jsx"].map(texto);
+  const em = (largura, altura, dedo = true) => ARR.arranjar({ largura, altura, dedo });
+  t("celular: 639 e 640 de largura, 559 e 560 de altura, e o deitado só com pouca altura e mais largura que altura", [[639, 900], [640, 900], [1200, 559], [1200, 560], [639, 600], [360, 500], [844, 390], [640, 360]]
+    .map((x) => ARR.marcasDoArranjo(em(...x)).split(" ").filter((m) => ["celular", "deitado", "em-pe", "painel-lado", "painel-baixo"].includes(m)).join(" ")),
+  ["celular em-pe", "painel-baixo", "celular deitado", "painel-lado", "celular em-pe", "celular em-pe", "celular deitado", "celular deitado"]);
+  t("celular: sem altura para os cinco botões da câmera, dois vão para o Mais", [[844, 319], [844, 320], [360, 459], [360, 460]].map((x) => em(...x).cameraInteira), [false, true, false, true]);
+
+  const ferramentas = ["medir", "area", "desenhar", "nota", "ping", "paredes", "luzes", "nevoa"].map((id) => ({ id, soNoComputador: ["paredes", "luzes", "nevoa"].includes(id) }));
+  const paineis = [{ id: "importar-mapa", ordem: 20, soNoComputador: true, raro: true }, { id: "livros", ordem: 200 }];
+  const acoes = [["mesa-lista", 10], ["mesa-reforcos", 20], ["mesa-rodada", 30], ["mesa-config", 50], ["mesa-encerrar", 40, 60]].map(([id, ordem, ordemNaIlha]) => ({ id, ordem, ordemNaIlha, lugar: "turno" }))
+    .concat(["mesa-cenas", "mesa-regioes", "mesa-macros"].map((id) => ({ id, ordem: 60, lugar: "trilho" })));
+  const abas = ["mesa-ordem", "mesa-ficha", "mesa-registro", "config"].map((id) => ({ id }));
+  const forma = (x) => { const r = ARR.itensDoCelular?.(x); return r && [r.barra.map((i) => i.id), Object.fromEntries(r.grupos.map((g) => [g.titulo, g.itens.map((i) => i.id)]))]; };
+  const mestre = { ferramentas, paineis, abas, acoes, pausa: true, podeSomar: true };
+  t("celular: a barra do Mestre tem a Ordem, e o Mais separa Ferramentas, Luta e Painéis, sem o que só funciona no computador", forma({ ...mestre, dedo: true }), [["mover", "medir", "mesa-ordem", "mais"], {
+    Ferramentas: ["area", "desenhar", "nota", "ping", "mesa-cenas", "mesa-regioes", "mesa-macros", "livros"],
+    Luta: ["mesa-lista", "mesa-reforcos", "pausa", "mesa-rodada", "mesa-config", "mesa-encerrar", "somar"], Painéis: ["mesa-ficha", "mesa-registro", "config"],
+  }]);
+  t("celular: na janela estreita com mouse, Paredes, Luzes, Névoa e Importar Mapa ficam no Mais", forma({ ...mestre, dedo: false })?.[1].Ferramentas,
+    ["area", "desenhar", "nota", "ping", "paredes", "luzes", "nevoa", "importar-mapa", "mesa-cenas", "mesa-regioes", "mesa-macros", "livros"]);
+  t("celular: quem joga e quem assiste têm o Ping na barra, e não há grupo vazio", [
+    forma({ ferramentas: ferramentas.slice(0, 5), paineis: paineis.slice(1), abas: abas.slice(3), dedo: true }), forma({ ferramentas: [ferramentas[0], ferramentas[4]], abas: abas.slice(3), dedo: true }),
+  ], [[["mover", "medir", "ping", "mais"], { Ferramentas: ["area", "desenhar", "nota", "livros"], Painéis: ["config"] }], [["mover", "medir", "ping", "mais"], { Painéis: ["config"] }]]);
+  t("celular: a câmera curta manda Centralizar na Vez e Seguir Token para o Mais", forma({ ferramentas, dedo: true, cameraInteira: false })?.[1].Ferramentas.slice(-2), ["vez", "seguir"]);
+
+  t("celular: tudo abre numa folha só, que fica na grade, sem prender o foco, e o botão redondo é só da moldura fixa", [
+    (moldura.match(/<FolhaInferior aberta=\{Boolean\(naFolha\)\}[^>]*dentro=\{corpo\}[^>]*>/g) ?? []).map((x) => x.includes("conterFoco")), /\.vtt-corpo > \.vtt-folha > \.fm-folha \{\s*position: relative;[^}]*grid-area: folha;/.test(css),
+    /\{estreita && \(\s*<button [^\n]*vtt-abrir-folha/.test(moldura), /^\.vtt-corpo > \.vtt-folha > \.fm-folha-veu[^{]*\{ display: none; \}/m.test(css),
+  ], [[false], true, true, true]);
+  t("celular: o recuo do aparelho entra nas quatro bordas, e à esquerda uma vez só no app", [
+    ["top", "right", "bottom", "left"].every((l) => new RegExp(`--vtt-seguro-\\w+: env\\(safe-area-inset-${l}, 0px\\);`).test(css)), css.includes(':root[data-fm-app] .ec-raiz[data-mapa] .vtt[data-arranjo~="celular"] { --vtt-seguro-esquerda: 0px; }'),
+  ], [true, true]);
+  t("celular: o que abre a folha diz se está aberto, e o que se usa no mapa diz se está em uso", ilhasUi.includes("aria-pressed={i.aberto === undefined ? i.ativo : undefined} aria-expanded={i.aberto}"), true);
+}
 
 /* ---------------------------------------------------------------- fim */
 

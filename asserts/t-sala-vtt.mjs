@@ -542,11 +542,11 @@ const areaDe = (x0, x1, extra = {}) => ({
   ], [1, true, true, true, true, true]);
   t("14A. a faixa se desenha na barra ou no lugar de sempre, nunca nos dois", faixa.includes('return lugar ? createPortal(faixa, lugar) : <div className="afty-ficha ec-faixa-raiz">{faixa}</div>;'), true);
   t("14A. mudar de lugar não remonta as reações, que perderiam a resposta em andamento", [/key=\{JSON\.stringify\(\[retrato\.eu\.conta, epoca, faixa\.rodada, [^\n]*\n[^\n]*lugar=/.test(tela), reacoes.includes("createPortal(")], [true, true]);
-  t("14A. a barra só existe com as ilhas e o lugar da tela, e a página inteira só com a moldura flutuante fora do celular", [
-    moldura.includes("const comBarra = flutuante && Boolean(aoLugarDaBarra);"), mapa.includes('useLugar(visivel, moldura === "flutuante" && cabemAsIlhas)'),
+  t("14A. a barra só existe com as ilhas e o lugar da tela, e a página inteira só com a moldura flutuante", [
+    moldura.includes("const comBarra = flutuante && Boolean(aoLugarDaBarra);"), mapa.includes('useLugar(visivel, moldura === "flutuante")'),
   ], [true, true]);
   t("14A. na barra não há segundo Voltar nem segundo Encerrar", [
-    tela.includes("{!fichaAberta && !colega && !noMapa && ("), moldura.includes("const turno = flutuante && !comBarra && itensDoTurno({"),
+    tela.includes("{!fichaAberta && !colega && !noMapa && ("), moldura.includes("const turno = flutuante && !comBarra && itensDoTurno("),
   ], [true, true]);
   t("14A. o painel da Sala divide o lugar e a camada do Voltar com o da direita", [
     moldura.includes("if (salaAberta) painelDaSala.fechar();"), moldura.includes('if (salaAberta && painelAberto) setPainelAberto("");'), tela.includes("useCamadaDeVoltar(painelAberto && !noMapa && !larga()"),

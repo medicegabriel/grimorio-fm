@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { CELULAR } from "../../systems/afty/encontros/vtt/telas/arranjo";
 
 /**
  * O que a Tela do Jogador e o mapa dele dividem na moldura flutuante (revisão visual do VTT, etapa 14A, 2026-12-24).
@@ -20,7 +21,8 @@ export function depoisDaCamada(fazer) {
   prazo = setTimeout(ir, 600);
 }
 
-const PAINEL_COM_CAMADA = "(max-width: 1179.9px)"; // a partir daí o painel do mapa não entra no histórico (MolduraDoMapa.jsx)
+/* Fora daqui o painel do mapa não entra no histórico (MolduraDoMapa.jsx). No celular deitado ele é uma folha, seja qual for a largura. */
+const PAINEL_COM_CAMADA = `(max-width: 1179.9px), (max-height: ${CELULAR.altura - 0.1}px)`;
 
 export default function useBarraNoMapa() {
   const [mapaAberto, setMapaAberto] = useState(true);

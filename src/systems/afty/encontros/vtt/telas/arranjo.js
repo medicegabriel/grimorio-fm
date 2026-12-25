@@ -4,40 +4,47 @@
    FOLHA, zero imports. Quem mede é ./usar-ilhas.js, e a medida é sempre a da raiz da moldura, nunca a da janela nem a de uma
    peça que muda de tamanho com o próprio arranjo. */
 
-/** Abaixo destes tamanhos é celular, que segue na moldura fixa até a etapa 16. */
+/** Abaixo destes tamanhos é celular: barra fixa embaixo, e uma folha só para o resto (etapa 16). */
 export const CELULAR = Object.freeze({ largura: 640, altura: 560 });
 
 /**
  * O que muda com o tamanho do mapa, em px. `dedo` é o ponteiro de toque.
- * - `leiaute`: "ilhas" ou "celular"
+ * - `leiaute`: "ilhas" ou "celular". No celular só valem os campos `deitado` e `cameraInteira`
+ * - `deitado`: a folha vira um cartão à direita, e a barra e o turno dividem a linha de baixo
  * - `painel`: "lado", ou "baixo" (entre as duas colunas, até 40% da altura)
  * - `painelAcima`: o painel termina acima da ilha do turno, mesmo sem cruzar com ela
  * - `turnoInteiro`: Nova Rodada, Configurações do Encontro e Encerrar fora do Mais
  * - `trilhoInteiro`: Importar Mapa, Cenas Salvas, Regiões e Macros fora do Mais
- * - `cameraInteira`: Centralizar na Vez e Seguir Token na ilha da câmera. Com `semTurno` (quem joga) não há Mais que os guarde
+ * - `cameraInteira`: Centralizar na Vez e Seguir Token na ilha da câmera. Com `semTurno` (quem joga) não há Mais que os guarde,
+ *   fora do celular
  */
 export function arranjar({ largura, altura, dedo = false, semTurno = false }) {
+  const celular = largura < CELULAR.largura || altura < CELULAR.altura;
+  const deitado = celular && altura < CELULAR.altura && largura > altura;
   return {
-    leiaute: largura < CELULAR.largura || altura < CELULAR.altura ? "celular" : "ilhas",
+    leiaute: celular ? "celular" : "ilhas",
+    deitado,
     painel: largura < 900 ? "baixo" : "lado",
     painelAcima: largura < 1240,
     duasColunas: largura >= 740 && largura < 900,
     turnoInteiro: largura >= 1360,
     salaInteira: largura >= 900,
-    nomeDaCena: largura >= 700,
+    nomeDaCena: !celular && largura >= 700,
     trilhoInteiro: altura >= 660,
-    cameraInteira: semTurno || altura >= (dedo ? 720 : 620),
+    cameraInteira: celular ? altura >= (deitado ? 320 : 460) : semTurno || altura >= (dedo ? 720 : 620),
   };
 }
 
 /** O arranjo como lista de palavras, para o CSS (`data-arranjo~="painel-baixo"`). */
-export const marcasDoArranjo = (a) => [
+export const marcasDoArranjo = (a) => (a.leiaute === "celular" ? [
+  "celular", a.deitado ? "deitado" : "em-pe", !a.cameraInteira && "camera-curta",
+] : [
   a.painel === "baixo" ? "painel-baixo" : "painel-lado",
   a.painelAcima && "painel-acima",
   a.duasColunas && "duas-colunas",
   !a.turnoInteiro && "medio",
   !a.cameraInteira && "camera-curta",
-].filter(Boolean).join(" ");
+]).filter(Boolean).join(" ");
 
 const DEPOIS_DA_CENA = 100; // o painel do lado esquerdo com esta ordem ou mais fica por último (os Livros)
 
@@ -65,6 +72,7 @@ export function itensDoTrilho({ ferramentas = [], paineis = [], acoes = [], pode
 }
 
 const ORDEM_DA_PAUSA = 25; // entre Reforços e Nova Rodada
+const DA_CAMERA = ["vez", "seguir"].map((id) => ({ tipo: "camera", id, item: {} })); // o que a ilha da câmera perde sem altura
 
 /**
  * A ilha do turno, depois da ação principal: `{ itens, mais }`, com itens `{ tipo, id, item }`. Sem largura, o que é `raro` vai
@@ -76,9 +84,40 @@ export function itensDoTurno({ acoes = [], pausa = false, inteiro = true, camera
     ...(pausa ? [{ tipo: "pausa", id: "pausa", item: {}, ordem: ORDEM_DA_PAUSA }] : []),
   ].sort((a, b) => a.ordem - b.ordem);
   const raros = inteiro ? [] : todos.filter((x) => x.item.raro);
-  const daCamera = cameraInteira ? [] : ["vez", "seguir"].map((id) => ({ tipo: "camera", id, item: {} }));
+  const daCamera = cameraInteira ? [] : DA_CAMERA;
   if (raros.length + daCamera.length < 2) return { itens: todos, mais: [] };
   return { itens: todos.filter((x) => !raros.includes(x)), mais: [...daCamera, ...raros] };
+}
+
+/**
+ * O celular: `{ barra, grupos }`, com itens `{ tipo, id, item }`. A barra tem Mover, Medir, a Ordem (no Mestre) ou o Ping, e o
+ * Mais, que abre a folha com todo o resto em `grupos`, cada um `{ titulo, itens }`. `abas` são os painéis da direita. No dedo
+ * some o que só funciona no computador, e na janela estreita com mouse ele fica no Mais.
+ */
+export function itensDoCelular({ ferramentas = [], paineis = [], abas = [], acoes = [], pausa = false, podeSomar = false, dedo = false, cameraInteira = true }) {
+  const como = (tipo) => (item) => ({ tipo, id: item.id, item });
+  const cabe = (x) => !(dedo && x.item.soNoComputador);
+  const daBarra = (lista, tipo, id) => lista.filter((i) => i.id === id).map(como(tipo));
+  const ordem = daBarra(abas, "aba", "mesa-ordem");
+  const barra = [
+    ...(ferramentas.length ? [{ tipo: "mover", id: "mover", item: {} }] : []),
+    ...daBarra(ferramentas, "ferramenta", "medir"),
+    ...(ordem.length ? ordem : daBarra(ferramentas, "ferramenta", "ping")),
+  ].filter(cabe);
+  const resto = (x) => cabe(x) && !barra.some((b) => b.id === x.id);
+  const turno = itensDoTurno({ acoes, pausa }).itens;
+  const grupos = [
+    { titulo: "Ferramentas", itens: [
+      ...ferramentas.map(como("ferramenta")),
+      ...paineis.filter((p) => p.ordem < DEPOIS_DA_CENA).map(como("painel")),
+      ...acoes.filter((a) => a.lugar === "trilho").map(como("acao")),
+      ...paineis.filter((p) => p.ordem >= DEPOIS_DA_CENA).map(como("painel")),
+      ...(cameraInteira ? [] : DA_CAMERA),
+    ] },
+    { titulo: "Luta", itens: [...turno, ...(podeSomar ? [{ tipo: "somar", id: "somar", item: {} }] : [])] },
+    { titulo: "Painéis", itens: abas.map(como("aba")) },
+  ].map((g) => ({ ...g, itens: g.itens.filter(resto) })).filter((g) => g.itens.length);
+  return { barra: [...barra, { tipo: "mais", id: "mais", item: {} }], grupos };
 }
 
 /** Os índices das camadas abertas, da que abriu primeiro para a última. Quem já estava aberta não muda de lugar. */

@@ -70,12 +70,15 @@ export function useDuasCamadas(...camadas) {
 
 /* As peças que tomam lugar do mapa. O chip do token focado fica de fora: ele empurra os avisos, que contam. */
 const PECAS = [
-  [".vtt-ilha:not(.vtt-piso, .vtt-numeros)"], [".vtt-piso", { lado: "cima" }], [".vtt-numeros", { lado: "baixo" }], [".vtt-avisos"], [".vtt-rodape"], [".vtt-painel", { cresce: true }], [".vtt-gaveta", { lado: "esquerda", passageira: true }],
+  [".vtt-ilha:not(.vtt-piso, .vtt-numeros)"], [".vtt-piso", { lado: "cima" }], [".vtt-numeros", { lado: "baixo" }], [".vtt-avisos"], [".vtt-rodape"], [".vtt-corpo > .vtt-painel", { cresce: true }], [".vtt-gaveta", { lado: "esquerda", passageira: true }],
 ];
-const pecasDe = (raiz) => PECAS.flatMap(([seletor, extra]) => [...raiz.querySelectorAll(seletor)].map((el) => [el, extra]));
+/* A folha do celular (etapa 16): embaixo em pé, à direita deitado. Se ela não deixa mapa que chegue, sai da conta. */
+const daFolha = (raiz) => [".fm-folha", { lado: raiz.matches('[data-arranjo~="deitado"]') ? "direita" : "baixo", passageira: true }];
+const pecasDe = (raiz) => [...PECAS, ...(raiz.matches('[data-arranjo~="celular"]') ? [daFolha(raiz)] : [])]
+  .flatMap(([seletor, extra]) => [...raiz.querySelectorAll(seletor)].map((el) => [el, extra]));
 
 /* O que o botão da porta não pode cobrir, em px do mapa: as peças de verdade, e não as caixas que as guardam. */
-const COBREM = ".vtt-ilha, .vtt-avisos :is(.ec-aviso, .vtt-aviso), .vtt-rodape > *, .vtt-painel, .vtt-gaveta";
+const COBREM = ".vtt-ilha, .vtt-avisos :is(.ec-aviso, .vtt-aviso), .vtt-rodape > *, .vtt-painel, .vtt-gaveta, .vtt-corpo .fm-folha";
 function medirPecas(raiz) {
   const r = raiz.getBoundingClientRect();
   return [...raiz.querySelectorAll(COBREM)].map((el) => el.getBoundingClientRect()).filter((c) => c.width && c.height)
@@ -101,7 +104,7 @@ export function useIlhas(raizRef, camera, ligada, montadas, aoMedir = null) {
   useLayoutEffect(() => {
     const raiz = raizRef.current;
     if (!ligada || !raiz) return undefined;
-    const [painel, turno] = [".vtt-painel", ".vtt-turno"].map((s) => raiz.querySelector(s));
+    const [painel, turno] = [".vtt-corpo > .vtt-painel", ".vtt-turno"].map((s) => raiz.querySelector(s));
     const [trilho, camada, avisos, piso, cartao] = [".vtt-trilho", ".vtt-camada", ".vtt-avisos", ".vtt-piso", ".vtt-gaveta:not([hidden])"].map((s) => raiz.querySelector(s));
     const numeros = raiz.querySelector(".vtt-numeros");
     const medir = () => {

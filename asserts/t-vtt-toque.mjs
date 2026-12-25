@@ -282,6 +282,21 @@ t("o texto cortado aparece inteiro", textoDaDica(controle("Capitão Goblin", "Ca
 t("Indisponível mostra o motivo", textoDaDica(controle("Sem Iniciativa", "Próximo Turno")), "Sem Iniciativa");
 t("sem title não há dica", [textoDaDica(controle(null, "x")), textoDaDica(null)], [null, null]);
 
+/* ---- 7. o celular da moldura flutuante (etapa 16): o toque longo abre o menu na folha ---- */
+{
+  const [arranjo, moldura] = await Promise.all([
+    import("../src/systems/afty/encontros/vtt/telas/arranjo.js"),
+    import("node:fs").then((fs) => fs.readFileSync(new URL("../src/systems/afty/encontros/vtt/telas/MolduraDoMapa.jsx", import.meta.url), "utf8").replaceAll("\r", "")),
+  ]);
+  t("o corte do celular é o mesmo no dedo e no mouse, em 639, 640, 559 e 560", [true, false].map((dedo) => [[639, 900], [640, 900], [900, 559], [900, 560]].map(([largura, altura]) => arranjo.arranjar({ largura, altura, dedo }).leiaute)),
+    [["celular", "ilhas", "celular", "ilhas"], ["celular", "ilhas", "celular", "ilhas"]]);
+  t("no dedo não há item que só funciona no computador, nem na barra nem no Mais",
+    JSON.stringify(arranjo.itensDoCelular?.({ ferramentas: [{ id: "medir" }, { id: "paredes", soNoComputador: true }], abas: [{ id: "nevoa", soNoComputador: true }, { id: "config" }], dedo: true })?.grupos.map((g) => g.itens.map((i) => i.id))), '[["config"]]');
+  t("no celular o menu do token toma a folha, e a câmera que anda por baixo não o fecha", [
+    moldura.includes('if (noCelular) soNaFolha("menu");'), moldura.includes("if (!noCelular) setMenu(null);"), moldura.includes("const menuFlutuante = !abreEmFolha && Boolean(menu);"),
+  ], [true, true, true]);
+}
+
 if (bad.length) {
   console.log(`FALHAS (${bad.length}):`);
   for (const b of bad) console.log("  " + b);

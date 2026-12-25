@@ -2,14 +2,12 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { DoorClosed, DoorOpen, Map as IconeDoMapa } from "lucide-react";
 
 import { useCamadaDeVoltar } from "../../celular/camadas";
-import { useCelular } from "../../celular/usar-celular";
 import { Aviso, BarraCurta, Confirmar } from "../../systems/afty/encontros/telas/pecas-encontro";
 import { inventarioDoGrupo } from "../../systems/afty/encontros/listas";
 import { cantoMaisProximo, celulaDoPonto, centroDaCelula, medirPixels, textoMetros } from "../../systems/afty/encontros/vtt/grade";
 import { DIAGONAL } from "../../systems/afty/encontros/vtt/contrato-chave";
 import MenuDoToken from "../../systems/afty/encontros/vtt/menu/MenuDoToken";
 import { contextoDoMenu, montarMenu } from "../../systems/afty/encontros/vtt/menu/menu-do-token";
-import { CELULAR } from "../../systems/afty/encontros/vtt/telas/arranjo";
 import { celulaDe } from "../../systems/afty/encontros/vtt/telas/geometria";
 import { nomesDasPortas, portasAoAlcance } from "../../systems/afty/encontros/vtt/telas/lugar-das-portas";
 import MapaDoEncontro from "../../systems/afty/encontros/vtt/telas/MapaDoEncontro";
@@ -59,7 +57,6 @@ const lerSemDelegacao = () => SEM_DELEGACAO;
 const SEM_VISTA = Object.freeze({ pronto: false, ligado: null, tokens: [], areas: {}, blocos: {}, pedido: null, aviso: null, pings: [], saindo: null });
 const lerSemVista = () => SEM_VISTA;
 const PAGINA_INTEIRA = Object.freeze({ inset: 0 });
-const TELA_DE_ILHAS = `(min-width: ${CELULAR.largura}px) and (min-height: ${CELULAR.altura}px)`; // o que o arranjo decide com a página inteira
 const EDICAO_FORA = Object.freeze({ ok: false, erro: "Indisponível na Sala" });
 const semEdicao = () => EDICAO_FORA;
 
@@ -185,7 +182,6 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
   useSyncExternalStore(notas?.ouvir ?? semOuvir, notas?.ler ?? lerSemNotas);
   const { mapaAberto: aberto, setMapaAberto: setAberto } = barra;
   const [moldura, setMoldura] = useState(lerMoldura);
-  const cabemAsIlhas = useCelular(TELA_DE_ILHAS);
   const [escolhido, setEscolhido] = useState(null);
   const [selecao, setSelecao] = useState([]);
   const [pedido, setPedido] = useState(null); // o que ESTA tela pediu, para o Recusado não voltar a cada recarga
@@ -224,7 +220,7 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
   const [teveCena, setTeveCena] = useState(false);
   if (cena && !teveCena) setTeveCena(true);
 
-  const lugar = useLugar(visivel, moldura === "flutuante" && cabemAsIlhas);
+  const lugar = useLugar(visivel, moldura === "flutuante");
   const retratos = useRetratos(vista, estado.tokens);
   useCamadaDeVoltar(visivel, () => setAberto(false));
 
