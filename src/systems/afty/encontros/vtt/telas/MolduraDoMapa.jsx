@@ -17,6 +17,7 @@ import { ferramentas as lerFerramentas } from "../ferramentas/itens.js";
 import { camadasDoAparelho } from "../ferramentas/camadas.js";
 import { estadoDasFerramentas } from "../ferramentas/estado.js";
 import { PAINEL_DAS_NOTAS } from "../ferramentas/notas.js";
+import { INTERVALO_DO_PING_MS } from "../ferramentas/ping.js";
 import { celulaDe, ladoDoToken, notaNoPonto } from "./geometria.js";
 import { limitesDaCena, pisoDaCena } from "./mapas.js";
 import { CLARO_DA_MARCA, faixaDoToken, marcasDoToken } from "./medidas-do-token.js";
@@ -662,13 +663,18 @@ export default function MolduraDoMapa({
   }, []);
   useEffect(() => { if (!movendo) andar.current.chegou(); }, [gravacoes, movendo]);
 
+  const ultimoPing = useRef(-Infinity); // o toque longo e o clique do scroll, um por meio segundo como na ferramenta
   useGestos(palco, () => ({
     camera,
     tokens,
     celula,
     ferramenta: instancia.current,
     somando,
-    ping: typeof contexto?.aoPing === "function" ? (p) => contexto.aoPing({ x: p.x, y: p.y }) : null,
+    ping: typeof contexto?.aoPing === "function" ? (p) => {
+      if (Date.now() - ultimoPing.current < INTERVALO_DO_PING_MS) return;
+      ultimoPing.current = Date.now();
+      contexto.aoPing({ x: p.x, y: p.y });
+    } : null,
     podeMover: posso,
     selecionar: (id, junto) => {
       setMenu(null);

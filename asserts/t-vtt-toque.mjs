@@ -88,10 +88,11 @@ function mesa({ zoom = 1, ferramenta = null, somando = false, comPing = true, al
 
   let relogio = 1000;
   let cancelados = 0;
+  const prevenidos = [];
   const mandar = (nome, dados) => {
     const e = {
       button: 0, pointerType: "touch", pointerId: 1, timeStamp: relogio, cancelable: true,
-      preventDefault: () => { if (nome === "touchend") cancelados += 1; }, ...dados,
+      preventDefault: () => { if (nome === "touchend") cancelados += 1; prevenidos.push(nome); }, ...dados,
     };
     for (const f of ouvintes[nome] ?? []) f(e);
   };
@@ -103,7 +104,7 @@ function mesa({ zoom = 1, ferramenta = null, somando = false, comPing = true, al
     if ((extra.pointerType ?? "touch") === "touch") mandar("touchend", {});
   };
   return {
-    chamadas, camera, mandar, em, descer, mover, subir,
+    chamadas, camera, prevenidos, mandar, em, descer, mover, subir,
     tocar: (x, y, extra) => { descer(x, y, extra); subir(x, y, extra); },
     passar: (ms) => { relogio += ms; },
     cancelados: () => cancelados,
@@ -273,6 +274,29 @@ const ferramentaDeMentira = (aceita = true) => {
   m.descer(200, 200); m.mover(200, 260);
   m.descer(300, 300, { pointerId: 2 });
   t("o segundo dedo cancela o arrasto do token", m.nomes(), ["arrastar", "cancelar"]);
+}
+
+/* ---- o clique do scroll ---- */
+{
+  const meio = { pointerType: "mouse", button: 1 };
+  const m = mesa();
+  m.tocar(100, 300, meio); m.tocar(200, 200, meio);
+  t("o clique do scroll faz o ping no chão e em cima do token, sem mexer na seleção", m.chamadas, [["ping", -100, 100], ["ping", 0, 0]]);
+  const f = ferramentaDeMentira();
+  const comFerramenta = mesa({ ferramenta: f });
+  comFerramenta.tocar(100, 300, meio);
+  t("com uma ferramenta em uso também, e ela não recebe nada", [comFerramenta.chamadas, f.passos], [[["ping", -100, 100]], []]);
+  const arrasto = mesa();
+  arrasto.descer(200, 200, meio); arrasto.mover(230, 220, meio); arrasto.subir(230, 220, meio);
+  t("arrastar com o scroll move o mapa, mesmo saindo de um token, e não faz ping", [arrasto.camera.estado.x, arrasto.camera.estado.y, arrasto.chamadas], [-30, -20, []]);
+  const sem = mesa({ comPing: false });
+  sem.tocar(100, 300, meio);
+  t("sem quem receba, nada acontece", sem.chamadas, []);
+  const nav = mesa();
+  for (const nome of ["mousedown", "mouseup", "auxclick"]) nav.mandar(nome, { button: 1, pointerType: "mouse" });
+  t("a rolagem automática e o colar do navegador são cancelados", nav.prevenidos, ["mousedown", "mouseup", "auxclick"]);
+  for (const button of [0, 2]) nav.mandar("mousedown", { button, pointerType: "mouse" });
+  t("e só os desse botão", nav.prevenidos.length, 3);
 }
 
 /* ---- o alfinete da nota ---- */

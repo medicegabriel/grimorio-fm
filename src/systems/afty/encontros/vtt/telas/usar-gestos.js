@@ -13,6 +13,10 @@
    - a ferramenta só recebe o gesto quando ele se decide (andou, soltou ou segurou). Sem isso o primeiro dedo de
      uma pinça deixava nota, desenho, vértice ou ping para trás.
 
+   O BOTÃO DO MEIO (autor, 2026-12-25): clicar faz o ping no ponto, em cima de token ou do chão e com qualquer ferramenta, e
+   arrastar move o mapa. Ele nunca seleciona, move token nem chega à ferramenta. A rolagem automática e o colar que o
+   navegador dá a esse botão são cancelados aqui.
+
    `ler()` devolve o estado do momento:
    { camera, tokens, celula, podeMover(token), encaixar(ponto, token), ferramenta, somando, selecionar(id, somar),
      limpar(), arrastar(token, ponto), soltar(token, ponto), cancelarArrasto(), abrirFicha(id), pedirMenu(id, tela),
@@ -27,6 +31,7 @@ import { tokenNoPonto, tokenNoToque } from "./geometria.js";
 
 const FOLGA_DO_MOUSE = 4; // px antes de um clique virar arrasto
 const FOLGA_DO_TOQUE = 9;
+const BOTAO_DO_MEIO = 1;
 const TOQUE_LONGO = 450; // norma D-105
 const TOQUE_DUPLO_MS = 300;
 const TOQUE_DUPLO_PX = 30;
@@ -224,6 +229,8 @@ export function useGestos(palco, ler) {
       if (gesto?.tipo === "pendente" && gesto.botao === 0) {
         if (ferramentaToma()) s.ferramenta?.aoSoltar?.(evento(e, local(e)));
         else tocar(e);
+      } else if (gesto?.tipo === "pendente" && gesto.botao === BOTAO_DO_MEIO) {
+        s.ping?.(gesto.mundo);
       } else if (gesto?.tipo === "token") {
         s.soltar(gesto.token, gesto.atual);
       } else if (gesto?.tipo === "ferramenta") {
@@ -240,6 +247,10 @@ export function useGestos(palco, ler) {
       const fazer = depoisDoToque;
       depoisDoToque = null;
       fazer?.();
+    }
+
+    function semRolagemNemColar(e) {
+      if (e.button === BOTAO_DO_MEIO) e.preventDefault();
     }
 
     function saiu() {
@@ -280,6 +291,7 @@ export function useGestos(palco, ler) {
     const ouvintes = [
       ["pointerdown", apertar], ["pointermove", mover], ["pointerup", soltar], ["pointercancel", perdido],
       ["pointerleave", saiu], ["contextmenu", menu], ["dblclick", duplo],
+      ["mousedown", semRolagemNemColar], ["mouseup", semRolagemNemColar], ["auxclick", semRolagemNemColar],
     ];
     for (const [nome, f] of ouvintes) el.addEventListener(nome, f);
     el.addEventListener("wheel", roda, { passive: false });

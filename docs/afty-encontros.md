@@ -586,6 +586,8 @@ O tamanho que conta é o da moldura, e as contas são todas de `telas/arranjo.js
   anda na prévia e grava um trecho reto ao soltar, com um pedido e um Desfazer. O trecho para na parede ou porta fechada que a vista
   de quem joga tem, e quem recusa é o banco. O Mestre atravessa parede, como no arrasto. Com vários selecionados anda um só, o último
   que a pessoa pode mover, porque o arrasto também é de um. Sem nenhum, as teclas movem a câmera. Diagonal não há.
+- **Ping** (autor, 2026-12-25). Além da ferramenta e do toque longo no vazio, o clique do scroll do mouse faz o ping no ponto, em
+  cima de token ou do chão e com qualquer ferramenta, para o Mestre, quem joga e quem assiste. Arrastar com o scroll move o mapa.
 - **Notas** (autor, 2026-12-25). Uma entrada só, o painel Notas. A nota nasce solta, escrita na lista, com título, texto e público.
   Prender no Mapa pede um toque e a transforma em alfinete no piso à vista, e Soltar do Mapa a devolve à lista. Mudar o alfinete de
   lugar é soltar e prender de novo. Clicar no alfinete abre a nota, e Ver no Mapa leva a câmera até ele. Solta é a nota sem `x` e
