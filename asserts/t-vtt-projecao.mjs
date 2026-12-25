@@ -521,6 +521,9 @@ const base = (extra = {}) => ({ cena: cena(), piso: "p1", tokens, visoes, donos,
   };
   t("15. a porta que fecha à vista sai Fechada, dos quatro lados", Object.fromEntries(Object.entries(lados).map(([k, v]) => [k, fechou(v)])),
     { direita: ["aberta", "fechada"], esquerda: ["aberta", "fechada"], pe: ["aberta", "fechada"], topo: ["aberta", "fechada"] });
+  // Rente ao limite, a 1 px, mas do lado de lá da parede: não chega.
+  const rente = P.projetarVista(base({ cena: cena({ portas: [{ id: "la", a: [501, 400], b: [501, 500], estado: "aberta" }] }), tokens: [pj("a", 400, 450)] }), jogador("a"), {});
+  t("15. a porta a 1 px do limite, atrás da parede, não chega a quem joga", rente.area.elementos.portas, []);
 }
 
 if (falhas.length) {

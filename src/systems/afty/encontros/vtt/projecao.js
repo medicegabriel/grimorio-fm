@@ -442,12 +442,12 @@ function paredesDaVista(piso, zona) {
 }
 
 /* A porta fechada que cai inteira numa aresta reta de A é colinear a ela, e o teste de contato não a acha do lado de fora do par e
-   ímpar (a direita e o pé). Com 1 px de espessura ela a cruza. Sem isto, a porta à vista saía com o estado de antes. */
+   ímpar (a direita e o pé). Com meio px para cada lado ela a cruza, e a porta rente, a 1 px, não. Sem isto, a porta à vista saía com o estado de antes. */
 function portaTocaA({ a, b }, zona) {
   if (zona.tocaA([anelDoSegmento(a, b)])) return true;
   const longo = Math.hypot(b[0] - a[0], b[1] - a[1]);
   if (!longo) return false;
-  const [nx, ny] = [(a[1] - b[1]) / longo, (b[0] - a[0]) / longo];
+  const [nx, ny] = [(a[1] - b[1]) / longo / 2, (b[0] - a[0]) / longo / 2];
   return zona.tocaA([[[a[0] - nx, a[1] - ny], [b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny], [a[0] + nx, a[1] + ny]]]);
 }
 

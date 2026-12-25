@@ -3926,6 +3926,12 @@ T-18 concluída tecnicamente na mesa local em 19/12, com configuração persiste
 **Precisa:** sair num commit separado, uma versão depois da T-52, com a chave e a opção.
 **Anotado:** 2026-12-25, etapa 17
 
+### Porta que encosta na parede pelo lado de lá
+**Onde:** `portasDaVista` em `vtt/projecao.js`
+**Situação:** a porta do outro lado, com uma ponta na parede ou na porta que limita a visão, encosta na área à vista. O estado atual dela chega a quem joga, no desenho, mesmo sem ser vista. O Botão na Porta não aparece nela. Já era assim antes de 2026-12-25.
+**Precisa:** contar como vista só a porta com um trecho na área, e não só a ponta.
+**Anotado:** 2026-12-25
+
 ### PixiJS acima do alvo no zoom
 **Onde:** `vtt/telas/desenhista-pixi.js`
 **Situação:** com 40 tokens e o mapa inteiro, o custo do quadro no zoom fica perto de 3 ms (p95, de 3,0 a 3,4), contra o alvo de 2 ms e 0,7 ms antes da revisão visual. No Canvas 2D fica em 1,3 ms, contra 0,5 ms. Com a CPU reduzida 4 vezes, o PixiJS chega a 11 a 18 ms. Medido em 2026-12-25, no computador.
