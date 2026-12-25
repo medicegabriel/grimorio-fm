@@ -30,6 +30,8 @@ export const ESTADO_INICIAL = Object.freeze({
   /** Qual ferramenta de T-15 está ativa agora: "area", "desenhar", "prender-nota", "medir", "ping" ou null. */
   ativa: null,
   area: Object.freeze({ tipo: "cone", tamanhoM: 9, alturaM: 9, lado: 1 }),
+  /** O token de onde saem o Cone e a Linha, `{ nome, usando }`, ou null quando nenhum está selecionado. */
+  origem: null,
   /** O último gabarito fixado: `{ tipo, tamanhoM, celulas, aviso, manual }` ou null. T-39 lê. */
   resultadoDaArea: null,
   desenho: Object.freeze({ forma: "traco", cor: "#ffffff", camada: "publica", texto: "" }),
@@ -63,7 +65,7 @@ export function criarEstado(inicial = ESTADO_INICIAL) {
       atual = novo;
       for (const f of [...ouvintes]) f();
     },
-    /** O pedido de um botão das opções à ferramenta em uso ("apagar", "desfazer", "cor"). Sem ferramenta, nada acontece. */
+    /** O pedido de um botão das opções à ferramenta em uso ("apagar", "desfazer", "cor", "origem"). Sem ferramenta, nada acontece. */
     mandar: (pedido, valor = null) => ferramenta?.(pedido, valor),
     atender(f) {
       ferramenta = f;

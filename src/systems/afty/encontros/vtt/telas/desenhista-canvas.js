@@ -8,7 +8,7 @@
 import {
   COR_MEMORIA, COR_VISAO_NO_ESCURO, DURACAO_DO_PING, FONTE_DO_MAPA, OPACIDADE_GRADE, OPACIDADE_MEMORIA,
   NOMES_DE_RESERVA, TEXTO_IMAGEM_AUSENTE, blocosDoQuadro, corDoAmbiente, criarCacheDeNomes, criarCacheDeSprites,
-  criarDesenhista, criarFaixas, degrausDaLuz, faseDoPing, imagemDoNome, rgba, TEXTO_DA_REGUA, spriteDoToken,
+  criarDesenhista, criarFaixas, degrausDaLuz, faseDoPing, imagemDoNome, rgba, inicioDoTexto, TEXTO_DA_REGUA, spriteDoToken,
 } from "./desenho-comum.js";
 import { BORDA_DA_BARRA, CLARO_DA_MARCA, CONTORNO, marcasDoToken } from "./medidas-do-token.js";
 import { ladoDoToken, linhasDaGrade, pontosDaForma, raioDoCirculo } from "./geometria.js";
@@ -63,6 +63,10 @@ function criarPintorCanvas() {
     const largura = f.larguraNaTela ? (f.largura ?? 2) / z : f.largura ?? 2;
     if (f.tipo === "texto") {
       rotulo(f.texto ?? "", f.pontos[0][0], f.pontos[0][1], f.tamanho ?? 14 / z, f.cor);
+      return;
+    }
+    if (f.tipo === "etiqueta") {
+      textoDaRegua(f.texto, f.pontos[0][0], f.pontos[0][1], z, f.lugar);
       return;
     }
     let caminho;
@@ -309,19 +313,22 @@ function criarPintorCanvas() {
     ctx.fill(triangulo);
   }
 
-  function textoDaRegua(texto, x, y, z) {
-    const { tamanho, x: afasta, margemX, margemY, cor, fundo, opacidade } = TEXTO_DA_REGUA;
+  function textoDaRegua(texto, px, py, z, lugar) {
+    const { tamanho, margemX, margemY, cor, fundo, opacidade } = TEXTO_DA_REGUA;
     ctx.font = `600 ${tamanho / z}px ${FONTE_DO_MAPA}`;
+    ctx.textAlign = "left";
     const largura = ctx.measureText(texto).width;
+    const inicio = inicioDoTexto(largura * z, lugar);
+    const [x, y] = [px + inicio.x / z, py + inicio.y / z];
     ctx.globalAlpha = opacidade;
     ctx.fillStyle = fundo;
     ctx.beginPath();
-    ctx.roundRect(x + (afasta - margemX) / z, y - (tamanho / 2 + margemY) / z, largura + (margemX * 2) / z, (tamanho + margemY * 2) / z, 4 / z);
+    ctx.roundRect(x - margemX / z, y - (tamanho / 2 + margemY) / z, largura + (margemX * 2) / z, (tamanho + margemY * 2) / z, 4 / z);
     ctx.fill();
     ctx.globalAlpha = 1;
     ctx.textBaseline = "middle";
     ctx.fillStyle = cor;
-    ctx.fillText(texto, x + afasta / z, y);
+    ctx.fillText(texto, x, y);
     ctx.textBaseline = "alphabetic";
   }
 

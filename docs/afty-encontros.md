@@ -581,6 +581,13 @@ O tamanho que conta é o da moldura, e as contas são todas de `telas/arranjo.js
   alcança tudo. Desfazer e Ctrl+Z voltam o que foi feito desde que a ferramenta ligou, até 50 passos. Na Sala, o desenho de outra
   pessoa que o Mestre apaga e desfaz volta em nome do Mestre, porque o banco grava o autor pela conta. As peças de seleção
   (`marcas.js`) são as mesmas da Área.
+- **Área** (autor, 2026-12-25). Cone, Linha, Esfera, Cilindro e Quadrado são botões iguais, com o tamanho em metros ao lado. O
+  tamanho manda, e a mira só escolhe a direção ou o lugar. Cone e Linha saem do token selecionado ou, sem ele, do token ou da casa
+  do primeiro clique, e giram com o eixo no cursor até o clique que confirma. Shift trava em passos de 15 graus. Os outros tipos
+  seguem o cursor e um clique coloca. Apertar, arrastar e soltar faz tudo de uma vez, e é o jeito do dedo. A colocada fica
+  selecionada: arrastar move, a alça da ponta gira, e Delete, Esc ou Apagar tiram. É uma por vez, só na tela de quem a fez, e
+  some ao trocar de ferramenta. Os alvos são recalculados ao confirmar e ao soltar um ajuste, e a janela Alvos do Gabarito só
+  abre com algum alvo dentro. O Quadrado conta o tamanho como lado, e a dúvida do Livro está em `docs/a-fazer.md`.
 - **Jogador e espectador.** Uma barra só em cima, com o mapa na página inteira. Quem joga vê o próprio PV e PE no canto, a
   ilha de Piso e o botão nas portas ao alcance que o personagem vê (`BotoesDasPortas.jsx`, `lugar-das-portas.js`). O espectador não tem os números nem as portas.
 - **Celular.** Barra fixa com quatro itens: Mover, Medir, Ordem (no Mestre) ou Ping, e Mais. O resto fica na folha do Mais, em

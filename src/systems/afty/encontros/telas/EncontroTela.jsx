@@ -809,7 +809,8 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
     aoMarcarArea: (area, { somar = false } = {}) => {
       const passo = passoDaArea({ area, tokens, grade: cena.grade, chaveVtt: vtt.chave, combatenteId: focoEfetivo });
       if (passo?.acao === "aplicar") selecionar(selecaoDaArea(passo.passo.entrada.alvos, { atual: selecaoViva, somar }));
-      else if (passo?.acao === "previa") setAreaPendente({ ...passo, somar });
+      // Sem alvo não há o que aplicar, e a janela só cobriria a área recém-posta.
+      else if (passo?.acao === "previa" && passo.passo.entrada.alvos.length) setAreaPendente({ ...passo, somar });
     },
     // O token do menu ataca (o item Atacar de vtt/menu/item-atacar.js). O alvo inicial é o marcado, senão o outro selecionado.
     ...(!finalizado && { aoAtacar: (id) => setAtaqueAberto({ atacanteId: id, alvoId: [alvo?.id, ...selecaoViva].find((s) => s && s !== id) ?? null }) }),

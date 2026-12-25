@@ -44,6 +44,9 @@
 /* As escolhas com ícone e nome, três por linha, todas do mesmo tamanho. */
 .vtt-fer-tipos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .vtt-fer .vtt-fer-tipos .vtt-botao { flex-direction: column; justify-content: center; gap: 3px; min-width: 0; min-height: 50px; padding: 4px 2px; font-size: 0.8125rem; line-height: 1.2; }
+/* Os cinco tipos de área numa linha só. */
+.vtt-fer-tipos[data-em-linha] { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.vtt-fer .vtt-fer-tipos[data-em-linha] .vtt-botao { font-size: 0.75rem; letter-spacing: -0.01em; }
 .vtt-fer .vtt-fer-modo { justify-content: center; }
 .vtt-fer-acoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .vtt-fer .vtt-fer-acoes .vtt-botao { justify-content: center; }
@@ -62,5 +65,5 @@
 .vtt-fer-cor[aria-pressed="true"] { border-color: var(--afty-texto); box-shadow: 0 0 0 2px var(--afty-destaque); }
 
 .vtt-fer-vazio { margin: 0; color: var(--afty-texto-suave); font-size: 0.8125rem; }
-.vtt-fer-resultado { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 0.875rem; color: var(--afty-texto); }
+.vtt-fer-resultado { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; font-size: 0.875rem; color: var(--afty-texto); }
 .vtt-fer-resultado b { font-variant-numeric: tabular-nums; }

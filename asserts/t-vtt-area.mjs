@@ -157,6 +157,9 @@ t("grade hexagonal em linhas é manual", sem({ tipo: "cone", origem: MEDIO, tama
 t("grade livre é manual", sem({ tipo: "linha", origem: MEDIO, tamanhoM: 3, ate: { x: 5, y: 5 } }, { ...GRADE, tipo: "livre" })[3], "Grade Sem Gabarito");
 t("sem calibração é manual", sem({ tipo: "esfera", origem: MEDIO, tamanhoM: 3 }, { ...GRADE, celulaPx: null }), [false, 0, true, "Cena Sem Calibração"]);
 t("sem grade nenhuma", sem({ tipo: "esfera", origem: MEDIO, tamanhoM: 3 }, null)[3], "Cena Sem Calibração");
+caso("Quadrado de 4,5 m", { tipo: "quadrado", origem: MEDIO, tamanhoM: 4.5 }, ["###", "###", "###"]);
+t("o Quadrado tem o tamanho de lado, arredonda para baixo e nunca some", [1, 1.5, 3, 4, 9].map((tamanhoM) => roda({ tipo: "quadrado", origem: MEDIO, tamanhoM }).celulas.length), [1, 1, 4, 4, 36]);
+t("a ordem dos botões", Object.values(G.TIPO_GABARITO), ["cone", "linha", "esfera", "cilindro", "quadrado"]);
 t("Cone sem mira", sem({ tipo: "cone", origem: MEDIO, tamanhoM: 9 }), [false, 0, true, "Direção Indefinida"]);
 t("Linha com a mira no centro do espaço", sem({ tipo: "linha", origem: MEDIO, tamanhoM: 9, ate: { x: CENTRO, y: CENTRO } })[3], "Direção Indefinida");
 t("mira inválida", sem({ tipo: "cone", origem: MEDIO, tamanhoM: 9, ate: { x: NaN, y: 1 } })[3], "Direção Indefinida");
@@ -454,7 +457,7 @@ t("o painel é de todos os papéis", ENC.paineis().find((p) => p.id === "ferrame
 const ev = (x, y, extra = {}) => ({ mundo: { x, y }, tela: { x, y }, tokenId: null, botao: 0, shift: false, ctrl: false, alt: false, toque: false, ...extra });
 
 /** Uma `api` de mentira, com a cena na mão de quem a edita pelo contexto (o caminho da Sala). */
-function montar(id, { papel = "mestre", conta = null, grade = GRADE, extra = {}, cenaInicial = null } = {}) {
+function montar(id, { papel = "mestre", conta = null, grade = GRADE, extra = {}, cenaInicial = null, tokens = [], selecao = [] } = {}) {
   let cena = cenaInicial ?? C.normalizarCena({ id: "c1", grade, pisos: [{ id: "p1", ordem: 0 }] });
   const registro = { formas: [], regua: null, edicoes: [], marcadas: [], pings: [], erro: null };
   const api = {
@@ -482,7 +485,8 @@ function montar(id, { papel = "mestre", conta = null, grade = GRADE, extra = {},
     regua: (r) => { registro.regua = r; },
     fechar() { registro.fechou = (registro.fechou ?? 0) + 1; },
     abrirPainel(id) { registro.abriu = id; },
-    selecao: [],
+    selecao,
+    tokens,
   };
   const estado = EST.estadoDasFerramentas();
   estado.mudar({ aviso: null, resultadoDaArea: null, nota: { selecionada: null, prendendo: null, recusa: null }, desenho: { forma: "traco", cor: "#ffffff", camada: "publica", texto: "" }, area: { tipo: "cone", tamanhoM: 9, alturaM: 9, lado: 1 } });
@@ -500,46 +504,153 @@ const arrastar = (m, [x0, y0], [x1, y1], extra = {}) => {
 const tecla = (m, key, extra = {}) => m.ferramenta.aoTecla({ key, ...extra });
 
 /* Área */
+const areaDe = (m) => m.estado.ler().resultadoDaArea;
+const temCasa = (m, c, l) => areaDe(m).celulas.some((q) => q.c === c && q.l === l);
+/** A ponta do contorno na tela: o meio da ponta do Cone ou da Linha. */
+const pontaNaTela = (m) => { const f = m.registro.formas.filter((x) => x.tipo === "poligono").at(-1); return f && [1, 2].reduce(([x, y], i) => [x + f.pontos[i][0] / 2, y + f.pontos[i][1] / 2], [0, 0]); };
+const anguloDe = ([x, y], [x0, y0] = [CENTRO, CENTRO]) => Math.atan2(y - y0, x - x0);
 {
+  // Apertar, arrastar e soltar num gesto só.
   const m = montar("area");
   t("a ferramenta ativa aparece no estado", m.estado.ler().ativa, "area");
   t("apertar toma o gesto", m.ferramenta.aoApertar(ev(CENTRO, CENTRO)), true);
   m.ferramenta.aoMover(ev(CENTRO + LONGE, CENTRO));
-  t("a prévia desenha as faixas e o contorno na camada Áreas", [m.registro.formas.length, m.registro.formas.every((f) => f.camada === "areas"), m.registro.formas.at(-1).tracejado], [6, true, true]);
-  t("as faixas são retângulos de quadrados inteiros", m.registro.formas[2].pontos, [[1100, 1000], [1700, 1100]]);
-  t("nada fixado enquanto aperta", [m.estado.ler().resultadoDaArea, m.registro.marcadas.length], [null, 0]);
+  const casas = m.registro.formas.filter((f) => f.camada === "areas");
+  t("a prévia pinta as casas por baixo dos tokens", [casas.length, casas.every((f) => f.tipo === "retangulo")], [5, true]);
+  t("as faixas são retângulos de quadrados inteiros", casas[2].pontos, [[1100, 1000], [1700, 1100]]);
+  t("o contorno da mira é tracejado e fica por cima de tudo", m.registro.formas.filter((f) => f.tipo === "poligono").map((f) => [f.camada ?? null, f.tracejado]).at(-1), [null, true]);
+  t("o tamanho aparece junto do cursor", m.registro.formas.filter((f) => f.tipo === "etiqueta").map((f) => [f.texto, f.pontos[0]]), [["9 m", [CENTRO + LONGE, CENTRO]]]);
+  t("nada fixado enquanto aperta", [areaDe(m), m.registro.marcadas.length], [null, 0]);
   m.ferramenta.aoSoltar(ev(CENTRO + LONGE, CENTRO));
-  const r = m.estado.ler().resultadoDaArea;
+  const r = areaDe(m);
   t("soltar fixa o gabarito", [r.tipo, r.tamanhoM, r.celulas.length, r.manual], ["cone", 9, 18, false]);
   t("e avisa o contexto uma vez", [m.registro.marcadas.length, m.registro.marcadas[0].celulas.length], [1, 18]);
+  t("a colocada fica selecionada, com o contorno claro e o botão Apagar", [m.estado.ler().marcados, m.registro.formas.some((f) => f.tipo === "poligono" && f.cor === "#f8fafc" && !f.tracejado)], [1, true]);
   t("o gabarito não grava nada na cena", m.registro.edicoes, []);
   m.estado.mudar({ area: { tipo: "linha" } });
-  t("mudar o tipo no painel refaz o gabarito no mapa", [m.estado.ler().resultadoDaArea.tipo, m.estado.ler().resultadoDaArea.celulas.length], ["linha", 6]);
+  t("mudar o tipo nas opções refaz o gabarito no mapa", [areaDe(m).tipo, areaDe(m).celulas.length], ["linha", 6]);
   m.estado.mudar({ area: { tamanhoM: 3 } });
-  t("mudar o tamanho refaz", m.estado.ler().resultadoDaArea.celulas.length, 2);
-  t("Esc limpa e toma a tecla", [m.ferramenta.aoTecla({ key: "Escape" }), m.estado.ler().resultadoDaArea, m.registro.formas], [true, null, []]);
-  t("Esc sem gabarito deixa a moldura fechar a ferramenta", m.ferramenta.aoTecla({ key: "Escape" }), false);
+  t("mudar o tamanho refaz, sem avisar o contexto de novo", [areaDe(m).celulas.length, m.registro.marcadas.length], [2, 1]);
+  t("Esc limpa e toma a tecla", [tecla(m, "Escape"), areaDe(m), m.registro.formas], [true, null, []]);
+  t("Esc sem gabarito deixa a moldura fechar a ferramenta", tecla(m, "Escape"), false);
   m.ferramenta.desmontar();
-  t("desmontar solta o estado", [m.estado.ler().ativa, m.estado.ler().resultadoDaArea], [null, null]);
+  t("desmontar solta o estado", [m.estado.ler().ativa, areaDe(m), m.estado.ler().marcados], [null, null, 0]);
 }
 {
+  // Dois cliques: a origem e a direção. O eixo passa sempre pelo cursor.
+  const m = montar("area");
+  m.ferramenta.aoMover(ev(CENTRO + 10, CENTRO + 10));
+  t("antes do clique o mouse mostra o espaço de origem", m.registro.formas.at(-1).pontos, [[1000, 1000], [1100, 1100]]);
+  clicar(m, CENTRO + 20, CENTRO - 10);
+  t("o primeiro clique só escolhe a origem", [areaDe(m), m.registro.marcadas.length, m.estado.ler().aviso], [null, 0, null]);
+  const erros = [];
+  for (const tipo of ["cone", "linha"]) {
+    m.estado.mudar({ area: { tipo } });
+    if (tipo === "linha") clicar(m, CENTRO, CENTRO);
+    for (let i = 0; i < 24; i++) {
+      const a = (i * Math.PI) / 12 + 0.05;
+      m.ferramenta.aoMover(ev(CENTRO + Math.cos(a) * 700, CENTRO + Math.sin(a) * 700));
+      const d = Math.abs(anguloDe(pontaNaTela(m)) - Math.atan2(Math.sin(a), Math.cos(a)));
+      erros.push(Math.min(d, Math.PI * 2 - d));
+    }
+  }
+  t("o eixo segue o cursor nas 24 direções, no Cone e na Linha", [erros.length, Math.max(...erros) < 1e-6], [48, true]);
+  m.ferramenta.aoMover(ev(CENTRO + 700, CENTRO + 100, { shift: true }));
+  t("Shift trava em passos de 15 graus", Math.round(anguloDe(pontaNaTela(m)) * 180 / Math.PI * 1e6) / 1e6, 15);
+  m.ferramenta.aoMover(ev(CENTRO + 700, CENTRO));
+  clicar(m, CENTRO + 700, CENTRO);
+  t("o segundo clique confirma", [areaDe(m).tipo, areaDe(m).celulas.length, m.registro.marcadas.length], ["linha", 6, 1]);
+  // Girar pela alça e mover por dentro.
+  const alcas = m.registro.formas.filter((f) => f.tipo === "circulo" && f.raioNaTela);
+  t("a alça fica na ponta", [alcas.length, alcas.at(-1).pontos[0]], [2, [1700, CENTRO]]);
+  arrastar(m, [1700, CENTRO], [CENTRO, CENTRO + 700]);
+  t("arrastar a alça gira em volta da origem", [temCasa(m, 10, 11), temCasa(m, 11, 10), m.registro.marcadas.length], [true, false, 2]);
+  arrastar(m, [CENTRO, CENTRO + 200], [CENTRO + 300, CENTRO + 200]);
+  t("arrastar por dentro move, casa por casa", [temCasa(m, 13, 11), temCasa(m, 10, 11), areaDe(m).celulas.length, m.registro.marcadas.length], [true, false, 6, 3]);
+  const parada = JSON.stringify(areaDe(m));
+  m.ferramenta.aoApertar(ev(CENTRO + 300, CENTRO + 200));
+  m.ferramenta.aoMover(ev(CENTRO + 600, CENTRO + 200));
+  m.ferramenta.aoCancelar();
+  t("uma pinça no meio devolve a área ao lugar", [JSON.stringify(areaDe(m)) === parada, m.registro.marcadas.length, m.registro.formas.filter((f) => f.camada === "areas")[0].pontos[0]], [true, 3, [1300, 1100]]);
+  clicar(m, CENTRO + 300, CENTRO + 200);
+  t("clicar nela parado não muda nem avisa", [JSON.stringify(areaDe(m)) === parada, m.registro.marcadas.length], [true, 3]);
+  t("Delete apaga", [tecla(m, "Delete"), areaDe(m), m.estado.ler().marcados, m.registro.formas], [true, null, 0, []]);
+  t("Delete sem área não toma a tecla", tecla(m, "Delete"), false);
+  arrastar(m, [CENTRO, CENTRO], [CENTRO + 400, CENTRO]);
+  clicar(m, CENTRO, CENTRO + 900);
+  t("clicar fora começa outra", [areaDe(m), m.estado.ler().marcados], [null, 0]);
+  tecla(m, "Escape");
+  arrastar(m, [CENTRO, CENTRO], [CENTRO + 400, CENTRO]);
+  m.estado.mandar("apagar");
+  t("o botão Apagar tira a área", areaDe(m), null);
+  m.ferramenta.desmontar();
+}
+{
+  // O token selecionado é a origem, com o tamanho dele, e a seleção dos alvos não troca quem conjura.
+  const tokens = [{ id: "a", nome: "Lia", x: 1100, y: 1100, lado: 2 }, { id: "b", nome: "Orc", x: 2050, y: 2050, lado: 1 }];
+  const m = montar("area", { tokens, selecao: ["a"] });
+  t("as opções trazem o nome do token", m.estado.ler().origem, { nome: "Lia", usando: true });
+  m.ferramenta.aoMover(ev(1100, 2000));
+  t("a mira já começa nele", anguloDe(pontaNaTela(m), [1100, 1100]).toFixed(6), (Math.PI / 2).toFixed(6));
+  clicar(m, 1100, 2000, { tokenId: "b" });
+  t("um clique confirma, mesmo em cima de outro token", [areaDe(m).celulas.every((q) => q.l >= 12), m.registro.marcadas.length], [true, 1]);
+  m.api.selecao = ["b"];
+  m.ferramenta.aoMudar();
+  t("os alvos selecionados pela área não a mexem", [areaDe(m) !== null, m.estado.ler().origem.nome], [true, "Lia"]);
+  clicar(m, 2500, 1100);
+  t("a próxima mira ainda sai de quem conjura", areaDe(m).celulas.every((q) => q.c >= 12), true);
+  t("Esc tira a área, depois larga o token, depois deixa fechar", [tecla(m, "Escape"), m.estado.ler().origem.usando, tecla(m, "Escape"), m.estado.ler().origem.usando, tecla(m, "Escape")], [true, true, true, false, false]);
+  m.estado.mandar("origem", "token");
+  t("a lista volta para o token", m.estado.ler().origem.usando, true);
+  m.api.tokens = [{ ...tokens[0], x: 1300 }, tokens[1]];
+  m.ferramenta.aoMudar();
+  clicar(m, 1300, 2500);
+  t("se o token anda, a origem anda junto", areaDe(m).celulas[0].c >= 10 && areaDe(m).celulas.filter((q) => q.l === 12).every((q) => q.c === 12 || q.c === 13), true);
+  m.ferramenta.desmontar();
+  const n = montar("area", { tokens });
+  t("sem token selecionado a lista não o oferece", n.estado.ler().origem, null);
+  arrastar(n, [1060, 1060], [1100, 2000], {});
+  tecla(n, "Escape");
+  clicar(n, 1010, 1010, { tokenId: "a" });
+  clicar(n, 1100, 2000);
+  t("clicar num token faz dele a origem, com o lado dele", areaDe(n).celulas.every((q) => q.l >= 12), true);
+  n.ferramenta.desmontar();
+}
+{
+  // Esfera, Cilindro e Quadrado seguem o cursor, já no tamanho, e um clique confirma.
   const m = montar("area");
   m.estado.mudar({ area: { tipo: "esfera", tamanhoM: 3 } });
+  m.ferramenta.aoMover(ev(CENTRO, CENTRO));
+  t("a prévia aparece antes de apertar", [m.registro.formas.filter((f) => f.camada === "areas").length, areaDe(m)], [5, null]);
+  m.ferramenta.aoSair();
+  t("e some quando o mouse sai do mapa", m.registro.formas, []);
   m.ferramenta.aoApertar(ev(CENTRO, CENTRO));
-  m.ferramenta.aoMover(ev(CENTRO + 300, CENTRO));
-  m.ferramenta.aoSoltar(ev(CENTRO + 300, CENTRO));
-  t("a Esfera segue o ponteiro até soltar", [m.estado.ler().resultadoDaArea.celulas.length, m.estado.ler().resultadoDaArea.celulas.some((q) => q.c === 15 && q.l === 10)], [21, true]);
+  m.ferramenta.aoMover(ev(CENTRO + 200, CENTRO));
+  t("com o botão ou o dedo apertado a forma inteira segue", [m.registro.formas.filter((f) => f.camada === "areas").length, m.registro.formas.filter((f) => f.tipo === "etiqueta").length], [5, 1]);
+  m.ferramenta.aoCancelar();
+  clicar(m, CENTRO, CENTRO);
+  t("um clique coloca", [areaDe(m).celulas.length, temCasa(m, 12, 10)], [21, true]);
+  arrastar(m, [CENTRO, CENTRO], [CENTRO + 300, CENTRO]);
+  t("e arrastar move", [areaDe(m).celulas.length, temCasa(m, 15, 10), temCasa(m, 10, 10)], [21, true, false]);
   m.estado.mudar({ area: { tipo: "cilindro", tamanhoM: 6, alturaM: 9 } });
-  t("o Cilindro guarda a altura para T-39", [m.estado.ler().resultadoDaArea.celulas.length, m.estado.ler().resultadoDaArea.alturaM], [69, 9]);
+  t("o Cilindro guarda a altura para T-39", [areaDe(m).celulas.length, areaDe(m).alturaM], [69, 9]);
   m.estado.mudar({ area: { tipo: "esfera" } });
-  t("a Esfera não guarda altura", m.estado.ler().resultadoDaArea.alturaM, null);
+  t("a Esfera não guarda altura", areaDe(m).alturaM, null);
+  m.estado.mudar({ area: { tipo: "quadrado", tamanhoM: 3 } });
+  tecla(m, "Escape");
+  clicar(m, 1210, 1190);
+  t("o Quadrado de 3 m fica em volta do cursor", areaDe(m).celulas, [{ c: 11, l: 11 }, { c: 12, l: 11 }, { c: 11, l: 12 }, { c: 12, l: 12 }]);
   m.ferramenta.desmontar();
 }
 {
-  const m = montar("area");
-  m.ferramenta.aoApertar(ev(CENTRO, CENTRO));
-  m.ferramenta.aoSoltar(ev(CENTRO, CENTRO));
-  t("Cone sem arrastar não fixa e avisa", [m.estado.ler().resultadoDaArea, m.estado.ler().aviso], [null, "Direção Indefinida"]);
+  const m = montar("area", { extra: { aoMarcarArea: (r, o) => m.registro.marcadas.push(o.somar) } });
+  arrastar(m, [CENTRO, CENTRO], [CENTRO + 400, CENTRO], { shift: true });
+  tecla(m, "Escape");
+  arrastar(m, [CENTRO, CENTRO], [CENTRO + 400, CENTRO], { ctrl: true });
+  tecla(m, "Escape");
+  m.estado.mudar({ area: { tipo: "esfera" } });
+  clicar(m, CENTRO, CENTRO, { shift: true });
+  t("Ctrl soma os alvos, e Shift só onde não trava o ângulo", m.registro.marcadas, [false, true, true]);
   m.ferramenta.desmontar();
   const h = montar("area", { grade: { ...GRADE, tipo: "hexColunas" } });
   t("em grade hexagonal a ferramenta avisa e não mede", [h.ferramenta.aoApertar(ev(CENTRO, CENTRO)), h.estado.ler().aviso, h.registro.formas.length], [true, "Grade Sem Gabarito", 0]);
@@ -551,10 +662,10 @@ const tecla = (m, key, extra = {}) => m.ferramenta.aoTecla({ key, ...extra });
   const j = montar("area", { papel: "jogador", conta: "u1" });
   j.estado.mudar({ area: { tipo: "esfera", tamanhoM: 1.5 } });
   j.ferramenta.aoApertar(ev(CENTRO, CENTRO));
-  j.ferramenta.aoSoltar(ev(CENTRO, CENTRO));
-  t("o jogador também marca área", j.estado.ler().resultadoDaArea.celulas.length, 9);
   j.ferramenta.aoCancelar();
-  t("cancelar limpa", j.estado.ler().resultadoDaArea, null);
+  t("cancelar a mira limpa", [areaDe(j), j.registro.formas], [null, []]);
+  clicar(j, CENTRO, CENTRO);
+  t("o jogador também marca área", areaDe(j).celulas.length, 9);
   j.ferramenta.desmontar();
 }
 

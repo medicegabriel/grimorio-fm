@@ -467,8 +467,13 @@ export function blocosDoQuadro(modelo, fonte, camera, dpr) {
   return lista;
 }
 
-/** Onde o texto da régua fica, em px da tela a partir da ponta dela, e a caixa escura dele. */
+/** A caixa escura do texto da régua e das etiquetas, em px da tela, e onde ela fica quando ninguém diz: à direita da ponta. */
 export const TEXTO_DA_REGUA = Object.freeze({ tamanho: 14, x: 16, margemX: 6, margemY: 4, cor: CLARO_DA_MARCA, fundo: CONTORNO, opacidade: 0.88 });
+
+/** Onde o texto começa, em px da tela a partir do ponto: `lugar` é `{ dx, dy, alinha }`, e `alinha` diz que lado dele fica no `dx`. */
+export function inicioDoTexto(largura, { dx = TEXTO_DA_REGUA.x, dy = 0, alinha = "esquerda" } = {}) {
+  return { x: dx - (alinha === "direita" ? largura : alinha === "centro" ? largura / 2 : 0), y: dy };
+}
 
 /* ---- o desenhista ---- */
 

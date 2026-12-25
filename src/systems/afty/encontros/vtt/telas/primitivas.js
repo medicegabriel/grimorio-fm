@@ -2,9 +2,11 @@
    Tarefa T-11, 2026-12-08. Plano: PLANO-VTT-GRIMORIO-v1.2, seções 3.3 (camadas) e 3.5.
 
    FOLHA, zero imports. Uma FORMA é
-   `{ tipo: "linha" | "poligono" | "retangulo" | "circulo" | "texto", pontos, cor, preenchimento, largura,
+   `{ tipo: "linha" | "poligono" | "retangulo" | "circulo" | "texto" | "etiqueta", pontos, cor, preenchimento, largura,
       tracejado, texto }`, em px da cena. `preenchimento` é a opacidade (0 não pinta) e `largura` é a do traço. Com
    `larguraNaTela` o traço, e com `raioNaTela` o círculo, têm o mesmo tamanho em qualquer zoom.
+   A "etiqueta" é um texto numa caixa escura junto do ponto, também do tamanho da tela, e só existe na interface: `{ pontos: [p],
+   texto, lugar: { dx, dy, alinha: "esquerda" | "centro" | "direita" } }`.
    As ferramentas usam a mesma forma em `desenharInterface({ formas })`.
 
    O CORTE AQUI É SÓ DE EXIBIÇÃO. Na Sala quem corta o que cada um recebe é o banco (seção 4.9). Isto evita que

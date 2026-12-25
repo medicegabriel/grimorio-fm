@@ -1,4 +1,4 @@
-/* VTT dos Encontros, os GABARITOS DE ÁREA: Esfera, Cone, Linha e Cilindro. Tarefa T-15, 2026-12-09.
+/* VTT dos Encontros, os GABARITOS DE ÁREA: Cone, Linha, Esfera, Cilindro e Quadrado. Tarefa T-15, 2026-12-09.
    Plano: PLANO-VTT-GRIMORIO-v1.2, seções 1.6 e 1.7 (DR-02 a DR-05, Livro p.299) e 3.3.
 
    FOLHA, zero imports. T-39 (`automacao/area.js`) importa `celulasDoGabarito` para escolher os alvos, então a
@@ -11,6 +11,8 @@
      Cone      a origem fica na borda do espaço, onde a direção da mira o atravessa. Alarga com a distância, e a
                largura final é igual ao comprimento (53 graus). Meia largura a d de distância é d/2.
      Linha     1,5 m de largura (o retângulo), do ponto da borda até o comprimento.
+     Quadrado  os quadrados escolhidos, com `tamanhoM` de lado (autor, 2026-12-25, Livro, "Área das Habilidades"). Não tem espaço
+               de origem: o centro dele é o centro do espaço dado. Lado que não fecha um quadrado arredonda para baixo.
      Cilindro  círculo no plano, igual à Esfera. A altura só AVISA, quando a elevação do alvo passa dela.
 
    A GEOMETRIA É EUCLIDIANA, e a régua da mesa pode estar em Chebyshev (a diagonal custa um quadrado). Por isso
@@ -21,13 +23,13 @@
    ENTRADA  { tipo, origem: { c, l, lado? }, ate?: { x, y }, tamanhoM, alturaM?, larguraM? }
      `origem` é o espaço de origem: coluna e linha do quadrado de cima e da esquerda e `lado` em quadrados
      (Médio 1, Grande 2, Enorme 3, DR-10, e Colossal 6). `ate` é o ponto da mira, em px da cena (Cone e Linha). `tamanhoM` é o
-     raio da Esfera e do Cilindro e o comprimento do Cone e da Linha. `larguraM` vale só para a Linha (1,5 m).
+     raio da Esfera e do Cilindro, o comprimento do Cone e da Linha e o lado do Quadrado. `larguraM` vale só para a Linha (1,5 m).
    SAÍDA    { ok, celulas: [{ c, l }], aviso, manual, forma }
      Sem grade quadrada calibrada o resultado é MANUAL, com aviso e sem células: nunca um palpite. `forma` é o
      contorno em px da cena, para a tela desenhar a prévia. */
 
-export const TIPO_GABARITO = Object.freeze({ ESFERA: "esfera", CONE: "cone", LINHA: "linha", CILINDRO: "cilindro" });
-export const ROTULO_GABARITO = Object.freeze({ esfera: "Esfera", cone: "Cone", linha: "Linha", cilindro: "Cilindro" });
+export const TIPO_GABARITO = Object.freeze({ CONE: "cone", LINHA: "linha", ESFERA: "esfera", CILINDRO: "cilindro", QUADRADO: "quadrado" });
+export const ROTULO_GABARITO = Object.freeze({ cone: "Cone", linha: "Linha", esfera: "Esfera", cilindro: "Cilindro", quadrado: "Quadrado" });
 export const LARGURA_DA_LINHA_M = 1.5;
 export const METROS_POR_CELULA_GABARITO = 1.5;
 /** O espaço de origem por tamanho (DR-10): Médio 1 quadrado de lado, Grande 2, Enorme 3. Colossal 6 (autor, 2026-12-09). */
@@ -98,6 +100,19 @@ function circulo(esp, raioCel) {
   };
 }
 
+/** Quantos quadrados de lado tem um Quadrado de `tamanhoM`, no mínimo um. */
+export function ladoDoQuadrado(tamanhoM, gradeDaCena) {
+  const g = grade(gradeDaCena);
+  return g.aviso || !positivo(tamanhoM) ? 1 : Math.max(1, Math.floor(tamanhoM / g.mpc + FOLGA));
+}
+
+function quadrado(esp, lado) {
+  const [c0, l0] = [Math.round(esp.mx - lado / 2), Math.round(esp.my - lado / 2)];
+  const celulas = [];
+  for (let l = l0; l < l0 + lado; l++) for (let c = c0; c < c0 + lado; c++) celulas.push({ c, l });
+  return { celulas, forma: { tipo: "poligono", pontos: [[c0, l0], [c0 + lado, l0], [c0 + lado, l0 + lado], [c0, l0 + lado]] } };
+}
+
 /** O ponto onde a mira sai do espaço quadrado (a borda), e o vetor unitário da mira. Null sem direção. */
 function bordaDaMira(esp, ate) {
   const dx = ate.x - esp.mx;
@@ -156,6 +171,8 @@ export function celulasDoGabarito(gabarito, gradeDaCena) {
   let r;
   if (tipo === TIPO_GABARITO.ESFERA || tipo === TIPO_GABARITO.CILINDRO) {
     r = circulo(esp, tam);
+  } else if (tipo === TIPO_GABARITO.QUADRADO) {
+    r = quadrado(esp, ladoDoQuadrado(gabarito.tamanhoM, gradeDaCena));
   } else {
     const ate = gabarito.ate && ehNumero(gabarito.ate.x) && ehNumero(gabarito.ate.y)
       ? { x: (gabarito.ate.x - g.dx) / g.t, y: (gabarito.ate.y - g.dy) / g.t }

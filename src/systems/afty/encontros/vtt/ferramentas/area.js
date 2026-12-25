@@ -1,24 +1,39 @@
-/* VTT dos Encontros, a ferramenta ÁREA: Cone, Esfera, Linha e Cilindro no mapa. Tarefa T-15, 2026-12-09.
-   Plano: PLANO-VTT-GRIMORIO-v1.2, seção 3.3 e DR-02 a DR-05. A conta mora em `gabaritos.js`.
+/* VTT dos Encontros, a ferramenta ÁREA: Cone, Linha, Esfera, Cilindro e Quadrado no mapa. Tarefa T-15, 2026-12-09.
+   Mira nova: autor, 2026-12-25. Plano: PLANO-VTT-GRIMORIO-v1.2, seção 3.3 e DR-02 a DR-05. A conta mora em `gabaritos.js`.
 
-   Esfera e Cilindro: apertar põe o centro (arrastar o move). Cone e Linha: apertar põe a origem, arrastar mira, e o
-   tamanho vem das opções (painel Ferramentas). Soltar FIXA o gabarito, que fica no mapa até Esc ou o próximo toque,
-   e vai para o estado (`resultadoDaArea`) e para `contexto.aoMarcarArea`, de onde T-39 escolhe os alvos. A prévia
-   é desenhada na camada Áreas, por baixo dos tokens. O gabarito nunca grava nada na cena. */
+   Uma área por vez, com três momentos:
+     parada     o mouse mostra o que vai acontecer: a origem do Cone e da Linha, ou a própria forma nos outros tipos
+     mirando    Cone e Linha giram em volta da origem, com o eixo no cursor. O próximo clique confirma
+     colocada   fica selecionada, com o contorno claro dos desenhos. Arrastar por dentro move, arrastar a alça da ponta gira,
+                Delete e o botão Apagar tiram, e apertar fora começa outra
+   Apertar, arrastar e soltar faz tudo num gesto só, e é o jeito do dedo. O tamanho é sempre o das opções: a mira só escolhe a
+   direção ou o lugar. Shift trava o ângulo em passos de 15 graus.
+
+   A ORIGEM do Cone e da Linha é o token selecionado quando a ferramenta liga, com o tamanho dele, e a mira já começa. Sem
+   token, é o token ou a casa do primeiro clique. Marcar a área pode selecionar os alvos (`aoMarcarArea`), e essa seleção não
+   troca a origem: quem conjura continua sendo quem era.
+
+   A colocada vai para o estado (`resultadoDaArea`) e para `contexto.aoMarcarArea`, de onde T-39 escolhe os alvos, ao confirmar e
+   ao soltar um ajuste, nunca na prévia. As casas são pintadas na camada Áreas, por baixo dos tokens, e o contorno por cima de
+   tudo, para a mira aparecer no escuro. O gabarito nunca grava nada na cena, e some ao trocar de ferramenta. */
 
 import { Radius } from "lucide-react";
 import { registrarFerramenta } from "../telas/encaixes.js";
-import { COR_DA_PREVIA } from "./comum.js";
+import { textoMetros } from "../grade.js";
+import { celulaDaApi, COR_DA_PREVIA, emMundo, pisoDaApi } from "./comum.js";
 import { estadoDasFerramentas } from "./estado.js";
 import {
-  avisoDaGrade, celulasDoGabarito, faixasDasCelulas, formaEmPx, origemDoPonto, TIPO_GABARITO,
+  avisoDaGrade, celulasDoGabarito, faixasDasCelulas, formaEmPx, ladoDoQuadrado, origemDoPonto, TIPO_GABARITO,
 } from "./gabaritos.js";
+import { alca, alcanceDoClique, comBase, contornoClaro, etiqueta, lugarDaEtiqueta } from "./marcas.js";
 
 const COM_MIRA = new Set([TIPO_GABARITO.CONE, TIPO_GABARITO.LINHA]);
 const TETO_DE_FAIXAS = 400;
+const ARRASTO_MINIMO_PX = 6;
+const PASSO_DO_ANGULO = Math.PI / 12;
 
-/** As formas da prévia: as faixas de quadrados pintadas e o contorno tracejado. */
-export function formasDaArea(resultado) {
+/** As formas da área: as faixas de quadrados pintadas e o contorno, tracejado na mira e claro na `colocada`. */
+export function formasDaArea(resultado, colocada = false) {
   if (!resultado?.ok) return [];
   const { celulaPx: t, deslocX: dx, deslocY: dy } = resultado;
   const faixas = faixasDasCelulas(resultado.celulas);
@@ -33,13 +48,9 @@ export function formasDaArea(resultado) {
     }
   }
   const contorno = formaEmPx(resultado);
-  if (contorno) {
-    lista.push({
-      ...contorno, cor: COR_DA_PREVIA, preenchimento: faixas.length > TETO_DE_FAIXAS ? 0.2 : 0,
-      largura: 2, larguraNaTela: true, tracejado: true, camada: "areas",
-    });
-  }
-  return lista;
+  if (!contorno) return lista;
+  if (faixas.length > TETO_DE_FAIXAS) lista.push({ ...contorno, cor: COR_DA_PREVIA, preenchimento: 0.2, largura: 0, camada: "areas" });
+  return [...lista, ...(colocada ? contornoClaro(contorno) : comBase(contorno, COR_DA_PREVIA, { largura: 2.5, tracejado: true }))];
 }
 
 /** O que o estado e T-39 guardam do gabarito fixado. */
@@ -54,6 +65,19 @@ export function resumoDaArea(entrada, resultado) {
   };
 }
 
+const meio = ([x0, y0], [x1, y1]) => [(x0 + x1) / 2, (y0 + y1) / 2];
+
+/** O meio da ponta do Cone e da Linha, em px da cena: é onde fica a alça que gira. */
+export const pontaDaArea = (forma) => (forma?.tipo === "poligono" && forma.pontos.length >= 3 ? meio(forma.pontos[1], forma.pontos[2]) : null);
+
+/** O cursor levado ao passo de ângulo mais perto, à mesma distância do centro. */
+export function travarAngulo(centro, ponto) {
+  const [dx, dy] = [ponto.x - centro.x, ponto.y - centro.y];
+  const angulo = Math.round(Math.atan2(dy, dx) / PASSO_DO_ANGULO) * PASSO_DO_ANGULO;
+  const d = Math.hypot(dx, dy);
+  return { x: centro.x + Math.cos(angulo) * d, y: centro.y + Math.sin(angulo) * d };
+}
+
 export const FERRAMENTA_AREA = registrarFerramenta({
   id: "area",
   rotulo: "Área",
@@ -62,88 +86,289 @@ export const FERRAMENTA_AREA = registrarFerramenta({
   papeis: ["mestre", "jogador"],
   criar(api) {
     const estado = estadoDasFerramentas();
-    estado.mudar({ ativa: "area", aviso: null });
-    let g = null; // { origem, ate }
-    let apertado = false;
-    let opcoesVistas = JSON.stringify(estado.ler().area);
+    let fase = "parada";
+    let origem = null; // o espaço de origem, `{ c, l, lado }`
+    let ate = null; // para onde o Cone e a Linha apontam
+    let gesto = null; // com o botão apertado: { tipo, de, tela, origem, ate, andou }
+    let visto = null; // o último evento do mouse, para a prévia e a etiqueta
+    let selecaoVista = null;
+    let pisoVisto = pisoDaApi(api);
+    let ancora = null; // o id do token de origem
+    let usandoAncora = true;
 
-    const entradaDe = () => ({ ...estado.ler().area, origem: g.origem, ate: g.ate });
-    const calcular = () => {
-      const entrada = entradaDe();
-      const gabarito = { tipo: entrada.tipo, origem: entrada.origem, ate: entrada.ate, tamanhoM: entrada.tamanhoM };
-      return { entrada, resultado: celulasDoGabarito(gabarito, api.cena?.grade) };
+    const opcoes = () => estado.ler().area;
+    let opcoesVistas = opcoes();
+    const comMira = () => COM_MIRA.has(opcoes().tipo);
+    const grade = () => api.cena?.grade;
+    const tokenDe = (id) => (api.tokens ?? []).find((t) => t.id === id) ?? null;
+    const daAncora = () => (usandoAncora && ancora ? tokenDe(ancora) : null);
+    const origemDoToken = (t) => origemDoPonto(t.x, t.y, grade(), Number.isInteger(t.lado) && t.lado > 0 ? t.lado : 1);
+    /** O Quadrado é a própria origem: ele encaixa pelo lado dele. */
+    const ladoLivre = () => (opcoes().tipo === TIPO_GABARITO.QUADRADO ? ladoDoQuadrado(opcoes().tamanhoM, grade()) : opcoes().lado);
+    const origemEm = (x, y) => origemDoPonto(x, y, grade(), ladoLivre());
+    const centroDe = (o) => {
+      const { celulaPx: t, deslocX = 0, deslocY = 0 } = grade();
+      return { x: deslocX + (o.c + o.lado / 2) * t, y: deslocY + (o.l + o.lado / 2) * t };
     };
-    const pintar = () => {
-      if (!g) return api.desenhar([]);
-      const { resultado } = calcular();
-      api.desenhar(formasDaArea(resultado));
-      return resultado;
+
+    const publicar = (parcial = {}) => {
+      const t = ancora ? tokenDe(ancora) : null;
+      estado.mudar({ marcados: fase === "colocada" ? 1 : 0, origem: t && comMira() ? { nome: t.nome ?? "Token", usando: usandoAncora } : null, ...parcial });
     };
-    const limpar = () => {
-      g = null;
-      apertado = false;
+
+    /* ---- a conta e a prévia ---- */
+
+    const calcular = (de = origem) => {
+      const entrada = { ...opcoes(), origem: de, ate };
+      return { entrada, resultado: celulasDoGabarito({ tipo: entrada.tipo, origem: de, ate, tamanhoM: entrada.tamanhoM }, grade()) };
+    };
+    const comMedida = (resultado) => {
+      const forma = formaEmPx(resultado);
+      if (!forma) return [];
+      const texto = textoMetros(opcoes().tamanhoM);
+      if (visto && (gesto || fase !== "colocada")) {
+        return [etiqueta([visto.mundo.x, visto.mundo.y], texto, lugarDaEtiqueta(visto.tela, api.camera?.tamanho?.(), visto.toque))];
+      }
+      const [c, b] = forma.pontos;
+      const ponta = pontaDaArea(forma) ?? (forma.tipo === "circulo" ? [c[0], c[1] - Math.hypot(b[0] - c[0], b[1] - c[1])] : meio(c, b));
+      return [etiqueta(ponta, texto, { dx: 0, dy: -24, alinha: "centro" })];
+    };
+    function pintar() {
+      if (avisoDaGrade(grade())) return api.desenhar([]);
+      if (fase === "colocada") {
+        const { resultado } = calcular();
+        const ponta = comMira() ? pontaDaArea(formaEmPx(resultado)) : null;
+        return api.desenhar([...formasDaArea(resultado, true), ...(ponta ? alca(ponta) : []), ...comMedida(resultado)]);
+      }
+      if (fase === "parada") {
+        if (!visto || visto.toque) return api.desenhar([]);
+        if (!comMira()) {
+          const { resultado } = calcular(origemEm(visto.mundo.x, visto.mundo.y));
+          return api.desenhar([...formasDaArea(resultado), ...comMedida(resultado)]);
+        }
+      }
+      const de = origem ?? origemDoEvento(visto);
+      if (ate || !comMira()) {
+        const { resultado } = calcular(de);
+        if (resultado.ok) return api.desenhar([...formasDaArea(resultado), ...comMedida(resultado)]);
+      }
+      // Ainda sem direção: só o espaço de onde ela sai.
+      const { x, y } = centroDe(de);
+      const m = (de.lado * celulaDaApi(api)) / 2;
+      return api.desenhar(comBase({ tipo: "retangulo", pontos: [[x - m, y - m], [x + m, y + m]] }, COR_DA_PREVIA, { largura: 2.5 }));
+    }
+
+    /* ---- os momentos ---- */
+
+    const origemDoEvento = (e) => {
+      const t = e.tokenId ? tokenDe(e.tokenId) : null;
+      return t ? origemDoToken(t) : origemEm(e.mundo.x, e.mundo.y);
+    };
+    /** Volta ao começo. Com o token de origem, o Cone e a Linha já ficam na mira. */
+    function recomecar() {
+      const t = comMira() ? daAncora() : null;
+      fase = t ? "mirando" : "parada";
+      origem = t ? origemDoToken(t) : null;
+      ate = null;
+      gesto = null;
+      publicar({ resultadoDaArea: null });
+    }
+    function limpar() {
+      recomecar();
+      visto = null; // a prévia só volta quando o mouse andar
       api.desenhar([]);
-      estado.mudar({ resultadoDaArea: null });
+    }
+    const mirar = (e) => {
+      ate = e.shift ? travarAngulo(centroDe(origem), e.mundo) : { x: e.mundo.x, y: e.mundo.y };
     };
-
-    // Mudar o tipo ou o tamanho no painel refaz o gabarito que está no mapa.
-    const parar = estado.assinar(() => {
-      const atual = JSON.stringify(estado.ler().area);
-      if (atual === opcoesVistas) return;
-      opcoesVistas = atual;
-      if (g) fixar(false);
-    });
 
     function fixar(avisar = true, somar = false) {
       const { entrada, resultado } = calcular();
-      api.desenhar(formasDaArea(resultado));
       if (!resultado.ok) {
-        estado.mudar({ resultadoDaArea: null, aviso: resultado.aviso });
+        fase = origem && comMira() ? "mirando" : "parada";
+        publicar({ resultadoDaArea: null, aviso: resultado.aviso });
+        pintar();
         return;
       }
+      fase = "colocada";
       const resumo = resumoDaArea(entrada, resultado);
-      estado.mudar({ resultadoDaArea: resumo, aviso: null });
+      publicar({ resultadoDaArea: resumo, aviso: null });
+      pintar();
       if (avisar) api.contexto?.aoMarcarArea?.(resumo, { somar });
+    }
+
+    /* Mudar o tipo ou o tamanho nas opções refaz a área que está no mapa, no mesmo lugar. */
+    function mudouNasOpcoes() {
+      const antes = opcoesVistas;
+      opcoesVistas = opcoes();
+      const presa = fase !== "parada" && daAncora() && comMira();
+      if (origem && !presa && !avisoDaGrade(grade())) {
+        const c = centroDe(origem);
+        if (antes.lado !== opcoes().lado || antes.tipo !== opcoes().tipo || opcoes().tipo === TIPO_GABARITO.QUADRADO) origem = origemEm(c.x, c.y);
+      }
+      if (fase === "colocada" && (!comMira() || ate)) fixar(false);
+      else if (antes.tipo !== opcoes().tipo) limpar();
+      else pintar();
+    }
+
+    /* O token de origem é o único selecionado. A seleção que chega com a área colocada é a dos alvos dela, e não conta. */
+    function lerSelecao() {
+      const selecao = api.selecao ?? [];
+      const chave = selecao.join("\n");
+      if (chave === selecaoVista) return false;
+      selecaoVista = chave;
+      if (fase === "colocada" || gesto) return false;
+      ancora = selecao.length === 1 ? selecao[0] : null;
+      usandoAncora = true;
+      return true;
+    }
+
+    const pararDeAtender = estado.atender((pedido, valor) => {
+      if (pedido === "apagar") limpar();
+      if (pedido === "origem") {
+        usandoAncora = valor === "token";
+        limpar();
+      }
+      api.focar?.();
+    });
+    const pararDeOuvir = estado.assinar(() => {
+      if (JSON.stringify(opcoes()) !== JSON.stringify(opcoesVistas)) mudouNasOpcoes();
+    });
+
+    estado.mudar({ ativa: "area", aviso: avisoDaGrade(grade()) });
+    lerSelecao();
+    if (!avisoDaGrade(grade())) recomecar();
+
+    /* Onde o aperto cai na área colocada: na alça da ponta, dentro dela, ou fora. */
+    function parteNoPonto(e) {
+      const { resultado } = calcular();
+      const forma = formaEmPx(resultado);
+      const ponta = comMira() ? pontaDaArea(forma) : null;
+      if (ponta && Math.hypot(e.mundo.x - ponta[0], e.mundo.y - ponta[1]) <= emMundo(api, alcanceDoClique(e.toque))) return "girar";
+      const o = origemDoPonto(e.mundo.x, e.mundo.y, grade(), 1);
+      return resultado.celulas?.some((q) => q.c === o.c && q.l === o.l) ? "mover" : null;
+    }
+
+    /* Uma pinça no meio desfaz só o gesto: a área colocada volta ao lugar dela. */
+    function cancelar() {
+      if (!gesto) return;
+      const { tipo, origem: o, ate: a } = gesto;
+      gesto = null;
+      if (tipo === "mover" || tipo === "girar") {
+        origem = o;
+        ate = a;
+        pintar();
+      } else limpar();
     }
 
     return {
       aoApertar(e) {
-        const o = estado.ler().area;
-        const aviso = avisoDaGrade(api.cena?.grade);
-        if (aviso) {
-          estado.mudar({ aviso });
-          return true;
+        const aviso = avisoDaGrade(grade());
+        estado.mudar({ aviso });
+        if (aviso) return true;
+        visto = e;
+        const comeca = (tipo) => { gesto = { tipo, de: e.mundo, tela: e.tela, origem, ate, andou: false }; };
+        if (fase === "colocada") {
+          const parte = parteNoPonto(e);
+          if (parte) {
+            comeca(parte);
+            return true;
+          }
+          recomecar();
         }
-        const origem = origemDoPonto(e.mundo.x, e.mundo.y, api.cena.grade, o.lado);
-        g = { origem, ate: null };
-        apertado = true;
-        estado.mudar({ aviso: null });
+        if (!comMira()) {
+          origem = origemEm(e.mundo.x, e.mundo.y);
+          comeca("por");
+        } else if (fase === "mirando") {
+          comeca("mirar");
+          mirar(e);
+        } else {
+          origem = origemDoEvento(e);
+          comeca("origem");
+        }
+        fase = "mirando";
         pintar();
         return true;
       },
       aoMover(e) {
-        if (!g || !apertado) return;
-        if (COM_MIRA.has(estado.ler().area.tipo)) g.ate = { x: e.mundo.x, y: e.mundo.y };
-        else g.origem = origemDoPonto(e.mundo.x, e.mundo.y, api.cena.grade, estado.ler().area.lado) ?? g.origem;
+        if (avisoDaGrade(grade())) return;
+        visto = e;
+        if (!gesto) {
+          if (fase === "colocada") return;
+          if (fase === "mirando") mirar(e);
+          pintar();
+          return;
+        }
+        gesto.andou ||= Math.hypot(e.tela.x - gesto.tela.x, e.tela.y - gesto.tela.y) >= ARRASTO_MINIMO_PX;
+        if (gesto.tipo === "por") origem = origemEm(e.mundo.x, e.mundo.y);
+        else if (gesto.tipo === "mirar" || gesto.andou) {
+          if (gesto.tipo === "mover") {
+            const t = celulaDaApi(api);
+            const [dc, dl] = [Math.round((e.mundo.x - gesto.de.x) / t), Math.round((e.mundo.y - gesto.de.y) / t)];
+            origem = { ...gesto.origem, c: gesto.origem.c + dc, l: gesto.origem.l + dl };
+            ate = gesto.ate && { x: gesto.ate.x + dc * t, y: gesto.ate.y + dl * t };
+          } else mirar(e);
+        }
         pintar();
       },
       aoSoltar(e) {
-        if (!g || !apertado) return;
-        apertado = false;
-        if (COM_MIRA.has(estado.ler().area.tipo) && e?.mundo) g.ate = { x: e.mundo.x, y: e.mundo.y };
-        fixar(true, e?.shift === true);
+        if (!gesto) return;
+        const { tipo, andou } = gesto;
+        gesto = null;
+        // Shift trava o ângulo do Cone e da Linha. Nos outros tipos ele soma os alvos, como Ctrl faz em todos.
+        const somar = Boolean(e?.ctrl || (e?.shift && !comMira()));
+        if (tipo === "por" || tipo === "mirar" || andou) fixar(true, somar);
+        else pintar(); // o clique que escolheu a origem espera o que confirma, e o clique parado na colocada não muda nada
       },
-      aoCancelar() {
-        limpar();
+      aoSair() {
+        visto = null;
+        if (gesto || fase === "colocada") return;
+        ate = null;
+        api.desenhar([]);
+      },
+      aoCancelar: cancelar,
+      aoMudar() {
+        if (avisoDaGrade(grade())) return;
+        if (pisoDaApi(api) !== pisoVisto) {
+          pisoVisto = pisoDaApi(api);
+          selecaoVista = null;
+          fase = "parada";
+          lerSelecao();
+          limpar();
+          return;
+        }
+        if (lerSelecao()) limpar();
+        else if (fase !== "colocada" && !gesto && comMira() && usandoAncora && ancora) {
+          // O token de origem andou, ou saiu do mapa.
+          const t = daAncora();
+          if (!t) limpar();
+          else if (JSON.stringify(origemDoToken(t)) !== JSON.stringify(origem)) {
+            recomecar();
+            pintar();
+          }
+        }
       },
       aoTecla(ev) {
-        if (ev.key !== "Escape" || !g) return false;
+        if (ev.key === "Delete" || ev.key === "Backspace") {
+          if (fase !== "colocada") return false;
+          limpar();
+          return true;
+        }
+        if (ev.key !== "Escape") return false;
+        if (gesto) {
+          cancelar();
+          return true;
+        }
+        if (fase === "parada") return false;
+        // Na mira a partir do token selecionado, o Esc o larga. A colocada só sai, e a mira volta quando o mouse andar.
+        if (fase === "mirando" && daAncora()) usandoAncora = false;
         limpar();
         return true;
       },
       desmontar() {
-        parar();
-        estado.mudar({ ativa: null, resultadoDaArea: null, aviso: null });
+        pararDeAtender();
+        pararDeOuvir();
+        estado.mudar({ ativa: null, resultadoDaArea: null, aviso: null, marcados: 0, origem: null });
       },
     };
   },

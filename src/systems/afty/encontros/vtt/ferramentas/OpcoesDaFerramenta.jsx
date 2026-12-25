@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import {
-  AlertTriangle, BoxSelect, Circle, Pentagon, RectangleHorizontal, Slash, Spline, Trash2, Type, Undo2,
+  AlertTriangle, BoxSelect, Circle, Cone, Cylinder, Pentagon, RectangleHorizontal, Slash, Spline, Square, Trash2, Type, Undo2,
 } from "lucide-react";
 import { LIMITES_DE_EDICAO } from "./edicao.js";
 import { CORES_DO_DESENHO, ESPACOS_DE_ORIGEM, FORMAS_DA_FERRAMENTA, MODO_SELECIONAR, estadoDasFerramentas } from "./estado.js";
@@ -17,6 +17,9 @@ const NOMES_DE_COR = Object.freeze({
 });
 const ICONES_DAS_FORMAS = { traco: Spline, linha: Slash, retangulo: RectangleHorizontal, circulo: Circle, poligono: Pentagon, texto: Type };
 
+const ICONES_DOS_GABARITOS = { cone: Cone, linha: Slash, esfera: Circle, cilindro: Cylinder, quadrado: Square };
+const MEDIDA_DO_GABARITO = { cone: "Comprimento em Metros", linha: "Comprimento em Metros", esfera: "Raio em Metros", cilindro: "Raio em Metros", quadrado: "Lado em Metros" };
+
 const useEstado = (fonte) => useSyncExternalStore(fonte.assinar, fonte.ler);
 
 /** O aviso da última ação recusada. Só a moldura fixa o mostra no painel: na flutuante ele sai com os avisos do mapa. */
@@ -30,9 +33,9 @@ export function AvisoDaFerramenta() {
   );
 }
 
-function Escolhas({ rotulo, itens, atual, aoEscolher }) {
+function Escolhas({ rotulo, itens, atual, aoEscolher, emLinha = false }) {
   return (
-    <div className="vtt-fer-tipos" role="group" aria-label={rotulo}>
+    <div className="vtt-fer-tipos" data-em-linha={emLinha ? "sim" : undefined} role="group" aria-label={rotulo}>
       {itens.map(({ id, rotulo: nome, icone: Icone }) => (
         <button key={id} type="button" className="vtt-botao" aria-pressed={atual === id} onClick={() => aoEscolher(id)}>
           <Icone size={16} aria-hidden="true" />{nome}
@@ -54,7 +57,7 @@ function BotaoDeApagar() {
 }
 
 function Area({ estado, dados }) {
-  const { area, resultadoDaArea: r } = dados;
+  const { area, resultadoDaArea: r, origem } = dados;
   const muda = (parcial) => estado.mudar({ area: parcial });
   const numero = (campo) => (e) => {
     const v = Number(e.target.value);
@@ -63,18 +66,12 @@ function Area({ estado, dados }) {
   return (
     <fieldset className="vtt-fer-secao">
       <legend className="vtt-fer-titulo vtt-fer-repetido">Área</legend>
-      <div className="vtt-fer-grade" role="group" aria-label="Gabarito">
-        {Object.values(TIPO_GABARITO).map((tipo) => (
-          <button
-            key={tipo} type="button" className="vtt-botao"
-            aria-pressed={area.tipo === tipo} onClick={() => muda({ tipo })}
-          >
-            {ROTULO_GABARITO[tipo]}
-          </button>
-        ))}
-      </div>
+      <Escolhas
+        rotulo="Tipo de Área" atual={area.tipo} aoEscolher={(tipo) => muda({ tipo })} emLinha
+        itens={Object.values(TIPO_GABARITO).map((id) => ({ id, rotulo: ROTULO_GABARITO[id], icone: ICONES_DOS_GABARITOS[id] }))}
+      />
       <label className="vtt-fer-campo">
-        {area.tipo === TIPO_GABARITO.ESFERA || area.tipo === TIPO_GABARITO.CILINDRO ? "Raio em Metros" : "Comprimento em Metros"}
+        {MEDIDA_DO_GABARITO[area.tipo]}
         <input type="number" min="0.5" step="1.5" inputMode="decimal" value={area.tamanhoM} onChange={numero("tamanhoM")} />
       </label>
       {area.tipo === TIPO_GABARITO.CILINDRO && (
@@ -83,17 +80,26 @@ function Area({ estado, dados }) {
           <input type="number" min="0.5" step="1.5" inputMode="decimal" value={area.alturaM} onChange={numero("alturaM")} />
         </label>
       )}
-      <label className="vtt-fer-campo">
-        Espaço de Origem
-        <select value={area.lado} onChange={(e) => muda({ lado: Number(e.target.value) })}>
-          {ESPACOS_DE_ORIGEM.map((o) => <option key={o.lado} value={o.lado}>{o.rotulo}</option>)}
-        </select>
-      </label>
-      {r && !r.manual && (
-        <div className="vtt-fer-resultado" aria-live="polite">
-          <span><b>{r.celulas.length}</b> Quadrados</span>
-        </div>
+      {area.tipo !== TIPO_GABARITO.QUADRADO && (
+        <label className="vtt-fer-campo">
+          Espaço de Origem
+          <select
+            value={origem?.usando ? "token" : area.lado}
+            onChange={(e) => {
+              const doToken = e.target.value === "token";
+              if (!doToken) muda({ lado: Number(e.target.value) });
+              if (origem) estado.mandar("origem", doToken ? "token" : "livre");
+            }}
+          >
+            {origem && <option value="token">{origem.nome}</option>}
+            {ESPACOS_DE_ORIGEM.map((o) => <option key={o.lado} value={o.lado}>{o.rotulo}</option>)}
+          </select>
+        </label>
       )}
+      <div className="vtt-fer-acoes">
+        <span className="vtt-fer-resultado" aria-live="polite">{r && !r.manual && <span><b>{r.celulas.length}</b> {r.celulas.length === 1 ? "Quadrado" : "Quadrados"}</span>}</span>
+        <BotaoDeApagar />
+      </div>
     </fieldset>
   );
 }

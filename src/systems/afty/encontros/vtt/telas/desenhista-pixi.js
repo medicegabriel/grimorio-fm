@@ -14,7 +14,7 @@ import {
 import {
   COR_MEMORIA, COR_VISAO_NO_ESCURO, DURACAO_DO_PING, FONTE_DO_MAPA, OPACIDADE_GRADE, OPACIDADE_MEMORIA,
   NOMES_DE_RESERVA, TEXTO_IMAGEM_AUSENTE, blocosDoQuadro, corDoAmbiente, criarCacheDeNomes, criarCacheDeSprites,
-  criarDesenhista, criarFaixas, degrausDaLuz, faseDoPing, imagemDoNome, TEXTO_DA_REGUA, spriteDoToken,
+  criarDesenhista, criarFaixas, degrausDaLuz, faseDoPing, imagemDoNome, inicioDoTexto, TEXTO_DA_REGUA, spriteDoToken,
 } from "./desenho-comum.js";
 import { BORDA_DA_BARRA, CLARO_DA_MARCA, CONTORNO, marcasDoToken } from "./medidas-do-token.js";
 import { arteDoRetrato } from "./retrato-do-token.js";
@@ -320,6 +320,10 @@ function criarPintorPixi(aoPerder) {
       destino.addChild(rotulo(f.texto ?? "", f.pontos[0][0], f.pontos[0][1], f.tamanho ?? 14 / z, f.cor));
       return;
     }
+    if (f.tipo === "etiqueta") {
+      textoDaRegua(f.texto, f.pontos[0][0], f.pontos[0][1], z, f.lugar);
+      return;
+    }
     const g = new Graphics();
     const fechado = f.tipo !== "linha";
     const circulo = f.tipo === "circulo";
@@ -446,13 +450,14 @@ function criarPintorPixi(aoPerder) {
       .stroke({ color: CONTORNO, width: 2.4 / z, join: "round" }).fill(s.cores.destaqueTexto);
   }
 
-  function textoDaRegua(conteudo, x, y, z) {
-    const { tamanho, x: afasta, margemX, margemY, cor, fundo, opacidade } = TEXTO_DA_REGUA;
+  function textoDaRegua(conteudo, x, y, z, lugar) {
+    const { tamanho, margemX, margemY, cor, fundo, opacidade } = TEXTO_DA_REGUA;
     const t = new Text({ text: conteudo, style: { fill: cor, fontSize: tamanho, fontWeight: "600", fontFamily: FONTE_DO_MAPA } });
     t.anchor.set(0, 0.5);
-    t.position.set(afasta, 0);
+    const inicio = inicioDoTexto(t.width, lugar);
+    t.position.set(inicio.x, inicio.y);
     const caixa = new Graphics()
-      .roundRect(afasta - margemX, -tamanho / 2 - margemY, t.width + margemX * 2, tamanho + margemY * 2, 4).fill({ color: fundo, alpha: opacidade });
+      .roundRect(inicio.x - margemX, inicio.y - tamanho / 2 - margemY, t.width + margemX * 2, tamanho + margemY * 2, 4).fill({ color: fundo, alpha: opacidade });
     const junto = new Container();
     junto.addChild(caixa, t);
     junto.position.set(x, y);

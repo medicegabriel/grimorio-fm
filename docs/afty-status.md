@@ -17,6 +17,7 @@ Branch `visual-vtt`, fora do `main`. O autor aprovou as capturas do celular e a 
 - **Abas do painel da Sala:** no painel estreito (tablet deitado, celular e coluna do computador) são todas iguais e só com o ícone, com 44 px no toque. O nome da aba aberta volta quando há 380 px. O autor aprovou só os ícones.
 - **Decisão do autor:** Pedir Dano e Pedir Cura continuam disponíveis com o Encontro Finalizado.
 - **Desenho com Selecionar, Mover e Apagar** (pedido do autor): as opções de Desenhar e de Área tinham ficado na aba Ferramentas, do outro lado da tela, e quem ligava a ferramenta não via nenhuma. Agora abrem no cartão da ferramenta, e na folha no celular. Provado na Sala com Mestre e jogadora: selecionar, mover, cor, apagar e desfazer chegam à outra tela.
+- **Área com os cinco tipos e mira nova** (pedido do autor): ícones para Cone, Linha, Esfera, Cilindro e Quadrado (novo), origem no token, eixo no cursor, prévia antes de confirmar, e a colocada se move, gira e apaga. As casas dos quatro tipos antigos não mudaram.
 - **Saíram da fila:** o botão dos Livros sobre os controles, a faixa clara quando a área do mapa cresce (máscara do PixiJS que não acompanhava o tamanho) e a troca de painel de fora da moldura.
 
 ## SESSÃO DE 2026-12-23 · TRAVAS DE CUSTO E DE VOLUME (R2 E SUPABASE)
