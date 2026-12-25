@@ -1405,6 +1405,9 @@ export function cenaDaVista(area, mapas = []) {
   return cena && { ...cena, pisos: cena.pisos.map((p) => ({ ...p, mapas })) };
 }
 
+/** O estado de uma porta nas áreas que chegaram, ou null sem ela. */
+const naVista = (areas, cenaId, piso, porta) => areas[chaveDe(cenaId, piso)]?.elementos?.portas?.find((p) => p.id === porta)?.estado ?? null;
+
 /** A névoa e a luz para o desenhista. A luz da área vem em metros, e a tela pede px da cena. */
 export function visaoDaVista(area) {
   if (!area) return { area: { poligono: [], luzes: [] }, memoria: null };
@@ -1452,6 +1455,7 @@ export function criarVistaDaSala({
   const imagens = new Map();    // chave da imagem -> a promessa do Blob
   const revisoes = new Map();   // chaveDe(cena, piso, bloco) -> quantas vezes a borda mudou
   const montadas = new Map();   // chaveDe(cena, piso) -> { area, blocos, revisao, cena, visao }
+  const minhasPortas = new Map(); // chaveDe(cena, piso, porta) -> { estado, vista }: o que o banco respondeu, e o que a vista dizia
   let desligado = false;
   let ligado = null;
   let epocaLida = null;
@@ -1471,6 +1475,7 @@ export function criarVistaDaSala({
     imagens.clear();
     caminhos.clear();
     montadas.clear();
+    minhasPortas.clear();
     revisoes.clear();
     for (const k of Object.keys(manifestos)) delete manifestos[k];
     try { armazem?.removeItem(CHAVE_DA_VISTA(salaId)); } catch { /* sem armazém */ }
@@ -1523,6 +1528,11 @@ export function criarVistaDaSala({
     for (const lista of Object.values(dosBlocos)) lista.sort((a, b) => a - b);
     // A área que não mudou fica com o mesmo objeto: a tela não redesenha a cena por causa de um token.
     const areasNovas = Object.fromEntries(Object.entries(dasAreas).map(([k, a]) => [k, igual(estado.areas[k], a) ? estado.areas[k] : a]));
+    // Sai daqui, e não na leitura do botão: a porta que voltasse ao estado de antes reviveria a resposta velha.
+    for (const [k, minha] of minhasPortas) {
+      const [cenaId, piso, porta] = JSON.parse(k);
+      if (naVista(areasNovas, cenaId, piso, porta) !== minha.vista) minhasPortas.delete(k);
+    }
     const p = pedidos[0];
     mudar({
       pronto: true, areas: areasNovas, blocos: dosBlocos,
@@ -1691,10 +1701,25 @@ export function criarVistaDaSala({
     return r;
   }
   const abrirPorta = async (porta, combatente, { cenaId, piso, aberta }) => {
-    const r = await agir(() => acoes.executar("abrirPorta", { combatente, cenaId, piso, porta, estado: aberta ? "aberta" : "fechada" }));
+    const pedido = aberta ? "aberta" : "fechada";
+    const vista = naVista(estado.areas, cenaId, piso, porta);
+    const r = await agir(() => acoes.executar("abrirPorta", { combatente, cenaId, piso, porta, estado: pedido }));
+    // A vista que já chegou com outro estado vale mais do que a resposta.
+    if (r.ok && vista !== null && naVista(estado.areas, cenaId, piso, porta) === vista) {
+      minhasPortas.set(chaveDe(cenaId, piso, porta), { estado: r.resultado?.estado ?? pedido, vista });
+      mudar({});
+    }
     pedirLeitura();
     return r;
   };
+  /**
+   * As portas da vista para o botão. A que está ao alcance mas fora da área à vista (atrás de outra porta, no escuro) chega com o
+   * último estado VISTO, e abri-la não muda isso: sem a resposta do banco o botão mandaria Abrir para sempre. A resposta vale até a
+   * vista trazer outro estado. O desenho do mapa continua com o da vista.
+   */
+  function comMinhasPortas(cenaId, piso, portas) {
+    return portas.map((p) => ({ ...p, estado: minhasPortas.get(chaveDe(cenaId, piso, p.id))?.estado ?? p.estado }));
+  }
   const ping = (ponto) => agir(() => acoes.executar("ping", ponto));
 
   /* ---------- a vida ---------- */
@@ -1716,7 +1741,7 @@ export function criarVistaDaSala({
 
   return {
     pronto: inicio, ler: () => estado, ouvir: (fn) => { ouvintes.add(fn); return () => ouvintes.delete(fn); },
-    reler, vistaDoPiso, lerBloco, manifestos, mover, abrirPorta, ping, acoes, receberEvento,
+    reler, vistaDoPiso, lerBloco, manifestos, mover, abrirPorta, comMinhasPortas, ping, acoes, receberEvento,
     /** O retrato da Sala mudou: a época nova limpa na hora, sem esperar a leitura. */
     conferirEpoca() {
       if (epocaLida === null || epocaVista() === epocaLida) return;

@@ -324,7 +324,7 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
   const numeros = meusNumeros(retrato, {
     selecao: selecao.filter((id) => tokens.some((t) => t.id === id)), delegado: (id) => !!menuDaDelegacao?.escopoMeu?.(id),
   });
-  const portas = papel === "jogador" ? portasAoAlcance(cena.pisos[0].portas, meus, celula) : [];
+  const portas = papel === "jogador" ? portasAoAlcance(vista.comMinhasPortas(atual.cenaId, atual.piso, cena.pisos[0].portas), meus, celula) : [];
   const nomes = nomesDasPortas(portas, celula, (t) => resumos[t.id]?.nome ?? t.nome); // o token do delegado leva a marca no nome
   const acionarPorta = (id) => {
     const p = portas.find((x) => x.id === id);

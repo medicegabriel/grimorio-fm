@@ -572,12 +572,45 @@ const areaDe = (x0, x1, extra = {}) => ({
   t("14B. a secreta, a trancada e a que está a mais de uma casa não têm botão nem nome", [perto?.map((p) => p.id), Object.keys(L.nomesDasPortas(perto ?? [], 70) ?? {})], [["d1"], ["d1"]]);
   const mapa = semComentario(fonte("nuvem/sala-ui/MapaDoJogador.jsx"));
   t("14B. quem assiste não tem botão, e as duas molduras usam a mesma conta", [
-    mapa.includes('papel === "jogador" ? portasAoAlcance(cena.pisos[0].portas, meus, celula) : []'), mapa.split("portasAoAlcance(").length - 1, mapa.includes("{!ilhas && portas.map((p) => {"),
+    mapa.includes('papel === "jogador" ? portasAoAlcance(vista.comMinhasPortas(atual.cenaId, atual.piso, cena.pisos[0].portas), meus, celula) : []'), mapa.split("portasAoAlcance(").length - 1, mapa.includes("{!ilhas && portas.map((p) => {"),
   ], [true, 1, true]);
   t("14B. o pedido leva a porta e o token dela, e a ação do banco é a de antes", [
     mapa.includes('vista.abrirPorta(id, p.por.id, { ...atual, aberta: p.estado !== "aberta" })'),
     fonte("nuvem/sala-vtt.js").includes('p_combatente: a.combatente ?? null, p_cena_id: a.cenaId, p_piso: a.piso, p_porta: a.porta, p_estado: a.estado'),
   ], [true, true]);
+}
+
+/* A porta ao alcance mas fora da área à vista (2026-12-25): a projeção guarda o último estado visto, e o botão segue a resposta do banco. */
+{
+  const b = bancoFalso();
+  let epoca = 1;
+  const naVista = (estado, extra = []) => { b.tabelas.sala_vista_area = [{ cena_id: "c1", piso: "p1", epoca, area: { ...areaDe(0, 700), elementos: { ...areaDe(0, 700).elementos, portas: [{ id: "d1", a: [1024, 500], b: [1024, 600], estado }, ...extra] } } }]; };
+  naVista("fechada");
+  const v = V.criarVistaDaSala({ salaId: S, conta: LIA, papel: "jogador", epocaVista: () => epoca, transporte: b.transporte, armazem: null, relogio: relogioFalso(), midia: { ligada: () => false } });
+  await v.pronto;
+  const portas = () => v.comMinhasPortas("c1", "p1", v.vistaDoPiso("c1", "p1")?.cena.pisos[0].portas ?? []).map((p) => p.estado);
+  const noMapa = () => v.vistaDoPiso("c1", "p1").cena.pisos[0].portas[0].estado;
+  const acionar = async () => { const r = await v.abrirPorta("d1", "lia", { cenaId: "c1", piso: "p1", aberta: portas()[0] !== "aberta" }); await v.reler(); return r.ok; };
+  const pedidos = () => b.rpcs.filter(([n]) => n === "abrir_porta").map(([, a]) => a.p_estado);
+  b.recusas.abrir_porta = "Operação Inválida";
+  t("porta só lembrada: a recusa não muda o botão", [await acionar(), portas()], [false, ["fechada"]]);
+  delete b.recusas.abrir_porta;
+  b.rpcs.length = 0;
+  t("porta só lembrada: aberta, o botão passa a Fechar e o desenho segue o que a vista contou", [await acionar(), portas(), noMapa()], [true, ["aberta"], "fechada"]);
+  await acionar();
+  t("porta só lembrada: o segundo pedido fecha", [pedidos(), portas()], [["aberta", "fechada"], ["fechada"]]);
+  await acionar();
+  naVista("aberta");
+  await v.reler();
+  naVista("fechada");
+  await v.reler();
+  t("a vista que traz outro estado encerra a resposta, também quando volta ao de antes", portas(), ["fechada"]);
+  await acionar();
+  epoca = 2;
+  naVista("fechada");
+  await v.reler();
+  t("a época nova esquece a resposta", portas(), ["fechada"]);
+  v.desligar();
 }
 
 if (bad.length) { console.log(`${bad.length} FALHARAM, ${ok} passaram:\n` + bad.map((x) => "  - " + x).join("\n")); process.exit(1); }
