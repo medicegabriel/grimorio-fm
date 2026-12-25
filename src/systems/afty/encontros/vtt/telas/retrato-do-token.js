@@ -1,10 +1,8 @@
-/* VTT dos Encontros, a REGRA DA ARTE do token: arte com moldura ou contorno próprio aparece inteira, por cima do aro, e a
+/* VTT dos Encontros, a REGRA DA ARTE do token: arte com moldura ou contorno próprio aparece inteira, e a
    foto opaca é recortada em círculo. Revisão visual do VTT, etapa 7B, 2026-12-24.
 
    A medida fica só na memória, uma por imagem carregada: nada vai para a ficha, para a chave do VTT nem para a Sala, e
    nenhuma mídia sobe de novo. */
-
-import { aroDoToken, naoVisto } from "./medidas-do-token.js";
 
 export const MODO = Object.freeze({ INTEIRA: "inteira", RECORTADA: "recortada", VAZIA: "vazia" });
 
@@ -96,8 +94,3 @@ export function arteDoRetrato(img, ler = lerPontos) {
   medidas.set(img, arte);
   return arte;
 }
-
-/** O aro DESTE token com `d` px de lado na tela. `fora` é a borda de onde os anéis e a barra partem. */
-export const aroDeste = (t, d) => aroDoToken({
-  d, inteira: arteDoRetrato(t.retrato)?.modo === MODO.INTEIRA, marca: naoVisto(t),
-});

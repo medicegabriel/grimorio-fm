@@ -577,8 +577,10 @@ O tamanho que conta é o da moldura, e as contas são todas de `telas/arranjo.js
   Ferramentas, Luta e Painéis. O turno do Mestre fica logo acima da barra. Paredes, Luzes, Névoa e Importar Mapa não aparecem
   no toque, também no tablet.
 - **Câmera.** Só anda se o token da vez não estiver à vista, e desconta o que as ilhas cobrem (`folgaDasIlhas`).
-- **Token.** Vez em anel roxo tracejado, seleção em anel contínuo e aro na cor do lado (D-107 e D-108). Nome e Vida têm o mesmo
-  tamanho na tela em qualquer zoom (`medidas-do-token.js`), e a arte com moldura própria aparece inteira (`retrato-do-token.js`).
+- **Token** (autor, 2026-12-25). Sem aro e sem cor de lado. A vez é só a seta em cima e o nome embaixo, um pouco maior, e o
+  selecionado leva um contorno claro e fino (D-107 e D-108). Escondido e Oculto têm meia opacidade e um tracejado claro na beira,
+  Abatido fica cinza com um X, e Delegado e Intervenção aparecem no nome. Nome e Vida têm o mesmo tamanho na tela em qualquer zoom
+  (`medidas-do-token.js`), e a arte com moldura própria aparece inteira (`retrato-do-token.js`).
 - **Alvo do Mestre** (autor, 2026-12-25). Marcar Como Alvo no menu do token marca e desmarca, na Sala e fora dela, em quatro riscos
   em volta do token (D-110) e num aviso com Atacar, neutro e com o ícone de mira, igual ao de quem joga. O ataque aberto pelo menu ou pelo aviso começa nesse alvo, e pelo aviso ataca
   quem está na vez, ou o outro selecionado. A marca é só da tela do Mestre, como a de quem joga: não é gravada nem vai à Sala, e

@@ -7,9 +7,8 @@
      desenharCena({ cena, piso, blocos, papel, conta })
        `cena` de C-02, `piso` o id, `blocos` a fonte de `blocos.js` (ou null), `papel` mestre, jogador ou
        espectador (o corte de exibição), `conta` quem está olhando (para o público por conta).
-     desenharTokens([{ id, x, y, lado, nome, cor, vida, retrato, abatido, escondido, oculto }])
-       `x` e `y` no centro, em px da cena. `lado` em quadrados. `vida` de 0 a 1, ou null sem barra. `cor` é a
-       do lado, ou null sem lado conhecido. `escondido` e `oculto` só vêm na vista do Mestre, e têm a mesma marca: os jogadores não veem aquele token.
+     desenharTokens([{ id, x, y, lado, nome, vida, retrato, abatido, escondido, oculto }])
+       `x` e `y` no centro, em px da cena. `lado` em quadrados. `vida` de 0 a 1, ou null sem barra. `escondido` e `oculto` só vêm na vista do Mestre, e têm a mesma marca: os jogadores não veem aquele token.
      desenharVisao({ area, memoria })
        `area` null é "sem névoa". Senão `{ poligono: anéis, luzes?: [{ x, y, claro, penumbra, cor,
        intensidade, poligono? }], visaoNoEscuro?: { x, y, raio } ou lista }`, em px da cena. `memoria` é a
@@ -26,8 +25,8 @@ import {
 import { blocosVisiveis, colocacaoDoMapa, limitesDaCena, pisoDaCena, retanguloNaImagem } from "./mapas.js";
 import { primitivasDaCena } from "./primitivas.js";
 import { chaveDoBloco } from "./blocos.js";
-import { CASA_DE_PERTO, CLARO_DA_MARCA, CONTORNO, faixaDoToken, ladoDoPasso, naoVisto, passoDoZoom } from "./medidas-do-token.js";
-import { MODO, aroDeste, arteDoRetrato } from "./retrato-do-token.js";
+import { CASA_DE_PERTO, CLARO_DA_MARCA, CONTORNO, faixaDoToken, ladoDoPasso, naoVisto, passoDoZoom, tracejadoDoNaoVisto } from "./medidas-do-token.js";
+import { MODO, arteDoRetrato } from "./retrato-do-token.js";
 
 export const DPR_MAXIMO = 2;
 export const ESCALA_DA_VISAO = 0.5; // névoa e luz em meia resolução de tela
@@ -108,6 +107,7 @@ export function degrausDaLuz(luz) {
 const LADO_MAXIMO_DO_SPRITE = 512;
 const LADO_MINIMO_DO_SPRITE = 128;
 const TRACOS_DA_MARCA = 14;
+const FUNDO_DA_INICIAL = "#475569"; // neutro, e visto no mapa claro e no escuro
 let proximoRetrato = 0;
 const idsDeRetrato = new WeakMap();
 const idDoRetrato = (r) => {
@@ -122,20 +122,21 @@ const arteDe = (t) => {
   const arte = arteDoRetrato(t.retrato);
   return arte && arte.modo !== MODO.VAZIA ? arte : null;
 };
-const passoDe = (t, celula, z) => passoDoZoom(ladoDoToken(t, celula) * z);
+/* Só o tracejado precisa de largura mínima. A imagem dos outros tokens serve em qualquer zoom. */
+const passoDe = (t, celula, z) => (naoVisto(t) ? passoDoZoom(ladoDoToken(t, celula) * z) : 0);
 
 /* O que muda a imagem do token sem contar o zoom. */
 const estadoDoToken = (t, celula) => JSON.stringify([
-  arteDe(t) ? null : inicialDe(t), t.cor, t.lado, Boolean(t.abatido), naoVisto(t),
+  arteDe(t) ? null : inicialDe(t), t.lado, Boolean(t.abatido), naoVisto(t),
   idDoRetrato(t.retrato), celula,
 ]);
 /** Muda quando a imagem do token muda. A posição, o nome e a Vida não entram: mover, renomear e ferir não a redesenham. */
 export const assinaturaDoToken = (t, celula, z = 1) => `${estadoDoToken(t, celula)}${passoDe(t, celula, z)}`;
 
 /**
- * O token pronto (a arte ou a inicial, e o aro do lado) num canvas, igual nos dois desenhistas. O nome e a Vida são outra
+ * O token pronto (a arte ou a inicial) num canvas, igual nos dois desenhistas. O nome e a Vida são outra
  * camada, na escala da tela. `{ canvas, tamanho }`, com o lado do canvas em px da cena. O centro dele é o do token, e ele
- * sobra em volta: o aro da arte inteira, um espinho e um brilho passam do círculo.
+ * sobra em volta: um espinho e um brilho da arte inteira passam do círculo.
  */
 export function spriteDoToken(token, celula, cores, z = 1) {
   const mundo = ladoDoToken(token, celula);
@@ -144,7 +145,6 @@ export function spriteDoToken(token, celula, cores, z = 1) {
   const m = d / 2;
   const arte = arteDe(token);
   const inteira = arte?.modo === MODO.INTEIRA;
-  const aro = aroDeste(token, d);
   const { caixa } = arte ?? {};
 
   // A arte inteira: a caixa visível no centro, com o lado maior no lado do token. A imagem toda entra nessa escala.
@@ -154,7 +154,7 @@ export function spriteDoToken(token, celula, cores, z = 1) {
     desenho = { x: -(caixa.x + caixa.largura / 2) * e, y: -(caixa.y + caixa.altura / 2) * e, largura: arte.largura * e, altura: arte.altura * e };
   }
   const passa = desenho ? Math.max(-desenho.x, -desenho.y, desenho.x + desenho.largura, desenho.y + desenho.altura) : 0;
-  const meio = Math.max(aro.fora + 1, Math.min(passa, d * 0.85));
+  const meio = Math.max(m + 1, Math.min(passa, d * 0.85));
 
   const nitidez = passo ? LADO_MINIMO_DO_SPRITE : Math.max(LADO_MINIMO_DO_SPRITE, Math.min(LADO_MAXIMO_DO_SPRITE, Math.round(mundo * 2)));
   const canvas = document.createElement("canvas");
@@ -181,12 +181,12 @@ export function spriteDoToken(token, celula, cores, z = 1) {
     if (desenho) c.drawImage(arte.imagem, desenho.x, desenho.y, desenho.largura, desenho.altura);
     else if (arte) {
       const corte = Math.min(caixa.largura, caixa.altura);
-      circulo(aro.r);
+      circulo(m);
       c.clip();
-      c.drawImage(arte.imagem, caixa.x + (caixa.largura - corte) / 2, caixa.y + (caixa.altura - corte) / 2, corte, corte, -aro.r, -aro.r, aro.r * 2, aro.r * 2);
+      c.drawImage(arte.imagem, caixa.x + (caixa.largura - corte) / 2, caixa.y + (caixa.altura - corte) / 2, corte, corte, -m, -m, d, d);
     } else {
-      circulo(aro.r);
-      c.fillStyle = token.cor || cores.card;
+      circulo(m);
+      c.fillStyle = FUNDO_DA_INICIAL;
       c.fill();
       c.fillStyle = "#ffffff";
       c.strokeStyle = "#000000";
@@ -201,22 +201,16 @@ export function spriteDoToken(token, celula, cores, z = 1) {
     c.restore();
   };
 
-  // O aro diz de que lado o token está. Quem os jogadores não veem o troca por um claro tracejado.
-  const pintarAro = () => {
-    anel(aro.r, aro.base, CONTORNO);
-    if (naoVisto(token)) {
-      const traco = (2 * Math.PI * aro.r) / TRACOS_DA_MARCA;
-      c.setLineDash([traco * 0.58, traco * 0.42]);
-      anel(aro.r, aro.largura, CLARO_DA_MARCA);
-      c.setLineDash([]);
-      return;
-    }
-    anel(aro.r, aro.largura, token.cor || cores.texto);
-  };
-
-  if (inteira) pintarAro();
   pintarArte();
-  if (!inteira) pintarAro();
+  // Quem os jogadores não veem tem um tracejado claro na beira, por cima da arte.
+  if (naoVisto(token)) {
+    const { r, largura, base } = tracejadoDoNaoVisto(d);
+    const traco = (2 * Math.PI * r) / TRACOS_DA_MARCA;
+    anel(r, base, CONTORNO);
+    c.setLineDash([traco * 0.58, traco * 0.42]);
+    anel(r, largura, CLARO_DA_MARCA);
+    c.setLineDash([]);
+  }
 
   if (token.abatido) {
     const x = m * 0.52;
@@ -239,7 +233,7 @@ const QUADROS_DO_PASSO = 10; // com o zoom parado, em quantos quadros todas as i
 const ATRASO_NO_ZOOM = 2; // passos (uma oitava de zoom) que a imagem espera enquanto o zoom ainda anda
 
 /**
- * Guarda o que o pintor fez de cada token enquanto o desenho dele não muda. Token novo ou mudado (cor, lado, Oculto, Abatido)
+ * Guarda o que o pintor fez de cada token enquanto o desenho dele não muda. Token novo ou mudado (tamanho, Oculto, Abatido)
  * é refeito na hora. Quando só o `passo` do zoom mudou, a imagem de antes ainda serve por alguns quadros, e refazer a mesa
  * inteira de uma vez travava o zoom: vai um pouco por quadro, a mais antiga primeiro, e quase tudo depois que ele para.
  * `atualizar` devolve true enquanto falta.
@@ -375,7 +369,7 @@ export function faixasDosTokens({ tokens, celula, z, visao, vez = null, selecao 
   const faixas = new Map([...lista.filter((t) => !emFoco(t)), ...lista.filter(emFoco)].map((t) => [t.id, {
     t,
     ...faixaDoToken({
-      d: ladoDoToken(t, celula) * z, fora: aroDeste(t, ladoDoToken(t, celula) * z).fora, casa: celula * z, nome: t.nome, vida: t.vida, abatido: t.abatido,
+      d: ladoDoToken(t, celula) * z, casa: celula * z, nome: t.nome, vida: t.vida, abatido: t.abatido,
       vez: t.id === vez, selecionado: selecao.includes(t.id), sobre: t.id === sobre,
     }),
   }]));

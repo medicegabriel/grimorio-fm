@@ -17,7 +17,6 @@ import { estadoDasFerramentas } from "../ferramentas/estado.js";
 import { celulaDe, ladoDoToken } from "./geometria.js";
 import { limitesDaCena, pisoDaCena } from "./mapas.js";
 import { faixaDoToken, marcasDoToken } from "./medidas-do-token.js";
-import { aroDeste } from "./retrato-do-token.js";
 import { itensDoCelular, itensDoTrilho, itensDoTurno, marcasDoArranjo } from "./arranjo.js";
 import { BarraFixa, Grupos, GruposDaFolha, Mais } from "./ilhas.jsx";
 import { medirFolga, useArranjo, useDevolverFoco, useDuasCamadas, useFocoNaColuna, useIlhas } from "./usar-ilhas.js";
@@ -489,7 +488,7 @@ export default function MolduraDoMapa({
     const s = agora.current;
     const lado = ladoDoToken(t, celulaDe(s.cena));
     const d = lado * camera.estado.z;
-    const foco = { fora: aroDeste(t, d).fora, vez: t.id === s.vez, selecionado: (s.selecao ?? []).includes(t.id) };
+    const foco = { vez: t.id === s.vez, selecionado: (s.selecao ?? []).includes(t.id) };
     const { topo } = marcasDoToken({ d, ...foco });
     const { baixo, lados } = faixaDoToken({ d, casa: celulaDe(s.cena) * camera.estado.z, nome: t.nome, vida: t.vida, abatido: t.abatido, ...foco });
     camera.mostrar(t.x, t.y, {

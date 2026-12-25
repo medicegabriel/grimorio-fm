@@ -5,7 +5,6 @@ import { DoorClosed, DoorOpen } from "lucide-react";
 import { celulaDe, ladoDoToken } from "./geometria.js";
 import { LIGAR_DE, lugarDasPortas } from "./lugar-das-portas.js";
 import { faixaDoToken, marcasDoToken } from "./medidas-do-token.js";
-import { aroDeste } from "./retrato-do-token.js";
 
 /* VTT dos Encontros, o BOTÃO NA PORTA (revisão visual, etapa 14B, 2026-12-24): uma camada de botões entre o palco e as ilhas.
 
@@ -17,12 +16,12 @@ const SEM_ARRANJO = Object.freeze({ botoes: [], fora: [], naIlha: [] });
 const quemAparece = ({ botoes, fora, naIlha }) => JSON.stringify([botoes.map((b) => b.ids), fora, naIlha]);
 const ESPERA_DA_VISTA = 6000; // ms: a vista que não chegou não deixa a porta presa
 
-/* O retângulo que um token toma na tela, com o aro, os anéis, a ponta, a Vida e o nome. O nome que só o mouse acende não conta. */
+/* O retângulo que um token toma na tela, com o contorno, a ponta, a Vida e o nome. O nome que só o mouse acende não conta. */
 function caixaDoToken(t, { camera, celula, vez, selecao }) {
   const { z } = camera.estado;
   const { x, y } = camera.paraTela(t.x, t.y);
   const d = ladoDoToken(t, celula) * z;
-  const foco = { fora: aroDeste(t, d).fora, vez: t.id === vez, selecionado: selecao.includes(t.id) };
+  const foco = { vez: t.id === vez, selecionado: selecao.includes(t.id) };
   const { topo } = marcasDoToken({ d, ...foco });
   const { baixo, lados } = faixaDoToken({ d, casa: celula * z, nome: t.nome, vida: t.vida, abatido: t.abatido, ...foco });
   return { left: x - lados, right: x + lados, top: y - topo, bottom: y + baixo };

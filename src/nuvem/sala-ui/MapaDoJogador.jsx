@@ -11,7 +11,6 @@ import { contextoDoMenu, montarMenu } from "../../systems/afty/encontros/vtt/men
 import { celulaDe } from "../../systems/afty/encontros/vtt/telas/geometria";
 import { nomesDasPortas, portasAoAlcance } from "../../systems/afty/encontros/vtt/telas/lugar-das-portas";
 import MapaDoEncontro from "../../systems/afty/encontros/vtt/telas/MapaDoEncontro";
-import { COR_DO_LADO } from "../../systems/afty/encontros/vtt/telas/medidas-do-token";
 import "../../systems/afty/encontros/vtt/telas/paineis";
 import { lerMoldura } from "../../systems/afty/encontros/vtt/telas/preferencia";
 import { AVISOS_DO_PROJETOR, semMestre } from "../sala-projetor";
@@ -113,21 +112,6 @@ function useLugar(aberto, inteira) {
   return inteira ? PAGINA_INTEIRA : lugar;
 }
 
-/** A cor de cada lado em `#rrggbb` (o desenhista não entende `var()`), igual à do mapa do Mestre. */
-function coresDosLados(elemento) {
-  const estilo = getComputedStyle(elemento);
-  const c = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
-  const hex = (variavel) => {
-    const valor = estilo.getPropertyValue(variavel).trim();
-    if (!valor) return null;
-    c.fillStyle = valor;
-    c.clearRect(0, 0, 1, 1);
-    c.fillRect(0, 0, 1, 1);
-    return `#${[...c.getImageData(0, 0, 1, 1).data].slice(0, 3).map((n) => n.toString(16).padStart(2, "0")).join("")}`;
-  };
-  return Object.fromEntries(Object.entries(COR_DO_LADO).map(([lado, variavel]) => [lado, hex(variavel)]));
-}
-
 /** Os retratos concedidos, por SHA-256, só na memória. O que o banco não deixa mais ler fica com a inicial. */
 function useRetratos(vista, tokens) {
   const [imagens, setImagens] = useState({});
@@ -185,7 +169,6 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
   const [escolhido, setEscolhido] = useState(null);
   const [selecao, setSelecao] = useState([]);
   const [pedido, setPedido] = useState(null); // o que ESTA tela pediu, para o Recusado não voltar a cada recarga
-  const [cores, setCores] = useState({});
   const [ataque, setAtaque] = useState(null); // { alvoId, vez }: a janela do ataque, que fecha quando a vez passa
   const [alvoMarcado, setAlvoMarcado] = useState(null);
   const [rolado, setRolado] = useState(null); // o ataque rolado, com o pedido pronto, até ser enviado
@@ -194,7 +177,6 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
   const [escolhaDoPasso, setEscolhaDoPasso] = useState(null);
   const [avisoDoPasso, setAvisoDoPasso] = useState(null);
   const [lerPersonagemDe] = useState(criarLeitorDoPersonagem);
-  const aoMontar = useCallback((elemento) => { if (elemento) setCores(coresDosLados(elemento)); }, []);
 
   const resumos = retrato.resumos ?? {};
   const menuDaDelegacao = daDelegacao.menu;
@@ -228,7 +210,7 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
   const tokens = useMemo(() => {
     if (!atual) return [];
     const lista = tokensDaVista(estado.tokens, {
-      cenaId: atual.cenaId, piso: atual.piso, retratos, cores,
+      cenaId: atual.cenaId, piso: atual.piso, retratos,
       lados: Object.fromEntries(Object.values(retrato.resumos ?? {}).map((r) => [r.combatente, r.lado])),
       personagens: Object.fromEntries(Object.values(retrato.resumos ?? {}).map((r) => [r.combatente, r.tipo === "personagem"])),
     });
@@ -238,7 +220,7 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
       const nome = marca ? `${t.nome} (${marca.intervencao ? "Intervenção" : marca.rotulo})` : t.nome;
       return estado.saindo?.id === t.id ? { ...t, nome, x: estado.saindo.x, y: estado.saindo.y } : { ...t, nome };
     });
-  }, [atual, estado.tokens, estado.saindo, retratos, cores, retrato.resumos, daDelegacao.marcas, marcar]);
+  }, [atual, estado.tokens, estado.saindo, retratos, retrato.resumos, daDelegacao.marcas, marcar]);
 
   /* As fichas desta conta que moram neste aparelho: só a sessão delas sobe pelo espelho. */
   const grupo = retrato.sala?.grupo;
@@ -368,7 +350,7 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
 
   return (
     <div
-      ref={aoMontar} className="afty-ficha ec-raiz ec-mapa"
+      className="afty-ficha ec-raiz ec-mapa"
       style={{ position: "fixed", ...lugar, bottom: 0, zIndex: 30, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden", "--vtt-altura": "100%" }}
     >
       <MapaDoEncontro

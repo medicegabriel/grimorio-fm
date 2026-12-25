@@ -92,9 +92,9 @@ A cor tem significado fixo. Usar uma cor fora do significado dela é erro.
 | D-34 | Vermelho pulsando é só da Vida abaixo de um quarto. Nada mais pisca |
 | D-35 | Contraste mínimo de 4,5 para texto e de 3 para borda de controle, medido nos cinco temas (Padrão, Pergaminho, Sangue, Abissal, Terminal) |
 | D-36 | Véu, sombra e brilho também são tokens. Um véu preto fixo empasta um tema claro |
-| D-107 | No mapa, a vez é anel roxo tracejado e a seleção é anel roxo contínuo. Âmbar não marca vez |
-| D-108 | No mapa, o aro do token é a cor do lado: vermelho no Inimigo e roxo no Jogador, com borda escura. Arte com moldura ou contorno próprio aparece inteira, por cima do aro. Foto opaca é recortada em círculo. O Aliado é azul. No aro a cor não tem segunda pista: o autor a dispensou em 2026-12-24, e o lado continua escrito na Ordem |
-| D-110 | No mapa, o alvo marcado são quatro riscos roxos para fora do token, com contorno escuro, fora dos anéis da vez e da seleção |
+| D-107 | No mapa, a vez é só a seta roxa em cima e o nome embaixo, sem traço em volta do token. O selecionado leva um contorno fino, claro e neutro, só enquanto selecionado. Âmbar não marca vez. Decisão do autor em 2026-12-25, no lugar do anel roxo da vez e do da seleção |
+| D-108 | No mapa, o token não tem aro nem cor de lado, e a arte ocupa o lado inteiro dele. Decisão do autor em 2026-12-25, que anula o aro por lado de 2026-12-24: o lado se reconhece pela sessão e continua escrito na Ordem. Arte com moldura ou contorno próprio aparece inteira. Foto opaca é recortada em círculo. Sem arte, a inicial fica em fundo cinza. Quem os jogadores não veem tem meia opacidade e um tracejado claro na beira, só na tela do Mestre |
+| D-110 | No mapa, o alvo marcado são quatro riscos roxos para fora do token, com contorno escuro, fora do contorno da seleção |
 
 ## 5. Texto e tipografia
 

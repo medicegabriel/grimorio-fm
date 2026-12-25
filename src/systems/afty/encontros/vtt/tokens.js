@@ -116,11 +116,10 @@ const vidaDe = (resumo) => (resumo && resumo.pvMax > 0 ? Math.max(0, Math.min(1,
  * Os tokens de uma cena e de um piso, na forma de `desenharTokens` (C-21, cabeçalho de telas/desenho-comum.js), na
  * ordem da iniciativa (o Tab do teclado segue a ordem). Tudo do combatente vem do Encontro de agora.
  *
- * `resumos` é o do gancho (`derivado.resumos`), `espacos` o de `espacosDoEncontro`, `cores` a cor por lado em
- * `#rrggbb` (`{ jogador, aliado, inimigo }`, que a tela lê do tema) e `retratos` a imagem já carregada por id.
+ * `resumos` é o do gancho (`derivado.resumos`), `espacos` o de `espacosDoEncontro`, e `retratos` a imagem já carregada por id.
  */
 export function tokensDoMapa({
-  encontro, chave, cena, pisoId = null, resumos = {}, espacos = {}, cores = {}, retratos = {}, cenaExiste = null,
+  encontro, chave, cena, pisoId = null, resumos = {}, espacos = {}, retratos = {}, cenaExiste = null,
 } = {}) {
   if (!encontro || !cena) return [];
   const { noMapa } = separarTokens({ encontro, chave, cenaExiste });
@@ -135,7 +134,6 @@ export function tokensDoMapa({
       y: t.y,
       lado: ladoEmQuadrados({ tamanhoManual: t.tamanhoManual, espaco: espacos[c.id], metrosPorCelula }),
       nome: c.nome,
-      cor: cores[c.flags?.lado] ?? null,
       vida: vidaDe(resumos[c.id]),
       retrato: retratos[c.id] ?? null,
       personagem: c.tipo === TIPO.PERSONAGEM,

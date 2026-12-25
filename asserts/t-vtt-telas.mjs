@@ -303,13 +303,13 @@ t("luz plena sem cor não muda nada", [COM.corDoAmbiente({ luz: "plena" }, true)
 t("escuridão de quem vê é mais escura que a do Mestre", COM.corDoAmbiente({ luz: "escuridao" }, true) < COM.corDoAmbiente({ luz: "escuridao" }, false), true);
 t("a cor ambiente tinge", COM.corDoAmbiente({ luz: "plena", cor: "#8080ff" }, true), "#8080ff");
 {
-  const base = { id: "a", nome: "Ana", cor: "#123456", lado: 1, vida: 1, x: 0, y: 0 };
+  const base = { id: "a", nome: "Ana", lado: 1, vida: 1, x: 0, y: 0 };
   const a = COM.assinaturaDoToken(base, 100);
   t("mover não redesenha o token", COM.assinaturaDoToken({ ...base, x: 9, y: 9 }, 100), a);
   // Desde a etapa 7 o nome e a Vida são outra camada. Sem retrato, a inicial ainda é da imagem.
   t("a Vida e o nome não redesenham a imagem do token", [{ vida: 0.5 }, { nome: "Alma" }].map((m) => COM.assinaturaDoToken({ ...base, ...m }, 100) === a), [true, true]);
   t("com retrato, nem a inicial importa", ((r) => COM.assinaturaDoToken({ ...base, retrato: r }, 100) === COM.assinaturaDoToken({ ...base, retrato: r, nome: "Bia" }, 100))({}), true);
-  t("o estado, o retrato, a cor e a inicial redesenham", [{ abatido: true }, { escondido: true }, { oculto: true }, { retrato: {} }, { nome: "Bia" }, { cor: "#000000" }]
+  t("o estado, o retrato e a inicial redesenham", [{ abatido: true }, { escondido: true }, { oculto: true }, { retrato: {} }, { nome: "Bia" }]
     .every((mudanca) => COM.assinaturaDoToken({ ...base, ...mudanca }, 100) !== a), true);
 }
 
@@ -479,27 +479,27 @@ t("no trilho só um fica aceso", [
   ], [true, true]);
 }
 
-/* ---------------------------------------------------------------- 9. revisão visual, etapa 3: a vez, a seleção e a régua */
+/* ---------------------------------------------------------------- 9. a vez, a seleção e a régua. Sem anel na vez desde 2026-12-25 (autor) */
 
 {
   const marcas = (x) => MED.marcasDoToken?.({ d: 60, ...x }) ?? { arcos: [], ponta: null };
   const dentro = (m) => Math.min(...m.arcos.map((a) => a.r - a.largura / 2));
   const [so, vez, juntas] = [marcas({ selecionado: true }), marcas({ vez: true }), marcas({ vez: true, selecionado: true })];
   t("sem vez nem seleção, nada em volta do token", marcas({}), { arcos: [], ponta: null, alcance: 30, topo: 30 });
-  t("a seleção é contínua, com base escura por baixo e sem ponta", [so.arcos.map((a) => [a.contorno, Math.round((a.ate - a.de) / Math.PI * 180)]), so.ponta], [[[true, 360], [false, 360]], null]);
-  t("a vez é tracejada, com um contorno por traço, e tem ponta", [vez.arcos.length, vez.arcos.filter((a) => a.contorno).length, vez.ponta?.length], [16, 8, 3]);
-  t("os anéis ficam por fora do token", [dentro(so) >= 30, dentro(vez) >= 30], [true, true]);
-  t("juntas, a vez passa por fora da seleção sem encostar", Math.min(...juntas.arcos.slice(2).filter((a) => !a.contorno).map((a) => a.r - a.largura / 2)) > so.alcance, true);
-  t("a ponta aponta para o token por cima do anel", vez.ponta && [vez.ponta[2][0], vez.ponta[2][1] < -vez.arcos[0].r, vez.ponta[0][1] < vez.ponta[2][1], -vez.ponta[0][1] <= vez.topo], [0, true, true, true]);
-  t("o alcance cobre todo o traço", [so, vez, juntas].every((m) => m.arcos.every((a) => a.r + a.largura / 2 <= m.alcance + 1e-9)), true);
-  t("os anéis seguem a borda de fora do token", marcas({ fora: 40, selecionado: true }).arcos[0]?.r, 43.5);
+  t("a seleção é um contorno contínuo, neutro e fino, com base escura por baixo e sem ponta", [so.arcos.map((a) => [a.contorno, a.claro, Math.round((a.ate - a.de) / Math.PI * 180), a.largura <= 2 || a.contorno]), so.ponta], [[[true, false, 360, true], [false, true, 360, true]], null]);
+  t("a vez é só a ponta, sem traço em volta", [vez.arcos, vez.ponta?.length, juntas.arcos], [[], 3, so.arcos]);
+  t("o contorno da seleção fica por fora do token", dentro(so) >= 30, true);
+  t("a ponta aponta para o token, fora dele e do contorno", [vez, juntas].map((m) => [m.ponta[2][0], m.ponta[2][1] < -m.alcance, m.ponta[0][1] < m.ponta[2][1], -m.ponta[0][1] <= m.topo]), [[0, true, true, true], [0, true, true, true]]);
+  t("de longe a ponta tem no mínimo 20 px de largura", [8, 16, 24, 40].map((d) => ((p) => p[1][0] - p[0][0] >= 20)(marcas({ d, vez: true }).ponta)), [true, true, true, true]);
+  t("o alcance cobre todo o contorno", [so, vez, juntas].every((m) => m.arcos.every((a) => a.r + a.largura / 2 <= m.alcance + 1e-9)), true);
 
   const pintores = ["telas/desenhista-canvas.js", "telas/desenhista-pixi.js"].map((n) => fontes.find(([m]) => m === n)[1]);
   t("nenhum desenhista marca a vez em âmbar", pintores.map((x) => /(vez|anelDoToken)[^\n]*cores\.aviso/.test(x)), [false, false]);
-  // Marcar Como Alvo do Mestre (autor, 2026-12-25): quatro riscos para fora dos anéis, em qualquer combinação.
+  // Marcar Como Alvo do Mestre (autor, 2026-12-25): quatro riscos para fora do contorno, em qualquer combinação.
   const riscos = (x) => { const so = marcas(x).arcos; return marcas({ ...x, alvo: true }).arcos.slice(so.length); };
   t("o alvo são quatro riscos com base escura, e nada mais muda", [riscos({}).map((a) => a.contorno), marcas({ alvo: true }).ponta], [[true, true, true, true, false, false, false, false], null]);
-  t("os riscos do alvo ficam fora dos anéis da vez e da seleção", [25, 60, 200].flatMap((d) => [{}, { vez: true }, { selecionado: true }, { vez: true, selecionado: true }].map((x) => {
+  t("os riscos do alvo levam a cor de destaque, e não a neutra da seleção", riscos({}).some((a) => a.claro), false);
+  t("os riscos do alvo ficam fora do contorno da seleção", [25, 60, 200].flatMap((d) => [{}, { vez: true }, { selecionado: true }, { vez: true, selecionado: true }].map((x) => {
     const [r] = riscos({ d, ...x });
     return Boolean(r) && r.r - r.largura / 2 > marcas({ d, ...x }).alcance;
   })).every(Boolean), true);
@@ -519,15 +519,15 @@ t("no trilho só um fica aceso", [
   const faixa = (x) => MED.faixaDoToken?.({ d: 24, casa: 24, nome: "Ana", vida: 0.5, ...x }) ?? {};
   t("a barra tem no mínimo 4 px de altura e 26 de largura, embaixo do círculo", ((b) => b && [b.altura, b.largura, b.cheio, b.topo >= 11.5])(faixa().barra), [4, 26, 13, true]);
   t("sem Vida conhecida, ou Abatido, não há barra", [faixa({ vida: null }).barra, faixa({ abatido: true }).barra], [null, null]);
-  t("o nome tem no mínimo 12 px", [faixa({ vez: true }).nome?.px, faixa({ d: 72, casa: 72 }).nome?.px], [12, 13]);
-  t("o nome fica abaixo da barra e dos anéis", [[24, true, true], [72, true, false], [72, false, true], [300, true, true], [60, false, false]].map(([d, vez, selecionado]) => {
+  t("o nome tem no mínimo 12 px, e o da vez é maior", [{ sobre: true }, { vez: true }, { d: 72, casa: 72 }, { d: 72, casa: 72, vez: true }].map((x) => faixa(x).nome?.px), [12, 14, 13, 15]);
+  t("o nome fica abaixo da barra e do contorno", [[24, true, true], [72, true, false], [72, false, true], [300, true, true], [60, false, false]].map(([d, vez, selecionado]) => {
     const f = faixa({ d, casa: Math.min(d, 72), vez, selecionado });
     return Boolean(f.nome) && f.nome.y > f.barra.base && f.nome.y > (vez || selecionado ? MED.marcasDoToken({ d, vez, selecionado }).alcance : 0);
   }), [true, true, true, true, true]);
-  // O anel da interface é pintado por cima, e por isso abre onde a barra está.
+  // O contorno da interface é pintado por cima, e por isso abre onde a barra está.
   const cruza = (arcos, b) => arcos.filter((a) => !a.contorno).some((a) => Array.from({ length: 41 }, (_, i) => a.de + ((a.ate - a.de) * i) / 40)
     .some((g) => { const [x, y] = [Math.cos(g) * a.r, Math.sin(g) * a.r]; return Math.abs(x) < b.largura / 2 && y > b.topo && y < b.base; }));
-  t("nenhum anel passa por cima da barra, em nenhum tamanho", [16, 24, 40, 72, 144, 288].map((d) => [[true, false], [false, true], [true, true]].some(([vez, selecionado]) => {
+  t("nenhum contorno passa por cima da barra, em nenhum tamanho", [16, 24, 40, 72, 144, 288].map((d) => [[true, false], [false, true], [true, true]].some(([vez, selecionado]) => {
     const barra = MED.barraDoToken?.({ d, vida: 1 });
     return !barra || cruza(MED.marcasDoToken({ d, vez, selecionado, barra }).arcos, barra);
   })), [false, false, false, false, false, false]);
@@ -552,18 +552,21 @@ t("no trilho só um fica aceso", [
   guardados.reter(new Set([guardados.de("a", 12, 2)]), 2);
   t("os nomes que saíram da tela ficam prontos até a reserva, e os mais antigos saem", guardados.valores().map((v) => v.texto), ["a", "c", "d"]);
 
-  // Mudar o zoom refaz as imagens aos poucos. Mudar o token refaz na hora.
+  // Mudar o zoom refaz aos poucos só quem tem o tracejado. Mudar o token refaz na hora.
   let refeitos = [];
   const cache = COM.criarCacheDeSprites((x) => { refeitos.push(x.id); return x.id; });
-  const mesa = Array.from({ length: 20 }, (_, i) => ({ id: `t${i}`, nome: "T", lado: 1, x: 0, y: 0 }));
+  const mesa = Array.from({ length: 20 }, (_, i) => ({ id: `t${i}`, nome: "T", lado: 1, x: 0, y: 0, oculto: true }));
   const quadro = (z, lista = mesa) => { refeitos = []; const falta = cache.atualizar(lista, 100, z); return [refeitos.length, falta]; };
   t("token novo é desenhado na hora, e parado nada se refaz", [quadro(0.5), quadro(0.5)], [[20, false], [0, false]]);
   const ida = [quadro(0.12)];
   while (ida.at(-1)[1] && ida.length < 50) ida.push(quadro(0.12));
   t("o zoom refaz no máximo um décimo da mesa por quadro, e termina", [Math.max(...ida.map(([n]) => n)), ida.reduce((n, [x]) => n + x, 0), ida.at(-1)[1], quadro(0.12)], [2, 20, false, [0, false]]);
   quadro(0.5);
-  const oculto = mesa.map((x) => (x.id === "t19" ? { ...x, oculto: true } : x));
-  t("Oculto no meio do zoom aparece na hora", quadro(0.5, oculto) && refeitos.includes("t19"), true);
+  const aberto = mesa.map((x) => (x.id === "t19" ? { ...x, oculto: false } : x));
+  t("sair de Oculto no meio do zoom aparece na hora", quadro(0.5, aberto) && refeitos.includes("t19"), true);
+  const semMarca = mesa.map((x) => ({ ...x, oculto: false }));
+  quadro(2, semMarca);
+  t("quem os jogadores veem não se refaz com o zoom", [quadro(0.12, semMarca), quadro(0.12, semMarca)], [[0, false], [0, false]]);
   if (COM.criarFaixas) {
     const s = { camera: { estado: { x: 0, y: 0, z: 1 } }, modelo: { celula: 100 }, tokens, visao: { comVisao: false, area: [] }, sujo: {}, interface: { vez: null, selecao: [], sobre: null } };
     const faixas = COM.criarFaixas();
@@ -582,7 +585,7 @@ t("no trilho só um fica aceso", [
   ], [true, true, true]);
 }
 
-/* ---------------------------------------------------------------- 11. revisão visual, etapa 7B: a arte inteira e o aro do lado */
+/* ---------------------------------------------------------------- 11. a arte inteira (etapa 7B) e o tracejado de quem não é visto. Sem aro de lado desde 2026-12-25 (autor) */
 
 {
   /* Imagens feitas aqui: `dentro(x, y)` diz se o ponto, de -1 a 1 em cada eixo, é opaco. */
@@ -615,25 +618,19 @@ t("no trilho só um fica aceso", [
   t("arte: a que não deixa ler vira círculo sem erro, e não é lida de novo", [RET.arteDoRetrato?.(ruim, barrada)?.modo, RET.arteDoRetrato?.(ruim, barrada)?.legivel, leituras], ["recortada", false, 2]);
   t("arte: sem retrato, nada", RET.arteDoRetrato?.(null, ler), null);
 
-  const aro = (x) => MED.aroDoToken?.({ d: 72, ...x }) ?? {};
-  const deFora = (x) => aro(x).r + aro(x).largura / 2;
-  t("aro: 6% do lado, e nunca menos de 2,2 px na tela", [Math.round(aro({}).largura / 72 * 1000), [8, 12, 18, 26, 36, 44, 60].every((d) => aro({ d }).largura >= 2.2 - 1e-9 && aro({ d }).largura <= 3.8)], [60, true]);
-  t("aro: na arte inteira passa da borda, na recortada fica dentro", [deFora({ inteira: true }) > 36, deFora({}) < 36], [true, true]);
-  t("aro: a base escura sobra dos dois lados da linha", [true, false].map((inteira) => [18, 72, 300].every((d) => { const x = aro({ d, inteira }); return x.r - x.base / 2 < x.r - x.largura / 2 && x.r + x.base / 2 > x.r + x.largura / 2; })), [true, true]);
-  t("a seleção e a vez ficam sempre fora do aro", [true, false].map((inteira) => [12, 26, 72, 288].every((d) => {
-    const x = aro({ d, inteira });
-    return [{ vez: true }, { selecionado: true }].every((m) => MED.marcasDoToken?.({ d, fora: x.fora, ...m }).arcos.every((k) => k.r - k.largura / 2 >= x.r + x.base / 2 - 1e-9));
-  })), [true, true]);
+  const riscado = (d) => MED.tracejadoDoNaoVisto?.(d) ?? {};
+  t("tracejado: 7,5% do lado, e nunca menos de 2,4 px na tela", [Math.round(riscado(72).largura / 72 * 1000), [8, 12, 18, 26, 36, 44, 60].every((d) => riscado(d).largura >= 2.4 - 1e-9)], [75, true]);
+  t("tracejado: fica na beira, para dentro, com a base escura dos dois lados", [18, 72, 300].every((d) => { const x = riscado(d); return Math.abs(x.r + x.base / 2 - d / 2) < 1e-9 && x.base > x.largura; }), true);
   t("o passo do zoom só anda no token pequeno na tela", [300, 60, 59, 42, 30, 15].map((d) => MED.passoDoZoom?.(d)), [0, 0, 1, 2, 2, 4]);
 
-  const base = { id: "a", nome: "Ana", cor: "#123456", lado: 1, x: 0, y: 0 };
+  const base = { id: "a", nome: "Ana", lado: 1, x: 0, y: 0 };
   const assinatura = (m, z) => COM.assinaturaDoToken({ ...base, ...m }, 72, z);
-  t("trocar de lado redesenha o token, mover não, e o zoom só quando ele fica pequeno", [
-    assinatura({ cor: "#654321" }) === assinatura({}), assinatura({ x: 9 }) === assinatura({}),
-    assinatura({}, 1) === assinatura({}, 3), assinatura({}, 1) === assinatura({}, 0.3),
-  ], [false, true, true, false]);
-  t("a cor de cada lado é a mesma nas duas telas", MED.COR_DO_LADO, { jogador: "--afty-destaque", aliado: "--afty-pe", inimigo: "--afty-pv" });
-  t("as duas telas leem dali", ["../telas/EncontroTela.jsx", "../../../../nuvem/sala-ui/MapaDoJogador.jsx"].map((n) => /Object\.entries\(COR_DO_LADO\)/.test(readFileSync(new URL(n, VTT), "utf8"))), [true, true]);
+  t("trocar de lado e mover não redesenham o token, e o zoom só o de quem não é visto", [
+    assinatura({ ladoDaMesa: "inimigo" }) === assinatura({}), assinatura({ x: 9 }) === assinatura({}), assinatura({}, 1) === assinatura({}, 0.3),
+    assinatura({ oculto: true }, 1) === assinatura({ oculto: true }, 3), assinatura({ oculto: true }, 1) === assinatura({ oculto: true }, 0.3),
+  ], [true, true, true, true, false]);
+  t("nenhuma cor de lado chega ao token do mapa", quem((x) => /aroDeste|aroDoToken|COR_DO_LADO|token\.cor\b/.test(x)), []);
+  t("nem pelas duas telas", ["../telas/EncontroTela.jsx", "../../../../nuvem/sala-ui/MapaDoJogador.jsx"].map((n) => /COR_DO_LADO|coresDosLados/.test(readFileSync(new URL(n, VTT), "utf8"))), [false, false]);
 }
 
 /* ---------------------------------------------------------------- 12. revisão visual, etapa 9: os Livros no trilho */
@@ -1000,7 +997,7 @@ t("toda caixa de marcar do mapa é a do site (a do Atacar é de outra tarefa)", 
   t("nome: o token que quem olha não vê não muda o lugar do nome", y([a, baixo], 0.25, { visao }) === noLugar, true);
 }
 
-t("aro: nenhum zoom dá raio negativo, que parava o desenho do mapa", [0.64, 1.28, 2, 3, 5, 9, 60].map((d) => MED.aroDoToken({ d }).r >= 0), Array(7).fill(true));
+t("tracejado: nenhum zoom dá raio negativo, que parava o desenho do mapa", [0.64, 1.28, 2, 3, 5, 9, 60].map((d) => MED.tracejadoDoNaoVisto(d).r >= 0), Array(7).fill(true));
 
 /* ---------------------------------------------------------------- 19. o celular da moldura flutuante (etapa 16) */
 {

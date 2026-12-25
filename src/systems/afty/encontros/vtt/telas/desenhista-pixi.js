@@ -17,7 +17,7 @@ import {
   criarDesenhista, criarFaixas, degrausDaLuz, faseDoPing, imagemDoNome, TEXTO_DA_REGUA, spriteDoToken,
 } from "./desenho-comum.js";
 import { BORDA_DA_BARRA, CLARO_DA_MARCA, CONTORNO, marcasDoToken } from "./medidas-do-token.js";
-import { aroDeste, arteDoRetrato } from "./retrato-do-token.js";
+import { arteDoRetrato } from "./retrato-do-token.js";
 import { ladoDoToken, linhasDaGrade, pontosDaForma, raioDoCirculo, tracejar } from "./geometria.js";
 
 const LADO_DO_GRADIENTE = 256;
@@ -433,13 +433,13 @@ function criarPintorPixi(aoPerder) {
     if (!t) return;
     const d = ladoDoToken(t, s.modelo.celula) * z;
     const { arcos, ponta } = marcasDoToken({
-      d, fora: aroDeste(t, d).fora, vez: id === s.interface.vez, selecionado: s.interface.selecao.includes(id), alvo: id === s.interface.alvo,
+      d, vez: id === s.interface.vez, selecionado: s.interface.selecao.includes(id), alvo: id === s.interface.alvo,
       barra: faixas.get(id)?.barra,
     });
     for (const a of arcos) {
       const r = a.r / z;
       traco.moveTo(t.x + Math.cos(a.de) * r, t.y + Math.sin(a.de) * r).arc(t.x, t.y, r, a.de, a.ate)
-        .stroke({ color: a.contorno ? CONTORNO : s.cores.destaqueTexto, width: a.largura / z });
+        .stroke({ color: a.contorno ? CONTORNO : a.claro ? CLARO_DA_MARCA : s.cores.destaqueTexto, width: a.largura / z });
     }
     if (!ponta) return;
     traco.poly(ponta.flatMap(([x, y]) => [t.x + x / z, t.y + y / z]), true)

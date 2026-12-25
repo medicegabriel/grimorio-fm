@@ -11,7 +11,6 @@ import {
   criarDesenhista, criarFaixas, degrausDaLuz, faseDoPing, imagemDoNome, rgba, TEXTO_DA_REGUA, spriteDoToken,
 } from "./desenho-comum.js";
 import { BORDA_DA_BARRA, CLARO_DA_MARCA, CONTORNO, marcasDoToken } from "./medidas-do-token.js";
-import { aroDeste } from "./retrato-do-token.js";
 import { ladoDoToken, linhasDaGrade, pontosDaForma, raioDoCirculo } from "./geometria.js";
 
 const caminhoDe = (pontos, fechado, caminho = new Path2D()) => {
@@ -289,7 +288,7 @@ function criarPintorCanvas() {
     if (!t) return;
     const d = ladoDoToken(t, s.modelo.celula) * z;
     const { arcos, ponta } = marcasDoToken({
-      d, fora: aroDeste(t, d).fora, vez: id === s.interface.vez, selecionado: s.interface.selecao.includes(id), alvo: id === s.interface.alvo,
+      d, vez: id === s.interface.vez, selecionado: s.interface.selecao.includes(id), alvo: id === s.interface.alvo,
       barra: faixas.get(id)?.barra,
     });
     ctx.lineCap = "butt";
@@ -297,7 +296,7 @@ function criarPintorCanvas() {
       ctx.beginPath();
       ctx.arc(t.x, t.y, a.r / z, a.de, a.ate);
       ctx.lineWidth = a.largura / z;
-      ctx.strokeStyle = a.contorno ? CONTORNO : s.cores.destaqueTexto;
+      ctx.strokeStyle = a.contorno ? CONTORNO : a.claro ? CLARO_DA_MARCA : s.cores.destaqueTexto;
       ctx.stroke();
     }
     if (!ponta) return;

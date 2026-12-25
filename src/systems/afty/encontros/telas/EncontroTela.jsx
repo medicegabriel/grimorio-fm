@@ -27,7 +27,6 @@ import {
 } from "../vtt/automacao/reacoes";
 import { modoDasPassagens, modoEfetivoDasPassagens, passagemAoEntrar, passoDaPassagem, passoDaTrocaDeCena, pisosOrdenados } from "../vtt/pisos";
 import { useVisaoDoMapa } from "../vtt/ferramentas/visao";
-import { COR_DO_LADO } from "../vtt/telas/medidas-do-token";
 import { acoesDoRevelar, candidatosAoRevelar, prepararRevelar } from "../vtt/ferramentas/revelar-ao-ser-visto";
 import { marcasSismicas } from "../vtt/visao-worker";
 import { historicoDe, turnoEmCursoDe } from "../operacoes";
@@ -275,24 +274,6 @@ function useCenaDoEncontro(cenaId, lojaDaSala = null) {
   return { cena: !aviso && lido.existe ? lido.cena : null, loja, carregando: false, apagada: !aviso && !lido.existe, aviso };
 }
 
-/** A cor de cada lado, lida do tema em `#rrggbb` (o desenhista não entende `var()`). */
-function coresDosLados(elemento) {
-  const estilo = getComputedStyle(elemento);
-  const tela = document.createElement("canvas");
-  tela.width = tela.height = 1;
-  const c = tela.getContext("2d", { willReadFrequently: true });
-  const hex = (variavel) => {
-    const valor = estilo.getPropertyValue(variavel).trim();
-    if (!valor) return null;
-    c.fillStyle = valor;
-    c.clearRect(0, 0, 1, 1);
-    c.fillRect(0, 0, 1, 1);
-    const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
-    return `#${[r, g, b].map((n) => n.toString(16).padStart(2, "0")).join("")}`;
-  };
-  return Object.fromEntries(Object.entries(COR_DO_LADO).map(([lado, variavel]) => [lado, hex(variavel)]));
-}
-
 /* O retrato de cada combatente, já carregado (o desenhista recebe a imagem). O que não carregar fica com a inicial. */
 function useRetratos(combatentes, fichas) {
   const [imagens, setImagens] = useState({});
@@ -508,7 +489,6 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
 
   const [selecao, setSelecao] = useState([]);
   const [focoId, setFocoId] = useState(null);
-  const [cores, setCores] = useState({});
   const [pings, setPings] = useState([]);
   const [reforcos, setReforcos] = useState(false);
   const [iniReforco, setIniReforco] = useState("");
@@ -533,8 +513,6 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
   const pisos = pisosOrdenados(cena);
   const piso = doMapa.mapas.pisoDaCena(cena, pisoVisto);
   const pisoId = piso?.id ?? null;
-  const raiz = useRef(null);
-  useLayoutEffect(() => { if (raiz.current) setCores(coresDosLados(raiz.current)); }, []);
 
   /* A vez mudou: o foco volta a ser de quem está na vez, como na luta. */
   const vezAnterior = useRef(encontro.ativoId);
@@ -560,8 +538,8 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
     [encontro, sessoes, fichas, derivado.derivados],
   );
   const tokens = useMemo(
-    () => tokensDoMapa({ encontro, chave: vtt.chave, cena, pisoId, resumos: derivado.resumos, espacos, cores, retratos }),
-    [encontro, vtt.chave, cena, pisoId, derivado.resumos, espacos, cores, retratos],
+    () => tokensDoMapa({ encontro, chave: vtt.chave, cena, pisoId, resumos: derivado.resumos, espacos, retratos }),
+    [encontro, vtt.chave, cena, pisoId, derivado.resumos, espacos, retratos],
   );
   // Marcar Como Alvo (autor, 2026-12-25). Some no Finalizado, na Prévia de Jogador e com o token fora deste piso.
   const podeSerAlvo = (id) => !finalizado && !previaVisao && tokens.some((t) => t.id === id && !t.marcador);
@@ -864,7 +842,7 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
       : { rotulo: "Começar", icone: Play, onClick: acoes.comecar, desabilitada: !derivado.validacao.valido };
 
   return (
-    <div ref={raiz} className="ec-mapa" style={{ flex: "1 1 0", minHeight: 0, "--vtt-altura": "100%" }}>
+    <div className="ec-mapa" style={{ flex: "1 1 0", minHeight: 0, "--vtt-altura": "100%" }}>
       <MapaDoEncontro
         cena={cenaDaTela} pisoId={pisoId} tokens={tokensVisiveis} papel="mestre" lerBloco={naSala?.fonteDeMidia.lerBloco ?? lerBlocoDoAparelho} manifestos={manifestos}
         somenteLeitura={finalizado ? "Encontro Finalizado" : null}

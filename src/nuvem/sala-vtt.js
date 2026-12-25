@@ -1828,10 +1828,10 @@ export function criarVistaDaSala({
 }
 
 /** A vista de um token na forma do desenhista. A barra é a faixa que o banco deixou, nunca a Vida exata. */
-export const tokensDaVista = (tokens, { cenaId, piso, retratos = {}, lados = {}, cores = {}, personagens = {} }) => tokens
+export const tokensDaVista = (tokens, { cenaId, piso, retratos = {}, lados = {}, personagens = {} }) => tokens
   .filter((t) => t.cenaId === cenaId && t.piso === piso)
   .map((t) => ({
-    id: t.id, x: t.x, y: t.y, lado: t.lado, nome: t.nome, cor: cores[lados[t.id]] ?? null, vida: FAIXAS[t.barra] ?? null,
+    id: t.id, x: t.x, y: t.y, lado: t.lado, nome: t.nome, vida: FAIXAS[t.barra] ?? null,
     retrato: t.retrato ? retratos[t.retrato] ?? null : null, personagem: personagens[t.id] === true, abatido: t.barra === "caida",
     escondido: false, elevacao: t.elevacao, versao: t.versao, ladoDaMesa: lados[t.id] ?? null, marcador: false,
   }));
