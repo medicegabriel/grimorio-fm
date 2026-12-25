@@ -581,6 +581,11 @@ O tamanho que conta é o da moldura, e as contas são todas de `telas/arranjo.js
   selecionado leva um contorno claro e fino (D-107 e D-108). Escondido e Oculto têm meia opacidade e um tracejado claro na beira,
   Abatido fica cinza com um X, e Delegado e Intervenção aparecem no nome. Nome e Vida têm o mesmo tamanho na tela em qualquer zoom
   (`medidas-do-token.js`), e a arte com moldura própria aparece inteira (`retrato-do-token.js`).
+- **Teclado** (autor, 2026-12-25). Setinhas e WASD (pelo lugar da tecla) movem o token selecionado, uma casa por vez, com o foco no
+  mapa ou na lista de tokens dele, e clicar no token já põe o foco. É o arrasto feito pela tecla (`andar-no-teclado.js`): segurar
+  anda na prévia e grava um trecho reto ao soltar, com um pedido e um Desfazer. O trecho para na parede ou porta fechada que a vista
+  de quem joga tem, e quem recusa é o banco. O Mestre atravessa parede, como no arrasto. Com vários selecionados anda um só, o último
+  que a pessoa pode mover, porque o arrasto também é de um. Sem nenhum, as teclas movem a câmera. Diagonal não há.
 - **Alvo do Mestre** (autor, 2026-12-25). Marcar Como Alvo no menu do token marca e desmarca, na Sala e fora dela, em quatro riscos
   em volta do token (D-110) e num aviso com Atacar, neutro e com o ícone de mira, igual ao de quem joga. O ataque aberto pelo menu ou pelo aviso começa nesse alvo, e pelo aviso ataca
   quem está na vez, ou o outro selecionado. A marca é só da tela do Mestre, como a de quem joga: não é gravada nem vai à Sala, e

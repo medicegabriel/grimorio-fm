@@ -6,6 +6,7 @@ import { Aviso, BarraCurta, Confirmar } from "../../systems/afty/encontros/telas
 import { inventarioDoGrupo } from "../../systems/afty/encontros/listas";
 import { cantoMaisProximo, celulaDoPonto, centroDaCelula, medirPixels, textoMetros } from "../../systems/afty/encontros/vtt/grade";
 import { DIAGONAL } from "../../systems/afty/encontros/vtt/contrato-chave";
+import { bloqueioNoPiso } from "../../systems/afty/encontros/vtt/paredes";
 import MenuDoToken from "../../systems/afty/encontros/vtt/menu/MenuDoToken";
 import { contextoDoMenu, montarMenu } from "../../systems/afty/encontros/vtt/menu/menu-do-token";
 import { celulaDe } from "../../systems/afty/encontros/vtt/telas/geometria";
@@ -360,13 +361,15 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
         painelDaSala={{ aberto: barra.painelAberto, fechar: () => barra.setPainelAberto(false) }} aoLugarDoPainel={barra.aoLugarDoPainel}
         vezTokenId={faixa.ativa ? faixa.vezId : null} rodada={faixa.ativa ? faixa.rodada : null} vezNome={faixa.ativa ? resumos[faixa.vezId]?.nome ?? null : null}
         selecao={selecao.filter((id) => tokens.some((t) => t.id === id))} aoSelecionar={setSelecao} ordemDoTeclado={faixa.ordem.map((c) => c.id)}
-        podeMover={podeMover} aoSoltarToken={papel === "jogador" ? soltar : null} encaixar={(p, t) => encaixarNaCena(p, t, cena)}
+        podeMover={podeMover} aoSoltarToken={papel === "jogador" ? soltar : null} movendo={!!estado.saindo} encaixar={(p, t) => encaixarNaCena(p, t, cena)}
         reguaDoArrasto={(t, de, para) => {
           const ate = encaixarNaCena(para, t, cena);
           const plano = planejar(t, ate);
-          if (plano?.erro) return { de, ate, texto: plano.erro };
+          if (plano?.erro) return { de, ate, texto: plano.erro, para: true };
           const metros = custoDe(plano, de, ate);
-          return Number.isFinite(metros) ? { de, ate, texto: textoMetros(metros) } : null;
+          // `barrado` só segura o passo do teclado: quem recusa a parede é o banco, como no arrasto.
+          const barrado = bloqueioNoPiso({ a: [de.x, de.y], b: [ate.x, ate.y] }, cena.pisos[0]).movimento;
+          return Number.isFinite(metros) || barrado ? { de, ate, texto: Number.isFinite(metros) ? textoMetros(metros) : "", para: barrado } : null;
         }}
         renderMenuDoToken={papel === "espectador" ? null : menu} pings={estado.pings.filter((p) => p.cenaId === atual.cenaId && p.piso === atual.piso)}
         contexto={{ naSala: true, conta, diagonal, editarCena: notas ? (passo) => notas.editar(cenaDaVista, passo) : semEdicao, aoPing: mostrar, delegacao: menuDaDelegacao, ...notas?.contexto }}

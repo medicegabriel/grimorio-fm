@@ -690,7 +690,7 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
   const reguaDoArrasto = (token, de, para) => {
     const ate = encaixar(para, token);
     const plano = planejarMovimento(contextoMovimento(token.id), { id: token.id, destino: ate, opId: "previa", versaoEsperada: token.versao });
-    if (plano.erro) return { de, ate, texto: plano.erro };
+    if (plano.erro) return { de, ate, texto: plano.erro, para: true };
     const metros = plano.custoM ?? plano.metros;
     return Number.isFinite(metros) ? { de, ate, texto: doMapa.grade.textoMetros(metros) } : null;
   };

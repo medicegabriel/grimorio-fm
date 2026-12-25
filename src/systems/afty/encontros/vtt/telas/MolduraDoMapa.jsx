@@ -10,6 +10,7 @@ import { useCamadaDeVoltar } from "../../../../../celular/camadas.js";
 import { useCelular } from "../../../../../celular/usar-celular.js";
 import { useFaixaDeLargura } from "../../telas/pecas-dados.js";
 import BotoesDasPortas from "./BotoesDasPortas.jsx";
+import { criarAndarNoTeclado, direcaoDaTecla } from "./andar-no-teclado.js";
 import { criarCamera } from "./camera.js";
 import { acesoNoTrilho, acoes as lerAcoes, assinar as assinarEncaixes, doPapel, paineis as lerPaineis } from "./paineis.js";
 import { ferramentas as lerFerramentas } from "../ferramentas/itens.js";
@@ -61,7 +62,8 @@ import { useDicaDeToque, useGestos } from "./usar-gestos.js";
      navegador guarda a falha de um `import()`.
    - Indisponível: sem desenho, a câmera e as ferramentas apagam. Com um painel gravando (`aoOcupar`), ele não fecha.
      Com `somenteLeitura` (o motivo, no Encontro Finalizado), o que grava apaga e só o que está em SO_LE continua.
-   - Teclado: Tab percorre os tokens logo depois do mapa, e a tecla Menu ou Shift+F10 abre o menu do token. Menu,
+   - Teclado: setinhas e WASD movem o token selecionado, ou a câmera quando não há nenhum que a pessoa possa mover
+     (./andar-no-teclado.js). Tab percorre os tokens logo depois do mapa, e a tecla Menu ou Shift+F10 abre o menu do token. Menu,
      painel e gaveta devolvem o foco a quem os abriu. */
 
 const FAIXAS = [["estreita", 0], ["media", 760], ["larga", 1180]]; // as da luta (seção 2.3)
@@ -280,6 +282,7 @@ export default function MolduraDoMapa({
   titulo = cena?.nome, subtitulo = null, onVoltar = null, acaoPrincipal = null,
   vezTokenId = null, alvoTokenId = null, selecao: selecaoDeFora = null, aoSelecionar = null, ordemDoTeclado = null,
   podeMover = null, aoSoltarToken = null, encaixar = null, reguaDoArrasto = null,
+  movendo = false, // um movimento desta tela ainda espera a resposta: a tecla de andar fica na fila
   mostrar = null, aoAbrirFicha = null, renderMenuDoToken = null,
   pings = [], regua = null, contexto = null, bandeja = null, barraDeGrupo = null,
   aoProcurarArquivo = null, controlesDaCena = null, avisosDaCena = null,
@@ -599,6 +602,49 @@ export default function MolduraDoMapa({
     pintarInterface();
   };
 
+  const previaDoArrasto = (token, ponto) => {
+    arrasto.current = { id: token.id, ...ponto, regua: reguaDoArrasto?.(token, { x: token.x, y: token.y }, ponto) ?? null };
+    raizRef.current?.setAttribute("data-arrastando", "sim"); // direto no elemento: o arrasto não renderiza a cada passo
+    pintarTokens();
+    pintarInterface();
+  };
+
+  /* Andar pelo teclado. O arrasto é de um token só, e com vários selecionados anda o último que a pessoa pode mover. */
+  const [gravacoes, setGravacoes] = useState(0);
+  const lerParaAndar = useRef(null);
+  useLayoutEffect(() => {
+    lerParaAndar.current = () => ({
+      token: selecao.map((id) => tokens.find((t) => t.id === id)).findLast((t) => t && posso(t)) ?? null,
+      ocupado: movendo && selecao.length > 0,
+      celula,
+      encaixar: (ponto, token) => (encaixar ? encaixar(ponto, token) : ponto),
+      regua: (token, ponto) => reguaDoArrasto?.(token, { x: token.x, y: token.y }, ponto) ?? null,
+      mostrar: (token, ponto) => {
+        previaDoArrasto(token, ponto);
+        if (camera.estado.seguindo === null) mostrarToken({ ...token, ...ponto });
+      },
+      limpar: limparArrasto,
+      mover: (token, ponto) => {
+        aoSoltarToken?.(token.id, ponto, token);
+        setGravacoes((n) => n + 1);
+      },
+    });
+  });
+  const andar = useRef(null);
+  useEffect(() => {
+    const teclas = criarAndarNoTeclado(() => lerParaAndar.current());
+    andar.current = teclas;
+    const soltou = (e) => teclas.soltar(e.code);
+    const largou = () => teclas.largar();
+    const ouvintes = [["keyup", soltou], ["blur", largou], ["pointerdown", largou]];
+    for (const [nome, f] of ouvintes) window.addEventListener(nome, f, true);
+    return () => {
+      for (const [nome, f] of ouvintes) window.removeEventListener(nome, f, true);
+      teclas.desmontar();
+    };
+  }, []);
+  useEffect(() => { if (!movendo) andar.current.chegou(); }, [gravacoes, movendo]);
+
   useGestos(palco, () => ({
     camera,
     tokens,
@@ -617,11 +663,8 @@ export default function MolduraDoMapa({
       if (selecao.length) selecionar([]);
     },
     arrastar: (token, ponto) => {
-      arrasto.current = { id: token.id, ...ponto, regua: reguaDoArrasto?.(token, { x: token.x, y: token.y }, ponto) ?? null };
-      raizRef.current?.setAttribute("data-arrastando", "sim"); // direto no elemento: o arrasto não renderiza a cada passo
       if (!selecao.includes(token.id)) selecionar(somando ? [...selecao, token.id] : [token.id]);
-      pintarTokens();
-      pintarInterface();
+      previaDoArrasto(token, ponto);
     },
     soltar: (token, ponto) => {
       // Se o chamador não mover o token (recusado), ele volta. Movido, a lista nova chega no mesmo quadro.
@@ -864,6 +907,14 @@ export default function MolduraDoMapa({
 
   /* ---- teclado ---- */
 
+  const andarOuCamera = (e) => {
+    const direcao = direcaoDaTecla(e);
+    if (!direcao) return false;
+    if (arrasto.current && !andar.current.andando) return true; // o mouse está com um token na mão
+    if (!andar.current.apertar(e.code, direcao, e.repeat)) camera.mover(-direcao[0] * PASSO_DO_TECLADO, -direcao[1] * PASSO_DO_TECLADO);
+    return true;
+  };
+
   const aoTeclar = (e) => {
     if (e.key === "Escape") {
       if (folha || naFolha || (estreita && (idDireito || gaveta || menu))) return; // a folha fecha a si mesma
@@ -888,8 +939,8 @@ export default function MolduraDoMapa({
       e.preventDefault();
       return;
     }
-    const setas = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
-    if (setas[e.key]) camera.mover(setas[e.key][0] * PASSO_DO_TECLADO, setas[e.key][1] * PASSO_DO_TECLADO);
+    if (e.ctrlKey || e.altKey || e.metaKey) return; // atalho do navegador
+    if (andarOuCamera(e)) { /* andou o token ou o mapa */ }
     else if (e.key === "+" || e.key === "=") camera.zoom(1.25);
     else if (e.key === "-") camera.zoom(0.8);
     else if (e.key === "0") enquadrar();
@@ -898,11 +949,9 @@ export default function MolduraDoMapa({
   };
 
   const teclaNoToken = (e, token) => {
-    const passo = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (e.key === "Enter") aoAbrirFicha?.(token.id, paraFora);
     else if (TECLA_DO_MENU(e)) abrirMenuPeloTeclado(token);
-    else if (passo && posso(token)) mover(token, { x: token.x + passo[0] * celula, y: token.y + passo[1] * celula });
-    else return;
+    else if (!andarOuCamera(e)) return;
     e.preventDefault();
   };
 
