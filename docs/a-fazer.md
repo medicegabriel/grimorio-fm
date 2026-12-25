@@ -3932,12 +3932,6 @@ T-18 concluída tecnicamente na mesa local em 19/12, com configuração persiste
 **Precisa:** medir num celular de verdade antes de mexer mais.
 **Anotado:** 2026-12-25, etapa 17
 
-### Abas do painel da Sala cortadas no tablet deitado
-**Onde:** o painel da Sala de quem joga, em 1024 por 768 com toque (`PainelDaSala.jsx`)
-**Situação:** com a aba Criaturas aberta, o ícone da última aba (Registro) aparece cortado ao lado do Fechar.
-**Precisa:** as cinco abas caberem, ou quebrarem a linha.
-**Anotado:** 2026-12-25, etapa 17
-
 ## VTT, T-25: o que o pacote nativo deixou para as tarefas vizinhas (2026-12-13)
 
 O pacote `.grimorio-cena` está em `encontros/vtt/pacote.js`, preso por `asserts/t-vtt-pacote.mjs`.

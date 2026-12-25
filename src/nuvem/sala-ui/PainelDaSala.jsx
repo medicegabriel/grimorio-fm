@@ -394,7 +394,7 @@ export default function PainelDaSala({
             const Icone = d.icone;
             return (
               <button key={id} type="button" role="tab" aria-selected={atual === id} aria-label={d.rotulo} title={d.rotulo} className="ec-aba-mini" onClick={() => setAba(id)}>
-                <Icone aria-hidden="true" />{atual === id && d.rotulo}{d.n > 0 && <small data-alerta={d.alerta ? "sim" : undefined}>{d.n}</small>}
+                <Icone aria-hidden="true" />{atual === id && <span>{d.rotulo}</span>}{d.n > 0 && <small data-alerta={d.alerta ? "sim" : undefined}>{d.n}</small>}
               </button>
             );
           })}

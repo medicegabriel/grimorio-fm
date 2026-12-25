@@ -67,9 +67,18 @@
   .sl-corpo[data-painel="aberto"] .sl-painel { position: sticky; inset: auto; top: var(--ec-faixa-h, 0px); height: calc(100dvh - var(--ec-faixa-h, 0px)); width: auto; z-index: 3; box-shadow: none; }
 }
 
-.sl-painel-topo { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--ec-linha); }
+.sl-painel-topo { container-type: inline-size; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--ec-linha); }
 .sl-abas { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
 .sl-abas .ec-aba-mini { flex: none; padding: 0 8px; }
+/* O nome da aba aberta com três números de dois dígitos pede 378 px. Abaixo disso, todas iguais e só com o ícone. */
+@container (max-width: 380px) {
+  .sl-abas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .sl-abas .ec-aba-mini { justify-content: center; gap: 4px; padding: 0 2px; }
+  .sl-abas .ec-aba-mini > span { display: none; }
+}
+@media (pointer: coarse) {
+  .sl-painel-topo .afty-passo, .sl-abas .ec-aba-mini { min-width: 44px; min-height: 44px; justify-content: center; }
+}
 .sl-abas small[data-alerta] { color: var(--afty-destaque-texto); }
 .sl-painel-corpo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px; display: grid; gap: 10px; align-content: start; scrollbar-width: thin; scrollbar-color: var(--afty-borda-forte) transparent; }
 .sl-painel-pe { flex: none; padding: 8px 10px; border-top: 1px solid var(--ec-linha); }
