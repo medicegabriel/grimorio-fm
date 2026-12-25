@@ -1023,6 +1023,7 @@ t("aro: nenhum zoom dá raio negativo, que parava o desenho do mapa", [0.64, 1.2
     (moldura.match(/<FolhaInferior aberta=\{Boolean\(naFolha\)\}[^>]*dentro=\{corpo\}[^>]*>/g) ?? []).map((x) => x.includes("conterFoco")), /\.vtt-corpo > \.vtt-folha > \.fm-folha \{\s*position: relative;[^}]*grid-area: folha;/.test(css),
     /\{estreita && \(\s*<button [^\n]*vtt-abrir-folha/.test(moldura), /^\.vtt-corpo > \.vtt-folha > \.fm-folha-veu[^{]*\{ display: none; \}/m.test(css),
   ], [[false], true, true, true]);
+  t("celular: em pé a Ordem deixa a metade de cima para o token tocado", css.includes('.vtt[data-arranjo~="em-pe"] .fm-folha:has(> .vtt-painel .ec-ordem) { max-height: min(100%, 46dvh); }'), true);
   t("celular: o recuo do aparelho entra nas quatro bordas, e à esquerda uma vez só no app", [
     ["top", "right", "bottom", "left"].every((l) => new RegExp(`--vtt-seguro-\\w+: env\\(safe-area-inset-${l}, 0px\\);`).test(css)), css.includes(':root[data-fm-app] .ec-raiz[data-mapa] .vtt[data-arranjo~="celular"] { --vtt-seguro-esquerda: 0px; }'),
   ], [true, true]);

@@ -783,6 +783,8 @@
 .vtt[data-moldura="flutuante"] .fm-folha > .vtt-painel { position: relative; flex: 0 1 auto; width: 100%; min-height: 0; max-height: none; margin: 0; border: 0; box-shadow: none; }
 .vtt[data-moldura="flutuante"][data-arranjo~="celular"] .fm-folha > .vtt-painel:has([data-ficha-do-mapa]) { width: 100%; }
 .vtt[data-arranjo~="celular"] .fm-folha .afty-ficha .afty-cabecalho { position: static; }
+/* Em pé a Ordem fica na metade de baixo: tocar numa linha mostra o token no mapa. */
+.vtt[data-arranjo~="em-pe"] .fm-folha:has(> .vtt-painel .ec-ordem) { max-height: min(100%, 46dvh); }
 /* Na folha estreita é a contagem da Ordem que encolhe, e não o título. */
 .vtt[data-moldura="flutuante"] .fm-folha .vtt-painel-topo > strong { flex: none; max-width: calc(100% - 2 * var(--vtt-alvo) - 12px); }
 .fm-folha .vtt-painel-resumo { flex: 0 1 auto; min-width: 0; }
