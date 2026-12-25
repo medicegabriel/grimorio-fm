@@ -1,5 +1,14 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-25 · REVISÃO VISUAL DO MAPA DOS ENCONTROS (VTT)
+
+Branch `visual-vtt`, fora do `main`. O autor aprovou as capturas do celular e a moldura flutuante virou o padrão do mapa (etapa 17), ainda atrás de `dev_vtt`. A Fixa volta por Configurações, Avançadas, Moldura, com `fixa` escrita na chave do aparelho. Descrição em `docs/afty-encontros.md`, "A moldura do mapa".
+
+- **Feito nas etapas de 1 a 16:** ilhas por cima do mapa, coluna de ícones, cartão da ferramenta, uma barra só para quem joga, PV e PE no canto, botão nas portas, barra fixa no celular, menu do token em três grupos sem o que nunca vale, câmera que só anda se precisar, vez e seleção em roxo, aro do lado, arte inteira, nome e Vida legíveis de longe, Livros no trilho e menu do site em ícones. A janela Atacar (etapa 1C) espera o Pistoleiro.
+- **Botão da porta:** abrir uma porta ao alcance e fora da vista deixava o botão em Abrir, e quem joga não conseguia fechá-la. A projeção guarda de propósito o último estado visto. O botão passou a seguir a resposta do banco.
+- **Decisão do autor:** Pedir Dano e Pedir Cura continuam disponíveis com o Encontro Finalizado.
+- **Saíram da fila:** o botão dos Livros sobre os controles, a faixa clara quando a área do mapa cresce (máscara do PixiJS que não acompanhava o tamanho) e a troca de painel de fora da moldura.
+
 ## SESSÃO DE 2026-12-23 · TRAVAS DE CUSTO E DE VOLUME (R2 E SUPABASE)
 
 O autor aprovou no máximo US$ 10 por mês na Cloudflare, mesmo sob ataque. Das duas auditorias da véspera saíram: o livro `sala_interno.midia_no_r2` com o maior tamanho já autorizado por caminho, os tetos por arquivo, Sala, conta, dia e site em `sala_interno.tetos` (zero em `midia_global_bytes` para tudo), a fila com uma entrada por Sala e 10 minutos de espera, e o Worker que corta o corpo e não regrava o igual. O pior mês ficou em US$ 5,24. No Supabase: cota por conta em `fichas` e `chaves` com o aviso Nuvem Cheia, Salas por dia e guardadas, bytes de fichas e cenas por Sala, chat só com id, texto e autor, orçamento do Registro separado para os Mestres, nome e avatar de `auth.identities`, teto do balanceamento e TRUNCATE revogado. O tamanho mínimo da senha da Sala não mudou. Nada foi aplicado no projeto nem publicado: a ordem está em `docs/a-fazer.md`, "Aplicar as travas de custo e de volume no projeto".

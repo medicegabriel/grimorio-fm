@@ -3908,15 +3908,41 @@ T-18 concluída tecnicamente na mesa local em 19/12, com configuração persiste
 
 ### Defeitos e faltas da moldura do mapa
 **Onde:** `encontros/vtt/telas/MolduraDoMapa.jsx` e `vtt.css` (T-11 e T-43)
-**Situação:** (2) Não há como abrir ou trocar o painel de fora, então Abrir Ficha, Ações, Dano e Cura e Condições levam à Lista, e só durante a luta. (3) A ficha embutida precisa de uns 530 px e o painel tem 340: a tela do Encontro o alarga para 560 com uma regra `:has([data-ficha-do-mapa])`, que fica melhor no `vtt.css`. (4) O botão flutuante dos Livros cobria os controles da câmera: a tela do Encontro põe o mapa por cima dele (`z-index: 41`), e no mapa o botão some. (5) A câmera não é entregue à bandeja: não dá para arrastar dela até o mapa, o toque coloca na primeira célula livre.
-**Precisa:** o dono da moldura decidir os quatro itens restantes.
+**Situação:** a câmera não é entregue à bandeja: não dá para arrastar dela até o mapa, o toque coloca na primeira célula livre. Na moldura Fixa, a largura do painel com a Ficha ainda sai de uma regra `:has([data-ficha-do-mapa])` da tela do Encontro. Na flutuante ela está no `vtt.css`.
+**Precisa:** o autor decidir se o arrasto da bandeja entra. A regra da Fixa sai junto com ela.
 **Anotado:** 2026-12-13, T-19
 
-### O que o mapa do Mestre ainda não liga
-**Onde:** `EncontroTela.jsx`, `MapaNoEncontro`, e o `MenuDoToken`
-**Situação:** a tela não passa `opcoesDeDono` nem `aoMarcarAlvo`, então os itens Dono e Marcar Como Alvo do menu do token ficam indisponíveis. O espelho `luz.presaA` com `luzId` (pedido por T-16) não foi conferido. O resto da lista da T-19 (área, regras de movimento, piso, cena e Sala) foi ligado.
-**Precisa:** passar as duas opções ao menu e conferir a luz presa ao token.
-**Anotado:** 2026-12-13, T-19. Revisto em 2026-12-22 (T-50)
+### O espelho `luzId` do token não é usado
+**Onde:** `contrato-chave.js`, `redutor.js` e `ferramentas/paredes-e-luzes.js`
+**Situação:** a luz presa ao token segue por `luz.presaA`, e nenhuma tela grava o `luzId` do token. Ele só é aceito, levado no pacote e na Sala.
+**Precisa:** decidir se o campo é ligado ao prender e soltar a luz, ou se sai do contrato.
+**Anotado:** 2026-12-13, T-19. Revisto em 2026-12-25
+
+### Dono e Marcar Como Alvo no menu do Mestre
+**Onde:** `EncontroTela.jsx` e `vtt/menu/menu-do-token.js`
+**Situação:** o mapa do Mestre não passa `opcoesDeDono` nem `aoMarcarAlvo`. Desde 2026-12-24 os dois itens não aparecem para ele, em vez de ficarem apagados. Marcar Como Alvo funciona para o jogador.
+**Precisa:** o autor dizer se o Mestre deve ter os dois.
+**Anotado:** 2026-12-13, T-19. Revisto em 2026-12-25
+
+## VTT, revisão visual: o que ficou aberto (2026-12-25)
+
+### Tirar a moldura Fixa
+**Onde:** `vtt/telas/preferencia.js`, `MolduraDoMapa.jsx`, `vtt.css` e Configurações, Avançadas
+**Situação:** ela fica como volta de emergência.
+**Precisa:** sair num commit separado, uma versão depois da T-52, com a chave e a opção.
+**Anotado:** 2026-12-25, etapa 17
+
+### PixiJS acima do alvo no zoom
+**Onde:** `vtt/telas/desenhista-pixi.js`
+**Situação:** com 40 tokens e o mapa inteiro, o custo do quadro no zoom ficou em 2,6 ms (p95), contra o alvo de 2 ms. No Canvas 2D ficou em 1,2 ms. Medido em 2026-12-24, no computador.
+**Precisa:** medir num celular de verdade antes de mexer mais.
+**Anotado:** 2026-12-25, etapa 17
+
+### Porta atrás de outra porta
+**Onde:** `abrir_porta` em `supabase/salas.sql` e `vtt/telas/lugar-das-portas.js`
+**Situação:** quem joga abre qualquer porta comum a até uma casa do token, também atrás de uma parede ou de outra porta, se já a viu. O banco confere só a distância. O botão segue a resposta do banco, mas se outra pessoa mexer nessa porta sem ela ser vista, ou depois de recarregar a página, o botão erra a ação uma vez.
+**Precisa:** o autor dizer se a porta que o personagem não vê deve continuar com botão. Barrar de verdade pede mudança no banco.
+**Anotado:** 2026-12-25, etapa 17
 
 ## VTT, T-25: o que o pacote nativo deixou para as tarefas vizinhas (2026-12-13)
 
@@ -4186,22 +4212,10 @@ Entradas antigas que esta entrega fecha: Ligar a mídia na Sala (T-33), Cena aci
 **Precisa:** ver na etapa V4 se incomoda.
 **Anotado:** 2026-12-22, T-32
 
-### Faixa mais clara embaixo do mapa quando a barra some
-**Onde:** o desenhista em `encontros/vtt/telas/desenhista-pixi.js` e `desenho-comum.js`
-**Situação:** quando a barra de cima desaparece (o jogador se afasta da porta), o mapa cresce uns 45 px e a camada escura não cobre a parte nova até o próximo desenho. Só aparência.
-**Precisa:** redesenhar a camada quando a medida muda.
-**Anotado:** 2026-12-22, T-32
-
 ### Reações na tela do mapa em contas reais
 **Onde:** `ReacoesDoJogador.jsx` e o mapa do jogador
 **Situação:** os pedidos de reação continuam na Tela do Jogador, fora da área do mapa. A bancada desta entrega não disparou nenhum.
 **Precisa:** conferir na etapa V4, com o roteiro.
-**Anotado:** 2026-12-22, T-32
-
-### Botão dos Livros por cima dos controles do mapa no celular
-**Onde:** o mapa do jogador em 390 px, `MapaDoJogador.jsx` e o botão flutuante dos Livros (2.5.2, não se edita)
-**Situação:** o botão roxo cobre os dois últimos botões da coluna de zoom.
-**Precisa:** a coluna subir no celular quando o mapa está por cima da Tela do Jogador, sem mexer no botão.
 **Anotado:** 2026-12-22, T-32
 
 ## VTT, T-49: política de privacidade do mapa (2026-12-22)

@@ -522,7 +522,7 @@ mapa entra em `config` nem no combatente. Os contratos entre as partes são os `
 
 | Pasta ou arquivo | O que tem |
 |---|---|
-| `telas/` | a porta (`MapaDoEncontro.jsx`), a moldura, os dois desenhistas (Canvas 2D e PixiJS), gestos, câmera e os painéis |
+| `telas/` | a porta (`MapaDoEncontro.jsx`), a moldura (`MolduraDoMapa.jsx`, com `ilhas.jsx`, `arranjo.js` e `usar-ilhas.js`), os dois desenhistas (Canvas 2D e PixiJS), gestos, câmera e os painéis |
 | `ferramentas/` | Medir, Área (gabaritos), Desenhar, Notas, Ping, Paredes, Luzes, Névoa, camadas, a visão e o Revelar ao Ser Visto |
 | `automacao/` | alcance e linha de visão, área em vários alvos, ataque, cobertura e flanco, reações, com o catálogo e os modos |
 | `menu/` | o menu do token e os itens de fora (Atacar, delegação) |
@@ -533,13 +533,14 @@ mapa entra em `config` nem no combatente. Os contratos entre as partes são os `
 
 - **Cena e chave.** A posição dos tokens mora na chave do VTT do Encontro (acima). A cena (paredes, portas, luzes, regiões,
   névoa, desenhos, notas e os pisos) mora em `afty_cena_v1:<id>` e várias lutas podem abrir a mesma. No cabeçalho, o Mestre
-  tem Criar Cena, Importar Mapa (desligado no toque), Mapa e Cenas Salvas, onde fica o Exportar UVTT.
+  tem Criar Cena, Importar Mapa (desligado no toque), Mapa e Cenas Salvas, onde fica o Exportar UVTT. Com o mapa aberto,
+  Importar Mapa e Cenas Salvas ficam no trilho.
 - **Ações e movimento.** `ACOES_DO_VTT` (`redutor.js`) mexe só na chave: `acoes.vtt(passoDoVtt(acao))`. O movimento tem Desfazer
   próprio pela trilha. Voltar Turno e Desfazer do Encontro não movem token.
 - **Visão.** O polígono de visão, a luz, a névoa manual e a memória explorada são calculados num Worker (`visao-worker.js`). A
   Prévia de Jogador roda a mesma projeção que a Sala usa.
 - **O que ainda não faz.** Esconder uma camada no painel Ferramentas só guarda a escolha, o desenho não muda. O pacote
-  `.grimorio-cena` tem tela para importar, não para exportar. Ordem, Ficha e Registro não são painéis do mapa.
+  `.grimorio-cena` tem tela para importar, não para exportar.
 - **Automação.** Os itens têm o modo da mesa (Automático, Sugerir ou Desligado). No ataque com arma de Afty para Afty o dano é
   sempre confirmado pela Ficha (decisão do autor). O tipo do dano entre as edições é traduzido sempre e não é item. A condição
   que entra pela falha no TR leva quem atacou, e a duração desce no fim do turno dele. Os itens não são chamados um a um: a tela
@@ -550,6 +551,38 @@ mapa entra em `config` nem no combatente. Os contratos entre as partes são os `
   extensões, macros e reações. O banco, o cliente, a mídia e os interruptores estão em `docs/nuvem-supabase.md`.
 - **O que não passou.** O orçamento de tempo real (T-36) reprovou, e o Worker da mídia ainda não foi publicado (os dois no
   guia da nuvem). O que ficou aberto está em `docs/a-fazer.md`, nas seções "VTT".
+
+### A moldura do mapa (revisão visual, 2026-12-24 e 2026-12-25)
+
+O mapa ocupa a área toda e a interface fica em ilhas por cima dele (norma D-109). É o padrão desde 2026-12-25, com o mapa ainda
+atrás de `dev_vtt`. A chave de aparelho `afty_mapa_moldura_aparelho_v1` em `fixa` traz de volta as barras em volta do mapa, por
+Configurações, Avançadas, Moldura. Sem a chave, ou com valor estranho, vale a `flutuante`. `dev_moldura_encontros` é outra
+coisa: repinta as telas dos Encontros e não muda o mapa.
+
+O tamanho que conta é o da moldura, e as contas são todas de `telas/arranjo.js`:
+
+| Tamanho | O que muda |
+|---|---|
+| ilhas | 640 de largura por 560 de altura, ou mais |
+| celular | abaixo de um dos dois: barra fixa e uma folha só. Com pouca altura e mais largo do que alto, é o deitado |
+| painel | ao lado a partir de 900 de largura, embaixo antes disso |
+| turno e trilho inteiros | 1360 de largura e 660 de altura. Antes disso, o que é raro vai para o Mais |
+
+- **Mestre, em ilhas.** Cena e Sala em cima, ferramentas no trilho à esquerda, turno embaixo no meio, câmera embaixo à direita
+  e os painéis (Ordem, Ficha, Registro, Prévia de Jogador, Lista de Notas, Materiais, Ferramentas e Configurações) numa
+  coluna de ícones à direita. As opções de Névoa, Paredes e Luzes abrem num cartão ao lado da ferramenta, sem fechar o painel.
+- **Jogador e espectador.** Uma barra só em cima, com o mapa na página inteira. Quem joga vê o próprio PV e PE no canto, a
+  ilha de Piso e o botão nas portas ao alcance (`BotoesDasPortas.jsx`, `lugar-das-portas.js`). O espectador não tem os números nem as portas.
+- **Celular.** Barra fixa com quatro itens: Mover, Medir, Ordem (no Mestre) ou Ping, e Mais. O resto fica na folha do Mais, em
+  Ferramentas, Luta e Painéis. O turno do Mestre fica logo acima da barra. Paredes, Luzes, Névoa e Importar Mapa não aparecem
+  no toque, também no tablet.
+- **Câmera.** Só anda se o token da vez não estiver à vista, e desconta o que as ilhas cobrem (`folgaDasIlhas`).
+- **Token.** Vez em anel roxo tracejado, seleção em anel contínuo e aro na cor do lado (D-107 e D-108). Nome e Vida têm o mesmo
+  tamanho na tela em qualquer zoom (`medidas-do-token.js`), e a arte com moldura própria aparece inteira (`retrato-do-token.js`).
+- **Livros.** O botão flutuante some com o mapa aberto (`data-mapa-aberto`), e os livros abrem pelo trilho ou pelo Mais.
+- **Porta ao alcance e fora da vista.** A porta a até uma casa do token, atrás de outra porta, chega com o último estado visto.
+  Quando quem joga a abre, o botão segue a resposta do banco (`comMinhasPortas`, `src/nuvem/sala-vtt.js`), e o desenho continua
+  com o que a pessoa viu.
 
 ## Migração
 
@@ -923,7 +956,7 @@ rolagem escondida (Mestre e jogador) só quem rolou e os Mestres leem, e não to
 
 **Pedir, aceitar, Desfazer (Dano e Cura do Painel).** O pedido do jogador leva a intenção sem delta. Quem aceita é o dono do alvo, no aparelho dele: o motor mede contra a sessão de agora, o
 banco responde primeiro (`responder_pedido`) e só com o aceite a operação entra na sessão (o Mestre pode ter aceitado na mesma hora). O Desfazer da Ficha segue a regra
-relativa nos números da etapa 3 e grava a operação `desfazer` no Registro. A Ficha de colega abre só leitura, pela G2 embutida com uma função que não grava.
+relativa nos números da etapa 3 e grava a operação `desfazer` no Registro. Pedir Dano e Pedir Cura continuam disponíveis com o Encontro Finalizado (autor, 2026-12-25). A Ficha de colega abre só leitura, pela G2 embutida com uma função que não grava.
 
 **Usos em aliados da Ficha G2 (P5).** A ficha na Sala oferece os aliados visíveis do mesmo time. Um uso serializável vira pedido `sessao` com o resultado da rolagem.
 O dono pode aceitar ou recusar no painel. Com o aceite do dono, o Mestre confirma e grava o efeito e o custo. O Mestre também pode aceitar diretamente ou ligar
