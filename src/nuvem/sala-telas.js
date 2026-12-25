@@ -71,6 +71,42 @@ export function barraDoResumo(resumo) {
   return null;
 }
 
+/* ---------- os números no canto do mapa (revisão visual do VTT, etapa 15, 2026-12-24) ---------- */
+
+const pontos = (p, nome) => (Number(p[`${nome}Max`]) > 0
+  ? { atual: inteiro(p[nome]), max: inteiro(p[`${nome}Max`]), temp: Math.max(0, inteiro(p[`${nome}Temp`])) } : null);
+
+/* O cartão de um resumo: PV e PE com número, ou só a Vida em faixa, ou null quando não há o que mostrar. */
+function cartaoDeNumeros(r) {
+  const pv = barraDoResumo(r);
+  return pv && { id: r.combatente, nome: r.nome, pv, pe: pv.faixa ? null : pontos(r.publico, "pe") };
+}
+
+/* O delegado sai do resumo público e da Visão, e de mais nada: a linha de `sala_vitais` não é dele, nem se chegasse aqui. */
+function cartaoDoDelegado(r) {
+  const comNumero = r.tipo === "personagem" || r.visao === "aberta";
+  if (!comNumero && r.visao !== "barra") return null;
+  const c = cartaoDeNumeros(r);
+  return c && Boolean(c.pv.faixa) === !comNumero ? c : null;
+}
+
+/**
+ * Os números do canto do mapa: `{ id, nome, pv, pe, comNome }`, ou null. Aparece o selecionado, se for desta conta ou delegado a
+ * ela (`delegado(id)`), e senão o primeiro personagem da conta. `comNome` diz que há mais de um possível, e a tela põe o nome.
+ * ⚠ Quem escondeu a Vida segue com os próprios números, e quem recebeu o personagem dele por delegação, não.
+ */
+export function meusNumeros(retrato, { selecao = [], delegado = () => false } = {}) {
+  const { conta, papel } = retrato?.eu ?? {};
+  if (papel !== "jogador" || !conta) return null;
+  const possiveis = arr(retrato.resumos)
+    .sort((a, b) => (Number(a.posicao) || 1e9) - (Number(b.posicao) || 1e9) || String(a.nome).localeCompare(String(b.nome), "pt-BR"))
+    .map((r) => (r.dono === conta ? cartaoDeNumeros(comVitais(retrato, r)) : delegado(r.combatente) ? cartaoDoDelegado(r) : null))
+    .filter(Boolean);
+  const escolhido = selecao.map((id) => possiveis.find((c) => c.id === id)).find(Boolean)
+    ?? possiveis.find((c) => retrato.resumos[c.id]?.dono === conta && retrato.resumos[c.id].tipo === "personagem");
+  return escolhido ? { ...escolhido, comNome: possiveis.length > 1 } : null;
+}
+
 /* ---------- a faixa da luta ---------- */
 
 const ESTADOS_DA_FAIXA = ["planejando", "ativo", "finalizado"]; // os do Encontro (afty-encontro.js), que esta folha não importa

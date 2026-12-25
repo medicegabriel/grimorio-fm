@@ -3,7 +3,7 @@ import { DoorClosed, DoorOpen, Map as IconeDoMapa } from "lucide-react";
 
 import { useCamadaDeVoltar } from "../../celular/camadas";
 import { useCelular } from "../../celular/usar-celular";
-import { Aviso, Confirmar } from "../../systems/afty/encontros/telas/pecas-encontro";
+import { Aviso, BarraCurta, Confirmar } from "../../systems/afty/encontros/telas/pecas-encontro";
 import { inventarioDoGrupo } from "../../systems/afty/encontros/listas";
 import { cantoMaisProximo, celulaDoPonto, centroDaCelula, medirPixels, textoMetros } from "../../systems/afty/encontros/vtt/grade";
 import { DIAGONAL } from "../../systems/afty/encontros/vtt/contrato-chave";
@@ -22,7 +22,7 @@ import {
   vezDaFaixa,
 } from "../sala-ataque";
 import { baseDaMidia } from "../sala-recuperacao";
-import { faixaDoJogador, pedidosDoJogador } from "../sala-telas";
+import { faixaDoJogador, meusNumeros, pedidosDoJogador } from "../sala-telas";
 import { tokenDaSessao } from "../sala-encontro";
 import { transporteSupabase } from "../sala-lance";
 import { cliente as clienteDaNuvem } from "../sala-rede";
@@ -160,6 +160,17 @@ function encaixarNaCena(ponto, token, cena) {
 }
 
 const lerSemNotas = () => null;
+
+/* O PV e o PE no canto do mapa. Quem escolhe de quem são é `meusNumeros` (sala-telas.js), e aqui nada mais se lê da Sala. */
+const Numeros = ({ numeros: { nome, pv, pe, comNome } }) => (
+  <>
+    <strong className={comNome ? undefined : "vtt-so-leitor"} title={comNome ? nome : undefined}>{nome}</strong>
+    {pv.faixa
+      ? <><BarraCurta tipo="pv" rotulo="PV" atual={Math.round(pv.fracao * 100)} max={100} semNumero /><span className="sl-faixa-vida">{pv.rotulo}</span></>
+      : <BarraCurta tipo="pv" rotulo="PV" atual={pv.atual} max={pv.max} temp={pv.temp} />}
+    {pe && <BarraCurta tipo="pe" rotulo="PE" atual={pe.atual} max={pe.max} temp={pe.temp} />}
+  </>
+);
 
 const NOME_DA_ACAO = { movimento: "Movimento", bonus: "Bônus", comum: "Comum" };
 const ESTADO_DO_PEDIDO = { pendente: "Aguardando Resposta", aceito: "Aceito", recusado: "Recusado" };
@@ -314,6 +325,9 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
       setAlvoMarcado(null);
     } catch (e) { setRolado({ ...rolado, enviando: false, erro: e?.codigo ?? "Falha ao Pedir" }); }
   };
+  const numeros = meusNumeros(retrato, {
+    selecao: selecao.filter((id) => tokens.some((t) => t.id === id)), delegado: (id) => !!menuDaDelegacao?.escopoMeu?.(id),
+  });
   const portas = papel === "jogador" ? portasAoAlcance(cena.pisos[0].portas, meus, celula) : [];
   const nomes = nomesDasPortas(portas, celula, (t) => resumos[t.id]?.nome ?? t.nome); // o token do delegado leva a marca no nome
   const acionarPorta = (id) => {
@@ -377,7 +391,7 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
         }}
         renderMenuDoToken={papel === "espectador" ? null : menu} pings={estado.pings.filter((p) => p.cenaId === atual.cenaId && p.piso === atual.piso)}
         contexto={{ naSala: true, conta, diagonal, editarCena: notas ? (passo) => notas.editar(cenaDaVista, passo) : semEdicao, aoPing: mostrar, delegacao: menuDaDelegacao, ...notas?.contexto }}
-        portas={portas.map((p) => ({ ...p, nome: nomes[p.id] }))} aoAcionarPorta={acionarPorta}
+        portas={portas.map((p) => ({ ...p, nome: nomes[p.id] }))} aoAcionarPorta={acionarPorta} numeros={numeros && <Numeros numeros={numeros} />}
         controlesDaCena={(ilhas) => (pisos.length > 1 || (!ilhas && portas.length) ? (
           <div className="vtt-controles-cena">
             {pisos.length > 1 && (

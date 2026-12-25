@@ -70,7 +70,7 @@ export function useDuasCamadas(...camadas) {
 
 /* As peças que tomam lugar do mapa. O chip do token focado fica de fora: ele empurra os avisos, que contam. */
 const PECAS = [
-  [".vtt-ilha:not(.vtt-piso)"], [".vtt-piso", { lado: "cima" }], [".vtt-avisos"], [".vtt-rodape"], [".vtt-painel", { cresce: true }], [".vtt-gaveta", { lado: "esquerda", passageira: true }],
+  [".vtt-ilha:not(.vtt-piso, .vtt-numeros)"], [".vtt-piso", { lado: "cima" }], [".vtt-numeros", { lado: "baixo" }], [".vtt-avisos"], [".vtt-rodape"], [".vtt-painel", { cresce: true }], [".vtt-gaveta", { lado: "esquerda", passageira: true }],
 ];
 const pecasDe = (raiz) => PECAS.flatMap(([seletor, extra]) => [...raiz.querySelectorAll(seletor)].map((el) => [el, extra]));
 
@@ -103,7 +103,10 @@ export function useIlhas(raizRef, camera, ligada, montadas, aoMedir = null) {
     if (!ligada || !raiz) return undefined;
     const [painel, turno] = [".vtt-painel", ".vtt-turno"].map((s) => raiz.querySelector(s));
     const [trilho, camada, avisos, piso, cartao] = [".vtt-trilho", ".vtt-camada", ".vtt-avisos", ".vtt-piso", ".vtt-gaveta:not([hidden])"].map((s) => raiz.querySelector(s));
+    const numeros = raiz.querySelector(".vtt-numeros");
     const medir = () => {
+      // O trilho e o que mora no meio terminam acima do cartão dos números. A altura dele não depende da deles.
+      raiz.style.setProperty("--vtt-numeros", `${numeros ? Math.ceil(numeros.getBoundingClientRect().height) + VAO : 0}px`);
       const [p, t] = [painel, turno].map((e) => e?.getBoundingClientRect());
       raiz.toggleAttribute("data-turno-cruza", Boolean(p && t) && cruzaNaLargura(p, t));
       const botao = cartao && trilho?.querySelector('[aria-pressed="true"], [data-aceso]')?.getBoundingClientRect();

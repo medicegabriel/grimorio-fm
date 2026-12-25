@@ -284,6 +284,7 @@ export default function MolduraDoMapa({
   aoProcurarArquivo = null, controlesDaCena = null, avisosDaCena = null,
   aoLugarDosAvisos = null, // recebe o elemento em que a tela põe os avisos dela na moldura flutuante, ou null
   aoLugarDaBarra = null, // o mesmo para a barra de quem joga, que toma o lugar das ilhas de cima e da do turno
+  numeros = null, // o cartão do canto de baixo, só com a barra de quem joga
   painelDaSala = null, aoLugarDoPainel = null, // { aberto, fechar }: o painel de fora, que divide o lugar com o da direita, e o elemento dele
   aoMudarMoldura = null,
   portas = SEM_PORTAS, aoAcionarPorta = null, // as que quem joga alcança agora, com `nome` e `por`. Só a barra dele tem os botões delas
@@ -974,7 +975,7 @@ export default function MolduraDoMapa({
   const botoesDaSala = daSala(false);
   const controles = typeof controlesDaCena === "function" ? controlesDaCena(flutuante) : controlesDaCena;
   const temRodape = bandeja || (barraDeGrupo && selecao.length > 0) || (estreita && somando);
-  useIlhas(raizRef, camera, flutuante, [idDireito, painelEsquerdo?.id, cartaoAberto && ferramenta.id, Boolean(temRodape), Boolean(botoesDaSala), salaAberta, comBarra && Boolean(controles), portaNaIlha, arranjo && marcasDoArranjo(arranjo)].join(), comBarra ? guardarPecas : null);
+  useIlhas(raizRef, camera, flutuante, [idDireito, painelEsquerdo?.id, cartaoAberto && ferramenta.id, Boolean(temRodape), Boolean(botoesDaSala), salaAberta, comBarra && Boolean(numeros), comBarra && Boolean(controles), portaNaIlha, arranjo && marcasDoArranjo(arranjo)].join(), comBarra ? guardarPecas : null);
 
   const IconeDaAcao = acaoPrincipal?.icone;
   const temTrilho = !estreita && !flutuante && (ferramentas.length > 0 || daEsquerda.length > 0 || podeSomar);
@@ -1208,6 +1209,7 @@ export default function MolduraDoMapa({
           </aside>
         )}
         {salaAberta && <div ref={aoLugarDoPainel} id="painel-da-sala" className="vtt-painel vtt-painel-da-sala" data-por-cima="sim" />}
+        {comBarra && numeros && <section className="vtt-ilha vtt-numeros" aria-label="Números">{numeros}</section>}
         {flutuante && camadaDaCamera}
       </div>
 

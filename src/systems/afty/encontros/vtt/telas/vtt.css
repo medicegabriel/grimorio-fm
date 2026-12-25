@@ -590,7 +590,8 @@
 .vtt[data-moldura="flutuante"] .vtt-painel .ec-fila-barras [data-tipo="pe"] .ec-barra-num { min-width: var(--ec-num-pe); }
 .vtt[data-moldura="flutuante"] .vtt-painel .ec-fila-barras .ec-barra-num small { color: var(--afty-texto-suave); font-size: 0.85em; }
 .vtt[data-moldura="flutuante"]:is([data-arranjo~="painel-acima"], [data-turno-cruza]) .vtt-painel { max-height: calc(100% + var(--vtt-sobe, 0px) - var(--vtt-acima)); }
-.vtt[data-arranjo~="painel-baixo"][data-moldura] .vtt-painel { width: 100%; }
+/* A margem entra na altura da linha: sem ela, o painel com pouca coisa dentro perdia o que a ilha de baixo toma. */
+.vtt[data-arranjo~="painel-baixo"][data-moldura] .vtt-painel { width: 100%; margin-bottom: var(--vtt-acima); }
 .vtt[data-arranjo~="duas-colunas"] .vtt-painel .ec-fila-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* A Ficha alarga o painel (o `PAINEL_COM_FICHA` do EncontroTela), até onde o mapa deixa. */
 .vtt[data-arranjo~="painel-lado"][data-moldura] .vtt-painel:has([data-ficha-do-mapa]) { width: 560px; }
@@ -635,6 +636,14 @@
 .vtt[data-moldura="flutuante"] .vtt-camada > .vtt-piso { flex: none; align-self: flex-start; max-width: 100%; }
 /* O painel da Sala no lugar do painel da direita: é ele quem tem o título e o que rola. */
 .vtt[data-moldura="flutuante"] .vtt-painel-da-sala { padding: 0; }
+
+/* Os números de quem joga, no canto de baixo (etapa 15). O trilho, o meio e o painel de baixo terminam acima dele. */
+.vtt[data-moldura="flutuante"] .vtt-numeros { grid-area: trilho; align-self: end; display: grid; gap: 4px; width: 200px; padding: 10px 12px; }
+.vtt-numeros > strong { overflow: hidden; font-size: 0.8125rem; text-overflow: ellipsis; white-space: nowrap; }
+.vtt-numeros .ec-barra { grid-template-columns: 20px minmax(0, 1fr) auto; }
+.vtt-numeros .ec-barra-num small { color: var(--afty-texto-suave); }
+.vtt[data-moldura="flutuante"]:has(.vtt-numeros) { --vtt-acima: max(calc(var(--vtt-ilha) + var(--vtt-vao)), var(--vtt-numeros, 0px)); }
+.vtt[data-moldura="flutuante"]:has(.vtt-numeros) .vtt-trilho { max-height: calc(100% - var(--vtt-numeros, 0px)); }
 
 /* O botão na porta (etapa 14B). A camada fica entre o palco e as ilhas, e só os botões recebem o ponteiro. Cada peça é um ponto
    que a conta move (BotoesDasPortas.jsx), com o botão no meio dele. */

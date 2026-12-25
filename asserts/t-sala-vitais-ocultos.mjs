@@ -29,7 +29,8 @@ register(
 );
 await import("../src/systems/afty/afty-derive.js");
 const T = await import("../src/nuvem/sala-telas.js");
-const { resumoSemVitais } = await import("../src/nuvem/sala-projecao.js");
+const P = await import("../src/nuvem/sala-projecao.js");
+const { resumoSemVitais } = P;
 const { abrirCliente, FASE } = await import("../src/nuvem/sala-cliente.js");
 const { canonicoDaPrevia } = await import("../src/systems/afty/encontros/vtt/telas/previa-de-jogador.js");
 const { projetarVista } = await import("../src/systems/afty/encontros/vtt/projecao.js");
@@ -77,6 +78,40 @@ t("a lista do Mestre, pendente primeiro", T.vitaisDoMestre(retrato("m", "mestre"
   [{ id: "lia", nome: "Lia", jogador: "Ana", estado: "pedido" }, { id: "rui", nome: "Rui", jogador: "Bia", estado: "oculto" }]);
 t("o jogador não tem essa lista", T.vitaisDoMestre(retrato("a", "jogador", doisPedidos)), []);
 t("o negado e o visível não entram", T.vitaisDoMestre(retrato("m", "mestre", { rui: { combatente: "rui", estado: "negado" }, lia: { combatente: "lia", estado: "visivel" } })), []);
+
+/* ---------- os números no canto do mapa (revisão visual do VTT, etapa 15) ---------- */
+{
+  const meus = T.meusNumeros ?? (() => "sem a função");
+  const PV = { atual: 12, max: 52, temp: 3 };
+  const PE = { atual: 4, max: 14, temp: 0 };
+  t("números: o dono que escondeu a Vida vê a própria", meus(retrato("b", "jogador", oculto)), { id: "rui", nome: "Rui", pv: PV, pe: PE, comNome: false });
+  t("números: a colega só tem os dela, mesmo escolhendo o token dele", meus(retrato("a", "jogador", {}), { selecao: ["rui"] }), { id: "lia", nome: "Lia", pv: { ...PV, atual: 40 }, pe: PE, comNome: false });
+  t("números: quem assiste e o Mestre não têm cartão", [
+    meus(retrato("e", "espectador", oculto), { selecao: ["rui"], delegado: () => true }), meus(retrato("m", "mestre", oculto), { selecao: ["rui"] }), meus(retrato("e", "jogador", {})), meus(null),
+  ], [null, null, null, null]);
+
+  /* O delegado. A linha de `sala_vitais` está no retrato de propósito: nem assim ela aparece. */
+  const delegado = (id) => id !== "lia";
+  const com = (extra, vitais = oculto) => { const r = retrato("a", "jogador", vitais); Object.assign(r.resumos, extra); return r; };
+  const lobo = (visao, publico) => ({ lobo: { ...linha("lobo", null, "Lobo", publico), tipo: "criatura", visao, posicao: 3 } });
+  const ver = (r, ...selecao) => ((c) => c && [c.id, c.pv, c.pe, c.comNome])(meus(r, { selecao, delegado }));
+  const daLia = (comNome) => ["lia", { ...PV, atual: 40 }, PE, comNome];
+  t("delegado com a Vida escondida: não aparece, e o cartão fica com a da conta", ver(com({}), "rui"), daLia(false));
+  t("delegado de colega, sem esconder: o que o colega já vê", ver(com({ rui: linha("rui", "b", "Rui", CHEIO) }, {}), "rui"), ["rui", PV, PE, true]);
+  t("delegado Aberta: os números que já vêm", ver(com(lobo("aberta", { pv: 7, pvMax: 9, pe: 1, peMax: 2 })), "lobo"), ["lobo", { atual: 7, max: 9, temp: 0 }, { atual: 1, max: 2, temp: 0 }, true]);
+  t("delegado Barra de Vida: a faixa, sem número nenhum", ver(com(lobo("barra", { faixa: "ate_a_metade", pe: 1, peMax: 2 })), "lobo"), ["lobo", { faixa: "ate_a_metade", rotulo: P.FAIXA_ROTULO.ate_a_metade, fracao: P.FAIXA_FRACAO.ate_a_metade }, null, true]);
+  t("delegado Barra de Vida com número a mais no resumo: nada", ver(com(lobo("barra", { pv: 7, pvMax: 9 })), "lobo"), daLia(false));
+  for (const visao of ["nome", "oculta"]) t(`delegado ${visao}: nada, nem com número a mais no resumo`, ver(com(lobo(visao, { pv: 7, pvMax: 9 })), "lobo"), daLia(false));
+  t("criatura Aberta sem delegação: não é minha", meus(com(lobo("aberta", { pv: 7, pvMax: 9 })), { selecao: ["lobo"] })?.id, "lia");
+
+  const duas = com({ ana2: { ...linha("ana2", "a", "Zoe", { pv: -5, pvMax: 20, pvTemp: 0 }), posicao: 0.5 } }, {});
+  t("dois da conta: o primeiro da ordem, o selecionado, e a seleção que passa de um para o outro", [[], ["lia"], ["ana2"], ["rui", "lia"]].map((selecao) => { const c = meus(duas, { selecao }); return [c?.id, c?.pv?.atual, c?.pe, c?.comNome]; }),
+    [["ana2", -5, null, true], ["lia", 40, PE, true], ["ana2", -5, null, true], ["lia", 40, PE, true]]);
+  t("sem resumo publicado, sem cartão", meus({ ...retrato("b", "jogador", {}), resumos: { rui: linha("rui", "b", "Rui", null) } }), null);
+
+  const mapa = (await import("node:fs")).readFileSync(new URL("../src/nuvem/sala-ui/MapaDoJogador.jsx", import.meta.url), "utf8");
+  t("a tela só mostra o que essa função devolve", [mapa.includes("numeros={numeros && <Numeros numeros={numeros} />}"), /const numeros = meusNumeros\(retrato,/.test(mapa), /publico|FichaDelegada|retrato\.vitais/.test(mapa)], [true, true, false]);
+}
 
 /* ---------- 2 e 3. o cliente ---------- */
 
