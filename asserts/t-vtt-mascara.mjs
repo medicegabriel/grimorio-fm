@@ -226,7 +226,7 @@ function mundo({ base = "https://midia.test", cota = Infinity, girado = false, s
   };
   const parede = (id, x1, y1, x2, y2) => ({ id, a: [x1, y1], b: [x2, y2], tipo: "parede" });
   const s = {
-    versao: 1, rede: [], registro: new Map(), maior: new Map(), semEnvios: false, r2: new Map(), ops: new Map(), vistas: new Map(), cota, mandato: true, r2Cai: false, naHora: null, recortes: 0, peso: 400, velhas: 0, demora: null, listaCai: false, listaPendura: false,
+    versao: 1, rede: [], registro: new Map(), maior: new Map(), semEnvios: false, r2: new Map(), ops: new Map(), vistas: new Map(), cota, mandato: true, r2Cai: false, naHora: null, noEnvio: null, recortes: 0, peso: 400, velhas: 0, demora: null, listaCai: false, listaPendura: false,
     tabelas: {
       sala_encontro: [{ versao: 1, documento: { combatentes: [["pj", "Lia"], ["px", "Rui"]].map(([id, nome]) => ({ id, tipo: "personagem", nome, iniciativa: {} })) } }],
       sala_cenas: [{ cena_id: "c1", versao: 1, dados: {
@@ -288,6 +288,7 @@ function mundo({ base = "https://midia.test", cota = Infinity, girado = false, s
         const caminho = S.caminhoDoEndereco(url);
         if (s.r2Cai) throw new Error("Failed to fetch");
         if (method !== "PUT" || headers.Authorization !== "Bearer tok" || s.registro.get(caminho)?.p_sha256 !== await S.sha256Hex(body)) return { ok: false, status: 403 };
+        await s.noEnvio?.(caminho, body);
         s.r2.set(caminho, body);
         s.rede.push({ que: "put", caminho, ...conteudo(body), em: agora });
         return { ok: true, status: 200 };
@@ -346,7 +347,13 @@ const nums = (o) => Object.keys(o).map(Number).sort((a, b) => a - b);
   t("5. a grade vai com colunas e linhas", v.area.elementos.cabecalho.blocos ?? null, { x: 0, y: 0, pxPorBloco: 256, colunas: 4, linhas: 4 });
   t("5. a memória, a própria e as regras do movimento passam inteiras pela máscara", [JSON.stringify(v.area.memoria) === JSON.stringify(v.lembranca.propria.memoria), v.area.memoria.faixas.length > 0, v.area.regrasDeMovimento],
     [true, true, { diagonal: "chebyshev", limitarAoDeslocamento: "nao" }]);
-  t("5. nada sobe antes de 1 s", w.puts().length, 0);
+  t("5. a borda sobe assim que o banco aceita a vista, e nunca antes dela", [LIA, RUI].map((c) => {
+    const da = w.s.rede.map((x, i) => [x, i]).filter(([x]) => x.conta === c || x.caminho?.includes(c));
+    const vista = da.find(([x]) => x.que === "vista");
+    const puts = da.filter(([x]) => x.que === "put");
+    return [puts.length, puts.every(([x, i]) => i > vista[1] && x.em === vista[0].em)];
+  }), [[4, true], [4, true]]);
+  t("5. a primeira conta é avisada sem esperar os blocos da segunda", w.s.rede.findIndex((x) => x.que === "evento") < w.s.rede.findLastIndex((x) => x.que === "put"), true);
   await w.relogio.avancar(1_000);
   t("5. a borda sobe, mascarada, no caminho de cada conta", [nums(w.baixa(LIA)), nums(w.baixa(RUI))], [BORDA, BORDA]);
   t("5. nenhum pixel fora de A ∪ M em nada que a conta baixa", [vazamentos(w, LIA), vazamentos(w, RUI)], [0, 0]);
@@ -370,6 +377,12 @@ const nums = (o) => Object.keys(o).map(Number).sort((a, b) => a - b);
   const linhas = w.s.registro.size;
   n = w.s.rede.length;
   await w.mudar((tab, ver) => { const c = structuredClone(tab.sala_cenas[0]); c.versao = ver; c.dados.pisos[0].portas[0].estado = "aberta"; tab.sala_cenas = [c]; });
+  t("5. a porta abriu: a borda nova chega na hora, depois da vista", [LIA, RUI].map((c) => {
+    const novos = w.s.rede.slice(n);
+    const vista = novos.findIndex((x) => x.que === "vista" && x.conta === c);
+    const puts = novos.map((x, i) => [x, i]).filter(([x]) => x.que === "put" && !x.vazio && x.caminho.includes(c));
+    return [puts.length > 0, puts.every(([x, i]) => i > vista && x.em === novos[vista].em), vazamentos(w, c)];
+  }), [[true, true, 0], [true, true, 0]]);
   await w.relogio.avancar(1_500);
   t("5. a porta abriu: os caminhos são os mesmos, por cima", [w.puts(n).length > 0, w.puts(n).every((p) => p.caminho.endsWith("-00000000.webp")), vazamentos(w, LIA)], [true, true, 0]);
   t("5. e quem ganha blocos novos na borda ganha só esses", w.s.registro.size >= linhas, true);
@@ -380,6 +393,9 @@ const nums = (o) => Object.keys(o).map(Number).sort((a, b) => a - b);
   for (const x of [400, 500, 590, 660, 760, 850]) await w.mover(0, x);
   await w.relogio.avancar(1_500);
   t("5. andando seis vezes em 1,2 s, no máximo duas levas por bloco", Math.max(...Object.values(w.puts(n).filter((p) => p.caminho.includes(LIA)).reduce((o, p) => ({ ...o, [p.caminho]: (o[p.caminho] ?? 0) + 1 }), {}))) <= 2, true);
+  t("5. só o primeiro passo vai na hora, o resto é juntado: os seis passos custam no máximo 8 envios", w.puts(n).length <= 8, true);
+  const horas = Object.groupBy(w.puts(n).filter((p) => !p.vazio), (p) => p.caminho);
+  t("5. e o mesmo bloco nunca vai duas vezes em menos de 1 s", Object.values(horas).every((l) => l.every((p, i) => !i || p.em - l[i - 1].em >= M.JUNTAR_ENVIOS_MS)), true);
   t("5. A ∪ M cobriu o bloco: vira compartilhado, e o arquivo dele fica vazio", [w.s.vistas.get(LIA).blocos.length, Object.values(w.baixa(LIA)).filter((x) => !x.vazio).length, vazamentos(w, LIA)], [16, 0, 0]);
 
   // Perder o que lembrava (época nova): o vazio, ou a máscara nova, nunca o arquivo velho com a vista nova.
@@ -395,7 +411,7 @@ const nums = (o) => Object.keys(o).map(Number).sort((a, b) => a - b);
   const depois = w.s.rede.slice(n);
   const vistaRui = depois.findIndex((x) => x.que === "vista" && x.conta === RUI);
   const apagouRui = depois.map((x, i) => [x, i]).filter(([x]) => x.que === "put" && x.caminho.includes(RUI)).map(([x, i]) => [x.vazio === true, i < vistaRui]);
-  t("5. época nova: o que a conta não pode mais ver é apagado ANTES da vista nova", [ruiTinha > 0, apagouRui.length > 0, apagouRui.every(([v2, a]) => v2 && a)], [true, true, true]);
+  t("5. época nova: o que a conta não pode mais ver é apagado ANTES da vista nova", [ruiTinha > 0, apagouRui.some(([v2]) => v2), apagouRui.every(([v2, a]) => v2 === a)], [true, true, true]);
   t("5. e no meio do caminho nada vaza", [vazamentos(w, LIA), vazamentos(w, RUI)], [0, 0]);
   await w.relogio.avancar(1_500);
   t("5. a borda nova chega", [Object.values(w.baixa(LIA)).filter((x) => !x.vazio).length > 0, vazamentos(w, LIA), vazamentos(w, RUI)], [true, 0, 0]);
@@ -447,6 +463,34 @@ const nums = (o) => Object.keys(o).map(Number).sort((a, b) => a - b);
   await w.relogio.avancar(2_000);
   t("5. o aparelho novo refaz o que achou no banco", [vazamentos(w, LIA), Object.values(w.baixa(LIA)).filter((x) => !x.vazio).length > 0], [0, true]);
   outro.projetor.desligar();
+}
+for (const [espera, andando] of [[100, false], [1_100, false], [100, true], [1_100, true]]) {
+  // A conta perde a visão com o recorte ainda subindo: a vista nova espera o vazio que vai por cima dele.
+  const w = mundo();
+  await w.relogio.avancar(0);
+  w.projetor.receber(LOCAL);
+  await w.relogio.avancar(5_000);
+  const porta = (estado, epoca) => w.mudar((tab, ver) => {
+    const c = structuredClone(tab.sala_cenas[0]); c.versao = ver; c.dados.pisos[0].portas[0].estado = estado; tab.sala_cenas = [c];
+    if (epoca) tab.sala_membros = tab.sala_membros.map((m) => (m.conta === "m" ? m : { ...m, epoca_vista: epoca }));
+  });
+  const soltar = [];
+  w.s.noEnvio = (caminho, corpo) => (conteudo(corpo).vazio ? null : new Promise((r) => { soltar.push(r); }));
+  await porta("aberta");
+  // Andando, há um recorte subindo e outros juntados na fila quando a visão se perde.
+  if (andando) for (const x of [232, 264, 296]) await w.mover(0, x);
+  await w.relogio.avancar(espera);
+  const presos = soltar.length;
+  const n = w.s.rede.length;
+  await porta("fechada", 2);
+  const cedo = w.s.rede.slice(n).filter((x) => x.que === "vista").length;
+  let pior = 0;
+  for (let i = 0; i < 20; i++) { soltar.splice(0).forEach((f) => f()); await w.relogio.avancar(0); if (w.s.rede.slice(n).some((x) => x.que === "vista")) pior = Math.max(pior, vazamentos(w, LIA), vazamentos(w, RUI)); }
+  w.s.noEnvio = null;
+  t(`5. envio no meio (${espera} ms${andando ? ", andando" : ""}) e a conta perde a visão: a vista nova não passa na frente, e nada vaza`, [presos ? cedo : 0, pior, w.s.rede.slice(n).some((x) => x.que === "vista")], [0, 0, true]);
+  await w.relogio.avancar(3_000);
+  t("5. e a borda de agora chega", [Object.values(w.baixa(LIA)).some((x) => !x.vazio), vazamentos(w, LIA), vazamentos(w, RUI)], [true, 0, 0]);
+  w.projetor.desligar();
 }
 {
   // Sala cheia: cabem dois blocos.
