@@ -688,14 +688,17 @@ t("no trilho só um fica aceso", [
   const guardado = new Map();
   const armazem = { getItem: (k) => guardado.get(k) ?? null, setItem: (k, v) => guardado.set(k, v), removeItem: (k) => guardado.delete(k) };
   const quebrado = { getItem: () => { throw new Error("x"); }, setItem: () => { throw new Error("x"); } };
-  t("moldura: sem a chave vale a Fixa", PRE.lerMoldura?.(armazem), "fixa");
+  t("moldura: sem a chave vale a Flutuante", PRE.lerMoldura?.(armazem), "flutuante");
   PRE.gravarMoldura?.("flutuante", armazem);
   t("moldura: a escolha fica", [PRE.lerMoldura?.(armazem), [...guardado.entries()]], ["flutuante", [["afty_mapa_moldura_aparelho_v1", "flutuante"]]]);
   PRE.gravarMoldura?.("fixa", armazem);
   PRE.gravarMoldura?.("lixo", armazem);
-  t("moldura: a Fixa também fica gravada, e valor estranho não entra", [...guardado.values()], ["fixa"]);
+  t("moldura: a Fixa fica escrita na chave e vale, e valor estranho não entra", [[...guardado.values()], PRE.lerMoldura?.(armazem)], [["fixa"], "fixa"]);
   guardado.set("afty_mapa_moldura_aparelho_v1", "lixo");
-  t("moldura: valor estranho e armazenamento bloqueado são a Fixa", [PRE.lerMoldura?.(armazem), PRE.lerMoldura?.(quebrado), PRE.gravarMoldura?.("flutuante", quebrado)], ["fixa", "fixa", undefined]);
+  t("moldura: valor estranho e armazenamento bloqueado são a Flutuante", [PRE.lerMoldura?.(armazem), PRE.lerMoldura?.(quebrado), PRE.gravarMoldura?.("fixa", quebrado)], ["flutuante", "flutuante", undefined]);
+  t("moldura: Avançadas escreve a escolha antes de trocar a tela, e a Fixa segue na lista", [
+    /aoEscolherMoldura=\{\(valor\) => \{\s*gravarMoldura\(valor\);\s*setMoldura\(valor\);/.test(moldura), moldura.includes('const OPCOES_DE_MOLDURA = [["fixa", "Fixa"], ["flutuante", "Flutuante"]];'),
+  ], [true, true]);
   t("moldura: todos os papéis e todos os tamanhos, e com ela desligada a faixa continua na raiz", [
     moldura.includes('useArranjo(raizRef, moldura === "flutuante", noToque, Boolean(aoLugarDaBarra))'), moldura.includes("const flutuante = Boolean(arranjo);") && moldura.includes('const emIlhas = flutuante && !noCelular;'),
     moldura.includes('data-faixa={flutuante ? undefined : faixa} data-moldura={flutuante ? "flutuante" : undefined} data-barra={comBarra ? "sim" : undefined}'),

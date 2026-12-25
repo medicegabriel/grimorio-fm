@@ -6,7 +6,7 @@ import { useDevolverFoco } from "./usar-ilhas.js";
 
 /* VTT dos Encontros, as ILHAS da moldura flutuante do Mestre. Revisão visual, etapa 11, 2026-12-24.
 
-   Só entra com a chave `afty_mapa_moldura_aparelho_v1` em `flutuante` (./preferencia.js). A MolduraDoMapa continua dona do
+   Sai só com a chave `afty_mapa_moldura_aparelho_v1` em `fixa` (./preferencia.js). A MolduraDoMapa continua dona do
    estado: aqui moram as peças, e o que as mede fica em ./usar-ilhas.js. O que cada tamanho mostra é conta de ./arranjo.js. */
 
 const VAO = 8; // entre o botão e a lista, e entre a lista e a borda do mapa
