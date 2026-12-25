@@ -953,6 +953,7 @@ t("toda caixa de marcar do mapa é a do site (a do Atacar é de outra tarefa)", 
   const chegou = lugarDasPortas({ portas: [em(porta("a", [470, 462], [530, 462])), em(n)], tamanho: 36, tela, antes: lugarDasPortas({ portas: [em(n)], tamanho: 36, tela }).lugares });
   t("porta: a que chega não empurra o botão da que já estava", chegou.botoes.find((b) => b.ids[0] === "n")?.y, 344);
 
+  t("porta: o foco espera a ilha montar", texto("BotoesDasPortas.jsx").includes("if (!novo && arranjo.naIlha.includes(id)) return;"), true);
   t("porta: o desenho comum avisa a cada quadro pintado, e só a barra de quem joga tem os botões", [
     /relogio\.desenhou\(inicio, performance\.now\(\)\);\s*aoPintar\?\.\(\);/.test(texto("desenho-comum.js")), texto("MolduraDoMapa.jsx").includes("{comBarra && aoAcionarPorta && ("),
   ], [true, true]);

@@ -126,6 +126,7 @@ export default function BotoesDasPortas({ portas, aoAcionar, camera, cena, token
     if (!id || (document.activeElement && document.activeElement !== document.body)) return;
     const raiz = camada.current?.closest(".vtt");
     const novo = [...(raiz?.querySelectorAll("[data-portas]") ?? [])].find((el) => el.dataset.portas.split("|").includes(id));
+    if (!novo && arranjo.naIlha.includes(id)) return; // a ilha ainda vai montar
     if (!novo) comFoco.current = null;
     (novo ?? palcoRef.current)?.focus({ preventScroll: true });
   });
