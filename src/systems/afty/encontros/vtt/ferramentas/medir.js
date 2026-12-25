@@ -2,23 +2,39 @@
    Plano: PLANO-VTT-GRIMORIO-v1.2, seções 3.2 e 3.3 (R-20), DR-01. A conta é a de `grade.js` (T-12), no modo diagonal da mesa
    (`contexto.diagonal`, Chebyshev quando a tela não diz).
 
-   Todos, inclusive o espectador. Cada toque põe um ponto, e a régua segue o cursor até o próximo. Arrastar de um ponto a
-   outro também mede, e soltar fixa o ponto. Esc apaga a régua. A régua é só desta tela: nada vai para a cena nem para a
-   Sala (o caminho de quem mexe um token é a trilha de T-14). Sem grade calibrada o texto não aparece, e o aviso diz por quê. */
+   Todos, inclusive o espectador. Apertar, arrastar e soltar (autor, 2026-12-25): a linha vai do centro do token ou da casa onde
+   o gesto começou ao centro da casa do cursor, com o texto junto do cursor, e some ao soltar. Soltar com Shift guarda um ponto de
+   passagem, e a régua segue o cursor até soltar sem ele. Esc apaga a régua, que é só desta tela: nada vai para a cena nem para
+   a Sala (o caminho de quem mexe um token é a trilha de T-14). Sem grade calibrada o texto não aparece, e o aviso diz por quê. */
 
 import { Ruler } from "lucide-react";
 import { registrarFerramenta } from "../telas/encaixes.js";
-import { medirPixels, textoMetros } from "../grade.js";
-import { emMundo } from "./comum.js";
+import { celulaDoPonto, celulaHexDoPonto, centroDaCelula, centroDaCelulaHex, medirPixels, textoMetros } from "../grade.js";
 import { estadoDasFerramentas } from "./estado.js";
+import { lugarDaEtiqueta } from "./marcas.js";
 
-const ARRASTO_MINIMO_PX = 6;
 export const AVISO_SEM_REGUA = "Cena Sem Calibração";
 
 /** O texto da régua para o caminho, ou null sem medida. */
 export function textoDaRegua(pontos, grade, diagonal) {
   const m = medirPixels(pontos, grade, { diagonal });
   return m ? textoMetros(m.metros) : null;
+}
+
+/** O centro da casa onde o ponto caiu. A grade livre não tem casas, e fica com o próprio ponto. */
+export function centroDaCasa(x, y, grade) {
+  const hex = grade?.tipo === "hexColunas" || grade?.tipo === "hexLinhas";
+  if (!hex && (grade?.tipo ?? "quadrada") !== "quadrada") return [x, y];
+  const c = hex ? celulaHexDoPonto(x, y, grade) : celulaDoPonto(x, y, grade);
+  if (!c) return [x, y];
+  const p = hex ? centroDaCelulaHex(c.q, c.r, grade) : centroDaCelula(c.c, c.l, grade);
+  return [p.x, p.y];
+}
+
+/** O centro de um token de lado par cai entre casas, e a conta sai da casa dele que fica do lado do destino. */
+function saidaDaConta([x, y], para, grade) {
+  if ((grade?.tipo ?? "quadrada") !== "quadrada") return [x, y];
+  return [x + Math.sign(para[0] - x), y + Math.sign(para[1] - y)];
 }
 
 export const FERRAMENTA_MEDIR = registrarFerramenta({
@@ -30,57 +46,55 @@ export const FERRAMENTA_MEDIR = registrarFerramenta({
   criar(api) {
     const estado = estadoDasFerramentas();
     estado.mudar({ ativa: "medir", aviso: null });
-    let fixos = []; // os pontos já postos, em px da cena
-    let cursor = null;
-    let apertado = null; // onde o gesto começou
-
-    const mostrar = () => {
-      const lista = cursor ? [...fixos, cursor] : fixos;
-      if (lista.length < 2) return api.regua(null);
-      const texto = textoDaRegua(lista, api.cena?.grade, api.contexto?.diagonal);
-      return api.regua({ pontos: lista, texto: texto ?? undefined });
-    };
+    let fixos = []; // a partida e os pontos de passagem, em px da cena
+    let visivel = false; // um toque parado não mostra nada
     const grade = () => api.cena?.grade;
-    const semGrade = () => !(grade()?.celulaPx > 0);
+
+    const limpar = () => {
+      fixos = [];
+      visivel = false;
+      api.regua(null);
+    };
+    function mostrar(e) {
+      const ponta = centroDaCasa(e.mundo.x, e.mundo.y, grade());
+      const [de] = fixos;
+      visivel ||= fixos.length > 1 || ponta[0] !== de[0] || ponta[1] !== de[1];
+      if (!visivel) return;
+      const pontos = [...fixos, ponta];
+      api.regua({
+        pontos, texto: textoDaRegua([saidaDaConta(de, pontos[1], grade()), ...pontos.slice(1)], grade(), api.contexto?.diagonal) ?? undefined,
+        pontas: true, rotulo: [e.mundo.x, e.mundo.y], lugar: lugarDaEtiqueta(e.tela, api.camera?.tamanho?.(), e.toque),
+      });
+    }
 
     return {
       aoApertar(e) {
-        if (semGrade()) estado.mudar({ aviso: AVISO_SEM_REGUA });
-        else estado.mudar({ aviso: null });
-        apertado = [e.mundo.x, e.mundo.y];
-        if (!fixos.length) fixos = [apertado];
-        cursor = apertado;
-        mostrar();
+        estado.mudar({ aviso: grade()?.celulaPx > 0 ? null : AVISO_SEM_REGUA });
+        if (!fixos.length) {
+          const t = e.tokenId ? (api.tokens ?? []).find((x) => x.id === e.tokenId) : null;
+          fixos = [t ? [t.x, t.y] : centroDaCasa(e.mundo.x, e.mundo.y, grade())];
+        }
+        mostrar(e);
         return true;
       },
       aoMover(e) {
-        cursor = [e.mundo.x, e.mundo.y];
-        mostrar();
+        if (fixos.length) mostrar(e);
       },
       aoSoltar(e) {
-        const de = apertado;
-        apertado = null;
-        if (!de) return;
-        const fim = e?.mundo ? [e.mundo.x, e.mundo.y] : cursor;
-        const arrastou = fim && Math.hypot(fim[0] - de[0], fim[1] - de[1]) >= emMundo(api, ARRASTO_MINIMO_PX);
-        // O toque parado já pôs o ponto no apertar quando a régua estava vazia, senão ele entra agora.
-        if (arrastou) fixos = [...fixos, fim];
-        else if (fixos[fixos.length - 1] !== de) fixos = [...fixos, de];
-        cursor = null;
-        mostrar();
+        if (!fixos.length) return;
+        if (!e?.shift || !visivel) return limpar();
+        const ponto = centroDaCasa(e.mundo.x, e.mundo.y, grade());
+        const [x, y] = fixos.at(-1);
+        if (ponto[0] !== x || ponto[1] !== y) fixos = [...fixos, ponto];
       },
-      aoCancelar() {
-        apertado = null;
-      },
+      aoCancelar: limpar,
       aoTecla(ev) {
         if (ev.key !== "Escape" || !fixos.length) return false;
-        fixos = [];
-        cursor = null;
-        api.regua(null);
+        limpar();
         return true;
       },
       desmontar() {
-        api.regua(null);
+        limpar();
         estado.mudar({ ativa: null, aviso: null });
       },
     };

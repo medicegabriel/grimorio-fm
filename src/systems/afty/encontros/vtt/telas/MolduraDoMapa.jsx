@@ -979,13 +979,11 @@ export default function MolduraDoMapa({
       else if (selecao.length) selecionar([]);
       return;
     }
-    if (e.target !== palco.current) {
-      // Nos botões do cartão da ferramenta, apagar e desfazer continuam valendo.
-      const noCartao = e.target.closest?.(".vtt-gaveta") && !e.target.matches("input, select, textarea");
-      const daFerramenta = e.key === "Delete" || e.key === "Backspace" || e.key.toLowerCase() === "z";
-      if (noCartao && daFerramenta && instancia.current?.aoTecla?.(e)) e.preventDefault();
-      return;
-    }
+    // Nos botões do cartão da ferramenta, apagar e desfazer continuam valendo.
+    const noCartao = e.target !== palco.current && e.target.closest?.(".vtt-gaveta") && !e.target.matches("input, select, textarea");
+    const daFerramenta = e.key === "Delete" || e.key === "Backspace" || e.key.toLowerCase() === "z";
+    if (noCartao && daFerramenta && instancia.current?.aoTecla?.(e)) e.preventDefault();
+    if (e.target !== palco.current) return;
     if (TECLA_DO_MENU(e)) {
       const marcado = tokens.find((t) => t.id === selecao.at(-1));
       if (marcado) abrirMenuPeloTeclado(marcado);

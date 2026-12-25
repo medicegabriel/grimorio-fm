@@ -14,7 +14,7 @@ import {
 import {
   COR_MEMORIA, COR_VISAO_NO_ESCURO, DURACAO_DO_PING, FONTE_DO_MAPA, OPACIDADE_GRADE, OPACIDADE_MEMORIA,
   NOMES_DE_RESERVA, TEXTO_IMAGEM_AUSENTE, blocosDoQuadro, corDoAmbiente, criarCacheDeNomes, criarCacheDeSprites,
-  criarDesenhista, criarFaixas, degrausDaLuz, faseDoPing, imagemDoNome, inicioDoTexto, TEXTO_DA_REGUA, spriteDoToken,
+  criarDesenhista, criarFaixas, degrausDaLuz, faseDoPing, formasDaRegua, imagemDoNome, inicioDoTexto, TEXTO_DA_REGUA, spriteDoToken,
 } from "./desenho-comum.js";
 import { BORDA_DA_BARRA, CLARO_DA_MARCA, CONTORNO, marcasDoToken } from "./medidas-do-token.js";
 import { arteDoRetrato } from "./retrato-do-token.js";
@@ -480,9 +480,9 @@ function criarPintorPixi(aoPerder) {
     for (const f of formas) if (f.camada !== "areas") grafico(textosDaInterface, f, z);
     if (regua) {
       const pontos = regua.pontos ?? [regua.de, regua.ate];
-      traco.poly(pontos.flat(), false).stroke({ color: s.cores.texto, width: 3 / z, cap: "round" });
-      const [x, y] = pontos[pontos.length - 1];
-      if (regua.texto) textoDaRegua(regua.texto, x, y, z);
+      for (const f of formasDaRegua({ ...regua, pontos }, s.cores.texto)) grafico(textosDaInterface, f, z);
+      const [x, y] = regua.rotulo ?? pontos[pontos.length - 1];
+      if (regua.texto) textoDaRegua(regua.texto, x, y, z, regua.lugar);
     }
     for (const p of pings) {
       const idade = agora - p.inicio;

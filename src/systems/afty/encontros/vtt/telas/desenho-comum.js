@@ -15,7 +15,8 @@
        de C-16. O desenhista não clareia nada por conta própria: quem manda a luz é o chamador.
      desenharInterface({ regua, selecao, vez, alvo, sobre, pings, formas })
        `selecao` são ids, `vez`, `alvo` (o marcado) e `sobre` (o token sob o mouse) um id ou null.
-       `regua` `{ pontos }` ou `{ de, ate }`, com `texto`. `formas` são as de `primitivas.js`, com
+       `regua` `{ pontos }` ou `{ de, ate }`, com `texto`, e da ferramenta Medir também `{ pontas, rotulo, lugar }`: as
+       bolinhas e onde fica o texto. `formas` são as de `primitivas.js`, com
        `camada: "areas"` para ficar por baixo dos tokens e `larguraNaTela: true` para o traço não escalar. */
 
 import { criarCamera } from "./camera.js";
@@ -468,11 +469,21 @@ export function blocosDoQuadro(modelo, fonte, camera, dpr) {
 }
 
 /** A caixa escura do texto da régua e das etiquetas, em px da tela, e onde ela fica quando ninguém diz: à direita da ponta. */
-export const TEXTO_DA_REGUA = Object.freeze({ tamanho: 14, x: 16, margemX: 6, margemY: 4, cor: CLARO_DA_MARCA, fundo: CONTORNO, opacidade: 0.88 });
+export const TEXTO_DA_REGUA = Object.freeze({ tamanho: 16, x: 16, margemX: 6, margemY: 4, cor: CLARO_DA_MARCA, fundo: CONTORNO, opacidade: 0.88 });
 
 /** Onde o texto começa, em px da tela a partir do ponto: `lugar` é `{ dx, dy, alinha }`, e `alinha` diz que lado dele fica no `dx`. */
 export function inicioDoTexto(largura, { dx = TEXTO_DA_REGUA.x, dy = 0, alinha = "esquerda" } = {}) {
   return { x: dx - (alinha === "direita" ? largura : alinha === "centro" ? largura / 2 : 0), y: dy };
+}
+
+/** A linha da régua: clara sobre uma base escura, para aparecer em qualquer arte, e com `pontas` uma bolinha em cada ponto. */
+export function formasDaRegua({ pontos, pontas }, cor) {
+  const linha = (largura, tinta) => ({ tipo: "linha", pontos, cor: tinta, largura, larguraNaTela: true, preenchimento: 0 });
+  const bola = (raioNaTela, tinta) => (p) => ({ tipo: "circulo", pontos: [p], raioNaTela, cor: tinta, largura: 0, preenchimento: 1 });
+  return [
+    linha(7, CONTORNO), ...(pontas ? pontos.map(bola(7.5, CONTORNO)) : []),
+    linha(3, cor), ...(pontas ? pontos.map(bola(5, cor)) : []),
+  ];
 }
 
 /* ---- o desenhista ---- */

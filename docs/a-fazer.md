@@ -3870,6 +3870,7 @@ Esconder a Luz e Névoa é só de exibição no aparelho do Mestre: o corte do q
 **Onde:** `ferramentas/gabaritos.js` (`quadrado`, `ladoDoQuadrado`)
 **Situação:** o Livro cita o Quadrado entre as áreas, mas escreve toda área em raio e não diz como medir a dele. O mapa usa o tamanho como lado: 9 m são 6 por 6 quadrados. Como raio seriam 12 por 12.
 **Precisa:** decisão do autor. Muda só a conta do lado e o rótulo do campo.
+**Anotado:** 2026-12-25, lote 14 da revisão visual do VTT
 
 ## VTT, T-13: o que os tokens e o redutor do VTT deixaram para as tarefas vizinhas (2026-12-09)
 

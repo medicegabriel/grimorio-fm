@@ -992,13 +992,39 @@ const prender = (m, id) => m.estado.mudar({ nota: { selecionada: id, prendendo: 
   t("apertar toma o gesto", m.ferramenta.aoApertar(ev(CENTRO, CENTRO)), true);
   m.ferramenta.aoMover(ev(CENTRO + 300, CENTRO + 300));
   t("a régua mostra a diagonal da mesa (3 quadrados em Chebyshev)", m.registro.regua.texto, "4,5 m");
-  m.ferramenta.aoSoltar(ev(CENTRO + 300, CENTRO + 300));
-  t("soltar fixa o ponto", m.registro.regua.pontos.length, 2);
-  m.ferramenta.aoApertar(ev(CENTRO + 300, CENTRO + 700));
-  m.ferramenta.aoSoltar(ev(CENTRO + 300, CENTRO + 700));
-  t("o toque seguinte é ponto de passagem: 3 na diagonal e 4 em linha, 10,5 m", m.registro.regua.texto, "10,5 m");
-  t("Esc apaga a régua e toma a tecla", [m.ferramenta.aoTecla({ key: "Escape" }), m.registro.regua], [true, null]);
-  t("Esc sem régua deixa a moldura fechar", m.ferramenta.aoTecla({ key: "Escape" }), false);
+  m.ferramenta.aoMover(ev(CENTRO + 330, CENTRO + 270));
+  t("as pontas vão ao centro das casas, e o texto acompanha o cursor", [m.registro.regua.pontos, m.registro.regua.pontas, m.registro.regua.rotulo], [[[CENTRO, CENTRO], [CENTRO + 300, CENTRO + 300]], true, [CENTRO + 330, CENTRO + 270]]);
+  t("e fica fora do cursor", Math.abs(m.registro.regua.lugar.dy) >= 20, true);
+  m.ferramenta.aoSoltar(ev(CENTRO + 330, CENTRO + 270));
+  t("soltar apaga a régua", m.registro.regua, null);
+  m.ferramenta.aoMover(ev(CENTRO + 500, CENTRO));
+  t("e ela não volta com o mouse solto", [m.registro.regua, tecla(m, "Escape")], [null, false]);
+  clicar(m, CENTRO, CENTRO);
+  t("um clique parado não deixa nada", m.registro.regua, null);
+  arrastar(m, [CENTRO, CENTRO], [CENTRO + 300, CENTRO + 300], { shift: true });
+  m.ferramenta.aoMover(ev(CENTRO + 300, CENTRO + 700));
+  t("soltar com Shift guarda a passagem: 3 na diagonal e 4 em linha, 10,5 m", [m.registro.regua.pontos.length, m.registro.regua.texto], [3, "10,5 m"]);
+  clicar(m, CENTRO + 300, CENTRO + 700);
+  t("e soltar sem ele encerra", m.registro.regua, null);
+  m.ferramenta.aoApertar(ev(CENTRO, CENTRO));
+  m.ferramenta.aoMover(ev(CENTRO + 300, CENTRO));
+  t("Esc no meio do arrasto apaga a régua e toma a tecla", [tecla(m, "Escape"), m.registro.regua], [true, null]);
+  m.ferramenta.aoMover(ev(CENTRO + 400, CENTRO));
+  m.ferramenta.aoSoltar(ev(CENTRO + 400, CENTRO));
+  t("e o resto do gesto não a traz de volta", m.registro.regua, null);
+  m.ferramenta.aoApertar(ev(CENTRO, CENTRO));
+  m.ferramenta.aoMover(ev(CENTRO + 300, CENTRO));
+  m.ferramenta.aoCancelar();
+  t("uma pinça no meio também apaga", m.registro.regua, null);
+  m.api.tokens = [{ id: "g", x: 1100, y: 1100, lado: 2 }];
+  const doGrande = [[1250, 1050], [950, 1050], [1050, 1250], [1050, 950]].map(([x, y]) => {
+    m.ferramenta.aoApertar(ev(1040, 1060, { tokenId: "g" }));
+    m.ferramenta.aoMover(ev(x, y));
+    const { pontos, texto } = m.registro.regua;
+    m.ferramenta.aoSoltar(ev(x, y));
+    return [pontos[0], texto];
+  });
+  t("partindo de um token sai do centro dele, e o Grande mede igual para os quatro lados", doGrande, Array(4).fill([[1100, 1100], "1,5 m"]));
   m.ferramenta.desmontar();
   const a = montar("medir", { extra: { diagonal: "alternada" } });
   a.ferramenta.aoApertar(ev(CENTRO, CENTRO));
@@ -1015,6 +1041,10 @@ const prender = (m, id) => m.estado.mudar({ nota: { selecionada: id, prendendo: 
   s.ferramenta.aoMover(ev(100, 100));
   t("sem calibração a régua não escreve metros e avisa", [s.registro.regua.texto, s.estado.ler().aviso], [undefined, "Cena Sem Calibração"]);
   s.ferramenta.desmontar();
+  const h = montar("medir", { grade: { ...GRADE, tipo: "hexLinhas" } });
+  arrastar(h, [5, 5], [95, 5], { shift: true });
+  t("no hexágono a ponta vai ao centro da casa", h.registro.regua.pontos.map((p) => p.map(Math.round)), [[0, 0], [100, 0]]);
+  h.ferramenta.desmontar();
   t("o espectador também mede", porId("medir").papeis.includes("espectador"), true);
 }
 

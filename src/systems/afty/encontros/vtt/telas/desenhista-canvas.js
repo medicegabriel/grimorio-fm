@@ -8,7 +8,7 @@
 import {
   COR_MEMORIA, COR_VISAO_NO_ESCURO, DURACAO_DO_PING, FONTE_DO_MAPA, OPACIDADE_GRADE, OPACIDADE_MEMORIA,
   NOMES_DE_RESERVA, TEXTO_IMAGEM_AUSENTE, blocosDoQuadro, corDoAmbiente, criarCacheDeNomes, criarCacheDeSprites,
-  criarDesenhista, criarFaixas, degrausDaLuz, faseDoPing, imagemDoNome, rgba, inicioDoTexto, TEXTO_DA_REGUA, spriteDoToken,
+  criarDesenhista, criarFaixas, degrausDaLuz, faseDoPing, formasDaRegua, imagemDoNome, rgba, inicioDoTexto, TEXTO_DA_REGUA, spriteDoToken,
 } from "./desenho-comum.js";
 import { BORDA_DA_BARRA, CLARO_DA_MARCA, CONTORNO, marcasDoToken } from "./medidas-do-token.js";
 import { ladoDoToken, linhasDaGrade, pontosDaForma, raioDoCirculo } from "./geometria.js";
@@ -338,9 +338,9 @@ function criarPintorCanvas() {
     for (const f of formas) if (f.camada !== "areas") forma(f, z);
     if (regua) {
       const pontos = regua.pontos ?? [regua.de, regua.ate];
-      forma({ tipo: "linha", pontos, cor: s.cores.texto, largura: 3 / z, preenchimento: 0 }, z);
-      const [x, y] = pontos[pontos.length - 1];
-      if (regua.texto) textoDaRegua(regua.texto, x, y, z);
+      for (const f of formasDaRegua({ ...regua, pontos }, s.cores.texto)) forma(f, z);
+      const [x, y] = regua.rotulo ?? pontos[pontos.length - 1];
+      if (regua.texto) textoDaRegua(regua.texto, x, y, z, regua.lugar);
     }
     for (const p of pings) {
       const idade = agora - p.inicio;
