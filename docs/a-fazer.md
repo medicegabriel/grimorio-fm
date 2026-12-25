@@ -3934,8 +3934,14 @@ T-18 concluída tecnicamente na mesa local em 19/12, com configuração persiste
 
 ### PixiJS acima do alvo no zoom
 **Onde:** `vtt/telas/desenhista-pixi.js`
-**Situação:** com 40 tokens e o mapa inteiro, o custo do quadro no zoom ficou em 2,6 ms (p95), contra o alvo de 2 ms. No Canvas 2D ficou em 1,2 ms. Medido em 2026-12-24, no computador.
+**Situação:** com 40 tokens e o mapa inteiro, o custo do quadro no zoom fica perto de 3 ms (p95, de 3,0 a 3,4), contra o alvo de 2 ms e 0,7 ms antes da revisão visual. No Canvas 2D fica em 1,3 ms, contra 0,5 ms. Com a CPU reduzida 4 vezes, o PixiJS chega a 11 a 18 ms. Medido em 2026-12-25, no computador.
 **Precisa:** medir num celular de verdade antes de mexer mais.
+**Anotado:** 2026-12-25, etapa 17
+
+### Abas do painel da Sala cortadas no tablet deitado
+**Onde:** o painel da Sala de quem joga, em 1024 por 768 com toque (`PainelDaSala.jsx`)
+**Situação:** com a aba Criaturas aberta, o ícone da última aba (Registro) aparece cortado ao lado do Fechar.
+**Precisa:** as cinco abas caberem, ou quebrarem a linha.
 **Anotado:** 2026-12-25, etapa 17
 
 ### Porta atrás de outra porta
