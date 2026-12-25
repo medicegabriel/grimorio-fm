@@ -89,10 +89,11 @@ export function BarraCurta({ tipo, atual, max, temp = 0, rotulo, semNumero = fal
 
 /* ---------- aviso ---------- */
 
-export function Aviso({ children, tom = "aviso", acao = null, onFechar = null, papel = "status" }) {
+/* `tom="neutro"` é o que não é problema (D-33), com o ícone do assunto no lugar do triângulo. */
+export function Aviso({ children, tom = "aviso", icone: Icone = AlertTriangle, acao = null, onFechar = null, papel = "status" }) {
   return (
     <div className="ec-aviso" data-tom={tom} role={papel}>
-      <AlertTriangle aria-hidden="true" />
+      <Icone aria-hidden="true" />
       <span className="ec-aviso-texto">{children}</span>
       {acao}
       {onFechar && (

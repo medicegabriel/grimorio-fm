@@ -580,10 +580,11 @@ O tamanho que conta é o da moldura, e as contas são todas de `telas/arranjo.js
 - **Token.** Vez em anel roxo tracejado, seleção em anel contínuo e aro na cor do lado (D-107 e D-108). Nome e Vida têm o mesmo
   tamanho na tela em qualquer zoom (`medidas-do-token.js`), e a arte com moldura própria aparece inteira (`retrato-do-token.js`).
 - **Alvo do Mestre** (autor, 2026-12-25). Marcar Como Alvo no menu do token marca e desmarca, na Sala e fora dela, em quatro riscos
-  em volta do token (D-110) e num aviso com Atacar. O ataque aberto pelo menu ou pelo aviso começa nesse alvo, e pelo aviso ataca
+  em volta do token (D-110) e num aviso com Atacar, neutro e com o ícone de mira, igual ao de quem joga. O ataque aberto pelo menu ou pelo aviso começa nesse alvo, e pelo aviso ataca
   quem está na vez, ou o outro selecionado. A marca é só da tela do Mestre, como a de quem joga: não é gravada nem vai à Sala, e
   outro Mestre não a vê. Some na Prévia de Jogador, no Finalizado e com o token fora do piso à vista. Marcador não é alvo. Dono
-  continua fora do menu do Mestre, por decisão do autor.
+  continua fora do menu do Mestre, por decisão do autor. A marca do Mestre fica depois do ataque, até ele desmarcar (autor,
+  2026-12-25). A de quem joga sai ao enviar o ataque.
 - **Livros.** O botão flutuante some com o mapa aberto (`data-mapa-aberto`), e os livros abrem pelo trilho ou pelo Mais.
 - **Só a porta que ele vê** (autor, 2026-12-25). O botão pede a porta a até uma casa do token, um pedaço dela na área à vista e o
   caminho até o token sem parede nem porta fechada (`olharDasPortas`, `src/nuvem/sala-vtt.js`). Com vários olhos na mesma conta

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { DoorClosed, DoorOpen, Map as IconeDoMapa } from "lucide-react";
+import { Crosshair, DoorClosed, DoorOpen, Map as IconeDoMapa } from "lucide-react";
 
 import { useCamadaDeVoltar } from "../../celular/camadas";
 import { Aviso, BarraCurta, Confirmar } from "../../systems/afty/encontros/telas/pecas-encontro";
@@ -415,7 +415,7 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
             {avisoDoPedido && <Aviso onFechar={() => setPedido(null)}>{avisoDoPedido}</Aviso>}
             {avisoDoPasso && <Aviso onFechar={() => setAvisoDoPasso(null)}>{avisoDoPasso}</Aviso>}
             {alvoAtual && !janelaAberta && (
-              <Aviso tom="info" onFechar={() => setAlvoMarcado(null)} acao={(
+              <Aviso tom="neutro" icone={Crosshair} onFechar={() => setAlvoMarcado(null)} acao={(
                 <button type="button" className="afty-botao" disabled={!!combate.motivo} title={combate.motivo ?? "Atacar"} onClick={() => { setEnviado(null); setAtaque({ alvoId: alvoAtual.id, vez: vezAgora }); }}>Atacar</button>
               )}>{`Alvo: ${alvoAtual.nome}`}</Aviso>
             )}

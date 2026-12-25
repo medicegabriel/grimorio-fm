@@ -469,6 +469,7 @@
 .vtt-avisos-da-tela, .vtt-avisos-da-tela > .ec-avisos { display: contents; }
 .vtt-avisos .ec-avisos > * { flex: none; max-width: 100%; pointer-events: auto; }
 .vtt[data-moldura="flutuante"] .vtt-avisos .ec-aviso { background: color-mix(in oklab, var(--afty-aviso) 10%, var(--afty-card)); }
+.vtt[data-moldura="flutuante"] .vtt-avisos .ec-aviso[data-tom="neutro"] { background: var(--afty-card); }
 /* O cartão da ferramenta fica na altura do botão dela. O que falta de altura sai primeiro da descida, e só depois do cartão,
    que rola por dentro. Por isso a descida é uma peça da camada, que encolhe muito antes dele. */
 .vtt[data-moldura="flutuante"] .vtt-camada:has(> .vtt-gaveta:not([hidden]))::before {

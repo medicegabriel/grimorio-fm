@@ -576,6 +576,10 @@ const cena = { id: "c1", grade: { metrosPorCelula: 1.5 }, pisos: [{ id: "p1", or
     /aoMarcarAlvo=\{podeSerAlvo\(id\)/.test(tela), /opcoesDeDono=/.test(tela), /alvoId: \[alvo\?\.id, \.\.\.selecaoViva\]/.test(tela),
     /const podeSerAlvo = \(id\) => !finalizado && !previaVisao && /.test(tela), [...tela.matchAll(/^.*setAlvoMarcado\(.*$/gm)].some(([l]) => /acoes\.|despachar|sala/.test(l)),
   ], [true, false, true, true, false]);
+  // O aviso do alvo não é problema (autor, 2026-12-25): neutro e com a mira do menu, para o Mestre e para quem joga.
+  const doAlvo = [tela, readFileSync(new URL("../src/nuvem/sala-ui/MapaDoJogador.jsx", import.meta.url), "utf8")];
+  const cssDoAviso = readFileSync(new URL("encontro-g2.css", ENC), "utf8").match(/\.ec-aviso\[data-tom="neutro"\] \{[^}]*\}/)?.[0] ?? "--afty-aviso";
+  t("o aviso do alvo é neutro e com a mira, nos dois papéis", [doAlvo.map((x) => /<Aviso tom="neutro" icone=\{Crosshair\} onFechar=\{\(\) => setAlvoMarcado\(null\)\}/.test(x)), cssDoAviso.includes("--afty-aviso")], [[true, true], false]);
   const marcas = ["PainelCriatura252.jsx", "LutaDoMestre.jsx"].map((n) => readFileSync(new URL(`telas/${n}`, ENC), "utf8")).join("");
   t("a ficha da 2.5.2 marca as quatro partes", ["cabeca", "vitais", "acoes", "condicoes"].filter((p) => !new RegExp(`(data-)?parte="${p}"`).test(marcas)), []);
   t("tirar o registro tira o item", MENU.itensDoEncaixe(), []);

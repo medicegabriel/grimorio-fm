@@ -2,7 +2,7 @@ import { vttLigado } from "../vtt/telas/preferencia";
 import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import {
-  ArrowLeft, Copy, Skull, RotateCcw, Trophy, ScrollText, Settings, Inbox, Sparkles, Map as IconeDoMapa, Grid3x3, FileUp,
+  Crosshair, ArrowLeft, Copy, Skull, RotateCcw, Trophy, ScrollText, Settings, Inbox, Sparkles, Map as IconeDoMapa, Grid3x3, FileUp,
   List, UserPlus, RotateCw, Flag, SkipForward, Play, ListOrdered, FileText, FolderOpen, Search, Shapes, Undo2, Wand2,
 } from "lucide-react";
 
@@ -910,7 +910,7 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
             {!finalizado && naSala?.avisosDoMapa}
             {avisoMapa && <Aviso onFechar={() => setAvisoMapa(null)}>{avisoMapa}</Aviso>}
             {alvo && !ataqueAberto && (
-              <Aviso tom="info" onFechar={() => setAlvoMarcado(null)} acao={atacanteDoAlvo && (
+              <Aviso tom="neutro" icone={Crosshair} onFechar={() => setAlvoMarcado(null)} acao={atacanteDoAlvo && (
                 <button type="button" className="afty-botao" title={`Atacar com ${nomeDe(atacanteDoAlvo)}`} onClick={() => setAtaqueAberto({ atacanteId: atacanteDoAlvo, alvoId: alvo.id })}>Atacar</button>
               )}>{`Alvo: ${alvo.nome}`}</Aviso>
             )}

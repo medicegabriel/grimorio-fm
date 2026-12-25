@@ -107,6 +107,7 @@
 /* ---------- peças ---------- */
 .ec-aviso { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid color-mix(in oklab, var(--afty-aviso) 45%, transparent);
   border-radius: var(--ec-r); background: color-mix(in oklab, var(--afty-aviso) 10%, transparent); color: var(--afty-aviso); font-size: 13px; }
+.ec-aviso[data-tom="neutro"] { border-color: var(--afty-borda-forte); background: var(--afty-card); color: var(--afty-texto); }
 .ec-aviso-texto { flex: 1; min-width: 0; }
 .ec-retrato { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--ec-r); object-fit: cover;
   border: 1px solid var(--afty-borda-forte); background: color-mix(in oklab, var(--afty-destaque) 14%, var(--afty-poco));
