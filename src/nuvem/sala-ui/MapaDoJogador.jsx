@@ -11,6 +11,7 @@ import MenuDoToken from "../../systems/afty/encontros/vtt/menu/MenuDoToken";
 import { contextoDoMenu, montarMenu } from "../../systems/afty/encontros/vtt/menu/menu-do-token";
 import { CELULAR } from "../../systems/afty/encontros/vtt/telas/arranjo";
 import { celulaDe } from "../../systems/afty/encontros/vtt/telas/geometria";
+import { nomesDasPortas, portasAoAlcance } from "../../systems/afty/encontros/vtt/telas/lugar-das-portas";
 import MapaDoEncontro from "../../systems/afty/encontros/vtt/telas/MapaDoEncontro";
 import { COR_DO_LADO } from "../../systems/afty/encontros/vtt/telas/medidas-do-token";
 import "../../systems/afty/encontros/vtt/telas/paineis";
@@ -157,12 +158,6 @@ function encaixarNaCena(ponto, token, cena) {
   const q = celulaDoPonto(ponto.x, ponto.y, grade);
   return q ? centroDaCelula(q.c, q.l, grade) : ponto;
 }
-
-const distanciaAoSegmento = (p, [ax, ay], [bx, by]) => {
-  const [dx, dy] = [bx - ax, by - ay];
-  const t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.y - ay) * dy) / (dx * dx + dy * dy || 1)));
-  return Math.hypot(p.x - ax - t * dx, p.y - ay - t * dy);
-};
 
 const lerSemNotas = () => null;
 
@@ -319,8 +314,12 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
       setAlvoMarcado(null);
     } catch (e) { setRolado({ ...rolado, enviando: false, erro: e?.codigo ?? "Falha ao Pedir" }); }
   };
-  const portas = papel !== "jogador" ? [] : cena.pisos[0].portas.filter((p) => p.estado !== "trancada")
-    .map((p) => ({ ...p, por: meus.find((t) => distanciaAoSegmento(t, p.a, p.b) <= celula)?.id ?? null })).filter((p) => p.por);
+  const portas = papel === "jogador" ? portasAoAlcance(cena.pisos[0].portas, meus, celula) : [];
+  const nomes = nomesDasPortas(portas, celula, (t) => resumos[t.id]?.nome ?? t.nome); // o token do delegado leva a marca no nome
+  const acionarPorta = (id) => {
+    const p = portas.find((x) => x.id === id);
+    return p && vista.abrirPorta(id, p.por.id, { ...atual, aberta: p.estado !== "aberta" });
+  };
 
   const menu = (id, fechar) => {
     const t = tokens.find((x) => x.id === id);
@@ -378,24 +377,25 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
         }}
         renderMenuDoToken={papel === "espectador" ? null : menu} pings={estado.pings.filter((p) => p.cenaId === atual.cenaId && p.piso === atual.piso)}
         contexto={{ naSala: true, conta, diagonal, editarCena: notas ? (passo) => notas.editar(cenaDaVista, passo) : semEdicao, aoPing: mostrar, delegacao: menuDaDelegacao, ...notas?.contexto }}
-        controlesDaCena={pisos.length > 1 || portas.length ? (
+        portas={portas.map((p) => ({ ...p, nome: nomes[p.id] }))} aoAcionarPorta={acionarPorta}
+        controlesDaCena={(ilhas) => (pisos.length > 1 || (!ilhas && portas.length) ? (
           <div className="vtt-controles-cena">
             {pisos.length > 1 && (
               <select className="afty-campo" aria-label="Piso" value={atual.chave} onChange={(e) => setEscolhido(e.target.value)}>
                 {pisos.map((p) => <option key={p.chave} value={p.chave}>{p.rotulo}</option>)}
               </select>
             )}
-            {portas.map((p) => {
+            {!ilhas && portas.map((p) => {
               const aberta = p.estado === "aberta";
               const Icone = aberta ? DoorClosed : DoorOpen;
               return (
-                <button key={p.id} type="button" className="afty-botao" onClick={() => vista.abrirPorta(p.id, p.por, { ...atual, aberta: !aberta })}>
+                <button key={p.id} type="button" className="afty-botao" onClick={() => acionarPorta(p.id)}>
                   <Icone aria-hidden="true" />{aberta ? "Fechar Porta" : "Abrir Porta"}
                 </button>
               );
             })}
           </div>
-        ) : null}
+        ) : null)}
         avisosDaCena={(
           <>
             {semMestre(retrato) && <Aviso>{AVISOS_DO_PROJETOR.SEM_MESTRE}</Aviso>}

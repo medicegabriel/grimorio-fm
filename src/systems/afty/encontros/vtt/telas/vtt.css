@@ -635,6 +635,32 @@
 .vtt[data-moldura="flutuante"] .vtt-camada > .vtt-piso { flex: none; align-self: flex-start; max-width: 100%; }
 /* O painel da Sala no lugar do painel da direita: é ele quem tem o título e o que rola. */
 .vtt[data-moldura="flutuante"] .vtt-painel-da-sala { padding: 0; }
+
+/* O botão na porta (etapa 14B). A camada fica entre o palco e as ilhas, e só os botões recebem o ponteiro. Cada peça é um ponto
+   que a conta move (BotoesDasPortas.jsx), com o botão no meio dele. */
+.vtt-portas { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.vtt-portas:has(.vtt-portas-lista) { z-index: 5; }
+.vtt-porta { position: absolute; top: 0; left: 0; width: 0; height: 0; }
+.vtt-porta > i { position: absolute; top: -1px; left: 0; height: 2px; background: var(--afty-destaque); box-shadow: 0 0 0 1px var(--afty-card); transform-origin: 0 50%; }
+.vtt-porta > :is(button, span) { position: absolute; transform: translate(-50%, -50%); }
+.vtt-porta-grupo { display: inline-flex; }
+.vtt-porta-botao { position: relative; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; flex: none; width: var(--vtt-alvo); height: var(--vtt-alvo); padding: 0; border: 1px solid var(--afty-destaque); border-radius: var(--afty-raio-peq); background: var(--afty-card); color: var(--afty-destaque-texto); box-shadow: 0 2px 8px rgb(0 0 0 / 0.5); cursor: pointer; pointer-events: auto; }
+.vtt-porta-botao > small { font-size: 0.75rem; font-weight: 700; }
+.vtt-porta-botao:is([aria-disabled="true"]) { border-color: var(--afty-borda-forte); color: var(--afty-texto-suave); cursor: default; }
+@media (hover: hover) {
+  .vtt-porta-botao:not([aria-disabled="true"]):hover { background: color-mix(in oklab, var(--afty-destaque) 24%, var(--afty-card)); }
+}
+.vtt-porta[data-fora] { overflow: hidden; clip-path: inset(50%); width: 1px; height: 1px; }
+.vtt-portas-lista { position: absolute; top: calc(100% + 4px); left: 50%; z-index: 1; display: flex; flex-direction: column; gap: 2px; width: max-content; max-width: 280px; padding: 5px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--afty-borda-forte); border-radius: var(--afty-raio-peq); background: var(--afty-card); box-shadow: var(--afty-sombra); transform: translateX(-50%); pointer-events: auto; }
+.vtt-portas-lista[data-lado="cima"] { top: auto; bottom: calc(100% + 4px); }
+.vtt-portas-lista > * { flex: none; }
+.vtt-piso .vtt-porta-grupo { position: relative; }
+.vtt-piso .vtt-portas-lista { left: 0; transform: none; }
+.vtt.afty-ficha .vtt-portas-lista .vtt-botao { justify-content: flex-start; min-height: var(--vtt-alvo); }
+.vtt-portas-lista .vtt-botao[aria-disabled="true"] { opacity: 0.6; }
+/* Com a mão ocupada (um token no arrasto, uma ferramenta em uso) o ponteiro passa para o mapa. O teclado continua valendo. */
+.vtt:is([data-arrastando], :has(.vtt-palco[data-ferramenta="sim"])) .vtt-portas { opacity: 0.35; }
+.vtt:is([data-arrastando], :has(.vtt-palco[data-ferramenta="sim"])) .vtt-portas * { pointer-events: none; }
 .vtt-painel-da-sala .ec-aba-mini small:not([data-alerta]) { color: var(--afty-texto-suave); }
 .vtt-painel-da-sala .sl-painel { display: flex; flex: 0 1 auto; min-height: 0; border: 0; background: none; }
 

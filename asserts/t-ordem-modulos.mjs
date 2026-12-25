@@ -158,6 +158,7 @@ const FOLHAS = [
   ["encontros/vtt/telas/primitivas.js", "o que a cena manda desenhar por papel, lido pelos dois desenhistas"],
   ["encontros/vtt/telas/selecao.js", "a escolha do renderizador, que carrega os desenhistas só por import()"],
   ["encontros/vtt/telas/preferencia.js", "a preferência de aparelho e a chave dev_vtt, lidas antes de qualquer tela"],
+  ["encontros/vtt/telas/lugar-das-portas.js", "a conta do botão na porta, lida pela tela da Sala e pela camada de botões"],
   ["encontros/vtt/telas/arranjo.js", "as contas da moldura flutuante, lidas pela moldura e pelas ilhas"],
   ["encontros/vtt/telas/encaixes.js", "o registro de painéis, ações e ferramentas, importado por quem se registra"],
   ["encontros/vtt/grade.js", "a medição da grade e da diagonal da mesa, lida pelo mapa, pelo movimento e pelos gabaritos"],

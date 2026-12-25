@@ -74,6 +74,14 @@ const PECAS = [
 ];
 const pecasDe = (raiz) => PECAS.flatMap(([seletor, extra]) => [...raiz.querySelectorAll(seletor)].map((el) => [el, extra]));
 
+/* O que o botão da porta não pode cobrir, em px do mapa: as peças de verdade, e não as caixas que as guardam. */
+const COBREM = ".vtt-ilha, .vtt-avisos :is(.ec-aviso, .vtt-aviso), .vtt-rodape > *, .vtt-painel, .vtt-gaveta";
+function medirPecas(raiz) {
+  const r = raiz.getBoundingClientRect();
+  return [...raiz.querySelectorAll(COBREM)].map((el) => el.getBoundingClientRect()).filter((c) => c.width && c.height)
+    .map((c) => ({ left: c.left - r.left, top: c.top - r.top, right: c.right - r.left, bottom: c.bottom - r.top }));
+}
+
 /** Quanto as ilhas cobrem agora, por lado, para a câmera (`folga`). */
 export const medirFolga = (raiz) => folgaDasIlhas(raiz.getBoundingClientRect(), pecasDe(raiz).map(([el, extra]) => {
   const { left, top, right, bottom } = el.getBoundingClientRect();
@@ -85,9 +93,11 @@ export const medirFolga = (raiz) => folgaDasIlhas(raiz.getBoundingClientRect(), 
  * a ilha do turno dividem a mesma faixa de largura (o painel então termina acima dela). Medidas, porque a ilha do turno segue
  * o nome de quem está na vez e o painel segue a aba. A marca não muda largura nenhuma, e por isso não oscila.
  *
+ * `aoMedir` recebe os retângulos das peças, para o botão da porta. Precisa ser estável entre renders.
+ *
  * `montadas` é um texto que muda quando alguma peça entra ou sai. O tamanho delas é do ResizeObserver, nunca de cada quadro.
  */
-export function useIlhas(raizRef, camera, ligada, montadas) {
+export function useIlhas(raizRef, camera, ligada, montadas, aoMedir = null) {
   useLayoutEffect(() => {
     const raiz = raizRef.current;
     if (!ligada || !raiz) return undefined;
@@ -107,6 +117,7 @@ export function useIlhas(raizRef, camera, ligada, montadas) {
         cartao.style.setProperty("--vtt-bico", `${bico ?? 0}px`);
       }
       camera.guardarFolga(medirFolga(raiz));
+      aoMedir?.(medirPecas(raiz));
     };
     medir();
     const observador = new ResizeObserver(medir);
@@ -117,7 +128,7 @@ export function useIlhas(raizRef, camera, ligada, montadas) {
       observador.disconnect();
       trilho?.removeEventListener("scroll", medir);
     };
-  }, [raizRef, camera, ligada, montadas]);
+  }, [raizRef, camera, ligada, montadas, aoMedir]);
 
   useLayoutEffect(() => {
     const raiz = raizRef.current;

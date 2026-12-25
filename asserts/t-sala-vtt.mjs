@@ -553,9 +553,31 @@ const areaDe = (x0, x1, extra = {}) => ({
   ], [true, true, true]);
   t("14A. embaixo do mapa inteiro a página não recebe foco, e a ficha do colega fecha o mapa antes", [tela.includes('inert={noMapa ? "" : undefined}'), tela.includes("noMapa.fecharMapa(() => setColega(id))")], [true, true]);
   t("14A. a ilha de Piso não existe com um piso só, e conta como peça de cima", [
-    mapa.includes("{pisos.length > 1 && ("), moldura.includes('{comBarra && controles && <section className="vtt-ilha vtt-piso" aria-label="Piso">'), ilhas.includes('[".vtt-piso", { lado: "cima" }]'),
+    mapa.includes("{pisos.length > 1 && ("), moldura.includes("{comBarra && (controles || portaNaIlha) && ("), ilhas.includes('[".vtt-piso", { lado: "cima" }]'),
   ], [true, true, true]);
   t("14A. o desenho da barra é só dela", css.includes(".vtt-barra") && !/^\.ec-faixa/m.test(css), true);
+}
+
+/* Revisão visual do VTT, etapa 14B: o botão na porta usa só o que a vista trouxe, e o pedido sai como antes. */
+{
+  const L = await import("../src/systems/afty/encontros/vtt/telas/lugar-das-portas.js").catch(() => ({ portasAoAlcance: () => null, nomesDasPortas: () => null }));
+  const cabecalho = { cenaId: "c1", piso: "p1", nome: "Torre", largura: 700, altura: 700, grade: { celulaPx: 70, metrosPorCelula: 1.5 }, ambiente: { luz: "plena" } };
+  // A secreta vem da projeção como parede. Aqui ela é a parede de x 400, colada no token.
+  const cena = V.cenaDaVista({ elementos: {
+    cabecalho, paredes: [{ a: [400, 300], b: [400, 370] }],
+    portas: [{ id: "d1", a: [300, 400], b: [370, 400], estado: "fechada" }, { id: "d2", a: [270, 300], b: [270, 370], estado: "trancada" }, { id: "d3", a: [300, 180], b: [370, 180], estado: "fechada" }],
+  } });
+  const lia = { id: "lia", nome: "Lia", x: 335, y: 335 };
+  const perto = L.portasAoAlcance(cena.pisos[0].portas, [lia], 70);
+  t("14B. a secreta, a trancada e a que está a mais de uma casa não têm botão nem nome", [perto?.map((p) => p.id), Object.keys(L.nomesDasPortas(perto ?? [], 70) ?? {})], [["d1"], ["d1"]]);
+  const mapa = semComentario(fonte("nuvem/sala-ui/MapaDoJogador.jsx"));
+  t("14B. quem assiste não tem botão, e as duas molduras usam a mesma conta", [
+    mapa.includes('papel === "jogador" ? portasAoAlcance(cena.pisos[0].portas, meus, celula) : []'), mapa.split("portasAoAlcance(").length - 1, mapa.includes("{!ilhas && portas.map((p) => {"),
+  ], [true, 1, true]);
+  t("14B. o pedido leva a porta e o token dela, e a ação do banco é a de antes", [
+    mapa.includes('vista.abrirPorta(id, p.por.id, { ...atual, aberta: p.estado !== "aberta" })'),
+    fonte("nuvem/sala-vtt.js").includes('p_combatente: a.combatente ?? null, p_cena_id: a.cenaId, p_piso: a.piso, p_porta: a.porta, p_estado: a.estado'),
+  ], [true, true]);
 }
 
 if (bad.length) { console.log(`${bad.length} FALHARAM, ${ok} passaram:\n` + bad.map((x) => "  - " + x).join("\n")); process.exit(1); }

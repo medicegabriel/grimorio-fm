@@ -9,6 +9,7 @@ import FolhaInferior from "../../../../../celular/FolhaInferior.jsx";
 import { useCamadaDeVoltar } from "../../../../../celular/camadas.js";
 import { useCelular } from "../../../../../celular/usar-celular.js";
 import { useFaixaDeLargura } from "../../telas/pecas-dados.js";
+import BotoesDasPortas from "./BotoesDasPortas.jsx";
 import { criarCamera } from "./camera.js";
 import { acesoNoTrilho, acoes as lerAcoes, assinar as assinarEncaixes, doPapel, paineis as lerPaineis } from "./paineis.js";
 import { ferramentas as lerFerramentas } from "../ferramentas/itens.js";
@@ -271,6 +272,8 @@ function BotaoDeAcao({ acao, consulta, comNome, noToque, aoAcionar }) {
   );
 }
 
+const SEM_PORTAS = Object.freeze([]);
+
 export default function MolduraDoMapa({
   cena, pisoId = null, blocos = null, tokens = [], visao = null, papel = "mestre", conta = null,
   titulo = cena?.nome, subtitulo = null, onVoltar = null, acaoPrincipal = null,
@@ -283,6 +286,7 @@ export default function MolduraDoMapa({
   aoLugarDaBarra = null, // o mesmo para a barra de quem joga, que toma o lugar das ilhas de cima e da do turno
   painelDaSala = null, aoLugarDoPainel = null, // { aberto, fechar }: o painel de fora, que divide o lugar com o da direita, e o elemento dele
   aoMudarMoldura = null,
+  portas = SEM_PORTAS, aoAcionarPorta = null, // as que quem joga alcança agora, com `nome` e `por`. Só a barra dele tem os botões delas
   rodada = null, vezNome = null, pausa = null, acoesDaSala = null, faixaDaLuta = null, somenteLeitura = null, acaoDoVazio = null,
 }) {
   const [raiz, setRaiz] = useState(null);
@@ -307,6 +311,15 @@ export default function MolduraDoMapa({
   }, []);
 
   const palco = useRef(null);
+  /* Os botões das portas: a conta do lugar roda a cada quadro e quando uma ilha muda de tamanho. */
+  const pintarPortas = useRef(null);
+  const pecasNaTela = useRef([]);
+  const [portaNaIlha, setPortaNaIlha] = useState(false);
+  const [lugarDaPorta, setLugarDaPorta] = useState(null);
+  const guardarPecas = useCallback((pecas) => {
+    pecasNaTela.current = pecas;
+    pintarPortas.current?.();
+  }, []);
   const [camera] = useState(criarCamera);
   const [preferencia, setPreferencia] = useState(lerPreferencia);
   const [emUso, setEmUso] = useState(null);
@@ -397,7 +410,7 @@ export default function MolduraDoMapa({
 
   useEffect(() => {
     let vivo = true;
-    desenhista.montar(palco.current, { aoMedir: () => vivo && setMedido(true) })
+    desenhista.montar(palco.current, { aoMedir: () => vivo && setMedido(true), aoPintar: () => pintarPortas.current?.() })
       .then(() => {
         if (!vivo) return;
         setEmUso(desenhista.nome);
@@ -482,6 +495,13 @@ export default function MolduraDoMapa({
     mostrado.current = { id: t.id, x, y, z, ate: performance.now() + ESPERA_DO_AVISO };
   }, [camera, limitesDeAgora]);
 
+  /* O foco do teclado numa porta fora da tela, ou embaixo de uma ilha: a câmera a traz, com espaço em volta para o botão. */
+  const mostrarPorta = useCallback((p) => {
+    camera.mostrar((p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2, {
+      volta: { cima: 60, direita: 60, baixo: 60, esquerda: 60 }, limites: limitesDeAgora(), folga: medirFolga(raizRef.current),
+    });
+  }, [camera, limitesDeAgora]);
+
   /* O Visto por some e volta a cada turno, às vezes no mesmo quadro (o ResizeObserver não veria). Se ele volta por cima do token que a câmera acabou
      de mostrar, ela confere de novo, menos quando a pessoa já mexeu no mapa. */
   useEffect(() => {
@@ -549,6 +569,7 @@ export default function MolduraDoMapa({
 
   const limparArrasto = () => {
     arrasto.current = null;
+    raizRef.current?.removeAttribute("data-arrastando");
     pintarTokens();
     pintarInterface();
   };
@@ -572,6 +593,7 @@ export default function MolduraDoMapa({
     },
     arrastar: (token, ponto) => {
       arrasto.current = { id: token.id, ...ponto, regua: reguaDoArrasto?.(token, { x: token.x, y: token.y }, ponto) ?? null };
+      raizRef.current?.setAttribute("data-arrastando", "sim"); // direto no elemento: o arrasto não renderiza a cada passo
       if (!selecao.includes(token.id)) selecionar(somando ? [...selecao, token.id] : [token.id]);
       pintarTokens();
       pintarInterface();
@@ -952,7 +974,7 @@ export default function MolduraDoMapa({
   const botoesDaSala = daSala(false);
   const controles = typeof controlesDaCena === "function" ? controlesDaCena(flutuante) : controlesDaCena;
   const temRodape = bandeja || (barraDeGrupo && selecao.length > 0) || (estreita && somando);
-  useIlhas(raizRef, camera, flutuante, [idDireito, painelEsquerdo?.id, cartaoAberto && ferramenta.id, Boolean(temRodape), Boolean(botoesDaSala), salaAberta, comBarra && Boolean(controles), arranjo && marcasDoArranjo(arranjo)].join());
+  useIlhas(raizRef, camera, flutuante, [idDireito, painelEsquerdo?.id, cartaoAberto && ferramenta.id, Boolean(temRodape), Boolean(botoesDaSala), salaAberta, comBarra && Boolean(controles), portaNaIlha, arranjo && marcasDoArranjo(arranjo)].join(), comBarra ? guardarPecas : null);
 
   const IconeDaAcao = acaoPrincipal?.icone;
   const temTrilho = !estreita && !flutuante && (ferramentas.length > 0 || daEsquerda.length > 0 || podeSomar);
@@ -1068,9 +1090,22 @@ export default function MolduraDoMapa({
             data-ferramenta={ferramenta ? "sim" : "nao"} data-desenhista={emUso ?? ""}
           />
 
+          {comBarra && aoAcionarPorta && (
+            <BotoesDasPortas
+              portas={portas} aoAcionar={aoAcionarPorta} camera={camera} cena={cena} tokens={tokens} vez={vezTokenId} selecao={selecao} toque={noToque}
+              ilhasRef={pecasNaTela} pintarRef={pintarPortas} palcoRef={palco} lugarNaIlha={lugarDaPorta} aoPrecisarDaIlha={setPortaNaIlha}
+              mostrar={mostrarPorta}
+            />
+          )}
+
           {/* Na moldura flutuante é a coluna livre entre as ilhas, que deixa o gesto passar para o mapa. Na fixa é como se não existisse. */}
           <div className="vtt-camada">
-            {comBarra && controles && <section className="vtt-ilha vtt-piso" aria-label="Piso">{controles}</section>}
+            {comBarra && (controles || portaNaIlha) && (
+              <section className="vtt-ilha vtt-piso" aria-label={controles ? "Piso" : "Portas"}>
+                {controles}
+                {portaNaIlha && <span ref={setLugarDaPorta} className="vtt-lugar" />}
+              </section>
+            )}
             {/* Escondida até ganhar o foco: aí o token da vez do Tab aparece no canto do mapa. */}
             <ul className="vtt-so-leitor" aria-label="Tokens">
               {tokensDoTeclado.map((t) => (

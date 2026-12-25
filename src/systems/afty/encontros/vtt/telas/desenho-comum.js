@@ -490,6 +490,7 @@ export function criarDesenhista(nome, pintor, extras = {}) {
   let desligarFonte = null;
   let desligarCamera = null;
   let aoMedir = null;
+  let aoPintar = null; // quadro pronto: a câmera de agora é a que está na tela
   let pedidoDeCena = null;
 
   const agendar = () => {
@@ -504,6 +505,7 @@ export function criarDesenhista(nome, pintor, extras = {}) {
     // Sem cena o pintor não consumiu nada: o que está sujo continua sujo.
     if (estado.modelo) estado.sujo.cena = estado.sujo.tokens = estado.sujo.visao = false;
     relogio.desenhou(inicio, performance.now());
+    aoPintar?.();
     // O ping pulsa sozinho: enquanto houver um vivo, o quadro se repete.
     if (falta || estado.interface.pings.some((p) => agora - p.inicio < DURACAO_DO_PING)) agendar();
   }
@@ -537,6 +539,7 @@ export function criarDesenhista(nome, pintor, extras = {}) {
       estado.escalaDaVisao = estado.economico ? ESCALA_DA_VISAO_ECONOMICA : ESCALA_DA_VISAO;
       if (opcoes.camera) estado.camera = opcoes.camera;
       aoMedir = opcoes.aoMedir ?? null;
+      aoPintar = opcoes.aoPintar ?? null;
       estado.cores = lerCores(elemento);
       await pintor.montar(elemento, estado);
       montado = true;

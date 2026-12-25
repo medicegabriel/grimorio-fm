@@ -27,6 +27,7 @@ const COM = await modulo("desenho-comum.js");
 const MED = await modulo("medidas-do-token.js").catch(() => ({}));
 const RET = await modulo("retrato-do-token.js").catch(() => ({}));
 const ARR = await modulo("arranjo.js").catch(() => ({}));
+const PORTA = await modulo("lugar-das-portas.js").catch(() => ({}));
 const { criarDesenhistaCanvas } = await modulo("desenhista-canvas.js");
 const { criarDesenhistaPixi } = await modulo("desenhista-pixi.js");
 const { faltasDoDesenhista, normalizarMedida } = await import(new URL("contrato-desenhista.js", VTT).href);
@@ -897,6 +898,65 @@ t("no trilho só um fica aceso", [
 t("toda caixa de marcar do mapa é a do site (a do Atacar é de outra tarefa)", fontes
   .filter(([nome, x]) => nome.endsWith(".jsx") && nome !== "telas/AtaqueNoMapa.jsx" && (x.match(/type="checkbox"/g) ?? []).length !== (x.match(/className="ec-caixa">\s*<input type="checkbox"/g) ?? []).length)
   .map(([nome]) => nome), []);
+
+/* ---------------------------------------------------------------- o botão na porta (etapa 14B) */
+
+{
+  const texto = (f) => readFileSync(new URL(`telas/${f}`, VTT), "utf8");
+  const { portasAoAlcance = () => null, nomesDasPortas = () => null, lugarDasPortas = () => ({ botoes: [], fora: [], naIlha: [], lugares: {} }) } = PORTA;
+  const lia = { id: "lia", nome: "Lia (Delegado)", x: 500, y: 500 };
+  const porta = (id, a, b, estado = "fechada") => ({ id, a, b, estado });
+  const [n, l, s, o] = [porta("n", [470, 468], [530, 468]), porta("l", [532, 470], [532, 530]), porta("s", [470, 532], [530, 532]), porta("o", [468, 470], [468, 530])];
+  t("porta: só a que está a até uma casa, sem a trancada nem a secreta, que chega sem id", portasAoAlcance([
+    n, porta("longe", [565, 470], [565, 530]), porta("trancada", [532, 470], [532, 530], "trancada"), porta(undefined, [468, 470], [468, 530]), porta("aberta", [564, 470], [564, 530], "aberta"),
+  ], [lia], 64)?.map((p) => [p.id, p.por.id]), [["n", "lia"], ["aberta", "lia"]]);
+  t("porta: sem token meu, nenhuma", portasAoAlcance([n], [], 64), []);
+
+  const com = (...portas) => portas.map((p) => ({ ...p, por: lia }));
+  const nomes = (portas) => nomesDasPortas(portas, 64, () => "Lia");
+  t("porta: a ação, a direção a partir do token e o nome dele", nomes(com(n, l, s, { ...o, estado: "aberta" })), {
+    n: "Abrir Porta ao Norte de Lia", l: "Abrir Porta a Leste de Lia", s: "Abrir Porta ao Sul de Lia", o: "Fechar Porta a Oeste de Lia",
+  });
+  t("porta: as diagonais, e o token em cima dela", nomes(com(porta("ne", [530, 440], [560, 470]), porta("so", [440, 530], [470, 560]), porta("j", [470, 505], [530, 505]))), {
+    ne: "Abrir Porta a Nordeste de Lia", j: "Abrir Porta Junto de Lia", so: "Abrir Porta a Sudoeste de Lia",
+  });
+  const repetidas = nomes(com(porta("b", [505, 440], [525, 440]), porta("a", [475, 440], [495, 440]), porta("c", [490, 430], [510, 430])));
+  t("porta: nome repetido ganha número, em ordem horária, e nenhum se repete", [repetidas, new Set(Object.values(repetidas ?? {})).size], [
+    { c: "Abrir Porta 1 ao Norte de Lia", b: "Abrir Porta 2 ao Norte de Lia", a: "Abrir Porta 3 ao Norte de Lia" }, 3]);
+
+  const tela = { largura: 1000, altura: 800 };
+  const em = (p, z = 1, cx = 500, cy = 400) => { const f = ([x, y]) => ({ x: (x - 500) * z + cx, y: (y - 500) * z + cy }); return { id: p.id, a: f(p.a), b: f(p.b), token: f([500, 500]) }; };
+  const token = (r = 30, cx = 500, cy = 400) => ({ left: cx - r, right: cx + r, top: cy - r, bottom: cy + r });
+  const livre = (r, ocupado, tamanho = 36) => r.botoes.every((b) => ocupado.every((c) => b.x + tamanho / 2 <= c.left || b.x - tamanho / 2 >= c.right || b.y + tamanho / 2 <= c.top || b.y - tamanho / 2 >= c.bottom));
+  const quatro = lugarDasPortas({ portas: [n, l, s, o].map((p) => em(p)), tamanho: 36, tela, ocupado: [token()] });
+  t("porta: nos quatro lados, o botão fica do lado oposto ao token, colado nela", quatro.botoes.map((b) => [b.ids[0], b.x, b.y]), [["l", 556, 400], ["n", 500, 344], ["o", 444, 400], ["s", 500, 456]]);
+  const entre = lugarDasPortas({ portas: [em(l), em(o)], tamanho: 44, tela, ocupado: [token(46)] });
+  t("porta: com o token entre duas, na vez e selecionado, nenhum botão o cobre, nem o outro", [entre.botoes.map((b) => b.ids[0]), livre(entre, [token(46)], 44)], [["l", "o"], true]);
+
+  // De longe as quatro portas ficam em poucos px, e em volta só há lugar para dois botões.
+  const corredor = [{ left: 0, top: 0, right: 1000, bottom: 370 }, { left: 0, top: 430, right: 1000, bottom: 800 }, { left: 0, top: 370, right: 440, bottom: 430 }, { left: 560, top: 370, right: 1000, bottom: 430 }];
+  const longe = lugarDasPortas({ portas: [n, l, s, o].map((p) => em(p, 0.1)), tamanho: 36, tela, ocupado: [token(16)], ilhas: corredor });
+  t("porta: de longe, as que não cabem viram um botão só, que não cobre nada", [longe.botoes.map((b) => b.ids), longe.fora, longe.naIlha, livre(longe, [token(16), ...corredor])], [[["l", "n", "o", "s"]], [], [], true]);
+  const cheio = { ocupado: [{ left: 0, top: 0, right: 1000, bottom: 800 }] };
+  t("porta: sem lugar nenhum, vai para a ilha", (({ botoes, fora, naIlha }) => [botoes, fora, naIlha])(lugarDasPortas({ portas: [em(n), em(l)], tamanho: 36, tela, ...cheio })), [[], [], ["l", "n"]]);
+
+  const ilha = { left: 460, top: 300, right: 540, bottom: 366 };
+  const desviou = lugarDasPortas({ portas: [em(n)], tamanho: 36, tela, ocupado: [token()], ilhas: [ilha] });
+  t("porta: com uma ilha no caminho o botão desvia, a até 96 px da porta", [desviou.botoes.length, livre(desviou, [token(), ilha]), Math.hypot(desviou.botoes[0]?.x - 500, desviou.botoes[0]?.y - 368) <= 96], [1, true, true]);
+  t("porta: fora da tela ou embaixo de uma ilha não aparece, nem gruda na borda", (({ botoes, fora }) => [botoes.map((b) => b.ids), fora])(lugarDasPortas({
+    portas: [em(n, 1, 500, -100), em(l), em(o)], tamanho: 36, tela, ilhas: [{ left: 460, top: 390, right: 475, bottom: 410 }],
+  })), [[["l"]], ["n", "o"]]);
+
+  // Uma ilha empurrou o botão. Ela saiu, e o mapa andou: ele fica onde estava em relação à porta.
+  const depois = lugarDasPortas({ portas: [em(n, 1, 520, 430)], tamanho: 36, tela, ocupado: [token(30, 520, 430)], antes: desviou.lugares });
+  t("porta: o lugar que serve não muda quando o mapa anda", [depois.botoes.length, depois.botoes[0]?.x - 520, depois.botoes[0]?.y - 430], [1, desviou.botoes[0]?.x - 500, desviou.botoes[0]?.y - 400]);
+  const chegou = lugarDasPortas({ portas: [em(porta("a", [470, 462], [530, 462])), em(n)], tamanho: 36, tela, antes: lugarDasPortas({ portas: [em(n)], tamanho: 36, tela }).lugares });
+  t("porta: a que chega não empurra o botão da que já estava", chegou.botoes.find((b) => b.ids[0] === "n")?.y, 344);
+
+  t("porta: o desenho comum avisa a cada quadro pintado, e só a barra de quem joga tem os botões", [
+    /relogio\.desenhou\(inicio, performance\.now\(\)\);\s*aoPintar\?\.\(\);/.test(texto("desenho-comum.js")), texto("MolduraDoMapa.jsx").includes("{comBarra && aoAcionarPorta && ("),
+  ], [true, true]);
+}
 
 /* ---------------------------------------------------------------- fim */
 
