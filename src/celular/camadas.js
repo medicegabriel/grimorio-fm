@@ -29,7 +29,7 @@ export function useCamadaDeVoltar(aberta, fechar, { ligada = PILHA_LIGADA } = {}
     history.pushState(plano.estado, "");
     let fechadaPeloVoltar = false;
     const aoNavegar = (e) => {
-      if (!camadaSaiu(e.state, id)) return;
+      if (!camadaSaiu(e.state, id, plano.estado.fm.n)) return;
       fechadaPeloVoltar = true;
       window.removeEventListener("popstate", aoNavegar);
       fecharRef.current?.();
