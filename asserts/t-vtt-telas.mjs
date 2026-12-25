@@ -959,6 +959,21 @@ t("toda caixa de marcar do mapa é a do site (a do Atacar é de outra tarefa)", 
   ], [true, true]);
 }
 
+/* ---------------------------------------------------------------- 17. a máscara de visão acompanha a tela (PixiJS) */
+{
+  const { RenderTexture, Sprite } = await import("pixi.js");
+  const criadas = [...readFileSync(new URL("telas/desenhista-pixi.js", VTT), "utf8").matchAll(/RenderTexture\.create\((\{[^}]*\})\)/g)].map((m) => Function(`return ${m[1]}`)());
+  // O tamanho com que o sprite é pintado, depois de crescer, encolher e girar.
+  t("máscara: a da luz e a da névoa cobrem a tela em todo tamanho", criadas.map((opcoes) => {
+    const textura = RenderTexture.create(opcoes), sprite = new Sprite(textura);
+    return [[800, 600], [1440, 900], [390, 844], [844, 390]].map(([l, a]) => {
+      textura.resize(l / 2, a / 2);
+      sprite.setSize(l, a);
+      return [sprite.bounds.maxX * sprite.scale.x, sprite.bounds.maxY * sprite.scale.y].join("x");
+    });
+  }), Array(2).fill(["800x600", "1440x900", "390x844", "844x390"]));
+}
+
 /* ---------------------------------------------------------------- fim */
 
 if (bad.length) {

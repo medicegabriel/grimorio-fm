@@ -523,8 +523,9 @@ function criarPintorPixi(aoPerder) {
       };
       app.canvas.addEventListener("webglcontextlost", aoPerderContexto);
 
-      texturaDeLuz = RenderTexture.create({ width: 1, height: 1 });
-      texturaDeNevoa = RenderTexture.create({ width: 1, height: 1 });
+      // `dynamic`: sem ele o sprite não ouve a textura mudar de tamanho, e ao girar o aparelho a máscara ficava no tamanho velho.
+      texturaDeLuz = RenderTexture.create({ width: 1, height: 1, dynamic: true });
+      texturaDeNevoa = RenderTexture.create({ width: 1, height: 1, dynamic: true });
       spriteDeLuz = new Sprite(texturaDeLuz);
       spriteDeLuz.blendMode = "multiply";
       spriteDeNevoa = new Sprite(texturaDeNevoa);
