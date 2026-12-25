@@ -15,6 +15,7 @@
                `ferramentas: ["paredes"]` diz de quais ferramentas o painel é. Na moldura flutuante ele abre num cartão ao
                lado do trilho com a ferramenta, com `cartao: true`, em vez de um ícone da coluna. `aoEscolher(camera,
                avisar) => cancelar` avisa que algo foi escolhido no mapa, e o cartão fechado abre de novo.
+               `soNoCartao: true` nunca é uma aba: só existe com a ferramenta em uso, e no celular mora na folha.
    AÇÃO        { id, rotulo, icone, ordem, papeis, soNoComputador, aoAcionar(api), ativa?(api),
                indisponivel?(api), visivel?(api) }. `indisponivel` devolve o motivo em Title Case, ou null.
                Na moldura flutuante (./arranjo.js) a ação tem lugar: `lugar: "turno"` (o padrão) é a ilha do turno, e
@@ -22,15 +23,16 @@
                o mapa a desenha por conta própria. `raro: true`, em ação ou painel do lado esquerdo, é o que vai para o Mais
                quando falta espaço. `ordemNaIlha` só existe quando a ordem da ilha não é a da barra.
    FERRAMENTA  { id, rotulo, icone, ordem, papeis, soNoComputador, criar(api) }. `criar` devolve
-               { aoApertar(e) => bool, aoMover(e), aoSoltar(e), aoCancelar(), aoTecla(evento) => bool,
-               desmontar() }, tudo opcional. `oculta: true` não tem botão: só um painel a liga (`escolherFerramenta`), e ela
+               { aoApertar(e) => bool, aoMover(e), aoSoltar(e), aoCancelar(), aoSair(), aoMudar(), aoTecla(evento) => bool,
+               desmontar() }, tudo opcional. `aoSair` é o mouse deixando o mapa, e `aoMudar` é cena, piso, tokens ou
+               seleção novos na `api`. `oculta: true` não tem botão: só um painel a liga (`escolherFerramenta`), e ela
                fica à vista num aviso com Cancelar. `aoApertar` devolvendo true toma o gesto, senão a câmera e os
                tokens seguem como sem ferramenta. O evento é { mundo: {x,y}, tela: {x,y}, tokenId, botao,
                shift, ctrl, alt, toque }.
 
    A `api` de ação e de ferramenta é
    { cena, piso, papel, camera, contexto, desenhar(formas), regua(regua), selecao, fechar() }, e na de ferramenta também
-   `abrirPainel(id)`.
+   `tokens` (os do piso), `focar()` (o teclado volta ao mapa) e `abrirPainel(id)`.
 
    `soLeitura: true` diz que a ferramenta ou o painel não grava nada, e assim continua ligado no mapa só de
    leitura (o Encontro Finalizado). Sem ele, apaga.

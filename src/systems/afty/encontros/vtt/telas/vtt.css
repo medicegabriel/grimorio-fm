@@ -513,6 +513,8 @@
 .vtt[data-moldura="flutuante"] .vtt-gaveta .vtt-fer-campo { justify-content: end; font-size: 0.75rem; letter-spacing: -0.01em; }
 .vtt[data-moldura="flutuante"] .vtt-gaveta .vtt-fer-campo :is(input, select) { width: 100%; font-size: 0.8125rem; }
 .vtt[data-moldura="flutuante"] .vtt-gaveta [type="submit"] { border-color: var(--afty-destaque); background: var(--afty-destaque-fundo); color: var(--afty-destaque-texto); }
+/* O cartão e a folha já têm o nome da ferramenta no título. */
+.vtt[data-moldura="flutuante"] :is(.vtt-gaveta, [data-mostra="opcoes"]) .vtt-fer-titulo.vtt-fer-repetido { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* A luz escolhida: dois campos por linha, e Salvar Alterações por último, na largura toda. */
 .vtt[data-moldura="flutuante"] .vtt-gaveta fieldset:has(> .vtt-fer-grade ~ .vtt-fer-grade) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .vtt[data-moldura="flutuante"] .vtt-gaveta fieldset:has(> .vtt-fer-grade ~ .vtt-fer-grade) > .vtt-fer-grade { display: contents; }
@@ -788,6 +790,10 @@
 .vtt[data-arranjo~="celular"] .fm-folha .afty-ficha .afty-cabecalho { position: static; }
 /* Em pé a Ordem fica na metade de baixo: tocar numa linha mostra o token no mapa. */
 .vtt[data-arranjo~="em-pe"] .fm-folha:has(> .vtt-painel .ec-ordem) { max-height: min(100%, 46dvh); }
+/* As opções da ferramenta também: mira-se no mapa que sobra. */
+.vtt[data-arranjo~="em-pe"] .fm-folha:has(> .vtt-painel[data-mostra="opcoes"]) { max-height: min(100%, 50dvh); }
+.vtt[data-moldura="flutuante"] .vtt-painel[data-mostra="opcoes"] .vtt-fer { padding: 0; overflow: visible; }
+.vtt-opcoes-do-celular { display: flex; gap: 4px; width: fit-content; padding: 4px; }
 /* Na folha estreita é a contagem da Ordem que encolhe, e não o título. */
 .vtt[data-moldura="flutuante"] .fm-folha .vtt-painel-topo > strong { flex: none; max-width: calc(100% - 2 * var(--vtt-alvo) - 12px); }
 .fm-folha .vtt-painel-resumo { flex: 0 1 auto; min-width: 0; }

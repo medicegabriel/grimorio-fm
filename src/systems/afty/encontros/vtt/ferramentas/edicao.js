@@ -31,6 +31,7 @@ export const AVISOS_EDICAO = Object.freeze({
   SOLTAS_DEMAIS: "Notas Compartilhadas Grandes Demais",
   TEXTO_GRANDE: "Texto Grande Demais",
   DESENHO_INVALIDO: "Desenho Inválido",
+  SEM_TEXTO: "Texto Vazio",
   NOTA_INVALIDA: "Nota Inválida",
   SEM_PERMISSAO: "Sem Permissão",
 });
@@ -139,6 +140,26 @@ export const passoApagarDesenhos = (ids) => (cena) => {
   return resto.length === lista.length ? cena : { ...cena, desenhos: resto };
 };
 
+/**
+ * Muda a cor ou os pontos dos desenhos. `mudancas` é `{ [id]: { cor?, pontos? } }`, com os pontos finais e nunca o quanto andou:
+ * na Sala o mesmo passo roda nas linhas e na cena. Id que não existe mais é ignorado, e sem mudança a cena volta a mesma.
+ */
+export const passoEditarDesenhos = (mudancas) => (cena) => {
+  const lista = cena.desenhos ?? [];
+  let mudou = false;
+  const nova = lista.map((d) => {
+    const m = Object.hasOwn(mudancas, d.id) ? mudancas[d.id] : null;
+    if (!m) return d;
+    const novo = normalizarDesenho({ ...d, cor: m.cor ?? d.cor, pontos: m.pontos ?? d.pontos });
+    if (!novo || (novo.cor === d.cor && JSON.stringify(novo.pontos) === JSON.stringify(d.pontos))) return d;
+    mudou = true;
+    return novo;
+  });
+  return mudou ? { ...cena, desenhos: nova } : cena;
+};
+
+export const moverPontos = (pontos, dx, dy) => pontos.map(([x, y]) => [x + dx, y + dy]);
+
 /** Quem apaga o quê: o Mestre apaga qualquer um, o jogador só o que ele mesmo desenhou, o espectador nada. */
 export function podeApagarDesenho(desenho, { papel, conta = null }) {
   if (papel === "mestre") return true;
@@ -182,6 +203,27 @@ export function distanciaAoDesenho(desenho, x, y, { celula = 100 } = {}) {
     }
     default: return distanciaAoPoligono(p, x, y, false);
   }
+}
+
+/** A caixa do desenho, `[x0, y0, x1, y1]` em px da cena. O texto conta como em `distanciaAoDesenho`. */
+export function caixaDoDesenho(desenho, { celula = 100 } = {}) {
+  const p = desenho.pontos;
+  if (desenho.forma === "texto") {
+    const tam = celula * 0.35;
+    return [p[0][0], p[0][1] - tam, p[0][0] + (desenho.texto ?? "").length * tam * 0.6, p[0][1] + tam * 0.2];
+  }
+  if (desenho.forma === "circulo" && p.length >= 2) {
+    const r = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]);
+    return [p[0][0] - r, p[0][1] - r, p[0][0] + r, p[0][1] + r];
+  }
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]; // um traço tem até 400 pontos
+  for (const [x, y] of p) {
+    x0 = Math.min(x0, x);
+    y0 = Math.min(y0, y);
+    x1 = Math.max(x1, x);
+    y1 = Math.max(y1, y);
+  }
+  return [x0, y0, x1, y1];
 }
 
 /** O desenho mais próximo do ponto dentro da tolerância, entre os que `pode` aceita. O de cima (o último) ganha o empate. */

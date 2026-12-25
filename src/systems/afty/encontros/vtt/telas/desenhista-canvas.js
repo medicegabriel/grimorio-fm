@@ -68,7 +68,7 @@ function criarPintorCanvas() {
     let caminho;
     if (f.tipo === "circulo") {
       caminho = new Path2D();
-      caminho.arc(f.pontos[0][0], f.pontos[0][1], raioDoCirculo(f.pontos), 0, Math.PI * 2);
+      caminho.arc(f.pontos[0][0], f.pontos[0][1], f.raioNaTela ? f.raioNaTela / z : raioDoCirculo(f.pontos), 0, Math.PI * 2);
     } else {
       caminho = caminhoDe(pontosDaForma(f), f.tipo !== "linha");
     }

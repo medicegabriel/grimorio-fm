@@ -254,7 +254,9 @@ export function useGestos(palco, ler) {
     }
 
     function saiu() {
-      if (!gesto) leitor.current().apontar?.(null);
+      if (gesto) return;
+      leitor.current().apontar?.(null);
+      leitor.current().ferramenta?.aoSair?.();
     }
 
     function perdido(e) {

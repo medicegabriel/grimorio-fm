@@ -1,7 +1,7 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   AlertTriangle, ArrowLeft, ChevronRight, Crosshair, FolderSearch, ListChecks, LocateFixed, Maximize2, MoreHorizontal, MousePointer2, PanelRight, Pause, Play,
-  RotateCw, Settings, Swords, Wrench, X, ZoomIn, ZoomOut,
+  RotateCw, Settings, SlidersHorizontal, Swords, Trash2, Wrench, X, ZoomIn, ZoomOut,
 } from "lucide-react";
 import "../../../ficha/ficha.css";
 import "./vtt.css";
@@ -282,6 +282,8 @@ function BotaoDeAcao({ acao, consulta, comNome, noToque, aoAcionar }) {
 
 const SEM_PORTAS = Object.freeze([]);
 const lerNotaAberta = () => estadoDasFerramentas().ler().nota.selecionada;
+const lerAvisoDaFerramenta = () => estadoDasFerramentas().ler().aviso;
+const lerMarcados = () => estadoDasFerramentas().ler().marcados;
 
 export default function MolduraDoMapa({
   cena, pisoId = null, blocos = null, tokens = [], visao = null, papel = "mestre", conta = null,
@@ -355,6 +357,7 @@ export default function MolduraDoMapa({
   const [somar, setSomar] = useState(false); // Selecionar Vários, no dedo
   const [ocupado, setOcupado] = useState(false); // um painel do lado esquerdo está gravando
   const [cartaoFechado, setCartaoFechado] = useState(null); // a ferramenta em uso cujo cartão foi fechado
+  const [opcoesNaFolha, setOpcoesNaFolha] = useState(false); // as opções da ferramenta, na folha do celular
   const idDasAbas = useId();
   const botaoDoPainel = useRef(null);
   const [topoDoPainel, setTopoDoPainel] = useState(null); // onde o painel aberto põe a contagem dele, nas ilhas
@@ -375,6 +378,8 @@ export default function MolduraDoMapa({
 
   /* Os alfinetes à vista, o que o toque alcança, e o anel de quem está aberto no painel Notas. */
   const notaAberta = useSyncExternalStore(estadoDasFerramentas().assinar, lerNotaAberta);
+  const avisoDaFerramenta = useSyncExternalStore(estadoDasFerramentas().assinar, lerAvisoDaFerramenta);
+  const marcados = useSyncExternalStore(estadoDasFerramentas().assinar, lerMarcados);
   const ocultas = useSyncExternalStore(camadasDoAparelho().assinar, camadasDoAparelho().ocultas);
   const alfinetes = useMemo(
     () => (ocultas.has("notas") ? [] : alfinetesDaCena(cena, piso, { papel, conta })), [cena, piso, papel, conta, ocultas],
@@ -599,6 +604,7 @@ export default function MolduraDoMapa({
     if (id !== "painel") setPainelAberto("");
     if (id !== "gaveta") fecharGaveta();
     if (id !== "sala" && salaAberta) painelDaSala.fechar();
+    if (id !== "opcoes") setOpcoesNaFolha(false);
     setDoMais(false);
   };
   const fecharFolha = () => soNaFolha(null);
@@ -745,10 +751,12 @@ export default function MolduraDoMapa({
     get papel() { return agora.current.papel; },
     get contexto() { return agora.current.contexto; },
     get selecao() { return agora.current.selecao; },
+    get tokens() { return agora.current.tokens; },
     camera,
     desenhar: desenharFormas,
     regua: porRegua,
     fechar,
+    focar: () => palco.current?.focus({ preventScroll: true }),
     abrirPainel: (id) => setPedidoDePainel({ id, doMenu: false }),
   }), [camera, desenharFormas, porRegua]);
 
@@ -765,10 +773,13 @@ export default function MolduraDoMapa({
       pintarInterface();
     };
   }, [ferramenta, apiDaFerramenta, pintarInterface]);
+  useEffect(() => { instancia.current?.aoMudar?.(); }, [cena, piso, tokens, selecao]);
 
   /* Na moldura flutuante o painel que é de uma ferramenta (campo `ferramentas`) mora num cartão ao lado do trilho, e não na
      coluna. Fechar o cartão só o esconde: desmontá-lo apagaria o desenho das paredes e o que não foi salvo. */
   const painelDaFerramenta = (emIlhas && ferramenta && daDireita.find((p) => p.ferramentas?.includes(ferramenta.id))) || null;
+  const opcoesDoCelular = (id) => (noCelular && daDireita.find((p) => p.soNoCartao && p.ferramentas.includes(id))) || null;
+  const opcoes = opcoesDoCelular(ferramenta?.id);
   useEffect(() => painelDaFerramenta?.aoEscolher?.(camera, () => setCartaoFechado(null)), [painelDaFerramenta, camera]);
 
   /* `visivel`, `ativa` e `indisponivel` só consultam. `aoAcionar` recebe também o que desenha. */
@@ -804,7 +815,7 @@ export default function MolduraDoMapa({
   /* Os painéis da direita são as abas de um painel só, e as Configurações são a última aba. Aba Indisponível
      (soNoComputador no toque, ou `indisponivel` do painel) fica apagada no lugar e não abre. */
   const abasDaDireita = [
-    ...daDireita.filter((p) => !emIlhas || !p.ferramentas).map((p) => ({ id: p.id, titulo: p.titulo, icone: p.icone, soNoComputador: p.soNoComputador, motivo: motivo(p, consulta) })),
+    ...daDireita.filter((p) => !p.soNoCartao && (!emIlhas || !p.ferramentas)).map((p) => ({ id: p.id, titulo: p.titulo, icone: p.icone, soNoComputador: p.soNoComputador, motivo: motivo(p, consulta) })),
     { id: "config", titulo: "Configurações", icone: Settings, soIcone: true, motivo: null },
   ];
   const abaLivre = (id) => abasDaDireita.find((a) => a.id === id && !a.motivo)?.id ?? null;
@@ -816,8 +827,9 @@ export default function MolduraDoMapa({
   const fecharDireito = () => setPainelAberto("");
   if (salaAberta && painelAberto) setPainelAberto("");
   // O painel da Sala abre pela barra de cima, que é de fora.
-  if (noCelular && salaAberta && (folha || menu || (gaveta && !ocupado))) {
+  if (noCelular && salaAberta && (folha || menu || opcoesNaFolha || (gaveta && !ocupado))) {
     setFolha(false);
+    setOpcoesNaFolha(false);
     setMenu(null);
     setGaveta(null);
   }
@@ -827,6 +839,7 @@ export default function MolduraDoMapa({
     setArranjoAntes(noCelular);
     setPainelAberto(noCelular ? "" : null);
     setFolha(false);
+    setOpcoesNaFolha(false);
     setMenu(null);
     if (!ocupado) setGaveta(null);
   }
@@ -883,7 +896,7 @@ export default function MolduraDoMapa({
   useDevolverFoco(!abreEmFolha && Boolean(menu), palco);
 
   /* O que a folha do celular mostra agora. */
-  const naFolha = !noCelular ? null : salaAberta ? "sala" : painelEsquerdo ? "gaveta" : menu ? "menu" : idDireito ? "painel" : folha ? "mais" : null;
+  const naFolha = !noCelular ? null : salaAberta ? "sala" : painelEsquerdo ? "gaveta" : menu ? "menu" : idDireito ? "painel" : folha ? "mais" : opcoes && opcoesNaFolha ? "opcoes" : null;
   // Trocar o que está na folha tira da página o botão tocado, e o foco cairia no corpo dela.
   const oQueMostra = naFolha && [naFolha, painelEsquerdo?.id, idDireito].join();
   useEffect(() => {
@@ -908,7 +921,7 @@ export default function MolduraDoMapa({
         <Suspense fallback={<div className="vtt-carregando" role="status">Carregando</div>}>
           <Painel
             cena={cena} piso={piso} papel={papel} camera={camera} contexto={contexto}
-            formas={desenharFormas} escolherFerramenta={escolherFerramenta} cartao={painel === painelDaFerramenta} lugarDoTopo={flutuante ? topoDoPainel : null}
+            formas={desenharFormas} escolherFerramenta={escolherFerramenta} cartao={painel === painelDaFerramenta} opcoesFora={flutuante} lugarDoTopo={flutuante ? topoDoPainel : null}
             aoOcupar={painel.lado === "esquerdo" ? setOcupado : undefined}
             fechar={() => (painel.lado === "esquerdo" ? setGaveta(null) : fecharDireito())}
           />
@@ -966,7 +979,13 @@ export default function MolduraDoMapa({
       else if (selecao.length) selecionar([]);
       return;
     }
-    if (e.target !== palco.current) return;
+    if (e.target !== palco.current) {
+      // Nos botões do cartão da ferramenta, apagar e desfazer continuam valendo.
+      const noCartao = e.target.closest?.(".vtt-gaveta") && !e.target.matches("input, select, textarea");
+      const daFerramenta = e.key === "Delete" || e.key === "Backspace" || e.key.toLowerCase() === "z";
+      if (noCartao && daFerramenta && instancia.current?.aoTecla?.(e)) e.preventDefault();
+      return;
+    }
     if (TECLA_DO_MENU(e)) {
       const marcado = tokens.find((t) => t.id === selecao.at(-1));
       if (marcado) abrirMenuPeloTeclado(marcado);
@@ -1107,7 +1126,9 @@ export default function MolduraDoMapa({
   const celular = noCelular && itensDoCelular({
     ferramentas, paineis: daEsquerda, abas: abasDaDireita, acoes: acoesAVista, pausa: Boolean(pausa), podeSomar, dedo: noToque, cameraInteira: arranjo.cameraInteira,
   });
-  const usar = (id, juntos) => () => { setFerramentaId(id); setSomar(juntos); fecharFolha(); };
+  // Escolher uma ferramenta com opções troca o Mais por elas, na mesma folha: o mapa segue livre por cima.
+  const abrirOpcoes = () => { soNaFolha("opcoes"); setOpcoesNaFolha(true); };
+  const usar = (id, juntos) => () => { setFerramentaId(id); setSomar(juntos); if (opcoesDoCelular(id)) abrirOpcoes(); else fecharFolha(); };
   const emUsoAgora = somando ? "somar" : ferramenta?.id ?? "mover";
   const itemDoCelular = (x) => {
     const { tipo, id, item } = x;
@@ -1133,7 +1154,7 @@ export default function MolduraDoMapa({
 
   const botoesDaSala = daSala(noCelular);
   const controles = typeof controlesDaCena === "function" ? controlesDaCena(flutuante) : controlesDaCena;
-  const temRodape = !naFolha && (bandeja || (barraDeGrupo && selecao.length > 0) || (abreEmFolha && somando));
+  const temRodape = !naFolha && (bandeja || (barraDeGrupo && selecao.length > 0) || (abreEmFolha && somando) || opcoes);
   useIlhas(raizRef, camera, flutuante, [idDireito, painelEsquerdo?.id, cartaoAberto && ferramenta.id, Boolean(temRodape), Boolean(botoesDaSala), salaAberta, comBarra && Boolean(numeros), comBarra && Boolean(controles), portaNaIlha, oQueMostra, arranjo && marcasDoArranjo(arranjo)].join(), comBarra ? guardarPecas : null);
 
   const IconeDaAcao = acaoPrincipal?.icone;
@@ -1242,6 +1263,7 @@ export default function MolduraDoMapa({
       </>
     ),
     painel: () => <>{topoDaFolha(abaAtiva?.titulo)}{corpoDoPainel}</>,
+    opcoes: () => <>{topoDaFolha(ferramenta.rotulo)}<div className="vtt-aba-corpo">{conteudoDoPainel(opcoes)}</div></>,
     gaveta: () => <>{topoDaFolha(painelEsquerdo.titulo)}<div className="vtt-aba-corpo">{conteudoDoPainel(painelEsquerdo)}</div></>,
     menu: () => (
       <>
@@ -1250,7 +1272,7 @@ export default function MolduraDoMapa({
       </>
     ),
   };
-  const nomeDaFolha = { mais: "Mais", painel: abaAtiva?.titulo, gaveta: painelEsquerdo?.titulo, menu: "Menu do Token", sala: "Sala" }[naFolha];
+  const nomeDaFolha = { mais: "Mais", painel: abaAtiva?.titulo, gaveta: painelEsquerdo?.titulo, menu: "Menu do Token", opcoes: ferramenta?.rotulo, sala: "Sala" }[naFolha];
 
   return (
     <div ref={guardarRaiz} className="afty-ficha vtt" data-faixa={flutuante ? undefined : faixa} data-moldura={flutuante ? "flutuante" : undefined} data-barra={comBarra ? "sim" : undefined} data-arranjo={flutuante ? marcasDoArranjo(arranjo) : undefined} data-folha={naFolha ? "sim" : undefined} data-papel={papel} onKeyDown={aoTeclar}>
@@ -1339,6 +1361,9 @@ export default function MolduraDoMapa({
                   {ferramenta.rotulo}
                 </Aviso>
               )}
+              {flutuante && avisoDaFerramenta && (
+                <Aviso onFechar={() => estadoDasFerramentas().mudar({ aviso: null })}>{avisoDaFerramenta}</Aviso>
+              )}
               {avisoDoDesenhista && <Aviso onFechar={() => setAviso(null)}>{avisoDoDesenhista}</Aviso>}
               {imagemAusente && (
                 <Aviso acao={aoProcurarArquivo && (
@@ -1383,6 +1408,14 @@ export default function MolduraDoMapa({
               <div className="vtt-rodape">
                 {/* No celular o botão mora na folha: ligado, ele fica à vista para desligar. */}
                 {abreEmFolha && somando && botaoDeSomar(true)}
+                {opcoes && (
+                  <div className="vtt-opcoes-do-celular">
+                    <button type="button" className="vtt-botao" onClick={abrirOpcoes}><SlidersHorizontal size={18} aria-hidden="true" />Opções</button>
+                    {marcados > 0 && (
+                      <button type="button" className="vtt-botao" onClick={() => estadoDasFerramentas().mandar("apagar")}><Trash2 size={18} aria-hidden="true" />Apagar</button>
+                    )}
+                  </div>
+                )}
                 {barraDeGrupo && selecao.length > 0 && barraDeGrupo(selecao)}
                 {bandeja}
               </div>

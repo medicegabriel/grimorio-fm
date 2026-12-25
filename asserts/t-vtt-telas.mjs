@@ -391,7 +391,7 @@ t("o pixi.js está travado na versão aprovada", JSON.parse(readFileSync(new URL
     ...fontes.flatMap(([, x]) => [...x.matchAll(/registrarPainel\(\{[^}]*?icone: (\w+)/g)].map((m) => m[1])),
     ...[...encontroTela.matchAll(/\bpainel\("mesa-[a-z]+", "[^"]+", (\w+)/g)].map((m) => m[1]),
   ];
-  t("todos os painéis entram na conferência de ícone", icones.length, 11);
+  t("todos os painéis entram na conferência de ícone", icones.length, 12);
   t("cada painel tem o seu ícone", icones.filter((x, i) => icones.indexOf(x) !== i), []);
 }
 /* Etapa 1B: o rótulo da arma, a busca das cenas, o diálogo sem corpo e o respiro do Registro. */
@@ -848,9 +848,17 @@ t("no trilho só um fica aceso", [
   /* Etapa 13: o cartão junto da ferramenta. */
   const nevoa = readFileSync(new URL("ferramentas/nevoa.js", VTT), "utf8").replaceAll("\r", ""), geo = readFileSync(new URL("ferramentas/paredes-e-luzes.js", VTT), "utf8").replaceAll("\r", "");
   t("cartão: a Névoa tem um, Paredes e Luzes dividem outro, e na flutuante nenhum dos dois é ícone da coluna", [
-    nevoa.includes('ferramentas: ["nevoa"]'), geo.includes('ferramentas: ["paredes", "luzes"], aoEscolher: assinarEscolha'), moldura.includes("daDireita.filter((p) => !emIlhas || !p.ferramentas)"),
+    nevoa.includes('ferramentas: ["nevoa"]'), geo.includes('ferramentas: ["paredes", "luzes"], aoEscolher: assinarEscolha'), moldura.includes("daDireita.filter((p) => !p.soNoCartao && (!emIlhas || !p.ferramentas))"),
     moldura.includes("(emIlhas && ferramenta && daDireita.find((p) => p.ferramentas?.includes(ferramenta.id))) || null"),
   ], [true, true, true, true]);
+  // Autor, 2026-12-25: as opções da Área e do Desenhar estavam escondidas na coluna da direita.
+  const registro = readFileSync(new URL("ferramentas/painel.js", VTT), "utf8");
+  t("cartão: a Área e o Desenhar têm o deles, nunca como aba, e no celular ele abre na folha ao escolher a ferramenta", [
+    /ferramentas: \["area", "desenhar"\],\s*soNoCartao: true,\s*soLeitura: true/.test(registro),
+    moldura.includes("if (opcoesDoCelular(id)) abrirOpcoes(); else fecharFolha();"), moldura.includes('opcoes && opcoesNaFolha ? "opcoes" : null'),
+    moldura.includes("opcoesFora={flutuante}"),
+  ], [true, true, true, true]);
+  t("o aviso da ferramenta sai com os avisos do mapa, e não só no painel", moldura.includes("{flutuante && avisoDaFerramenta && ("), true);
   t("cartão: o título segue a ferramenta, e fechar só o esconde, com os Livros e o Importar Mapa na mesma camada do Voltar", [
     moldura.includes('<aside className="vtt-gaveta" aria-label={ferramenta.rotulo} hidden={!cartaoAberto}>'), texto("vtt.css").includes(".vtt-gaveta[hidden] { display: none; }"),
     /useDuasCamadas\(\s*\[!abreEmFolha && !colunaFixa && \(Boolean\(idDireito\) \|\| salaAberta\), \(\) => \(salaAberta \? painelDaSala\.fechar\(\) : fecharDireito\(\)\)\],\s*\[!abreEmFolha && \(Boolean\(painelEsquerdo\) \|\| cartaoAberto\),/.test(moldura),

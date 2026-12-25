@@ -324,7 +324,7 @@ function criarPintorPixi(aoPerder) {
     const fechado = f.tipo !== "linha";
     const circulo = f.tipo === "circulo";
     const pontos = circulo
-      ? circuloEmPontos(f.pontos[0][0], f.pontos[0][1], raioDoCirculo(f.pontos))
+      ? circuloEmPontos(f.pontos[0][0], f.pontos[0][1], f.raioNaTela ? f.raioNaTela / z : raioDoCirculo(f.pontos))
       : pontosDaForma(f);
     if (f.preenchimento > 0) g.poly(pontos.flat(), true).fill({ color: f.cor, alpha: f.preenchimento });
     if (largura > 0 && pontos.length > 1) {

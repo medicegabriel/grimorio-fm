@@ -426,7 +426,13 @@ const congelar = (o) => JSON.stringify(o);
   e.mudar({ resultadoDaArea: { celulas: [] } });
   e.mudar({ resultadoDaArea: null });
   t("um grupo volta a nulo", e.ler().resultadoDaArea, null);
-  t("as sete opções do Desenhar", EST.FORMAS_DA_FERRAMENTA.map((f) => f.rotulo), ["Traço", "Linha", "Retângulo", "Círculo", "Polígono", "Texto", "Apagar"]);
+  t("as seis formas do Desenhar, e o modo que seleciona no lugar do antigo Apagar", [EST.FORMAS_DA_FERRAMENTA.map((f) => f.rotulo), EST.MODO_SELECIONAR.id], [["Traço", "Linha", "Retângulo", "Círculo", "Polígono", "Texto"], "selecionar"]);
+  const pedidos = [];
+  const parar = e.atender((p, v) => pedidos.push([p, v]));
+  e.mandar("cor", "#000000");
+  parar();
+  e.mandar("apagar");
+  t("o botão das opções fala com a ferramenta em uso, e sem ela nada acontece", pedidos, [["cor", "#000000"]]);
   t("os espaços de origem", EST.ESPACOS_DE_ORIGEM.map((x) => [x.lado, x.rotulo]), [[1, "Médio"], [2, "Grande"], [3, "Enorme"], [6, "Colossal"]]);
 }
 
@@ -483,6 +489,15 @@ function montar(id, { papel = "mestre", conta = null, grade = GRADE, extra = {},
   const ferramenta = porId(id).criar(api);
   return { api, ferramenta, registro, estado, cena: () => cena };
 }
+
+const clicar = (m, x, y, extra = {}) => { m.ferramenta.aoApertar(ev(x, y, extra)); m.ferramenta.aoSoltar(ev(x, y, extra)); };
+const arrastar = (m, [x0, y0], [x1, y1], extra = {}) => {
+  m.ferramenta.aoApertar(ev(x0, y0, extra));
+  m.ferramenta.aoMover(ev((x0 + x1) / 2, (y0 + y1) / 2, extra));
+  m.ferramenta.aoMover(ev(x1, y1, extra));
+  m.ferramenta.aoSoltar(ev(x1, y1, extra));
+};
+const tecla = (m, key, extra = {}) => m.ferramenta.aoTecla({ key, ...extra });
 
 /* Área */
 {
@@ -570,13 +585,14 @@ function montar(id, { papel = "mestre", conta = null, grade = GRADE, extra = {},
   m.ferramenta.aoSoltar(ev(100, 0));
   t("linha", m.cena().desenhos[3].forma, "linha");
   t("o desenho da cena passa pelo desenhista do mapa", PRI.primitivasDaCena(m.cena(), m.cena().pisos[0], { papel: "jogador", conta: "u2", celula: 100 }).desenhos.length, 4);
-  m.estado.mudar({ desenho: { forma: "apagar" } });
-  m.ferramenta.aoApertar(ev(560, 440));
-  m.ferramenta.aoSoltar(ev(560, 440));
-  t("apagar longe não apaga", m.cena().desenhos.length, 4);
-  m.ferramenta.aoApertar(ev(560, 503));
-  m.ferramenta.aoSoltar(ev(560, 503));
-  t("apagar na borda do círculo apaga só ele", m.cena().desenhos.map((x) => x.forma), ["traco", "retangulo", "linha"]);
+  m.estado.mudar({ desenho: { forma: "selecionar" } });
+  clicar(m, 640, 440);
+  tecla(m, "Delete");
+  t("clicar longe não seleciona nem apaga", [m.cena().desenhos.length, m.estado.ler().marcados], [4, 0]);
+  clicar(m, 560, 503);
+  t("clicar na borda do círculo só o seleciona", [m.cena().desenhos.length, m.estado.ler().marcados, m.estado.ler().corDosMarcados], [4, 1, "#f43f5e"]);
+  tecla(m, "Delete");
+  t("Delete apaga só ele", m.cena().desenhos.map((x) => x.forma), ["traco", "retangulo", "linha"]);
   m.ferramenta.desmontar();
 }
 {
@@ -613,7 +629,7 @@ function montar(id, { papel = "mestre", conta = null, grade = GRADE, extra = {},
   const m = montar("desenhar", { conta: "u1" });
   m.estado.mudar({ desenho: { forma: "texto", texto: "" } });
   m.ferramenta.aoApertar(ev(10, 10));
-  t("texto sem texto avisa", [m.cena().desenhos.length, m.estado.ler().aviso], [0, "Desenho Inválido"]);
+  t("texto sem texto avisa", [m.cena().desenhos.length, m.estado.ler().aviso], [0, "Texto Vazio"]);
   m.estado.mudar({ desenho: { texto: "Armadilha Aqui" } });
   m.ferramenta.aoApertar(ev(10, 10));
   t("texto grava na posição", [m.cena().desenhos[0].forma, m.cena().desenhos[0].texto, m.cena().desenhos[0].pontos, m.estado.ler().aviso], ["texto", "Armadilha Aqui", [[10, 10]], null]);
@@ -627,13 +643,16 @@ function montar(id, { papel = "mestre", conta = null, grade = GRADE, extra = {},
   t("o jogador não desenha na camada do Mestre, mesmo que o estado diga", [m.cena().desenhos[0].camada, m.cena().desenhos[0].publico], ["publica", "todos"]);
   m.ferramenta.desmontar();
   const o = montar("desenhar", { papel: "jogador", conta: "u2", cenaInicial: C.normalizarCena({ id: "c1", grade: GRADE, pisos: [{ id: "p1" }], desenhos: [{ id: "d", autor: "u1", forma: "linha", pontos: [[0, 0], [100, 0]] }] }) });
-  o.estado.mudar({ desenho: { forma: "apagar" } });
-  o.ferramenta.aoApertar(ev(50, 2));
-  t("o jogador não apaga o desenho de outro", o.cena().desenhos.length, 1);
+  o.estado.mudar({ desenho: { forma: "selecionar" } });
+  clicar(o, 50, 2);
+  tecla(o, "Delete");
+  o.estado.mandar("apagar");
+  t("o jogador não seleciona nem apaga o desenho de outro", [o.cena().desenhos.length, o.estado.ler().marcados], [1, 0]);
   o.ferramenta.desmontar();
   const mm = montar("desenhar", { papel: "mestre", cenaInicial: C.normalizarCena({ id: "c1", grade: GRADE, pisos: [{ id: "p1" }], desenhos: [{ id: "d", autor: "u1", forma: "linha", pontos: [[0, 0], [100, 0]] }] }) });
-  mm.estado.mudar({ desenho: { forma: "apagar" } });
-  mm.ferramenta.aoApertar(ev(50, 2));
+  mm.estado.mudar({ desenho: { forma: "selecionar" } });
+  clicar(mm, 50, 2);
+  mm.estado.mandar("apagar");
   t("o Mestre apaga o de qualquer um", mm.cena().desenhos.length, 0);
   mm.ferramenta.desmontar();
   const c = montar("desenhar", { papel: "mestre" });
@@ -663,6 +682,121 @@ function montar(id, { papel = "mestre", conta = null, grade = GRADE, extra = {},
   sem.ferramenta.aoSoltar(ev(100, 0));
   t("sem gancho e sem dev_vtt a loja recusa, e a tela avisa", sem.estado.ler().aviso, "VTT Desligado");
   sem.ferramenta.desmontar();
+}
+
+/* Desenhar: selecionar, mover, mudar a cor, apagar e desfazer (autor, 2026-12-25) */
+{
+  const linha = (id, y, extra = {}) => ({ id, autor: "gm", forma: "linha", cor: "#ffffff", pontos: [[0, y], [400, y]], piso: "p1", ...extra });
+  const cenaDe = (...desenhos) => C.normalizarCena({ id: "c1", grade: GRADE, pisos: [{ id: "p1", ordem: 0 }, { id: "p2", ordem: 1 }], desenhos });
+  const abrir = (cenaInicial, extra = {}) => {
+    const m = montar("desenhar", { conta: "gm", cenaInicial, ...extra });
+    m.estado.mudar({ desenho: { forma: "selecionar" } });
+    return m;
+  };
+  const ids = (m) => m.cena().desenhos.map((d) => d.id);
+  const y = (m, id) => m.cena().desenhos.find((d) => d.id === id)?.pontos[0][1];
+
+  const m = abrir(cenaDe(linha("a", 100), linha("b", 300), linha("c", 500, { cor: "#000000" })));
+  clicar(m, 200, 100 + 12);
+  t("a linha fina tem folga no mouse", m.estado.ler().marcados, 1);
+  clicar(m, 200, 100 + 20);
+  t("e fora da folga o clique larga a seleção", m.estado.ler().marcados, 0);
+  clicar(m, 200, 100 + 21, { toque: true });
+  t("no dedo a folga é de um alvo de 44 px", m.estado.ler().marcados, 1);
+  const contorno = m.registro.formas;
+  t("o contorno é claro, com base escura, e com a espessura da tela", [contorno.length, contorno.at(-1).cor, contorno.every((f) => f.larguraNaTela && f.tipo === "retangulo" && f.preenchimento === 0)], [2, "#f8fafc", true]);
+  clicar(m, 200, 300, { shift: true });
+  t("Shift soma", m.estado.ler().marcados, 2);
+  clicar(m, 200, 300, { shift: true });
+  t("e Shift de novo tira", m.estado.ler().marcados, 1);
+  clicar(m, 200, 500, { shift: true });
+  t("cores diferentes não acendem cor nenhuma", m.estado.ler().corDosMarcados, null);
+  const edicoes = m.registro.edicoes.length;
+  arrastar(m, [200, 100], [260, 140]);
+  t("arrastar um dos selecionados move todos, com uma gravação só", [y(m, "a"), y(m, "b"), y(m, "c"), m.registro.edicoes.length - edicoes], [140, 300, 540, 1]);
+  t("e a forma não muda", m.cena().desenhos[0].pontos, [[60, 140], [460, 140]]);
+  m.estado.mandar("cor", "#34d399");
+  t("a cor das opções muda a dos selecionados, e não a do próximo desenho", [m.cena().desenhos.map((d) => d.cor), m.estado.ler().desenho.cor, m.estado.ler().corDosMarcados], [["#34d399", "#ffffff", "#34d399"], "#ffffff", "#34d399"]);
+  t("Backspace apaga os selecionados", [tecla(m, "Backspace"), ids(m), m.estado.ler().marcados, m.registro.formas], [true, ["b"], 0, []]);
+  t("Ctrl+Z traz os dois de volta", [tecla(m, "z", { ctrlKey: true }), ids(m).sort()], [true, ["a", "b", "c"]]);
+  m.estado.mandar("desfazer");
+  t("Desfazer volta a cor", m.cena().desenhos.find((d) => d.id === "c").cor, "#000000");
+  m.estado.mandar("desfazer");
+  t("e depois o lugar", [y(m, "a"), y(m, "c"), m.estado.ler().desfazer], [100, 500, false]);
+  t("sem o que desfazer, nada acontece", [m.estado.mandar("desfazer"), ids(m).length], [undefined, 3]);
+  clicar(m, 200, 100);
+  m.ferramenta.aoApertar(ev(200, 100));
+  m.ferramenta.aoMover(ev(200, 220));
+  t("Esc com o botão apertado devolve o desenho ao lugar", [tecla(m, "Escape"), y(m, "a"), m.estado.ler().marcados], [true, 100, 1]);
+  m.ferramenta.aoSoltar(ev(200, 220));
+  t("e soltar depois não grava", y(m, "a"), 100);
+  t("Esc larga a seleção, e o seguinte deixa a moldura fechar", [tecla(m, "Escape"), m.estado.ler().marcados, tecla(m, "Escape")], [true, 0, false]);
+  clicar(m, 200, 100);
+  m.estado.mudar({ desenho: { forma: "linha" } });
+  t("trocar para uma forma larga a seleção", [m.estado.ler().marcados, m.registro.formas], [0, []]);
+  arrastar(m, [0, 700], [300, 700]);
+  t("desenhar pode ser desfeito, sem deixar a prévia", [ids(m).length, tecla(m, "z", { ctrlKey: true }), ids(m).length, m.registro.formas], [4, true, 3, []]);
+  m.ferramenta.desmontar();
+  t("desmontar limpa o estado dos botões", [m.estado.ler().marcados, m.estado.ler().desfazer], [0, false]);
+
+  const outro = abrir(cenaDe(linha("a", 100)));
+  clicar(outro, 200, 100);
+  outro.api.contexto.editarCena(E.passoApagarDesenhos(["a"]));
+  outro.ferramenta.aoMudar();
+  t("o que outra pessoa apagou deixa de estar selecionado", [outro.estado.ler().marcados, outro.registro.formas], [0, []]);
+  outro.ferramenta.desmontar();
+
+  const piso = abrir(cenaDe(linha("a", 100, { piso: "p2" })));
+  clicar(piso, 200, 100);
+  t("o desenho de outro piso não se seleciona", piso.estado.ler().marcados, 0);
+  piso.ferramenta.desmontar();
+
+  const camadas = CAM.camadasDoAparelho();
+  camadas.alternar("desenhos");
+  const oculto = abrir(cenaDe(linha("a", 100)));
+  clicar(oculto, 200, 100);
+  camadas.mostrarTodas();
+  t("o da camada escondida também não", oculto.estado.ler().marcados, 0);
+  oculto.ferramenta.desmontar();
+
+  const eu = abrir(cenaDe(linha("meu", 100, { autor: "u1" }), linha("dele", 300, { autor: "u2" })), { papel: "jogador", conta: "u1" });
+  clicar(eu, 200, 100);
+  clicar(eu, 200, 300, { shift: true });
+  arrastar(eu, [200, 100], [200, 150]);
+  t("o jogador seleciona e move só o dele", [y(eu, "meu"), y(eu, "dele"), eu.estado.ler().marcados], [150, 300, 1]);
+  eu.ferramenta.desmontar();
+
+  const sala = abrir(cenaDe(linha("meu", 100), linha("dela", 300, { autor: "u1" })), { extra: { naSala: true } });
+  clicar(sala, 200, 300);
+  arrastar(sala, [200, 300], [200, 350]);
+  tecla(sala, "Delete");
+  clicar(sala, 200, 100);
+  tecla(sala, "Delete");
+  tecla(sala, "z", { ctrlKey: true });
+  tecla(sala, "z", { ctrlKey: true });
+  const volta = sala.cena().desenhos.find((d) => d.id !== "meu");
+  t("na Sala, o desenho de quem joga que o Mestre apagou volta com id novo e em nome dele, e o próprio volta igual",
+    [ids(sala).includes("meu"), volta.id === "dela", volta.autor, volta.pontos[0][1]], [true, false, "gm", 350]);
+  tecla(sala, "z", { ctrlKey: true });
+  t("e o desfazer anterior acha o id novo", sala.cena().desenhos.find((d) => d.id === volta.id).pontos[0][1], 300);
+  sala.ferramenta.desmontar();
+
+  const c = cenaDe(linha("a", 100));
+  t("editar um id que não existe, ou para o mesmo valor, devolve a mesma cena", [
+    E.passoEditarDesenhos({ x: { cor: "#000000" } })(c) === c, E.passoEditarDesenhos({ a: { cor: "#ffffff" } })(c) === c,
+    E.passoEditarDesenhos({ __proto__: null, a: { cor: "nao-e-cor" } })(c).desenhos[0].cor,
+  ], [true, true, "#ffffff"]);
+  t("as caixas", [E.caixaDoDesenho({ forma: "circulo", pontos: [[10, 10], [13, 14]] }), E.caixaDoDesenho({ forma: "traco", pontos: [[5, 9], [1, 2], [7, 3]] })], [[5, 5, 15, 15], [1, 2, 7, 9]]);
+}
+
+/* As marcas por cima do mapa */
+{
+  const { lugarDaEtiqueta } = await import(V + "ferramentas/marcas.js");
+  const area = { largura: 800, altura: 600 };
+  t("a etiqueta fica longe do cursor, e vira na borda", [[400, 300], [780, 300], [400, 10]].map(([x, yy]) => lugarDaEtiqueta({ x, y: yy }, area)),
+    [{ dx: 14, dy: -20, alinha: "esquerda" }, { dx: -14, dy: -20, alinha: "direita" }, { dx: 14, dy: 32, alinha: "esquerda" }]);
+  t("no dedo ela fica bem acima, ou ao lado quando não cabe", [[400, 300], [400, 50], [780, 50], [20, 300]].map(([x, yy]) => lugarDaEtiqueta({ x, y: yy }, area, true)),
+    [{ dx: 0, dy: -60, alinha: "centro" }, { dx: 44, dy: 0, alinha: "esquerda" }, { dx: -44, dy: 0, alinha: "direita" }, { dx: 0, dy: -60, alinha: "esquerda" }]);
 }
 
 /* Prender no Mapa */
@@ -792,7 +926,7 @@ const prender = (m, id) => m.estado.mudar({ nota: { selecionada: id, prendendo: 
 {
   const pasta = new URL("../src/systems/afty/encontros/vtt/ferramentas/", import.meta.url);
   const arquivos = readdirSync(pasta).filter((f) => /\.(js|jsx|css)$/.test(f));
-  const proprios = ["gabaritos.js", "edicao.js", "camadas.js", "estado.js", "comum.js", "area.js", "desenhar.js", "notas.js", "medir.js", "ping.js", "painel.js", "PainelDasFerramentas.jsx", "ferramentas.css"];
+  const proprios = ["gabaritos.js", "edicao.js", "camadas.js", "estado.js", "comum.js", "marcas.js", "OpcoesDaFerramenta.jsx", "area.js", "desenhar.js", "notas.js", "medir.js", "ping.js", "painel.js", "PainelDasFerramentas.jsx", "ferramentas.css"];
   t("todos os arquivos da tarefa estão na pasta", proprios.every((f) => arquivos.includes(f)), true);
   const ler = (f) => readFileSync(new URL(f, pasta), "utf8");
   t("nenhum travessão", arquivos.filter((f) => ler(f).includes(String.fromCharCode(0x2014))), []);
@@ -802,9 +936,9 @@ const prender = (m, id) => m.estado.mudar({ nota: { selecionada: id, prendendo: 
   t("camadas.js é folha", importa("camadas.js"), []);
   t("estado.js é folha", importa("estado.js"), []);
   t("edicao.js só importa a folha do contrato da cena", importa("edicao.js"), ["../contrato-cena.js"]);
-  t("o painel só entra pelo import() do registro", /import\("\.\/PainelDasFerramentas\.jsx"\)/.test(ler("painel.js")) && !importa("painel.js").some((i) => i.includes("PainelDas")), true);
-  t("o painel usa o ícone de aviso, nunca o caractere", /AlertTriangle/.test(ler("PainelDasFerramentas.jsx")), true);
-  t("a nota só se escreve no painel Notas", /[Nn]ota/.test(ler("PainelDasFerramentas.jsx")), false);
+  t("os painéis só entram pelo import() do registro", /import\("\.\/PainelDasFerramentas\.jsx"\)/.test(ler("painel.js")) && /import\("\.\/OpcoesDaFerramenta\.jsx"\)/.test(ler("painel.js")) && !importa("painel.js").some((i) => i.includes("PainelDas")), true);
+  t("o painel usa o ícone de aviso, nunca o caractere", /AlertTriangle/.test(ler("OpcoesDaFerramenta.jsx")), true);
+  t("a nota só se escreve no painel Notas", /[Nn]ota/.test(ler("PainelDasFerramentas.jsx") + ler("OpcoesDaFerramenta.jsx")), false);
   t("o texto de tela fica em Title Case: nenhuma legenda em caixa alta pelo CSS", /text-transform:\s*uppercase/.test(ler("ferramentas.css")), false);
   t("nada do VTT entra em config nem no combatente: as ferramentas não importam o motor, o modelo nem a chave", arquivos.flatMap((f) => importa(f)).filter((i) => /modelo|operacoes|redutor|motores|contrato-chave|usar-encontro|nuvem/.test(i)), []);
   const textos = [
@@ -815,7 +949,7 @@ const prender = (m, id) => m.estado.mudar({ nota: { selecionada: id, prendendo: 
   const titulo = (s) => s.split(" ").every((p, i) => i === 0 || ["de", "do", "da", "em", "e", "sem", "ao"].includes(p) || p[0] === p[0].toUpperCase());
   t("todo texto de tela em Title Case", textos.filter((s) => !titulo(s)), []);
   t("nenhum texto de tela com ponto e vírgula", textos.filter((s) => s.includes(";")), []);
-  const painel = ler("PainelDasFerramentas.jsx");
+  const painel = ler("PainelDasFerramentas.jsx") + ler("OpcoesDaFerramenta.jsx");
   t("o painel não escreve ponto e vírgula nem travessão em texto de tela", [...painel.matchAll(/>\s*([^<>{}\n]*[A-Za-zÀ-ú][^<>{}\n]*?)\s*</g)].map((m) => m[1]).filter((s) => s.includes(";")), []);
 }
 

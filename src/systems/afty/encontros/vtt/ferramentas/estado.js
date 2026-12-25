@@ -5,6 +5,9 @@
    painel lê com `useSyncExternalStore`. Nada daqui é gravado: é a escolha do momento, e o aparelho esquece ao recarregar.
    Só a visibilidade das camadas é preferência de aparelho (camadas.js). `ler()` devolve o MESMO objeto até algo mudar. */
 
+/** O modo que não desenha: escolhe, move, muda a cor e apaga o que já está no mapa. */
+export const MODO_SELECIONAR = Object.freeze({ id: "selecionar", rotulo: "Selecionar" });
+
 export const FORMAS_DA_FERRAMENTA = Object.freeze([
   { id: "traco", rotulo: "Traço" },
   { id: "linha", rotulo: "Linha" },
@@ -12,7 +15,6 @@ export const FORMAS_DA_FERRAMENTA = Object.freeze([
   { id: "circulo", rotulo: "Círculo" },
   { id: "poligono", rotulo: "Polígono" },
   { id: "texto", rotulo: "Texto" },
-  { id: "apagar", rotulo: "Apagar" },
 ]);
 
 export const CORES_DO_DESENHO = Object.freeze(["#ffffff", "#f43f5e", "#fbbf24", "#34d399", "#38bdf8", "#a855f7", "#000000"]);
@@ -31,6 +33,12 @@ export const ESTADO_INICIAL = Object.freeze({
   /** O último gabarito fixado: `{ tipo, tamanhoM, celulas, aviso, manual }` ou null. T-39 lê. */
   resultadoDaArea: null,
   desenho: Object.freeze({ forma: "traco", cor: "#ffffff", camada: "publica", texto: "" }),
+  /** Quantos desenhos estão selecionados, ou 1 com uma área colocada. O botão Apagar liga por aqui. */
+  marcados: 0,
+  /** A cor dos desenhos selecionados, ou null quando são de cores diferentes. */
+  corDosMarcados: null,
+  /** Há o que desfazer na ferramenta em uso. */
+  desfazer: false,
   /** A nota aberta no painel Notas, a que espera o toque do Prender no Mapa, e o aviso de quando ele não gravou. */
   nota: Object.freeze({ selecionada: null, prendendo: null, recusa: null }),
   /** O aviso da última ação recusada, em Title Case, ou null. O painel o mostra com o ícone de aviso. */
@@ -40,6 +48,7 @@ export const ESTADO_INICIAL = Object.freeze({
 export function criarEstado(inicial = ESTADO_INICIAL) {
   let atual = inicial;
   const ouvintes = new Set();
+  let ferramenta = null; // quem atende os botões das opções: a ferramenta em uso
   return {
     ler: () => atual,
     /** Mistura o parcial. Os grupos (`area`, `desenho`, `nota`) se misturam por dentro, o resto troca. */
@@ -53,6 +62,12 @@ export function criarEstado(inicial = ESTADO_INICIAL) {
       if (JSON.stringify(novo) === JSON.stringify(atual)) return;
       atual = novo;
       for (const f of [...ouvintes]) f();
+    },
+    /** O pedido de um botão das opções à ferramenta em uso ("apagar", "desfazer", "cor"). Sem ferramenta, nada acontece. */
+    mandar: (pedido, valor = null) => ferramenta?.(pedido, valor),
+    atender(f) {
+      ferramenta = f;
+      return () => { if (ferramenta === f) ferramenta = null; };
     },
     assinar(f) {
       ouvintes.add(f);

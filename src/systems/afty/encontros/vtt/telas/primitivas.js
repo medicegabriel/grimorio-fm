@@ -3,7 +3,8 @@
 
    FOLHA, zero imports. Uma FORMA é
    `{ tipo: "linha" | "poligono" | "retangulo" | "circulo" | "texto", pontos, cor, preenchimento, largura,
-      tracejado, texto }`, em px da cena. `preenchimento` é a opacidade (0 não pinta) e `largura` é a do traço.
+      tracejado, texto }`, em px da cena. `preenchimento` é a opacidade (0 não pinta) e `largura` é a do traço. Com
+   `larguraNaTela` o traço, e com `raioNaTela` o círculo, têm o mesmo tamanho em qualquer zoom.
    As ferramentas usam a mesma forma em `desenharInterface({ formas })`.
 
    O CORTE AQUI É SÓ DE EXIBIÇÃO. Na Sala quem corta o que cada um recebe é o banco (seção 4.9). Isto evita que

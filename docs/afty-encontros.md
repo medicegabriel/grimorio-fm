@@ -570,7 +570,17 @@ O tamanho que conta é o da moldura, e as contas são todas de `telas/arranjo.js
 
 - **Mestre, em ilhas.** Cena e Sala em cima, ferramentas no trilho à esquerda, turno embaixo no meio, câmera embaixo à direita
   e os painéis (Ordem, Ficha, Registro, Prévia de Jogador, Notas, Materiais, Ferramentas e Configurações) numa
-  coluna de ícones à direita. As opções de Névoa, Paredes e Luzes abrem num cartão ao lado da ferramenta, sem fechar o painel.
+  coluna de ícones à direita. As opções de Desenhar, Área, Névoa, Paredes e Luzes abrem num cartão ao lado da ferramenta, sem
+  fechar o painel. O painel Ferramentas ficou só com as Camadas.
+- **Opções da ferramenta** (autor, 2026-12-25). `OpcoesDaFerramenta.jsx`, declarado em `painel.js` com `ferramentas` e
+  `soNoCartao`: cartão nas ilhas, folha no celular (abre ao escolher a ferramenta e volta pelo botão Opções) e, na moldura fixa,
+  dentro do painel Ferramentas. Os avisos da ferramenta aparecem junto dos outros avisos do mapa.
+- **Desenhar** (autor, 2026-12-25). Selecionar é um modo ao lado das formas, para todos os papéis que desenham. Clicar seleciona,
+  com folga de 12 px no mouse e 22 no toque, Shift ou Ctrl soma, arrastar move, uma cor troca a do selecionado, e Delete,
+  Backspace ou o botão Apagar tiram. O contorno do selecionado é claro (D-107). Quem joga só alcança o que é dele, e o Mestre
+  alcança tudo. Desfazer e Ctrl+Z voltam o que foi feito desde que a ferramenta ligou, até 50 passos. Na Sala, o desenho de outra
+  pessoa que o Mestre apaga e desfaz volta em nome do Mestre, porque o banco grava o autor pela conta. As peças de seleção
+  (`marcas.js`) são as mesmas da Área.
 - **Jogador e espectador.** Uma barra só em cima, com o mapa na página inteira. Quem joga vê o próprio PV e PE no canto, a
   ilha de Piso e o botão nas portas ao alcance que o personagem vê (`BotoesDasPortas.jsx`, `lugar-das-portas.js`). O espectador não tem os números nem as portas.
 - **Celular.** Barra fixa com quatro itens: Mover, Medir, Ordem (no Mestre) ou Ping, e Mais. O resto fica na folha do Mais, em
