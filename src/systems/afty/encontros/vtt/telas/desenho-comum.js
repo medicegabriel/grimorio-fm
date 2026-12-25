@@ -26,7 +26,7 @@ import {
 import { blocosVisiveis, colocacaoDoMapa, limitesDaCena, pisoDaCena, retanguloNaImagem } from "./mapas.js";
 import { primitivasDaCena } from "./primitivas.js";
 import { chaveDoBloco } from "./blocos.js";
-import { CLARO_DA_MARCA, CONTORNO, faixaDoToken, ladoDoPasso, naoVisto, passoDoZoom } from "./medidas-do-token.js";
+import { CASA_DE_PERTO, CLARO_DA_MARCA, CONTORNO, faixaDoToken, ladoDoPasso, naoVisto, passoDoZoom } from "./medidas-do-token.js";
 import { MODO, aroDeste, arteDoRetrato } from "./retrato-do-token.js";
 
 export const DPR_MAXIMO = 2;
@@ -351,17 +351,36 @@ export function tokenAVista(t, celula, visao) {
   return pontos.some(([x, y]) => visao.area.some(({ anel, buracos }) => pontoNoAnel(x, y, anel) && !buracos.some((b) => pontoNoAnel(x, y, b))));
 }
 
+/* De longe o nome é mais largo que a casa e cobria a arte do token de baixo. Ali ele passa para cima da ponta, se em cima
+   não houver token. `lista` só tem quem está à vista: o nome que muda de lugar não pode denunciar um token escondido. */
+function desviarNomes(faixas, lista, celula, z) {
+  if (celula * z >= CASA_DE_PERTO) return;
+  for (const f of faixas.values()) {
+    if (!f.nome) continue;
+    const alto = f.nome.px * 1.25;
+    const cobre = (y) => lista.some((o) => {
+      const r = (ladoDoToken(o, celula) * z) / 2;
+      const [dx, dy] = [(o.x - f.t.x) * z, (o.y - f.t.y) * z];
+      return o !== f.t && Math.abs(dx) < r + f.meioNome && dy + r > y && dy - r < y + alto;
+    });
+    const emCima = -f.topo - alto - 1;
+    if (cobre(f.nome.y) && !cobre(emCima)) f.nome = { ...f.nome, y: emCima };
+  }
+}
+
 /** A barra e o nome de cada token à vista, por id, na ordem de pintar: quem está em foco por último. */
 export function faixasDosTokens({ tokens, celula, z, visao, vez = null, selecao = [], sobre = null }) {
   const emFoco = (t) => t.id === vez || t.id === sobre || selecao.includes(t.id);
   const lista = tokens.filter((t) => tokenAVista(t, celula, visao));
-  return new Map([...lista.filter((t) => !emFoco(t)), ...lista.filter(emFoco)].map((t) => [t.id, {
+  const faixas = new Map([...lista.filter((t) => !emFoco(t)), ...lista.filter(emFoco)].map((t) => [t.id, {
     t,
     ...faixaDoToken({
       d: ladoDoToken(t, celula) * z, fora: aroDeste(t, ladoDoToken(t, celula) * z).fora, casa: celula * z, nome: t.nome, vida: t.vida, abatido: t.abatido,
       vez: t.id === vez, selecionado: selecao.includes(t.id), sobre: t.id === sobre,
     }),
   }]));
+  desviarNomes(faixas, lista, celula, z);
+  return faixas;
 }
 
 /** As faixas do quadro. A mesma lista volta enquanto o zoom, os tokens, a visão e o foco não mudam: arrastar o mapa não a refaz. */

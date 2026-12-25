@@ -125,10 +125,11 @@ export function marcasDoToken({ d, fora = d / 2, vez = false, selecionado = fals
 /**
  * O que o token leva embaixo, em px da tela: a `barra`, o `nome` `{ texto, px, y }` (`y` é o topo da linha) e até onde o
  * conjunto vai, para baixo (`baixo`) e para os lados (`lados`). O nome começa depois dos anéis. `casa` é a célula na tela.
+ * Com nome vêm também `topo`, até onde a ponta vai para cima, e `meioNome`, a metade da largura dele.
  */
 export function faixaDoToken({ d, casa, fora = d / 2, nome = "", vida = null, abatido = false, vez = false, selecionado = false, sobre = false }) {
   const barra = barraDoToken({ d, fora, vida, abatido });
-  const { alcance } = marcasDoToken({ d, fora, vez, selecionado });
+  const { alcance, topo } = marcasDoToken({ d, fora, vez, selecionado });
   let baixo = Math.max(alcance, barra?.base ?? 0);
   let lados = Math.max(alcance, barra ? barra.largura / 2 + BORDA_DA_BARRA : 0);
   const texto = mostraNome({ casa, vez, selecionado, sobre })
@@ -137,6 +138,7 @@ export function faixaDoToken({ d, casa, fora = d / 2, nome = "", vida = null, ab
   const px = casa >= CASA_DE_PERTO ? 13 : 12;
   const y = baixo + 1;
   baixo = y + px * 1.25;
-  lados = Math.max(lados, ([...texto].length * px * 0.6) / 2);
-  return { barra, nome: { texto, px, y }, baixo, lados };
+  const meioNome = ([...texto].length * px * 0.6) / 2;
+  lados = Math.max(lados, meioNome);
+  return { barra, nome: { texto, px, y }, baixo, lados, topo, meioNome };
 }

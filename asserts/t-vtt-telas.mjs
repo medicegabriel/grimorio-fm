@@ -974,6 +974,21 @@ t("toda caixa de marcar do mapa é a do site (a do Atacar é de outra tarefa)", 
   }), Array(2).fill(["800x600", "1440x900", "390x844", "844x390"]));
 }
 
+/* ---------------------------------------------------------------- 18. de longe, o nome não cobre o token vizinho */
+{
+  const em = (id, x, y) => ({ id, nome: "Dhegdheer 1", x, y, tamanho: 1 });
+  const y = (tokens, z = 0.25, extra = {}) => COM.faixasDosTokens({ tokens, celula: 100, z, vez: "a", ...extra }).get("a").nome.y;
+  const [a, baixo, cima, lado, longe] = [em("a", 500, 500), em("b", 500, 600), em("c", 500, 400), em("d", 600, 600), em("e", 500, 900)];
+  const noLugar = y([a]);
+  const { topo } = MED.marcasDoToken({ d: 25, vez: true });
+  t("nome: sem vizinho fica embaixo, e o de longe não conta", [noLugar > 0, y([a, longe]) === noLugar], [true, true]);
+  t("nome: com um token embaixo, ou embaixo e ao lado, sobe para cima da ponta", [y([a, baixo]) + 15 < -topo, y([a, lado]) + 15 < -topo], [true, true]);
+  t("nome: com token em cima e embaixo não tem para onde ir, e fica", y([a, baixo, cima]) === noLugar, true);
+  t("nome: de perto nada muda", y([a, baixo], 1) === y([a], 1), true);
+  const visao = { comVisao: true, area: [{ anel: [[400, 400], [560, 400], [560, 549], [400, 549]], buracos: [] }], memoria: [], luzes: [] };
+  t("nome: o token que quem olha não vê não muda o lugar do nome", y([a, baixo], 0.25, { visao }) === noLugar, true);
+}
+
 /* ---------------------------------------------------------------- fim */
 
 if (bad.length) {
