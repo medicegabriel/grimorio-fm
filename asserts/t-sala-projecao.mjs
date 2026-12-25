@@ -221,7 +221,8 @@ t("toda tabela é if not exists", (sql.match(/create table /g) ?? []).length, ta
 t("nenhuma tabela criada duas vezes", unicos(tabelas).length, tabelas.length);
 // 13 do modelo 1 (as nove do plano e as quatro internas) e 27 do modelo 2 (25 da T-28, a vez da delegação, da T-32, e a memória explorada, de 2026-12-22).
 // As quatro das travas de custo e de volume (2026-12-23): registro_uso, midia_no_r2, midia_uso e midia_envios.
-t("as 13 do modelo 1, as 27 do modelo 2 e as 4 das travas", tabelas.length, 44);
+// As seis dos apoiadores (2026-12-24): apoio_faixas, apoiadores, sala_apoio, apoio_vinculos, apoio_pagamentos e apoio_consultas.
+t("as 13 do modelo 1, as 27 do modelo 2, as 4 das travas e as 6 dos apoiadores", tabelas.length, 50);
 t("RLS em toda tabela", tabelas.filter((x) => !sql.includes(`alter table ${x} enable row level security;`)), []);
 
 const politicas = [...sql.matchAll(/create policy ("[^"]+") on ([a-z_.]+)/g)];
@@ -238,7 +239,12 @@ t("nenhuma função sem create or replace", (sql.match(/create function /g) ?? [
 // O modelo 2 redefine RPCs do modelo 1: cada nome conta uma vez, e a lista do revoke junta todos os blocos.
 const rpcs = unicos(funcoes.map((m) => m[1]).filter((n) => n.startsWith("public.")).map((n) => n.slice(7))).sort();
 const naLista = unicos(trechos(/n\.nspname = 'public'\s+and p\.proname in \(([\s\S]*?)\)\s+loop/, "lista de RPCs").flatMap(lista)).sort();
-t("toda RPC entra no revoke do anon e no grant do authenticated", naLista, rpcs);
+// As do vínculo com a APOIA.se são só do servidor (chave secreta): fora da lista, com revoke e grant próprios.
+const DO_SERVIDOR = ["apoio_para_renovar", "apoio_registrar", "apoio_reservar_consulta"];
+t("toda RPC entra no revoke do anon e no grant do authenticated", naLista, rpcs.filter((r) => !DO_SERVIDOR.includes(r)));
+t("as do servidor só para a service_role", DO_SERVIDOR.map((r) =>
+  new RegExp(`revoke all on function[^;]*public\\.${r}\\([^;]*from public, anon, authenticated;`).test(sql)
+  && new RegExp(`grant execute on function[^;]*public\\.${r}\\([^;]*to service_role;`).test(sql)), [true, true, true]);
 t("as RPCs pedidas existem", ["ver_sala", "criar_sala", "entrar_na_sala", "trocar_senha", "trancar", "remover_membro",
   "promover_mestre", "fechar_sala", "gravar_operacao", "responder_pedido"].filter((r) => !rpcs.includes(r)), []);
 t("toda RPC é security definer", funcoes.filter((m) => m[1].startsWith("public.") && !m[2].includes("security definer")).map((m) => m[1]), []);

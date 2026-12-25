@@ -35,7 +35,8 @@
      <sala>/retratos/<sha256>.webp                              retrato de token
      <sala>/materiais/<sha256>.webp                             material */
 
-/** Cópia de TETOS_SALA.midiaBytesPorSala (contrato-sala.js) e de tetos.midia_sala_bytes. O assert confere. */
+/** Cópia de TETOS_SALA.midiaBytesPorSala (contrato-sala.js) e de tetos.midia_sala_bytes. O assert confere. É o teto do GRATUITO: a
+ *  Sala de quem apoia tem o da faixa (sala_interno.apoio_faixas, salas.sql), e quem decide é sempre o banco. */
 export const COTA_SALA_BYTES = 40 * 1024 * 1024;
 /** Cópias de tetos.midia_arquivo_bytes (bloco, vista e retrato) e tetos.midia_material_bytes. O assert confere. Subir o teto só
  *  no banco não basta: o Worker corta aqui. */
@@ -430,8 +431,9 @@ export function alvoDaEntrada(e) {
 
 /** Devolve true quando a listagem voltou vazia, que é a conferência de que sumiu. */
 async function apagarPrefixo(r2, prefixo) {
-  // Lista do começo a cada volta (o que foi apagado some da lista). Com 2.000 arquivos por Sala bastam três voltas. O teto evita
-  // laço sem fim se o bucket não apagar: a entrada falha e volta numa rodada seguinte.
+  // Lista do começo a cada volta (o que foi apagado some da lista). Com 2.000 arquivos por Sala bastam três voltas. Os 3.000 da faixa
+  // de apoio usam as quatro, sem folga: é por isso que o banco não aceita faixa maior. O teto evita laço sem fim se o bucket não
+  // apagar: a entrada falha e volta numa rodada seguinte.
   for (let volta = 0; volta < VOLTAS_POR_PREFIXO; volta++) {
     const pagina = await r2.list({ prefix: prefixo, limit: 1000 });
     const chaves = (pagina?.objects ?? []).map((o) => o.key).filter((k) => typeof k === "string" && k.startsWith(prefixo));

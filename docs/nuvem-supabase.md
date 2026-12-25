@@ -555,6 +555,10 @@ conta anônima é recusada), e a tabela `salas` fica fora da publicação do tem
   linhas separadas), `sala_compartilhamentos`, `sala_operacoes`, `sala_operacoes_publicas`. Em
   `sala_interno` (fora da Data API, sem grant): `tetos`, `varredura`, `resumos_completos`, `tentativas`.
 - O **modelo 2** (VTT) tem mais tabelas, na lista de "O banco no modelo 2". A lista acima é a do modelo 1.
+- **Apoiadores** (2026-12-24): em `sala_interno`, `apoio_faixas`, `apoiadores`, `sala_apoio`, `apoio_vinculos`,
+  `apoio_pagamentos` e `apoio_consultas`, sem grant. `meu_armazenamento` é da própria conta, só de leitura.
+  `apoio_reservar_consulta`, `apoio_registrar` e `apoio_para_renovar` são só do servidor (`service_role`). Ver
+  "Armazenamento dos apoiadores".
 - **Nenhuma escrita direta.** Tudo passa por RPC: `ver_sala`, `criar_sala`, `entrar_na_sala`,
   `minhas_salas`, `trocar_senha`, `trancar`, `remover_membro`, `promover_mestre`, `fechar_sala`,
   `adicionar_combatente`, `remover_combatente`, `definir_visao`, `definir_dono`, `publicar_resumo`,
@@ -624,7 +628,80 @@ O autor aprovou no máximo US$ 10 por mês na Cloudflare, mesmo sob ataque. Os t
 - **O pior mês (31 dias):** 40 GB pagos (US$ 0,74), 930.000 gravações e 595.200 listagens (1.525.200 de Classe A, menos 1 milhão grátis, cobrado por milhão inteiro: US$ 4,50). A Classe B cabe no grátis e o Worker fica no plano Free, que para em vez de cobrar. **Total: US$ 5,24.** O `t-sala-midia` refaz a conta e reprova se passar de 10.
 - **Ver o uso:** `select u.bytes / 1e9 as gb, u.dia, u.envios from sala_interno.midia_uso u;`. Por conta: `select dono, sum(bytes) / 1e6 as mb from sala_interno.midia_no_r2 group by 1 order by 2 desc limit 10;`
 
+Os 40 MB, 2.000 arquivos e 200 MB são os do gratuito: ver "Armazenamento dos apoiadores", abaixo.
+
 Muitas contas juntas podem gastar os tetos globais. Aí a imagem para de subir para todos até o dia virar ou a faxina passar, e a conta não cresce.
+
+### Armazenamento dos apoiadores (2026-12-24)
+
+Quem apoia o site na APOIA.se guarda mais imagens de Sala. Há o vínculo automático (abaixo) e a liberação à mão.
+
+| | Por conta | Por Sala | Arquivos por Sala |
+|---|---|---|---|
+| Gratuito (`sala_interno.tetos`) | 200 MB | 40 MB | 2.000 |
+| R$ 5 (`sala_interno.apoio_faixas`) | 500 MB | 80 MB | 3.000 |
+| R$ 10 | 1 GB | 100 MB | 3.000 |
+| R$ 20 | 2 GB | 120 MB | 3.000 |
+
+- **Vale a faixa do dono da Sala.** Um co-Mestre apoiador não aumenta a Sala de outra pessoa.
+- **A Sala guarda o limite** (`sala_interno.sala_apoio`, só para quem apoia), com o último dia do apoio que o deu. Se o apoio desce de faixa com a Sala aberta, ela segue no limite maior até esse dia. **Vencido, imagem nova é recusada** pela regra de quem não apoia, e regravar o que já existe continua passando. A Sala nova usa o de agora. Subir de faixa vale na hora. Nada é apagado antes do prazo de sempre. Efeito colateral: numa Sala vencida acima de 40 MB, o modo Estrito não recebe máscara nova.
+- **Regravar sem crescer passa** por cima dos tetos de Sala, conta e corte do gratuito, para o bloco mascarado nunca ficar velho. Não passa por cima de `midia_global_bytes` nem do limite de envios do dia.
+- **Corte do gratuito:** quando o site chega a `midia_gratuito_bytes` (25 GB), o gratuito para de subir arquivo novo (`Site Sem Espaço`) e quem apoia segue até os 50 GB.
+- **Custo:** o pior mês continua o das travas acima (US$ 5,24), porque os 50 GB do site não mudaram. As faixas só dividem esse espaço.
+- **Na tela:** o menu Conta mostra a faixa, o prazo e o uso (`public.meu_armazenamento()`). Sem o SQL, ou para conta gratuita sem imagem, não mostra nada.
+
+**Aplicar (o autor):** primeiro o SQL do pacote do dia 25, depois, no SQL Editor, `20261224120000_apoio_armazenamento.sql` e `20261224130000_apoio_automatico.sql`, **sempre as duas, nesta ordem**. Não precisa recolar o `salas.sql` nem publicar o Worker, e pode ser antes ou depois do deploy. ⚠ Recolar um `salas.sql` anterior a esta mudança volta os limites de todos ao gratuito, e colar só a primeira migração desliga o vínculo automático sem aviso nenhum: recole as duas.
+
+**No SQL Editor:**
+
+```sql
+select sala_interno.dar_apoio('email-do-login@exemplo.com', 10, current_date + 45);   -- faixa 5, 10 ou 20
+select sala_interno.tirar_apoio('email-do-login@exemplo.com');                        -- as Salas abertas seguem até o prazo que tinham
+select sala_interno.tirar_apoio('email-do-login@exemplo.com', true);                  -- fraude: tira também das Salas abertas
+select u.email, a.faixa, a.valido_ate from sala_interno.apoiadores a join auth.users u on u.id = a.conta order by a.valido_ate;
+update sala_interno.apoio_faixas set conta_bytes = 3221225472 where faixa = 20;       -- mudar o tamanho de uma faixa
+update sala_interno.tetos set midia_gratuito_bytes = 35000000000;                     -- mudar o corte do gratuito
+```
+
+O e-mail é o do login no site (Google ou Discord), que pode não ser o da APOIA.se. A data é o último dia que vale, em UTC.
+
+Prova local: `node supabase/prova-apoiadores-pglite.mjs <pasta>/node_modules/@electric-sql/pglite/dist`.
+
+#### Vínculo automático com a APOIA.se
+
+A conta aperta **Ativar Meu Apoio** no menu Conta. O servidor (`server/apoiadores.js`, rotas em `api/apoiadores/`) pede ao banco os e-mails que o Google ou o Discord confirmaram, pergunta à APOIA.se (`GET https://api.apoia.se/backers/charges/<email>`) e grava o mês pago. A API só responde se há apoio, se o mês está pago e quanto. Não há aviso automático (webhook) na documentação.
+
+- **Regra:** um mês pago vale até o fim do mês seguinte, no horário de Brasília. Vale a maior faixa entre os pagamentos do mês atual e do anterior e a liberação à mão. A rotina nunca mexe na liberação à mão.
+- **Um apoio, uma conta:** o mesmo e-mail (código SHA-256) não vale em outra conta enquanto o pagamento anterior ainda vale, e nunca vale em outra se a conta foi bloqueada. Quem troca de conta de verdade pode ficar preso enquanto a antiga seguir sendo renovada: apague o vínculo e os pagamentos da antiga (abaixo).
+- **Rotina diária** (cron da Vercel às 01:00 UTC, 22h de Brasília, `/api/apoiadores/renovar`: a API só mostra o mês atual, e rodar no fim do dia não perde o pagamento do último dia): só quem ainda não consta pago no mês e apertou o botão nos últimos 10 dias, ou pagou no mês passado. Quem pagou vai na frente da fila.
+- **Cota:** a APOIA.se aceita 5.000 consultas por mês. O banco conta até `apoio_consultas_mes` (4.800) e tem três tetos: a renovação de quem pagou no mês passado vai até o fim, o botão para `apoio_consultas_renovacao` (800) antes, e a rotina de quem ainda não pagou para `apoio_consultas_botao` (1.000) antes disso. Cada conta aperta o botão no máximo a cada 10 minutos, 6 vezes por dia e 12 por mês.
+- **Resposta com erro** (401, 429, 5xx, sem rede ou fora do formato) não muda o apoio de ninguém.
+- `tirar_apoio` bloqueia o vínculo de quem já ativou. Na forma de fraude (`true`) bloqueia também quem nunca ativou. `dar_apoio` desbloqueia, e os pagamentos que a conta já tinha voltam a valer. Apagar a conta apaga o bloqueio.
+- `dar_apoio` pelo e-mail só acha a conta cujo Google ou Discord confirmou aquele e-mail. Se o e-mail mudou no Google ou no Discord, use o id da conta, que serve sempre.
+
+**Conferir no Supabase antes (vale para o site inteiro):** em Authentication, **Confirm email** ligado e **Manual linking** desligado. O site não usa o cadastro por e-mail e senha: se o provedor Email estiver ligado, desligue.
+
+**Só o teste real responde:** (1) a unidade do valor; (2) se a APOIA.se trata `nome+algo@` ou pontos no Gmail como o mesmo apoiador; (3) se o apoio pago "muda de e-mail" quando o apoiador troca o e-mail na APOIA.se no meio do mês. Nos casos (2) e (3) um pagamento poderia ativar várias contas, e o código não tem como ver: a resposta não traz identificador do apoiador. Comparar o número de apoiadores do mês com o painel da APOIA.se.
+
+**Ligar (o autor):**
+
+1. Pedir a chave e o segredo à APOIA.se.
+2. Colar no SQL Editor, nesta ordem, `20261224120000_apoio_armazenamento.sql` e `20261224130000_apoio_automatico.sql`. Antes, conferir que o login marca o e-mail como confirmado (a consulta não mostra e-mail nenhum): `select provider, identity_data ->> 'email_verified' as confirmado, count(*) from auth.identities group by 1, 2 order by 1, 2;`. As linhas de `google` e `discord` têm de aparecer com `true`.
+3. Criar na Vercel, só servidor, `APOIASE_API_KEY`, `APOIASE_API_SECRET` e `CRON_SECRET` (uma senha longa e aleatória). `SUPABASE_URL` e `SUPABASE_SECRET_KEY` são as mesmas do balanceamento.
+4. Criar `VITE_APOIASE_ATIVO=1`, que mostra o botão, e publicar de novo.
+
+**No SQL Editor:**
+
+```sql
+update sala_interno.tetos set apoio_consultas_mes = 0, apoio_consultas_botao = 0;          -- parar as consultas
+update sala_interno.tetos set apoio_consultas_mes = 4800, apoio_consultas_botao = 1000;    -- voltar
+select email_hash, count(distinct conta) from sala_interno.apoio_pagamentos group by 1 having count(distinct conta) > 1; -- um e-mail em duas contas
+select n from sala_interno.apoio_consultas order by mes desc limit 1;                      -- consultas no mês
+delete from sala_interno.apoio_vinculos where conta = '<id da conta>';                     -- pedido de exclusão
+delete from sala_interno.apoio_pagamentos where conta = '<id da conta>';
+```
+
+Prova local: `node supabase/prova-apoio-automatico-pglite.mjs <pasta>/node_modules/@electric-sql/pglite/dist`. O servidor é provado por `asserts/t-apoiadores.mjs`.
 
 ### Travas de volume do Supabase (2026-12-23)
 

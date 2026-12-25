@@ -66,11 +66,6 @@
   background: var(--central-selecao);
 }
 
-.barra-lateral-grupo button:disabled {
-  opacity: .68;
-  cursor: default;
-}
-
 .barra-lateral-grupo :is(a, button):focus-visible,
 .barra-lateral-menu:focus-visible {
   outline: 2px solid var(--central-roxo);
@@ -78,6 +73,28 @@
 }
 
 .barra-lateral-menu { display: none; }
+
+/* O apoio tem a altura de um item e a cor do botão principal do site, para se ver que é de apertar. O nome fica num `span`:
+   na barra estreita da luta só o coração aparece. */
+.barra-lateral-grupo a.barra-lateral-apoio {
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--central-acao-texto);
+  background: var(--central-acao);
+  white-space: nowrap;
+}
+
+.barra-lateral-grupo a.barra-lateral-apoio:hover { color: var(--central-acao-texto); background: var(--central-acao-hover); }
+
+.barra-lateral-grupo a.barra-lateral-apoio > svg { fill: currentColor; }
+
+.barra-lateral-apoio > span { display: flex; flex: 1; align-items: center; gap: 5px; }
+
+.barra-lateral-apoio > span > svg { flex: none; }
+
+.barra-lateral-apoio > span > svg:first-child { width: 66px; height: auto; }
+
+.barra-lateral-apoio > span > svg:last-child { width: 14px; height: 14px; margin-inline-start: auto; opacity: .85; }
 
 .barra-lateral-conta {
   align-self: start;

@@ -3,10 +3,16 @@
    corpo serve ao menu suspenso do computador e à folha de baixo do celular (e, na
    casca da Guilda, ao menu Mais). */
 
-import { AlertTriangle, Cloud, CloudOff, Download, LogOut, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { AlertTriangle, Check, Cloud, CloudOff, Download, Heart, LogOut, RefreshCw } from "lucide-react";
 import { useInstalacao } from "../celular/usar-instalacao";
-import { entrar, sair } from "./nuvem-sync";
+import { cliente, entrar, sair } from "./nuvem-sync";
 import { ROTULO_FASE } from "./conta-rotulos";
+import { avisoDoApoio, resumoDoArmazenamento } from "./armazenamento";
+import { ativarApoio } from "./apoio-ativar";
+
+/* Sem as chaves da APOIA.se na Vercel o botão não aparece: a variável é ligada junto com elas. */
+const APOIO_AUTOMATICO = import.meta.env.VITE_APOIASE_ATIVO === "1";
 
 function IconeGoogle() {
   return (
@@ -44,6 +50,83 @@ function ItemInstalar({ classe, aoFechar }) {
   );
 }
 
+/* O vínculo automático com a APOIA.se. O clique não fecha o menu, para o resultado aparecer. */
+function BotaoDoApoio({ temFaixa, grande, aoAtivar }) {
+  const [indo, setIndo] = useState(false);
+  const [estado, setEstado] = useState(null);
+  const aviso = avisoDoApoio(estado);
+  const Icone = indo ? RefreshCw : Heart;
+  const clicar = async () => {
+    setIndo(true);
+    setEstado(null);
+    const novo = await ativarApoio();
+    setEstado(novo);
+    setIndo(false);
+    if (novo === "ativo") aoAtivar();
+  };
+  return (
+    <div className="border-b border-slate-800 pb-1 mb-1">
+      <button type="button" role="menuitem" disabled={indo} onClick={clicar}
+        className={`w-full flex items-center gap-2 px-3 text-left text-sm text-slate-200 hover:bg-slate-800 rounded disabled:opacity-60 ${grande ? "min-h-11" : "py-2"}`}>
+        <Icone className={`w-4 h-4 shrink-0 ${indo ? "animate-spin" : ""}`} />
+        {temFaixa ? "Verificar Apoio" : "Ativar Meu Apoio"}
+      </button>
+      {aviso && (
+        <div role="status" className={`flex items-center gap-1.5 px-3 pb-1 text-xs ${aviso.certo ? "text-emerald-400" : "text-amber-400"}`}>
+          {aviso.certo ? <Check className="w-3.5 h-3.5 shrink-0" /> : <AlertTriangle className="w-3.5 h-3.5 shrink-0" />}
+          {aviso.texto}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* O apoio e o espaço das Salas. Pergunta ao banco quando o menu abre e depois de ativar. Sem resposta, só o botão. */
+function EspacoDasSalas({ grande }) {
+  const [resposta, setResposta] = useState(null);
+  const [volta, setVolta] = useState(0);
+  useEffect(() => {
+    let vivo = true;
+    cliente()
+      .then((sb) => sb?.rpc("meu_armazenamento"))
+      .then((r) => { if (vivo && r && !r.error) setResposta(r.data); })
+      .catch(() => {});
+    return () => { vivo = false; };
+  }, [volta]);
+
+  const resumo = resumoDoArmazenamento(resposta);
+  return (
+    <>
+      {resumo && <Espaco resumo={resumo} />}
+      {APOIO_AUTOMATICO && <BotaoDoApoio temFaixa={!!resumo?.faixa} grande={grande} aoAtivar={() => setVolta((v) => v + 1)} />}
+    </>
+  );
+}
+
+function Espaco({ resumo }) {
+  return (
+    <div className="px-3 py-2 border-b border-slate-800 mb-1 text-xs text-slate-400">
+      {resumo.faixa && (
+        <div className="flex justify-between gap-2 mb-1.5">
+          <span className="font-semibold text-slate-200">{resumo.faixa}</span>
+          <span>{resumo.validade}</span>
+        </div>
+      )}
+      <div>Imagens das Salas</div>
+      <div className="text-slate-200">{resumo.uso}</div>
+      <div className="h-1 mt-1 rounded-sm bg-slate-800 overflow-hidden">
+        <div className={`h-full ${resumo.aviso ? "bg-amber-400" : "bg-purple-500"}`} style={{ width: `${resumo.porcento}%` }} />
+      </div>
+      {resumo.aviso && (
+        <div className="flex items-center gap-1.5 mt-1 text-amber-400">
+          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+          {resumo.aviso}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* `grande`: itens de 44 px, para o dedo (a folha de baixo do celular). */
 export default function PainelDaConta({ estado, aoFechar, grande = false }) {
   const { usuario, fase } = estado;
@@ -60,6 +143,7 @@ export default function PainelDaConta({ estado, aoFechar, grande = false }) {
           </div>
           {fase === "cheia" && <div className="text-xs text-amber-400 mt-1">Parte dos Dados Ficou só neste Aparelho</div>}
         </div>
+        <EspacoDasSalas key={usuario.id} grande={grande} />
         <button type="button" role="menuitem" className={item} onClick={() => { aoFechar?.(); sair(); }}>
           <LogOut className="w-4 h-4 shrink-0" />
           Sair

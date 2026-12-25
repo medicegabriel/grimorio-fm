@@ -1,10 +1,13 @@
 import { lazy, Suspense, useId, useRef, useState } from "react";
-import { Crown, DoorOpen, Ghost, HeartHandshake, Home, LibraryBig, Menu, MessagesSquare, Swords, UserRound, X } from "lucide-react";
+import { ArrowUpRight, Crown, DoorOpen, Ghost, Heart, Home, LibraryBig, Menu, MessagesSquare, Swords, UserRound, X } from "lucide-react";
 import { nuvemAtiva } from "../nuvem/nuvem-config";
 import MarcaFichaFm from "./MarcaFichaFm";
+import LogoApoiase from "./LogoApoiase";
 import "./barra-lateral-site.css";
 
 const ContaNuvem = lazy(() => import("../nuvem/ContaNuvem"));
+
+const CAMPANHA_NA_APOIASE = "https://apoia.se/fichafm";
 
 /* `guilda` (2026-12-05): na Era de Ouro a barra leva a própria mesa no lugar de Jogador e Criatura, que são outros produtos. */
 export default function BarraLateralSite({ atual, inicio = "/", encontros = "/Criatura/Encontros", onEncontros, guilda = null }) {
@@ -25,7 +28,7 @@ export default function BarraLateralSite({ atual, inicio = "/", encontros = "/Cr
       { id: "salas", rotulo: "Salas", href: inicioDasSecoes + "#salas", Icone: DoorOpen },
       { id: "livros", rotulo: "Livros e Regras", href: inicioDasSecoes + "#livros-e-regras", Icone: LibraryBig },
       { id: "comunidade", rotulo: "Comunidade", href: "/Comunidade", Icone: MessagesSquare },
-      { id: "catarse", rotulo: "Catarse", Icone: HeartHandshake },
+      { id: "apoio" },
     ],
   ];
 
@@ -54,15 +57,17 @@ export default function BarraLateralSite({ atual, inicio = "/", encontros = "/Cr
         <nav className="barra-lateral-navegacao" aria-label="Menu Principal">
           {grupos.map((grupo) => (
             <div className="barra-lateral-grupo" key={grupo[0].id}>
-              {grupo.map(({ id: destino, rotulo, href, Icone, onIr }) => href ? (
+              {grupo.map(({ id: destino, rotulo, href, Icone, onIr }) => destino === "apoio" ? (
+                /* O apoio ao site (2026-12-24), no lugar do antigo "Catarse". Abre a campanha em outra aba: nada da conta vai junto. */
+                <a key={destino} className="barra-lateral-apoio" href={CAMPANHA_NA_APOIASE} target="_blank" rel="noopener noreferrer"
+                  title="Apoie o Projeto" aria-label="Apoie o Projeto na APOIA.se (abre em outra aba)" onClick={() => setAberto(false)}>
+                  <Heart aria-hidden="true" /><span>Apoie no <LogoApoiase /><ArrowUpRight aria-hidden="true" /></span>
+                </a>
+              ) : (
                 <a key={destino} href={href} title={rotulo} aria-current={atual === destino ? "page" : undefined}
                   onClick={(evento) => seguirLink(evento, onIr)}>
                   <Icone aria-hidden="true" /><span>{rotulo}</span>
                 </a>
-              ) : (
-                <button key={destino} type="button" disabled title="Destino a Definir">
-                  <Icone aria-hidden="true" /><span>{rotulo}</span>
-                </button>
               ))}
             </div>
           ))}

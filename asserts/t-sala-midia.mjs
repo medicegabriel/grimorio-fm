@@ -223,6 +223,20 @@ const cheia = { pegar: async (n) => { idas++; return Array.from({ length: n }, (
 t("a rodada para no teto de idas", [(await M.rodadaDaFaxina({ r2, fila: cheia, limite: 3, idas: 4 })).lidas, idas], [12, 4]);
 t("a pegada que falha propaga (a rodada seguinte tenta de novo)", await erroDe(M.esvaziarFila({ r2, fila: { pegar: async () => { throw new Error("Sem Permissão"); } } })), "Sem Permissão");
 
+/* A Sala de quem apoia chega a 3000 arquivos (sala_interno.apoio_faixas), e o R2 lista de mil em mil. Com um a mais a rodada
+   apaga tudo mas não confirma, e a entrada volta depois. */
+for (const [arquivos, esperado] of [[3000, [1, 0, 0]], [3001, [0, 1, 0]]]) {
+  const objetos = new Set(Array.from({ length: arquivos }, (_, i) => `${S}/c1/p1/${i}.webp`));
+  const grande = {
+    head: async (k) => (objetos.has(k) ? {} : null),
+    delete: async (k) => { for (const c of Array.isArray(k) ? k : [k]) objetos.delete(c); },
+    list: async ({ prefix, limit }) => ({ objects: [...objetos].filter((c) => c.startsWith(prefix)).slice(0, Math.min(limit, 1000)).map((key) => ({ key })) }),
+  };
+  const r = await M.esvaziarFila({ r2: grande, fila: filaDe([{ id: 1, sala_id: S, caminho: `${S}/`, tipo: "prefixo" }]) });
+  t(`prefixo com ${arquivos} arquivos`, [r.feitos.length, r.falhas.length, objetos.size > 0 ? 1 : 0], esperado);
+}
+t("as faixas de apoio não passam do que uma rodada apaga", /sala_arquivos between 0 and 3000/.test(sql), true);
+
 /* ---------------------------------------------------------------- a ponte com o PostgREST */
 
 const chamadas = [];

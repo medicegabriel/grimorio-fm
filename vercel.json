@@ -32,6 +32,12 @@
       ]
     }
   ],
+  "functions": {
+    "api/apoiadores/renovar.js": { "maxDuration": 60 }
+  },
+  "crons": [
+    { "path": "/api/apoiadores/renovar", "schedule": "0 1 * * *" }
+  ],
   "rewrites": [
     { "source": "/((?!assets/|api/).*)", "destination": "/index.html" }
   ]

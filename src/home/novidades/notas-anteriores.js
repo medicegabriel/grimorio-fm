@@ -2,6 +2,13 @@
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
   {
+    versao: "0.19.12",
+    titulo: "Pedidos no Encontro",
+    notas: [
+      { data: "2026-12-22", texto: "Aceitar um pedido de jogador que não muda nada, como um dano todo absorvido pela Redução de Dano, agora tira o pedido da fila e mostra o motivo." },
+    ],
+  },
+  {
     versao: "0.19.11",
     titulo: "Depois do Fim do Encontro",
     notas: [

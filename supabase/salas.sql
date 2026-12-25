@@ -2378,6 +2378,337 @@ alter table sala_interno.midia_no_r2 enable row level security;
 alter table sala_interno.midia_uso enable row level security;
 alter table sala_interno.midia_envios enable row level security;
 
+-- ----------------------------------------------------------------------------
+-- APOIADORES (2026-12-24). Quem apoia o site na APOIA.se guarda mais imagens de Sala. Há o vínculo automático (api/apoiadores) e a liberação à mão,
+-- pelo SQL Editor:
+--   select sala_interno.dar_apoio('email-do-login@exemplo.com', 10, current_date + 45);  -- faixa 5, 10 ou 20
+--   select sala_interno.tirar_apoio('email-do-login@exemplo.com');       -- as Salas abertas seguem até o prazo que tinham
+--   select sala_interno.tirar_apoio('email-do-login@exemplo.com', true); -- fraude: tira também das Salas abertas
+-- Os valores de cada faixa mudam sem deploy em sala_interno.apoio_faixas, e nunca deixam o apoiador abaixo do gratuito.
+-- A faixa é sempre a do DONO da Sala. A Sala de apoiador guarda os três limites em sala_apoio até o último dia do apoio, e
+-- usa o maior entre o guardado, a faixa de agora e os tetos: descer de faixa não encolhe a Sala aberta antes disso. Vencido,
+-- imagem nova segue a regra de quem não apoia, e regravar o que já existe continua passando. Sala gratuita não guarda nada,
+-- então baixar um teto segue valendo na hora para ela. O gratuito para de subir quando o site chega a midia_gratuito_bytes,
+-- e o que sobra até midia_global_bytes fica para quem apoia.
+-- ----------------------------------------------------------------------------
+alter table sala_interno.tetos
+  add column if not exists midia_gratuito_bytes bigint not null default 25000000000;
+alter table sala_interno.tetos
+  drop constraint if exists tetos_apoio,
+  add constraint tetos_apoio check (midia_gratuito_bytes >= 0);
+
+-- Os arquivos param em 3000: é o que a faxina confirma por Sala numa passada (VOLTAS_POR_PREFIXO, em sala-midia.js).
+create table if not exists sala_interno.apoio_faixas (
+  faixa         integer primary key, -- reais por mês
+  conta_bytes   bigint  not null,
+  sala_bytes    bigint  not null,
+  sala_arquivos integer not null,
+  constraint apoio_faixas_valores check (faixa > 0 and conta_bytes >= 0 and sala_bytes >= 0 and sala_arquivos between 0 and 3000)
+);
+insert into sala_interno.apoio_faixas (faixa, conta_bytes, sala_bytes, sala_arquivos) values
+  (5, 524288000, 83886080, 3000),
+  (10, 1073741824, 104857600, 3000),
+  (20, 2147483648, 125829120, 3000)
+on conflict (faixa) do nothing;
+
+create table if not exists sala_interno.apoiadores (
+  conta      uuid        primary key references auth.users (id) on delete cascade,
+  faixa      integer     not null references sala_interno.apoio_faixas (faixa),
+  valido_ate date        not null, -- o último dia, em UTC
+  mudado_em  timestamptz not null default now()
+);
+
+create table if not exists sala_interno.sala_apoio (
+  sala_id       uuid    primary key references public.salas (id) on delete cascade,
+  conta_bytes   bigint  not null,
+  sala_bytes    bigint  not null,
+  sala_arquivos integer not null,
+  ate           date    -- o último dia do apoio que deu o limite: depois dele a Sala volta ao de quem não apoia
+);
+alter table sala_interno.sala_apoio add column if not exists ate date;
+
+alter table sala_interno.apoio_faixas enable row level security;
+alter table sala_interno.apoiadores enable row level security;
+alter table sala_interno.sala_apoio enable row level security;
+revoke all on table sala_interno.apoio_faixas, sala_interno.apoiadores, sala_interno.sala_apoio from public, anon, authenticated;
+
+-- A APOIA.se aceita 5000 consultas por mês. O botão tem uma parte reservada, para a rotina diária não gastar tudo.
+alter table sala_interno.tetos
+  add column if not exists apoio_consultas_mes integer not null default 4800,
+  add column if not exists apoio_consultas_botao integer not null default 1000,
+  add column if not exists apoio_consultas_renovacao integer not null default 800;
+alter table sala_interno.tetos
+  drop constraint if exists tetos_apoio_consultas,
+  add constraint tetos_apoio_consultas check (apoio_consultas_mes >= 0 and apoio_consultas_botao >= 0
+    and apoio_consultas_renovacao >= 0);
+
+-- Quem apertou Ativar Meu Apoio. Sem e-mail: ele é lido do login a cada consulta.
+create table if not exists sala_interno.apoio_vinculos (
+  conta         uuid        primary key references auth.users (id) on delete cascade,
+  ativado_em    timestamptz not null default now(), -- o último aperto do botão
+  consultado_em timestamptz,
+  dia           date,
+  consultas_dia integer     not null default 0,
+  bloqueado     boolean     not null default false  -- tirar_apoio liga, dar_apoio desliga
+);
+alter table sala_interno.apoio_vinculos
+  add column if not exists mes_do_botao  date,
+  add column if not exists botao_no_mes  integer not null default 0;
+
+-- Um mês pago por conta. O código do e-mail é único no mês: um apoio não vale para duas contas.
+create table if not exists sala_interno.apoio_pagamentos (
+  conta         uuid        not null references auth.users (id) on delete cascade,
+  mes           date        not null,
+  faixa         integer     not null references sala_interno.apoio_faixas (faixa),
+  valor         integer     not null,
+  email_hash    text        not null,
+  confirmado_em timestamptz not null default now(),
+  primary key (conta, mes),
+  constraint apoio_pagamentos_um_por_email unique (email_hash, mes)
+);
+
+create table if not exists sala_interno.apoio_consultas (
+  mes date    primary key,
+  n   integer not null default 0
+);
+
+alter table sala_interno.apoio_vinculos enable row level security;
+alter table sala_interno.apoio_pagamentos enable row level security;
+alter table sala_interno.apoio_consultas enable row level security;
+revoke all on table sala_interno.apoio_vinculos, sala_interno.apoio_pagamentos, sala_interno.apoio_consultas
+  from public, anon, authenticated;
+
+-- O mês da APOIA.se, no horário de Brasília.
+create or replace function sala_interno.apoio_mes()
+returns date language sql stable set search_path = '' as $$
+  select date_trunc('month', now() at time zone 'America/Sao_Paulo')::date
+$$;
+
+-- O apoio que vale: a faixa e o último dia. p_hoje existe para a prova andar no calendário, e só conta para os pagamentos.
+create or replace function sala_interno.apoio_vigente(p_conta uuid,
+  p_hoje date default (now() at time zone 'America/Sao_Paulo')::date)
+returns table (faixa integer, valido_ate date) language sql stable security definer set search_path = '' as $$
+  select x.faixa, x.valido_ate from (
+    select a.faixa, a.valido_ate from sala_interno.apoiadores a
+    where a.conta = p_conta and a.valido_ate >= (now() at time zone 'utc')::date
+    union all
+    select p.faixa, (p.mes + interval '2 months' - interval '1 day')::date from sala_interno.apoio_pagamentos p
+    where p.conta = p_conta
+      and p.mes between (date_trunc('month', p_hoje) - interval '1 month')::date and date_trunc('month', p_hoje)::date
+      and not exists (select 1 from sala_interno.apoio_vinculos v where v.conta = p_conta and v.bloqueado)
+  ) x order by x.faixa desc, x.valido_ate desc limit 1
+$$;
+
+create or replace function sala_interno.faixa_da_conta(p_conta uuid)
+returns sala_interno.apoio_faixas language sql stable security definer set search_path = '' as $$
+  select f.* from sala_interno.apoio_vigente(p_conta) v join sala_interno.apoio_faixas f on f.faixa = v.faixa
+$$;
+
+-- A Sala guarda o limite do apoio até o último dia dele. Descer de faixa vale nas Salas novas; vencido, nada é guardado.
+create or replace function sala_interno.guardar_apoio(p_sala uuid, p_dono uuid)
+returns void language sql security definer set search_path = '' as $$
+  insert into sala_interno.sala_apoio as s (sala_id, conta_bytes, sala_bytes, sala_arquivos, ate)
+  select p_sala, f.conta_bytes, f.sala_bytes, f.sala_arquivos, v.valido_ate
+  from sala_interno.apoio_vigente(p_dono) v join sala_interno.apoio_faixas f on f.faixa = v.faixa
+  on conflict (sala_id) do update set conta_bytes = excluded.conta_bytes, sala_bytes = excluded.sala_bytes,
+    sala_arquivos = excluded.sala_arquivos, ate = excluded.ate
+  where s.ate is null or s.ate < (now() at time zone 'America/Sao_Paulo')::date
+    or excluded.sala_bytes > s.sala_bytes or excluded.conta_bytes > s.conta_bytes
+    or (excluded.sala_bytes = s.sala_bytes and excluded.ate <> s.ate) -- renovar estende, corrigir à mão encurta
+$$;
+
+create or replace function sala_interno.salas_apoio_ao_criar()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.modelo = 2 then perform sala_interno.guardar_apoio(new.id, new.dono); end if;
+  return null;
+end $$;
+drop trigger if exists salas_apoio_ao_criar on public.salas;
+create trigger salas_apoio_ao_criar after insert on public.salas
+  for each row execute function sala_interno.salas_apoio_ao_criar();
+
+-- A conta pelo e-mail do login ou pelo id. Exatamente uma, ou nada acontece.
+create or replace function sala_interno.conta_do_apoio(p_conta text)
+returns uuid language plpgsql stable security definer set search_path = '' as $$
+declare v uuid[];
+begin
+  select array_agg(u.id) into v from auth.users u
+  where u.id::text = lower(btrim(p_conta)) or (lower(u.email) = lower(btrim(p_conta)) and exists (select 1 from auth.identities i
+    where i.user_id = u.id and i.provider in ('google', 'discord') and i.identity_data ->> 'email_verified' = 'true'
+      and lower(btrim(i.identity_data ->> 'email')) = lower(btrim(p_conta))));
+  if coalesce(cardinality(v), 0) <> 1 then
+    raise exception 'Conta Ausente ou Repetida (% encontradas)', coalesce(cardinality(v), 0);
+  end if;
+  return v[1];
+end $$;
+
+create or replace function sala_interno.dar_apoio(p_conta text, p_faixa integer, p_ate date)
+returns text language plpgsql security definer set search_path = '' as $$
+declare v_conta uuid := sala_interno.conta_do_apoio(p_conta);
+begin
+  if p_ate is null or p_ate < (now() at time zone 'utc')::date then raise exception 'Data no Passado'; end if;
+  insert into sala_interno.apoiadores as a (conta, faixa, valido_ate) values (v_conta, p_faixa, p_ate)
+  on conflict (conta) do update set faixa = excluded.faixa, valido_ate = excluded.valido_ate, mudado_em = now();
+  update sala_interno.apoio_vinculos v set bloqueado = false where v.conta = v_conta;
+  return format('Apoio de R$ %s até %s', p_faixa, p_ate);
+end $$;
+
+-- Quem já ativou o vínculo fica bloqueado, senão a rotina diária devolveria o benefício no dia seguinte.
+create or replace function sala_interno.tirar_apoio(p_conta text, p_das_salas_abertas boolean default false)
+returns text language plpgsql security definer set search_path = '' as $$
+declare v_conta uuid := sala_interno.conta_do_apoio(p_conta);
+begin
+  delete from sala_interno.apoiadores a where a.conta = v_conta;
+  update sala_interno.apoio_vinculos v set bloqueado = true where v.conta = v_conta;
+  if p_das_salas_abertas then
+    -- '-infinity': quem nunca apertou o botão não entra na fila da rotina quando for desbloqueado.
+    insert into sala_interno.apoio_vinculos (conta, bloqueado, ativado_em) values (v_conta, true, '-infinity')
+    on conflict (conta) do update set bloqueado = true;
+    delete from sala_interno.sala_apoio g using public.salas s where s.id = g.sala_id and s.dono = v_conta;
+  end if;
+  return 'Apoio Retirado';
+end $$;
+
+revoke all on function sala_interno.faixa_da_conta(uuid), sala_interno.guardar_apoio(uuid, uuid), sala_interno.salas_apoio_ao_criar(),
+  sala_interno.conta_do_apoio(text), sala_interno.dar_apoio(text, integer, date), sala_interno.tirar_apoio(text, boolean)
+  from public, anon, authenticated;
+
+-- O que a própria conta vê no menu Conta: a faixa, o prazo e quanto usa. Nada de outra conta.
+create or replace function public.meu_armazenamento()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_conta uuid := sala_interno.conta();
+  v_f     sala_interno.apoio_faixas;
+  v_t     sala_interno.tetos;
+  v_ate   date;
+begin
+  select * into v_f from sala_interno.faixa_da_conta(v_conta);
+  select * into v_t from sala_interno.tetos t where t.id;
+  select a.valido_ate into v_ate from sala_interno.apoio_vigente(v_conta) a;
+  return jsonb_build_object(
+    'faixa', v_f.faixa,
+    'validoAte', case when v_f.faixa is not null then v_ate end,
+    'usadoBytes', (select coalesce(sum(r.bytes), 0) from sala_interno.midia_no_r2 r where r.dono = v_conta),
+    'contaBytes', greatest(v_t.midia_conta_bytes, v_f.conta_bytes));
+end $$;
+
+revoke all on function public.meu_armazenamento() from public, anon;
+grant execute on function public.meu_armazenamento() to authenticated;
+
+-- Os e-mails que o Google ou o Discord confirmaram. Vêm de auth.identities, que só o login escreve.
+create or replace function sala_interno.emails_do_apoio(p_conta uuid)
+returns text[] language sql stable security definer set search_path = '' as $$
+  select coalesce(array_agg(x.email order by x.email), '{}') from (
+    select distinct lower(btrim(i.identity_data ->> 'email')) as email from auth.identities i
+    where i.user_id = p_conta and i.provider in ('google', 'discord')
+      and i.identity_data ->> 'email_verified' = 'true' and btrim(coalesce(i.identity_data ->> 'email', '')) <> ''
+    order by 1 limit 2
+  ) x
+$$;
+
+-- Antes de cada consulta: confere bloqueio, intervalo e cota, e devolve o que perguntar. { motivo, emails, mes }
+create or replace function public.apoio_reservar_consulta(p_conta uuid, p_botao boolean)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_t      sala_interno.tetos;
+  v_v      sala_interno.apoio_vinculos;
+  v_emails text[];
+  v_mes    date := sala_interno.apoio_mes();
+  v_dia    date := (now() at time zone 'America/Sao_Paulo')::date;
+  v_n      integer;
+  v_cabe   integer;
+  v_pagou  boolean;
+begin
+  perform pg_advisory_xact_lock(hashtextextended('apoio:' || p_conta::text, 0));
+  select * into v_t from sala_interno.tetos t where t.id;
+  select * into v_v from sala_interno.apoio_vinculos v where v.conta = p_conta;
+  if v_v.bloqueado then return jsonb_build_object('motivo', 'bloqueado'); end if;
+  v_emails := sala_interno.emails_do_apoio(p_conta);
+  v_n := cardinality(v_emails);
+  if v_n = 0 then return jsonb_build_object('motivo', 'sem_email'); end if;
+  if p_botao then
+    if v_v.consultado_em > now() - interval '10 minutes' or (v_v.dia = v_dia and v_v.consultas_dia >= 6)
+        or (v_v.mes_do_botao = v_mes and v_v.botao_no_mes >= 12) then
+      return jsonb_build_object('motivo', 'aguarde');
+    end if;
+  elsif v_v.conta is null or v_v.consultado_em > now() - interval '6 hours'
+      or exists (select 1 from sala_interno.apoio_pagamentos p where p.conta = p_conta and p.mes = v_mes) then
+    return jsonb_build_object('motivo', 'aguarde');
+  end if;
+  -- Até onde o contador do mês pode ir: a renovação de quem pagou vai ao teto, o botão deixa a folga dela, e a rotina de
+  -- quem ainda não pagou deixa também a do botão.
+  v_pagou := exists (select 1 from sala_interno.apoio_pagamentos p
+    where p.conta = p_conta and p.mes = (v_mes - interval '1 month')::date);
+  v_cabe := v_t.apoio_consultas_mes
+    - case when not p_botao and v_pagou then 0 else v_t.apoio_consultas_renovacao end
+    - case when not p_botao and not v_pagou then v_t.apoio_consultas_botao else 0 end;
+  if v_n > v_cabe then return jsonb_build_object('motivo', 'cota'); end if;
+  insert into sala_interno.apoio_consultas as c (mes, n) values (v_mes, v_n)
+  on conflict (mes) do update set n = c.n + excluded.n where c.n + excluded.n <= v_cabe;
+  if not found then return jsonb_build_object('motivo', 'cota'); end if;
+  insert into sala_interno.apoio_vinculos as v (conta, consultado_em, dia, consultas_dia, mes_do_botao, botao_no_mes)
+  values (p_conta, now(), v_dia, 1, case when p_botao then v_mes end, case when p_botao then 1 else 0 end)
+  on conflict (conta) do update set consultado_em = now(), dia = v_dia,
+    consultas_dia = case when v.dia = v_dia then v.consultas_dia + 1 else 1 end,
+    ativado_em = case when p_botao then now() else v.ativado_em end,
+    mes_do_botao = case when p_botao then v_mes else v.mes_do_botao end,
+    botao_no_mes = case when not p_botao then v.botao_no_mes when v.mes_do_botao = v_mes then v.botao_no_mes + 1 else 1 end;
+  return jsonb_build_object('emails', to_jsonb(v_emails), 'mes', v_mes);
+end $$;
+
+-- Pagamento confirmado pela APOIA.se. p_mes é o que a reserva devolveu: se o mês virou no meio, a resposta não vale.
+create or replace function public.apoio_registrar(p_conta uuid, p_email text, p_mes date, p_valor integer)
+returns text language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_email text := lower(btrim(p_email));
+  v_hash  text;
+  v_faixa integer;
+begin
+  if p_mes is distinct from sala_interno.apoio_mes() then return 'mes_virou'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('apoio:' || p_conta::text, 0));
+  if not exists (select 1 from sala_interno.apoio_vinculos v where v.conta = p_conta and not v.bloqueado) then
+    return 'bloqueado';
+  end if;
+  if v_email is null or not v_email = any (sala_interno.emails_do_apoio(p_conta)) then return 'sem_email'; end if;
+  select max(f.faixa) into v_faixa from sala_interno.apoio_faixas f where f.faixa <= p_valor;
+  if v_faixa is null then return 'abaixo'; end if;
+  v_hash := encode(sha256(convert_to(v_email, 'UTF8')), 'hex');
+  perform pg_advisory_xact_lock(hashtextextended('apoio_email:' || v_hash, 0));
+  if exists (select 1 from sala_interno.apoio_pagamentos p where p.email_hash = v_hash and p.conta <> p_conta
+      and (p.mes >= (p_mes - interval '1 month')::date
+        or exists (select 1 from sala_interno.apoio_vinculos b where b.conta = p.conta and b.bloqueado))) then
+    return 'outra_conta';
+  end if;
+  insert into sala_interno.apoio_pagamentos as p (conta, mes, faixa, valor, email_hash)
+  values (p_conta, p_mes, v_faixa, p_valor, v_hash)
+  on conflict (conta, mes) do update set faixa = excluded.faixa, valor = excluded.valor, email_hash = excluded.email_hash,
+    confirmado_em = now() where excluded.valor >= p.valor;
+  return 'ativo';
+end $$;
+
+-- A API só mostra o mês atual: a rotina roda às 22h de Brasília, para o pagamento do último dia não se perder.
+-- Quem a rotina diária consulta: ainda sem pagamento neste mês, e que pagou no mês passado ou apertou o botão há pouco.
+-- Quem parou de pagar sai da fila sozinho, para a cota do mês não acabar com quem não paga.
+create or replace function public.apoio_para_renovar(p_limite integer)
+returns setof uuid language sql stable security definer set search_path = '' as $$
+  select v.conta from sala_interno.apoio_vinculos v
+  where not v.bloqueado and (v.consultado_em is null or v.consultado_em < now() - interval '6 hours')
+    and not exists (select 1 from sala_interno.apoio_pagamentos p where p.conta = v.conta and p.mes = sala_interno.apoio_mes())
+    and (v.ativado_em > now() - interval '10 days' or exists (select 1 from sala_interno.apoio_pagamentos p
+      where p.conta = v.conta and p.mes = (sala_interno.apoio_mes() - interval '1 month')::date))
+  order by exists (select 1 from sala_interno.apoio_pagamentos p
+      where p.conta = v.conta and p.mes = (sala_interno.apoio_mes() - interval '1 month')::date) desc, v.consultado_em nulls first
+  limit least(greatest(p_limite, 0), 200)
+$$;
+
+revoke all on function sala_interno.apoio_mes(), sala_interno.apoio_vigente(uuid, date), sala_interno.faixa_da_conta(uuid),
+  sala_interno.dar_apoio(text, integer, date), sala_interno.tirar_apoio(text, boolean), sala_interno.emails_do_apoio(uuid)
+  from public, anon, authenticated;
+revoke all on function public.apoio_reservar_consulta(uuid, boolean), public.apoio_registrar(uuid, text, date, integer),
+  public.apoio_para_renovar(integer) from public, anon, authenticated;
+grant execute on function public.apoio_reservar_consulta(uuid, boolean), public.apoio_registrar(uuid, text, date, integer),
+  public.apoio_para_renovar(integer) to service_role;
+
 alter table public.sala_encontro replica identity default;
 alter table public.sala_cenas replica identity default;
 alter table public.sala_cena_blocos replica identity default;
@@ -3170,6 +3501,8 @@ declare
   v_soma   bigint;
   v_n      bigint;
   v_hoje   date;
+  v_f      sala_interno.apoio_faixas;
+  v_g      sala_interno.sala_apoio;
 begin
   select * into v_t from sala_interno.tetos t where t.id;
   select * into v_u from sala_interno.midia_uso u where u.id;
@@ -3183,13 +3516,30 @@ begin
       else v_t.midia_arquivo_bytes end) then
     return 'Imagem Grande Demais';
   end if;
-  select coalesce(sum(greatest(coalesce(r.bytes, 0), coalesce(m.bytes, 0))), 0), count(*) into v_soma, v_n
-  from (select x.caminho, x.bytes from sala_interno.midia_no_r2 x where x.sala_id = p_sala) r
-  full join (select x.caminho, x.bytes from public.sala_midia x where x.sala_id = p_sala) m on m.caminho = r.caminho
-  where coalesce(r.caminho, m.caminho) <> p_caminho;
-  if v_soma + v_fica > v_t.midia_sala_bytes or v_n + 1 > v_t.midia_sala_arquivos then return 'Sala Sem Espaço'; end if;
-  select coalesce(sum(r.bytes), 0) into v_soma from sala_interno.midia_no_r2 r where r.dono = v_dono;
-  if v_soma - v_tem + v_fica > v_t.midia_conta_bytes then return 'Conta Sem Espaço'; end if;
+  -- A faixa do apoio é a do dono da Sala, e a Sala guarda o limite (sala_apoio) para quem vencer no meio dela.
+  perform sala_interno.guardar_apoio(p_sala, v_dono);
+  -- Regravar no mesmo caminho um arquivo que não passa do já autorizado não ocupa nada: não pergunta por Sala, conta nem
+  -- pelo corte do gratuito. Compara só com midia_no_r2, nunca com o registro. Sem isto, a Sala acima de um teto não
+  -- atualiza mais o bloco mascarado, e o jogador fica com o que já devia ter perdido.
+  if v_tem = 0 or p_bytes > v_tem then
+    select * into v_f from sala_interno.faixa_da_conta(v_dono);
+    select * into v_g from sala_interno.sala_apoio g where g.sala_id = p_sala and g.ate >= (now() at time zone 'America/Sao_Paulo')::date;
+    if v_f.faixa is null and v_g.sala_id is null and v_u.bytes - v_tem + v_fica > v_t.midia_gratuito_bytes then
+      return 'Site Sem Espaço';
+    end if;
+    select coalesce(sum(greatest(coalesce(r.bytes, 0), coalesce(m.bytes, 0))), 0), count(*) into v_soma, v_n
+    from (select x.caminho, x.bytes from sala_interno.midia_no_r2 x where x.sala_id = p_sala) r
+    full join (select x.caminho, x.bytes from public.sala_midia x where x.sala_id = p_sala) m on m.caminho = r.caminho
+    where coalesce(r.caminho, m.caminho) <> p_caminho;
+    if v_soma + v_fica > greatest(v_t.midia_sala_bytes, v_f.sala_bytes, v_g.sala_bytes)
+       or v_n + 1 > greatest(v_t.midia_sala_arquivos, v_f.sala_arquivos, v_g.sala_arquivos) then
+      return 'Sala Sem Espaço';
+    end if;
+    select coalesce(sum(r.bytes), 0) into v_soma from sala_interno.midia_no_r2 r where r.dono = v_dono;
+    if v_soma - v_tem + v_fica > greatest(v_t.midia_conta_bytes, v_f.conta_bytes, v_g.conta_bytes) then
+      return 'Conta Sem Espaço';
+    end if;
+  end if;
   v_hoje := greatest(v_u.dia, (clock_timestamp() at time zone 'utc')::date);
   if (case when v_u.dia = v_hoje then v_u.envios else 0 end) + 1 > v_t.midia_envios_global_dia
      or coalesce((select e.envios from sala_interno.midia_envios e where e.dia = v_hoje and e.conta = p_conta), 0) + 1
@@ -5565,7 +5915,7 @@ begin
         'confirmar_recuperacao', 'gravar_cena', 'colocar_token', 'mover_token', 'tirar_token', 'pedir_movimento',
         'responder_movimento', 'abrir_porta', 'gravar_nevoa', 'gravar_desenho', 'apagar_desenho', 'mostrar_material',
         'delegar', 'encerrar_delegacao', 'intervir', 'assumir_projetor', 'gravar_vistas', 'registrar_midia',
-        'ativar_extensao', 'desativar_extensao', 'emitir')
+        'ativar_extensao', 'desativar_extensao', 'emitir', 'meu_armazenamento')
   loop
     execute format('revoke all on function %s from public, anon', f);
     execute format('grant execute on function %s to authenticated', f);

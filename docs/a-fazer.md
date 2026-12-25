@@ -2,12 +2,41 @@
 
 Arquivo ÚNICO de coisas a fazer. Vale para o Grimório 2.5.2, para o Afty e para o que for geral.
 
+## Apoiadores: o que falta para anunciar (2026-12-24)
+
+As faixas de espaço e o vínculo automático com a APOIA.se estão feitos e provados localmente (`docs/nuvem-supabase.md`, "Armazenamento dos apoiadores"). Nada foi aplicado em produção, e a consulta nunca foi feita contra a APOIA.se de verdade.
+
+- [ ] **Autor:** pedir a chave e o segredo da API na Central de Suporte da APOIA.se.
+- [ ] **Autor:** colar no Supabase `20261224120000_apoio_armazenamento.sql` e depois `20261224130000_apoio_automatico.sql`, e criar as variáveis na Vercel (passos no guia).
+- [ ] **Autor:** escrever na campanha "disponível no lançamento do mapa" e só divulgar com o mapa ligado.
+- [ ] **Autor:** conferir o plano da Vercel. O Hobby é limitado a uso pessoal ou não comercial pelos termos.
+- [ ] **Autor:** confirmar a autorização dos autores do F&M e pôr na campanha um aviso de projeto de fã. As diretrizes da APOIA.se proíbem conteúdo de terceiros sem autorização.
+- [ ] **Autor:** no Supabase, conferir **Confirm email** ligado, **Manual linking** desligado e desligar o provedor Email se estiver ligado (o site só usa Google e Discord).
+- [ ] No teste real, ver também se a APOIA.se aceita `+algo` ou pontos no e-mail, e se o apoio muda junto quando o apoiador troca o e-mail lá (guia, "Só o teste real responde").
+- [ ] Teste real com outra pessoa apoiando (o criador não pode apoiar a própria campanha). Conferir se a resposta vem como documentado e se o valor inclui a tarifa de R$ 2 do boleto. **Antes de divulgar:** a unidade do valor (reais) vem de um relato de terceiro. Conferir com `select mes, faixa, valor from sala_interno.apoio_pagamentos;` que um apoio de R$ 10 aparece como 10. Se vier em centavos, todos cairiam na faixa de R$ 20.
+- [ ] Publicar depois do pacote do dia 25, e só depois da chave e do SQL: a nota 0.21.0 já está em `notas-recentes.js` e promete o **Ativar Meu Apoio**. Ajustar a data e, na junção com `feedbacks-25-12` (0.20.0), manter as duas versões mais novas e passar as outras para `notas-anteriores.js`.
+- [ ] Ao publicar, atualizar a data de `public/privacidade.html` e conferir a seção "Apoio na APOIA.se" junto do texto do mapa, que ainda está sem commit na cópia principal.
+- [ ] Ao juntar com `feedbacks-25-12`: a contagem de tabelas em `asserts/t-sala-projecao.mjs` passa a 51 (os 44 do main, `sala_vitais` da branch e as 6 dos apoiadores).
+
+## Quem apoiou antes do site reconhecer (2026-12-24)
+
+A API da APOIA.se só responde sobre o mês corrente, e o espaço extra só serve com o mapa ligado. O autor decide o prazo.
+
+- [ ] Liberar à mão, depois das duas migrações: `select sala_interno.dar_apoio('email-do-login', 5, date '2027-01-31');` (faixa 5, 10 ou 20). Se o mapa abrir depois, contar o mês a partir da abertura.
+
+## Envio de imagens das Salas: dá para atrapalhar os outros (achado no teste de segurança, 2026-12-24)
+
+Anterior aos apoiadores, e só vale com o mapa ligado (`vtt_mapa`). Nenhum dos dois dá espaço de graça. Reproduzido no PGlite.
+
+- [ ] **Limite de envios do dia do site:** 6 contas grátis fizeram 30.000 chamadas de `midia_pode_enviar` sem enviar arquivo nenhum, e depois um apoiador recebeu "Limite de Envios do Dia". Saída proposta: um teto diário para quem não apoia, abaixo de `midia_envios_global_dia`, como o `midia_gratuito_bytes`.
+- [ ] **Bytes fantasmas:** `midia_pode_enviar` conta o espaço sem o arquivo chegar. Cerca de 120 contas enchem os 25 GB do gratuito. Saída proposta: a RPC pedir um segredo que só o Worker tem, como as da faxina (pede `wrangler deploy`).
+
 ## VTT, T-01: decisões do autor para incorporar ao plano (2026-12-08)
 
 ### Decisões confirmadas
 
 - **D-01:** Chebyshev por padrão, com Alternada e Euclidiana disponíveis nas configurações da mesa.
-- **D-04:** Supabase Pro para os serviços do projeto e Cloudflare R2 para mapas e tokens. O autor paga os serviços. Todos os usuários têm a mesma cota de 40 MB por Sala, sem planos de usuário. Converter as imagens para WebP para economizar armazenamento e transferência. Outras otimizações serão decididas quando necessárias. Revisar o caminho de mídia da Sala, a autorização de acesso no modo Estrito, a cota, a fila de apagamento, a recuperação e os testes de Storage da T-29, que hoje foram escritos para o Supabase Storage.
+- **D-04:** Supabase Pro para os serviços do projeto e Cloudflare R2 para mapas e tokens. O autor paga os serviços. Todos os usuários têm a mesma cota de 40 MB por Sala, sem planos de usuário. **Mudado pelo autor em 2026-12-24:** quem apoia o site na APOIA.se tem cota maior, por faixa. Os 40 MB são o gratuito (`docs/nuvem-supabase.md`, "Armazenamento dos apoiadores"). Converter as imagens para WebP para economizar armazenamento e transferência. Outras otimizações serão decididas quando necessárias. Revisar o caminho de mídia da Sala, a autorização de acesso no modo Estrito, a cota, a fila de apagamento, a recuperação e os testes de Storage da T-29, que hoje foram escritos para o Supabase Storage.
 - **D-06:** espectador vê a visão conjunta do grupo por cena e piso.
 - **D-07:** T-08 mede Canvas 2D e PixiJS desde o começo com as mesmas cenas, operações e aparelhos. Se ambos passarem, entregar os dois. O modo Automático usa PixiJS quando a aceleração gráfica estiver disponível e Canvas 2D como alternativa. As configurações avançadas permitem escolher o renderizador manualmente.
 - **D-08:** Revelar ao Ser Visto nasce em Sugerir.
