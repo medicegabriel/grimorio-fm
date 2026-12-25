@@ -205,7 +205,7 @@ function BotaoDeIcone({ icone: Icone, rotulo, ativo, botaoRef, ...resto }) {
 }
 
 /* O nome do token na lista do teclado, com o que o mapa só mostra em desenho (norma D-32). */
-const estadoDoToken = (t, vez) => [t.nome, t.id === vez && "Na Vez", t.abatido && "Abatido", t.escondido && "Escondido", t.oculto && "Oculto"]
+const estadoDoToken = (t, vez, alvo) => [t.nome, t.id === vez && "Na Vez", t.id === alvo && "Alvo", t.abatido && "Abatido", t.escondido && "Escondido", t.oculto && "Oculto"]
   .filter(Boolean).join(", ");
 
 /* O que só lê, e continua de pé no mapa só de leitura (`somenteLeitura`, o Encontro Finalizado, plano 2.2).
@@ -279,7 +279,7 @@ const SEM_PORTAS = Object.freeze([]);
 export default function MolduraDoMapa({
   cena, pisoId = null, blocos = null, tokens = [], visao = null, papel = "mestre", conta = null,
   titulo = cena?.nome, subtitulo = null, onVoltar = null, acaoPrincipal = null,
-  vezTokenId = null, selecao: selecaoDeFora = null, aoSelecionar = null, ordemDoTeclado = null,
+  vezTokenId = null, alvoTokenId = null, selecao: selecaoDeFora = null, aoSelecionar = null, ordemDoTeclado = null,
   podeMover = null, aoSoltarToken = null, encaixar = null, reguaDoArrasto = null,
   mostrar = null, aoAbrirFicha = null, renderMenuDoToken = null,
   pings = [], regua = null, contexto = null, bandeja = null, barraDeGrupo = null,
@@ -396,6 +396,7 @@ export default function MolduraDoMapa({
     s.desenhista?.desenharInterface({
       selecao: s.selecao,
       vez: s.vez,
+      alvo: s.alvo,
       sobre: sobre.current,
       pings: s.pings,
       formas: formas.current,
@@ -432,7 +433,7 @@ export default function MolduraDoMapa({
   }, [desenhista]);
 
   useLayoutEffect(() => {
-    agora.current = { desenhista, tokens, selecao, vez: vezTokenId, pings, regua, cena, piso, papel, contexto };
+    agora.current = { desenhista, tokens, selecao, vez: vezTokenId, alvo: alvoTokenId, pings, regua, cena, piso, papel, contexto };
   });
 
   useEffect(() => {
@@ -442,7 +443,7 @@ export default function MolduraDoMapa({
   useEffect(() => {
     desenhista.desenharVisao(visao ?? { area: null, memoria: null });
   }, [desenhista, visao]);
-  useEffect(() => { pintarInterface(); }, [desenhista, selecao, vezTokenId, pings, regua, pintarInterface]);
+  useEffect(() => { pintarInterface(); }, [desenhista, selecao, vezTokenId, alvoTokenId, pings, regua, pintarInterface]);
 
   useEffect(() => blocos?.assinar({ aoFalhar: () => setFalhasDeImagem((n) => n + 1) }), [blocos]);
 
@@ -1219,7 +1220,7 @@ export default function MolduraDoMapa({
                     onKeyDown={(e) => teclaNoToken(e, t)}
                     onClick={() => selecionar([t.id])}
                   >
-                    {estadoDoToken(t, vezTokenId)}
+                    {estadoDoToken(t, vezTokenId, alvoTokenId)}
                   </button>
                 </li>
               ))}

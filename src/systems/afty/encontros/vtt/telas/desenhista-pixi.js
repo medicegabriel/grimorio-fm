@@ -427,13 +427,13 @@ function criarPintorPixi(aoPerder) {
     }
   }
 
-  /* A vez e a seleção de um token, em px da tela. */
+  /* A vez, a seleção e o alvo num token, em px da tela. */
   function marcas(id, z) {
     const t = s.tokens.find((x) => x.id === id);
     if (!t) return;
     const d = ladoDoToken(t, s.modelo.celula) * z;
     const { arcos, ponta } = marcasDoToken({
-      d, fora: aroDeste(t, d).fora, vez: id === s.interface.vez, selecionado: s.interface.selecao.includes(id),
+      d, fora: aroDeste(t, d).fora, vez: id === s.interface.vez, selecionado: s.interface.selecao.includes(id), alvo: id === s.interface.alvo,
       barra: faixas.get(id)?.barra,
     });
     for (const a of arcos) {
@@ -462,7 +462,7 @@ function criarPintorPixi(aoPerder) {
 
   let interfacePintada = {};
   function interfaceDoMapa(agora, z) {
-    const { regua, selecao, vez, pings, formas } = s.interface;
+    const { regua, selecao, vez, alvo, pings, formas } = s.interface;
     // Arrastar o mapa não muda nada aqui. O ping pulsa, e pede o quadro mesmo assim.
     const p = interfacePintada;
     if (!s.sujo.cena && !s.sujo.tokens && p.dados === s.interface && p.z === z && p.faixas === faixas && !p.comPing) return;
@@ -471,7 +471,7 @@ function criarPintorPixi(aoPerder) {
     for (const f of formas) if (f.camada === "areas") grafico(parte.areas, f, z);
     traco.clear();
     esvaziar(textosDaInterface);
-    for (const id of new Set(vez ? [...selecao, vez] : selecao)) marcas(id, z);
+    for (const id of new Set([...selecao, vez, alvo].filter(Boolean))) marcas(id, z);
     for (const f of formas) if (f.camada !== "areas") grafico(textosDaInterface, f, z);
     if (regua) {
       const pontos = regua.pontos ?? [regua.de, regua.ate];

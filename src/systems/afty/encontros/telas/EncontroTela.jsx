@@ -526,6 +526,7 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
   const [macrosAbertas, setMacrosAbertas] = useState(false);
   const [parteDaFicha, setParteDaFicha] = useState(null);
   const [mostrar, setMostrar] = useState(null); // quem a câmera vai mostrar: { id }
+  const [alvoMarcado, setAlvoMarcado] = useState(null); // só desta tela, como o de quem joga: não vai à chave nem à Sala
   // T-38, T-41 e T-42: o diálogo do ataque no mapa e a fila dos pedidos de reação (fora de encontro.pedidos, ver reacoes.js).
   const [ataqueAberto, setAtaqueAberto] = useState(null);
   const [filaReacoes, setFilaReacoes] = useState([]);
@@ -562,6 +563,8 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
     () => tokensDoMapa({ encontro, chave: vtt.chave, cena, pisoId, resumos: derivado.resumos, espacos, cores, retratos }),
     [encontro, vtt.chave, cena, pisoId, derivado.resumos, espacos, cores, retratos],
   );
+  // Marcar Como Alvo (autor, 2026-12-25). Some no Finalizado, na Prévia de Jogador e com o token fora deste piso.
+  const podeSerAlvo = (id) => !finalizado && !previaVisao && tokens.some((t) => t.id === id && !t.marcador);
   const compartilharVisao = vtt.chave?.visao?.compartilhadaEntreJogadores === true;
   const permitirVisaoNaMagia = vtt.chave?.visao?.visaoNoEscuroEmEscuridaoMagica === true;
   const { participantesDaSala, participantesDaPrevia, canonicoDaPrevia, olharDaPrevia, tokensDaPrevia } = doMapa.previa;
@@ -786,6 +789,10 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
     setMostrar({ id });
   };
 
+  const alvo = podeSerAlvo(alvoMarcado) ? tokens.find((t) => t.id === alvoMarcado) : null;
+  // Quem ataca pelo aviso do alvo: quem está na vez, senão o outro selecionado.
+  const atacanteDoAlvo = alvo && [encontro.ativoId, ...selecaoViva].find((id) => id !== alvo.id && podeSerAlvo(id));
+
   const mesa = {
     encontro, derivado, mundo, acoes, status: encontro.status,
     focoId: focoEfetivo, selecao: selecaoViva, escolhido, armas, linhaAtiva: linhas[focoEfetivo],
@@ -826,8 +833,8 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
       if (passo?.acao === "aplicar") selecionar(selecaoDaArea(passo.passo.entrada.alvos, { atual: selecaoViva, somar }));
       else if (passo?.acao === "previa") setAreaPendente({ ...passo, somar });
     },
-    // O token do menu ataca (o item Atacar de vtt/menu/item-atacar.js). O alvo inicial é o outro selecionado.
-    ...(!finalizado && { aoAtacar: (id) => setAtaqueAberto({ atacanteId: id, alvoId: selecaoViva.find((s) => s !== id) ?? null }) }),
+    // O token do menu ataca (o item Atacar de vtt/menu/item-atacar.js). O alvo inicial é o marcado, senão o outro selecionado.
+    ...(!finalizado && { aoAtacar: (id) => setAtaqueAberto({ atacanteId: id, alvoId: [alvo?.id, ...selecaoViva].find((s) => s && s !== id) ?? null }) }),
     // O ping é efêmero e, fora da Sala, só deste aparelho.
     aoPing: naSala?.aoPing ? ({ x, y }) => naSala.aoPing({ cenaId: cena.id, piso: pisoId, x, y }) : ({ x, y }) => {
       const agora = performance.now();
@@ -846,6 +853,7 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
   const menu = finalizado ? null : (id, fechar, moldura) => (
     <MenuDoToken
       id={id} fechar={fechar} papel="mestre" encontro={encontro} vtt={vtt} acoes={acoes} contexto={contexto}
+      aoMarcarAlvo={podeSerAlvo(id) ? () => setAlvoMarcado(alvo?.id === id ? null : id) : null} alvoMarcado={alvo?.id ?? null}
       naVez={encontro.ativoId === id} aoAbrirFicha={doMenu("abrirFicha", moldura)} aoAbrirAcoes={doMenu("acoes", moldura)}
       aoDanoECura={doMenu("danoECura", moldura)} aoCondicoes={doMenu("condicoes", moldura)}
     />
@@ -865,7 +873,7 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
         visao={previaVisao ? vistaDoPiso.visao ?? { area: { poligono: [], luzes: [] }, memoria: null } : null}
         titulo={encontro.nome} subtitulo={cena.nome && cena.nome !== encontro.nome ? cena.nome : null}
         onVoltar={onVoltar} acaoPrincipal={acaoPrincipal} acoesDaSala={acoesDaSala}
-        vezTokenId={ativo ? encontro.ativoId : null} rodada={ativo ? encontro.rodada : null} vezNome={ativo ? derivado.ativo?.nome ?? null : null}
+        alvoTokenId={alvo?.id ?? null} vezTokenId={ativo ? encontro.ativoId : null} rodada={ativo ? encontro.rodada : null} vezNome={ativo ? derivado.ativo?.nome ?? null : null}
         selecao={selecaoViva} aoSelecionar={selecionar} ordemDoTeclado={derivado.ordem.map((c) => c.id)}
         aoSoltarToken={finalizado || previaVisao ? null : soltar} encaixar={encaixar} reguaDoArrasto={reguaDoArrasto}
         aoProcurarArquivo={() => aoProcurarArquivo(pisoId)}
@@ -901,6 +909,11 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
             {!avisosNoMapa && sala?.semConexao && !finalizado && <Aviso>Sem Conexão com a Sala</Aviso>}
             {!finalizado && naSala?.avisosDoMapa}
             {avisoMapa && <Aviso onFechar={() => setAvisoMapa(null)}>{avisoMapa}</Aviso>}
+            {alvo && !ataqueAberto && (
+              <Aviso tom="info" onFechar={() => setAlvoMarcado(null)} acao={atacanteDoAlvo && (
+                <button type="button" className="afty-botao" title={`Atacar com ${nomeDe(atacanteDoAlvo)}`} onClick={() => setAtaqueAberto({ atacanteId: atacanteDoAlvo, alvoId: alvo.id })}>Atacar</button>
+              )}>{`Alvo: ${alvo.nome}`}</Aviso>
+            )}
             {vistaDoPiso.aviso && <Aviso>{vistaDoPiso.aviso}</Aviso>}
             {passosDeRevelar.filter((r) => r.acao === "previa").map(({ passo, avisos }) => {
               const id = passo.entrada.alvos[0];

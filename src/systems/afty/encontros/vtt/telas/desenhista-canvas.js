@@ -283,13 +283,13 @@ function criarPintorCanvas() {
     for (const f of s.modelo.desenhosDoMestre) forma(f, z);
   }
 
-  /* A vez e a seleção de um token, em px da tela. */
+  /* A vez, a seleção e o alvo num token, em px da tela. */
   function marcas(id, z) {
     const t = s.tokens.find((x) => x.id === id);
     if (!t) return;
     const d = ladoDoToken(t, s.modelo.celula) * z;
     const { arcos, ponta } = marcasDoToken({
-      d, fora: aroDeste(t, d).fora, vez: id === s.interface.vez, selecionado: s.interface.selecao.includes(id),
+      d, fora: aroDeste(t, d).fora, vez: id === s.interface.vez, selecionado: s.interface.selecao.includes(id), alvo: id === s.interface.alvo,
       barra: faixas.get(id)?.barra,
     });
     ctx.lineCap = "butt";
@@ -327,8 +327,8 @@ function criarPintorCanvas() {
   }
 
   function interfaceDoMapa(agora, z) {
-    const { regua, selecao, vez, pings, formas } = s.interface;
-    for (const id of new Set(vez ? [...selecao, vez] : selecao)) marcas(id, z);
+    const { regua, selecao, vez, alvo, pings, formas } = s.interface;
+    for (const id of new Set([...selecao, vez, alvo].filter(Boolean))) marcas(id, z);
     for (const f of formas) if (f.camada !== "areas") forma(f, z);
     if (regua) {
       const pontos = regua.pontos ?? [regua.de, regua.ate];

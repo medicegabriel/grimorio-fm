@@ -52,6 +52,7 @@ export const ITENS_DO_MENU = Object.freeze([
 ].map((i) => Object.freeze(i)));
 
 export const ROTULO_MOSTRAR = "Mostrar no Mapa";
+export const ROTULO_DESMARCAR = "Desmarcar Alvo";
 export const ROTULO_AUTOMATICO = "Automático";
 export const ROTULO_VOLTAR = "Voltar";
 export const ROTULO_APLICAR = "Aplicar";
@@ -127,10 +128,10 @@ export function valoresDosCampos(campos, escolhidos = {}) {
 }
 
 /** O que a tela passa ao `MenuDoToken`, no `ctx` de `montarMenu`. A tela usa os dois para saber, antes de abrir, se há algum item. */
-export function contextoDoMenu({ id, papel = "mestre", ehDono = false, naVez = false, encontro, vtt, contexto = null, opcoesDeDono, ...resto }) {
+export function contextoDoMenu({ id, papel = "mestre", ehDono = false, naVez = false, encontro, vtt, contexto = null, opcoesDeDono, alvoMarcado = null, ...resto }) {
   const chamadas = ["aoAbrirFicha", "aoMarcarAlvo", "aoAbrirAcoes", "aoDanoECura", "aoCondicoes"];
   return {
-    id, papel, ehDono, naVez, contexto,
+    id, papel, ehDono, naVez, contexto, ehAlvo: alvoMarcado === id,
     combatente: encontro?.combatentes?.find((c) => c.id === id) ?? null,
     token: vtt?.tokens?.[id] ?? null,
     ligados: {
@@ -144,7 +145,7 @@ export function contextoDoMenu({ id, papel = "mestre", ehDono = false, naVez = f
  * Os itens do menu, por grupo e na ordem, para um papel e um token. Cada um: `{ id, rotulo, motivo, submenu, grupo, doEncaixe }`, com
  * `motivo` null quando está livre e o item de fora em `doEncaixe`.
  *
- * `ctx`: `{ id, papel, ehDono, naVez, combatente: { tipo }, token: { escondido }, ligados: { aoAbrirFicha: true, ... },
+ * `ctx`: `{ id, papel, ehDono, naVez, ehAlvo, combatente: { tipo }, token: { escondido }, ligados: { aoAbrirFicha: true, ... },
  * contexto }`. `ligados` diz o que a tela mandou (as chaves de `precisa`): `true` está livre, um texto é o motivo de não dar
  * agora, e o resto nunca vale aqui, então o item não aparece.
  */
@@ -161,7 +162,7 @@ export function montarMenu(ctx = {}, extras = itensDoEncaixe()) {
     if (!ligado || (i.comFicha && ctx.combatente?.tipo === "marcador")) continue;
     if (i.id === "visao" && ctx.combatente?.tipo === "personagem") continue;
     const motivo = i.noMapa && !ctx.token ? MOTIVOS_DO_MENU.INDISPONIVEL : texto(ligado) ? ligado : null;
-    const rotulo = i.id === "esconder" && ctx.token?.escondido ? ROTULO_MOSTRAR : i.rotulo;
+    const rotulo = i.id === "esconder" && ctx.token?.escondido ? ROTULO_MOSTRAR : i.id === "marcarAlvo" && ctx.ehAlvo ? ROTULO_DESMARCAR : i.rotulo;
     const ordem = i.id === "acoes" && ctx.naVez ? 0 : i.ordem;
     lista.push({ id: i.id, rotulo, motivo, submenu: !!i.submenu, grupo: i.grupo, ordem, doEncaixe: null });
   }

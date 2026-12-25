@@ -58,13 +58,13 @@ function teclar(e) {
 export default function MenuDoToken({
   id, fechar, papel = "mestre", encontro, vtt = null, acoes, ehDono = false, naVez = false,
   aoAbrirFicha = null, aoMarcarAlvo = null, aoAbrirAcoes = null, aoDanoECura = null, aoCondicoes = null,
-  opcoesDeDono = null, contexto = null,
+  opcoesDeDono = null, alvoMarcado = null, contexto = null,
 }) {
   const extras = useSyncExternalStore(assinarItensDoMenu, itensDoEncaixe);
   const [sub, setSub] = useState(null);
   const caixa = useRef(null);
   const ctx = contextoDoMenu({
-    id, papel, ehDono, naVez, encontro, vtt, contexto, opcoesDeDono, aoAbrirFicha, aoMarcarAlvo, aoAbrirAcoes, aoDanoECura, aoCondicoes,
+    id, papel, ehDono, naVez, encontro, vtt, contexto, opcoesDeDono, alvoMarcado, aoAbrirFicha, aoMarcarAlvo, aoAbrirAcoes, aoDanoECura, aoCondicoes,
   });
   const { combatente, token } = ctx;
   const [elevacao, setElevacao] = useState(() => String(token?.elevacao ?? 0));

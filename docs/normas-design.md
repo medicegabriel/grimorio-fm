@@ -94,6 +94,7 @@ A cor tem significado fixo. Usar uma cor fora do significado dela é erro.
 | D-36 | Véu, sombra e brilho também são tokens. Um véu preto fixo empasta um tema claro |
 | D-107 | No mapa, a vez é anel roxo tracejado e a seleção é anel roxo contínuo. Âmbar não marca vez |
 | D-108 | No mapa, o aro do token é a cor do lado: vermelho no Inimigo e roxo no Jogador, com borda escura. Arte com moldura ou contorno próprio aparece inteira, por cima do aro. Foto opaca é recortada em círculo. O Aliado é azul. No aro a cor não tem segunda pista: o autor a dispensou em 2026-12-24, e o lado continua escrito na Ordem |
+| D-110 | No mapa, o alvo marcado são quatro riscos roxos para fora do token, com contorno escuro, fora dos anéis da vez e da seleção |
 
 ## 5. Texto e tipografia
 

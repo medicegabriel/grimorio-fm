@@ -7,6 +7,7 @@ Branch `visual-vtt`, fora do `main`. O autor aprovou as capturas do celular e a 
 - **Feito nas etapas de 1 a 16:** ilhas por cima do mapa, coluna de ícones, cartão da ferramenta, uma barra só para quem joga, PV e PE no canto, botão nas portas, barra fixa no celular, menu do token em três grupos sem o que nunca vale, câmera que só anda se precisar, vez e seleção em roxo, aro do lado, arte inteira, nome e Vida legíveis de longe, Livros no trilho e menu do site em ícones. A janela Atacar (etapa 1C) espera o Pistoleiro.
 - **Botão na Porta, só a que ele vê** (decisão do autor): a porta atrás de outra porta ou de parede não tem botão, mesmo ao alcance. A regra é da tela, e o banco segue conferindo só a distância. O botão continua com o Encontro Finalizado, também por decisão do autor.
 - **Porta que fechava à vista:** inteira na borda direita ou no pé da área à vista, ela chegava a quem joga ainda Aberta, no desenho e no botão (`portaTocaA`, `vtt/projecao.js`).
+- **Marcar Como Alvo para o Mestre** (decisão do autor): no menu do token, na Sala e fora dela, nos dois desenhistas. O ataque começa no alvo marcado. A marca é só da tela dele. Dono continua fora do menu.
 - **Decisão do autor:** Pedir Dano e Pedir Cura continuam disponíveis com o Encontro Finalizado.
 - **Saíram da fila:** o botão dos Livros sobre os controles, a faixa clara quando a área do mapa cresce (máscara do PixiJS que não acompanhava o tamanho) e a troca de painel de fora da moldura.
 

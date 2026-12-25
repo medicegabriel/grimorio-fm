@@ -84,14 +84,17 @@ function semABarra(arco, barra) {
     .map(([a, b]) => ({ ...arco, de: Math.max(arco.de, a), ate: Math.min(arco.ate, b) })).filter((a) => a.ate - a.de > farelo);
 }
 
+const RISCOS_DO_ALVO = [-0.22, 0.22, 0.78, 1.22].map((v) => v * Math.PI); // nas diagonais, longe da ponta, da barra e do nome
+
 /**
- * O que marca a vez e a seleção, em arcos `{ r, de, ate, largura, contorno }` na ordem de pintar (`contorno` é a base
+ * O que marca a vez, a seleção e o alvo, em arcos `{ r, de, ate, largura, contorno }` na ordem de pintar (`contorno` é a base
  * escura, o resto leva a cor de destaque) e a `ponta` da vez, três pontos `[x, y]`, ou null.
  *
  * A seleção é contínua e colada. A vez é tracejada, mais longe, com a ponta em cima. As duas juntas não se tocam.
+ * O alvo são quatro riscos para fora, depois dos anéis: arcos curtos e grossos.
  * `fora` é o raio da borda de fora do token e `barra` a de `barraDoToken`, por onde o anel não passa. `alcance` é até onde os anéis vão, e `topo` inclui a ponta.
  */
-export function marcasDoToken({ d, fora = d / 2, vez = false, selecionado = false, barra = null }) {
+export function marcasDoToken({ d, fora = d / 2, vez = false, selecionado = false, alvo = false, barra = null }) {
   const arcos = [];
   const por = (arco) => arcos.push(...semABarra(arco, barra));
   let alcance = fora;
@@ -118,6 +121,13 @@ export function marcasDoToken({ d, fora = d / 2, vez = false, selecionado = fals
     const base = -r - 4;
     ponta = [[-q, base - q * 1.25], [q, base - q * 1.25], [0, base]];
     topo = r + 4 + q * 1.25 + 1.2;
+  }
+  if (alvo) {
+    const r = alcance + 8;
+    for (const contorno of [true, false]) {
+      const meio = (contorno ? 3.4 : 1.8) / r;
+      for (const em of RISCOS_DO_ALVO) arcos.push({ r, de: em - meio, ate: em + meio, largura: contorno ? 13 : 10, contorno });
+    }
   }
   return { arcos, ponta, alcance, topo };
 }

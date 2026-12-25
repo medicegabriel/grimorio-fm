@@ -14,8 +14,8 @@
        `area` null é "sem névoa". Senão `{ poligono: anéis, luzes?: [{ x, y, claro, penumbra, cor,
        intensidade, poligono? }], visaoNoEscuro?: { x, y, raio } ou lista }`, em px da cena. `memoria` é a
        de C-16. O desenhista não clareia nada por conta própria: quem manda a luz é o chamador.
-     desenharInterface({ regua, selecao, vez, sobre, pings, formas })
-       `selecao` são ids, `vez` e `sobre` (o token sob o mouse) um id ou null.
+     desenharInterface({ regua, selecao, vez, alvo, sobre, pings, formas })
+       `selecao` são ids, `vez`, `alvo` (o marcado) e `sobre` (o token sob o mouse) um id ou null.
        `regua` `{ pontos }` ou `{ de, ate }`, com `texto`. `formas` são as de `primitivas.js`, com
        `camada: "areas"` para ficar por baixo dos tokens e `larguraNaTela: true` para o traço não escalar. */
 
@@ -478,7 +478,7 @@ export const TEXTO_DA_REGUA = Object.freeze({ tamanho: 14, x: 16, margemX: 6, ma
 
 /* ---- o desenhista ---- */
 
-const SEM_INTERFACE = Object.freeze({ regua: null, selecao: [], vez: null, sobre: null, pings: [], formas: [] });
+const SEM_INTERFACE = Object.freeze({ regua: null, selecao: [], vez: null, alvo: null, sobre: null, pings: [], formas: [] });
 
 /**
  * O Desenhista de C-21 em cima de um pintor `{ montar(elemento, estado), ajustar(), quadro(agora),

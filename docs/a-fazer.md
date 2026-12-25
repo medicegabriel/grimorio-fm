@@ -3918,12 +3918,6 @@ T-18 concluída tecnicamente na mesa local em 19/12, com configuração persiste
 **Precisa:** decidir se o campo é ligado ao prender e soltar a luz, ou se sai do contrato.
 **Anotado:** 2026-12-13, T-19. Revisto em 2026-12-25
 
-### Dono e Marcar Como Alvo no menu do Mestre
-**Onde:** `EncontroTela.jsx` e `vtt/menu/menu-do-token.js`
-**Situação:** o mapa do Mestre não passa `opcoesDeDono` nem `aoMarcarAlvo`. Desde 2026-12-24 os dois itens não aparecem para ele, em vez de ficarem apagados. Marcar Como Alvo funciona para o jogador.
-**Precisa:** o autor dizer se o Mestre deve ter os dois.
-**Anotado:** 2026-12-13, T-19. Revisto em 2026-12-25
-
 ## VTT, revisão visual: o que ficou aberto (2026-12-25)
 
 ### Tirar a moldura Fixa

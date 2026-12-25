@@ -508,6 +508,11 @@ const cena = { id: "c1", grade: { metrosPorCelula: 1.5 }, pisos: [{ id: "p1", or
     [["acoes", "Fora da Vez"], ["elevacao", null]]);
   t("o espectador não tem item quando a tela não liga a ficha", MENU.montarMenu({ ...base, papel: "espectador", ligados: {} }, []), []);
   t("escondido vira Mostrar no Mapa", MENU.montarMenu({ ...base, papel: "mestre", token: { escondido: true } }, []).find((i) => i.id === "esconder").rotulo, "Mostrar no Mapa");
+  const doMestre = (alvoMarcado, extra = {}) => MENU.montarMenu(MENU.contextoDoMenu({
+    id: "x", papel: "mestre", encontro: { combatentes: [{ id: "x", tipo: "criatura" }] }, vtt: { tokens: { x: {} } }, aoMarcarAlvo() {}, alvoMarcado, ...extra,
+  }), []);
+  t("Marcar Como Alvo do Mestre vira Desmarcar no marcado, e só nele", [null, "y", "x"].map((a) => doMestre(a).find((i) => i.id === "marcarAlvo").rotulo), ["Marcar Como Alvo", "Marcar Como Alvo", "Desmarcar Alvo"]);
+  t("Dono segue fora do menu do Mestre", doMestre(null).some((i) => i.id === "dono"), false);
   t("sem token na cena, o que é do mapa fica Indisponível", MENU.montarMenu({ ...base, papel: "mestre", token: null }, []).filter((i) => i.motivo).map((i) => i.id), ["esconder", "elevacao", "tamanho", "tirar"]);
   t("o jogador no que é dele", ids(MENU.montarMenu({ ...base, papel: "jogador", ehDono: true }, [])), ["abrirFicha", "marcarAlvo", "acoes", "danoECura", "condicoes", "elevacao"]);
   t("o jogador no que não é dele", ids(MENU.montarMenu({ ...base, papel: "jogador", ehDono: false }, [])), ["abrirFicha", "marcarAlvo", "danoECura"]);
@@ -567,12 +572,16 @@ const cena = { id: "c1", grade: { metrosPorCelula: 1.5 }, pisos: [{ id: "p1", or
   t("o menu do Mestre manda cada item à parte dele, no painel do mapa", [
     [...tela.matchAll(/(ao\w+)=\{doMenu\("(\w+)", moldura\)\}/g)].map((m) => m.slice(1).join(" ")), /abrirPainel\("mesa-ficha"\)/.test(tela),
   ], [["aoAbrirFicha abrirFicha", "aoAbrirAcoes acoes", "aoDanoECura danoECura", "aoCondicoes condicoes"], true]);
+  t("o Mestre marca o alvo sem o Dono, o ataque começa nele, e a marca só chega ao mapa dele", [
+    /aoMarcarAlvo=\{podeSerAlvo\(id\)/.test(tela), /opcoesDeDono=/.test(tela), /alvoId: \[alvo\?\.id, \.\.\.selecaoViva\]/.test(tela),
+    /const podeSerAlvo = \(id\) => !finalizado && !previaVisao && /.test(tela), [...tela.matchAll(/^.*setAlvoMarcado\(.*$/gm)].some(([l]) => /acoes\.|despachar|sala/.test(l)),
+  ], [true, false, true, true, false]);
   const marcas = ["PainelCriatura252.jsx", "LutaDoMestre.jsx"].map((n) => readFileSync(new URL(`telas/${n}`, ENC), "utf8")).join("");
   t("a ficha da 2.5.2 marca as quatro partes", ["cabeca", "vitais", "acoes", "condicoes"].filter((p) => !new RegExp(`(data-)?parte="${p}"`).test(marcas)), []);
   t("tirar o registro tira o item", MENU.itensDoEncaixe(), []);
 
   const textos = [...MENU.ITENS_DO_MENU.map((i) => i.rotulo), ...Object.values(MENU.MOTIVOS_DO_MENU), ...Object.values(MENU.ROTULOS_DE_TAMANHO),
-    MENU.ROTULO_MOSTRAR, MENU.ROTULO_AUTOMATICO, MENU.ROTULO_VOLTAR, MENU.ROTULO_APLICAR, MENU.ROTULO_METROS, MENU.ROTULO_DO_MENU];
+    MENU.ROTULO_MOSTRAR, MENU.ROTULO_DESMARCAR ?? "", MENU.ROTULO_AUTOMATICO, MENU.ROTULO_VOLTAR, MENU.ROTULO_APLICAR, MENU.ROTULO_METROS, MENU.ROTULO_DO_MENU];
   const MINUSCULAS = new Set(["e", "de", "da", "do", "no", "na"]);
   t("textos do menu em Title Case", textos.filter((s) => s.split(" ").some((p) => !MINUSCULAS.has(p) && !/^[A-ZÀ-Ú]/.test(p))), []);
   t("textos do menu sem ponto e vírgula nem travessão", textos.filter((s) => (s.includes(";") || s.includes(TRAVESSAO))), []);

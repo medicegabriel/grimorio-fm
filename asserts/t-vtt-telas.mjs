@@ -496,6 +496,14 @@ t("no trilho só um fica aceso", [
 
   const pintores = ["telas/desenhista-canvas.js", "telas/desenhista-pixi.js"].map((n) => fontes.find(([m]) => m === n)[1]);
   t("nenhum desenhista marca a vez em âmbar", pintores.map((x) => /(vez|anelDoToken)[^\n]*cores\.aviso/.test(x)), [false, false]);
+  // Marcar Como Alvo do Mestre (autor, 2026-12-25): quatro riscos para fora dos anéis, em qualquer combinação.
+  const riscos = (x) => { const so = marcas(x).arcos; return marcas({ ...x, alvo: true }).arcos.slice(so.length); };
+  t("o alvo são quatro riscos com base escura, e nada mais muda", [riscos({}).map((a) => a.contorno), marcas({ alvo: true }).ponta], [[true, true, true, true, false, false, false, false], null]);
+  t("os riscos do alvo ficam fora dos anéis da vez e da seleção", [25, 60, 200].flatMap((d) => [{}, { vez: true }, { selecionado: true }, { vez: true, selecionado: true }].map((x) => {
+    const [r] = riscos({ d, ...x });
+    return Boolean(r) && r.r - r.largura / 2 > marcas({ d, ...x }).alcance;
+  })).every(Boolean), true);
+  t("os dois desenhistas pintam o alvo", pintores.map((x) => [x.includes("alvo: id === s.interface.alvo"), x.includes("[...selecao, vez, alvo]")]), [[true, true], [true, true]]);
   t("os dois usam a mesma conta e a mesma caixa da régua", pintores.map((x) => [x.includes("marcasDoToken({"), x.includes("TEXTO_DA_REGUA;")]), [[true, true], [true, true]]);
   t("a opacidade de quem não é visto mora na imagem do token, e não no desenhista", pintores.map((x) => /escondido|oculto/.test(x)), [false, false]);
   t("as medidas do token são folha", /^\s*import\b|\bfrom "/m.test(fontes.find(([n]) => n === "telas/medidas-do-token.js")?.[1] ?? 'import "x"'), false);
