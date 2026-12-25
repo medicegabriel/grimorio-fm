@@ -30,6 +30,15 @@ const publicoPermite = (publico, mestre, conta) => mestre
   || (Array.isArray(publico) && conta != null && publico.includes(conta));
 
 const doPiso = (elemento, piso, primeiro) => (elemento.piso ?? primeiro) === piso?.id;
+const primeiroPisoDe = (cena) => [...(cena?.pisos ?? [])].sort((a, b) => a.ordem - b.ordem)[0]?.id ?? null;
+
+/** Os alfinetes que o papel vê no piso. A nota solta não tem lugar no mapa, só na lista do painel Notas. */
+export function alfinetesDaCena(cena, piso, { papel = "mestre", conta = null } = {}) {
+  const primeiro = primeiroPisoDe(cena);
+  return (cena?.notas ?? [])
+    .filter((n) => Number.isFinite(n.x) && Number.isFinite(n.y) && doPiso(n, piso, primeiro) && publicoPermite(n.publico, papel === "mestre", conta))
+    .map((n) => ({ id: n.id, x: n.x, y: n.y, titulo: n.titulo }));
+}
 
 /**
  * `{ paredes, regioes, desenhos, desenhosDoMestre, notas }`. `paredes` vem agrupada por cor, só para o
@@ -37,7 +46,7 @@ const doPiso = (elemento, piso, primeiro) => (elemento.piso ?? primeiro) === pis
  */
 export function primitivasDaCena(cena, piso, { papel = "mestre", conta = null, celula = 100 } = {}) {
   const mestre = papel === "mestre";
-  const primeiro = [...(cena?.pisos ?? [])].sort((a, b) => a.ordem - b.ordem)[0]?.id ?? null;
+  const primeiro = primeiroPisoDe(cena);
   const traco = Math.max(2, celula * 0.05);
 
   const grupos = new Map();
@@ -78,9 +87,5 @@ export function primitivasDaCena(cena, piso, { papel = "mestre", conta = null, c
     (doMestre ? desenhosDoMestre : desenhos).push(forma);
   }
 
-  const notas = (cena?.notas ?? [])
-    .filter((n) => doPiso(n, piso, primeiro) && publicoPermite(n.publico, mestre, conta))
-    .map((n) => ({ id: n.id, x: n.x, y: n.y, titulo: n.titulo }));
-
-  return { paredes: [...grupos], regioes, desenhos, desenhosDoMestre, notas };
+  return { paredes: [...grupos], regioes, desenhos, desenhosDoMestre, notas: alfinetesDaCena(cena, piso, { papel, conta }) };
 }

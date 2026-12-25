@@ -297,6 +297,8 @@ const quadrado = (x, y, lado) => [[x, y], [x + lado, y], [x + lado, y + lado], [
   t("o Mestre vê paredes (a porta aberta não), regiões, desenhos e notas", ver("mestre"), [2, 1, 1, 1, 2]);
   t("o jogador não recebe nada da camada do Mestre", ver("jogador"), [0, 0, 1, 0, 1]);
   t("o espectador também não", ver("espectador"), [0, 0, 1, 0, 1]);
+  const soltas = normalizarCena({ id: "c", pisos: [{ id: "p" }], notas: [{ id: "s", titulo: "Solta", publico: "todos" }, { id: "p", x: 0, y: 0, publico: "todos" }] });
+  t("a nota solta não vira alfinete, nem na origem do mapa", PRI.primitivasDaCena(soltas, soltas.pisos[0]).notas.map((n) => n.id), ["p"]);
 }
 
 t("luz plena sem cor não muda nada", [COM.corDoAmbiente({ luz: "plena" }, true), COM.corDoAmbiente({ luz: "plena", cor: "#ffffff" }, false)], [null, null]);

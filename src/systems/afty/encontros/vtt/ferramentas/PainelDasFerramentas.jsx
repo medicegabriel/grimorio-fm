@@ -2,17 +2,14 @@ import { useSyncExternalStore } from "react";
 import { AlertTriangle, Eye, EyeOff, Trash2 } from "lucide-react";
 import { PUBLICO } from "../contrato-cena.js";
 import { camadasDoPapel, camadasDoAparelho } from "./camadas.js";
-import { editarCena } from "./comum.js";
-import {
-  AVISOS_EDICAO, LIMITES_DE_EDICAO, passoApagarNota, passoEditarNota, podeEditarNota, publicoDaNotaDoJogador,
-} from "./edicao.js";
+import { LIMITES_DE_EDICAO } from "./edicao.js";
 import { CORES_DO_DESENHO, ESPACOS_DE_ORIGEM, FORMAS_DA_FERRAMENTA, estadoDasFerramentas } from "./estado.js";
 import { ROTULO_GABARITO, TIPO_GABARITO } from "./gabaritos.js";
 import "./ferramentas.css";
 
 /* VTT dos Encontros, o painel FERRAMENTAS: as camadas do mapa e as opções da ferramenta ativa.
    Tarefa T-15, 2026-12-09. Registrado por `painel.js`, que o carrega só quando alguém abre a aba.
-   Recebe { cena, piso, papel, contexto } da moldura. As escolhas moram em `estado.js` (a ferramenta lê de lá). */
+   Recebe o `papel` da moldura. As escolhas moram em `estado.js` (a ferramenta lê de lá). */
 
 const NOMES_DE_COR = Object.freeze({
   "#ffffff": "Branco", "#f43f5e": "Vermelho", "#fbbf24": "Âmbar", "#34d399": "Verde", "#38bdf8": "Azul", "#a855f7": "Roxo", "#000000": "Preto",
@@ -138,74 +135,7 @@ function Desenho({ estado, dados, papel }) {
   );
 }
 
-/** Um campo que só grava ao sair dele, para cada tecla não virar uma edição da cena. */
-function CampoDaNota({ nota, campo, rotulo, multilinha, maximo, podeEditar, aoGravar }) {
-  const comum = {
-    defaultValue: nota[campo] ?? "", maxLength: maximo, disabled: !podeEditar,
-    onBlur: (e) => { if (e.target.value !== (nota[campo] ?? "")) aoGravar({ [campo]: e.target.value }); },
-    // Esc dentro do campo grava antes: a moldura trataria a tecla e soltaria a nota, e o texto digitado se perderia.
-    onKeyDown: (e) => { if (e.key === "Escape") e.currentTarget.blur(); },
-  };
-  return (
-    <label className="vtt-fer-campo">
-      {rotulo}
-      {multilinha ? <textarea {...comum} /> : <input type="text" {...comum} />}
-    </label>
-  );
-}
-
-function Notas({ estado, dados, cena, papel, contexto }) {
-  const conta = contexto?.conta ?? null;
-  const nota = dados.nota.selecionada ? (cena?.notas ?? []).find((n) => n.id === dados.nota.selecionada) : null;
-  const podeEditar = Boolean(nota) && podeEditarNota(nota, { papel, conta });
-  const api = { cena, contexto };
-  const gravar = (passo) => {
-    const r = editarCena(api, passo);
-    estado.mudar({ aviso: r.ok ? null : r.erro ?? AVISOS_EDICAO.NOTA_INVALIDA });
-    return r;
-  };
-  const soEu = papel === "mestre" ? "Só o Mestre" : "Só Eu";
-  const escolhaDe = (n) => (n.publico === PUBLICO.TODOS ? PUBLICO.TODOS : PUBLICO.MESTRE);
-  const publicoNovo = (v) => (papel === "mestre" ? v : publicoDaNotaDoJogador(v, conta));
-  return (
-    <fieldset className="vtt-fer-secao">
-      <legend className="vtt-fer-titulo">Notas</legend>
-      <label className="vtt-fer-campo">
-        Público da Nota Nova
-        <select value={dados.nota.publico} onChange={(e) => estado.mudar({ nota: { publico: e.target.value } })}>
-          <option value={PUBLICO.MESTRE}>{soEu}</option>
-          <option value={PUBLICO.TODOS}>Todos</option>
-        </select>
-      </label>
-      {nota && (
-        <div className="vtt-fer-secao" key={nota.id}>
-          <CampoDaNota nota={nota} campo="titulo" rotulo="Título" maximo={LIMITES_DE_EDICAO.tituloDaNota} podeEditar={podeEditar} aoGravar={(m) => gravar(passoEditarNota(nota.id, m))} />
-          <CampoDaNota nota={nota} campo="texto" rotulo="Texto" multilinha maximo={LIMITES_DE_EDICAO.textoDaNota} podeEditar={podeEditar} aoGravar={(m) => gravar(passoEditarNota(nota.id, m))} />
-          <label className="vtt-fer-campo">
-            Público
-            <select
-              value={escolhaDe(nota)} disabled={!podeEditar}
-              onChange={(e) => gravar(passoEditarNota(nota.id, { publico: publicoNovo(e.target.value) }))}
-            >
-              <option value={PUBLICO.MESTRE}>{soEu}</option>
-              <option value={PUBLICO.TODOS}>Todos</option>
-            </select>
-          </label>
-          <button
-            type="button" className="vtt-botao" disabled={!podeEditar}
-            onClick={() => {
-              if (gravar(passoApagarNota(nota.id)).ok) estado.mudar({ nota: { selecionada: null } });
-            }}
-          >
-            <Trash2 size={16} aria-hidden="true" />Apagar Nota
-          </button>
-        </div>
-      )}
-    </fieldset>
-  );
-}
-
-export default function PainelDasFerramentas({ cena = null, papel = "mestre", contexto = null }) {
+export default function PainelDasFerramentas({ papel = "mestre" }) {
   const estado = estadoDasFerramentas();
   const dados = useEstado(estado);
   return (
@@ -218,7 +148,6 @@ export default function PainelDasFerramentas({ cena = null, papel = "mestre", co
       )}
       {dados.ativa === "area" && <Area estado={estado} dados={dados} />}
       {dados.ativa === "desenhar" && <Desenho estado={estado} dados={dados} papel={papel} />}
-      {dados.ativa === "notas" && <Notas estado={estado} dados={dados} cena={cena} papel={papel} contexto={contexto} />}
       <Camadas papel={papel} />
     </div>
   );

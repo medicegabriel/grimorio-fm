@@ -61,7 +61,8 @@
        viu (`elementosAnteriores`), ou Fechada sem ele;
      - luzes: a acesa cuja área (até a penumbra) toca A. O id local da vista não identifica a fonte canônica nem o portador;
      - regiões: as que não são só do Mestre e tocam A ∪ M;
-     - notas da cena: do piso, com o participante no público e o ponto em A ∪ M.
+     - notas da cena: só com o participante no público. A presa, no piso dela e com o ponto em A ∪ M. A solta não tem lugar,
+       e chega em todo piso que ele recebe;
    Desenhos e notas de jogador não passam por aqui: o público deles é a política de `sala_desenhos` (seção 4.9).
 
    A MEMÓRIA PRÓPRIA (A11, 2026-12-22). `projetarLote` com `proprias` devolve também, ao lado da vista e nunca dentro dela, o que
@@ -482,10 +483,12 @@ function regioesDaVista(piso, zona) {
     .sort(porId);
 }
 
+const semLugar = (n) => (n.x ?? null) === null && (n.y ?? null) === null;
+
 function notasDaVista(cena, pisoId, primeiro, zona, conta) {
   const noPublico = (p) => p === "todos" || (Array.isArray(p) && p.includes(conta));
   return (cena.notas ?? [])
-    .filter((n) => (idOuNull(n?.piso) ?? primeiro) === pisoId && noPublico(n.publico) && zona.pontoNaZona(n.x, n.y))
+    .filter((n) => noPublico(n.publico) && (semLugar(n) || ((idOuNull(n?.piso) ?? primeiro) === pisoId && zona.pontoNaZona(n.x, n.y))))
     .map((n) => ({ id: n.id, x: n.x, y: n.y, titulo: n.titulo, texto: n.texto }))
     .sort(porId);
 }

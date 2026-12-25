@@ -69,8 +69,9 @@ const notaDe = (titulo, extra = {}) => ({ tipo: "nota", x: 10, y: 20, titulo, te
 {
   const e = N.elementoDaLinha(linha("n1", notaDe("A", { autor: MES, publico: "todos", piso: "p9" }), { publico: [LIA] }));
   t("autor, público e piso das colunas, nunca de dados", [e.el.autor, e.el.publico, e.el.piso, e.cenaId], [LIA, [LIA], "p1", "c1"]);
-  t("nota acima do teto, sem lugar, apagada ou sem dados é ignorada", [
-    N.elementoDaLinha(linha("n2", notaDe("x".repeat(121)))), N.elementoDaLinha(linha("n3", { tipo: "nota", titulo: "s" })),
+  t("a nota sem lugar é solta", [N.elementoDaLinha(linha("n3", { tipo: "nota", titulo: "s" })).el.x, N.elementoDaLinha(linha("n3", { tipo: "nota", x: null, y: null })).el.y], [null, null]);
+  t("nota acima do teto, com lugar pela metade, apagada ou sem dados é ignorada", [
+    N.elementoDaLinha(linha("n2", notaDe("x".repeat(121)))), N.elementoDaLinha(linha("n3", { tipo: "nota", x: 1, titulo: "s" })),
     N.elementoDaLinha(linha("n4", notaDe("A"), { apagado: true })), N.elementoDaLinha(linha("n5", null)),
   ], [null, null, null, null]);
   t("público estranho vira lista vazia, nunca todos", N.elementoDaLinha(linha("n6", notaDe("A"), { publico: "mestre" })).el.publico, []);
@@ -170,7 +171,19 @@ const traco = (id, autor, camada = "publica") => ED.montarDesenho({ id, autor, c
   const { l, relogio } = await loja("jogador", LIA, { banco });
   const tela = l.cenaCom(vista);
   t("a cena da tela soma só as linhas daquela cena e daquele piso", tela.notas.map((n) => n.id), ["n-mestre", "n-rui"]);
-  t("o mesmo objeto enquanto nada muda", l.cenaCom(vista) === tela, true);
+  banco.desenhos.set("n-solta", linha("n-solta", { tipo: "nota", x: null, y: null, titulo: "Solta" }, { piso: "p2", autor: LIA }));
+  await l.reler();
+  t("a solta gravada noutro piso aparece neste", l.cenaCom(vista).notas.map((n) => [n.id, n.x]), [["n-mestre", 1], ["n-rui", 10], ["n-solta", null]]);
+  l.editar(vista, ED.passoEditarNota("n-solta", { titulo: "Mudou" }));
+  await l.esperar();
+  const daSolta = banco.chamadas.find((c) => c.args.p_desenho_id === "n-solta").args;
+  t("editada daqui, ela sobe sem lugar e com o piso em que o autor está", [daSolta.p_piso, daSolta.p_dados.x, daSolta.p_dados.y, daSolta.p_dados.titulo], ["p1", null, null, "Mudou"]);
+  banco.desenhos.delete("n-solta");
+  banco.chamadas.length = 0;
+  await relogio.avancar(500);
+  await l.reler();
+  banco.chamadas.length = 0;
+  t("o mesmo objeto enquanto nada muda", l.cenaCom(vista) === l.cenaCom(vista), true);
   t("sem linha, a própria cena", (await loja("jogador", LIA)).l.cenaCom(vista) === vista, true);
   t("o jogador não mexe na nota do Mestre, na de outro nem no resto da cena", [
     l.editar(vista, ED.passoEditarNota("n-mestre", { titulo: "x" })), l.editar(vista, ED.passoApagarNota("n-rui")),
@@ -362,6 +375,7 @@ const traco = (id, autor, camada = "publica") => ED.montarDesenho({ id, autor, c
 const painel = (id) => encaixes.paineis().find((p) => p.id === id);
 t("os dois painéis pelo encaixe, à direita e para os três papéis", ["notas-do-mapa", "materiais"].map((id) => [painel(id)?.lado, painel(id)?.papeis]),
   [["direito", ["mestre", "jogador", "espectador"]], ["direito", ["mestre", "jogador", "espectador"]]]);
+t("uma entrada só, chamada Notas", painel("notas-do-mapa").titulo, "Notas");
 t("materiais só na Sala", [painel("materiais").indisponivel({ contexto: null }), painel("materiais").indisponivel({ contexto: { materiais: {} } })], ["Só na Sala", null]);
 const meus = ["nuvem/sala-notas.js", "nuvem/sala-ui/usar-notas.js", "nuvem/sala-ui/MateriaisNaSala.jsx",
   ...["notas-e-materiais.js", "publico-da-mesa.js", "EscolhaDePublico.jsx", "PainelDeNotas.jsx", "PainelDeMateriais.jsx", "MaterialAberto.jsx"]

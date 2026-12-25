@@ -14,10 +14,13 @@ import { criarAndarNoTeclado, direcaoDaTecla } from "./andar-no-teclado.js";
 import { criarCamera } from "./camera.js";
 import { acesoNoTrilho, acoes as lerAcoes, assinar as assinarEncaixes, doPapel, paineis as lerPaineis } from "./paineis.js";
 import { ferramentas as lerFerramentas } from "../ferramentas/itens.js";
+import { camadasDoAparelho } from "../ferramentas/camadas.js";
 import { estadoDasFerramentas } from "../ferramentas/estado.js";
-import { celulaDe, ladoDoToken } from "./geometria.js";
+import { PAINEL_DAS_NOTAS } from "../ferramentas/notas.js";
+import { celulaDe, ladoDoToken, notaNoPonto } from "./geometria.js";
 import { limitesDaCena, pisoDaCena } from "./mapas.js";
-import { faixaDoToken, marcasDoToken } from "./medidas-do-token.js";
+import { CLARO_DA_MARCA, faixaDoToken, marcasDoToken } from "./medidas-do-token.js";
+import { alfinetesDaCena } from "./primitivas.js";
 import { itensDoCelular, itensDoTrilho, itensDoTurno, marcasDoArranjo } from "./arranjo.js";
 import { BarraFixa, Grupos, GruposDaFolha, Mais } from "./ilhas.jsx";
 import { medirFolga, useArranjo, useDevolverFoco, useDuasCamadas, useFocoNaColuna, useIlhas } from "./usar-ilhas.js";
@@ -99,10 +102,11 @@ const emPares = (regua) => regua && {
   pontos: (regua.pontos ?? [regua.de, regua.ate]).map((p) => (Array.isArray(p) ? p : [p.x, p.y])),
 };
 
-function Aviso({ children, acao = null, onFechar = null, erro = false }) {
+/* `tom="neutro"` é o que não é problema (D-33), com o ícone do assunto no lugar do triângulo. */
+function Aviso({ children, acao = null, onFechar = null, erro = false, tom = "aviso", icone: Icone = AlertTriangle }) {
   return (
-    <div className="vtt-aviso" role={erro ? "alert" : "status"}>
-      <AlertTriangle size={16} aria-hidden="true" />
+    <div className="vtt-aviso" data-tom={tom} role={erro ? "alert" : "status"}>
+      <Icone size={16} aria-hidden="true" />
       <span>{children}</span>
       {acao}
       {onFechar && (
@@ -276,6 +280,7 @@ function BotaoDeAcao({ acao, consulta, comNome, noToque, aoAcionar }) {
 }
 
 const SEM_PORTAS = Object.freeze([]);
+const lerNotaAberta = () => estadoDasFerramentas().ler().nota.selecionada;
 
 export default function MolduraDoMapa({
   cena, pisoId = null, blocos = null, tokens = [], visao = null, papel = "mestre", conta = null,
@@ -358,7 +363,8 @@ export default function MolduraDoMapa({
 
   const paineis = doPapel(useSyncExternalStore(assinarEncaixes, lerPaineis), papel);
   const acoes = doPapel(useSyncExternalStore(assinarEncaixes, lerAcoes), papel);
-  const ferramentas = doPapel(useSyncExternalStore(assinarEncaixes, lerFerramentas), papel);
+  const todasAsFerramentas = doPapel(useSyncExternalStore(assinarEncaixes, lerFerramentas), papel);
+  const ferramentas = todasAsFerramentas.filter((f) => !f.oculta); // as que têm botão
   const daDireita = paineis.filter((p) => p.lado === "direito");
   // A biblioteca na faixa estreita é só do Mestre (seção 2.3), salvo o painel que declara `naFaixaEstreita`.
   const daEsquerda = paineis.filter((p) => p.lado === "esquerdo" && (!estreita || papel === "mestre" || p.naFaixaEstreita));
@@ -366,10 +372,21 @@ export default function MolduraDoMapa({
   const piso = pisoDaCena(cena, pisoId);
   const celula = celulaDe(cena);
 
+  /* Os alfinetes à vista, o que o toque alcança, e o anel de quem está aberto no painel Notas. */
+  const notaAberta = useSyncExternalStore(estadoDasFerramentas().assinar, lerNotaAberta);
+  const ocultas = useSyncExternalStore(camadasDoAparelho().assinar, camadasDoAparelho().ocultas);
+  const alfinetes = useMemo(
+    () => (ocultas.has("notas") ? [] : alfinetesDaCena(cena, piso, { papel, conta })), [cena, piso, papel, conta, ocultas],
+  );
+  const anelDaNota = useMemo(() => {
+    const n = painelAberto === PAINEL_DAS_NOTAS && alfinetes.find((a) => a.id === notaAberta);
+    return n ? { tipo: "circulo", pontos: [[n.x, n.y], [n.x + celula * 0.5, n.y]], cor: CLARO_DA_MARCA, preenchimento: 0, largura: 2, larguraNaTela: true } : null;
+  }, [alfinetes, painelAberto, notaAberta, celula]);
+
   /* `somenteLeitura` é o motivo escrito nos controles que apagam, ou null. */
   const travado = (item) => (somenteLeitura && item && !item.soLeitura && !SO_LE.has(item.id) ? somenteLeitura : null);
   const motivo = (item, consulta) => travado(item) ?? motivoDe(item, consulta, noToque);
-  // A nota escolhida antes leva os campos dela para o painel Ferramentas, que continua de pé.
+  // O painel Notas apaga, e a nota que estava aberta nele deixa de ter o anel no mapa.
   useEffect(() => {
     if (somenteLeitura) estadoDasFerramentas().mudar({ nota: { selecionada: null } });
   }, [somenteLeitura]);
@@ -401,7 +418,7 @@ export default function MolduraDoMapa({
       alvo: s.alvo,
       sobre: sobre.current,
       pings: s.pings,
-      formas: formas.current,
+      formas: s.anel ? [...formas.current, s.anel] : formas.current,
       regua: emPares(arrasto.current?.regua ?? reguaDaFerramenta.current ?? s.regua),
     });
   }, []);
@@ -435,7 +452,7 @@ export default function MolduraDoMapa({
   }, [desenhista]);
 
   useLayoutEffect(() => {
-    agora.current = { desenhista, tokens, selecao, vez: vezTokenId, alvo: alvoTokenId, pings, regua, cena, piso, papel, contexto };
+    agora.current = { desenhista, tokens, selecao, vez: vezTokenId, alvo: alvoTokenId, pings, regua, cena, piso, papel, contexto, anel: anelDaNota };
   });
 
   useEffect(() => {
@@ -445,7 +462,7 @@ export default function MolduraDoMapa({
   useEffect(() => {
     desenhista.desenharVisao(visao ?? { area: null, memoria: null });
   }, [desenhista, visao]);
-  useEffect(() => { pintarInterface(); }, [desenhista, selecao, vezTokenId, alvoTokenId, pings, regua, pintarInterface]);
+  useEffect(() => { pintarInterface(); }, [desenhista, selecao, vezTokenId, alvoTokenId, pings, regua, anelDaNota, pintarInterface]);
 
   useEffect(() => blocos?.assinar({ aoFalhar: () => setFalhasDeImagem((n) => n + 1) }), [blocos]);
 
@@ -675,6 +692,12 @@ export default function MolduraDoMapa({
     abrirFicha: (id) => aoAbrirFicha?.(id, paraFora),
     pedirMenu: abrirMenuDoToken,
     centralizarNaVez,
+    alfineteEm: (mundo, alcance) => (somenteLeitura ? null : notaNoPonto(alfinetes, mundo.x, mundo.y, alcance)), // o painel Notas apaga no só leitura,
+    abrirNota: (id) => {
+      setMenu(null);
+      estadoDasFerramentas().mudar({ nota: { selecionada: id, recusa: null } });
+      setPedidoDePainel({ id: PAINEL_DAS_NOTAS, doMenu: false });
+    },
     apontar: (id) => {
       if (sobre.current === id) return;
       sobre.current = id;
@@ -696,10 +719,12 @@ export default function MolduraDoMapa({
   /* A ferramenta vive entre renders: a api dela lê o momento. */
   /* Um painel que oferece a ferramenta dele (Paredes e Luzes vazio) pede por aqui, e o que está travado não liga. */
   const escolherFerramenta = (id) => {
-    const f = ferramentas.find((x) => x.id === id);
+    const f = todasAsFerramentas.find((x) => x.id === id);
     if (f && !travado(f) && !(f.soNoComputador && noToque)) {
       setFerramentaId(id);
-      fecharGaveta();
+      setSomar(false);
+      if (f.oculta && abreEmFolha) fecharFolha(); // a folha cobre o mapa
+      else fecharGaveta();
     }
   };
   const apiDaFerramenta = useCallback((fechar) => ({
@@ -712,9 +737,10 @@ export default function MolduraDoMapa({
     desenhar: desenharFormas,
     regua: porRegua,
     fechar,
+    abrirPainel: (id) => setPedidoDePainel({ id, doMenu: false }),
   }), [camera, desenharFormas, porRegua]);
 
-  const ferramenta = ferramentas.find((f) => f.id === ferramentaId && !(f.soNoComputador && noToque) && !travado(f)) ?? null;
+  const ferramenta = todasAsFerramentas.find((f) => f.id === ferramentaId && !(f.soNoComputador && noToque) && !travado(f)) ?? null;
   useEffect(() => {
     if (!ferramenta) return undefined;
     instancia.current = ferramenta.criar(apiDaFerramenta(() => setFerramentaId(null)));
@@ -811,7 +837,7 @@ export default function MolduraDoMapa({
   // A gaveta que está gravando fica até terminar, mesmo que o Encontro seja encerrado no meio.
   const painelEsquerdo = daEsquerda.find((p) => p.id === gaveta && (ocupado || !travado(p))) ?? null;
   // Ao virar só leitura, o que grava fecha de vez: Reabrir não o traz de volta sozinho.
-  if (travado(ferramentas.find((f) => f.id === ferramentaId))) setFerramentaId(null);
+  if (travado(todasAsFerramentas.find((f) => f.id === ferramentaId))) setFerramentaId(null);
   if (travado(daDireita.find((p) => p.id === painelAberto))) setPainelAberto("");
   if (!ocupado && travado(daEsquerda.find((p) => p.id === gaveta))) setGaveta(null);
   const abrirPainel = (p) => (noCelular ? (fazer) => fazer() : depoisDaFolha)(() => {
@@ -1083,7 +1109,7 @@ export default function MolduraDoMapa({
     if (tipo === "mais") {
       return {
         id, rotulo: "Mais", icone: MoreHorizontal, motivo: ocupado ? "Mais" : null, aberto: naFolha === "mais" || doMais,
-        aceso: !celular.barra.some((b) => b.id === emUsoAgora) && emUsoAgora !== "mover",
+        aceso: !celular.barra.some((b) => b.id === emUsoAgora) && emUsoAgora !== "mover" && !ferramenta?.oculta,
         fazer: () => { if (naFolha === "mais") fecharFolha(); else { soNaFolha("mais"); setFolha(true); } },
       };
     }
@@ -1289,6 +1315,18 @@ export default function MolduraDoMapa({
               {flutuante && aoLugarDosAvisos && <div ref={aoLugarDosAvisos} className="vtt-avisos-da-tela" />}
               {avisosDaCena}
               {falhou && <Aviso erro acao={botaoDeRecarregar}>Não Foi Possível Desenhar o Mapa</Aviso>}
+              {ferramenta?.oculta && (
+                <Aviso
+                  tom="neutro" icone={ferramenta.icone}
+                  acao={(
+                    <button type="button" className="vtt-botao" onClick={() => { setFerramentaId(null); if (abreEmFolha) setPedidoDePainel({ id: PAINEL_DAS_NOTAS, doMenu: false }); }}>
+                      Cancelar
+                    </button>
+                  )}
+                >
+                  {ferramenta.rotulo}
+                </Aviso>
+              )}
               {avisoDoDesenhista && <Aviso onFechar={() => setAviso(null)}>{avisoDoDesenhista}</Aviso>}
               {imagemAusente && (
                 <Aviso acao={aoProcurarArquivo && (

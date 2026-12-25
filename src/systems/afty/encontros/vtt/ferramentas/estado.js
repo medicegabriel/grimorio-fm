@@ -25,13 +25,14 @@ export const ESPACOS_DE_ORIGEM = Object.freeze([
 ]);
 
 export const ESTADO_INICIAL = Object.freeze({
-  /** Qual ferramenta de T-15 está ativa agora: "area", "desenhar", "notas", "medir", "ping" ou null. */
+  /** Qual ferramenta de T-15 está ativa agora: "area", "desenhar", "prender-nota", "medir", "ping" ou null. */
   ativa: null,
   area: Object.freeze({ tipo: "cone", tamanhoM: 9, alturaM: 9, lado: 1 }),
   /** O último gabarito fixado: `{ tipo, tamanhoM, celulas, aviso, manual }` ou null. T-39 lê. */
   resultadoDaArea: null,
   desenho: Object.freeze({ forma: "traco", cor: "#ffffff", camada: "publica", texto: "" }),
-  nota: Object.freeze({ publico: "mestre", selecionada: null }),
+  /** A nota aberta no painel Notas, a que espera o toque do Prender no Mapa, e o aviso de quando ele não gravou. */
+  nota: Object.freeze({ selecionada: null, prendendo: null, recusa: null }),
   /** O aviso da última ação recusada, em Title Case, ou null. O painel o mostra com o ícone de aviso. */
   aviso: null,
 });

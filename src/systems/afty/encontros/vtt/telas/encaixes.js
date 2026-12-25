@@ -23,12 +23,14 @@
                quando falta espaço. `ordemNaIlha` só existe quando a ordem da ilha não é a da barra.
    FERRAMENTA  { id, rotulo, icone, ordem, papeis, soNoComputador, criar(api) }. `criar` devolve
                { aoApertar(e) => bool, aoMover(e), aoSoltar(e), aoCancelar(), aoTecla(evento) => bool,
-               desmontar() }, tudo opcional. `aoApertar` devolvendo true toma o gesto, senão a câmera e os
+               desmontar() }, tudo opcional. `oculta: true` não tem botão: só um painel a liga (`escolherFerramenta`), e ela
+               fica à vista num aviso com Cancelar. `aoApertar` devolvendo true toma o gesto, senão a câmera e os
                tokens seguem como sem ferramenta. O evento é { mundo: {x,y}, tela: {x,y}, tokenId, botao,
                shift, ctrl, alt, toque }.
 
    A `api` de ação e de ferramenta é
-   { cena, piso, papel, camera, contexto, desenhar(formas), regua(regua), selecao, fechar() }.
+   { cena, piso, papel, camera, contexto, desenhar(formas), regua(regua), selecao, fechar() }, e na de ferramenta também
+   `abrirPainel(id)`.
 
    `soLeitura: true` diz que a ferramenta ou o painel não grava nada, e assim continua ligado no mapa só de
    leitura (o Encontro Finalizado). Sem ele, apaga.

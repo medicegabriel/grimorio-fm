@@ -16,7 +16,7 @@
    `ler()` devolve o estado do momento:
    { camera, tokens, celula, podeMover(token), encaixar(ponto, token), ferramenta, somando, selecionar(id, somar),
      limpar(), arrastar(token, ponto), soltar(token, ponto), cancelarArrasto(), abrirFicha(id), pedirMenu(id, tela),
-     centralizarNaVez(), ping(mundo) ou null, apontar(id ou null) }
+     centralizarNaVez(), ping(mundo) ou null, apontar(id ou null), alfineteEm(mundo, alcance) => id ou null, abrirNota(id) }
 
    `apontar` diz qual token está sob o mouse, para o mapa afastado mostrar o nome dele. No dedo não há hover: tocar no
    token já o seleciona, e o selecionado mostra o nome. */
@@ -31,6 +31,7 @@ const TOQUE_LONGO = 450; // norma D-105
 const TOQUE_DUPLO_MS = 300;
 const TOQUE_DUPLO_PX = 30;
 const RAIO_DO_ALVO = 22; // px de tela: o alvo de 44 px da seção 2.10
+const RAIO_DO_ALFINETE = 11; // px de tela: o desenho do alfinete, que fica por cima do token
 
 export function useGestos(palco, ler) {
   const leitor = useRef(ler);
@@ -191,7 +192,16 @@ export function useGestos(palco, ler) {
     /* O toque ou o clique que não andou. */
     function tocar(e) {
       const s = leitor.current();
-      const { token, somar } = gesto;
+      const { token, somar, mundo } = gesto;
+      // O alfinete fica por cima do token, e o clique em cima dele é da nota. Em volta dele, no dedo, o token vem primeiro.
+      const alcance = !token && e.pointerType === "touch" ? RAIO_DO_ALVO : RAIO_DO_ALFINETE;
+      const nota = somar || s.somando ? null : s.alfineteEm?.(mundo, alcance / s.camera.estado.z) ?? null;
+      if (nota) {
+        toqueAnterior = null;
+        if (e.pointerType === "touch") depoisDoToque = () => leitor.current().abrirNota(nota);
+        else s.abrirNota(nota);
+        return;
+      }
       // Somando à seleção, dois toques no mesmo token são pôr e tirar, e não abrir a Ficha.
       if (e.pointerType === "touch" && !s.ferramenta?.aoApertar && !(s.somando && token) && segundoToque(e)) {
         depoisDoToque = token ? () => leitor.current().abrirFicha(token.id) : () => leitor.current().centralizarNaVez();
@@ -261,7 +271,8 @@ export function useGestos(palco, ler) {
       if (el.dataset.toque === "sim") return; // no dedo o toque duplo é contado em `tocar`
       const s = leitor.current();
       if (s.ferramenta?.aoApertar) return;
-      const { tokenId } = naMesa(local(e));
+      const { mundo, tokenId } = naMesa(local(e));
+      if (s.alfineteEm?.(mundo, RAIO_DO_ALFINETE / s.camera.estado.z)) return; // o primeiro clique já abriu a nota
       if (tokenId) s.abrirFicha(tokenId);
       else s.centralizarNaVez();
     }

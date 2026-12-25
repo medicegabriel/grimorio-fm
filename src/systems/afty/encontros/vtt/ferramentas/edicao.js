@@ -8,9 +8,11 @@
    OS TETOS DAQUI. A T-03 manteve os tetos da cena inteira (1.200.000 caracteres, medidos pela loja) e deixou para as
    tarefas donas validarem o que mora nela. T-15 escolheu os de desenho e nota, e o assert congela:
      desenhos por cena 1.000, notas por cena 500, pontos de um traço 400 (o traço é simplificado antes de gravar),
-     pontos de forma 64, texto de desenho 200, título de nota 120 e texto de nota 4.000 caracteres. */
+     pontos de forma 64, texto de desenho 200, título de nota 120 e texto de nota 4.000 caracteres.
+   As notas soltas (sem alfinete) que não são só do Mestre têm também um teto somado, em bytes: todas vão inteiras a cada um do
+   público, sem recorte de visão, e a área de uma conta que passa dos 128 KB do banco derruba o mapa dela inteiro. */
 
-import { CAMADA_DESENHO, FORMAS_DESENHO, PUBLICO, normalizarDesenho, normalizarNota } from "../contrato-cena.js";
+import { CAMADA_DESENHO, FORMAS_DESENHO, PUBLICO, normalizarDesenho, normalizarNota, notaSolta } from "../contrato-cena.js";
 
 export const LIMITES_DE_EDICAO = Object.freeze({
   desenhos: 1000,
@@ -20,11 +22,13 @@ export const LIMITES_DE_EDICAO = Object.freeze({
   textoDoDesenho: 200,
   tituloDaNota: 120,
   textoDaNota: 4000,
+  bytesDasSoltas: 64 * 1024,
 });
 
 export const AVISOS_EDICAO = Object.freeze({
   DESENHOS_DEMAIS: "Desenhos Demais",
   NOTAS_DEMAIS: "Notas Demais",
+  SOLTAS_DEMAIS: "Notas Compartilhadas Grandes Demais",
   TEXTO_GRANDE: "Texto Grande Demais",
   DESENHO_INVALIDO: "Desenho Inválido",
   NOTA_INVALIDA: "Nota Inválida",
@@ -199,23 +203,36 @@ export function desenhoNoPonto(desenhos, x, y, { tolerancia = 10, celula = 100, 
 /* NOTA                                                          */
 /* ============================================================ */
 
-/** Monta a nota de C-06. `autor` não é campo da C-06: fica como campo extra, que o normalizador guarda. */
-export function montarNota({ id, x, y, titulo = "", texto = "", publico = PUBLICO.MESTRE, piso = null, autor = null }) {
+/** Monta a nota de C-06, solta quando `x` e `y` não vêm. `autor` não é campo da C-06: fica como campo extra, que o normalizador guarda. */
+export function montarNota({ id, x = null, y = null, titulo = "", texto = "", publico = PUBLICO.MESTRE, piso = null, autor = null }) {
   if (typeof titulo === "string" && titulo.length > LIMITES_DE_EDICAO.tituloDaNota) return { ok: false, aviso: AVISOS_EDICAO.TEXTO_GRANDE };
   if (typeof texto === "string" && texto.length > LIMITES_DE_EDICAO.textoDaNota) return { ok: false, aviso: AVISOS_EDICAO.TEXTO_GRANDE };
   const nota = normalizarNota({ id, x, y, titulo, texto, publico, piso, autor });
   return nota ? { ok: true, nota } : { ok: false, aviso: AVISOS_EDICAO.NOTA_INVALIDA };
 }
 
+const BYTES = new TextEncoder();
+/** Quanto as notas soltas compartilhadas ocupam na área de quem as recebe todas, em bytes. */
+export const bytesDasSoltas = (notas) => (notas ?? [])
+  .filter((n) => notaSolta(n) && n.publico !== PUBLICO.MESTRE)
+  .reduce((soma, n) => soma + BYTES.encode(JSON.stringify({ id: n.id, x: null, y: null, titulo: n.titulo, texto: n.texto })).length + 12, 0);
+
+/* Só recusa o que faz a soma crescer: encurtar, apagar e prender passam mesmo acima do teto. */
+function conferirSoltas(antes, depois) {
+  const soma = bytesDasSoltas(depois);
+  if (soma > LIMITES_DE_EDICAO.bytesDasSoltas && soma > bytesDasSoltas(antes)) throw new Error(AVISOS_EDICAO.SOLTAS_DEMAIS);
+  return depois;
+}
+
 export const passoAdicionarNota = (nota) => (cena) => {
   const lista = cena.notas ?? [];
   if (lista.some((n) => n.id === nota.id)) return cena;
   if (lista.length >= LIMITES_DE_EDICAO.notas) throw new Error(AVISOS_EDICAO.NOTAS_DEMAIS);
-  return { ...cena, notas: [...lista, nota] };
+  return { ...cena, notas: conferirSoltas(lista, [...lista, nota]) };
 };
 
 /**
- * Muda uma nota: título, texto, público, posição. Os campos passam pelo mesmo normalizador e pelos mesmos tetos.
+ * Muda uma nota: título, texto, público, alfinete (`x`, `y` e `piso`, com `x` e `y` nulos para soltar). Os campos passam pelo mesmo normalizador e pelos mesmos tetos.
  * Nota que não existe, ou mudança que deixa tudo igual, não toca a cena.
  */
 export const passoEditarNota = (id, mudancas) => (cena) => {
@@ -225,7 +242,7 @@ export const passoEditarNota = (id, mudancas) => (cena) => {
   const r = montarNota({ ...lista[i], ...mudancas, id });
   if (!r.ok) throw new Error(r.aviso);
   if (JSON.stringify(r.nota) === JSON.stringify(lista[i])) return cena;
-  return { ...cena, notas: lista.map((n, k) => (k === i ? r.nota : n)) };
+  return { ...cena, notas: conferirSoltas(lista, lista.map((n, k) => (k === i ? r.nota : n))) };
 };
 
 export const passoApagarNota = (id) => (cena) => {
@@ -247,13 +264,4 @@ export function notaVisivel(nota, { papel, conta = null }) {
   if (nota?.publico === PUBLICO.TODOS) return true;
   if (conta == null) return false;
   return nota?.autor === conta || (Array.isArray(nota?.publico) && nota.publico.includes(conta));
-}
-
-/**
- * O público que o jogador pode dar a uma nota própria (D-15): só ele ou todos. O Mestre ainda escolhe o seu, e a
- * projeção de T-45 corta pelo piso e pela área no banco. Valor fora disso volta a `[conta]`.
- */
-export function publicoDaNotaDoJogador(escolha, conta) {
-  if (escolha === PUBLICO.TODOS) return PUBLICO.TODOS;
-  return conta != null ? [conta] : PUBLICO.MESTRE;
 }

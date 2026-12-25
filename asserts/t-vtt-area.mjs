@@ -252,7 +252,7 @@ const congelar = (o) => JSON.stringify(o);
   try { E.passoAdicionarDesenho(base(1000))(cena); } catch (e) { erro = e.message; }
   t("o desenho 1001 recusa com aviso", erro, "Desenhos Demais");
   t("o limite está escrito", E.LIMITES_DE_EDICAO, {
-    desenhos: 1000, notas: 500, pontosDoTraco: 400, pontosDaForma: 64, textoDoDesenho: 200, tituloDaNota: 120, textoDaNota: 4000,
+    desenhos: 1000, notas: 500, pontosDoTraco: 400, pontosDaForma: 64, textoDoDesenho: 200, tituloDaNota: 120, textoDaNota: 4000, bytesDasSoltas: 65536,
   });
 }
 
@@ -303,8 +303,6 @@ const congelar = (o) => JSON.stringify(o);
   t("nota: o jogador edita a própria", E.podeEditarNota(nota, { papel: "jogador", conta: "u1" }), true);
   t("nota: o jogador não edita a dos outros", E.podeEditarNota(nota, { papel: "jogador", conta: "u2" }), false);
   t("nota: o espectador nunca edita", E.podeEditarNota(nota, { papel: "espectador", conta: "u1" }), false);
-  t("o jogador escolhe só ele ou todos", [E.publicoDaNotaDoJogador("todos", "u1"), E.publicoDaNotaDoJogador("mestre", "u1"), E.publicoDaNotaDoJogador("qualquer", "u1")], ["todos", ["u1"], ["u1"]]);
-  t("jogador sem conta cai no Mestre", E.publicoDaNotaDoJogador("mestre", null), "mestre");
   t("quem vê a nota: o Mestre tudo", E.notaVisivel({ publico: "mestre", autor: "u1" }, { papel: "mestre" }), true);
   t("quem vê a nota: público todos", E.notaVisivel({ publico: "todos" }, { papel: "jogador", conta: "u2" }), true);
   t("quem vê a nota: a do Mestre não chega ao jogador", E.notaVisivel({ publico: "mestre", autor: "u1" }, { papel: "jogador", conta: "u2" }), false);
@@ -437,11 +435,12 @@ const congelar = (o) => JSON.stringify(o);
 /* ============================================================ */
 
 const porId = (id) => ENC.ferramentas().find((f) => f.id === id);
-t("as cinco ferramentas, na ordem da barra", ENC.ferramentas().map((f) => f.id).filter((id) => ["medir", "area", "desenhar", "notas", "ping"].includes(id)), ["medir", "area", "desenhar", "notas", "ping"]);
-t("os papéis", ["medir", "area", "desenhar", "notas", "ping"].map((id) => porId(id).papeis), [
-  ["mestre", "jogador", "espectador"], ["mestre", "jogador"], ["mestre", "jogador"], ["mestre", "jogador"], ["mestre", "jogador", "espectador"],
+t("as quatro ferramentas, na ordem da barra", ENC.ferramentas().map((f) => f.id).filter((id) => ["medir", "area", "desenhar", "notas", "ping"].includes(id)), ["medir", "area", "desenhar", "ping"]);
+t("o Prender no Mapa não tem botão, e é a única assim", ENC.ferramentas().filter((f) => f.oculta).map((f) => [f.id, f.rotulo, f.papeis]), [["prender-nota", "Prender no Mapa", ["mestre", "jogador"]]]);
+t("os papéis", ["medir", "area", "desenhar", "ping"].map((id) => porId(id).papeis), [
+  ["mestre", "jogador", "espectador"], ["mestre", "jogador"], ["mestre", "jogador"], ["mestre", "jogador", "espectador"],
 ]);
-t("os rótulos de tela", ["medir", "area", "desenhar", "notas", "ping"].map((id) => porId(id).rotulo), ["Medir", "Área", "Desenhar", "Notas", "Ping"]);
+t("os rótulos de tela", ["medir", "area", "desenhar", "ping"].map((id) => porId(id).rotulo), ["Medir", "Área", "Desenhar", "Ping"]);
 t("nenhuma é só do computador", ENC.ferramentas().filter((f) => ["medir", "area", "desenhar", "notas", "ping"].includes(f.id)).every((f) => !f.soNoComputador), true);
 t("o painel entra pelo encaixe e só carrega ao abrir", [ENC.paineis().find((p) => p.id === "ferramentas-do-mapa")?.titulo, typeof ENC.paineis().find((p) => p.id === "ferramentas-do-mapa")?.carregar], ["Ferramentas", "function"]);
 t("o painel é de todos os papéis", ENC.paineis().find((p) => p.id === "ferramentas-do-mapa").papeis, ["mestre", "jogador", "espectador"]);
@@ -475,11 +474,12 @@ function montar(id, { papel = "mestre", conta = null, grade = GRADE, extra = {},
     camera: { estado: { z: 1 } },
     desenhar: (f) => { registro.formas = f; },
     regua: (r) => { registro.regua = r; },
-    fechar() {},
+    fechar() { registro.fechou = (registro.fechou ?? 0) + 1; },
+    abrirPainel(id) { registro.abriu = id; },
     selecao: [],
   };
   const estado = EST.estadoDasFerramentas();
-  estado.mudar({ aviso: null, resultadoDaArea: null, nota: { selecionada: null, publico: "mestre" }, desenho: { forma: "traco", cor: "#ffffff", camada: "publica", texto: "" }, area: { tipo: "cone", tamanhoM: 9, alturaM: 9, lado: 1 } });
+  estado.mudar({ aviso: null, resultadoDaArea: null, nota: { selecionada: null, prendendo: null, recusa: null }, desenho: { forma: "traco", cor: "#ffffff", camada: "publica", texto: "" }, area: { tipo: "cone", tamanhoM: 9, alturaM: 9, lado: 1 } });
   const ferramenta = porId(id).criar(api);
   return { api, ferramenta, registro, estado, cena: () => cena };
 }
@@ -665,75 +665,80 @@ function montar(id, { papel = "mestre", conta = null, grade = GRADE, extra = {},
   sem.ferramenta.desmontar();
 }
 
-/* Notas */
+/* Prender no Mapa */
+const notaDaCena = (id, extra = {}) => ({ id, titulo: id, texto: "t", publico: "todos", autor: "gm", piso: "p1", ...extra });
+const cenaComNotas = () => C.normalizarCena({
+  id: "c1", grade: GRADE, pisos: [{ id: "p1", ordem: 0 }],
+  notas: [notaDaCena("solta", { publico: "mestre" }), notaDaCena("de-u1", { publico: ["u1"], autor: "u1", piso: "p9" }), notaDaCena("presa", { x: 300, y: 300 })],
+});
+const lugar = (m, id) => { const n = m.cena().notas.find((x) => x.id === id); return [n.x, n.y, n.piso]; };
+const prender = (m, id) => m.estado.mudar({ nota: { selecionada: id, prendendo: id } });
 {
-  const m = montar("notas", { conta: "u1" });
+  const m = montar("prender-nota", { cenaInicial: cenaComNotas() });
+  prender(m, "solta");
+  m.ferramenta.aoMover(ev(200, 200));
+  t("o anel anda com o mouse", m.registro.formas[0].pontos[0], [200, 200]);
+  m.ferramenta.aoSoltar(ev(200, 200));
+  t("soltar sem ter apertado não prende", lugar(m, "solta"), [null, null, "p1"]);
   m.ferramenta.aoApertar(ev(500, 500));
+  t("apertar ainda não grava", m.registro.edicoes, []);
+  m.ferramenta.aoMover(ev(520, 540));
+  m.ferramenta.aoSoltar(ev(520, 540));
+  t("a nota fica onde a pessoa soltou, com um gravar só, e a ferramenta fecha e volta à nota",
+    [lugar(m, "solta"), m.registro.edicoes, m.registro.fechou, m.registro.abriu, m.estado.ler().nota.selecionada], [[520, 540, "p1"], ["mudou"], 1, "notas-do-mapa", "solta"]);
+  t("e o público e o autor não mudam", [m.cena().notas[0].publico, m.cena().notas[0].autor], ["mestre", "gm"]);
+  m.ferramenta.desmontar();
+  t("desmontar esquece quem estava prendendo e mantém a nota aberta", [m.estado.ler().ativa, m.estado.ler().nota.prendendo, m.estado.ler().nota.selecionada], [null, null, "solta"]);
+}
+{
+  const m = montar("prender-nota", { cenaInicial: cenaComNotas() });
+  prender(m, "solta");
+  m.ferramenta.aoApertar(ev(500, 500));
+  m.ferramenta.aoCancelar();
   m.ferramenta.aoSoltar(ev(500, 500));
-  const n = m.cena().notas;
-  t("um toque no vazio põe a nota e a seleciona", [n.length, n[0].x, n[0].y, n[0].publico, n[0].autor, n[0].piso, m.estado.ler().nota.selecionada === n[0].id], [1, 500, 500, "mestre", "u1", "p1", true]);
-  t("a seleção desenha o anel", m.registro.formas.length, 1);
-  m.ferramenta.aoApertar(ev(504, 498));
-  m.ferramenta.aoSoltar(ev(504, 498));
-  t("um toque em cima seleciona e não cria outra", m.cena().notas.length, 1);
-  m.ferramenta.aoApertar(ev(500, 500));
-  m.ferramenta.aoMover(ev(700, 600));
-  t("arrastar mostra o anel no destino", m.registro.formas[0].pontos[0], [700, 600]);
-  m.ferramenta.aoSoltar(ev(700, 600));
-  t("soltar leva a nota", [m.cena().notas[0].x, m.cena().notas[0].y], [700, 600]);
-  m.ferramenta.aoApertar(ev(700, 600));
-  m.ferramenta.aoMover(ev(701, 600));
-  m.ferramenta.aoSoltar(ev(701, 600));
-  t("tremer o dedo não move", [m.cena().notas[0].x, m.cena().notas[0].y], [700, 600]);
-  t("Delete apaga a selecionada", [m.ferramenta.aoTecla({ key: "Delete" }), m.cena().notas.length, m.estado.ler().nota.selecionada], [true, 0, null]);
-  m.ferramenta.aoApertar(ev(10, 10));
-  t("Esc solta a seleção", [m.ferramenta.aoTecla({ key: "Escape" }), m.estado.ler().nota.selecionada], [true, null]);
-  t("Esc sem seleção deixa a moldura fechar", m.ferramenta.aoTecla({ key: "Escape" }), false);
+  t("a pinça no meio não prende nada", [lugar(m, "solta"), m.registro.formas], [[null, null, "p1"], []]);
+  t("Esc desiste, volta à nota e não grava", [m.ferramenta.aoTecla({ key: "Escape" }), m.registro.edicoes, m.registro.abriu], [true, [], "notas-do-mapa"]);
   m.ferramenta.desmontar();
-  t("desmontar solta a seleção", [m.estado.ler().ativa, m.estado.ler().nota.selecionada], [null, null]);
 }
 {
-  const m = montar("notas", { papel: "mestre" });
-  m.estado.mudar({ nota: { publico: "todos" } });
-  m.ferramenta.aoApertar(ev(0, 0));
-  t("o Mestre escolhe o público da nota nova", m.cena().notas[0].publico, "todos");
+  const m = montar("prender-nota", { papel: "jogador", conta: "u1", cenaInicial: cenaComNotas() });
+  prender(m, "de-u1");
+  m.ferramenta.aoApertar(ev(100, 100));
+  m.ferramenta.aoSoltar(ev(100, 100));
+  t("a do jogador é presa no piso que está na tela", lugar(m, "de-u1"), [100, 100, "p1"]);
+  prender(m, "solta");
+  m.ferramenta.aoApertar(ev(100, 100));
+  m.ferramenta.aoSoltar(ev(100, 100));
+  t("a dos outros não prende, e avisa", [lugar(m, "solta"), m.estado.ler().nota.recusa], [[null, null, "p1"], "Sem Permissão"]);
   m.ferramenta.desmontar();
-  const j = montar("notas", { papel: "jogador", conta: "u7" });
-  j.ferramenta.aoApertar(ev(0, 0));
-  t("a nota do jogador é só dele por padrão (D-15)", [j.cena().notas[0].publico, j.cena().notas[0].autor], [["u7"], "u7"]);
-  j.estado.mudar({ nota: { publico: "todos" } });
-  j.ferramenta.aoApertar(ev(900, 900));
-  t("o jogador pode abrir para todos", j.cena().notas[1].publico, "todos");
-  j.ferramenta.desmontar();
+  m.estado.mudar({ nota: { recusa: null, selecionada: null } });
 }
+
+/* A nota solta nos passos */
 {
-  const cena = C.normalizarCena({
-    id: "c1", grade: GRADE, pisos: [{ id: "p1" }],
-    notas: [
-      { id: "do-mestre", x: 100, y: 100, publico: "mestre", autor: "gm" },
-      { id: "de-todos", x: 300, y: 300, publico: "todos", autor: "gm" },
-      { id: "do-outro", x: 500, y: 500, publico: ["u2"], autor: "u2" },
-    ],
-  });
-  const j = montar("notas", { papel: "jogador", conta: "u1", cenaInicial: cena });
-  j.ferramenta.aoApertar(ev(100, 100));
-  t("a nota do Mestre é invisível ao jogador: o toque cria uma nova no lugar, sem tocar a do Mestre", [j.cena().notas.length, j.cena().notas.find((n) => n.id === "do-mestre").texto], [4, ""]);
-  j.ferramenta.aoApertar(ev(300, 300));
-  const sel = j.estado.ler().nota.selecionada;
-  t("a nota pública seleciona", sel, "de-todos");
-  j.ferramenta.aoMover(ev(400, 400));
-  j.ferramenta.aoSoltar(ev(400, 400));
-  t("o jogador não move a nota do Mestre", [j.cena().notas.find((n) => n.id === "de-todos").x], [300]);
-  t("Delete não apaga o que não é dele", [j.ferramenta.aoTecla({ key: "Delete" }), j.cena().notas.some((n) => n.id === "de-todos")], [false, true]);
-  j.ferramenta.desmontar();
-  const u2 = montar("notas", { papel: "jogador", conta: "u2", cenaInicial: cena });
-  u2.ferramenta.aoApertar(ev(500, 500));
-  t("a nota cujo público inclui a conta é visível", u2.estado.ler().nota.selecionada, "do-outro");
-  u2.ferramenta.desmontar();
-  const e = montar("notas", { papel: "mestre", cenaInicial: cena });
-  e.ferramenta.aoApertar(ev(100, 100));
-  t("o Mestre vê e seleciona a dele", e.estado.ler().nota.selecionada, "do-mestre");
-  e.ferramenta.desmontar();
+  const cena = cenaComNotas();
+  const nova = E.montarNota({ id: "n", titulo: "Nova", publico: "todos", piso: "p1" });
+  t("a nota nasce sem lugar", [nova.ok, nova.nota.x, nova.nota.y], [true, null, null]);
+  t("uma coordenada só é recusada", [E.montarNota({ id: "n", x: 1 }).ok, E.montarNota({ id: "n", x: "a", y: "b" }).ok], [false, false]);
+  const solta = E.passoEditarNota("presa", { x: null, y: null })(cena).notas[2];
+  t("soltar tira só o lugar", [solta.x, solta.y, solta.titulo, solta.publico], [null, null, "presa", "todos"]);
+  t("e prender de novo a põe no mapa", E.passoEditarNota("solta", { x: 5, y: 6 })(cena).notas[0].x, 5);
+  const texto = "ã".repeat(4000); // 8 KB cada
+  let cheia = { ...cena, notas: [] };
+  let recusa = null;
+  for (let i = 0; i < 20 && !recusa; i++) {
+    try { cheia = E.passoAdicionarNota(E.montarNota({ id: `g${i}`, texto, publico: "todos" }).nota)(cheia); } catch (e) { recusa = e.message; }
+  }
+  t("as soltas compartilhadas param antes do teto da vista", [cheia.notas.length, recusa, E.bytesDasSoltas(cheia.notas) <= 65536], [8, "Notas Compartilhadas Grandes Demais", true]);
+  const tenta = (passo) => { try { return passo(cheia).notas.length; } catch (e) { return e.message; } };
+  t("a do Mestre e a presa não contam, e encurtar passa", [
+    tenta(E.passoAdicionarNota(E.montarNota({ id: "m", texto }).nota)), tenta(E.passoAdicionarNota(E.montarNota({ id: "p", x: 1, y: 1, texto, publico: "todos" }).nota)),
+    tenta(E.passoEditarNota("g0", { texto: "curto" })),
+  ], [9, 9, 8]);
+  const comDoMestre = E.passoAdicionarNota(E.montarNota({ id: "m", texto }).nota)(cheia);
+  let abriu = null;
+  try { E.passoEditarNota("m", { publico: "todos" })(comDoMestre); } catch (e) { abriu = e.message; }
+  t("abrir o público de uma também confere", abriu, "Notas Compartilhadas Grandes Demais");
 }
 
 /* Medir */
@@ -799,7 +804,7 @@ function montar(id, { papel = "mestre", conta = null, grade = GRADE, extra = {},
   t("edicao.js só importa a folha do contrato da cena", importa("edicao.js"), ["../contrato-cena.js"]);
   t("o painel só entra pelo import() do registro", /import\("\.\/PainelDasFerramentas\.jsx"\)/.test(ler("painel.js")) && !importa("painel.js").some((i) => i.includes("PainelDas")), true);
   t("o painel usa o ícone de aviso, nunca o caractere", /AlertTriangle/.test(ler("PainelDasFerramentas.jsx")), true);
-  t("Esc dentro do campo da nota grava antes de a moldura soltar a nota", /key === "Escape"\) e\.currentTarget\.blur\(\)/.test(ler("PainelDasFerramentas.jsx")), true);
+  t("a nota só se escreve no painel Notas", /[Nn]ota/.test(ler("PainelDasFerramentas.jsx")), false);
   t("o texto de tela fica em Title Case: nenhuma legenda em caixa alta pelo CSS", /text-transform:\s*uppercase/.test(ler("ferramentas.css")), false);
   t("nada do VTT entra em config nem no combatente: as ferramentas não importam o motor, o modelo nem a chave", arquivos.flatMap((f) => importa(f)).filter((i) => /modelo|operacoes|redutor|motores|contrato-chave|usar-encontro|nuvem/.test(i)), []);
   const textos = [

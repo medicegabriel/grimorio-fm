@@ -1,132 +1,73 @@
-/* VTT dos Encontros, a ferramenta NOTAS: o alfinete com texto no mapa. Tarefa T-15, 2026-12-09.
+/* VTT dos Encontros, o alfinete da NOTA. Tarefa T-15, 2026-12-09, refeito em 2026-12-25.
    Plano: PLANO-VTT-GRIMORIO-v1.2, seção 3.3 e C-06, decisão D-15 (o jogador cria as próprias notas).
 
-   Um toque no vazio põe a nota e a seleciona. Um toque sobre uma nota a seleciona, e arrastar a leva (só quem pode
-   editá-la). Título, texto e público se editam no painel Ferramentas. Mestre, e o jogador nas próprias. O público da nota
-   do jogador é só ele ou todos, e o corte do que cada um recebe é do banco (T-45), nunca da tela.
+   A nota nasce SOLTA no painel Notas, sem lugar no mapa, e o alfinete é opcional (autor, 2026-12-25). Esta ferramenta é o
+   Prender no Mapa: `oculta`, sem botão no trilho, só o painel a liga, com a nota em `estado.nota.prendendo`. O ponto em que a
+   pessoa toca (ou solta) vira o lugar da nota, no piso que está na tela. Mudar o alfinete de lugar é Prender de novo.
 
-   A nota do jogador leva `autor` (a conta), campo que a C-06 não tem e o normalizador guarda como extra.
-   Delete apaga a selecionada, Esc a solta. */
+   O público e o autor não mudam aqui, e o corte do que cada um recebe é do banco (T-45), nunca da tela. */
 
-import { StickyNote } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { registrarFerramenta } from "../telas/encaixes.js";
-import { PUBLICO } from "../contrato-cena.js";
-import { celulaDaApi, contaDaApi, editarCena, emMundo, novoId, pisoDaApi, primeiroPiso } from "./comum.js";
-import {
-  AVISOS_EDICAO, montarNota, notaVisivel, passoAdicionarNota, passoApagarNota, passoEditarNota, podeEditarNota, publicoDaNotaDoJogador,
-} from "./edicao.js";
+import { celulaDaApi, contaDaApi, editarCena, pisoDaApi } from "./comum.js";
+import { AVISOS_EDICAO, passoEditarNota, podeEditarNota } from "./edicao.js";
 import { estadoDasFerramentas } from "./estado.js";
 
-const ACERTO_PX = 16;
+export const PRENDER_NOTA = "prender-nota";
+export const PAINEL_DAS_NOTAS = "notas-do-mapa";
 
 export const FERRAMENTA_NOTAS = registrarFerramenta({
-  id: "notas",
-  rotulo: "Notas",
-  icone: StickyNote,
+  id: PRENDER_NOTA,
+  rotulo: "Prender no Mapa",
+  icone: MapPin,
   ordem: 40,
+  oculta: true,
   papeis: ["mestre", "jogador"],
   criar(api) {
     const estado = estadoDasFerramentas();
-    estado.mudar({ ativa: "notas", aviso: null });
-    let arrasto = null; // { id, x, y, moveu }
+    estado.mudar({ ativa: PRENDER_NOTA, aviso: null });
+    let apertado = false;
 
-    const quem = () => ({ papel: api.papel, conta: contaDaApi(api) });
-    const notasDoPiso = () => {
-      const piso = pisoDaApi(api);
-      const primeiro = primeiroPiso(api.cena);
-      return (api.cena?.notas ?? []).filter((n) => (n.piso ?? primeiro) === (piso ?? primeiro) && notaVisivel(n, quem()));
-    };
-    const notaNoPonto = (x, y) => {
-      const tol = Math.max(emMundo(api, ACERTO_PX), celulaDaApi(api) * 0.25);
-      let achada = null;
-      let menor = Infinity;
-      for (const n of notasDoPiso()) {
-        const d = Math.hypot(n.x - x, n.y - y);
-        if (d <= tol && d <= menor) {
-          menor = d;
-          achada = n;
-        }
-      }
-      return achada;
-    };
-
-    const anel = (x, y) => ({
+    const pintar = ({ x, y }) => api.desenhar([{
       tipo: "circulo", pontos: [[x, y], [x + celulaDaApi(api) * 0.28, y]], cor: "#fbbf24",
       preenchimento: 0.15, largura: 2, larguraNaTela: true, tracejado: false,
-    });
-    const pintar = () => {
-      const id = estado.ler().nota.selecionada;
-      if (arrasto?.moveu) return api.desenhar([anel(arrasto.x, arrasto.y)]);
-      const n = id ? (api.cena?.notas ?? []).find((x) => x.id === id) : null;
-      return api.desenhar(n ? [anel(n.x, n.y)] : []);
+    }]);
+    /* A folha do celular fechou para mostrar o mapa: quem prende ou desiste volta à nota. */
+    const voltar = (recusa = null) => {
+      estado.mudar({ nota: { recusa } });
+      api.fechar();
+      api.abrirPainel?.(PAINEL_DAS_NOTAS);
     };
-
-    function criarNaPosicao(x, y) {
-      const escolha = estado.ler().nota.publico;
-      const publico = api.papel === "mestre"
-        ? (escolha === PUBLICO.TODOS ? PUBLICO.TODOS : PUBLICO.MESTRE)
-        : publicoDaNotaDoJogador(escolha, contaDaApi(api));
-      const r = montarNota({ id: novoId("n-"), x, y, titulo: "", texto: "", publico, piso: pisoDaApi(api), autor: contaDaApi(api) });
-      if (!r.ok) return estado.mudar({ aviso: r.aviso });
-      const g = editarCena(api, passoAdicionarNota(r.nota));
-      if (!g.ok) return estado.mudar({ aviso: g.erro ?? AVISOS_EDICAO.NOTA_INVALIDA });
-      return estado.mudar({ aviso: null, nota: { selecionada: r.nota.id } });
-    }
 
     return {
       aoApertar(e) {
-        const { x, y } = e.mundo;
-        const nota = notaNoPonto(x, y);
-        if (nota) {
-          estado.mudar({ nota: { selecionada: nota.id }, aviso: null });
-          arrasto = podeEditarNota(nota, quem()) ? { id: nota.id, x: nota.x, y: nota.y, moveu: false, de: [x, y] } : null;
-        } else {
-          criarNaPosicao(x, y);
-        }
-        pintar();
+        apertado = true;
+        pintar(e.mundo);
         return true;
       },
       aoMover(e) {
-        if (!arrasto) return;
-        const [x0, y0] = arrasto.de;
-        const longe = Math.hypot(e.mundo.x - x0, e.mundo.y - y0) >= emMundo(api, 5);
-        if (!longe && !arrasto.moveu) return;
-        arrasto = { ...arrasto, moveu: true, x: e.mundo.x, y: e.mundo.y };
-        pintar();
+        if (apertado || !e.toque) pintar(e.mundo);
       },
-      aoSoltar() {
-        const a = arrasto;
-        arrasto = null;
-        if (a?.moveu) {
-          const g = editarCena(api, passoEditarNota(a.id, { x: a.x, y: a.y }));
-          estado.mudar({ aviso: g.ok ? null : g.erro ?? AVISOS_EDICAO.NOTA_INVALIDA });
-        }
-        pintar();
+      aoSoltar(e) {
+        if (!apertado) return;
+        apertado = false;
+        const id = estado.ler().nota.prendendo;
+        const nota = (api.cena?.notas ?? []).find((n) => n.id === id);
+        if (!nota || !podeEditarNota(nota, { papel: api.papel, conta: contaDaApi(api) })) return voltar(AVISOS_EDICAO.SEM_PERMISSAO);
+        const g = editarCena(api, passoEditarNota(id, { x: e.mundo.x, y: e.mundo.y, piso: pisoDaApi(api) }));
+        return voltar(g.ok ? null : g.erro ?? AVISOS_EDICAO.NOTA_INVALIDA);
       },
       aoCancelar() {
-        arrasto = null;
-        pintar();
+        apertado = false;
+        api.desenhar([]);
       },
       aoTecla(ev) {
-        const id = estado.ler().nota.selecionada;
-        if (!id) return false;
-        if (ev.key === "Escape") {
-          estado.mudar({ nota: { selecionada: null } });
-          pintar();
-          return true;
-        }
-        if (ev.key === "Delete") {
-          const nota = (api.cena?.notas ?? []).find((n) => n.id === id);
-          if (!nota || !podeEditarNota(nota, quem())) return false;
-          const g = editarCena(api, passoApagarNota(id));
-          estado.mudar({ aviso: g.ok ? null : g.erro ?? AVISOS_EDICAO.SEM_PERMISSAO, nota: { selecionada: g.ok ? null : id } });
-          pintar();
-          return true;
-        }
-        return false;
+        if (ev.key !== "Escape") return false;
+        voltar();
+        return true;
       },
       desmontar() {
-        estado.mudar({ ativa: null, aviso: null, nota: { selecionada: null } });
+        estado.mudar({ ativa: null, aviso: null, nota: { prendendo: null } });
       },
     };
   },

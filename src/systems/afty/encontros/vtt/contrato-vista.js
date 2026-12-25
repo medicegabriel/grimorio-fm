@@ -216,9 +216,10 @@ export function normalizarElementos(bruto) {
     }),
     notas: listaDe(b.notas, (n) => {
       const id = idOuNull(n?.id);
-      const x = duasCasas(n?.x);
-      const y = duasCasas(n?.y);
-      if (!id || x === null || y === null) return null;
+      const solta = (n?.x ?? null) === null && (n?.y ?? null) === null; // sem alfinete
+      const x = solta ? null : duasCasas(n?.x);
+      const y = solta ? null : duasCasas(n?.y);
+      if (!id || (!solta && (x === null || y === null))) return null;
       return { id, x, y, titulo: typeof n.titulo === "string" ? n.titulo : "", texto: typeof n.texto === "string" ? n.texto : "" };
     }),
   };

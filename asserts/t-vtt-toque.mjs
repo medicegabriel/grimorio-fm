@@ -49,7 +49,7 @@ const { useGestos, textoDaDica } = await import(new URL("usar-gestos.js", TELAS)
 const { criarCamera } = await import(new URL("camera.js", TELAS).href);
 
 /* Uma mesa nova: câmera no meio (tela 200,200 é o mundo 0,0), token `a` no meio e `b` 200 px à direita. */
-function mesa({ zoom = 1, ferramenta = null, somando = false, comPing = true } = {}) {
+function mesa({ zoom = 1, ferramenta = null, somando = false, comPing = true, alfinetes = [] } = {}) {
   const chamadas = [];
   const anotar = (nome) => (...args) => { chamadas.push([nome, ...args]); };
   const camera = criarCamera();
@@ -67,6 +67,8 @@ function mesa({ zoom = 1, ferramenta = null, somando = false, comPing = true } =
     abrirFicha: anotar("ficha"),
     pedirMenu: (id) => chamadas.push(["menu", id]),
     centralizarNaVez: anotar("centralizar"),
+    alfineteEm: (p, alcance) => alfinetes.find((n) => Math.hypot(n.x - p.x, n.y - p.y) <= alcance)?.id ?? null,
+    abrirNota: anotar("nota"),
     ping: comPing ? (m) => chamadas.push(["ping", Math.round(m.x), Math.round(m.y)]) : null,
   };
 
@@ -271,6 +273,29 @@ const ferramentaDeMentira = (aceita = true) => {
   m.descer(200, 200); m.mover(200, 260);
   m.descer(300, 300, { pointerId: 2 });
   t("o segundo dedo cancela o arrasto do token", m.nomes(), ["arrastar", "cancelar"]);
+}
+
+/* ---- o alfinete da nota ---- */
+{
+  const alfinetes = [{ id: "n", x: 0, y: 0 }, { id: "vazio", x: -100, y: 100 }];
+  const rato = { pointerType: "mouse" };
+  const m = mesa({ alfinetes });
+  m.tocar(203, 200, rato); m.mandar("dblclick", m.em(203, 200, rato));
+  t("o clique no alfinete abre a nota, mesmo em cima de um token, e o duplo clique não abre a Ficha", m.chamadas, [["nota", "n"]]);
+  const lado = mesa({ alfinetes });
+  lado.tocar(225, 200, rato);
+  t("ao lado do alfinete, o clique é do token", lado.chamadas, [["selecionar", "a", false]]);
+  const dedo = mesa({ alfinetes });
+  dedo.tocar(120, 300);
+  t("no dedo o alfinete sozinho tem 44 px", [dedo.chamadas, dedo.cancelados()], [[["nota", "vazio"]], 1]);
+  dedo.tocar(220, 200);
+  t("e perto do token o dedo é do token", dedo.chamadas.at(-1), ["selecionar", "a", false]);
+  const arrasto = mesa({ alfinetes });
+  arrasto.descer(200, 200, rato); arrasto.mover(200, 260, rato); arrasto.subir(200, 260, rato);
+  t("arrastar por cima do alfinete move o token", arrasto.nomes(), ["arrastar", "soltar"]);
+  const varios = mesa({ alfinetes, somando: true });
+  varios.tocar(200, 200);
+  t("somando à seleção, o toque é do token", varios.chamadas, [["selecionar", "a", true]]);
 }
 
 /* ---- 6. o texto do toque longo num controle ---- */

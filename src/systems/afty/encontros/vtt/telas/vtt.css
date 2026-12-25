@@ -131,6 +131,8 @@
   pointer-events: auto;
 }
 .vtt-aviso > svg { flex: none; color: var(--afty-aviso); }
+.vtt-aviso[data-tom="neutro"] { border-color: var(--afty-borda-controle); }
+.vtt-aviso[data-tom="neutro"] > svg { color: var(--afty-texto-suave); }
 
 .vtt-camera {
   position: absolute;

@@ -13,7 +13,7 @@ export { registrarFerramenta, ferramentas } from "../telas/encaixes.js";
 import "./medir.js"; // T-15
 import "./area.js"; // T-15
 import "./desenhar.js"; // T-15
-import "./notas.js"; // T-15
+import "./notas.js"; // T-15, o Prender no Mapa do painel Notas
 import "./ping.js"; // T-15
 import "./painel.js"; // T-15, o painel Ferramentas
 import "./paredes-e-luzes.js"; // T-16

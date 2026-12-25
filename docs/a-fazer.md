@@ -2,6 +2,16 @@
 
 Arquivo ÚNICO de coisas a fazer. Vale para o Grimório 2.5.2, para o Afty e para o que for geral.
 
+## VTT, notas soltas: a de jogador ainda depende do piso (2026-12-25)
+
+**O que falta:** a nota solta de um jogador chegar a quem está no público dela mas não tem área no piso em que o autor a gravou.
+**Situação:** a política "publico com area le o desenho" de `sala_desenhos` exige `no_publico` e `tem_area(sala_id, cena_id, piso)`, e
+`gravar_desenho` exige a área do autor. O autor e os Mestres leem sempre. A nota solta do Mestre não passa por aí e não tem esse
+limite. A tela não contorna com ponto nem piso falso.
+**O que desbloqueia:** uma migração em que as duas dispensem `tem_area` quando `dados->>'tipo' = 'nota'` e `dados->>'x'` e
+`dados->>'y'` são nulos, mantendo `no_publico`, a cena da Sala e o papel. O público de quem lê não muda.
+**Onde:** `supabase/salas.sql`, `src/nuvem/sala-notas.js` (`alvoDe`).
+
 ## VTT, T-01: decisões do autor para incorporar ao plano (2026-12-08)
 
 ### Decisões confirmadas

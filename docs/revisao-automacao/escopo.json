@@ -304,7 +304,7 @@
   "modulosAdicionais": {
     "encontros/vtt/telas/notas-e-materiais.js": {
       "modo": "INTERFACE",
-      "justificativa": "VTT, T-45 (2026-12-22): registro dos painéis Lista de Notas e Materiais, sem catálogo de regra do Livro."
+      "justificativa": "VTT, T-45 (2026-12-22): registro dos painéis Notas e Materiais, sem catálogo de regra do Livro."
     },
     "encontros/vtt/telas/publico-da-mesa.js": {
       "modo": "INTERFACE",
@@ -824,7 +824,7 @@
     },
     "encontros/vtt/ferramentas/notas.js": {
       "modo": "INTERFACE",
-      "justificativa": "VTT: edição das notas do mapa (T-15)."
+      "justificativa": "VTT: o Prender no Mapa das notas (T-15, refeito em 2026-12-25)."
     },
     "encontros/vtt/ferramentas/painel.js": {
       "modo": "INTERFACE",

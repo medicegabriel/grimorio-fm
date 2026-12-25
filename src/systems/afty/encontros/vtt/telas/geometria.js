@@ -119,6 +119,20 @@ export function tokenNoToque(tokens, x, y, celula, raioMinimo, folga = 0) {
   return melhor;
 }
 
+/** A nota presa mais perto do ponto, até `alcance` px da cena, ou null. O alfinete tem tamanho fixo na tela. */
+export function notaNoPonto(notas, x, y, alcance) {
+  let melhor = null;
+  let perto = alcance;
+  for (const n of notas) {
+    const d = Math.hypot(x - n.x, y - n.y);
+    if (d <= perto) {
+      melhor = n.id;
+      perto = d;
+    }
+  }
+  return melhor;
+}
+
 /** Os pontos de uma forma: retângulo por dois cantos, linha, traço e polígono como vieram. */
 export function pontosDaForma(forma) {
   if (forma.tipo === "retangulo") {

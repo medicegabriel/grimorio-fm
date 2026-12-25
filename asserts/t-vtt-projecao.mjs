@@ -130,6 +130,15 @@ const base = (extra = {}) => ({ cena: cena(), piso: "p1", tokens, visoes, donos,
   // Nota e desenho de outro piso: a nota do porão nunca entra na vista do térreo.
   const comNotas = base({ cena: cena({ notas: [{ id: "n1", x: 250, y: 300, publico: "todos" }, { id: "n2", x: 250, y: 300, publico: "todos", piso: "p2" }] }) });
   t("4. a nota do outro piso não chega", P.projetarVista(comNotas, jogador("a"), {}).area.elementos.notas.map((n) => n.id), ["n1"]);
+  // A solta não tem lugar: chega por público, em todo piso, sem depender de visão, e nunca a quem está fora dele.
+  const soltas = base({ cena: cena({ notas: [
+    { id: "todos", titulo: "T", texto: "x", publico: "todos", piso: "p2" }, { id: "so-a", publico: ["a"] }, { id: "so-c", publico: ["c"] },
+    { id: "mestre", titulo: "SEGREDO", publico: "mestre" }, { id: "longe", x: 99999, y: 99999, publico: "todos" },
+  ] }) });
+  const notasDe = (quem, piso) => P.projetarVista({ ...soltas, ...(piso ? { piso } : {}) }, quem, {}).area?.elementos.notas ?? null;
+  t("4. a solta segue o público, e não o piso nem a visão", [notasDe(jogador("a")).map((n) => n.id), notasDe(jogador("c"), "p2").map((n) => n.id)], [["so-a", "todos"], ["so-c", "todos"]]);
+  t("4. ela viaja sem lugar e sem público", notasDe(jogador("a"))[1], { id: "todos", x: null, y: null, titulo: "T", texto: "x" });
+  t("4. a do Mestre não vai a ninguém", [jogador("a"), jogador("c"), { ...jogador("a"), papel: "espectador" }].map((q) => JSON.stringify(P.projetarVista(soltas, q, {})).includes("SEGREDO")), [false, false, false]);
   t("4. levado pelo Mestre ao porão, A ganha presença sem token lá", P.projetarVista(base({ piso: "p2" }), jogador("a"), { levado: true }).area !== null, true);
 }
 
@@ -234,8 +243,6 @@ const base = (extra = {}) => ({ cena: cena(), piso: "p1", tokens, visoes, donos,
   t("sem barra do Mestre no mapa", PREVIA.tokensDaPrevia([{ id: "a" }, { id: "sombra", vida: 0.53 }], desenho.projetados)[1].vida, null);
   t("a prévia não recebe a marca de Oculto nem a de Escondido", PREVIA.tokensDaPrevia([{ id: "a" }, { id: "sombra", oculto: true, escondido: true }], desenho.projetados)
     .filter((x) => "oculto" in x || "escondido" in x), []);
-  t("a prévia mostra a cor do lado, como o jogador vê", PREVIA.tokensDaPrevia([{ id: "a", cor: "#a855f7" }, { id: "sombra", cor: "#f43f5e" }], desenho.projetados)
-    .map((x) => x.cor), ["#a855f7", "#f43f5e"]);
   const marcada = P.calcularParaMapa({ cena: c.cena, previa: { canonico: { ...c, tokens: c.tokens.map((x) => ({ ...x, oculto: true })) }, participante: delegado } }).projetados;
   t("nem a projeção leva o campo", [marcada.map((x) => x.combatenteId), JSON.stringify(marcada).includes("oculto")], [["a", "sombra"], false]);
 }

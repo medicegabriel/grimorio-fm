@@ -1,6 +1,6 @@
 /* VTT dos Encontros, os painéis Notas e Materiais e a janela do material (T-45). Só tokens --afty-*. Os botões herdam
-   `.vtt-botao` e o aviso `.vtt-aviso` da moldura (vtt.css), que a janela da Sala também carrega por aqui. Alvo de toque de
-   36 px, e os cinco estados (repouso, hover, foco, ativo e desativado). */
+   `.vtt-botao` e o aviso `.vtt-aviso` da moldura (vtt.css), que a janela da Sala também carrega por aqui. Alvo de
+   36 px no mouse e de 44 px no dedo, e os cinco estados (repouso, hover, foco, ativo e desativado). */
 
 .vtt-notas { display: flex; flex-direction: column; gap: 10px; padding: 10px; min-height: 0; overflow-y: auto; }
 .vtt-notas .vtt-botao, .vtt-notas-corpo .vtt-botao { min-height: 36px; }
@@ -48,6 +48,10 @@
 .vtt-notas-opcao { display: flex; align-items: center; gap: 8px; min-height: 36px; color: var(--afty-texto); font-size: 0.8125rem; cursor: pointer; overflow-wrap: anywhere; }
 .vtt-notas-opcao input { flex: none; width: 18px; height: 18px; accent-color: var(--afty-destaque); }
 .vtt-notas-contas { display: flex; flex-direction: column; padding-left: 26px; }
+
+@media (pointer: coarse) {
+  .vtt-notas-opcao { min-height: 44px; }
+}
 
 /* O botão flutuante da Sala sai de cena enquanto a folha de baixo do mapa está aberta: ela mora dentro do mapa, por baixo dele. */
 body:has(.vtt-folha .fm-folha) .vtt-notas-flutuante { display: none; }

@@ -523,7 +523,7 @@ mapa entra em `config` nem no combatente. Os contratos entre as partes são os `
 | Pasta ou arquivo | O que tem |
 |---|---|
 | `telas/` | a porta (`MapaDoEncontro.jsx`), a moldura (`MolduraDoMapa.jsx`, com `ilhas.jsx`, `arranjo.js` e `usar-ilhas.js`), os dois desenhistas (Canvas 2D e PixiJS), gestos, câmera e os painéis |
-| `ferramentas/` | Medir, Área (gabaritos), Desenhar, Notas, Ping, Paredes, Luzes, Névoa, camadas, a visão e o Revelar ao Ser Visto |
+| `ferramentas/` | Medir, Área (gabaritos), Desenhar, Ping, o Prender no Mapa das notas, Paredes, Luzes, Névoa, camadas, a visão e o Revelar ao Ser Visto |
 | `automacao/` | alcance e linha de visão, área em vários alvos, ataque, cobertura e flanco, reações, com o catálogo e os modos |
 | `menu/` | o menu do token e os itens de fora (Atacar, delegação) |
 | `importar/`, `exportar/`, `pacote.js` | UVTT, Foundry do Dungeon Alchemist, imagem com calibração manual, os tetos (`limites.js`), a volta para UVTT e o pacote `.grimorio-cena` |
@@ -569,7 +569,7 @@ O tamanho que conta é o da moldura, e as contas são todas de `telas/arranjo.js
 | turno e trilho inteiros | 1360 de largura e 660 de altura. Antes disso, o que é raro vai para o Mais |
 
 - **Mestre, em ilhas.** Cena e Sala em cima, ferramentas no trilho à esquerda, turno embaixo no meio, câmera embaixo à direita
-  e os painéis (Ordem, Ficha, Registro, Prévia de Jogador, Lista de Notas, Materiais, Ferramentas e Configurações) numa
+  e os painéis (Ordem, Ficha, Registro, Prévia de Jogador, Notas, Materiais, Ferramentas e Configurações) numa
   coluna de ícones à direita. As opções de Névoa, Paredes e Luzes abrem num cartão ao lado da ferramenta, sem fechar o painel.
 - **Jogador e espectador.** Uma barra só em cima, com o mapa na página inteira. Quem joga vê o próprio PV e PE no canto, a
   ilha de Piso e o botão nas portas ao alcance que o personagem vê (`BotoesDasPortas.jsx`, `lugar-das-portas.js`). O espectador não tem os números nem as portas.
@@ -586,6 +586,13 @@ O tamanho que conta é o da moldura, e as contas são todas de `telas/arranjo.js
   anda na prévia e grava um trecho reto ao soltar, com um pedido e um Desfazer. O trecho para na parede ou porta fechada que a vista
   de quem joga tem, e quem recusa é o banco. O Mestre atravessa parede, como no arrasto. Com vários selecionados anda um só, o último
   que a pessoa pode mover, porque o arrasto também é de um. Sem nenhum, as teclas movem a câmera. Diagonal não há.
+- **Notas** (autor, 2026-12-25). Uma entrada só, o painel Notas. A nota nasce solta, escrita na lista, com título, texto e público.
+  Prender no Mapa pede um toque e a transforma em alfinete no piso à vista, e Soltar do Mapa a devolve à lista. Mudar o alfinete de
+  lugar é soltar e prender de novo. Clicar no alfinete abre a nota, e Ver no Mapa leva a câmera até ele. Solta é a nota sem `x` e
+  sem `y` (`notaSolta`, `contrato-cena.js`): vale em todo piso e não vira alfinete. As antigas continuam presas, sem migração. A
+  solta do Mestre chega a quem está no público dela em qualquer piso que ele receba, sem depender de visão, e a Só o Mestre não sai
+  da cena dele. As soltas compartilhadas somam até 64 KB (`bytesDasSoltas`), para não estourar o teto da área de uma conta. A de
+  jogador depende da área no piso em que o autor gravou, regra do banco (`docs/a-fazer.md`).
 - **Alvo do Mestre** (autor, 2026-12-25). Marcar Como Alvo no menu do token marca e desmarca, na Sala e fora dela, em quatro riscos
   em volta do token (D-110) e num aviso com Atacar, neutro e com o ícone de mira, igual ao de quem joga. O ataque aberto pelo menu ou pelo aviso começa nesse alvo, e pelo aviso ataca
   quem está na vez, ou o outro selecionado. A marca é só da tela do Mestre, como a de quem joga: não é gravada nem vai à Sala, e
