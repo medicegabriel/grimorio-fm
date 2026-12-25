@@ -11,11 +11,11 @@ const t = (nome, real, esperado) => {
 const fonte = (n) => readFileSync(new URL(`../src/${n}`, import.meta.url), "utf8");
 
 /* Uma mesa de mentira: um token, uma parede na coluna `parede` e um relógio na mão. `rede` segura a resposta. */
-function mesa({ parede = null, rede = false, controla = true } = {}) {
+function mesa({ parede = null, rede = false, controla = true, borda = Infinity } = {}) {
   const m = { token: { id: "lia", x: 32, y: 32, versao: 1 }, ocupado: false, gravados: [], previas: 0, limpou: 0, relogios: new Map(), n: 0 };
   let pedido = null;
   m.andar = criarAndarNoTeclado(() => ({
-    token: controla && !m.ocupado ? m.token : null, ocupado: m.ocupado, celula: 64, encaixar: (p) => p,
+    token: controla && !m.ocupado && !m.semVez ? m.token : null, vez: m.vez, ocupado: m.ocupado, celula: 64, dentro: (p) => p.x < borda, encaixar: (p) => p,
     regua: (_, p) => ({ para: parede !== null && p.x > parede }),
     mostrar: () => { m.previas++; }, limpar: () => { m.limpou++; },
     mover: (token, ponto) => {
@@ -94,6 +94,38 @@ t("com Ctrl, Alt ou Meta a tecla é do navegador", [{ ctrlKey: true }, { altKey:
   m.D(); m.andar.largar();
   t("perder o foco grava o que andou", [m.gravados.length, m.andar.andando, m.relogios.size], [1, false, 0]);
   t("sem token que a pessoa mova, a tecla fica para a câmera", mesa({ controla: false }).D(), false);
+}
+{
+  const m = mesa({ borda: 200 });
+  m.D(); m.tempo(9);
+  m.andar.soltar("KeyD");
+  m.D(); m.andar.soltar("KeyD");
+  t("segurar para na borda do mapa, e de lá não sai nada", m.gravados, [[160, 32, 1]]);
+}
+for (const [nome, mexer] of [
+  ["ele deixa de ser de quem anda", (m) => { m.semVez = true; }],
+  ["a vez dele passa", (m) => { m.vez = "ogro"; }],
+  ["outro Mestre leva o token", (m) => { m.token = { ...m.token, x: 640, versao: 9 }; }],
+  ["o token muda de piso", (m) => { m.token = { ...m.token, piso: "p2" }; }],
+  ["o token sai da mesa", (m) => { m.token = null; }],
+]) {
+  const m = mesa();
+  m.vez = "lia";
+  m.D(); m.tempo(2);
+  m.andar.conferir();
+  const seguia = m.andar.andando;
+  mexer(m);
+  m.andar.conferir();
+  const depois = [m.andar.andando, m.limpou, m.relogios.size];
+  m.andar.soltar("KeyD");
+  t(`segurando a tecla, ${nome}: a prévia sai na hora e nada é gravado`, [seguia, depois, m.gravados.length], [true, [false, 1, 0], 0]);
+}
+{
+  const m = mesa();
+  m.D(); m.tempo(2);
+  m.token = { ...m.token, x: 640 };
+  m.andar.soltar("KeyD");
+  t("solta antes de a tela saber: também não grava", [m.gravados.length, m.limpou], [0, 1]);
 }
 {
   const [moldura, mestre, jogador] = ["systems/afty/encontros/vtt/telas/MolduraDoMapa.jsx", "systems/afty/encontros/telas/EncontroTela.jsx", "nuvem/sala-ui/MapaDoJogador.jsx"].map(fonte);

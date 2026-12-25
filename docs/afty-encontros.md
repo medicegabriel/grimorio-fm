@@ -581,11 +581,14 @@ O tamanho que conta é o da moldura, e as contas são todas de `telas/arranjo.js
   selecionado leva um contorno claro e fino (D-107 e D-108). Escondido e Oculto têm meia opacidade e um tracejado claro na beira,
   Abatido fica cinza com um X, e Delegado e Intervenção aparecem no nome. Nome e Vida têm o mesmo tamanho na tela em qualquer zoom
   (`medidas-do-token.js`), e a arte com moldura própria aparece inteira (`retrato-do-token.js`).
-- **Teclado** (autor, 2026-12-25). Setinhas e WASD (pelo lugar da tecla) movem o token selecionado, uma casa por vez, com o foco no
-  mapa ou na lista de tokens dele, e clicar no token já põe o foco. É o arrasto feito pela tecla (`andar-no-teclado.js`): segurar
-  anda na prévia e grava um trecho reto ao soltar, com um pedido e um Desfazer. O trecho para na parede ou porta fechada que a vista
-  de quem joga tem, e quem recusa é o banco. O Mestre atravessa parede, como no arrasto. Com vários selecionados anda um só, o último
-  que a pessoa pode mover, porque o arrasto também é de um. Sem nenhum, as teclas movem a câmera. Diagonal não há.
+- **Teclado** (autor, 2026-12-25). Setinhas e WASD (pelo lugar da tecla) movem o token selecionado, uma casa por vez, com o
+  foco no mapa ou na lista de tokens dele, e clicar no token já põe o foco. É o arrasto feito pela tecla
+  (`andar-no-teclado.js`): segurar anda na prévia e grava um trecho reto ao soltar, com um pedido e um Desfazer. Gravar a cada
+  casa gastaria os envios de imagem do dia da conta do Mestre. O que não foi gravado é só desenho: se o token muda de lugar,
+  de piso ou de mão no meio, ou a vez dele passa, ele volta ao último lugar gravado. O trecho para na borda do mapa e na
+  parede ou porta fechada que a vista de quem joga tem, e quem recusa é o banco. O Mestre atravessa parede, como no arrasto.
+  Com vários selecionados anda um só, o último que a pessoa pode mover, porque o arrasto também é de um. Sem nenhum, as teclas
+  movem a câmera. Diagonal não há.
 - **Ping** (autor, 2026-12-25). Além da ferramenta e do toque longo no vazio, o clique do scroll do mouse faz o ping no ponto, em
   cima de token ou do chão e com qualquer ferramenta, para o Mestre, quem joga e quem assiste. Arrastar com o scroll move o mapa.
 - **Notas** (autor, 2026-12-25). Uma entrada só, o painel Notas. A nota nasce solta, escrita na lista, com título, texto e público.

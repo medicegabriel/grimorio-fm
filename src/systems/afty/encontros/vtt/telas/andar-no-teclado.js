@@ -7,8 +7,12 @@
    (na Sala, a resposta do banco), e as teclas apertadas nesse meio tempo ficam na fila. A casa que a régua recusa (parede, porta)
    para o trecho. Se era a primeira, o pedido sai mesmo assim, e o aviso é o do arrasto.
 
+   POR QUE NÃO GRAVA A CADA CASA: cada gravação muda a visão e reenvia pedaços do mapa, e a conta do Mestre tem 5.000 envios por
+   dia (2026-12-25). O que não foi gravado é só desenho desta tela. Se o token sai do lugar por outro caminho, muda de piso ou deixa
+   de ser de quem anda (a vez passou), o trecho é largado e ele aparece onde está de verdade (`conferir`).
+
    `ler()` devolve o estado do momento:
-   { token (o selecionado que a pessoa pode mover) ou null, ocupado, celula, encaixar(ponto, token), regua(token, ponto),
+   { token (o selecionado que a pessoa pode mover) ou null, vez (o id do token na vez), ocupado, celula, dentro(ponto) do mapa, encaixar(ponto, token), regua(token, ponto),
      mostrar(token, ponto, regua), limpar(), mover(token, ponto) }. A régua com `para` é a da casa em que não se entra. */
 
 export const ESPERA_PARA_REPETIR_MS = 260;
@@ -38,11 +42,24 @@ export function criarAndarNoTeclado(ler, { esperar = setTimeout, parar = clearTi
     relogio = null;
   };
 
+  /* O token do trecho ainda está onde ele começou, ainda é de quem anda, e a vez dele não acabou no meio. */
+  const vale = (s) => s.token?.id === trecho.token.id && s.token.x === trecho.token.x && s.token.y === trecho.token.y
+    && s.token.piso === trecho.token.piso && (trecho.vez !== trecho.token.id || s.vez === trecho.vez);
+
+  function abandonar(s) {
+    pararRelogio();
+    trecho = null;
+    fila = [];
+    segurada = null;
+    s.limpar();
+  }
+
   function passo() {
     const s = ler();
     const { token, direcao, ponto } = trecho;
     const alvo = { x: ponto.x + direcao[0] * s.celula, y: ponto.y + direcao[1] * s.celula };
     const destino = s.encaixar(alvo, token);
+    if (!s.dentro(destino) && s.dentro(ponto)) return false; // a borda do mapa, em silêncio
     const regua = s.regua(token, destino);
     if (regua?.para) {
       if (!trecho.andou) {
@@ -61,9 +78,13 @@ export function criarAndarNoTeclado(ler, { esperar = setTimeout, parar = clearTi
   function gravar() {
     pararRelogio();
     if (!trecho) return;
+    const s = ler();
+    if (!vale(s)) {
+      abandonar(s);
+      return;
+    }
     const { token, ponto, andou } = trecho;
     trecho = null;
-    const s = ler();
     if (andou) {
       aguardando = true;
       s.mover(token, ponto);
@@ -86,7 +107,7 @@ export function criarAndarNoTeclado(ler, { esperar = setTimeout, parar = clearTi
       return;
     }
     const direcao = fila.shift();
-    trecho = { token: s.token, direcao, ponto: { x: s.token.x, y: s.token.y }, andou: false };
+    trecho = { token: s.token, vez: s.vez, direcao, ponto: { x: s.token.x, y: s.token.y }, andou: false };
     let andando = passo();
     while (andando && fila.length && igual(fila[0], direcao)) {
       fila.shift();
@@ -125,6 +146,12 @@ export function criarAndarNoTeclado(ler, { esperar = setTimeout, parar = clearTi
     chegou() {
       aguardando = false;
       continuar();
+    },
+    /** A lista de tokens, o piso ou a vez mudou no meio do trecho. */
+    conferir() {
+      if (!trecho) return;
+      const s = ler();
+      if (!vale(s)) abandonar(s);
     },
     get andando() { return trecho !== null; },
     desmontar() {

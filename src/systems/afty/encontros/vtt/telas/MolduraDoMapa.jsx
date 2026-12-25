@@ -633,8 +633,13 @@ export default function MolduraDoMapa({
   useLayoutEffect(() => {
     lerParaAndar.current = () => ({
       token: selecao.map((id) => tokens.find((t) => t.id === id)).findLast((t) => t && posso(t)) ?? null,
+      vez: vezTokenId,
       ocupado: movendo && selecao.length > 0,
       celula,
+      dentro: (p) => {
+        const l = limitesDeAgora();
+        return !l || (p.x > l.x0 && p.x < l.x1 && p.y > l.y0 && p.y < l.y1);
+      },
       encaixar: (ponto, token) => (encaixar ? encaixar(ponto, token) : ponto),
       regua: (token, ponto) => reguaDoArrasto?.(token, { x: token.x, y: token.y }, ponto) ?? null,
       mostrar: (token, ponto) => {
@@ -662,6 +667,7 @@ export default function MolduraDoMapa({
     };
   }, []);
   useEffect(() => { if (!movendo) andar.current.chegou(); }, [gravacoes, movendo]);
+  useEffect(() => { andar.current.conferir(); });
 
   const ultimoPing = useRef(-Infinity); // o toque longo e o clique do scroll, um por meio segundo como na ferramenta
   useGestos(palco, () => ({
