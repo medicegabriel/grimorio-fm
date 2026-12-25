@@ -520,7 +520,7 @@
 .vtt[data-moldura="flutuante"] .vtt-gaveta fieldset:has(> .vtt-fer-grade ~ .vtt-fer-grade) > .vtt-fer-grade { display: contents; }
 .vtt[data-moldura="flutuante"] .vtt-gaveta fieldset:has(> .vtt-fer-grade ~ .vtt-fer-grade) > .vtt-opcao { grid-column: 1 / -1; }
 .vtt[data-moldura="flutuante"] .vtt-gaveta fieldset:has(> .vtt-fer-grade ~ .vtt-fer-grade) [type="submit"] { grid-column: 1 / -1; order: 1; }
-.vtt[data-moldura="flutuante"] .vtt-gaveta:has(.vtt-fer-tipos[data-em-linha]) { width: min(max(352px, 22rem), 100%); }
+.vtt[data-moldura="flutuante"] .vtt-gaveta:has(.vtt-fer-tipos) { width: min(max(368px, 23rem), 100%); }
 .vtt[data-moldura="flutuante"] .vtt-gaveta:has(.vtt-imp) { width: min(560px, 100%); }
 .vtt[data-moldura="flutuante"] .vtt-vazio { position: static; order: 3; flex: none; margin-block: auto; transform: none; }
 .vtt[data-moldura="flutuante"] .vtt-rodape { position: static; order: 4; flex: 0 1 auto; width: 100%; min-height: 0; margin-top: auto; }

@@ -51,7 +51,7 @@
 .vtt-fer-acoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .vtt-fer .vtt-fer-acoes .vtt-botao { justify-content: center; }
 
-.vtt-fer-cores { display: flex; flex-wrap: wrap; gap: 6px; }
+.vtt-fer-cores { display: flex; flex-wrap: wrap; gap: 4px; }
 .vtt-fer-cor {
   width: 36px;
   height: 36px;
