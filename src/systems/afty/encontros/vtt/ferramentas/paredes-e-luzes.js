@@ -28,6 +28,12 @@ export function selecaoDaGeometria(api, dados) {
   return elemento ? { ...alvo, elemento } : null;
 }
 
+/** Larga a escolha, e o Vincular armado, quando são de outro piso ou de outra cena. */
+export function largarDeOutroPiso(estado, api) {
+  const { selecionado } = estado.ler();
+  if (selecionado && !mesmoPiso(api, selecionado)) estado.mudar({ selecionado: null, vincular: false });
+}
+
 /** Na Sala `editarCena` é o caminho autorizado pelo banco. A loja só recebe a cena local que ela entregou. */
 export async function gravarGeometria(api, estado, passo) {
   const origem = escopo(api);

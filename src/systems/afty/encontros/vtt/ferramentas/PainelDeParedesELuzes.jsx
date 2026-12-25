@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { AlertTriangle, LampDesk, PanelsTopLeft } from "lucide-react";
 import { BLOQUEIO_PADRAO } from "../contrato-cena.js";
 import { passoDaLuzAmbiente, passoDeGeometria } from "./edicao-paredes.js";
-import { estadoDaGeometria, formasDaGeometria, gravarGeometria, selecaoDaGeometria } from "./paredes-e-luzes.js";
+import { estadoDaGeometria, formasDaGeometria, gravarGeometria, largarDeOutroPiso, selecaoDaGeometria } from "./paredes-e-luzes.js";
 import "./ferramentas.css";
 
 const TIPOS = {
@@ -89,7 +89,7 @@ function mudancasDoFormulario(alvo, form) {
   return mudancas;
 }
 
-export default function PainelDeParedesELuzes({ cena, piso, papel, camera, contexto, formas, escolherFerramenta = null }) {
+export default function PainelDeParedesELuzes({ cena, piso, papel, camera, contexto, formas, escolherFerramenta = null, cartao = false }) {
   const estado = estadoDaGeometria(camera);
   const dados = useSyncExternalStore(estado.assinar, estado.ler, estado.ler);
   const [salvando, setSalvando] = useState(false);
@@ -103,6 +103,9 @@ export default function PainelDeParedesELuzes({ cena, piso, papel, camera, conte
       if (estado.ler().ferramenta) formas([]);
     };
   }, [estado, formas]);
+
+  // Trocar de piso ou de cena larga a escolha. Senão, na volta, um clique num token ainda prenderia a luz de antes.
+  useEffect(() => { largarDeOutroPiso(estado, { cena, piso }); }, [estado, cena, piso]);
 
   useEffect(() => {
     if (dados.ferramenta) formas(formasDaGeometria({ cena, piso, camera, contexto }, dados));
@@ -124,10 +127,15 @@ export default function PainelDeParedesELuzes({ cena, piso, papel, camera, conte
     if (Object.keys(mudancas).length) void editar(mudancas);
   }
 
+  const ambiente = (
+    <Escolha rotulo="Luz Ambiente" valores={AMBIENTE} value={cena.ambiente.luz} disabled={salvando}
+      onChange={(e) => void salvar(passoDaLuzAmbiente(cena.id, e.target.value))} />
+  );
+  const ambienteDepois = cartao && dados.ferramenta === "paredes"; // no cartão das Paredes o Novo Segmento vem antes
+
   return (
     <div className="vtt-fer">
-      <Escolha rotulo="Luz Ambiente" valores={AMBIENTE} value={cena.ambiente.luz} disabled={salvando}
-        onChange={(e) => void salvar(passoDaLuzAmbiente(cena.id, e.target.value))} />
+      {!ambienteDepois && ambiente}
       {piso && !dados.ferramenta && !piso.paredes.length && !piso.portas.length && !piso.luzes.length && (
         <div className="vtt-fer-secao">
           <p className="vtt-fer-vazio" role="status">Nenhuma Parede ou Luz no Piso</p>
@@ -143,6 +151,7 @@ export default function PainelDeParedesELuzes({ cena, piso, papel, camera, conte
         <Escolha rotulo="Novo Segmento" valores={TRACOS} value={dados.tipo}
           onChange={(e) => estado.mudar({ tipo: e.target.value, aviso: null })} />
       )}
+      {ambienteDepois && ambiente}
       {dados.ferramenta === "luzes" && piso?.luzes.length > 0 && (
         <label className="vtt-fer-campo">Luz do Piso
           <select value={alvo?.id ?? ""} onChange={(e) => {

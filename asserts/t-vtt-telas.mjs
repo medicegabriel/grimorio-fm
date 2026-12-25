@@ -853,6 +853,11 @@ t("no trilho só um fica aceso", [
     const pisoDe = (id) => ({ id, luzes: [{ id: "a" }], paredes: [], portas: [] }), sel = { selecionado: { cenaId: "c", pisoId: "p", grupo: "luzes", id: "a" } };
     return geo.includes("aoEscolher: assinarEscolha") && [["c", "p"], ["c", "q"], ["d", "p"]].map(([c, p]) => Boolean(GEOM.selecaoDaGeometria({ cena: { id: c }, piso: pisoDe(p) }, sel)));
   })(), [true, false, false]);
+  t("cartão: trocar de piso ou de cena larga a luz escolhida e o Vincular armado, e ficar no mesmo piso não", [["c", "p"], ["c", "q"], ["d", "p"]].map(([c, p]) => {
+    const e = GEOM.estadoDaGeometria({}); e.mudar({ selecionado: { cenaId: "c", pisoId: "p", grupo: "luzes", id: "a" }, vincular: true });
+    GEOM.largarDeOutroPiso?.(e, { cena: { id: c }, piso: { id: p } });
+    return [e.ler().selecionado?.id ?? null, e.ler().vincular];
+  }), [["a", true], [null, false], [null, false]]);
   t("cartão: escolher a ferramenta não fecha o painel da direita, e o botão dela reabre o cartão fechado", [
     (moldura.match(/const botaoDeFerramenta = [^]*?\n {2}\);/)?.[0] ?? "").includes("if (ferramentaId === f.id && cartaoFechado === f.id) setCartaoFechado(null);"),
     /setPainelAberto|fecharDireito/.test(moldura.match(/const botaoDeFerramenta = [^]*?\n {2}\);/)?.[0] ?? "fecharDireito"),
