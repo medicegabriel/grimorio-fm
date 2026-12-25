@@ -219,9 +219,10 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
     return lista.map((t) => {
       const marca = marcas[t.id];
       const nome = marca ? `${t.nome} (${marca.intervencao ? "Intervenção" : marca.rotulo})` : t.nome;
-      return estado.saindo?.id === t.id ? { ...t, nome, x: estado.saindo.x, y: estado.saindo.y } : { ...t, nome };
+      const meu = { ...t, nome, proprio: controla(t.id) };
+      return estado.saindo?.id === t.id ? { ...meu, x: estado.saindo.x, y: estado.saindo.y } : meu;
     });
-  }, [atual, estado.tokens, estado.saindo, retratos, retrato.resumos, daDelegacao.marcas, marcar]);
+  }, [atual, estado.tokens, estado.saindo, retratos, retrato.resumos, daDelegacao.marcas, marcar, controla]);
 
   /* As fichas desta conta que moram neste aparelho: só a sessão delas sobe pelo espelho. */
   const grupo = retrato.sala?.grupo;

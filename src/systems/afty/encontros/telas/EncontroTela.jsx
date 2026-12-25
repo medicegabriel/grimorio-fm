@@ -583,7 +583,7 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
   const tokensComMarca = useMemo(() => (marcasDaSala
     ? tokens.map((t) => (marcasDaSala[t.id] ? { ...t, nome: `${t.nome} (${marcasDaSala[t.id].intervencao ? "Intervenção" : marcasDaSala[t.id].rotulo})` } : t))
     : tokens), [tokens, marcasDaSala]);
-  const tokensVisiveis = previaVisao ? tokensDaPrevia(tokens, vistaDoPiso.projetados) : tokensComMarca;
+  const tokensVisiveis = previaVisao ? tokensDaPrevia(tokens, vistaDoPiso.projetados, pedidoVisao?.previa) : tokensComMarca;
   const [pulsoSismico, setPulsoSismico] = useState(null);
   useEffect(() => {
     const olhos = tokens.filter((t) => vistaDoPiso.observadores?.includes(t.id)).map((t) => ({ ...t, sentidos: sentidos[t.id] }));

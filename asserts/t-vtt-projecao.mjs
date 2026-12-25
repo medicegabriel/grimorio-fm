@@ -240,6 +240,10 @@ const base = (extra = {}) => ({ cena: cena(), piso: "p1", tokens, visoes, donos,
   t("revogar troca a memória da prévia", PREVIA.olharDaPrevia(p, [agir]) === PREVIA.olharDaPrevia(p, []), false);
   const desenho = P.calcularParaMapa({ cena: c.cena, previa: { canonico: c, participante: delegado } });
   t("mapa aplica o corte da projeção", desenho.projetados, mover.tokens);
+  const proprios = (participante, delegacao = d) => PREVIA.tokensDaPrevia([{ id: "a" }, { id: "sombra" }], desenho.projetados, { canonico: { ...c, delegacoes: [delegacao] }, participante }).map((x) => x.proprio);
+  t("a prévia marca como próprio só o que o participante controla, como na tela dele", [
+    proprios(delegado), proprios(delegado, { ...d, intervencao: true }), proprios(jogador("b", ["b"])), proprios({ ...delegado, papel: "espectador" }),
+  ], [[true, true], [true, false], [false, false], [false, false]]);
   t("sem barra do Mestre no mapa", PREVIA.tokensDaPrevia([{ id: "a" }, { id: "sombra", vida: 0.53 }], desenho.projetados)[1].vida, null);
   t("a prévia não recebe a marca de Oculto nem a de Escondido", PREVIA.tokensDaPrevia([{ id: "a" }, { id: "sombra", oculto: true, escondido: true }], desenho.projetados)
     .filter((x) => "oculto" in x || "escondido" in x), []);

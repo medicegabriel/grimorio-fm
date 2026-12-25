@@ -601,7 +601,8 @@ O tamanho que conta é o da moldura, e as contas são todas de `telas/arranjo.js
 - **Token** (autor, 2026-12-25). Sem aro e sem cor de lado. A vez é só a seta em cima e o nome embaixo, um pouco maior, e o
   selecionado leva um contorno claro e fino (D-107 e D-108). Escondido e Oculto têm meia opacidade e um tracejado claro na beira,
   Abatido fica cinza com um X, e Delegado e Intervenção aparecem no nome. Nome e Vida têm o mesmo tamanho na tela em qualquer zoom
-  (`medidas-do-token.js`), e a arte com moldura própria aparece inteira (`retrato-do-token.js`).
+  (`medidas-do-token.js`), e a arte com moldura própria aparece inteira (`retrato-do-token.js`). O token que a pessoa controla
+  (`proprio`) passa por cima da névoa que o cobriria, na tela dela e na Prévia de Jogador. O dos outros nunca passa.
 - **Teclado** (autor, 2026-12-25). Setinhas e WASD (pelo lugar da tecla) movem o token selecionado, uma casa por vez, com o
   foco no mapa ou na lista de tokens dele, e clicar no token já põe o foco. É o arrasto feito pela tecla
   (`andar-no-teclado.js`): segurar anda na prévia e grava um trecho reto ao soltar, com um pedido e um Desfazer. Gravar a cada

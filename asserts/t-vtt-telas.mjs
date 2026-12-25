@@ -544,6 +544,14 @@ t("no trilho só um fica aceso", [
   t("token no buraco da área também está coberto", ids({ visao: visao([quadrado(0, 0, 400, 400), quadrado(80, 180, 220, 320)]) }).map((x) => x[0]), ["dentro", "beira"]);
   t("sem névoa todos têm barra, e de longe só o de foco tem nome, pintado por último", ids({ visao: { comVisao: false, area: [] }, sobre: "dentro" }), [["coberto", null, true], ["beira", null, true], ["dentro", "D", true]]);
 
+  /* A jogadora passou pela porta e a vista ainda não andou: do token dela só apareciam a seta e o contorno (autor, 2026-12-25). */
+  const minha = tokens.map((x) => ({ ...x, proprio: x.id === "coberto" }));
+  const deCima = (lista, v) => lista.filter((x) => COM.porCimaDaNevoa?.(x, 100, v)).map((x) => x.id);
+  t("o token de quem joga fica por cima da névoa que o cobre, e o dos outros não", [deCima(minha, area), deCima(tokens, area)], [["coberto"], []]);
+  t("o próprio token meio coberto também, e o que está inteiro na área fica embaixo da luz", deCima(tokens.map((x) => ({ ...x, proprio: true })), area), ["coberto", "beira"]);
+  t("sem névoa ninguém passa para cima", deCima(minha, { comVisao: false, area: [] }), []);
+  t("o nome e a barra do próprio token acompanham a arte", [...COM.faixasDosTokens({ tokens: minha, celula: 100, z: 0.1, visao: area, vez: "coberto" }).keys()], ["dentro", "beira", "coberto"]);
+
   let feitos = 0;
   const desfeitos = [];
   const nomes = COM.criarCacheDeNomes?.((texto) => ({ texto, n: ++feitos }), (v) => desfeitos.push(v.texto));
@@ -583,7 +591,11 @@ t("no trilho só um fica aceso", [
 
   const [canvas, pixi] = ["telas/desenhista-canvas.js", "telas/desenhista-pixi.js"].map((n) => fontes.find(([m]) => m === n)[1]);
   t("nome e Vida entram depois dos tokens e antes da luz e da névoa", [
-    /tokens\(z\);\s*nomesEVidas\(z\);\s*luzENevoa\(\);/.test(canvas), /mundo\.addChild\([^)]*camadaTokens, barras, camadaNomes\)/.test(pixi), /stage\.addChild\(mundo, spriteDeLuz, spriteDeNevoa, cima\)/.test(pixi),
+    /tokens\(false\);\s*nomesEVidas\(z, false\);\s*luzENevoa\(\);/.test(canvas), /mundo\.addChild\([^)]*camadaTokens, barras, camadaNomes\)/.test(pixi), /stage\.addChild\(mundo, spriteDeLuz, spriteDeNevoa, cima\)/.test(pixi),
+  ], [true, true, true]);
+  t("o próprio token coberto entra depois da névoa, nos dois desenhistas, e quem o marca é o mapa de quem joga", [
+    /luzENevoa\(\);\s*tokens\(true\);\s*nomesEVidas\(z, true\);/.test(canvas), /cima\.addChild\(tokensDeCima, barrasDeCima, nomesDeCima,/.test(pixi),
+    /proprio: controla\(t\.id\)/.test(readFileSync(new URL("../src/nuvem/sala-ui/MapaDoJogador.jsx", import.meta.url), "utf8")),
   ], [true, true, true]);
 }
 

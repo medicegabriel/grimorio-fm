@@ -17,6 +17,7 @@
 
 import { Eye } from "lucide-react";
 import { registrarPainel } from "./encaixes.js";
+import { controlesDaVista } from "../projecao.js";
 
 export const ID_PAINEL_PREVIA = "previa-de-jogador";
 
@@ -60,14 +61,18 @@ export function olharDaPrevia(escolhido, delegacoes = []) {
 
 const FRACAO = { inteira: 1, acima_da_metade: 0.75, ate_a_metade: 0.5, ate_um_quarto: 0.25, caida: 0 };
 
-/** Nunca reaproveita a barra exata do Mestre para representar uma faixa ou Só Nome. */
-export function tokensDaPrevia(tokens, projetados = []) {
+/**
+ * Nunca reaproveita a barra exata do Mestre para representar uma faixa ou Só Nome. `previa` é `{ canonico, participante }`: o
+ * token que o participante controla vai marcado (`proprio`) como na tela dele, e a névoa também não o cobre aqui.
+ */
+export function tokensDaPrevia(tokens, projetados = [], previa = null) {
+  const { meus } = previa ? controlesDaVista(previa.canonico, previa.participante) : { meus: new Set() };
   const porId = new Map(tokens.map((t) => [t.id, t]));
   return projetados.map(({ combatenteId, nome, x, y, elevacao, barra }) => {
     const t = porId.get(combatenteId);
     const vida = barra?.pvMax > 0 ? barra.pv / barra.pvMax : FRACAO[barra?.faixa] ?? null;
     return { id: combatenteId, nome, x, y, elevacao, vida, lado: t.lado,
-      personagem: t.personagem, retrato: t.retrato, abatido: t.abatido };
+      personagem: t.personagem, retrato: t.retrato, abatido: t.abatido, proprio: meus.has(combatenteId) };
   });
 }
 

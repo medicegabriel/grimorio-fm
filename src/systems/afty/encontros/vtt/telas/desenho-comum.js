@@ -7,7 +7,8 @@
      desenharCena({ cena, piso, blocos, papel, conta })
        `cena` de C-02, `piso` o id, `blocos` a fonte de `blocos.js` (ou null), `papel` mestre, jogador ou
        espectador (o corte de exibição), `conta` quem está olhando (para o público por conta).
-     desenharTokens([{ id, x, y, lado, nome, vida, retrato, abatido, escondido, oculto }])
+     desenharTokens([{ id, x, y, lado, nome, vida, retrato, abatido, escondido, oculto, proprio }])
+       `proprio` é o token que quem joga controla: a névoa nunca cobre a arte dele.
        `x` e `y` no centro, em px da cena. `lado` em quadrados. `vida` de 0 a 1, ou null sem barra. `escondido` e `oculto` só vêm na vista do Mestre, e têm a mesma marca: os jogadores não veem aquele token.
      desenharVisao({ area, memoria })
        `area` null é "sem névoa". Senão `{ poligono: anéis, luzes?: [{ x, y, claro, penumbra, cor,
@@ -339,11 +340,21 @@ export function criarCacheDeNomes(fazer, desfazer = () => {}) {
 
 /* Um token está à vista se o centro ou a borda dele cai na área. O nome fica fora do círculo, e de longe passa de uma casa:
    só a ordem de pintar não bastaria para o de um token coberto não sobrar no claro. */
-export function tokenAVista(t, celula, visao) {
-  if (!visao?.comVisao) return true;
+const pontosDoToken = (t, celula) => {
   const r = (ladoDoToken(t, celula) / 2) * 0.9;
-  const pontos = [[t.x, t.y], ...Array.from({ length: 8 }, (_, i) => [t.x + Math.cos((i * Math.PI) / 4) * r, t.y + Math.sin((i * Math.PI) / 4) * r])];
-  return pontos.some(([x, y]) => visao.area.some(({ anel, buracos }) => pontoNoAnel(x, y, anel) && !buracos.some((b) => pontoNoAnel(x, y, b))));
+  return [[t.x, t.y], ...Array.from({ length: 8 }, (_, i) => [t.x + Math.cos((i * Math.PI) / 4) * r, t.y + Math.sin((i * Math.PI) / 4) * r])];
+};
+const naArea = (visao) => ([x, y]) => visao.area.some(({ anel, buracos }) => pontoNoAnel(x, y, anel) && !buracos.some((b) => pontoNoAnel(x, y, b)));
+export function tokenAVista(t, celula, visao) {
+  return !visao?.comVisao || Boolean(t.proprio) || pontosDoToken(t, celula).some(naArea(visao));
+}
+
+/**
+ * O token de quem olha (`proprio`) que a névoa cobriria, no todo ou em parte: a arte, a Vida e o nome dele vão por cima dela
+ * (autor, 2026-12-25). Inteiro na área ele fica com os outros, embaixo da luz.
+ */
+export function porCimaDaNevoa(t, celula, visao) {
+  return Boolean(t.proprio && visao?.comVisao) && !pontosDoToken(t, celula).every(naArea(visao));
 }
 
 /* De longe o nome é mais largo que a casa e cobria a arte do token de baixo. Ali ele passa para cima da ponta, se em cima

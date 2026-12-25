@@ -14,7 +14,7 @@ import {
 import {
   COR_MEMORIA, COR_VISAO_NO_ESCURO, DURACAO_DO_PING, FONTE_DO_MAPA, OPACIDADE_GRADE, OPACIDADE_MEMORIA,
   NOMES_DE_RESERVA, TEXTO_IMAGEM_AUSENTE, blocosDoQuadro, corDoAmbiente, criarCacheDeNomes, criarCacheDeSprites,
-  criarDesenhista, criarFaixas, degrausDaLuz, faseDoPing, formasDaRegua, imagemDoNome, inicioDoTexto, TEXTO_DA_REGUA, spriteDoToken,
+  criarDesenhista, criarFaixas, degrausDaLuz, faseDoPing, formasDaRegua, imagemDoNome, porCimaDaNevoa, inicioDoTexto, TEXTO_DA_REGUA, spriteDoToken,
 } from "./desenho-comum.js";
 import { BORDA_DA_BARRA, CLARO_DA_MARCA, CONTORNO, marcasDoToken } from "./medidas-do-token.js";
 import { arteDoRetrato } from "./retrato-do-token.js";
@@ -106,7 +106,12 @@ function criarPintorPixi(aoPerder) {
   const barras = new Graphics();
   const camadaNomes = new Container();
 
+  /* A arte, a Vida e o nome do token de quem olha que a névoa cobriria. */
   const cima = new Container();
+  const tokensDeCima = new Container();
+  const barrasDeCima = new Graphics();
+  const nomesDeCima = new Container();
+  let deCima = new Set();
   const camadaNotas = new Container();
   const paredes = new Graphics();
   const desenhosDoMestre = new Container();
@@ -183,7 +188,8 @@ function criarPintorPixi(aoPerder) {
   );
   const faixasDoQuadro = criarFaixas();
   let faixas = new Map();
-  let imagensDosNomes = []; // a imagem de cada sprite de `camadaNomes`, na ordem de pintar
+  let imagensDosNomes = []; // a imagem de cada um de `spritesDosNomes`, na ordem de pintar
+  let spritesDosNomes = [];
 
   /* A barra de Vida e o nome, do mesmo tamanho na tela em qualquer zoom. Moram no mundo, embaixo da luz e da névoa. */
   function nomesEVidas(z) {
@@ -191,28 +197,32 @@ function criarPintorPixi(aoPerder) {
     if (novas === faixas) return;
     faixas = novas;
     barras.clear();
+    barrasDeCima.clear();
     for (const { t, barra: b } of faixas.values()) {
       if (!b) continue;
       const e = BORDA_DA_BARRA;
-      barras.roundRect(t.x + (b.x - e) / z, t.y + (b.y - e) / z, (b.largura + e * 2) / z, (b.altura + e * 2) / z, (b.altura / 2 + e) / z)
+      const onde = deCima.has(t.id) ? barrasDeCima : barras;
+      onde.roundRect(t.x + (b.x - e) / z, t.y + (b.y - e) / z, (b.largura + e * 2) / z, (b.altura + e * 2) / z, (b.altura / 2 + e) / z)
         .fill(CONTORNO).stroke({ color: CLARO_DA_MARCA, alpha: 0.75, width: 0.9 / z });
-      if (b.cheio > 0) barras.roundRect(t.x + b.x / z, t.y + b.y / z, b.cheio / z, b.altura / z, b.altura / 2 / z).fill(s.cores.pv);
+      if (b.cheio > 0) onde.roundRect(t.x + b.x / z, t.y + b.y / z, b.cheio / z, b.altura / z, b.altura / 2 / z).fill(s.cores.pv);
     }
     const comNome = [...faixas.values()].filter((f) => f.nome);
     const imagens = comNome.map(({ nome }) => nomes.de(nome.texto, nome.px, s.dpr));
     // Dar zoom ou mover um token só muda o lugar dos nomes: os sprites são os mesmos.
     if (imagens.length !== imagensDosNomes.length || imagens.some((imagem, i) => imagem !== imagensDosNomes[i])) {
       esvaziar(camadaNomes);
-      for (const imagem of imagens) {
+      esvaziar(nomesDeCima);
+      spritesDosNomes = imagens.map((imagem) => {
         const sprite = new Sprite(imagem.textura);
         sprite.roundPixels = true; // no ponto exato da tela, senão a letra pequena sai borrada
-        camadaNomes.addChild(sprite);
-      }
+        return sprite;
+      });
       imagensDosNomes = imagens;
       nomes.reter(new Set(imagens), NOMES_DE_RESERVA);
     }
     comNome.forEach(({ t, nome }, i) => {
-      const sprite = camadaNomes.children[i];
+      const sprite = spritesDosNomes[i];
+      (deCima.has(t.id) ? nomesDeCima : camadaNomes).addChild(sprite); // na ordem de pintar
       sprite.scale.set(1 / (z * imagens[i].dpr));
       sprite.position.set(t.x - imagens[i].largura / 2 / z, t.y + nome.y / z);
     });
@@ -537,7 +547,7 @@ function criarPintorPixi(aoPerder) {
 
       camadaMapas.sortableChildren = true;
       mundo.addChild(camadaMapas, grade, parte.regioes, parte.desenhos, parte.areas, camadaTokens, barras, camadaNomes);
-      cima.addChild(camadaNotas, paredes, desenhosDoMestre, traco, textosDaInterface);
+      cima.addChild(tokensDeCima, barrasDeCima, nomesDeCima, camadaNotas, paredes, desenhosDoMestre, traco, textosDaInterface);
       app.stage.addChild(mundo, spriteDeLuz, spriteDeNevoa, cima);
       app.stage.eventMode = "none";
 
@@ -572,16 +582,21 @@ function criarPintorPixi(aoPerder) {
       const z = s.camera.estado.z;
       if (s.sujo.cena) refazerCena();
       if (s.sujo.visao) refazerVisao();
-      if (s.sujo.tokens || faltamSprites || z !== zoomDosSprites) {
+      if (s.sujo.tokens || s.sujo.visao || s.sujo.cena) deCima = new Set(s.tokens.filter((t) => porCimaDaNevoa(t, s.modelo.celula, s.visao)).map((t) => t.id));
+      if (s.sujo.tokens || s.sujo.visao || faltamSprites || z !== zoomDosSprites) {
         zoomDosSprites = z;
         faltamSprites = spritesDeToken.atualizar(s.tokens, s.modelo.celula, z);
         s.tokens.forEach((t, i) => {
           const { sprite } = spritesDeToken.de(t.id);
           sprite.position.set(t.x, t.y);
           sprite.zIndex = i;
+          const camada = deCima.has(t.id) ? tokensDeCima : camadaTokens;
+          if (sprite.parent !== camada) camada.addChild(sprite);
         });
-        camadaTokens.sortableChildren = true;
-        camadaTokens.sortChildren();
+        for (const camada of [camadaTokens, tokensDeCima]) {
+          camada.sortableChildren = true;
+          camada.sortChildren();
+        }
       }
       atualizarMapas();
       atualizarGrade(z);
@@ -623,6 +638,7 @@ function criarPintorPixi(aoPerder) {
       limparMapas();
       spritesDeToken.limpar();
       esvaziar(camadaNomes);
+      esvaziar(nomesDeCima);
       nomes.limpar();
       for (const textura of [...gradientesDeLuz.values(), gradienteNoEscuro]) largar(textura);
       gradientesDeLuz.clear();

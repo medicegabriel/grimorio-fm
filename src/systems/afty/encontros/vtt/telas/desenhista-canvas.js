@@ -8,7 +8,7 @@
 import {
   COR_MEMORIA, COR_VISAO_NO_ESCURO, DURACAO_DO_PING, FONTE_DO_MAPA, OPACIDADE_GRADE, OPACIDADE_MEMORIA,
   NOMES_DE_RESERVA, TEXTO_IMAGEM_AUSENTE, blocosDoQuadro, corDoAmbiente, criarCacheDeNomes, criarCacheDeSprites,
-  criarDesenhista, criarFaixas, degrausDaLuz, faseDoPing, formasDaRegua, imagemDoNome, rgba, inicioDoTexto, TEXTO_DA_REGUA, spriteDoToken,
+  criarDesenhista, criarFaixas, degrausDaLuz, faseDoPing, formasDaRegua, imagemDoNome, porCimaDaNevoa, rgba, inicioDoTexto, TEXTO_DA_REGUA, spriteDoToken,
 } from "./desenho-comum.js";
 import { BORDA_DA_BARRA, CLARO_DA_MARCA, CONTORNO, marcasDoToken } from "./medidas-do-token.js";
 import { ladoDoToken, linhasDaGrade, pontosDaForma, raioDoCirculo } from "./geometria.js";
@@ -41,8 +41,10 @@ function criarPintorCanvas() {
   let zoomDosSprites = null;
   let faltamSprites = false;
   const nomes = criarCacheDeNomes(imagemDoNome);
+  const imagemDe = (nome) => nomes.de(nome.texto, nome.px, s.dpr);
   const faixasDoQuadro = criarFaixas();
   let faixas = new Map();
+  let deCima = new Set(); // ids dos tokens de quem olha que a névoa cobriria
 
   const noMundo = (c, escala) => {
     const { x, y, z } = s.camera.estado;
@@ -136,11 +138,19 @@ function criarPintorCanvas() {
     ctx.stroke();
   }
 
-  function tokens(z) {
+  function prepararTokens(z) {
     if (s.sujo.tokens || faltamSprites || z !== zoomDosSprites) faltamSprites = sprites.atualizar(s.tokens, s.modelo.celula, z);
     zoomDosSprites = z;
+    if (s.sujo.tokens || s.sujo.visao || s.sujo.cena) deCima = new Set(s.tokens.filter((t) => porCimaDaNevoa(t, s.modelo.celula, s.visao)).map((t) => t.id));
+    const antes = faixas;
+    faixas = faixasDoQuadro(s);
+    if (faixas !== antes) nomes.reter(new Set([...faixas.values()].filter((f) => f.nome).map((f) => imagemDe(f.nome))), NOMES_DE_RESERVA);
+  }
+
+  function tokens(emCima) {
     ctx.imageSmoothingQuality = "medium"; // a imagem do token tem o dobro da cena
     for (const t of s.tokens) {
+      if (deCima.has(t.id) !== emCima) continue;
       const sprite = sprites.de(t.id);
       if (!sprite) continue;
       const { canvas, tamanho } = sprite;
@@ -150,10 +160,9 @@ function criarPintorCanvas() {
   }
 
   /* A barra de Vida e o nome, do mesmo tamanho na tela em qualquer zoom. */
-  function nomesEVidas(z) {
-    const antes = faixas;
-    faixas = faixasDoQuadro(s);
-    for (const { t, barra: b } of faixas.values()) {
+  function nomesEVidas(z, emCima) {
+    const daqui = [...faixas.values()].filter(({ t }) => deCima.has(t.id) === emCima);
+    for (const { t, barra: b } of daqui) {
       if (!b) continue;
       const e = BORDA_DA_BARRA;
       ctx.beginPath();
@@ -171,15 +180,12 @@ function criarPintorCanvas() {
     }
     // O nome cai no ponto exato da tela, senão a letra pequena sai borrada.
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    const emUso = new Set();
-    for (const { t, nome } of faixas.values()) {
+    for (const { t, nome } of daqui) {
       if (!nome) continue;
-      const imagem = nomes.de(nome.texto, nome.px, s.dpr);
-      emUso.add(imagem);
+      const imagem = imagemDe(nome);
       const p = s.camera.paraTela(t.x, t.y);
       ctx.drawImage(imagem.canvas, Math.round((p.x - imagem.largura / 2) * s.dpr), Math.round((p.y + nome.y) * s.dpr));
     }
-    if (faixas !== antes) nomes.reter(emUso, NOMES_DE_RESERVA);
     noMundo(ctx, s.dpr);
   }
 
@@ -261,7 +267,7 @@ function criarPintorCanvas() {
     noMundo(ctx, s.dpr);
   }
 
-  function porCimaDaNevoa(z) {
+  function anotacoes(z) {
     for (const n of s.modelo.notas) {
       ctx.beginPath();
       ctx.arc(n.x, n.y, 9 / z, 0, Math.PI * 2);
@@ -389,10 +395,13 @@ function criarPintorCanvas() {
       for (const f of s.modelo.regioes) forma(f, z);
       for (const f of s.modelo.desenhos) forma(f, z);
       for (const f of s.interface.formas) if (f.camada === "areas") forma(f, z);
-      tokens(z);
-      nomesEVidas(z);
+      prepararTokens(z);
+      tokens(false);
+      nomesEVidas(z, false);
       luzENevoa();
-      porCimaDaNevoa(z);
+      tokens(true);
+      nomesEVidas(z, true);
+      anotacoes(z);
       interfaceDoMapa(agora, z);
       return faltamSprites;
     },
