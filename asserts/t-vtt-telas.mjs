@@ -877,6 +877,23 @@ t("no trilho só um fica aceso", [
   t("encaixe: a ação sem lugar é da ilha do turno", (() => { const e = ENC.criarEncaixes(); const a = { id: "x", rotulo: "X", icone: {}, aoAcionar() {} }; e.registrarAcaoDaBarra(a); e.registrarAcaoDaBarra({ ...a, id: "y", lugar: "trilho" }); return e.acoes().map((i) => i.lugar); })(), ["turno", "trilho"]);
 }
 
+/* As opções desenhadas: num objeto, as chaves inteiras (3 e 6 m) passariam na frente de 0,75. */
+{
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { createServer } = await import("vite");
+  const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom", logLevel: "silent", optimizeDeps: { noDiscovery: true } });
+  try {
+    const camera = {};
+    (await server.ssrLoadModule("/src/systems/afty/encontros/vtt/ferramentas/nevoa.js")).estadoDaNevoa(camera).mudar({ forma: "pincel" });
+    const { default: PainelDaNevoa } = await server.ssrLoadModule("/src/systems/afty/encontros/vtt/ferramentas/PainelDaNevoa.jsx");
+    const html = renderToStaticMarkup(createElement(PainelDaNevoa, { cena: { id: "c" }, piso: { id: "p", nevoa: { ligada: true, passos: [] } }, papel: "mestre", camera, contexto: {}, formas() {} }));
+    t("Névoa: o Raio do Pincel vai do menor ao maior", (html.split("Raio do Pincel").at(-1).match(/>[\d,]+ m</g) ?? []).map((x) => x.slice(1, -1)), ["0,75 m", "1,5 m", "3 m", "6 m"]);
+  } finally {
+    await server.close();
+  }
+}
+
 t("toda caixa de marcar do mapa é a do site (a do Atacar é de outra tarefa)", fontes
   .filter(([nome, x]) => nome.endsWith(".jsx") && nome !== "telas/AtaqueNoMapa.jsx" && (x.match(/type="checkbox"/g) ?? []).length !== (x.match(/className="ec-caixa">\s*<input type="checkbox"/g) ?? []).length)
   .map(([nome]) => nome), []);

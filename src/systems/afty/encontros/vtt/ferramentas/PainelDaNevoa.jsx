@@ -11,12 +11,13 @@ import "./ferramentas.css";
 
 const metros = (m) => `${String(m).replace(".", ",")} m`;
 
+/* `valores` são pares na ordem da tela. Num objeto, a chave inteira (3, 6) passaria na frente de 0.75. */
 function Grupo({ rotulo, valores, valor, aoEscolher, desligado }) {
   return (
     <div className="vtt-fer-secao" role="group" aria-label={rotulo}>
       <span className="vtt-fer-campo">{rotulo}</span>
       <div className="vtt-fer-grade">
-        {Object.entries(valores).map(([id, texto]) => (
+        {valores.map(([id, texto]) => (
           <button key={id} type="button" className="vtt-botao" aria-pressed={valor === id} disabled={desligado}
             onClick={() => aoEscolher(id)}>{texto}</button>
         ))}
@@ -71,10 +72,10 @@ export default function PainelDaNevoa({ cena, piso, papel, camera, contexto, for
         </span>
         Névoa Ligada
       </label>
-      <Grupo rotulo="Modo" valores={MODOS_DA_NEVOA} valor={dados.modo} aoEscolher={(modo) => estado.mudar({ modo, aviso: null })} />
-      <Grupo rotulo="Forma" valores={FORMAS_DA_NEVOA} valor={dados.forma} aoEscolher={(forma) => estado.mudar({ forma, aviso: null })} />
+      <Grupo rotulo="Modo" valores={Object.entries(MODOS_DA_NEVOA)} valor={dados.modo} aoEscolher={(modo) => estado.mudar({ modo, aviso: null })} />
+      <Grupo rotulo="Forma" valores={Object.entries(FORMAS_DA_NEVOA)} valor={dados.forma} aoEscolher={(forma) => estado.mudar({ forma, aviso: null })} />
       {dados.forma === "pincel" && (
-        <Grupo rotulo="Raio do Pincel" valores={Object.fromEntries(RAIOS_DO_PINCEL.map((r) => [String(r), metros(r)]))}
+        <Grupo rotulo="Raio do Pincel" valores={RAIOS_DO_PINCEL.map((r) => [String(r), metros(r)])}
           valor={String(dados.raioM)} aoEscolher={(r) => estado.mudar({ raioM: Number(r) })} />
       )}
       {cartao ? <div className="vtt-fer-secao" role="group" aria-label="Mapa Inteiro"><span className="vtt-fer-campo">Mapa Inteiro</span>{tudo}</div> : tudo}
