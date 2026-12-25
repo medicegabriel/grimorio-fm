@@ -583,8 +583,8 @@ O tamanho que conta é o da moldura, e as contas são todas de `telas/arranjo.js
   (`marcas.js`) são as mesmas da Área.
 - **Medir** (autor, 2026-12-25). Apertar, arrastar e soltar: linha clara com base escura do centro do token ou da casa até o
   centro da casa do cursor, bolinha em cada ponta, e a distância junto do cursor ou acima do dedo, do mesmo tamanho em qualquer
-  zoom. Soltar apaga. Soltar com Shift guarda um ponto de passagem. A régua é só da tela de quem mede: a Sala transmite a do
-  arrasto de token, e não esta.
+  zoom. Soltar apaga. Soltar com Shift guarda um ponto de passagem. A régua é só da tela de quem mede, como a do
+  arrasto de token: a Sala não transmite nenhuma das duas.
 - **Área** (autor, 2026-12-25). Cone, Linha, Esfera, Cilindro e Quadrado são botões iguais, com o tamanho em metros ao lado. O
   tamanho manda, e a mira só escolhe a direção ou o lugar. Cone e Linha saem do token selecionado ou, sem ele, do token ou da casa
   do primeiro clique, e giram com o eixo no cursor até o clique que confirma. Shift trava em passos de 15 graus. Os outros tipos
