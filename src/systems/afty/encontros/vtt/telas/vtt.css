@@ -621,7 +621,7 @@
 .vtt-barra .ec-faixa-rodada:only-child { color: var(--afty-texto); font-size: 0.875rem; font-weight: 600; }
 .vtt-barra .ec-faixa-vez { color: var(--afty-texto); font-size: 0.875rem; }
 .vtt-barra .ec-faixa-vez b { color: var(--afty-destaque-texto); font-family: inherit; font-weight: 700; }
-.vtt[data-barra] .vtt-barra .ec-faixa-ordem { flex: 1 1 auto; margin: 0 4px; padding: 0; overscroll-behavior: contain; --antes: #000; --depois: #000; mask-image: linear-gradient(90deg, var(--antes), #000 22px, #000 calc(100% - 22px), var(--depois)); }
+.vtt[data-barra] .vtt-barra .ec-faixa-ordem { position: relative; flex: 1 1 auto; margin: 0 4px; padding: 0; overscroll-behavior: contain; --antes: #000; --depois: #000; mask-image: linear-gradient(90deg, var(--antes), #000 22px, #000 calc(100% - 22px), var(--depois)); }
 .vtt-barra .ec-faixa-ordem[data-antes] { --antes: transparent; }
 .vtt-barra .ec-faixa-ordem[data-depois] { --depois: transparent; }
 .vtt-barra .ec-faixa-item { box-sizing: border-box; height: 32px; border-color: var(--afty-borda-forte); font-size: 0.8125rem; }
