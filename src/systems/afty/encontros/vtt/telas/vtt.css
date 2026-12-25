@@ -341,7 +341,7 @@
   --vtt-vao: 8px;
   --vtt-alvo: 36px;
   --vtt-ordem: 340px;
-  --vtt-cartao: 280px;
+  --vtt-cartao: max(280px, 17.5rem); /* a letra do site cresce na tela larga */
   --vtt-ilha: calc(var(--vtt-alvo) + 12px); /* a espessura de uma ilha */
   --vtt-acima: calc(var(--vtt-ilha) + var(--vtt-vao)); /* o que a ilha do turno toma embaixo */
 }
@@ -505,7 +505,7 @@
 .vtt[data-moldura="flutuante"] .vtt-gaveta-corpo { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; margin-right: -4px; padding: 2px 4px 2px 2px; overflow-y: auto; scrollbar-width: thin; }
 .vtt[data-moldura="flutuante"] .vtt-gaveta-corpo > * { flex: none; }
 .vtt[data-moldura="flutuante"] .vtt-gaveta .vtt-fer { gap: 10px; padding: 0; overflow: visible; }
-.vtt[data-moldura="flutuante"] .vtt-gaveta .vtt-fer-grade { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); }
+.vtt[data-moldura="flutuante"] .vtt-gaveta .vtt-fer-grade { grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); }
 .vtt[data-moldura="flutuante"] .vtt-gaveta .vtt-fer-grade .vtt-botao { justify-content: center; padding-inline: 2px; font-size: 0.8125rem; white-space: nowrap; }
 .vtt[data-moldura="flutuante"] .vtt-gaveta .vtt-fer-campo { justify-content: end; font-size: 0.75rem; letter-spacing: -0.01em; }
 .vtt[data-moldura="flutuante"] .vtt-gaveta .vtt-fer-campo :is(input, select) { width: 100%; font-size: 0.8125rem; }
