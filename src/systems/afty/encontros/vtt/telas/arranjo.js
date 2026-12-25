@@ -81,8 +81,22 @@ export function itensDoTurno({ acoes = [], pausa = false, inteiro = true, camera
   return { itens: todos.filter((x) => !raros.includes(x)), mais: [...daCamera, ...raros] };
 }
 
+/** Os índices das camadas abertas, da que abriu primeiro para a última. Quem já estava aberta não muda de lugar. */
+export const ordemDasCamadas = (antes, abertas) => [
+  ...antes.filter((i) => abertas[i]), ...abertas.flatMap((a, i) => (a && !antes.includes(i) ? [i] : [])),
+];
+
+export const VAO = 8; // entre duas peças
+const TITULO = 27; // do alto do cartão ao meio do título dele
+
+/** Quanto o cartão desce para o título ficar na altura do botão. `livre` é onde ele pode começar. O CSS o segura no fim. */
+export const descidaDoCartao = (meioDoBotao, livre) => Math.max(0, Math.round(meioDoBotao - TITULO - livre));
+
+/** Onde fica o bico do cartão, contado do alto dele, ou null quando o botão não está ao lado (trilho rolado). */
+export const bicoDoCartao = (meioDoBotao, { top, bottom }) => (meioDoBotao >= top + 16 && meioDoBotao <= bottom - 16 ? Math.round(meioDoBotao - top) : null);
+
 /** Se duas peças dividem a mesma faixa de largura, contando o vão entre elas. */
-export const cruzaNaLargura = (a, b, vao = 8) => a.left < b.right + vao && a.right > b.left - vao;
+export const cruzaNaLargura = (a, b, vao = VAO) => a.left < b.right + vao && a.right > b.left - vao;
 
 /** Abaixo disto a área livre não serve para nada, e o que é passageiro sai da conta. */
 export const LIVRE_MINIMO = 160;
@@ -92,8 +106,8 @@ export const LIVRE_MINIMO = 160;
  * `{ left, top, right, bottom }`, no mesmo plano.
  *
  * O lado sai do lugar medido, e não do nome da peça: é aquele em que descontar a ilha custa a menor parte do eixo. Assim o
- * painel conta à direita, e embaixo quando desce. `cresce` é a peça que rola por dentro (painel e cartão): vale até o chão,
- * senão com pouca coisa dentro ela contaria em cima. `passageira` é o cartão da ferramenta, que sai da conta se em um dos
+ * painel conta à direita, e embaixo quando desce. `cresce` é a peça que rola por dentro (o painel): vale até o chão, senão com
+ * pouca coisa dentro ela contaria em cima. `lado` prende a peça ao lado dela, seja qual for a altura. `passageira` é o cartão da ferramenta, que sai da conta se em um dos
  * eixos sobrar menos de `LIVRE_MINIMO`.
  */
 export function folgaDasIlhas(area, ilhas) {
@@ -107,7 +121,7 @@ export function folgaDasIlhas(area, ilhas) {
         ["cima", (i.cresce ? area.bottom : i.bottom) - area.top, altura], ["baixo", area.bottom - i.top, altura],
         ["esquerda", i.right - area.left, largura], ["direita", area.right - i.left, largura],
       ];
-      const [lado, custo] = custos.reduce((a, b) => (b[1] / b[2] < a[1] / a[2] ? b : a));
+      const [lado, custo] = custos.find(([l]) => l === i.lado) ?? custos.reduce((a, b) => (b[1] / b[2] < a[1] / a[2] ? b : a));
       folga[lado] = Math.max(folga[lado], Math.round(custo));
     }
     return folga;

@@ -25,7 +25,7 @@ function Grupo({ rotulo, valores, valor, aoEscolher, desligado }) {
   );
 }
 
-export default function PainelDaNevoa({ cena, piso, papel, camera, contexto, formas }) {
+export default function PainelDaNevoa({ cena, piso, papel, camera, contexto, formas, cartao = false }) {
   const estado = estadoDaNevoa(camera);
   const dados = useSyncExternalStore(estado.assinar, estado.ler, estado.ler);
   const [salvando, setSalvando] = useState(false);
@@ -53,6 +53,15 @@ export default function PainelDaNevoa({ cena, piso, papel, camera, contexto, for
   }
   const alvo = { cenaId: cena.id, pisoId: piso.id };
 
+  const tudo = (
+    <div className="vtt-fer-grade">
+      <button type="button" className="vtt-botao" disabled={salvando}
+        onClick={() => void salvar(passoDeTudo({ ...alvo, modo: MODO_NEVOA.REVELAR }))}>Revelar Tudo</button>
+      <button type="button" className="vtt-botao" disabled={salvando}
+        onClick={() => void salvar(passoDeTudo({ ...alvo, modo: MODO_NEVOA.COBRIR }))}>Cobrir Tudo</button>
+    </div>
+  );
+
   return (
     <div className="vtt-fer">
       <label className="vtt-opcao">
@@ -68,12 +77,7 @@ export default function PainelDaNevoa({ cena, piso, papel, camera, contexto, for
         <Grupo rotulo="Raio do Pincel" valores={Object.fromEntries(RAIOS_DO_PINCEL.map((r) => [String(r), metros(r)]))}
           valor={String(dados.raioM)} aoEscolher={(r) => estado.mudar({ raioM: Number(r) })} />
       )}
-      <div className="vtt-fer-grade">
-        <button type="button" className="vtt-botao" disabled={salvando}
-          onClick={() => void salvar(passoDeTudo({ ...alvo, modo: MODO_NEVOA.REVELAR }))}>Revelar Tudo</button>
-        <button type="button" className="vtt-botao" disabled={salvando}
-          onClick={() => void salvar(passoDeTudo({ ...alvo, modo: MODO_NEVOA.COBRIR }))}>Cobrir Tudo</button>
-      </div>
+      {cartao ? <div className="vtt-fer-secao" role="group" aria-label="Mapa Inteiro"><span className="vtt-fer-campo">Mapa Inteiro</span>{tudo}</div> : tudo}
       {dados.aviso && <div className="vtt-aviso" role="status"><AlertTriangle size={16} aria-hidden="true" />{dados.aviso}</div>}
     </div>
   );

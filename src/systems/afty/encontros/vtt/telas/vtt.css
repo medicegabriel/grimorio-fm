@@ -178,6 +178,7 @@
 .vtt-painel { flex: none; border-left: 1px solid var(--afty-borda); }
 .vtt-painel[data-por-cima="sim"] { position: absolute; top: 0; right: 0; bottom: 0; z-index: 3; box-shadow: var(--afty-sombra); }
 .vtt-gaveta { position: absolute; top: 0; left: 0; bottom: 0; z-index: 3; border-right: 1px solid var(--afty-borda); box-shadow: var(--afty-sombra); }
+.vtt-gaveta-corpo { display: contents; }
 .vtt-painel-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .vtt-painel-topo > .vtt-abas { flex: 1; min-width: 0; }
 /* No dedo as abas rolam de lado. Com mouse, que não alcança o que a barra escondida cortou, elas quebram de linha. */
@@ -412,8 +413,10 @@
 }
 .vtt[data-arranjo~="camera-curta"] .vtt-coluna { max-height: calc(100% - 3 * var(--vtt-alvo) - 16px - var(--vtt-vao)); }
 .vtt-ilha .vtt-botao[aria-selected="true"]:not(.vtt-principal) { border-color: var(--afty-destaque); background: var(--afty-destaque-fundo); color: var(--afty-destaque-texto); }
-/* Sem a ilha da Sala o canto de cima fica livre, e o painel sobe. Abaixo de 1240 px a ilha da cena pode chegar até ele. */
-.vtt[data-sem-sala]:not([data-arranjo~="painel-acima"]) :is(.vtt-coluna, .vtt-painel) { --vtt-sobe: calc(var(--vtt-ilha) + var(--vtt-margem)); margin-top: calc(-1 * var(--vtt-sobe)); }
+/* Sem a ilha da Sala o canto de cima fica livre, e o painel sobe. No Finalizado o Abrir Sala não desenha nada, e a ilha some.
+   Abaixo de 1240 px a ilha da cena pode chegar até ele. */
+.vtt-sala:empty { display: none; }
+.vtt[data-moldura="flutuante"]:not([data-arranjo~="painel-acima"]):not(:has(.vtt-sala:not(:empty))) :is(.vtt-coluna, .vtt-painel) { --vtt-sobe: calc(var(--vtt-ilha) + var(--vtt-margem)); margin-top: calc(-1 * var(--vtt-sobe)); }
 
 /* As duas de cima ficam acima do painel, porque a lista de Presentes abre por cima dele. */
 .vtt.afty-ficha > .vtt-cima { z-index: 3; display: flex; flex: none; align-items: flex-start; justify-content: space-between; gap: var(--vtt-vao); padding: var(--vtt-margem) var(--vtt-margem) 0; pointer-events: none; }
@@ -466,15 +469,52 @@
 .vtt-avisos-da-tela, .vtt-avisos-da-tela > .ec-avisos { display: contents; }
 .vtt-avisos .ec-avisos > * { flex: none; max-width: 100%; pointer-events: auto; }
 .vtt[data-moldura="flutuante"] .vtt-avisos .ec-aviso { background: color-mix(in oklab, var(--afty-aviso) 10%, var(--afty-card)); }
-.vtt[data-moldura="flutuante"] .vtt-gaveta {
-  position: static;
+/* O cartão da ferramenta fica na altura do botão dela. O que falta de altura sai primeiro da descida, e só depois do cartão,
+   que rola por dentro. Por isso a descida é uma peça da camada, que encolhe muito antes dele. */
+.vtt[data-moldura="flutuante"] .vtt-camada:has(> .vtt-gaveta:not([hidden]))::before {
+  content: "";
   order: 2;
-  flex: 0 1 auto;
+  flex: 0 99999 var(--vtt-desce, 0px);
+  margin-bottom: calc(-1 * var(--vtt-vao));
+}
+.vtt[data-moldura="flutuante"] .vtt-gaveta {
+  position: relative;
+  order: 2;
+  flex: 0 100 auto; /* cede antes dos avisos e da barra de grupo */
   align-self: flex-start;
   box-sizing: border-box;
   width: min(var(--vtt-cartao), 100%);
   min-height: 0;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  overflow: visible;
 }
+.vtt[data-moldura="flutuante"] .vtt-gaveta[hidden] { display: none; }
+.vtt[data-moldura="flutuante"] .vtt-gaveta[data-bico]::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--vtt-bico) - 6px);
+  left: -6px;
+  width: 10px;
+  height: 10px;
+  border: solid var(--afty-borda-forte);
+  border-width: 0 0 1px 1px;
+  background: var(--afty-card);
+  transform: rotate(45deg);
+}
+.vtt[data-moldura="flutuante"] .vtt-gaveta-corpo { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; margin-right: -4px; padding: 2px 4px 2px 2px; overflow-y: auto; scrollbar-width: thin; }
+.vtt[data-moldura="flutuante"] .vtt-gaveta-corpo > * { flex: none; }
+.vtt[data-moldura="flutuante"] .vtt-gaveta .vtt-fer { gap: 10px; padding: 0; overflow: visible; }
+.vtt[data-moldura="flutuante"] .vtt-gaveta .vtt-fer-grade { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); }
+.vtt[data-moldura="flutuante"] .vtt-gaveta .vtt-fer-grade .vtt-botao { justify-content: center; padding-inline: 2px; font-size: 0.8125rem; white-space: nowrap; }
+.vtt[data-moldura="flutuante"] .vtt-gaveta .vtt-fer-campo { justify-content: end; font-size: 0.75rem; letter-spacing: -0.01em; }
+.vtt[data-moldura="flutuante"] .vtt-gaveta .vtt-fer-campo :is(input, select) { width: 100%; font-size: 0.8125rem; }
+.vtt[data-moldura="flutuante"] .vtt-gaveta [type="submit"] { border-color: var(--afty-destaque); background: var(--afty-destaque-fundo); color: var(--afty-destaque-texto); }
+/* A luz escolhida: dois campos por linha, e Salvar Alterações por último, na largura toda. */
+.vtt[data-moldura="flutuante"] .vtt-gaveta fieldset:has(> .vtt-fer-grade ~ .vtt-fer-grade) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.vtt[data-moldura="flutuante"] .vtt-gaveta fieldset:has(> .vtt-fer-grade ~ .vtt-fer-grade) > .vtt-fer-grade { display: contents; }
+.vtt[data-moldura="flutuante"] .vtt-gaveta fieldset:has(> .vtt-fer-grade ~ .vtt-fer-grade) > .vtt-opcao { grid-column: 1 / -1; }
+.vtt[data-moldura="flutuante"] .vtt-gaveta fieldset:has(> .vtt-fer-grade ~ .vtt-fer-grade) [type="submit"] { grid-column: 1 / -1; order: 1; }
 .vtt[data-moldura="flutuante"] .vtt-gaveta:has(.vtt-imp) { width: min(560px, 100%); }
 .vtt[data-moldura="flutuante"] .vtt-vazio { position: static; order: 3; flex: none; margin-block: auto; transform: none; }
 .vtt[data-moldura="flutuante"] .vtt-rodape { position: static; order: 4; flex: 0 1 auto; width: 100%; min-height: 0; margin-top: auto; }

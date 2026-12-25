@@ -31,6 +31,7 @@ const { criarDesenhistaCanvas } = await modulo("desenhista-canvas.js");
 const { criarDesenhistaPixi } = await modulo("desenhista-pixi.js");
 const { faltasDoDesenhista, normalizarMedida } = await import(new URL("contrato-desenhista.js", VTT).href);
 const { normalizarCena } = await import(new URL("contrato-cena.js", VTT).href);
+const GEOM = await import(new URL("ferramentas/paredes-e-luzes.js", VTT).href).catch(() => ({}));
 const DADOS = await import(new URL("../telas/pecas-dados.js", VTT).href);
 const { chaveDaPessoa } = await import("../src/nuvem/nuvem-config.js");
 
@@ -759,7 +760,7 @@ t("no trilho só um fica aceso", [
   t("ilhas: cada controle da barra antiga está em uma ilha, uma vez só", ["{voltar}", "&& nome}", "{controles}", "{botoesDaSala}", "{botaoPrincipal}", "{turno.itens.map(botaoDaIlha)}", "{rodada}", "Vez de"].map(ondeEsta),
     [["cena"], ["cena"], ["cena"], ["sala"], ["turno"], ["turno"], ["turno"], ["turno"]]);
   t("ilhas: na flutuante a barra antiga não é montada, e na fixa os controles continuam fora dela", [/\{!flutuante && \(\s*<header className="vtt-topo">/.test(moldura), moldura.includes("{!flutuante && controles}")], [true, true]);
-  t("ilhas: sem botões da Sala não sobra uma ilha vazia, e o painel sobe", [moldura.includes('{botoesDaSala && <section className="vtt-ilha vtt-sala" aria-label="Sala">{botoesDaSala}</section>}'), moldura.includes('data-sem-sala={flutuante && !botoesDaSala ? "sim" : undefined}'), tela.includes("acoesDaSala={sala?.acoesTopo ?? acoesSala}")], [true, true, true]);
+  t("ilhas: sem botões da Sala não sobra uma ilha vazia, e o painel sobe", [moldura.includes('{botoesDaSala && <section className="vtt-ilha vtt-sala" aria-label="Sala">{botoesDaSala}</section>}'), texto("vtt.css").includes(".vtt-sala:empty { display: none; }") && texto("vtt.css").includes(':not(:has(.vtt-sala:not(:empty))) :is(.vtt-coluna, .vtt-painel) { --vtt-sobe:'), tela.includes("acoesDaSala={sala?.acoesTopo ?? acoesSala}")], [true, true, true]);
   t("ilhas: Piso só com mais de um, e Desfazer só com movimento a desfazer, nas duas molduras", [tela.includes("{pisos.length > 1 && ("), /\{!finalizado && ultimoMovimento && \(ilhas\s*\? <button [^\n]*aria-label="Desfazer Movimento" title="Desfazer Movimento"[^\n]*\s*: <button [^\n]*>Desfazer Movimento<\/button>\)\}/.test(tela)], [true, true]);
   t("avisos: os da tela vão para a camada do mapa só com as ilhas, e Sem Conexão não aparece duas vezes", [
     tela.includes("{lugarDosAvisos ? createPortal(avisos, lugarDosAvisos) : avisos}"), moldura.includes("{flutuante && aoLugarDosAvisos && <div ref={aoLugarDosAvisos}"), tela.includes("{!avisosNoMapa && sala?.semConexao && !finalizado && <Aviso>"),
@@ -770,7 +771,7 @@ t("no trilho só um fica aceso", [
   const area = caixa(0, 0, 1400, 860);
   const deCena = caixa(12, 12, 446, 48), daSala = caixa(1140, 12, 248, 48), noTrilho = caixa(12, 72, 48, 564), noTurno = caixa(432, 800, 536, 48), naCamera = caixa(1340, 640, 48, 208);
   const painel = (h) => caixa(992, 72, 340, h, { cresce: true });
-  const cartao = caixa(68, 72, 280, 200, { cresce: true, passageira: true });
+  const cartao = caixa(68, 72, 280, 200, { lado: "esquerda", passageira: true });
   const folga = (ilhas, a = area) => ((f) => f && [f.cima, f.direita, f.baixo, f.esquerda])(ARR.folgaDasIlhas?.(a, ilhas));
   const base = [deCena, daSala, noTrilho, noTurno, naCamera];
   t("folga: sem ilha nenhuma, nada", folga([]), [0, 0, 0, 0]);
@@ -780,6 +781,7 @@ t("no trilho só um fica aceso", [
   const estreito = caixa(0, 0, 768, 1024);
   t("folga: o painel que desceu conta embaixo, pelo lugar e não pelo nome", folga([caixa(12, 12, 446, 48), caixa(12, 72, 48, 564), caixa(68, 574, 632, 374, { cresce: true })], estreito), [60, 0, 450, 60]);
   t("folga: com menos de 160 px livres o cartão da ferramenta sai da conta, e com 160 fica", [159, 160].map((livre) => folga([noTrilho, cartao, caixa(348 + livre, 72, 1400 - 348 - livre, 700, { cresce: true })])?.[3]), [60, 348]);
+  t("folga: o cartão baixo e curto continua contando à esquerda, nunca embaixo", folga([caixa(68, 540, 280, 168, { lado: "esquerda", passageira: true })], caixa(0, 0, 956, 768)), [0, 0, 0, 348]);
   t("folga: peça de tamanho zero não conta", folga([caixa(68, 792, 1264, 0), caixa(0, 0, 0, 0)]), [0, 0, 0, 0]);
 
   const camera = (f) => { const c = CAM.criarCamera(); c.medida(1000, 800); let avisos = 0; c.assinar(() => { avisos += 1; }); if (f) c.guardarFolga?.(f); return { c, avisos: () => avisos, onde: (x, y) => ((p) => [p.x, p.y].map(Math.round))(c.paraTela(x, y)) }; };
@@ -832,6 +834,41 @@ t("no trilho só um fica aceso", [
   t("Ordem: as barras reservam o lugar do maior PV e do maior PE da lista", [
     DADOS.larguraDosNumeros?.([{ pv: 34, pvMax: 34, pe: 6, peMax: 8 }, { pv: 1240, pvMax: 1980 }]), DADOS.larguraDosNumeros?.([{ pv: 34, pvMax: 34, pvTemp: 12 }])?.["--ec-num-pv"],
   ], [{ "--ec-num-pv": "calc(8.35ch)", "--ec-num-pe": "calc(2.80ch)" }, "calc(4.65ch + 3ch + 4px)"]);
+  /* Etapa 13: o cartão junto da ferramenta. */
+  const nevoa = readFileSync(new URL("ferramentas/nevoa.js", VTT), "utf8").replaceAll("\r", ""), geo = readFileSync(new URL("ferramentas/paredes-e-luzes.js", VTT), "utf8").replaceAll("\r", "");
+  t("cartão: a Névoa tem um, Paredes e Luzes dividem outro, e na flutuante nenhum dos dois é ícone da coluna", [
+    nevoa.includes('ferramentas: ["nevoa"]'), geo.includes('ferramentas: ["paredes", "luzes"], aoEscolher: assinarEscolha'), moldura.includes("daDireita.filter((p) => !flutuante || !p.ferramentas)"),
+    moldura.includes("(flutuante && ferramenta && daDireita.find((p) => p.ferramentas?.includes(ferramenta.id))) || null"),
+  ], [true, true, true, true]);
+  t("cartão: o título segue a ferramenta, e fechar só o esconde, com os Livros e o Importar Mapa na mesma camada do Voltar", [
+    moldura.includes('<aside className="vtt-gaveta" aria-label={ferramenta.rotulo} hidden={!cartaoAberto}>'), texto("vtt.css").includes(".vtt-gaveta[hidden] { display: none; }"),
+    /useDuasCamadas\(\s*\[!estreita && !colunaFixa && Boolean\(idDireito\), fecharDireito\],\s*\[!estreita && \(Boolean\(painelEsquerdo\) \|\| cartaoAberto\),/.test(moldura),
+  ], [true, true, true]);
+  t("Voltar: fecha o último que abriu, painel ou cartão, seja qual for a ordem", (() => {
+    if (!ARR.ordemDasCamadas) return null;
+    const passos = [[true, false], [true, true], [false, true], [true, true], [false, false]];
+    let o = []; return passos.map((p) => (o = ARR.ordemDasCamadas(o, p)).join());
+  })(), ["0", "0,1", "1", "1,0", ""]);
+  t("cartão: a escolha de outro piso ou de outra cena não vale neste", (() => {
+    const pisoDe = (id) => ({ id, luzes: [{ id: "a" }], paredes: [], portas: [] }), sel = { selecionado: { cenaId: "c", pisoId: "p", grupo: "luzes", id: "a" } };
+    return geo.includes("aoEscolher: assinarEscolha") && [["c", "p"], ["c", "q"], ["d", "p"]].map(([c, p]) => Boolean(GEOM.selecaoDaGeometria({ cena: { id: c }, piso: pisoDe(p) }, sel)));
+  })(), [true, false, false]);
+  t("cartão: escolher a ferramenta não fecha o painel da direita, e o botão dela reabre o cartão fechado", [
+    (moldura.match(/const botaoDeFerramenta = [^]*?\n {2}\);/)?.[0] ?? "").includes("if (ferramentaId === f.id && cartaoFechado === f.id) setCartaoFechado(null);"),
+    /setPainelAberto|fecharDireito/.test(moldura.match(/const botaoDeFerramenta = [^]*?\n {2}\);/)?.[0] ?? "fecharDireito"),
+  ], [true, false]);
+  t("cartão: o Esc fecha o cartão antes de largar a ferramenta", moldura.indexOf("else if (cartaoAberto) fecharCartao();") > 0 && moldura.indexOf("else if (cartaoAberto) fecharCartao();") < moldura.indexOf("else if (ferramenta) setFerramentaId(null);"), true);
+  t("cartão: o título desce até a altura do botão, e nunca passa do alto livre", [[400, 72], [90, 72], [400, 390]].map(([m, l]) => ARR.descidaDoCartao?.(m, l)), [301, 0, 0]);
+  t("cartão: o bico aponta para o botão, e some quando ele não está ao lado", [[400, 373], [630, 373], [380, 373], [900, 373]].map(([m, top]) => ARR.bicoDoCartao?.(m, { top, bottom: 640 })), [27, null, null, null]);
+  t("cartão: cada clique em algo do mapa avisa, até no que já estava escolhido, e mudar uma opção não", (() => {
+    const cam = {}; let n = 0;
+    const cancelar = GEOM.assinarEscolha?.(cam, () => { n += 1; });
+    if (!cancelar) return null;
+    const e = GEOM.estadoDaGeometria(cam), clicar = () => e.mudar({ selecionado: { grupo: "luzes", id: "a" }, escolhas: e.ler().escolhas + 1 });
+    e.mudar({ tipo: "porta" }); clicar(); e.mudar({ aviso: "X" }); clicar(); e.mudar({ selecionado: null });
+    cancelar(); clicar();
+    return [n, geo.includes("escolhas: estado.ler().escolhas + (inicio.alvo ? 1 : 0)")];
+  })(), [2, true]);
   t("encaixe: a ação sem lugar é da ilha do turno", (() => { const e = ENC.criarEncaixes(); const a = { id: "x", rotulo: "X", icone: {}, aoAcionar() {} }; e.registrarAcaoDaBarra(a); e.registrarAcaoDaBarra({ ...a, id: "y", lugar: "trilho" }); return e.acoes().map((i) => i.lugar); })(), ["turno", "trilho"]);
 }
 

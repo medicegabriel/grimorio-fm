@@ -19,7 +19,7 @@ import { faixaDoToken, marcasDoToken } from "./medidas-do-token.js";
 import { aroDeste } from "./retrato-do-token.js";
 import { itensDoTrilho, itensDoTurno, marcasDoArranjo } from "./arranjo.js";
 import { Grupos, Mais } from "./ilhas.jsx";
-import { medirFolga, useArranjo, useDevolverFoco, useFocoNaColuna, useIlhas } from "./usar-ilhas.js";
+import { medirFolga, useArranjo, useDevolverFoco, useDuasCamadas, useFocoNaColuna, useIlhas } from "./usar-ilhas.js";
 import { gravarMoldura, gravarPreferencia, lerMoldura, lerPreferencia } from "./preferencia.js";
 import { NOMES, criarDesenhistaComQueda, sondarAceleracao } from "./selecao.js";
 import { useDicaDeToque, useGestos } from "./usar-gestos.js";
@@ -318,6 +318,7 @@ export default function MolduraDoMapa({
   const [ferramentaId, setFerramentaId] = useState(null);
   const [somar, setSomar] = useState(false); // Selecionar Vários, no dedo
   const [ocupado, setOcupado] = useState(false); // um painel do lado esquerdo está gravando
+  const [cartaoFechado, setCartaoFechado] = useState(null); // a ferramenta em uso cujo cartão foi fechado
   const idDasAbas = useId();
   const botaoDoPainel = useRef(null);
   const [topoDoPainel, setTopoDoPainel] = useState(null); // onde o painel aberto põe a contagem dele, nas ilhas
@@ -623,11 +624,17 @@ export default function MolduraDoMapa({
     return () => {
       instancia.current?.desmontar?.();
       instancia.current = null;
+      setCartaoFechado(null);
       formas.current = [];
       reguaDaFerramenta.current = null;
       pintarInterface();
     };
   }, [ferramenta, apiDaFerramenta, pintarInterface]);
+
+  /* Na moldura flutuante o painel que é de uma ferramenta (campo `ferramentas`) mora num cartão ao lado do trilho, e não na
+     coluna. Fechar o cartão só o esconde: desmontá-lo apagaria o desenho das paredes e o que não foi salvo. */
+  const painelDaFerramenta = (flutuante && ferramenta && daDireita.find((p) => p.ferramentas?.includes(ferramenta.id))) || null;
+  useEffect(() => painelDaFerramenta?.aoEscolher?.(camera, () => setCartaoFechado(null)), [painelDaFerramenta, camera]);
 
   /* `visivel`, `ativa` e `indisponivel` só consultam. `aoAcionar` recebe também o que desenha. */
   const consulta = { cena, piso, papel, contexto, selecao, camera };
@@ -662,7 +669,7 @@ export default function MolduraDoMapa({
   /* Os painéis da direita são as abas de um painel só, e as Configurações são a última aba. Aba Indisponível
      (soNoComputador no toque, ou `indisponivel` do painel) fica apagada no lugar e não abre. */
   const abasDaDireita = [
-    ...daDireita.map((p) => ({ id: p.id, titulo: p.titulo, icone: p.icone, motivo: motivo(p, consulta) })),
+    ...daDireita.filter((p) => !flutuante || !p.ferramentas).map((p) => ({ id: p.id, titulo: p.titulo, icone: p.icone, motivo: motivo(p, consulta) })),
     { id: "config", titulo: "Configurações", icone: Settings, soIcone: true, motivo: null },
   ];
   const abaLivre = (id) => abasDaDireita.find((a) => a.id === id && !a.motivo)?.id ?? null;
@@ -706,8 +713,19 @@ export default function MolduraDoMapa({
     if (!ocupado) setGaveta(null);
   };
 
-  useCamadaDeVoltar(!estreita && !colunaFixa && Boolean(idDireito), fecharDireito);
-  useCamadaDeVoltar(!estreita && Boolean(painelEsquerdo), fecharGaveta);
+
+  const cartaoAberto = Boolean(painelDaFerramenta) && !painelEsquerdo && cartaoFechado !== ferramenta.id;
+  const fecharCartao = () => {
+    const dentroDele = document.activeElement?.closest?.(".vtt-gaveta");
+    setCartaoFechado(ferramenta.id);
+    if (dentroDele) raizRef.current.querySelector('.vtt-trilho [aria-pressed="true"]')?.focus({ preventScroll: true });
+  };
+
+  // Os dois cartões do lado esquerdo são uma camada só: trocar um pelo outro não deixa uma entrada sobrando no histórico.
+  useDuasCamadas(
+    [!estreita && !colunaFixa && Boolean(idDireito), fecharDireito],
+    [!estreita && (Boolean(painelEsquerdo) || cartaoAberto), () => (painelEsquerdo ? fecharGaveta() : fecharCartao())],
+  );
   useCamadaDeVoltar(!estreita && Boolean(menu), () => setMenu(null));
 
   useDevolverFoco(!estreita && !flutuante && Boolean(idDireito), botaoDoPainel);
@@ -733,7 +751,7 @@ export default function MolduraDoMapa({
         <Suspense fallback={<div className="vtt-carregando" role="status">Carregando</div>}>
           <Painel
             cena={cena} piso={piso} papel={papel} camera={camera} contexto={contexto}
-            formas={desenharFormas} escolherFerramenta={escolherFerramenta} lugarDoTopo={flutuante ? topoDoPainel : null}
+            formas={desenharFormas} escolherFerramenta={escolherFerramenta} cartao={painel === painelDaFerramenta} lugarDoTopo={flutuante ? topoDoPainel : null}
             aoOcupar={painel.lado === "esquerdo" ? setOcupado : undefined}
             fechar={() => (painel.lado === "esquerdo" ? setGaveta(null) : fecharDireito())}
           />
@@ -774,6 +792,7 @@ export default function MolduraDoMapa({
       if (folha || (estreita && (idDireito || gaveta || menu))) return; // a folha fecha a si mesma
       if (menu) setMenu(null);
       else if (instancia.current?.aoTecla?.(e)) return;
+      else if (cartaoAberto) fecharCartao();
       else if (ferramenta) setFerramentaId(null);
       else if (!colunaFixa && idDireito) fecharDireito();
       else if (gaveta) fecharGaveta();
@@ -841,7 +860,12 @@ export default function MolduraDoMapa({
     <button
       key={f.id} type="button" className="vtt-botao" aria-label={f.rotulo} title={travado(f) ?? f.rotulo}
       aria-pressed={aceso === f.id} disabled={falhou || (f.soNoComputador && noToque) || Boolean(travado(f))}
-      onClick={() => { setFerramentaId(ferramentaId === f.id ? null : f.id); setSomar(false); fecharGaveta(); setFolha(false); }}
+      onClick={() => {
+        // Com o cartão fechado, o botão da ferramenta em uso o abre de novo.
+        if (ferramentaId === f.id && cartaoFechado === f.id) setCartaoFechado(null);
+        else setFerramentaId(ferramentaId === f.id ? null : f.id);
+        setSomar(false); fecharGaveta(); setFolha(false);
+      }}
     >
       <f.icone size={18} aria-hidden="true" />{comNome && <span>{f.rotulo}</span>}
     </button>
@@ -915,7 +939,7 @@ export default function MolduraDoMapa({
 
   const botoesDaSala = daSala(false);
   const temRodape = bandeja || (barraDeGrupo && selecao.length > 0) || (estreita && somando);
-  useIlhas(raizRef, camera, flutuante, [idDireito, painelEsquerdo?.id, Boolean(temRodape), Boolean(botoesDaSala), arranjo && marcasDoArranjo(arranjo)].join());
+  useIlhas(raizRef, camera, flutuante, [idDireito, painelEsquerdo?.id, cartaoAberto && ferramenta.id, Boolean(temRodape), Boolean(botoesDaSala), arranjo && marcasDoArranjo(arranjo)].join());
 
   const IconeDaAcao = acaoPrincipal?.icone;
   const temTrilho = !estreita && !flutuante && (ferramentas.length > 0 || daEsquerda.length > 0 || podeSomar);
@@ -998,7 +1022,7 @@ export default function MolduraDoMapa({
   );
 
   return (
-    <div ref={guardarRaiz} className="afty-ficha vtt" data-faixa={flutuante ? undefined : faixa} data-moldura={flutuante ? "flutuante" : undefined} data-arranjo={flutuante ? marcasDoArranjo(arranjo) : undefined} data-sem-sala={flutuante && !botoesDaSala ? "sim" : undefined} data-papel={papel} onKeyDown={aoTeclar}>
+    <div ref={guardarRaiz} className="afty-ficha vtt" data-faixa={flutuante ? undefined : faixa} data-moldura={flutuante ? "flutuante" : undefined} data-arranjo={flutuante ? marcasDoArranjo(arranjo) : undefined} data-papel={papel} onKeyDown={aoTeclar}>
       {!flutuante && (
         <header className="vtt-topo">
           {voltar}
@@ -1077,7 +1101,16 @@ export default function MolduraDoMapa({
                   <strong>{painelEsquerdo.titulo}</strong>
                   <BotaoDeIcone icone={X} rotulo="Fechar" onClick={fecharGaveta} disabled={ocupado} />
                 </div>
-                {conteudoDoPainel(painelEsquerdo)}
+                <div className="vtt-gaveta-corpo">{conteudoDoPainel(painelEsquerdo)}</div>
+              </aside>
+            )}
+            {painelDaFerramenta && (
+              <aside className="vtt-gaveta" aria-label={ferramenta.rotulo} hidden={!cartaoAberto}>
+                <div className="vtt-painel-topo">
+                  <strong>{ferramenta.rotulo}</strong>
+                  <BotaoDeIcone icone={X} rotulo="Fechar" onClick={fecharCartao} />
+                </div>
+                <div className="vtt-gaveta-corpo">{conteudoDoPainel(painelDaFerramenta)}</div>
               </aside>
             )}
 

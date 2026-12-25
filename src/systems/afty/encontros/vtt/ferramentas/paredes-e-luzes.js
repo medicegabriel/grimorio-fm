@@ -14,6 +14,7 @@ const estados = new WeakMap();
 export function estadoDaGeometria(camera) {
   if (!estados.has(camera)) estados.set(camera, criarEstado({
     ferramenta: null, tipo: "parede", selecionado: null, vincular: false, aviso: null, painelAberto: false,
+    escolhas: 0, // sobe a cada clique em algo do mapa, mesmo no que já estava escolhido
   }));
   return estados.get(camera);
 }
@@ -173,7 +174,7 @@ function criarFerramenta(api, ferramenta) {
         const luz = api.piso.luzes.find((l) => l.id === inicio.alvo.id);
         if (luz && !luz.presaA) { void salvar(inicio.alvo, { x: ponto[0], y: ponto[1] }); return; }
       }
-      estado.mudar({ selecionado: inicio.alvo, aviso: null });
+      estado.mudar({ selecionado: inicio.alvo, aviso: null, escolhas: estado.ler().escolhas + (inicio.alvo ? 1 : 0) });
       pintar();
     },
     aoCancelar() { gesto = null; pintar(); },
@@ -191,6 +192,18 @@ function criarFerramenta(api, ferramenta) {
   };
 }
 
+/** Chama `avisar` quando o Mestre clica em uma parede, uma porta ou uma luz do mapa. Devolve o cancelamento. */
+export function assinarEscolha(camera, avisar) {
+  const estado = estadoDaGeometria(camera);
+  let antes = estado.ler().escolhas;
+  return estado.assinar(() => {
+    const agora = estado.ler().escolhas;
+    if (agora === antes) return;
+    antes = agora;
+    avisar();
+  });
+}
+
 registrarFerramenta({
   id: "paredes", rotulo: "Paredes", icone: PanelsTopLeft, ordem: 65, soNoComputador: true,
   criar: (api) => criarFerramenta(api, "paredes"),
@@ -201,5 +214,6 @@ registrarFerramenta({
 });
 registrarPainel({
   id: "paredes-e-luzes", titulo: "Paredes e Luzes", icone: PanelsTopLeft, ordem: 65, soNoComputador: true,
+  ferramentas: ["paredes", "luzes"], aoEscolher: assinarEscolha,
   carregar: () => import("./PainelDeParedesELuzes.jsx"),
 });

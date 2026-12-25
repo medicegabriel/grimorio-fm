@@ -245,6 +245,6 @@ registrarFerramenta({
   criar: (api) => criarFerramenta(api),
 });
 registrarPainel({
-  id: "nevoa", titulo: "Névoa", icone: CloudFog, ordem: 67, soNoComputador: true,
+  id: "nevoa", titulo: "Névoa", icone: CloudFog, ordem: 67, soNoComputador: true, ferramentas: ["nevoa"],
   carregar: () => import("./PainelDaNevoa.jsx"),
 });

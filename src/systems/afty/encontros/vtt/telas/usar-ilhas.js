@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import { arranjar, cruzaNaLargura, folgaDasIlhas } from "./arranjo.js";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCamadaDeVoltar } from "../../../../../celular/camadas.js";
+import { VAO, arranjar, bicoDoCartao, cruzaNaLargura, descidaDoCartao, folgaDasIlhas, ordemDasCamadas } from "./arranjo.js";
 import { SEM_FOLGA } from "./camera.js";
 
 /* VTT dos Encontros, o que MEDE a moldura flutuante (./ilhas.jsx). Revisão visual, etapa 11, 2026-12-24. */
@@ -53,9 +54,23 @@ export function useFocoNaColuna(raizRef, ligada, aberto) {
   }, [raizRef, ligada, aberto]);
 }
 
+/**
+ * O painel da direita e o cartão da esquerda no Voltar. Cada um é `[aberta, fechar]`, e os dois podem fechar em qualquer ordem.
+ * As entradas do histórico contam quantos estão abertos, e não quais: fechar o de baixo tira a de cima, e nenhuma sobra no
+ * meio. O Voltar fecha o último que abriu.
+ */
+export function useDuasCamadas(...camadas) {
+  const ordem = useRef([]);
+  const abertas = camadas.filter(([aberta]) => aberta).length;
+  useEffect(() => { ordem.current = ordemDasCamadas(ordem.current, camadas.map(([aberta]) => aberta)); });
+  const fecharUltima = () => camadas[ordem.current.at(-1)]?.[1]();
+  useCamadaDeVoltar(abertas >= 1, fecharUltima);
+  useCamadaDeVoltar(abertas >= 2, fecharUltima);
+}
+
 /* As peças que tomam lugar do mapa. O chip do token focado fica de fora: ele empurra os avisos, que contam. */
 const PECAS = [
-  [".vtt-ilha"], [".vtt-avisos"], [".vtt-rodape"], [".vtt-painel", { cresce: true }], [".vtt-gaveta", { cresce: true, passageira: true }],
+  [".vtt-ilha"], [".vtt-avisos"], [".vtt-rodape"], [".vtt-painel", { cresce: true }], [".vtt-gaveta", { lado: "esquerda", passageira: true }],
 ];
 const pecasDe = (raiz) => PECAS.flatMap(([seletor, extra]) => [...raiz.querySelectorAll(seletor)].map((el) => [el, extra]));
 
@@ -77,16 +92,31 @@ export function useIlhas(raizRef, camera, ligada, montadas) {
     const raiz = raizRef.current;
     if (!ligada || !raiz) return undefined;
     const [painel, turno] = [".vtt-painel", ".vtt-turno"].map((s) => raiz.querySelector(s));
+    const [trilho, camada, avisos, cartao] = [".vtt-trilho", ".vtt-camada", ".vtt-avisos", ".vtt-gaveta:not([hidden])"].map((s) => raiz.querySelector(s));
     const medir = () => {
       const [p, t] = [painel, turno].map((e) => e?.getBoundingClientRect());
       raiz.toggleAttribute("data-turno-cruza", Boolean(p && t) && cruzaNaLargura(p, t));
+      const botao = cartao && trilho?.querySelector('[aria-pressed="true"], [data-aceso]')?.getBoundingClientRect();
+      if (botao) {
+        const meio = botao.top + botao.height / 2;
+        const livre = Math.max(camada.getBoundingClientRect().top, (avisos?.getBoundingClientRect().bottom || 0) + VAO);
+        camada.style.setProperty("--vtt-desce", `${descidaDoCartao(meio, livre)}px`);
+        const c = cartao.getBoundingClientRect();
+        const bico = bicoDoCartao(meio, c);
+        cartao.toggleAttribute("data-bico", bico !== null);
+        cartao.style.setProperty("--vtt-bico", `${bico ?? 0}px`);
+      }
       camera.guardarFolga(medirFolga(raiz));
     };
     medir();
     const observador = new ResizeObserver(medir);
     observador.observe(raiz);
     for (const [el] of pecasDe(raiz)) observador.observe(el);
-    return () => observador.disconnect();
+    trilho?.addEventListener("scroll", medir);
+    return () => {
+      observador.disconnect();
+      trilho?.removeEventListener("scroll", medir);
+    };
   }, [raizRef, camera, ligada, montadas]);
 
   useLayoutEffect(() => {

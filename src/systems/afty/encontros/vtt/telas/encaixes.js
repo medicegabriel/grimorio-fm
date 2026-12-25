@@ -12,6 +12,9 @@
                do pedaço da moldura. Os painéis do lado direito viram abas de UM painel só (Ordem, Ficha e
                Registro entram assim). Na faixa estreita o lado esquerdo (a biblioteca) só abre para o Mestre, salvo com
                `naFaixaEstreita: true` (os Livros).
+               `ferramentas: ["paredes"]` diz de quais ferramentas o painel é. Na moldura flutuante ele abre num cartão ao
+               lado do trilho com a ferramenta, com `cartao: true`, em vez de um ícone da coluna. `aoEscolher(camera,
+               avisar) => cancelar` avisa que algo foi escolhido no mapa, e o cartão fechado abre de novo.
    AÇÃO        { id, rotulo, icone, ordem, papeis, soNoComputador, aoAcionar(api), ativa?(api),
                indisponivel?(api), visivel?(api) }. `indisponivel` devolve o motivo em Title Case, ou null.
                Na moldura flutuante (./arranjo.js) a ação tem lugar: `lugar: "turno"` (o padrão) é a ilha do turno, e
