@@ -89,6 +89,7 @@ vai para o ar.
 | `t-tabelas` | Tipo de Dano e Condição, que são tabela e não catálogo |
 | `t-pericias-pacote` | o pacote de perícias da Classe, o hover do contador e ⚠ a CONCESSÃO QUE CREDITA: subir de uma faixa concedida custa a diferença, e as três entradas de "Caso já seja" (`semCredito`) seguem cobrando cheio. Os dois lados medidos juntos de propósito, porque ligar um sem o outro é o bug de volta |
 | `t-exemplo` | **o pacote de exemplo do `docs/afty-addons.md`**, executado de verdade |
+| `t-explosao-conjurador` | a Explosão Encadeada e a Explosão Máxima do Conjurador na rolagem do Feitiço de dano (2026-12-25) |
 | `t-marcas-declaradas` | marca que o addon declara mas a criatura ainda não usa aparece no seletor com zero |
 | `t-encontro-addons` | o encontro MISTO: a união põe dois mundos no ar ao mesmo tempo e o de ninguém some depois do laço |
 | `t-concessao` | a primitiva 8.3 no MOTOR: as 7 famílias, o "de graça" medido contra a ficha crua, e conceder algo que só existe por addon |

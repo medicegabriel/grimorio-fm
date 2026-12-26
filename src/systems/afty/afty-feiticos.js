@@ -1163,6 +1163,8 @@ export function calcularFeiticoDano(feitico, ctx = {}) {
   let [dados, tipoDado] = linha;
   const habilidades = Array.isArray(ctx.habilidades) ? ctx.habilidades : [];
   const explosiva = habilidades.includes("cnj_explosao_encadeada");
+  /* Explosão Máxima (ND 12): +4 por dado que a Explosão Encadeada gerar. */
+  const explosaoFixo = explosiva && habilidades.includes("cnj_explosao_maxima") ? 4 : 0;
   /* `feitico:resolucao:<ataque|tr>` (2026-10-07): diz se o Feitiço tem JOGADA DE
      ATAQUE. Quem só vale em ataque (Atroz e Penetrante do Golpe Especial) mira
      `feitico:resolucao:ataque` e deixa de cair no Feitiço resolvido por TR. */
@@ -1716,6 +1718,7 @@ export function calcularFeiticoDano(feitico, ctx = {}) {
     dano: danoTexto,
     bonusDano,
     explosiva,
+    explosaoFixo,
     // ⚠ Os três valores EFETIVOS (2026-08-09). O Destrutivo e o Cataclísmico
     // ignoram o que o jogador marcou: os dois são SEMPRE área, SEMPRE Ritual
     // Estendido e SEMPRE teste de resistência. Sem estes campos a Ficha lia o
@@ -5051,9 +5054,13 @@ export function rolagensDoFeitico(f, calc) {
     // ⚠ "Somente Condição" não rola dano nenhum: o Feitiço trocou o dano inteiro
     // pela condição, e oferecer o botão seria mentir sobre o que ele faz.
     if (f.focoCondicao) return [];
+    /* A Explosão Encadeada rola o dado a mais (autor, 2026-12-25, feedback do Lucky). O `explosiva` escreve o "!" na
+       fórmula e o `explosao` é o que o `rolarDano` lê, o mesmo caminho do Feitiço do Eclesiastes. */
+    const marca = { explosiva: !!calc.explosiva,
+      ...(calc.explosiva ? { explosao: { fixoPorDado: calc.explosaoFixo || 0 } } : {}) };
     if (calc.disparos) {
       const d = calc.disparos;
-      if (d.linhas) return d.linhas.map((l, i) => ({ ...l, faces, tom: "dano", vezes: 1, explosiva: !!calc.explosiva,
+      if (d.linhas) return d.linhas.map((l, i) => ({ ...l, faces, tom: "dano", vezes: 1, ...marca,
         partes: [...(calc.partesDano || []).filter((p) => i === 0 || p.label !== "Aumento de Dano"),
           ...(l.foco ? [linhaDeDados({ label: "Foco no Poder", dados: 1 }, faces)] : [])],
       }));
@@ -5063,32 +5070,32 @@ export function rolagensDoFeitico(f, calc) {
           {
             rotulo: "Primeiro Disparo", dados: d.porDisparo, faces,
             fixo: (d.bonusPorDisparo || 0) + d.bonusRitualDano,
-            partes: calc.partesDano || [], tom: "dano", vezes: 1, explosiva: !!calc.explosiva,
+            partes: calc.partesDano || [], tom: "dano", vezes: 1, ...marca,
           },
           {
             rotulo: "Disparos Restantes", dados: d.porDisparo, faces,
             fixo: d.bonusPorDisparo || 0, partes: partesSemRitual,
-            tom: "dano", vezes: d.disparos - 1, explosiva: !!calc.explosiva,
+            tom: "dano", vezes: d.disparos - 1, ...marca,
           },
         ];
       }
       return [{
         rotulo: "Disparo", dados: d.porDisparo, faces, fixo: calc.bonusDano || 0,
-        partes: calc.partesDano || [], tom: "dano", vezes: d.disparos, explosiva: !!calc.explosiva,
+        partes: calc.partesDano || [], tom: "dano", vezes: d.disparos, ...marca,
       }];
     }
     if (calc.contDadosPorRodada > 0) {
       return [
         {
           rotulo: "Golpe Inicial", dados, faces, fixo: calc.bonusDano || 0,
-          partes: calc.partesDano || [], tom: "dano", vezes: 1, explosiva: !!calc.explosiva,
+          partes: calc.partesDano || [], tom: "dano", vezes: 1, ...marca,
         },
-        { rotulo: "Por Rodada", continuacao: true, dados: calc.contDadosPorRodada, faces, fixo: 0, partes: [], tom: "dano", vezes: 1, explosiva: !!calc.explosiva },
+        { rotulo: "Por Rodada", continuacao: true, dados: calc.contDadosPorRodada, faces, fixo: 0, partes: [], tom: "dano", vezes: 1, ...marca },
       ];
     }
     return [{
       rotulo: "Dano", dados, faces, fixo: calc.bonusDano || 0,
-      partes: calc.partesDano || [], tom: "dano", vezes: 1, explosiva: !!calc.explosiva,
+      partes: calc.partesDano || [], tom: "dano", vezes: 1, ...marca,
     }];
   }
 

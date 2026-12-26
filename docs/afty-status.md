@@ -24321,3 +24321,10 @@ deixou em aberto".
   O dono do alvo segue podendo aceitar à mão.
 - **T1 a T3.** Meta nova do tempo real valendo, redesenho só com um dos sinais, sem juntar campainhas
   (`docs/vtt-tempo-real-plano.md`, parte 8).
+
+## 2026-12-25: a Explosão Encadeada do Conjurador rola o dado
+
+Decisão do autor (feedback do Lucky), no /Jogador e no /Afty. Até aqui a habilidade só escrevia o "!" na fórmula (decisão de
+2026-08-07). Agora as rolagens de `rolagensDoFeitico` de um Feitiço de dano levam `explosao: { fixoPorDado }`, o mesmo campo
+do Eclesiastes: cada dado no máximo rola mais um, sem cascata, e a Explosão Máxima soma 4 por dado gerado. A cura e os dados
+que outras habilidades anexam como rolagem à parte não explodem. Assert `t-explosao-conjurador`.

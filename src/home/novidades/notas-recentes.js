@@ -4,6 +4,13 @@
    nova para a mais antiga. */
 export const NOVIDADES_RECENTES = [
   {
+    versao: "0.20.1",
+    titulo: "Explosão Encadeada",
+    notas: [
+      { data: "2026-12-25", texto: "A Explosão Encadeada do Conjurador agora rola o dado a mais sozinha nos Feitiços de dano, e a Explosão Máxima soma o +4 de cada um." },
+    ],
+  },
+  {
     versao: "0.20.0",
     titulo: "Pedidos da Comunidade",
     notas: [
@@ -20,21 +27,6 @@ export const NOVIDADES_RECENTES = [
       { data: "2026-12-25", texto: "Na Sala, as Notas do Narrador de uma criatura agora são enviadas só aos Mestres." },
       { data: "2026-12-25", texto: "Na Sala, o jogador pode pedir para esconder a Vida, o PE e a Alma do personagem dele dos outros participantes. O Mestre aceita ou nega." },
       { data: "2026-12-25", texto: "Corrigidos: botão Adicionar coberto no celular, prévia do Voto com número inflado, aviso falso de pontos na Quimera, selo de Acerto em ferramenta e barra de ações cortada no Encontro." },
-    ],
-  },
-  {
-    versao: "0.19.13",
-    titulo: "Limites de Segurança",
-    notas: [
-      { data: "2026-12-23", texto: "A nuvem da sua conta agora tem um espaço máximo, bem acima do que se usa hoje. Se ele encher, o painel da Conta avisa Nuvem Cheia e o que não subir fica só neste aparelho. Libere espaço antes de sair da conta." },
-      { data: "2026-12-23", texto: "Na Sala, cada conta pode abrir até 10 Salas novas por dia e ter até 30 guardadas, e o chat tem um limite de mensagens por pessoa. Isso protege o site contra quem tentar sobrecarregá-lo." },
-    ],
-  },
-  {
-    versao: "0.19.12",
-    titulo: "Pedidos no Encontro",
-    notas: [
-      { data: "2026-12-22", texto: "Aceitar um pedido de jogador que não muda nada, como um dano todo absorvido pela Redução de Dano, agora tira o pedido da fila e mostra o motivo." },
     ],
   },
 ];
