@@ -22,6 +22,7 @@ export async function montarSala({ dist, gatilhos = "", extras = {} }) {
   };
   const absoluto = (rel) => new URL(rel, PROVA).href;
   trocar("import.meta.url", JSON.stringify(PROVA.href));
+  trocar('from "./prova-apoio.mjs"', `from ${JSON.stringify(absoluto("./prova-apoio.mjs"))}`);
   trocar('await import("../src/systems/afty/afty-derive.js");', `await import(${JSON.stringify(absoluto("../src/systems/afty/afty-derive.js"))});`);
   trocar('"../src/systems/afty/encontros/vtt/"', JSON.stringify(absoluto("../src/systems/afty/encontros/vtt/")));
   fonte = fonte.replace(/import\("(\.\.\/src\/[^"]+)"\)/g, (_, r) => `import(${JSON.stringify(absoluto(r))})`);

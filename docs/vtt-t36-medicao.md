@@ -1,6 +1,11 @@
 # VTT, T-36: orçamento de tempo real (medição de 2026-12-22)
 
-**Veredito: reprovado.** O aceite pede até 30 mensagens por segundo por Sala nos picos e até 10.000 numa sessão de 3 horas.
+**A meta que vale (autor, 2026-12-22, T1 de `docs/vtt-tempo-real-plano.md`), numa Sala de 8 pessoas:** até 30 mensagens em
+1 s numa ação isolada, até 60 com várias pessoas agindo juntas, média de até 12 por ação e até 21.000 numa sessão de 3 horas.
+O redesenho que chega nela só começa quando aparecer um dos sinais da parte 7 daquele plano.
+
+**Veredito: reprovado, e aceito até lá.** O aceite desta medição era o antigo, do plano do VTT: até 30 mensagens por segundo
+por Sala nos picos e até 10.000 numa sessão de 3 horas. Os números abaixo também não passam na meta que vale.
 A medição deu **pico de 168 em 1 s** e **39.899 mensagens** na sessão simulada. No site o Registro grava em fila, uma
 operação por alvo depois do lance, e a simulação põe tudo no mesmo instante: o pico do dano em área fica **entre 92 e
 168**, conforme a rede.

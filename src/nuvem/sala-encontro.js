@@ -26,7 +26,7 @@ import {
 } from "../systems/afty/encontros/modelo";
 import { ordenarPorIniciativa, ENCONTRO_STATUS } from "../systems/afty/encontros/afty-encontro";
 import { aceitarPedido, aplicarNoEstado, AUTOR_SISTEMA, historicoDe, HISTORICO_MAX, medirPedidoEmAliado,
-  prepararDesfazer, VERSAO_OPERACAO } from "../systems/afty/encontros/operacoes";
+  prepararDesfazer, VERSAO_OPERACAO, esperaOMestre } from "../systems/afty/encontros/operacoes";
 import { derivarMundo, gravarVttDoEncontro, lerVttDoEncontro, reaplicarSobre } from "../systems/afty/encontros/usar-encontro";
 import { CHAVES_INVENTARIO, inventarioDoGrupo } from "../systems/afty/encontros/listas";
 import { aplicarRemoto, ler as lerDaLoja } from "../systems/afty/ficha/sessao-loja";
@@ -203,6 +203,10 @@ export async function confirmarAceiteEmAliado(cliente, operacao, gravarLote) {
   await cliente.responderPedido(operacao.id, true, paraASala(operacao));
   await gravarLote(operacao.loteAliado);
 }
+
+/** Os pedidos sem efeito em aliado que o Aceitar Sozinho aceita agora. O que espera o Mestre (`esperaOMestre`) fica na fila. */
+export const pedidosQueEntramSozinhos = (pedidos, idsPendentes, jaAceitos = new Set()) => (pedidos ?? [])
+  .filter((p) => !pedidoComEfeito(p) && !esperaOMestre(p) && idsPendentes.has(p.id) && !jaAceitos.has(p.id));
 
 export function acaoAliadaPendente(retrato, pedidos, aceitarSozinho, lerSessao, respondidos = new Set()) {
   const sinais = sinaisDeAliados(retrato);
@@ -718,8 +722,7 @@ export function useSalaDoEncontro({ cliente, lista, encontroId, loja = null, ler
       }));
     }
     if (e.config?.aceitarSozinho && est?.acoes) {
-      for (const p of e.pedidos ?? []) {
-        if (pedidoComEfeito(p) || !idsPendentes.has(p.id) || aceitosSozinhos.current.has(p.id)) continue;
+      for (const p of pedidosQueEntramSozinhos(e.pedidos, idsPendentes, aceitosSozinhos.current)) {
         aceitosSozinhos.current.add(p.id);
         emSilencio(() => est.acoes.aceitar(p.id));
       }

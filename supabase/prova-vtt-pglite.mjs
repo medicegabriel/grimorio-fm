@@ -20,6 +20,7 @@
    do canal e o acesso e exclusão no R2) está no roteiro do cabeçalho do bloco, no salas.sql. */
 
 import { readFileSync } from "node:fs";
+import { IDENTIDADES } from "./prova-apoio.mjs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -58,7 +59,7 @@ const SUPABASE = `
   create role service_role nologin bypassrls;
   create schema auth;
   create table auth.users (id uuid primary key, raw_user_meta_data jsonb not null default '{}', email text);
-  create function auth.jwt() returns jsonb language sql stable as
+${IDENTIDADES}  create function auth.jwt() returns jsonb language sql stable as
     $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(auth.jwt() ->> 'sub', '')::uuid $$;
@@ -712,7 +713,10 @@ t("mídia: o jogador não registra", await r0(U.J1, "registrar_midia", [S, "md2"
 t("mídia: sha diferente do caminho", await r0(U.M, "registrar_midia", [S, "md2", "c".repeat(64), "image/webp", 10, `${S}/retratos/${"d".repeat(64)}.webp`, null, null]),
   "Operação Inválida");
 t("mídia: caminho de outra Sala", await r0(U.M, "registrar_midia", [S, "md2", "c".repeat(64), "image/webp", 10, `${S1}/c1/p1/3.webp`, null, null]), "Operação Inválida");
-t("mídia: a cota de 40 MB", await r0(U.M, "registrar_midia", [S, "md2", "c".repeat(64), "image/webp", 41943040, `${S}/c1/p1/3.webp`, null, null]), "Sala Sem Espaço");
+t("mídia: o teto por arquivo", await r0(U.M, "registrar_midia", [S, "md2", "c".repeat(64), "image/webp", 524289, `${S}/c1/p1/3.webp`, null, null]), "Imagem Grande Demais");
+await su("update sala_interno.tetos set midia_sala_bytes = 9");
+t("mídia: a cota da Sala", await r0(U.M, "registrar_midia", [S, "md2", "c".repeat(64), "image/webp", 10, `${S}/c1/p1/3.webp`, null, null]), "Sala Sem Espaço");
+await su("update sala_interno.tetos set midia_sala_bytes = 41943040");
 await r0(U.M, "registrar_midia", [S, "md3", "e".repeat(64), "image/webp", 5000, `${S}/c1/p1/0.webp`, 512, 512]);
 t("mídia: só Mestres leem", [(await linhas(U.C, "select 1 from public.sala_midia")).length, (await linhas(U.J1, "select 1 from public.sala_midia")).length], [2, 0]);
 await r0(U.M, "ativar_extensao", [S, "x1", "dados_extra", J({ nome: "Extra" }), J({ gabaritos: [] }), J({ macros: ["segredo"] })]);
@@ -815,11 +819,14 @@ t("a chave do VTT com as posições finais", [rec?.chaveVtt?.versao, rec?.chaveV
 t("as cenas e a mídia", [rec?.cenas?.map((c) => c.cenaId).includes("c1"), rec?.midia?.length], [true, 2]);
 t("recuperar não enfileira", (await su("select count(*)::int as n from sala_interno.fila_apagar_midia where sala_id = $1", [S]))[0].n, 0);
 t("confirmar é só do criador", await erro(U.C, "select public.confirmar_recuperacao($1)", [S]), "Sala Ausente");
+// O que subiu ao R2 (midia_pode_enviar, do sala-midia.sql, é quem escreve aqui).
+const subiu = (sala) => su("insert into sala_interno.midia_no_r2 (caminho, sala_id, dono, bytes) select m.caminho, m.sala_id, s.dono, m.bytes from public.sala_midia m join public.salas s on s.id = m.sala_id where s.id = $1", [sala]);
+await subiu(S);
 await linhas(U.M, "select public.confirmar_recuperacao($1)", [S]);
 await linhas(U.M, "select public.confirmar_recuperacao($1)", [S]);
 const fila = await su("select caminho, tipo, motivo from sala_interno.fila_apagar_midia where sala_id = $1 order by caminho", [S]);
 t("confirmar põe a mídia na fila, uma vez", fila.map((f) => [f.caminho.replace(S, "S"), f.tipo, f.motivo]),
-  [["S/", "prefixo", "recuperada"], ["S/c1/p1/0.webp", "arquivo", "recuperada"], [`S/retratos/${"a".repeat(64)}.webp`, "arquivo", "recuperada"]]);
+  [["S/", "prefixo", "recuperada"]]);
 t("recuperada_em gravado", (await su("select recuperada_em is not null as r from public.salas where id = $1", [S]))[0].r, true);
 
 /* ---------------------------------------------------------------- a varredura */
@@ -828,6 +835,7 @@ const [s4] = await linhas(U.M, "select * from public.criar_sala('afty','abcd','M
 const S4 = s4.sala_id;
 await lance(U.M, { opId: "V1", esperado: { versao: 0 }, documento: docDe([orc], { status: "ativo", ativoId: "orc" }) }, S4);
 await linhas(U.M, "select public.registrar_midia($1,'vm1',$2,'image/webp',100,$3,null,null)", [S4, "f".repeat(64), `${S4}/c9/p/0.webp`]);
+await subiu(S4);
 await su("update public.salas set ultima_atividade = now() - interval '7 hours' where id = $1", [S4]);
 await su("select sala_interno.varrer(true)");
 t("a varredura fecha a parada com o Finalizado e o ENCERRAR pendente",
@@ -839,7 +847,7 @@ await su("update public.salas set fechada_em = now() - interval '15 days' where 
 await su("select sala_interno.varrer(true)");
 t("a Sala abandonada saiu", (await su("select count(*)::int as n from public.salas where id = $1", [S4]))[0].n, 0);
 t("a mídia dela ficou na fila, sem a Sala", (await su("select caminho, motivo from sala_interno.fila_apagar_midia where sala_id = $1 order by caminho", [S4]))
-  .map((f) => [f.caminho.replace(S4, "S"), f.motivo]), [["S/", "janela"], ["S/c9/p/0.webp", "janela"]]);
+  .map((f) => [f.caminho.replace(S4, "S"), f.motivo]), [["S/", "janela"]]);
 t("a recuperada não entra de novo na fila", (await su("select count(*)::int as n from sala_interno.fila_apagar_midia where sala_id = $1 and motivo = 'janela'", [S]))[0].n, 0);
 
 /* ---------------------------------------------------------------- privilégios, publicação e RLS */

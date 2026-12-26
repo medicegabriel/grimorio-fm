@@ -1,5 +1,11 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-23 · TRAVAS DE CUSTO E DE VOLUME (R2 E SUPABASE)
+
+O autor aprovou no máximo US$ 10 por mês na Cloudflare, mesmo sob ataque. Das duas auditorias da véspera saíram: o livro `sala_interno.midia_no_r2` com o maior tamanho já autorizado por caminho, os tetos por arquivo, Sala, conta, dia e site em `sala_interno.tetos` (zero em `midia_global_bytes` para tudo), a fila com uma entrada por Sala e 10 minutos de espera, e o Worker que corta o corpo e não regrava o igual. O pior mês ficou em US$ 5,24. No Supabase: cota por conta em `fichas` e `chaves` com o aviso Nuvem Cheia, Salas por dia e guardadas, bytes de fichas e cenas por Sala, chat só com id, texto e autor, orçamento do Registro separado para os Mestres, nome e avatar de `auth.identities`, teto do balanceamento e TRUNCATE revogado. O tamanho mínimo da senha da Sala não mudou. Nada foi aplicado no projeto nem publicado: a ordem está em `docs/a-fazer.md`, "Aplicar as travas de custo e de volume no projeto".
+
+Decisão de implementação: o Worker relê a permissão só depois do corpo lido, e nada fica entre a cobrança e o `put`. Provas: `prova-travas-pglite.mjs` (nova, 45), `prova-midia-pglite.mjs` (142), `t-sala-midia` (76), `t-nuvem` (108), `t-vtt-mascara` (103).
+
 ## SESSÃO DE 2026-12-22 · DECISÕES DO AUTOR NA AUTOMAÇÃO DO MAPA (A23, A24, A21)
 
 - **A23.** A condição posta por falha no TR num ataque do Mestre pelo mapa leva `aplicadorId` de quem atacou (`condicoesNoAlvo`, `vtt/automacao/ataque.js`), e a duração em rodadas desce no fim do turno dele. Com isso o atacante passa a ser envolvido da operação na Sala: a condição posta por criatura Oculta sai do Registro público, como os Buffs em Aliados.
@@ -24278,3 +24284,16 @@ Oportunidade inteiro (Enviar, Aceitar, reação gasta na sessão, diálogo medid
 
 **Falta.** As pendências com responsável estão em `docs/a-fazer.md`, seção "VTT, T-38, T-41 e T-42: o que a integração com o mapa
 deixou em aberto".
+
+## 2026-12-22: VTT, as respostas N1 a N3 e T1 a T3 (sem commit)
+
+- **N1.** A condição de uma Ação da 2.5.2 num alvo do Afty segue a regra da 2.5.2: 1 rodada, menos as permanentes
+  (`PERMANENT_CONDITIONS`: Caído e a escada do Sangramento), em `condicaoNoMotorDoAlvo`.
+- **N2.** No mapa do Mestre, com Limitar ao Deslocamento em Sugerir, sem ação que baste ou fora da vez, o token anda
+  (`entrada.andarSemAcoes`, só o `mover` do Mestre manda). Gasta só o Movimento que já iniciaria, nunca Bônus ou Comum sem
+  perguntar. O jogador e o Automático não mudaram.
+- **N3.** Com Aceitar Sozinho, o pedido de ataque com aviso espera o Mestre (`esperaOMestre`). Com alvo de outra conta vai
+  `entrada.esperaMestre`, sem o motivo. O `salas.sql` guarda a entrada inteira e não a copia para a versão pública: sem SQL novo.
+  O dono do alvo segue podendo aceitar à mão.
+- **T1 a T3.** Meta nova do tempo real valendo, redesenho só com um dos sinais, sem juntar campainhas
+  (`docs/vtt-tempo-real-plano.md`, parte 8).

@@ -15,6 +15,7 @@
    lance e a recuperação não repete, a mídia só entra na fila depois da confirmação ou no fim da janela, e o Reabrir volta à
    mesma rodada e à mesma Vez. Sem o caminho, essa parte é pulada e dita no fim. */
 import { register } from "node:module";
+import { IDENTIDADES } from "../supabase/prova-apoio.mjs";
 register(
   "data:text/javascript,export async function resolve(s,c,n){try{return await n(s,c)}catch(e){if(s.startsWith(\".\")&&!s.endsWith(\".js\"))return n(s+\".js\",c);throw e}}",
   import.meta.url,
@@ -384,7 +385,7 @@ async function provaNoPglite(pasta) {
     create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
     create schema auth;
     create table auth.users (id uuid primary key, raw_user_meta_data jsonb not null default '{}', email text);
-    create function auth.jwt() returns jsonb language sql stable as $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
+${IDENTIDADES}    create function auth.jwt() returns jsonb language sql stable as $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
     create function auth.uid() returns uuid language sql stable as $$ select nullif(auth.jwt() ->> 'sub', '')::uuid $$;
     grant usage on schema auth to anon, authenticated; grant execute on function auth.uid(), auth.jwt() to anon, authenticated;
     create schema realtime;
@@ -498,6 +499,7 @@ async function provaNoPglite(pasta) {
     for (const b of [0, 1]) {
       await trDe(U.C).rpc("registrar_midia", { p_sala: S, p_op: `m${b}-${nome}`, p_sha256: SHA_BLOCO, p_tipo: "image/webp", p_bytes: BLOCO.length,
         p_caminho: `${S}/c1/p1/${b}.webp`, p_largura: 512, p_altura: 512 });
+      await trDe(U.C).rpc("midia_pode_enviar", { p_caminho: `${S}/c1/p1/${b}.webp`, p_sha256: SHA_BLOCO, p_bytes: BLOCO.length }); // o envio que o Worker faria
     }
     return { S, LC, id, preparado, RM };
   }
@@ -538,14 +540,14 @@ async function provaNoPglite(pasta) {
     const chave = JSON.parse(mem.get(`afty_vtt_v1:${preparado.id}`));
     t("PGlite: as posições finais e a cena", [chave.tokens.lobo.x, chave.tokens.lobo.y, chave.cenaAtiva, JSON.parse(mem.get("afty_cena_v1:c1")).pisos[0].nevoa.ligada], [140, 70, "c1", true]);
     t("PGlite: confirmada, e a mídia vai para a fila só agora", [(await su("select recuperada_em is not null as r from public.salas where id = $1", [S]))[0].r, await fila(S)],
-      [true, [{ motivo: "recuperada", n: 3 }]]);
+      [true, [{ motivo: "recuperada", n: 1 }]]);
     t("PGlite: o aviso é Encontro Recuperado", [R.estadoDaRecuperacao().recuperados.map((x) => x.nome), R.estadoDaRecuperacao().aRecuperar.length], [["Varrida"], 0]);
 
     // De novo: nada a recuperar, e o ENCERRAR não volta.
     R.esquecerParaTeste();
     const outra = await R.recuperarEncontrosDoCriador({ rede, lista: () => l, ...ap, base: "https://midia.teste", baixar: baixar(), remontar });
     t("PGlite: a recuperada não volta à lista de espera", [outra.length, encerrados(l.encontros[0])], [0, 1]);
-    t("PGlite: confirmar de novo não enfileira de novo", [await trDe(U.M).rpc("confirmar_recuperacao", { p_sala: S }).then(() => "ok"), await fila(S)], ["ok", [{ motivo: "recuperada", n: 3 }]]);
+    t("PGlite: confirmar de novo não enfileira de novo", [await trDe(U.M).rpc("confirmar_recuperacao", { p_sala: S }).then(() => "ok"), await fila(S)], ["ok", [{ motivo: "recuperada", n: 1 }]]);
 
     // Reabrir o recuperado volta à luta, e Abrir Sala com ele cria uma Sala nova (a fechada não é reaproveitada).
     const reaberto = redutorDoEncontro(mundoDe(fim, {}), { tipo: "REABRIR" }).encontro;
@@ -574,7 +576,7 @@ async function provaNoPglite(pasta) {
     const rede = R.criarRedeDaRecuperacao(trDe(U.M));
     const [r] = await R.recuperarEncontrosDoCriador({ rede, lista: () => l, ...ap, base: "https://midia.teste", baixar: async () => ({ ok: true, blob: new Blob([BLOCO]) }), remontar });
     t("PGlite Fechar: recuperada sem refazer o ENCERRAR", [r.ok, r.encerrou, l.encontros[0].status, encerrados(l.encontros[0])], [true, false, "finalizado", 1]);
-    t("PGlite Fechar: a mídia na fila depois da recuperação", await fila(S), [{ motivo: "recuperada", n: 3 }]);
+    t("PGlite Fechar: a mídia na fila depois da recuperação", await fila(S), [{ motivo: "recuperada", n: 1 }]);
   }
 
   /* ---------- sem recuperação até o fim da janela ---------- */
@@ -589,7 +591,7 @@ async function provaNoPglite(pasta) {
     await su("update public.salas set fechada_em = now() - interval '15 days' where id = $1", [S]);
     await su("select sala_interno.varrer(true)");
     t("PGlite janela: depois, a Sala sai e a mídia vai para a fila com o motivo janela",
-      [(await su("select count(*)::int as n from public.salas where id = $1", [S]))[0].n, await fila(S)], [0, [{ motivo: "janela", n: 3 }]]);
+      [(await su("select count(*)::int as n from public.salas where id = $1", [S]))[0].n, await fila(S)], [0, [{ motivo: "janela", n: 1 }]]);
   }
   pulouPglite = false;
 }

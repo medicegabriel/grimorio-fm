@@ -180,7 +180,7 @@ async function abrirMapa({ cliente, loja, encontroId, conta, local }) {
   const { salaId } = cliente;
   const transporte = vtt.transporteDoMapa({ cliente: rede.cliente, rpc });
   const midia = vtt.criarMidiaDaSala({ salaId, rpc, base: baseDaMidia(), token: tokenDaSessao });
-  const retratos = vtt.criarRetratosDaSala({ salaId, midia });
+  const retratos = vtt.criarRetratosDaSala({ salaId, midia, aoFalhar: (aviso) => mapa.avisar(aviso) });
   let projetor = null;
   let ultimoEstado = null;
   const mapa = vtt.criarMapaDaSala({

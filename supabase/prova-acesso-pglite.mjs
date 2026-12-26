@@ -233,6 +233,7 @@
 
    No aceite, separe o que este arquivo provou do que só o roteiro mostra. */
 import { register } from "node:module";
+import { IDENTIDADES } from "./prova-apoio.mjs";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -280,7 +281,7 @@ await db.exec(`
   create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
   create schema auth;
   create table auth.users (id uuid primary key, raw_user_meta_data jsonb not null default '{}', email text);
-  create function auth.jwt() returns jsonb language sql stable as $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
+${IDENTIDADES}  create function auth.jwt() returns jsonb language sql stable as $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
   create function auth.uid() returns uuid language sql stable as $$ select nullif(auth.jwt() ->> 'sub', '')::uuid $$;
   grant usage on schema auth to anon, authenticated; grant execute on function auth.uid(), auth.jwt() to anon, authenticated;
   create schema realtime;
@@ -371,6 +372,7 @@ VISTAS.junta = {
   [U.L]: [["c1", "p1", ["pj-lia", "lobo", "pj-rui", "urso", "pj-caio"], TUDO]], [U.R]: [["c1", "p1", ["pj-rui", "urso", "pj-lia", "lobo", "pj-caio"], TUDO]],
 };
 
+await su("update sala_interno.tetos set salas_por_dia = 1000, salas_guardadas = 1000"); // cada caso abre a própria mesa
 let nOp = 0;
 const op = () => `op${++nOp}`;
 const salasAbertas = [];

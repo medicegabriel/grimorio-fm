@@ -18,6 +18,7 @@
    real em si) fica para o roteiro de docs/nuvem-supabase.md. */
 
 import { readFileSync } from "node:fs";
+import { IDENTIDADES } from "./prova-apoio.mjs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -55,7 +56,7 @@ await db.exec(`
   create role service_role nologin bypassrls;
   create schema auth;
   create table auth.users (id uuid primary key, raw_user_meta_data jsonb not null default '{}', email text);
-  create function auth.jwt() returns jsonb language sql stable as
+${IDENTIDADES}  create function auth.jwt() returns jsonb language sql stable as
     $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(auth.jwt() ->> 'sub', '')::uuid $$;
@@ -83,7 +84,7 @@ const U = {
 t("o Mestre dos casos é o M", casos.autor.conta, U.M);
 t("o jogador dos casos é o J1", casos.jogador.conta, U.J1);
 await db.query(`insert into auth.users (id, raw_user_meta_data, email) values
-  ($1, '{"full_name":"Mestra Yuki","avatar_url":"https://cdn.exemplo/m.png"}', 'm@exemplo.com'),
+  ($1, '{"full_name":"Mestra Yuki","avatar_url":"https://lh3.googleusercontent.com/a/m.png"}', 'm@exemplo.com'),
   ($2, '{"name":"Caio"}', 'c@exemplo.com'),
   ($3, '{"user_name":"lia_jogadora","picture":"http://inseguro/x.png"}', 'j1@exemplo.com'),
   ($4, '{"full_name":"Rui"}', 'j2@exemplo.com'),
@@ -167,7 +168,7 @@ t("co-Mestre não promove", await erro(U.C, "select public.promover_mestre($1,$2
 const membros = await linhas(U.J1, "select conta, papel, nome, avatar from public.sala_membros where sala_id = $1 order by nome", [S]);
 t("seis membros ativos", membros.length, 6);
 t("nome do Google", membros.find((m) => m.conta === U.M).nome, "Mestra Yuki");
-t("avatar https fica", membros.find((m) => m.conta === U.M).avatar, "https://cdn.exemplo/m.png");
+t("avatar do Google fica", membros.find((m) => m.conta === U.M).avatar, "https://lh3.googleusercontent.com/a/m.png");
 t("avatar http sai", membros.find((m) => m.conta === U.J1).avatar, null);
 t("nome do Discord", membros.find((m) => m.conta === U.J1).nome, "lia_jogadora");
 t("sem nome, nunca o e-mail", membros.find((m) => m.conta === U.X1).nome, "Conta");

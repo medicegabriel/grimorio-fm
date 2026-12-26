@@ -67,9 +67,9 @@ nenhum além do terminal.
 2. Como A no SQL Editor: `select public.registrar_midia('<S>', 'r0', '<sha do mapa.webp>', 'image/webp', <tamanho>, '<S>/c1/p1/0.webp', 512, 512);`
 3. O mesmo PUT de 5.1 dá **201**. O PNG no mesmo caminho dá **415**. O PUT com `$TB` dá **403**.
 4. No painel do R2: o objeto `<S>/c1/p1/0.webp` existe, com o tipo `image/webp`.
-5. Cota: como A, `registrar_midia` de um caminho novo com `41943040` bytes recusa com **Sala Sem Espaço**.
-6. **Tamanho real:** um piso de 4096 px em WebP com uns 6 MB (`mapa-grande.webp`), registrado e subido como em 5.2 e 5.3
-   no caminho `<S>/c1/p1/2.webp`. Conferir o 201 e, em Workers, Logs, nenhum erro de limite de CPU (o Worker calcula o
+5. Cota: como A, `registrar_midia` de um caminho novo com `524289` bytes recusa com **Imagem Grande Demais** (512 KB por bloco, 2 MB por material). Os tetos estão em "Travas de custo do R2" no `docs/nuvem-supabase.md`.
+6. **Tamanho real:** um material em WebP com quase 2 MB (`material-grande.webp`), registrado e subido como em 5.2 e 5.3
+   no caminho `<S>/materiais/<sha dele>.webp`. Conferir o 201 e, em Workers, Logs, nenhum erro de limite de CPU (o Worker calcula o
    SHA-256 do corpo inteiro). Se der erro de CPU, o plano gratuito de Workers não basta: avisar no chat.
 7. Um WebP com EXIF (uma foto de celular convertida mantendo os metadados) dá **415**. O `cwebp` tira os metadados por padrão.
 
@@ -104,9 +104,9 @@ Em cada aparelho, DevTools, Network, filtro pelo endereço do Worker:
 
 1. Como A: `select public.fechar_sala('<S>');`. Conferir no R2: o objeto continua (Fechar não apaga).
 2. Como A: `select public.recuperar_encontro('<S>');` e `select public.confirmar_recuperacao('<S>');`
-3. `select id, caminho, tipo, motivo, feito_em from sala_interno.fila_apagar_midia where sala_id = '<S>';` mostra o arquivo
-   e o prefixo `<S>/`, com `feito_em` vazio.
-4. Fechar o site nos dois aparelhos. Esperar até 15 minutos (o gatilho do Worker; em Workers, Logs, aparece a rodada).
+3. `select id, caminho, tipo, motivo, feito_em from sala_interno.fila_apagar_midia where sala_id = '<S>';` mostra só
+   o prefixo `<S>/`, com `feito_em` vazio.
+4. Fechar o site nos dois aparelhos. Esperar até 25 minutos (a entrada nova espera 10, e depois vem o gatilho do Worker; em Workers, Logs, aparece a rodada).
 5. **Conferir:** no R2, nada com o prefixo `<S>/`. Na fila, `feito_em` preenchido. O GET de A dá **404**.
    Entrada que falhou aparece em `select * from sala_interno.fila_midia_tentativas;` com o erro.
 
@@ -118,7 +118,7 @@ Em cada aparelho, DevTools, Network, filtro pelo endereço do Worker:
 update public.salas set status = 'fechada', fechada_em = now() - interval '15 days', fechada_por = 'parada' where id = '<S de Z>';
 select sala_interno.varrer(true);
 ```
-3. **Conferir:** a Sala sumiu de `public.salas`, e a fila tem o arquivo e o prefixo com o motivo `janela`.
+3. **Conferir:** a Sala sumiu de `public.salas`, e a fila tem o prefixo dela com o motivo `janela`.
 4. Esperar o gatilho. No R2, nada com o prefixo. Z nunca voltou ao site.
 5. Opcional, a conta apagada: com outra Sala de Z aberta e com arquivo, apagar a conta Z em Authentication, Users. A fila
    recebe a Sala dela (o gatilho `salas_midia_antes_de_apagar`) e o gatilho do Worker apaga.

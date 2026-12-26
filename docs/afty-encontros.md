@@ -257,7 +257,9 @@ anota "Pedido Recusado" no Registro. Responde o Mestre ou o dono do alvo (`podeR
 O Aceitar do Mestre passa por `aceitarOuRecusar`: o pedido que não muda nada sai da fila como recusado, com o motivo no aviso.
 
 **Aceitar Sozinho** é por Encontro (`config.aceitarSozinho`). Ligado, o pedido nasce aceito, por
-`AUTOR_SISTEMA` e com `automatico: true`.
+`AUTOR_SISTEMA` e com `automatico: true`. O pedido de ataque com aviso (Fora de Alcance, Sem Linha de Visão, Cobertura Total)
+espera o Mestre mesmo assim (`esperaOMestre`, autor, 2026-12-22). Com alvo de outra conta o aviso não vai, e o pedido leva só
+`entrada.esperaMestre`, que o cartão do Mestre mostra como Conferir Ataque.
 
 Pedido com vários alvos não existe (`docs/a-fazer.md`). Hoje a ação em grupo de um jogador vira um pedido
 por alvo.

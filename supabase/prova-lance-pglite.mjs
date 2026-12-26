@@ -164,6 +164,7 @@
    `visibilitychange` num celular de verdade. A reação pela Sala espera a tela do mapa da Sala (T-32) para ter roteiro. */
 
 import { register } from "node:module";
+import { IDENTIDADES } from "./prova-apoio.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -240,7 +241,7 @@ await db.exec(`
   create role service_role nologin bypassrls;
   create schema auth;
   create table auth.users (id uuid primary key, raw_user_meta_data jsonb not null default '{}', email text);
-  create function auth.jwt() returns jsonb language sql stable as
+${IDENTIDADES}  create function auth.jwt() returns jsonb language sql stable as
     $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(auth.jwt() ->> 'sub', '')::uuid $$;

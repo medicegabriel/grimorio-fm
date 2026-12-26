@@ -1,18 +1,19 @@
 # VTT: plano para redesenhar o tempo real da Sala
 
 Escrito em 2026-12-22, a pedido do autor. A decisão A2 aceita o estado atual por enquanto e pede este plano. **Nada daqui foi
-feito.** A medição que deu origem está em `docs/vtt-t36-medicao.md`.
+feito.** O autor decidiu no mesmo dia (parte 8): a meta nova vale, o redesenho começa só com um dos sinais da parte 7 e não se
+juntam campainhas. A medição que deu origem está em `docs/vtt-t36-medicao.md`.
 
 ## Resumo
 
 | Pergunta | Resposta |
 |---|---|
-| Dá para ficar em 30 mensagens por segundo? | **Sim para cada ação sozinha** (o pior caso cai de 164 para 18). Várias pessoas agindo no mesmo segundo ainda deram 35, e só a etapa 5, opcional, baixa isso. |
+| Dá para ficar em 30 mensagens por segundo? | **Sim para cada ação sozinha** (o pior caso cai de 164 para 18). Várias pessoas agindo no mesmo segundo ainda deram 35. Só a etapa 5 baixaria isso, e ela não se faz. |
 | Dá para ficar em 10.000 por sessão? | **Não, com 8 pessoas.** O redesenho leva de 37.741 para cerca de 19.200. O próprio sistema de contagem impede ir muito além (parte 4). |
 | Quanto dinheiro economiza? | Quase nada: uma sessão além da cota custa uns 9 centavos de dólar, e passaria a custar uns 5. |
 | Então para que serve? | Folga nos picos e o dobro de sessões no mesmo plano: de 132 para 260 por mês no Pro. |
-| Quanto custa fazer? | Uns 16 dias de trabalho, em 7 etapas. As duas primeiras (2 dias) valem sozinhas. |
-| Recomendação | Não começar antes da estreia. Começar quando um dos sinais da parte 7 aparecer, e trocar a meta agora. |
+| Quanto custa fazer? | Uns 14 dias de trabalho, em 6 etapas, sem a opcional. As duas primeiras (2 dias) valem sozinhas. |
+| Decidido | A meta da parte 4 vale. Começar só quando um dos sinais da parte 7 aparecer. Sem juntar campainhas (a etapa 5 não se faz). |
 
 **De onde vêm os números.** São simulações no computador, com o banco e os módulos de verdade da Sala, mas sem o Supabase real.
 A mesa simulada tem 8 pessoas (2 Mestres, 5 jogadores, 1 espectador) e 1.751 ações em 3 horas. Onde não houve simulação está
@@ -131,9 +132,9 @@ sessão simulada tem 1.751. Com o redesenho a média fica em 10,8 por ação, qu
   pessoas dando ping no mesmo segundo dão 36, e nenhuma etapa muda isso.
 - **A abertura da Sala** fica de fora: é uma vez só, e o tempo entre os passos não foi simulado.
 
-### A meta nova que proponho
+### A meta que vale (decidida em 2026-12-22)
 
-| Meta | Hoje | Proposta |
+| Medida | Hoje | Meta |
 |---|---|---|
 | Pico de uma ação isolada | 164 | até 30 |
 | Pico com várias pessoas agindo juntas | 65 | até 60 |
@@ -219,7 +220,7 @@ prova e revisão. É estimativa.
 | 2 | O banco aprende a tocar a campainha, desligada | 3 | igual | igual |
 | 3 | Os aparelhos trocam as linhas pela campainha | 5 | 23.334 | 122 |
 | 4 | Dano e Vida num envio só | 3 | **19.194** | **18** |
-| 5 (opcional) | Juntar campainhas muito próximas | 2 | cerca de 19.100 | 18 |
+| 5 (não se faz) | Juntar campainhas muito próximas | 2 | cerca de 19.100 | 18 |
 | 6 | Limpeza | 1 | igual | igual |
 
 A rajada (várias pessoas no mesmo segundo) sai de 65 hoje, fica em 35 nas etapas 3 e 4, e chega a 18 no melhor caso da
@@ -239,7 +240,7 @@ anota o contador do painel antes e depois. Acrescentar 20 pings contados, porque
 **O que se ganha.** Saber se a economia é real, e se a escuta repetida do Mestre é cobrada. O contador da campainha, que usei
 numa cópia temporária, entra em `asserts/medicao/tempo-real.mjs` para todas as etapas usarem a mesma régua.
 
-**O que pode dar errado.** O número real ser diferente. Aí o plano é refeito antes de gastar os outros 15 dias.
+**O que pode dar errado.** O número real ser diferente. Aí o plano é refeito antes de gastar os outros 13 dias.
 
 **Volta.** Nada muda no site.
 
@@ -362,6 +363,8 @@ nunca 7 nem 16. Depois Desfazer, e repetir com o co-Mestre agindo junto.
 
 ### Etapa 5, opcional. Juntar campainhas muito próximas (2 dias)
 
+**Não se faz (autor, 2026-12-22, T3).** Fica descrita só como registro.
+
 **O problema.** Lia anda, Rui rola e o Mestre passa o turno no mesmo segundo: 35 mensagens.
 
 **Como ficaria.** Se a campainha tocou para aquele público há menos de meio segundo, o banco não toca de novo. Para nada se
@@ -380,7 +383,7 @@ antes da conferência periódica.
 
 **Volta.** Colocar o intervalo em zero, no banco.
 
-**Recomendação.** Só fazer se a medição real, depois da etapa 4, mostrar picos que incomodem.
+**Situação.** Fora do plano: cada ação aparece na hora, e a rajada fica em 35, dentro da meta de 60.
 
 ### Etapa 6. Limpeza (1 dia, pelo menos um mês depois)
 
@@ -411,7 +414,7 @@ O limite do Pro é de 5 milhões de mensagens por mês e 2.500 por segundo, soma
 Com o teto de gasto ligado (sua decisão A3), passar da cota não gera cobrança: o tempo real pode parar até o mês virar. É
 esse o risco que o redesenho afasta.
 
-**Sinais para começar** (basta um):
+**Sinais para começar** (basta um, e só com um deles se começa):
 
 1. mais de 90 sessões num mês, ou o painel passar de 3,5 milhões de mensagens (70% da cota)
 2. alguém cair da Sala por excesso de mensagens (aparece como `tenant_events` nos registros do Supabase)
@@ -424,21 +427,14 @@ bola de fogo em 8 alvos pode derrubar as conexões por um instante. Elas voltam 
 
 ---
 
-## Parte 8. O que preciso que você decida
+## Parte 8. Decisões tomadas (2026-12-22)
 
-**T1. A meta.**
-- **A (recomendo):** trocar pela da parte 4. Exemplo: Próximo Turno com 9 mensagens e sessão com 19.200 passam como aprovados.
-- **B:** manter 30 e 10.000. O redesenho inteiro ficaria pronto e ainda reprovado.
+O autor escolheu a opção A nas três.
 
-**T2. Quando começar.**
-- **A (recomendo):** esperar um sinal da parte 7. Exemplo: com 20 sessões por mês você usa 15% da cota, e esses 16 dias rendem
-  mais em outra coisa.
-- **B:** fazer já as etapas 0 e 1, 2 dias. Exemplo: abrir uma porta cai de 50 para 18, e você fica sabendo a conta real.
-- **C:** fazer tudo antes da estreia. Mexe na parte mais delicada da Sala logo antes de abrir ao público.
-
-**T3. O atraso na etapa 5** (só se ela for feita).
-- **A (recomendo):** sem juntar. Exemplo: três pessoas agem juntas, todos veem na hora, e o pico chega a 35.
-- **B:** juntar em meio segundo. O pico fica entre 18 e 35, e a última das três ações pode aparecer com até 0,7 segundo de atraso.
+- **T1, a meta:** vale a da parte 4 (até 30 numa ação isolada, até 60 com várias pessoas juntas, média de até 12 por ação e até
+  21.000 numa sessão de 3 horas, com 8 pessoas). Os 30 e 10.000 do plano do VTT deixam de ser o aceite.
+- **T2, quando começar:** só quando um dos sinais da parte 7 aparecer. Até lá a Sala fica como está.
+- **T3, juntar campainhas:** sem juntar. A etapa 5 não se faz.
 
 ---
 

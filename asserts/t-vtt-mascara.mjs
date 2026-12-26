@@ -226,7 +226,7 @@ function mundo({ base = "https://midia.test", cota = Infinity, girado = false, s
   };
   const parede = (id, x1, y1, x2, y2) => ({ id, a: [x1, y1], b: [x2, y2], tipo: "parede" });
   const s = {
-    versao: 1, rede: [], registro: new Map(), r2: new Map(), ops: new Map(), vistas: new Map(), cota, mandato: true, r2Cai: false, naHora: null, recortes: 0, peso: 400, velhas: 0, demora: null, listaCai: false, listaPendura: false,
+    versao: 1, rede: [], registro: new Map(), maior: new Map(), semEnvios: false, r2: new Map(), ops: new Map(), vistas: new Map(), cota, mandato: true, r2Cai: false, naHora: null, recortes: 0, peso: 400, velhas: 0, demora: null, listaCai: false, listaPendura: false,
     tabelas: {
       sala_encontro: [{ versao: 1, documento: { combatentes: [["pj", "Lia"], ["px", "Rui"]].map(([id, nome]) => ({ id, tipo: "personagem", nome, iniciativa: {} })) } }],
       sala_cenas: [{ cena_id: "c1", versao: 1, dados: {
@@ -241,7 +241,8 @@ function mundo({ base = "https://midia.test", cota = Infinity, girado = false, s
     },
   };
   const erro = (codigo) => Object.assign(new Error(codigo), { codigo });
-  const usado = (menos) => [...s.registro].reduce((n, [c, r]) => n + (c === menos ? 0 : r.p_bytes), 0);
+  // Como em midia_recusa: cada caminho conta pelo maior tamanho que já teve, então o vazio por cima não devolve cota.
+  const usado = (caminho, bytes) => [...s.maior].reduce((n, [c, b]) => n + (c === caminho ? 0 : b), 0) + Math.max(s.maior.get(caminho) ?? 0, bytes);
   const transporte = {
     async rpc(nome, args) {
       noAr++;
@@ -258,7 +259,9 @@ function mundo({ base = "https://midia.test", cota = Infinity, girado = false, s
         if (nome === "registrar_midia") { // o que o salas.sql faz: a operação repetida não refaz nada, e a cota não conta a linha trocada
           if (s.ops.has(args.p_op)) return s.ops.get(args.p_op);
           if (!S.lerCaminho(args.p_caminho) || args.p_sala !== SALA) throw erro("Operação Inválida");
-          if (usado(args.p_caminho) + args.p_bytes > s.cota) throw erro("Sala Sem Espaço");
+          if (s.semEnvios) throw erro("Limite de Envios do Dia");
+          if (usado(args.p_caminho, args.p_bytes) > s.cota) throw erro("Sala Sem Espaço");
+          s.maior.set(args.p_caminho, Math.max(s.maior.get(args.p_caminho) ?? 0, args.p_bytes));
           s.registro.set(args.p_caminho, args);
           s.ops.set(args.p_op, {});
           return {};
@@ -456,7 +459,7 @@ const nums = (o) => Object.keys(o).map(Number).sort((a, b) => a - b);
   await w.relogio.avancar(20_000);
   t("5. e não insiste a cada ciclo", w.s.rede.slice(n).filter((x) => x.que === "put").length, 0);
   // Com o arquivo velho mostrando, e a máscara nova sem caber: o velho fica vazio.
-  w.s.cota = [...w.s.registro.values()].reduce((x, r) => x + r.p_bytes, 0);
+  w.s.cota = [...w.s.maior.values()].reduce((x, b) => x + b, 0);
   w.s.peso = 2_000;
   n = w.s.rede.length;
   await w.mudar((tab, ver) => { const c = structuredClone(tab.sala_cenas[0]); c.versao = ver; c.dados.pisos[0].portas[0].estado = "aberta"; tab.sala_cenas = [c]; });
@@ -467,6 +470,19 @@ const nums = (o) => Object.keys(o).map(Number).sort((a, b) => a - b);
   const toda = M.mascarasDosBlocos(w.s.vistas.get(LIA).area, M.geometriaDaArte({ x: 0, y: 0, largura: 1024, altura: 1024 }, manifestoDaImagem(2048, 2048))).borda;
   t("5. com espaço, a borda inteira chega e o aviso sai", [Object.entries(w.baixa(LIA)).filter(([, x]) => !x.vazio).map(([b, x]) => [Number(b), x.m]), w.projetor.ler().aviso, vazamentos(w, LIA)],
     [[...toda].sort(([a], [b]) => a - b), null, 0]);
+  w.projetor.desligar();
+}
+{
+  // O limite de envios do dia: a vista segue sem arte, o Mestre lê o motivo, e no dia seguinte acerta sozinho.
+  const w = mundo();
+  w.s.semEnvios = true;
+  await w.relogio.avancar(0);
+  w.projetor.receber(LOCAL);
+  await w.relogio.avancar(1_500);
+  t("5. sem envios no dia, a vista vai sem arte e com o aviso", [w.puts().length, w.s.vistas.get(LIA).blocos.some((b) => BORDA.includes(b)), w.projetor.ler().aviso], [0, false, "Limite de Envios do Dia"]);
+  w.s.semEnvios = false;
+  await w.relogio.avancar(40_000);
+  t("5. no dia seguinte a borda sobe e o aviso sai", [w.puts().length > 0, w.projetor.ler().aviso], [true, null]);
   w.projetor.desligar();
 }
 {

@@ -308,6 +308,12 @@ t("o pedido passa por JSON", JSON.parse(JSON.stringify(pedido)), pedido);
 const sozinho = R(mundo, { tipo: "CONFIGURAR", chave: "aceitarSozinho", valor: true });
 r = O.operar(sozinho, { tipo: "dano", alvo: "c_ogro", autor: JOGADOR, entrada: { valor: 10 } }, ctx(sozinho));
 t("Aceitar Sozinho aplica na hora, marcado como aceite automático", [r.ok, !!r.pendente, r.operacao.pedido.estado, r.operacao.pedido.automatico, r.operacao.pedido.por.papel], [true, false, "aceito", true, "sistema"]);
+/* N3 (autor, 2026-12-22): o pedido com aviso, ou com a marca sem motivo, espera o Mestre mesmo com Aceitar Sozinho. */
+for (const extra of [{ avisos: ["Fora de Alcance"] }, { esperaMestre: true }]) {
+  const w = O.operar(sozinho, { tipo: "dano", alvo: "c_ogro", autor: JOGADOR, entrada: { valor: 10, ...extra } }, ctx(sozinho));
+  t(`${Object.keys(extra)[0]}: fica pendente mesmo com Aceitar Sozinho`, [w.ok, w.pendente, w.pedido.pedido.estado, hp(w.mundo, "c_ogro") === hp(sozinho, "c_ogro")], [true, true, "pendente", true]);
+  t(`${Object.keys(extra)[0]}: o Mestre aceita`, O.aceitarPedido(w.mundo, w.pedido.id, MESTRE, ctx(w.mundo)).ok, true);
+}
 const pSessao = O.operar(mundo, { tipo: "sessao", alvo: "c_ogro", autor: JOGADOR, passo: (s) => ({ ...s, buffs: [{ id: "x", nome: "Marca" }] }) }, ctx(mundo)).pedido;
 t("o pedido genérico leva o delta medido", pSessao.delta.map((x) => x.caminho), [["buffs"]]);
 

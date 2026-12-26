@@ -73,7 +73,7 @@ export const executarPedido = (pedido, ref, deps = {}) => PEDIDOS[pedido](ref, d
    mesmo aviso. O tamanho DESTA ficha já foi conferido antes (`prepararParaCompartilhar`), então a recusa segue como pronta
    e o banco responde por ela: se a linha não subiu, `link_da_ficha` diz `link_ficha_ausente`, volta a sincronizar uma
    vez e depois vira erro. */
-const ehRecusa = (estado) => /itens recusados/.test(String(estado?.erro ?? ""));
+const ehRecusa = (estado) => estado?.fase === "cheia" || /itens recusados/.test(String(estado?.erro ?? "")); // a nuvem cheia também fala do lote
 
 /**
  * Espera o que está no aparelho chegar à nuvem. Resolve com "pronta", "sem_conta", "erro" ou "cancelado".
@@ -109,13 +109,13 @@ export function esperarEnvio({
         if (antes.fase !== "sincronizando") fim("sem_conta");
         return;
       }
-      if (antes.fase !== "pronta" && antes.fase !== "erro") return;
+      if (!["pronta", "erro", "cheia"].includes(antes.fase)) return;
       mandando = true;
       try { await mandar(); } catch { /* o estado da nuvem conta o que houve */ }
       mandando = false;
       const depois = lerEstado();
       if (depois.fase === "pronta") fim("pronta");
-      else if (depois.fase === "erro") fim(ehRecusa(depois) ? "pronta" : "erro");
+      else if (depois.fase === "erro" || depois.fase === "cheia") fim(ehRecusa(depois) ? "pronta" : "erro");
       // Ainda "enviando": o envio no ar não era o nosso. O aviso dele volta aqui.
     };
     const agendar = () => { clearTimeout(proximo); proximo = setTimeout(avaliar, 0); };

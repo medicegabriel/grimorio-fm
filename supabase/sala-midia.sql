@@ -6,20 +6,28 @@
 --
 -- Bloco ADITIVO e idempotente. Roda DEPOIS do supabase/salas.sql (usa o bloco do modelo 2
 -- dele: sala_midia, fila_apagar_midia, ler_caminho, pode_ler_midia, pode_gravar_midia e
--- enfileirar_midia) e não muda nenhuma função nem tabela de lá. A única coisa nova sobre
+-- enfileirar_midia, midia_recusa, midia_no_r2, midia_uso e midia_envios) e não muda nenhuma
+-- função nem tabela de lá. A única coisa nova sobre
 -- uma tabela antiga é o gatilho em public.salas (abaixo).
 --
 -- O DESENHO. O R2 não tem RLS. Quem decide cada leitura e cada envio é o banco, pelas
 -- mesmas funções da T-28, e o Worker da Cloudflare só repassa:
 --   GET  /m/<caminho>   o Worker pergunta public.midia_pode_ler com o JWT de quem pediu.
 --                       Cada pedido vai ao banco, então a revogação vale no pedido seguinte.
---   PUT  /m/<caminho>   o Worker confere a assinatura WebP, calcula o SHA-256 do corpo e
---                       pergunta public.midia_pode_enviar, que exige a linha de sala_midia
---                       (registrar_midia, que já cobra os 40 MB) com o MESMO sha, o MESMO
---                       tamanho e o tipo image/webp. Sem registro, nada sobe.
+--   PUT  /m/<caminho>   o Worker pergunta public.midia_pode_comecar antes de ler o corpo, corta no
+--                       tamanho máximo, confere a assinatura WebP, calcula o SHA-256 e pergunta
+--                       public.midia_pode_enviar, que exige a linha de sala_midia
+--                       (registrar_midia) com o MESMO sha, o MESMO tamanho e o tipo image/webp.
+--                       Sem registro, nada sobe. É ela que COBRA (2026-12-23): com a linha de
+--                       midia_uso travada, confere os tetos (midia_recusa), soma o arquivo em
+--                       midia_no_r2 e conta o envio do dia. Cada sim vale no máximo um PUT.
 --   a cada 15 min       o gatilho de horário do Worker pega a fila (midia_fila_pegar), apaga
 --                       no R2 pelo vínculo do bucket, confere que sumiu e conclui
---                       (midia_fila_concluir). Não depende do criador nem de aparelho aberto.
+--                       (midia_fila_concluir), e só aí o espaço volta. Não depende do criador
+--                       nem de aparelho aberto. A entrada espera 10 minutos: um PUT autorizado
+--                       antes do fechamento ainda pode estar gravando.
+-- PARAR TODO ENVIO, sem deploy:
+--   update sala_interno.tetos set midia_global_bytes = 0;
 -- Chave do R2 não existe em lugar nenhum (o Worker usa o vínculo do bucket). Do lado do
 -- banco, o Worker usa a chave anon e um segredo próprio da faxina, de que o banco guarda só
 -- o SHA-256: com ele se lê a fila e se marca feito, e nada mais.
@@ -90,21 +98,58 @@ returns boolean language sql stable security definer set search_path = '' as $$
   select auth.uid() is not null and coalesce(sala_interno.pode_ler_midia(p_caminho), false)
 $$;
 
--- Envio: Mestre da Sala aberta do modelo 2 com o mapa ligado (pode_gravar_midia) E a linha
--- registrada com o mesmo sha, o mesmo tamanho e WebP. É isso que faz a cota de 40 MB
--- valer também para o bloco mascarado e para o que o Worker recebe de fato.
-create or replace function public.midia_pode_enviar(p_caminho text, p_sha256 text, p_bytes bigint)
+-- A pergunta barata, antes de o Worker ler o corpo: quem não é Mestre daquela Sala, ou não registrou nada naquele caminho,
+-- não gasta o tempo dele. Não conta nada e não autoriza nada.
+create or replace function public.midia_pode_comecar(p_caminho text)
 returns boolean language plpgsql stable security definer set search_path = '' as $$
-declare v jsonb := sala_interno.ler_caminho(p_caminho);
 begin
-  if auth.uid() is null or v is null or p_sha256 is null or p_sha256 !~ '^[0-9a-f]{64}$'
-     or p_bytes is null or p_bytes < 1 or p_bytes > 41943040 then
+  return auth.uid() is not null and coalesce(sala_interno.pode_gravar_midia(p_caminho), false)
+    and exists (select 1 from public.sala_midia m
+      where m.sala_id = (sala_interno.ler_caminho(p_caminho) ->> 'sala')::uuid and m.caminho = p_caminho and m.tipo = 'image/webp');
+end $$;
+
+-- Envio: Mestre da Sala aberta do modelo 2 com o mapa ligado (pode_gravar_midia) E a linha
+-- registrada com o mesmo sha, o mesmo tamanho e WebP E todos os tetos. O sim é COBRADO aqui,
+-- mesmo que o Worker não chegue a gravar: contar a mais é seguro. VOLÁTIL, porque grava.
+-- As travas, sempre nesta ordem: a Sala (fechar espera, e a fila enxerga o que foi cobrado) e
+-- a linha única de midia_uso (dois envios ao mesmo tempo não passam juntos por um teto).
+create or replace function public.midia_pode_enviar(p_caminho text, p_sha256 text, p_bytes bigint)
+returns boolean language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v      jsonb := sala_interno.ler_caminho(p_caminho);
+  v_sala uuid;
+  v_dono uuid;
+  v_eu   uuid := auth.uid();
+  v_u    sala_interno.midia_uso;
+  v_tem  bigint;
+  v_hoje date;
+begin
+  if v_eu is null or v is null or p_sha256 is null or p_sha256 !~ '^[0-9a-f]{64}$' or p_bytes is null or p_bytes < 1 then
     return false;
   end if;
-  return coalesce(sala_interno.pode_gravar_midia(p_caminho), false)
-    and exists (select 1 from public.sala_midia m
-      where m.sala_id = (v ->> 'sala')::uuid and m.caminho = p_caminho
-        and m.sha256 = p_sha256 and m.bytes = p_bytes and m.tipo = 'image/webp');
+  v_sala := (v ->> 'sala')::uuid;
+  if not coalesce(sala_interno.pode_gravar_midia(p_caminho), false) then return false; end if;
+  select s.dono into v_dono from public.salas s where s.id = v_sala for update;
+  -- De novo, agora com a Sala travada: ela pode ter fechado enquanto esperava.
+  if v_dono is null or not coalesce(sala_interno.pode_gravar_midia(p_caminho), false)
+     or not exists (select 1 from public.sala_midia m where m.sala_id = v_sala and m.caminho = p_caminho
+       and m.sha256 = p_sha256 and m.bytes = p_bytes and m.tipo = 'image/webp') then
+    return false;
+  end if;
+  select * into v_u from sala_interno.midia_uso u where u.id for update;
+  if v_u.id is null or sala_interno.midia_recusa(v_sala, v_eu, p_caminho, p_bytes) is not null then return false; end if;
+
+  select r.bytes into v_tem from sala_interno.midia_no_r2 r where r.caminho = p_caminho;
+  insert into sala_interno.midia_no_r2 as r (caminho, sala_id, dono, bytes) values (p_caminho, v_sala, v_dono, p_bytes)
+  on conflict (caminho) do update set bytes = greatest(r.bytes, excluded.bytes), autorizado_em = now();
+  v_hoje := greatest(v_u.dia, (clock_timestamp() at time zone 'utc')::date);
+  if v_hoje <> v_u.dia then delete from sala_interno.midia_envios e where e.dia < v_hoje; end if;
+  update sala_interno.midia_uso u set bytes = u.bytes + greatest(p_bytes - coalesce(v_tem, 0), 0), dia = v_hoje,
+    envios = case when u.dia = v_hoje then u.envios else 0 end + 1
+  where u.id;
+  insert into sala_interno.midia_envios as e (dia, conta, envios) values (v_hoje, v_eu, 1)
+  on conflict (dia, conta) do update set envios = e.envios + 1;
+  return true;
 end $$;
 
 -- ----------------------------------------------------------------------------
@@ -112,7 +157,8 @@ end $$;
 -- ----------------------------------------------------------------------------
 
 -- As entradas abertas, a mais antiga primeiro. A que já falhou espera uma hora por
--- tentativa (até um dia) antes de voltar, para não travar as outras.
+-- tentativa (até um dia) antes de voltar, para não travar as outras. A entrada nova espera 10
+-- minutos: o PUT autorizado logo antes do fechamento cai no R2 antes da faxina, nunca depois.
 create or replace function public.midia_fila_pegar(p_segredo text, p_limite integer default 50)
 returns table (id bigint, sala_id uuid, caminho text, tipo text, motivo text, tentativas integer)
 language plpgsql stable security definer set search_path = '' as $$
@@ -122,12 +168,14 @@ begin
     select f.id, f.sala_id, f.caminho, f.tipo, f.motivo, coalesce(x.tentativas, 0)
     from sala_interno.fila_apagar_midia f
     left join sala_interno.fila_midia_tentativas x on x.fila_id = f.id
-    where f.feito_em is null
+    where f.feito_em is null and f.criado_em < now() - interval '10 minutes'
       and (x.fila_id is null or x.ultima_em < now() - make_interval(hours => least(x.tentativas, 24)))
     order by f.id
     limit greatest(1, least(coalesce(p_limite, 50), 500));
 end $$;
 
+-- O que saiu do R2 sai também de midia_no_r2, e é só aqui que o espaço volta. A linha de
+-- midia_uso é travada antes de tudo, como em midia_pode_enviar.
 -- p_feitos: os ids que o Worker apagou E conferiu. p_falhas: [{ "id": 1, "erro": "..." }].
 -- A concluída há mais de 30 dias sai da fila.
 create or replace function public.midia_fila_concluir(p_segredo text, p_feitos bigint[], p_falhas jsonb default '[]'::jsonb)
@@ -135,15 +183,26 @@ returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   v_feitos integer;
   v_falhas integer := 0;
+  v_saiu   bigint;
 begin
   perform sala_interno.faxina_confere(p_segredo);
   if coalesce(jsonb_typeof(p_falhas), 'array') <> 'array' or coalesce(cardinality(p_feitos), 0) > 500
      or jsonb_array_length(coalesce(p_falhas, '[]'::jsonb)) > 500 then
     raise exception 'Operação Inválida';
   end if;
-  update sala_interno.fila_apagar_midia f set feito_em = now()
-  where f.id = any (coalesce(p_feitos, '{}'::bigint[])) and f.feito_em is null;
-  get diagnostics v_feitos = row_count;
+  perform 1 from sala_interno.midia_uso u where u.id for update;
+  with feitas as (
+    update sala_interno.fila_apagar_midia f set feito_em = now()
+    where f.id = any (coalesce(p_feitos, '{}'::bigint[])) and f.feito_em is null
+    returning f.sala_id, f.caminho, f.tipo
+  ), sairam as (
+    delete from sala_interno.midia_no_r2 r using feitas f
+    where r.sala_id = f.sala_id and (f.tipo = 'prefixo' or r.caminho = f.caminho)
+      and not exists (select 1 from public.salas s where s.id = f.sala_id and s.status = 'aberta')
+    returning r.bytes
+  )
+  select (select count(*) from feitas), (select coalesce(sum(s.bytes), 0) from sairam s) into v_feitos, v_saiu;
+  update sala_interno.midia_uso u set bytes = greatest(u.bytes - v_saiu, 0) where u.id and v_saiu > 0;
   insert into sala_interno.fila_midia_tentativas as x (fila_id, tentativas, ultimo_erro, ultima_em)
   select f.id, 1, left(nullif(e.value ->> 'erro', ''), 200), now()
   from jsonb_array_elements(coalesce(p_falhas, '[]'::jsonb)) e
@@ -184,8 +243,10 @@ create trigger salas_midia_antes_de_apagar before delete on public.salas
 revoke all on function sala_interno.faxina_confere(text) from public, anon, authenticated;
 revoke all on function sala_interno.salas_midia_antes_de_apagar() from public, anon, authenticated;
 revoke all on function public.midia_pode_ler(text) from public, anon;
+revoke all on function public.midia_pode_comecar(text) from public, anon;
 revoke all on function public.midia_pode_enviar(text, text, bigint) from public, anon;
 grant execute on function public.midia_pode_ler(text) to authenticated;
+grant execute on function public.midia_pode_comecar(text) to authenticated;
 grant execute on function public.midia_pode_enviar(text, text, bigint) to authenticated;
 -- A faxina chega com a chave anon e sem conta: o segredo é a autorização.
 revoke all on function public.midia_fila_pegar(text, integer) from public, authenticated;

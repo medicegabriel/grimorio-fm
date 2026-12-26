@@ -110,6 +110,18 @@ t("DR-14, Sugerir pergunta já com a ação escolhida", plano(sugerir, destino(3
   { disponiveis: ["bonus", "comum"], sugeridas: ["bonus"], faltamM: 4.5 });
 t("Sugerir respeita a ação escolhida ao confirmar", plano(sugerir, { ...destino(350), usarAcoes: ["comum"] }).gasto?.acoes, ["comum"]);
 t("Sugerir não consome ação indisponível", plano(sugerir, { usarAcoes: ["movimento"] }).estado, "escolherAcao");
+/* N2 (autor, 2026-12-22): no mapa do Mestre, sem ação que baste ou fora da vez, ele anda mesmo assim. */
+const semTeto = { andarSemAcoes: true };
+const nemTudo = conf({ limitar: "sugerir" }, { ...base, autor: mestre, turno: turno({}, ["movimento"]) });
+t("N2, sem a marca a Sugerir segue perguntando o que não fecha", plano(nemTudo, destino(1050)).estado, "escolherAcao");
+const andou = plano(nemTudo, { ...destino(1050), ...semTeto });
+t("N2, sem ação que baste o Mestre anda, e gasta só o Movimento que iniciou", [andou.estado, andou.gasto], ["mover", { tipo: "caminhada", acoes: ["movimento"], saldoM: 0 }]);
+const sugerirFora = conf({ limitar: "sugerir" }, { ...outraVez, autor: mestre });
+t("N2, fora da vez o Mestre anda", [plano(sugerirFora, destino(350)).estado, plano(sugerirFora, { ...destino(350), ...semTeto }).estado], ["escolherAcao", "mover"]);
+t("N2, quando as ações cobrem ainda pergunta", plano({ ...sugerir, autor: mestre }, { ...destino(350), ...semTeto }).escolha?.sugeridas, ["bonus"]);
+t("N2, no Automático continua bloqueando", plano({ ...autosaldo, autor: mestre, turno: turno({ caminhada: 1 }, []) }, semTeto).erro, "Deslocamento Insuficiente");
+const doJogador = { ...conf({ limitar: "sugerir", modo: "livre" }, outraVez), autor: { papel: "jogador" }, controla: ["p"] };
+t("N2, a marca não vale para o jogador", plano(doJogador, { ...destino(350), ...semTeto }).estado, "escolherAcao");
 const outroTipo = plano({ ...auto, turno: turno({ caminhada: 8, escalada: 0 }, ["bonus"]) }, { tipo: "escalada" });
 t("escalada usa ação própria e não reutiliza saldo de caminhada", outroTipo.gasto, { tipo: "escalada", acoes: ["bonus"], saldoM: 3 });
 t("voo usa saldo próprio entre dois movimentos", plano({ ...auto, turno: turno({ caminhada: 0, voo: 4 }, []) }, { tipo: "voo" }).gasto?.saldoM, 1);

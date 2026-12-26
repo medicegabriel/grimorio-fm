@@ -15,11 +15,12 @@
    O ENVIO (docs/a-fazer.md, T-33, saída A). O caminho é fixo por conta e bloco, então o arquivo novo vai por cima do velho:
      - sai de `gravada`, depois que o banco aceitou a vista, 1 s depois da primeira mudança. O recorte igual não vai de novo;
      - o bloco que deixou de ser borda recebe um arquivo VAZIO na hora: o caminho continua legível pela conta, e nada na Sala
-       aberta apaga arquivo. O vazio também devolve a cota;
+       aberta apaga arquivo. A cota do caminho segue pelo maior tamanho que ele já teve (trava de custo, 2026-12-23);
      - quando a conta PERDE o que lembrava (época nova, névoa que cobriu de novo), e na primeira vista de cada mandato, que não
        sabe o que o arquivo mostra, o vazio vai ANTES da vista nova, em `preparar`, com prazo. O prazo que venceu não é esperado
        de novo naquele lugar até os vazios chegarem: com o R2 fora, a vista não pode congelar. Passado o prazo a vista segue, e o vazio continua na fila;
-     - Sala Sem Espaço: se o arquivo velho mostra algo, ele é trocado pelo vazio, e o bloco tenta de novo mais tarde;
+     - recusa por teto (Sala, conta, site ou envios do dia): se o arquivo velho mostra algo, ele é trocado pelo vazio, e o bloco
+       tenta de novo mais tarde. O Mestre lê qual teto foi;
      - cada leva termina com o evento `EVENTO_DA_MASCARA` no tópico pessoal da conta, para ela reler os blocos.
    Sem o mandato (`perdeu`) a fila é jogada fora: quem conduz é que envia.
 
@@ -32,7 +33,7 @@ import { cliente } from "./nuvem-sync.js";
 import { ARTE_DO_MAPA, arteDoMapa, caminhoMascarado, EVENTO_DA_MASCARA } from "./sala-arte.js";
 import {
   AVISOS_MIDIA_SALA, BLOCOS_POR_LINHA, enviarMidia, gradeDaMidia, indiceDoBloco, LADO_DO_BLOCO, lerCaminho, paraWebp,
-  posicaoDoBloco, QUALIDADE_WEBP, TIPO_WEBP,
+  posicaoDoBloco, RECUSAS_POR_TETO, TIPO_WEBP,
 } from "./sala-midia.js";
 
 /** O lado do quadrado da máscara, em px da imagem. */
@@ -362,7 +363,7 @@ export function recorteDoNavegador(deposito = depositoDoAparelho) {
     const ctx = tela.getContext("2d");
     ctx.drawImage(aberto.imagem, -(coluna % geo.blocosPorTile) * LADO_DO_BLOCO, -(linha % geo.blocosPorTile) * LADO_DO_BLOCO);
     for (const f of faixasAApagar(mascara, largura, altura)) ctx.clearRect(...f);
-    const pronto = await paraWebp(tela, { codificar: (t) => t.convertToBlob({ type: TIPO_WEBP, quality: QUALIDADE_WEBP }) });
+    const pronto = await paraWebp(tela, { codificar: (t, quality) => t.convertToBlob({ type: TIPO_WEBP, quality }) });
     if (!pronto.ok) throw Object.assign(new Error(pronto.aviso), { aviso: pronto.aviso });
     return { bytes: pronto.bytes, largura, altura };
   }
@@ -416,7 +417,8 @@ export function criarMascara({
   const feitos = new Map();         // caminho -> o conteúdo que está no R2
   const alvos = new Map();          // caminho -> o envio pendente
   const venceram = new Set();       // conta, cena e piso em que o vazio não chegou no prazo
-  const semEspaco = new Set();
+  const semEspaco = new Map();      // caminho -> o teto que o recusou
+  let tetoDoVazio = null;           // o teto que recusou até um vazio (envios do dia, site)
   const semArte = new Set();        // conteúdo que este aparelho não consegue fazer
   let livreEm = 0;                  // até quando a Sala cheia não é tentada de novo
   let faltaWebp = false;
@@ -429,7 +431,8 @@ export function criarMascara({
   let avisoAtual = null;
 
   function conferirAviso() {
-    const novo = semEspaco.size ? AVISOS_MIDIA_SALA.SALA_SEM_ESPACO : faltaWebp ? AVISOS_MIDIA_SALA.SEM_WEBP
+    const teto = [...semEspaco.values()][0] ?? tetoDoVazio;
+    const novo = teto ? teto : faltaWebp ? AVISOS_MIDIA_SALA.SEM_WEBP
       : falhas >= 3 || (!listou && falhasDaLista >= FALHAS_DA_LISTA) ? AVISOS_MIDIA_SALA.FALHA_NO_ENVIO : null;
     if (novo === avisoAtual) return;
     avisoAtual = novo;
@@ -459,7 +462,7 @@ export function criarMascara({
   function acertar() {
     if (fora || !base) return;
     for (const [onde, ctx] of contextos) if (!existe(ctx.conta, ctx.cenaId, ctx.piso)) contextos.delete(onde);
-    for (const caminho of new Set([...feitos.keys(), ...alvos.keys(), ...semEspaco])) {
+    for (const caminho of new Set([...feitos.keys(), ...alvos.keys(), ...semEspaco.keys()])) {
       const c = lerCaminho(caminho);
       const onde = ondeDe(c.conta, c.cena, c.piso);
       const ctx = contextos.get(onde);
@@ -551,6 +554,7 @@ export function criarMascara({
       if (g !== geracao || fora) return;
       if (r.ok) {
         falhas = 0;
+        tetoDoVazio = null;
         feitos.set(caminho, alvo.conteudo);
         if (!vazio) semEspaco.delete(caminho);
         if (alvos.get(caminho) === alvo) alvos.delete(caminho);
@@ -559,9 +563,9 @@ export function criarMascara({
         mudados.get(alvo.onde).blocos.add(alvo.bloco);
         return;
       }
-      if (r.aviso === AVISOS_MIDIA_SALA.SALA_SEM_ESPACO) {
+      if (RECUSAS_POR_TETO.includes(r.aviso)) {
         // O registro foi recusado, então o arquivo velho segue lá: se ele mostra algo, `acertar` põe o vazio por cima.
-        if (!vazio) semEspaco.add(caminho);
+        if (vazio) tetoDoVazio = r.aviso; else semEspaco.set(caminho, r.aviso);
         livreEm = relogio.agora() + ESPERA_SEM_ESPACO_MS;
         alvo.em = livreEm;
         return;
@@ -669,6 +673,7 @@ export function criarMascara({
     esperas = [];
     listados = null;
     listou = false;
+    tetoDoVazio = null;
     falhas = falhasDaLista = 0;
     cancelar?.();
     cancelarVolta?.();

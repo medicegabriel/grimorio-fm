@@ -44,7 +44,7 @@ import { aplicarEfeitoEmAliado } from "../ficha/efeito-em-aliado";
  * O PEDIDO. Jogador mexendo no que não é dele gera um pedido pendente (a
  * intenção, sem delta), que o dono do alvo ou o Mestre aceita. O delta é medido
  * no ACEITE, contra o estado daquela hora. Com Aceitar Sozinho ligado no
- * Encontro, o pedido nasce aceito.
+ * Encontro, o pedido nasce aceito, menos o que espera o Mestre (`esperaOMestre`).
  *
  * O HISTÓRICO. O que OUTRA pessoa fez num combatente fica em `historico` no
  * estado dele (teto de 500, a mais antiga sai, autor 2026-11-17), separado do
@@ -802,7 +802,7 @@ export function operar(mundo, intencao, ctx = {}) {
   if (!c) return { mundo, ok: false, erro: "Combatente Ausente" };
   const via = autoridade(intencao.autor, c);
   if (via === "recusada") return { mundo, ok: false, erro: "Sem Permissão" };
-  if (via === "pedido" && !mundo.encontro.config?.aceitarSozinho) {
+  if (via === "pedido" && (!mundo.encontro.config?.aceitarSozinho || esperaOMestre(intencao))) {
     const p = novoPedido(mundo, intencao, ctx);
     if (p.erro) return { mundo, ok: false, erro: p.erro };
     return { mundo: registrarPedido(mundo, p.pedido), ok: true, pendente: true, pedido: p.pedido };
@@ -862,6 +862,9 @@ export function aceitarOuRecusar(mundo, pedidoId, quem, ctx = {}) {
    O texto vem do aparelho de outra pessoa, então só entra o que está nesta lista. */
 export const AVISOS_DO_PEDIDO = Object.freeze(["Fora de Alcance", "Sem Linha de Visão", "Cobertura Total"]);
 export const avisosDoPedido = (op) => (Array.isArray(op?.entrada?.avisos) ? AVISOS_DO_PEDIDO.filter((a) => op.entrada.avisos.includes(a)) : []);
+/* Com aviso, o Aceitar Sozinho não vale (autor, 2026-12-22). O alvo com dono não recebe o texto, que diria de onde veio o ataque:
+   vai só a marca `esperaMestre`, sem o motivo. */
+export const esperaOMestre = (op) => op?.entrada?.esperaMestre === true || avisosDoPedido(op).length > 0;
 
 /** A metade do alvo usa o resultado rolado no envio e a sessão vigente no aceite. */
 export function medirPedidoEmAliado(mundo, pedido, ctx = {}) {

@@ -393,7 +393,7 @@ abaixo é só o que não segue essa regra, ou o que se lê antes de tudo.
 | `src/nuvem/sala-cliente.js`, `sala-encontro.js`, `sala-espelho.js` | o cliente da Sala (tempo real, ligação do Mestre, espelho do jogador) |
 | `src/nuvem/sala-lance.js`, `sala-vtt.js`, `sala-projetor.js` | a Sala modelo 2: o Encontro no banco, o mapa e o projetor |
 | `supabase/salas.sql` | o banco da Sala: tabelas, RLS e RPCs |
-| `supabase/sala-midia.sql`, `cloudflare/sala-midia/` | a mídia da Sala modelo 2 no R2 (o Worker ainda não foi publicado em 2026-12-22) |
+| `supabase/sala-midia.sql`, `cloudflare/sala-midia/` | a mídia da Sala modelo 2 no R2 (Worker publicado em 2026-12-23, com a trava de custo; o mapa segue desligado) |
 
 O compartilhamento de fichas usa `src/nuvem/link-*.js` e `supabase/migrations/20261202191424_fichas_por_link.sql`, com contrato em `docs/fichas-por-link.md`.
 

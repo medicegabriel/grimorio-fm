@@ -201,7 +201,7 @@ function oferecerReacoes({ caminho, de, para, lado, grade, diagonal, criaturas, 
   return [...pedidos.values()];
 }
 
-function avaliarOrcamento(custoM, tipo, limite, deslocamentoM, turno, usarAcoes) {
+function avaliarOrcamento(custoM, tipo, limite, deslocamentoM, turno, usarAcoes, andarSemAcoes) {
   if (custoM === null || !Number.isFinite(deslocamentoM)) return { aviso: "Deslocamento Manual" };
   if (!turno || limite === LIMITAR_DESLOCAMENTO.NAO) return {};
   const saldo = turno.saldosM?.[tipo] ?? 0;
@@ -215,7 +215,7 @@ function avaliarOrcamento(custoM, tipo, limite, deslocamentoM, turno, usarAcoes)
     if (limite === LIMITAR_DESLOCAMENTO.AUTOMATICO) {
       if (quantidade > disponiveis.length) return recusa("Deslocamento Insuficiente");
       escolhidas.push(...sugeridas);
-    } else {
+    } else if (!(andarSemAcoes && quantidade > disponiveis.length)) {
       const selecao = new Set(usarAcoes);
       if (selecao.size !== quantidade || [...selecao].some((a) => !disponiveis.includes(a))) {
         return { estado: "escolherAcao", escolha: { disponiveis, sugeridas, faltamM: arredondar2(falta) } };
@@ -231,6 +231,8 @@ function avaliarOrcamento(custoM, tipo, limite, deslocamentoM, turno, usarAcoes)
  * turno.saldosM guarda os metros restantes por tipo após Andar, Escalar ou Voar. O chamador aplica
  * gasto somente após a gravação e fornece o saldo corrente ao repetir ou aceitar um pedido.
  * Em controle da Sala, controladores e mestres vêm da projeção autorizada para a operação.
+ * entrada.andarSemAcoes (autor, 2026-12-22): no mapa do Mestre, em Sugerir, quando nem as ações que sobram cobrem o caminho (ou
+ * não é a vez do token) não há o que perguntar e o Mestre anda. Só vale com o autor Mestre.
  */
 function planejar(contexto, entrada, aprovado = false) {
   const { chave, encontro, cena, espacos = {}, controla = [], naSala = false } = contexto;
@@ -276,7 +278,8 @@ function planejar(contexto, entrada, aprovado = false) {
 
   const deslocamentoM = espaco?.deslocamentoM?.[tipo] ?? null;
   const turno = emLuta ? (contexto.turno ?? {}) : null;
-  const orcamento = avaliarOrcamento(medida.custoM, tipo, conf.limitar, deslocamentoM, turno, usarAcoes);
+  const orcamento = avaliarOrcamento(medida.custoM, tipo, conf.limitar, deslocamentoM, turno, usarAcoes,
+    ehMestre(autor) && entrada.andarSemAcoes === true);
   const medicao = { metros: medida.metros, custoM: arredondar2(medida.custoM), deslocamentoM };
   if (orcamento.estado) return { ...orcamento, ...medicao };
 

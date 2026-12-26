@@ -19,6 +19,17 @@ revoke all on balanceamento_interno.fichas from public, anon, authenticated;
 grant usage on schema balanceamento_interno to service_role;
 grant select, insert, update on balanceamento_interno.fichas to service_role;
 
+-- O teto de linhas da amostra (2026-12-23). Cheia, a ficha NOVA é ignorada calada e a que já está segue atualizando. Muda sem deploy:
+--   update balanceamento_interno.tetos set linhas = 40000;
+create table if not exists balanceamento_interno.tetos (
+  id boolean primary key default true check (id),
+  linhas integer not null default 20000 check (linhas >= 0)
+);
+insert into balanceamento_interno.tetos (id) values (true) on conflict (id) do nothing;
+alter table balanceamento_interno.tetos enable row level security;
+revoke all on balanceamento_interno.tetos from public, anon, authenticated;
+grant select on balanceamento_interno.tetos to service_role;
+
 -- A chave chega em hash. Um salvamento atrasado jamais troca um mais recente.
 -- Um resumo nulo retira a ficha da amostra e conserva a ordem dos salvamentos.
 create or replace function public.balanceamento_gravar(
@@ -27,7 +38,9 @@ create or replace function public.balanceamento_gravar(
 language sql security invoker set search_path = ''
 as $$
   insert into balanceamento_interno.fichas as f (chave, salvo_em, resumo)
-  values (p_chave, p_salvo_em, p_resumo)
+  select p_chave, p_salvo_em, p_resumo
+  where exists (select 1 from balanceamento_interno.fichas e where e.chave = p_chave)
+     or (select count(*) from balanceamento_interno.fichas) < (select t.linhas from balanceamento_interno.tetos t where t.id)
   on conflict (chave) do update
     set salvo_em = excluded.salvo_em, recebido_em = now(), resumo = excluded.resumo
   where excluded.salvo_em > f.salvo_em;

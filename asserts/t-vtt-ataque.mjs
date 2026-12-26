@@ -405,7 +405,7 @@ const DEF = ogro.derivado.defesa;
   t("uso da Picada: TR sem dano e a condição", [usoPicada.tr, usoPicada.dano, usoPicada.condicoes], [{ cd: 15, tipo: "fortitude", efeito: "nenhum" }, null, [{ nome: "envenenado", forca: "media" }]]);
   const falha = passo("trDoAlvo", { atacante: gob, alvo: lia, uso: usoPicada, rolagens: { tr: { total: 3, natural: 2 } } });
   t("falha no TR: a condição entra, no nome do Afty", [falha.acao, falha.avisos, falha.passo.resultado.operacoes],
-    ["previa", ["Falha no TR"], [{ tipo: "condicao", alvo: "c_lia", entrada: { modo: "adicionar", condicao: { nome: "Envenenado", forca: "media" }, aplicadorId: "c_gob" } }]]);
+    ["previa", ["Falha no TR"], [{ tipo: "condicao", alvo: "c_lia", entrada: { modo: "adicionar", condicao: { nome: "Envenenado", forca: "media", rodadas: 1 }, aplicadorId: "c_gob" } }]]);
   t("sucesso no TR: nenhuma condição", passo("trDoAlvo", { atacante: gob, alvo: lia, uso: usoPicada, rolagens: { tr: { total: 30, natural: 20 } } }).passo.resultado.operacoes, []);
   const ap = O.operarPassoDeAutomacao(w, falha.passo, { autor: MESTRE }, ctxDe(w));
   t("aplicada pelo verbo do Afty: Lia Envenenada", [ap.resultados[0].ok, (estadoDe(ap.mundo, "c_lia").condicoes ?? []).map((c) => c.nome ?? c)], [true, ["Envenenado"]]);
@@ -457,6 +457,26 @@ const DEF = ogro.derivado.defesa;
   const vezDoOgro = passar(no252);
   t("o fim do turno do alvo não a tira da 2.5.2", gob(vezDoOgro), [["envenenado", 1, "c_ogro"]]);
   t("o fim do turno de quem atacou tira", gob(passar(vezDoOgro)), []);
+}
+
+/* ---------------------------------------------------------------- 6a2. Ação da 2.5.2 em alvo do Afty: a regra da 2.5.2 (N1, autor, 2026-12-22) */
+{
+  const conv = (c) => AT.condicaoNoMotorDoAlvo(c, "252", "afty").condicao;
+  t("1 rodada, menos as permanentes (Caído e a escada do Sangramento), e a rodada que veio vale", [
+    conv({ nome: "envenenado" }).rodadas, conv({ nome: "Caído" }).rodadas, conv({ nome: "sangramento fraco" }).rodadas,
+    conv({ nome: "sangramento extremo" }).rodadas, conv({ nome: "envenenado", rodadas: 3 }).rodadas,
+  ], [1, undefined, undefined, undefined, 3]);
+  const passar = (m) => R(m, { tipo: "PROXIMO_TURNO", derivados: M.derivarEncontro(m).mapa });
+  const inicio = R(mundo(), { tipo: "COMECAR", derivados: M.derivarEncontro(w).mapa });
+  const mordida = { id: "a_mordida", name: "Mordida", attackType: "tr_individual", cd: 15, trType: "fortitude", damage: null, conditions: [{ name: "envenenado", level: "fraca" }, { name: "caido", level: "fraca" }] };
+  const p = passo("trDoAlvo", { atacante: lado(inicio, "c_gob"), alvo: lado(inicio, "c_lia"), uso: AT.usoDaAcao252(mordida, dGob), rolagens: { tr: { total: 3, natural: 2 } } });
+  const posta = O.operarPassoDeAutomacao(inicio, p.passo, { autor: MESTRE }, ctxDe(inicio)).mundo;
+  const lia = (m) => (estadoDe(m, "c_lia").condicoes ?? []).map((c) => [c.nome, c.aplicadorId ?? null]);
+  // Quem não tem duração não ganha a marca do aplicador (redutor.js), como já era.
+  t("as duas entram, a de 1 rodada com quem atacou", lia(posta), [["Envenenado", "c_gob"], ["Caído", null]]);
+  const fimLia = passar(passar(passar(posta)));
+  t("valem até o turno seguinte de quem atacou", lia(fimLia), [["Envenenado", "c_gob"], ["Caído", null]]);
+  t("no fim dele a de 1 rodada sai e Caído fica", lia(passar(fimLia)), [["Caído", null]]);
 }
 
 /* ---------------------------------------------------------------- 6b. TR do alvo da 2.5.2 */

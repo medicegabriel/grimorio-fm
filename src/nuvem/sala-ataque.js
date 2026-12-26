@@ -7,7 +7,8 @@
    e quem flanqueia não chegam ao jogador, então a tela não diz se acertou nem se há flanco.
 
    ⚠ ALCANCE E COBERTURA AVISAM, NUNCA IMPEDEM (plano do VTT, seção 2.9 e DR-06). O pedido leva Fora de Alcance, Sem Linha de Visão e
-   Cobertura Total para o Mestre confirmar. Com alvo de outra conta ele vai sem isso: o dono leria de onde veio o ataque.
+   Cobertura Total para o Mestre confirmar. Com alvo de outra conta ele vai sem isso: o dono leria de onde veio o ataque, e o
+   pedido leva só a marca `esperaMestre`. Nos dois casos o Aceitar Sozinho não vale (autor, 2026-12-22).
 
    ⚠ A ROLAGEM SAI UMA VEZ. A loja da sessão reaplica as edições pendentes quando chega uma versão nova, e rolar dentro da edição
    trocaria o dano depois do pedido enviado. Por isso a sessão nova é calculada fora e entra por `reaplicarSobre`.
@@ -184,7 +185,10 @@ export function rolarAtaqueDoJogador({ retrato, meu, uso, alvoId, modo = "normal
   });
   if (uso.dano.tipo && !uso.tiposMistos) pedido.entrada.tipoDano = uso.dano.tipo;
   const avisos = AVISOS_DO_PEDIDO.filter((a) => previa?.avisos.includes(a));
-  if (avisos.length && !retrato.resumos?.[alvoId]?.dono) pedido.entrada.avisos = avisos;
+  if (avisos.length) {
+    if (retrato.resumos?.[alvoId]?.dono) pedido.entrada.esperaMestre = true;
+    else pedido.entrada.avisos = avisos;
+  }
   return { ok: true, ataque, dano, pedido };
 }
 

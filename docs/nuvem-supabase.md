@@ -202,6 +202,8 @@ projeto Supabase (o pedaço antes de `.supabase.co` na Project URL).
    (`sb_publishable_...`). **Nunca** use a `secret` nem a `service_role`.
 7. Authentication, Sign In / Providers, abra Google: ali aparece a **Callback URL**
    (`https://<ref>.supabase.co/auth/v1/callback`). Copie, ela serve para o Google e o Discord.
+   Aplique também `supabase/migrations/20261208190132_guarda_chaves_vtt.sql` e, depois dela,
+   `20261223120000_cota_da_nuvem.sql` (a cota por conta).
 8. Para habilitar o compartilhamento de fichas, aplique a migração depois de `esquema.sql`, conforme
    [Fichas por Link](#fichas-por-link).
 
@@ -638,7 +640,7 @@ Todo corte continua no banco. O que o jogador não pode ver não sai dele.
 Os mapas e tokens da Sala não ficam no Supabase: vão para o bucket R2 privado `sala-midia`, servido pelo Worker de
 `cloudflare/sala-midia/` (lógica em `src/nuvem/sala-midia.js`). O SQL é `supabase/sala-midia.sql`, aditivo, depois do `salas.sql`,
 aplicado no projeto em 2026-12-21. O R2 não tem RLS: a cada leitura o Worker pergunta `midia_pode_ler` com o JWT de quem
-pediu, e a cada envio `midia_pode_enviar`, que exige o registro feito por `registrar_midia` (WebP, mesmo SHA-256, 40 MB por Sala).
+pediu, e a cada envio `midia_pode_enviar`, que exige o registro feito por `registrar_midia` (WebP, mesmo SHA-256) e cobra os tetos da seção seguinte.
 A cada 15 minutos o gatilho do Worker esvazia a fila (`midia_fila_pegar`, `midia_fila_concluir`) com um segredo próprio da
 faxina, de que o banco guarda só o SHA-256. O Worker usa o vínculo do bucket, sem chave do R2, e a chave anon do Supabase;
 `SUPABASE_ANON_KEY` e `SEGREDO_FAXINA` entram por `npx wrangler secret put`. O site acha o Worker por `VITE_SALA_MIDIA_URL`.
@@ -646,10 +648,44 @@ faxina, de que o banco guarda só o SHA-256. O Worker usa o vínculo do bucket, 
 **Situação em 2026-12-22: o Worker ainda não foi publicado.** Sem ele a imagem não sobe nem desce pela Sala, e a fila de
 apagar não tem quem a esvazie (o segredo da faxina também não foi configurado). O roteiro do autor está em `docs/vtt-t33-roteiro.md`.
 
+### Travas de custo do R2 (2026-12-23)
+
+O autor aprovou no máximo US$ 10 por mês na Cloudflare, mesmo sob ataque. Os tetos são colunas de `sala_interno.tetos` e mudam sem deploy:
+
+| Coluna | Valor |
+|---|---|
+| `midia_arquivo_bytes` (bloco, vista e retrato) e `midia_material_bytes` | 512 KB e 2 MB |
+| `midia_sala_bytes` e `midia_sala_arquivos` | 40 MB e 2.000 |
+| `midia_conta_bytes` (da conta dona, com as Salas fechadas e a fila) | 200 MB |
+| `salas_por_dia` (24 h corridas) e `salas_guardadas` | 10 e 30 |
+| `midia_envios_conta_dia` e `midia_envios_global_dia` (dia em UTC) | 5.000 e 30.000 |
+| `midia_global_bytes` | 50 GB |
+
+- **Parar tudo:** `update sala_interno.tetos set midia_global_bytes = 0;`. O valor de volta é `50000000000`.
+- **O livro.** `sala_interno.midia_no_r2` tem uma linha por caminho com o MAIOR tamanho já autorizado nele, e só `midia_fila_concluir` a apaga, depois de o Worker conferir. Trocar um arquivo por outro menor não devolve espaço. `sala_interno.midia_uso` é a linha única com a soma e os envios do dia: todo envio a trava antes de conferir.
+- **Quem cobra** é `midia_pode_enviar`, um envio por sim, mesmo que o Worker não chegue a gravar. `registrar_midia` faz as mesmas perguntas (`midia_recusa`) só para o Mestre ler o motivo.
+- **O Worker** pergunta `midia_pode_comecar` antes de ler o corpo, corta no tamanho máximo e responde 201 sem regravar o que já está lá. Os 512 KB e 2 MB também estão em `sala-midia.js`: subir o teto pede os dois lugares e um `wrangler deploy`.
+- **A faxina** espera 10 minutos por entrada, para o envio autorizado logo antes do fechamento. A fila leva uma entrada por Sala, só das que tiveram envio.
+- **O pior mês (31 dias):** 40 GB pagos (US$ 0,74), 930.000 gravações e 595.200 listagens (1.525.200 de Classe A, menos 1 milhão grátis, cobrado por milhão inteiro: US$ 4,50). A Classe B cabe no grátis e o Worker fica no plano Free, que para em vez de cobrar. **Total: US$ 5,24.** O `t-sala-midia` refaz a conta e reprova se passar de 10.
+- **Ver o uso:** `select u.bytes / 1e9 as gb, u.dia, u.envios from sala_interno.midia_uso u;`. Por conta: `select dono, sum(bytes) / 1e6 as mb from sala_interno.midia_no_r2 group by 1 order by 2 desc limit 10;`
+
+Muitas contas juntas podem gastar os tetos globais. Aí a imagem para de subir para todos até o dia virar ou a faxina passar, e a conta não cresce.
+
+### Travas de volume do Supabase (2026-12-23)
+
+- **Nuvem pessoal** (`supabase/migrations/20261223120000_cota_da_nuvem.sql`): por conta, 6.000 linhas e 60 MB em `fichas`, 2.000 linhas e 60 MB em `chaves` (com as do VTT), em `nuvem_interna.tetos`. O maior uso real era de 834 fichas e 4,3 MB de chaves. Só o crescimento recusa, com `Nuvem Cheia` e o código `22GNC`. No site a linha recusada segue como não enviada, a Conta mostra Nuvem Cheia, e ela sobe quando houver espaço. A conta anônima não grava.
+- **Sala** (`sala_interno.tetos`): 30 MB de fichas e sessões (`fichas_bytes_por_sala`), 30 cenas e 30 MB de cenas, 5.000 desenhos contando os apagados. Um desenho apagado que volta ocupa uma das 500 vagas.
+- **Registro:** o chat guarda só id, texto e autor. Quem não é Mestre tem 1.000 mensagens e 2.500 operações por Sala. Os Mestres e o resto têm orçamentos separados de 10.000 operações e 30 MB, então ninguém deixa o Mestre em Registro Cheio. A conta mora em `sala_interno.registro_uso`.
+- **Nome e avatar** vêm de `auth.identities`, que só o login escreve, e o avatar só de `googleusercontent.com` e `cdn.discordapp.com`.
+- **Balanceamento:** 20.000 linhas (`balanceamento_interno.tetos`). Cheio, a ficha nova é ignorada e a que já está atualiza.
+
+Provas: `supabase/prova-travas-pglite.mjs` e a parte 6 de `supabase/prova-midia-pglite.mjs`.
+
 ### Custo do tempo real no modelo 2 (T-36, 2026-12-22)
 
 A medição **reprovou** o orçamento: pico de 168 mensagens em 1 s (entre 92 e 168 conforme a rede; o aceite era 30) e 39.899
-numa sessão simulada de 3 horas (o aceite era 10.000). O pico pode passar dos 100 por segundo do plano grátis, que é o plano de
+numa sessão simulada de 3 horas (o aceite era 10.000). A meta que vale desde 2026-12-22 e o redesenho, que espera um sinal
+para começar, estão em `docs/vtt-tempo-real-plano.md`. O pico pode passar dos 100 por segundo do plano grátis, que é o plano de
 hoje. A decisão D-04 do autor é o Supabase Pro (cerca de 125 sessões por mês), ainda não assinado. Os cortes propostos estão em
 `docs/vtt-t36-medicao.md` e a hospedagem com os gatilhos em `docs/vtt-t60-hospedagem.md`.
 
@@ -666,7 +702,8 @@ hoje. A decisão D-04 do autor é o Supabase Pro (cerca de 125 sessões por mês
   Grave lá a versão que o dono pode ver (sem o combatente Oculto que agiu, sem a rolagem de criatura
   que ele não vê). O banco não enxerga dentro da sessão.
 - Aceitar Sozinho é do aparelho do Mestre: o pedido nasce pendente e o Mestre aceita pelo
-  `responder_pedido` (o jogador não consegue medir o delta de uma criatura que não lê).
+  `responder_pedido` (o jogador não consegue medir o delta de uma criatura que não lê). O pedido com aviso de ataque, ou com
+  a marca `entrada.esperaMestre` (alvo com dono, sem dizer o motivo), não é aceito sozinho (`pedidosQueEntramSozinhos`).
 - Presence com `supabase.channel('sala:<id>', { config: { private: true } })`. Com "Allow public access" desligado
   TODO canal é privado, e a documentação não diz se um canal só de `postgres_changes` entra sem política em
   `realtime.messages`. O mais simples é pôr as `postgres_changes` no mesmo canal `sala:<id>`, e a 7b confirma no projeto.
@@ -1039,7 +1076,7 @@ Mestre. Para garantir a gravação simultânea das duas sessões mesmo nesse cas
 Só com a nuvem ligada (conta Google ou Discord entrada).
 
 **Mestre**
-1. Abra o Encontro (planejando ou em luta) e clique em **Abrir Sala** no cabeçalho. Escolha uma senha (4 a 64 caracteres). O código de 6 caracteres e o link
+1. Abra o Encontro (planejando ou em luta) e clique em **Abrir Sala** no cabeçalho. Escolha uma senha (4 a 64 caracteres, o autor decidiu manter o mínimo de 4 em 2026-12-23). O código de 6 caracteres e o link
    `/Sala/<código>` aparecem com Copiar. Cada Mestre tem até 2 Salas abertas.
 2. Mande o link e a senha aos jogadores. Criatura nova entra **Oculta**: troque a visão de cada uma (Oculta, Só Nome, Barra de Vida, Aberta) quando quiser mostrá-la.
 3. Conduza a luta como no Encontro local. O personagem de cada jogador entra no Encontro sozinho, e o Mestre muda Vida, PE, Alma, condições e Efeitos nele. Cada mudança

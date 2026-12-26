@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 
 import { TIPO, MOTOR, ehLigado, estadoDoCombatente, fichaDoCombatente } from "../modelo";
-import { aliadosDisponiveis, avisosDoPedido, mensagemDaOperacao, ROTULO_OPERACAO, turnoEmCursoDe } from "../operacoes";
+import { aliadosDisponiveis, avisosDoPedido, esperaOMestre, mensagemDaOperacao, ROTULO_OPERACAO, turnoEmCursoDe } from "../operacoes";
 import { LOG_TIPOS } from "../afty-encontro";
 import { dadosVidaDoConteudo } from "../../ficha/ficha-conteudo-uso";
 import { cdParaEstabilizar } from "../../ficha/ficha-morte-mesa";
@@ -500,6 +500,7 @@ function ListaDePedidos({ pedidos, encontro, acoes }) {
             <p className="ec-pedido-texto"><b>{ROTULO_OPERACAO[p.tipo] ?? "Operação"}{v}</b> em {alvo?.nome ?? "Combatente"}</p>
             <p className="ec-pedido-meta">De {de?.nome ?? PAPEL_ROTULO[p.autor?.papel] ?? "Jogador"} · {hora(p.quando)}</p>
             {avisosDoPedido(p).map((a) => <Aviso key={a}>{a}</Aviso>)}
+            {esperaOMestre(p) && !avisosDoPedido(p).length && <Aviso>Conferir Ataque</Aviso>}
             <span className="ec-pedido-botoes">
               <button type="button" className="afty-botao" data-afty-tom="cura" onClick={() => acoes.aceitar(p.id)}><Check aria-hidden="true" />{doJogador ? "Aceitar pelo Jogador" : "Aceitar"}</button>
               <button type="button" className="afty-botao" onClick={() => acoes.recusar(p.id)}><X aria-hidden="true" />Recusar</button>
