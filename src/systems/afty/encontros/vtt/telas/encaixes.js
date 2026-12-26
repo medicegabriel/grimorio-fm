@@ -15,7 +15,8 @@
                `ferramentas: ["paredes"]` diz de quais ferramentas o painel é. Na moldura flutuante ele abre num cartão ao
                lado do trilho com a ferramenta, com `cartao: true`, em vez de um ícone da coluna. `aoEscolher(camera,
                avisar) => cancelar` avisa que algo foi escolhido no mapa, e o cartão fechado abre de novo.
-               `soNoCartao: true` nunca é uma aba: só existe com a ferramenta em uso, e no celular mora na folha.
+               `soNoCartao: true` nunca é uma aba: só existe com a ferramenta em uso, e no celular mora na folha, ou à vista
+               embaixo do mapa com `aVista: true`. `visivel?(consulta)` tira o painel da tela.
    AÇÃO        { id, rotulo, icone, ordem, papeis, soNoComputador, aoAcionar(api), ativa?(api),
                indisponivel?(api), visivel?(api) }. `indisponivel` devolve o motivo em Title Case, ou null.
                Na moldura flutuante (./arranjo.js) a ação tem lugar: `lugar: "turno"` (o padrão) é a ilha do turno, e

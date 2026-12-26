@@ -14,8 +14,10 @@ import { criarAndarNoTeclado, direcaoDaTecla } from "./andar-no-teclado.js";
 import { criarCamera } from "./camera.js";
 import { acesoNoTrilho, acoes as lerAcoes, assinar as assinarEncaixes, doPapel, paineis as lerPaineis } from "./paineis.js";
 import { ferramentas as lerFerramentas } from "../ferramentas/itens.js";
+import { formasAoVivo } from "../ferramentas/ao-vivo.js";
 import { camadasDoAparelho } from "../ferramentas/camadas.js";
 import { estadoDasFerramentas } from "../ferramentas/estado.js";
+import MostrarNaSala from "../ferramentas/MostrarNaSala.jsx";
 import { PAINEL_DAS_NOTAS } from "../ferramentas/notas.js";
 import { INTERVALO_DO_PING_MS } from "../ferramentas/ping.js";
 import { celulaDe, ladoDoToken, notaNoPonto } from "./geometria.js";
@@ -369,7 +371,7 @@ export default function MolduraDoMapa({
   const acoes = doPapel(useSyncExternalStore(assinarEncaixes, lerAcoes), papel);
   const todasAsFerramentas = doPapel(useSyncExternalStore(assinarEncaixes, lerFerramentas), papel);
   const ferramentas = todasAsFerramentas.filter((f) => !f.oculta); // as que têm botão
-  const daDireita = paineis.filter((p) => p.lado === "direito");
+  const daDireita = paineis.filter((p) => p.lado === "direito" && (p.visivel?.({ papel, contexto }) ?? true));
   // A biblioteca na faixa estreita é só do Mestre (seção 2.3), salvo o painel que declara `naFaixaEstreita`.
   const daEsquerda = paineis.filter((p) => p.lado === "esquerdo" && (!estreita || papel === "mestre" || p.naFaixaEstreita));
 
@@ -403,6 +405,7 @@ export default function MolduraDoMapa({
   const sobre = useRef(null); // o token sob o mouse
   const formas = useRef([]);
   const reguaDaFerramenta = useRef(null);
+  const aoVivo = useRef([]); // a régua e a mira dos outros da Sala, que chegam várias vezes por segundo e não passam pelo React
   const instancia = useRef(null);
   /* O jeito de quem está fora abrir um painel da direita: o menu do token e o toque duplo recebem `{ abrirPainel }`. No celular o
      menu é uma folha, e o painel espera a entrada dela sair do histórico. */
@@ -424,7 +427,7 @@ export default function MolduraDoMapa({
       alvo: s.alvo,
       sobre: sobre.current,
       pings: s.pings,
-      formas: s.anel ? [...formas.current, s.anel] : formas.current,
+      formas: [...aoVivo.current, ...formas.current, ...(s.anel ? [s.anel] : [])],
       regua: emPares(arrasto.current?.regua ?? reguaDaFerramenta.current ?? s.regua),
     });
   }, []);
@@ -469,6 +472,19 @@ export default function MolduraDoMapa({
     desenhista.desenharVisao(visao ?? { area: null, memoria: null });
   }, [desenhista, visao]);
   useEffect(() => { pintarInterface(); }, [desenhista, selecao, vezTokenId, alvoTokenId, pings, regua, anelDaNota, pintarInterface]);
+
+  const medidas = contexto?.medidas ?? null;
+  const diagonal = contexto?.diagonal;
+  useEffect(() => {
+    if (!medidas) return undefined;
+    const refazer = () => {
+      aoVivo.current = medidas.ler().flatMap((m) => formasAoVivo(m, { cena, piso, diagonal }));
+      pintarInterface();
+    };
+    refazer();
+    const parar = medidas.ouvir(refazer);
+    return () => { parar(); aoVivo.current = []; pintarInterface(); };
+  }, [medidas, cena, piso, diagonal, desenhista, pintarInterface]);
 
   useEffect(() => blocos?.assinar({ aoFalhar: () => setFalhasDeImagem((n) => n + 1) }), [blocos]);
 
@@ -1126,7 +1142,7 @@ export default function MolduraDoMapa({
   });
   // Escolher uma ferramenta com opções troca o Mais por elas, na mesma folha: o mapa segue livre por cima.
   const abrirOpcoes = () => { soNaFolha("opcoes"); setOpcoesNaFolha(true); };
-  const usar = (id, juntos) => () => { setFerramentaId(id); setSomar(juntos); if (opcoesDoCelular(id)) abrirOpcoes(); else fecharFolha(); };
+  const usar = (id, juntos) => () => { setFerramentaId(id); setSomar(juntos); const com = opcoesDoCelular(id); if (com && !com.aVista) abrirOpcoes(); else fecharFolha(); };
   const emUsoAgora = somando ? "somar" : ferramenta?.id ?? "mover";
   const itemDoCelular = (x) => {
     const { tipo, id, item } = x;
@@ -1408,7 +1424,7 @@ export default function MolduraDoMapa({
                 {abreEmFolha && somando && botaoDeSomar(true)}
                 {opcoes && (
                   <div className="vtt-opcoes-do-celular">
-                    <button type="button" className="vtt-botao" onClick={abrirOpcoes}><SlidersHorizontal size={18} aria-hidden="true" />Opções</button>
+                    {opcoes.aVista ? <MostrarNaSala /> : <button type="button" className="vtt-botao" onClick={abrirOpcoes}><SlidersHorizontal size={18} aria-hidden="true" />Opções</button>}
                     {marcados > 0 && (
                       <button type="button" className="vtt-botao" onClick={() => estadoDasFerramentas().mandar("apagar")}><Trash2 size={18} aria-hidden="true" />Apagar</button>
                     )}

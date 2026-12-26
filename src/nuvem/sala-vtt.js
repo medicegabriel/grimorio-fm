@@ -34,6 +34,7 @@ import { normalizarRegrasDeMovimento } from "../systems/afty/encontros/vtt/contr
 import { bloqueioNoPiso } from "../systems/afty/encontros/vtt/paredes.js";
 import { LADO_DO_BLOCO as LADO_LOCAL, manifestoDaImagem, nomeDoBloco, pisoDaCena } from "../systems/afty/encontros/vtt/telas/mapas.js";
 import { caminhoMascarado, EVENTO_DA_MASCARA } from "./sala-arte.js";
+import { EVENTO_DA_MEDIDA } from "./sala-medidas.js";
 import {
   baixarMidia, BLOCOS_POR_LINHA, caminhoDoBloco, caminhoDoRetrato, enviarMidia, faltaNoWorker, gradeDaMidia, indiceDoBloco,
   LADO_DO_BLOCO, paraWebp, RECUSAS_POR_TETO, sha256Hex,
@@ -245,6 +246,27 @@ export function transporteDoMapa({ cliente, rpc }) {
       ligar();
       const parar = RELOGIO.aCada(ligar, RELIGAR_MS);
       return () => { vivo = false; parar(); if (meu && canal) sair(sb, topico, canal); };
+    },
+    /**
+     * Um canal em que o cliente também ENVIA, sem o banco (a medida ao vivo). A entrada recusada, como no banco que ainda não tem
+     * `pode_medir`, fecha o canal e não tenta de novo: quem o pediu abre outro quando a época mudar.
+     */
+    async abrirMedida(topico, { aoReceber, aoEntrar }) {
+      const sb = await pegar();
+      await saindo.get(topico);
+      await sb.realtime.setAuth();
+      const canal = sb.channel(topico, { config: { private: true, broadcast: { self: false, ack: false } } });
+      let dentro = false;
+      let entrou = false;
+      let fora = false;
+      const fechar = () => { if (fora) return; fora = true; dentro = false; sair(sb, topico, canal); };
+      canal.on("broadcast", { event: EVENTO_DA_MEDIDA }, (m) => { if (!fora) aoReceber(m?.payload ?? null); });
+      canal.subscribe((estado, e) => {
+        if (fora) return;
+        dentro = estado === "SUBSCRIBED";
+        if (dentro) { entrou = true; aoEntrar(); } else if (estado === "CHANNEL_ERROR" && !entrou && /unauthorized|permission/i.test(e?.message ?? "")) fechar();
+      });
+      return { enviar: (payload) => { if (dentro) Promise.resolve(canal.send({ type: "broadcast", event: EVENTO_DA_MEDIDA, payload })).catch(() => {}); }, sair: fechar };
     },
   };
 }
@@ -1234,18 +1256,20 @@ const dentroDosAneis = (aneis, x, y) => {
  * Embrulha o transporte e o `tokensDoMapa` do projetor (sala-projetor.js), sem abrir aquele arquivo:
  *   - cada token da vista leva o `lado` da pegada, que o contrato C-16 não tem e `gravar_vistas` guarda;
  *   - o tamanho escolhido à mão entra na conta da pegada;
- *   - a última área gravada de cada conta fica aqui, para o ping só ser repassado a quem tem o ponto na área. Sem o mandato
- *     (`assumir_projetor` diz de quem é), este aparelho não sabe de ninguém e não repassa nada.
+ *   - a última vista que o banco aceitou de cada conta fica aqui, para o ping e a medida ao vivo (sala-medidas.js) só serem
+ *     repassados a quem os vê. Sem o mandato (`assumir_projetor` diz de quem é), este aparelho não sabe de ninguém e não repassa nada.
  */
 export function apoioDoProjetor({ transporte, tokensDoMapa, tamanhoManual = () => null }) {
   const lados = new Map();
-  const areas = new Map(); // chaveDe(conta, cena, piso) -> polígono
+  const vistas = new Map(); // chaveDe(conta, cena, piso) -> { aneis, recebe, epoca }
+  const pisos = new Map(); // chaveDe(cena, piso) -> { grade, tokens }
   return {
     tokensDoMapa(entrada) {
       const tokens = Object.fromEntries(Object.entries(entrada.chave?.tokens ?? {})
         .map(([id, t]) => [id, { ...t, tamanhoManual: t.tamanhoManual ?? tamanhoManual(id) }]));
       const saida = tokensDoMapa({ ...entrada, chave: { ...entrada.chave, tokens } });
       for (const t of saida) lados.set(t.id, t.lado);
+      pisos.set(chaveDe(entrada.cena?.id, entrada.pisoId), { grade: entrada.cena?.grade ?? null, tokens: saida });
       return saida;
     },
     transporte: {
@@ -1253,7 +1277,7 @@ export function apoioDoProjetor({ transporte, tokensDoMapa, tamanhoManual = () =
       async rpc(nome, args) {
         if (nome === "assumir_projetor") {
           const r = await transporte.rpc(nome, args);
-          if (!r?.mandato) areas.clear();
+          if (!r?.mandato) vistas.clear();
           return r;
         }
         if (nome !== "gravar_vistas" || !Array.isArray(args?.p_lote)) return transporte.rpc(nome, args);
@@ -1261,11 +1285,22 @@ export function apoioDoProjetor({ transporte, tokensDoMapa, tamanhoManual = () =
           ...item, tokens: (item.tokens ?? []).map((t) => (lados.get(t.combatenteId) > 0 ? { ...t, lado: lados.get(t.combatenteId) } : t)),
         }));
         const r = await transporte.rpc(nome, { ...args, p_lote });
-        for (const i of p_lote) areas.set(chaveDe(i.conta, i.cenaId, i.piso), i.area?.poligono ?? null);
+        // A recusada é de uma época que já passou: a conta fica sem nada aqui até a próxima.
+        const recusadas = new Set((r?.recusadas ?? []).map((x) => x.conta));
+        for (const k of [...vistas.keys()]) if (recusadas.has(JSON.parse(k)[0])) vistas.delete(k);
+        for (const i of p_lote) {
+          if (!recusadas.has(i.conta)) vistas.set(chaveDe(i.conta, i.cenaId, i.piso), {
+            aneis: i.area?.poligono ?? null, recebe: new Set((i.tokens ?? []).map((t) => t.combatenteId)), epoca: Number(i.epoca) || 0,
+          });
+        }
         return r;
       },
     },
-    contasComVista: ({ cenaId, piso, x, y }) => [...areas].map(([k, aneis]) => [JSON.parse(k), aneis])
+    olhos: {
+      vistaDe: (conta, cenaId, piso) => { const v = vistas.get(chaveDe(conta, cenaId, piso)); return v?.aneis ? v : null; },
+      tokensEm: (cenaId, piso) => pisos.get(chaveDe(cenaId, piso)) ?? null,
+    },
+    contasComVista: ({ cenaId, piso, x, y }) => [...vistas].map(([k, v]) => [JSON.parse(k), v.aneis])
       .filter(([[, c, p], aneis]) => c === cenaId && p === piso && dentroDosAneis(aneis, x, y)).map(([[conta]]) => conta),
   };
 }
@@ -1490,7 +1525,7 @@ export async function completarNoNavegador(blob) {
  * controle, foi rebaixado, virou espectador), tudo o que estava na memória e no aparelho sai ANTES de ler de novo.
  */
 export function criarVistaDaSala({
-  salaId, conta, papel, epocaVista, transporte, midia, armazem = globalThis.localStorage, completar = completarNoNavegador, relogio = RELOGIO,
+  salaId, conta, papel, epocaVista, medidas = null, transporte, midia, armazem = globalThis.localStorage, completar = completarNoNavegador, relogio = RELOGIO,
   comControle = (_combatente, fn) => fn(),
 }) {
   const acoes = criarAcoesDaSala({ salaId, rpc: transporte.rpc, papel: () => papel });
@@ -1597,7 +1632,9 @@ export function criarVistaDaSala({
 
   /** Os dois tópicos desta conta: as mudanças da vista e os eventos (ping e a borda refeita). */
   async function acompanharEpoca() {
-    const [sala] = await transporte.ler("salas", "id,epoca_todos", { igual: { id: salaId }, ordem: "id" });
+    const [sala] = await transporte.ler("salas", "id,epoca_todos,epoca_mestres", { igual: { id: salaId }, ordem: "id" });
+    if (desligado) return;
+    medidas?.ajustar(sala ? Number(sala.epoca_mestres) || 0 : null);
     const nova = sala ? chaveDe(Number(sala.epoca_todos) || 0, epocaVista()) : null; // null: a conta saiu da Sala, e sai dos dois
     if (nova === epocaDoTopico || desligado) return;
     epocaDoTopico = nova;
@@ -1804,12 +1841,13 @@ export function criarVistaDaSala({
 
   return {
     pronto: inicio, ler: () => estado, ouvir: (fn) => { ouvintes.add(fn); return () => ouvintes.delete(fn); },
-    reler, vistaDoPiso, lerBloco, manifestos, mover, abrirPorta, comMinhasPortas, ping, acoes, receberEvento,
+    reler, vistaDoPiso, lerBloco, manifestos, mover, abrirPorta, comMinhasPortas, ping, acoes, receberEvento, medidas,
     /** O retrato da Sala mudou: a época nova limpa na hora, sem esperar a leitura. */
     conferirEpoca() {
       if (epocaLida === null || epocaVista() === epocaLida) return;
       limpar();
       epocaLida = epocaVista();
+      medidas?.ajustar();
       reler().catch(() => {});
     },
     baixarRetrato: (sha) => midia.baixar(caminhoDoRetrato(salaId, sha)),
@@ -1820,6 +1858,7 @@ export function criarVistaDaSala({
       cancelarLeitura?.();
       sairDasTabelas?.();
       sairDosEventos?.();
+      medidas?.desligar();
       for (const s of saidas) s();
       ouvintes.clear();
       imagens.clear();

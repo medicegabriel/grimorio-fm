@@ -39,6 +39,8 @@ export const ESTADO_INICIAL = Object.freeze({
   marcados: 0,
   /** A cor dos desenhos selecionados, ou null quando são de cores diferentes. */
   corDosMarcados: null,
+  /** O Mestre mostra à Sala a Régua ou a Área enquanto as usa. Desliga sozinho ao largar a ferramenta. */
+  mostrarNaSala: false,
   /** Há o que desfazer na ferramenta em uso. */
   desfazer: false,
   /** A nota aberta no painel Notas, a que espera o toque do Prender no Mapa, e o aviso de quando ele não gravou. */

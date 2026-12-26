@@ -7,6 +7,9 @@
      conta              o id da conta de quem olha, para `autor` de desenho e nota e para o público por conta
      diagonal           o modo diagonal da mesa (C-01), para a régua
      aoMarcarArea(r)    avisa quando um gabarito é fixado, com `{ tipo, tamanhoM, celulas }` (T-39 liga o alvo aqui)
+     aoMedir(m)         a régua ou a mira de agora, para a Sala ver ao vivo, ou null. Só existe dentro da Sala (transmitir.js)
+     mostrarMedida      "escolha" quando só sai com o botão Mostrar à Sala, que é o caso do Mestre
+     medidas            `{ ler, ouvir }`, o que os outros medem agora, `[{ nome, medida }]` (ao-vivo.js)
      aoPing({ x, y })   emite o ping (evento efêmero da Sala, seção 4.9)
    Sem `editarCena` e sem a chave `dev_vtt`, a loja recusa com "VTT Desligado" e a ferramenta mostra o aviso. */
 

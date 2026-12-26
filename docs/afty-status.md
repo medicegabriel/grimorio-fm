@@ -20,7 +20,8 @@ Branch `visual-vtt`, fora do `main`. O autor aprovou as capturas do celular e a 
 - **Decisão do autor:** Pedir Dano e Pedir Cura continuam disponíveis com o Encontro Finalizado.
 - **Desenho com Selecionar, Mover e Apagar** (pedido do autor): as opções de Desenhar e de Área tinham ficado na aba Ferramentas, do outro lado da tela, e quem ligava a ferramenta não via nenhuma. Agora abrem no cartão da ferramenta, e na folha no celular. Provado na Sala com Mestre e jogadora: selecionar, mover, cor, apagar e desfazer chegam à outra tela.
 - **Área com os cinco tipos e mira nova** (pedido do autor): ícones para Cone, Linha, Esfera, Cilindro e Quadrado (novo), origem no token, eixo no cursor, prévia antes de confirmar, e a colocada se move, gira e apaga. As casas dos quatro tipos antigos não mudaram.
-- **Régua de arrastar e soltar** (pedido do autor): some ao soltar, encaixa no centro da casa e do token, e o texto acompanha o cursor. Os outros da Sala seguem sem vê-la, como antes.
+- **Régua de arrastar e soltar** (pedido do autor): some ao soltar, encaixa no centro da casa e do token, e o texto acompanha o cursor. Na Sala, os outros a veem ao vivo (abaixo).
+- **Régua e Área ao vivo na Sala** (decisão do autor): com o nome de quem mede, só para quem pode ver a medida inteira, filtrada no aparelho do Mestre antes de sair. A do Mestre nasce escondida, com o botão Mostrar à Sala. Migração `20261225233000`, SQL por aplicar, asserts `t-sala-medidas` e prova `prova-medida-ao-vivo-pglite`. Um minuto medindo sem parar fez 278 envios e 1.390 mensagens do Realtime com dois Mestres e uma pessoa vendo: cada envio conta 1, mais 1 por Mestre, mais 2 por pessoa que vê.
 - **Saíram da fila:** o botão dos Livros sobre os controles, a faixa clara quando a área do mapa cresce (máscara do PixiJS que não acompanhava o tamanho) e a troca de painel de fora da moldura.
 
 ## SESSÃO DE 2026-12-23 · TRAVAS DE CUSTO E DE VOLUME (R2 E SUPABASE)

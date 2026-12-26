@@ -21,7 +21,8 @@ import {
   vezDaFaixa,
 } from "../sala-ataque";
 import { baseDaMidia } from "../sala-recuperacao";
-import { faixaDoJogador, meusNumeros, pedidosDoJogador } from "../sala-telas";
+import { criarMedidasDaSala } from "../sala-medidas";
+import { faixaDoJogador, meusNumeros, nomesDosMembros, pedidosDoJogador } from "../sala-telas";
 import { tokenDaSessao } from "../sala-encontro";
 import { transporteSupabase } from "../sala-lance";
 import { cliente as clienteDaNuvem } from "../sala-rede";
@@ -69,11 +70,16 @@ function useVistaDaSala({ cliente, retrato, conta, papel, delegacao }) {
   useEffect(() => {
     const { rpc } = transporteSupabase();
     const { salaId } = cliente;
+    const transporte = transporteDoMapa({ cliente: clienteDaNuvem, rpc });
     const v = criarVistaDaSala({
       salaId, conta, papel, epocaVista: () => Number(cliente.ler().membros?.[conta]?.epoca_vista) || 0,
-      transporte: transporteDoMapa({ cliente: clienteDaNuvem, rpc }),
+      transporte,
       midia: criarMidiaDaSala({ salaId, rpc, base: baseDaMidia(), token: tokenDaSessao }),
       comControle: (id, fn) => (loja.current ? loja.current.comControle(id, fn) : fn()),
+      medidas: criarMedidasDaSala({
+        salaId, conta, mestre: false, abrir: transporte.abrirMedida, membros: () => cliente.ler().membros, online: () => cliente.ler().online,
+        nomeDe: (c) => nomesDosMembros(cliente.ler())[c] ?? "Participante",
+      }),
     });
     setVista(v);
     return () => { v.desligar(); setVista(null); };
@@ -81,7 +87,8 @@ function useVistaDaSala({ cliente, retrato, conta, papel, delegacao }) {
   const epoca = retrato.membros?.[conta]?.epoca_vista;
   useEffect(() => { vista?.conferirEpoca(); }, [vista, epoca]);
   // Remover alguém troca o tópico de todos: quem fica passa para o novo já, sem esperar a próxima releitura (T-68).
-  const naSala = Object.values(retrato.membros ?? {}).filter((m) => !m.removido_em).length;
+  // Quem vira ou deixa de ser Mestre troca o da medida ao vivo.
+  const naSala = Object.values(retrato.membros ?? {}).filter((m) => !m.removido_em).map((m) => `${m.conta}${m.papel === "mestre" ? "!" : ""}`).sort().join();
   useEffect(() => { vista?.reler().catch(() => {}); }, [vista, naSala]);
   return vista;
 }
@@ -399,7 +406,7 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
           return Number.isFinite(metros) || barrado ? { de, ate, texto: Number.isFinite(metros) ? textoMetros(metros) : "", para: barrado } : null;
         }}
         renderMenuDoToken={papel === "espectador" ? null : menu} pings={estado.pings.filter((p) => p.cenaId === atual.cenaId && p.piso === atual.piso)}
-        contexto={{ naSala: true, conta, diagonal, editarCena: notas ? (passo) => notas.editar(cenaDaVista, passo) : semEdicao, aoPing: mostrar, delegacao: menuDaDelegacao, ...notas?.contexto }}
+        contexto={{ naSala: true, conta, diagonal, editarCena: notas ? (passo) => notas.editar(cenaDaVista, passo) : semEdicao, aoPing: mostrar, medidas: vista.medidas, aoMedir: vista.medidas.medir, delegacao: menuDaDelegacao, ...notas?.contexto }}
         portas={portas.map((p) => ({ ...p, nome: nomes[p.id] }))} aoAcionarPorta={acionarPorta} numeros={numeros && <Numeros numeros={numeros} />}
         controlesDaCena={(ilhas) => (pisos.length > 1 || (!ilhas && portas.length) ? (
           <div className="vtt-controles-cena">

@@ -102,6 +102,7 @@ async function abrirProjetor({ salaId, conta, epoca, mapa }) {
     ...projetor,
     receberEstado: (estado, retratos) => projetor.receber({ ...modulo.localDoEstado(estado, espacosDoEncontro), retratos }),
     contasComVista: apoio.contasComVista,
+    olhos: apoio.olhos,
     participantesDoBanco: modulo.participantesDoBanco,
     AVISO_SEM_IMAGEM: modulo.AVISOS_DO_PROJETOR.SEM_IMAGEM,
     esquecer: () => modulo.esquecerProjetor(salaId),
@@ -169,8 +170,9 @@ function useProjetorDaSala({ cliente, retrato, ligado, aoEstado, mapa }) {
 /* ---------- o mapa do Mestre e a delegação (VTT, T-32 e T-34) ---------- */
 
 async function abrirMapa({ cliente, loja, encontroId, conta, local }) {
-  const [vtt, { aplicarNoVtt, lerVttDoEncontro }, cenas, { depositoDoAparelho }, { baseDaMidia }] = await Promise.all([
+  const [vtt, { criarMedidasDaSala }, { aplicarNoVtt, lerVttDoEncontro }, cenas, { depositoDoAparelho }, { baseDaMidia }] = await Promise.all([
     import("./sala-vtt"),
+    import("./sala-medidas"),
     import("../systems/afty/encontros/usar-encontro"),
     import("../systems/afty/encontros/vtt/cena-loja"),
     import("../systems/afty/encontros/vtt/midia"),
@@ -195,16 +197,26 @@ async function abrirMapa({ cliente, loja, encontroId, conta, local }) {
      época de todos: o mapa relê e troca a dele junto. */
   let sairDosPings = null;
   let desligado = false;
+  /* A Régua e a Área ao vivo (sala-medidas.js), com a mesma época dos pings. Quem projeta filtra e repassa a cada jogador. */
+  const medidas = criarMedidasDaSala({
+    salaId, conta, mestre: true, abrir: transporte.abrirMedida, membros: () => cliente.ler().membros, online: () => cliente.ler().online,
+    nomeDe: (c) => nomesDosMembros(cliente.ler())[c] ?? "Participante", olhos: () => projetor?.olhos ?? null,
+  });
+  const sairDosMembros = cliente.ouvir(() => medidas.ajustar());
   mapa.pronto.then(() => {
     if (desligado) return;
     sairDosPings = rede.seguirMestres({
       salaId, cliente, lerSala: redeDaSala().lerSala,
-      abrir: (ep) => transporte.ouvirEventos(`sala:${salaId}:mestres:${ep}`, ["ping"], (_e, m) => mapa.receberPing(m, conta), { soExistente: true }),
+      abrir: (ep) => {
+        medidas.ajustar(ep);
+        return transporte.ouvirEventos(`sala:${salaId}:mestres:${ep}`, ["ping"], (_e, m) => mapa.receberPing(m, conta), { soExistente: true });
+      },
       aoTrocar: () => { mapa.reler().catch(() => {}); },
     });
   }).catch((e) => console.warn("[sala] pings", e?.codigo ?? e));
   return {
     ...mapa,
+    medidas,
     apoioDoProjetor: vtt.apoioDoProjetor,
     ligarProjetor(p) { projetor = p; },
     /* Só o retrato de quem está no mapa sobe. Quando um fica pronto, o projetor recebe o estado de novo. */
@@ -219,6 +231,8 @@ async function abrirMapa({ cliente, loja, encontroId, conta, local }) {
     desligar() {
       desligado = true;
       sairDosPings?.();
+      sairDosMembros();
+      medidas.desligar();
       mapa.desligar();
     },
   };
@@ -330,7 +344,7 @@ function MestreNaSala({ cliente, lista, encontroId, onVoltar, loja = null, lerSe
     const de = visto ? tokens[visto.combatente] : null;
     return {
       fonteVtt: mapaPronto.fonteVtt, lojaDeCenas: mapaPronto.lojaDeCenas, fonteDeMidia: mapaPronto.fonteDeMidia, conta: retrato.eu?.conta ?? null,
-      revisaoDaMidia: noMapa.revisaoDaMidia, pings: noMapa.pings, aoPing: mapaPronto.ping, marcas: extensoes.marcar(delegacao.estado.marcas),
+      revisaoDaMidia: noMapa.revisaoDaMidia, pings: noMapa.pings, aoPing: mapaPronto.ping, medidas: mapaPronto.medidas, marcas: extensoes.marcar(delegacao.estado.marcas),
       regua: visto?.para && de ? { de: { x: de.x, y: de.y }, ate: { x: visto.para.x, y: visto.para.y }, texto: visto.nome, cenaId: visto.para.cenaId, piso: visto.para.piso } : null,
       avisosDoMapa: (
         <AvisosDoMapa

@@ -8,9 +8,18 @@ Arquivo ÚNICO de coisas a fazer. Vale para o Grimório 2.5.2, para o Afty e par
 as migrações até `20261223200000_sala_vitais_ocultos.sql`, nesta ordem:
 1. `supabase/migrations/20261225220000_sala_nota_solta.sql`: a nota solta de jogador chega ao público dela na cena.
 2. `supabase/migrations/20261225230000_sala_vista_em_dia.sql`: o jogador pode perguntar se a visão está andando (`vista_em_dia`, só sim ou não), para o aviso Visão Parada.
+3. `supabase/migrations/20261225233000_sala_medida_ao_vivo.sql`: os dois tópicos em que o cliente envia a Régua e a Área ao vivo (`pode_medir`).
 **Antes ou depois do site:** tanto faz. O site novo funciona sem elas, com o que cada uma liga desligado, e o site antigo funciona com elas.
 **Quem cola o `salas.sql` inteiro não precisa das migrações:** ele já traz as mesmas mudanças. Todas podem rodar de novo.
-**Provas:** `supabase/prova-nota-solta-pglite.mjs` e `supabase/prova-vista-em-dia-pglite.mjs`.
+**Provas:** `supabase/prova-nota-solta-pglite.mjs`, `supabase/prova-vista-em-dia-pglite.mjs` e `supabase/prova-medida-ao-vivo-pglite.mjs`.
+**Falta provar no Realtime de verdade:** o envio direto pelo canal, que aqui só passou pela política e por um tempo real de mentira. Depois da 3, com duas contas, medir numa tela e ver na outra. Conferir também a aba do Mestre
+escondida por alguns minutos: o cliente do Realtime bate o ponto dele num relógio da página, que o navegador atrasa para um minuto, e se a
+conexão cair quem joga vê Vista Pausada Sem Mestre até ela voltar. Se acontecer, a opção `worker: true` do Realtime resolve.
+
+## VTT, Área colocada: os outros da Sala veem? (2026-12-25)
+
+**O que falta:** decisão do autor. A mira aparece ao vivo, e a Área colocada continua só na tela de quem a fez, como antes.
+**Como:** o caminho está pronto (`transmitir.js`, `sala-medidas.js`): é continuar enviando depois de confirmar, até apagar, sem o corte de um minuto parada.
 
 ## VTT, T-01: decisões do autor para incorporar ao plano (2026-12-08)
 

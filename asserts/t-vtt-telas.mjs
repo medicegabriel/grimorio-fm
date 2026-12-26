@@ -391,7 +391,7 @@ t("o pixi.js está travado na versão aprovada", JSON.parse(readFileSync(new URL
     ...fontes.flatMap(([, x]) => [...x.matchAll(/registrarPainel\(\{[^}]*?icone: (\w+)/g)].map((m) => m[1])),
     ...[...encontroTela.matchAll(/\bpainel\("mesa-[a-z]+", "[^"]+", (\w+)/g)].map((m) => m[1]),
   ];
-  t("todos os painéis entram na conferência de ícone", icones.length, 12);
+  t("todos os painéis entram na conferência de ícone", icones.length, 13);
   t("cada painel tem o seu ícone", icones.filter((x, i) => icones.indexOf(x) !== i), []);
 }
 /* Etapa 1B: o rótulo da arma, a busca das cenas, o diálogo sem corpo e o respiro do Registro. */
@@ -867,7 +867,7 @@ t("no trilho só um fica aceso", [
   const registro = readFileSync(new URL("ferramentas/painel.js", VTT), "utf8");
   t("cartão: a Área e o Desenhar têm o deles, nunca como aba, e no celular ele abre na folha ao escolher a ferramenta", [
     /ferramentas: \["area", "desenhar"\],\s*soNoCartao: true,\s*soLeitura: true/.test(registro),
-    moldura.includes("if (opcoesDoCelular(id)) abrirOpcoes(); else fecharFolha();"), moldura.includes('opcoes && opcoesNaFolha ? "opcoes" : null'),
+    moldura.includes("const com = opcoesDoCelular(id); if (com && !com.aVista) abrirOpcoes(); else fecharFolha();"), moldura.includes('opcoes && opcoesNaFolha ? "opcoes" : null'),
     moldura.includes("opcoesFora={flutuante}"),
   ], [true, true, true, true]);
   t("o aviso da ferramenta sai com os avisos do mapa, e não só no painel", moldura.includes("{flutuante && avisoDaFerramenta && ("), true);

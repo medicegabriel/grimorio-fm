@@ -4,14 +4,16 @@
 
    Todos, inclusive o espectador. Apertar, arrastar e soltar (autor, 2026-12-25): a linha vai do centro do token ou da casa onde
    o gesto começou ao centro da casa do cursor, com o texto junto do cursor, e some ao soltar. Soltar com Shift guarda um ponto de
-   passagem, e a régua segue o cursor até soltar sem ele. Esc apaga a régua, que é só desta tela: nada vai para a cena nem para
-   a Sala (o caminho de quem mexe um token é a trilha de T-14). Sem grade calibrada o texto não aparece, e o aviso diz por quê. */
+   passagem, e a régua segue o cursor até soltar sem ele. Esc apaga a régua. Nada vai para a cena, e na Sala ela segue ao vivo para
+   quem pode ver o trecho (`transmitir.js`). Sem grade calibrada o texto não aparece, e o aviso diz por quê. */
 
 import { Ruler } from "lucide-react";
 import { registrarFerramenta } from "../telas/encaixes.js";
 import { celulaDoPonto, celulaHexDoPonto, centroDaCelula, centroDaCelulaHex, medirPixels, textoMetros } from "../grade.js";
 import { estadoDasFerramentas } from "./estado.js";
+import { pisoDaApi } from "./comum.js";
 import { lugarDaEtiqueta } from "./marcas.js";
+import { criarTransmissao } from "./transmitir.js";
 
 export const AVISO_SEM_REGUA = "Cena Sem Calibração";
 
@@ -37,6 +39,9 @@ function saidaDaConta([x, y], para, grade) {
   return [x + Math.sign(para[0] - x), y + Math.sign(para[1] - y)];
 }
 
+/** O texto da régua inteira, da partida ao último ponto. */
+export const medidaDaRegua = (pontos, grade, diagonal) => textoDaRegua([saidaDaConta(pontos[0], pontos[1], grade), ...pontos.slice(1)], grade, diagonal);
+
 export const FERRAMENTA_MEDIR = registrarFerramenta({
   id: "medir",
   rotulo: "Medir",
@@ -49,11 +54,15 @@ export const FERRAMENTA_MEDIR = registrarFerramenta({
     let fixos = []; // a partida e os pontos de passagem, em px da cena
     let visivel = false; // um toque parado não mostra nada
     const grade = () => api.cena?.grade;
+    const transmissao = criarTransmissao(api);
+    const lugar = () => `${api.cena?.id} ${pisoDaApi(api)}`;
+    let onde = lugar();
 
     const limpar = () => {
       fixos = [];
       visivel = false;
       api.regua(null);
+      transmissao.fim();
     };
     function mostrar(e) {
       const ponta = centroDaCasa(e.mundo.x, e.mundo.y, grade());
@@ -62,9 +71,10 @@ export const FERRAMENTA_MEDIR = registrarFerramenta({
       if (!visivel) return;
       const pontos = [...fixos, ponta];
       api.regua({
-        pontos, texto: textoDaRegua([saidaDaConta(de, pontos[1], grade()), ...pontos.slice(1)], grade(), api.contexto?.diagonal) ?? undefined,
+        pontos, texto: medidaDaRegua(pontos, grade(), api.contexto?.diagonal) ?? undefined,
         pontas: true, rotulo: [e.mundo.x, e.mundo.y], lugar: lugarDaEtiqueta(e.tela, api.camera?.tamanho?.(), e.toque),
       });
+      transmissao.por({ tipo: "regua", pontos });
     }
 
     return {
@@ -88,6 +98,11 @@ export const FERRAMENTA_MEDIR = registrarFerramenta({
         if (ponto[0] !== x || ponto[1] !== y) fixos = [...fixos, ponto];
       },
       aoCancelar: limpar,
+      aoMudar() {
+        if (lugar() === onde) return;
+        onde = lugar();
+        limpar(); // os pontos são da cena e do piso de antes
+      },
       aoTecla(ev) {
         if (ev.key !== "Escape" || !fixos.length) return false;
         limpar();
@@ -95,6 +110,7 @@ export const FERRAMENTA_MEDIR = registrarFerramenta({
       },
       desmontar() {
         limpar();
+        transmissao.desmontar();
         estado.mudar({ ativa: null, aviso: null });
       },
     };

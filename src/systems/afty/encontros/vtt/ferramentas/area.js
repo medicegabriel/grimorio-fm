@@ -15,7 +15,8 @@
 
    A colocada vai para o estado (`resultadoDaArea`) e para `contexto.aoMarcarArea`, de onde T-39 escolhe os alvos, ao confirmar e
    ao soltar um ajuste, nunca na prévia. As casas são pintadas na camada Áreas, por baixo dos tokens, e o contorno por cima de
-   tudo, para a mira aparecer no escuro. O gabarito nunca grava nada na cena, e some ao trocar de ferramenta. */
+   tudo, para a mira aparecer no escuro. O gabarito nunca grava nada na cena, e some ao trocar de ferramenta. Na Sala a MIRA segue
+   ao vivo para quem pode ver a área inteira (`transmitir.js`), e a colocada é só desta tela. */
 
 import { Radius } from "lucide-react";
 import { registrarFerramenta } from "../telas/encaixes.js";
@@ -26,6 +27,7 @@ import {
   avisoDaGrade, celulasDoGabarito, faixasDasCelulas, formaEmPx, ladoDoQuadrado, origemDoPonto, TIPO_GABARITO,
 } from "./gabaritos.js";
 import { alca, alcanceDoClique, comBase, contornoClaro, etiqueta, lugarDaEtiqueta } from "./marcas.js";
+import { criarTransmissao } from "./transmitir.js";
 
 const COM_MIRA = new Set([TIPO_GABARITO.CONE, TIPO_GABARITO.LINHA]);
 const TETO_DE_FAIXAS = 400;
@@ -69,6 +71,12 @@ const meio = ([x0, y0], [x1, y1]) => [(x0 + x1) / 2, (y0 + y1) / 2];
 
 /** O meio da ponta do Cone e da Linha, em px da cena: é onde fica a alça que gira. */
 export const pontaDaArea = (forma) => (forma?.tipo === "poligono" && forma.pontos.length >= 3 ? meio(forma.pontos[1], forma.pontos[2]) : null);
+
+/** Onde fica a etiqueta sem cursor por perto: a ponta do Cone e da Linha, ou o alto da forma. */
+export function pontoDoRotulo(forma) {
+  const [c, b] = forma.pontos;
+  return pontaDaArea(forma) ?? (forma.tipo === "circulo" ? [c[0], c[1] - Math.hypot(b[0] - c[0], b[1] - c[1])] : meio(c, b));
+}
 
 /** O cursor levado ao passo de ângulo mais perto, à mesma distância do centro. */
 export function travarAngulo(centro, ponto) {
@@ -129,29 +137,40 @@ export const FERRAMENTA_AREA = registrarFerramenta({
       if (visto && (gesto || fase !== "colocada")) {
         return [etiqueta([visto.mundo.x, visto.mundo.y], texto, lugarDaEtiqueta(visto.tela, api.camera?.tamanho?.(), visto.toque))];
       }
-      const [c, b] = forma.pontos;
-      const ponta = pontaDaArea(forma) ?? (forma.tipo === "circulo" ? [c[0], c[1] - Math.hypot(b[0] - c[0], b[1] - c[1])] : meio(c, b));
-      return [etiqueta(ponta, texto, { dx: 0, dy: -24, alinha: "centro" })];
+      return [etiqueta(pontoDoRotulo(forma), texto, { dx: 0, dy: -24, alinha: "centro" })];
     };
+    const transmissao = criarTransmissao(api);
+    /* A direção vai como a ponta da própria área: o lugar exato do cursor, que pode estar onde os outros não veem, fica aqui. */
+    const aoVivo = (de, resultado) => {
+      if (!resultado?.ok) return transmissao.fim();
+      const { tipo, tamanhoM } = opcoes();
+      const ponta = comMira() ? pontaDaArea(formaEmPx(resultado)) : null;
+      return transmissao.por({ tipo: "area", forma: tipo, tamanhoM, origem: de, ate: ponta && { x: ponta[0], y: ponta[1] } });
+    };
+    const apagar = () => { transmissao.fim(); api.desenhar([]); };
     function pintar() {
-      if (avisoDaGrade(grade())) return api.desenhar([]);
+      if (avisoDaGrade(grade())) return apagar();
       if (fase === "colocada") {
         const { resultado } = calcular();
         const ponta = comMira() ? pontaDaArea(formaEmPx(resultado)) : null;
+        aoVivo(origem, gesto?.andou ? resultado : null); // parada, é só desta tela
         return api.desenhar([...formasDaArea(resultado, true), ...(ponta ? alca(ponta) : []), ...comMedida(resultado)]);
       }
       if (fase === "parada") {
-        if (!visto || visto.toque) return api.desenhar([]);
+        if (!visto || visto.toque) return apagar();
         if (!comMira()) {
-          const { resultado } = calcular(origemEm(visto.mundo.x, visto.mundo.y));
+          const de = origemEm(visto.mundo.x, visto.mundo.y);
+          const { resultado } = calcular(de);
+          aoVivo(de, resultado);
           return api.desenhar([...formasDaArea(resultado), ...comMedida(resultado)]);
         }
       }
       const de = origem ?? origemDoEvento(visto);
       if (ate || !comMira()) {
         const { resultado } = calcular(de);
+        aoVivo(de, resultado);
         if (resultado.ok) return api.desenhar([...formasDaArea(resultado), ...comMedida(resultado)]);
-      }
+      } else transmissao.fim();
       // Ainda sem direção: só o espaço de onde ela sai.
       const { x, y } = centroDe(de);
       const m = (de.lado * celulaDaApi(api)) / 2;
@@ -176,7 +195,7 @@ export const FERRAMENTA_AREA = registrarFerramenta({
     function limpar() {
       recomecar();
       visto = null; // a prévia só volta quando o mouse andar
-      api.desenhar([]);
+      apagar();
     }
     const mirar = (e) => {
       ate = e.shift ? travarAngulo(centroDe(origem), e.mundo) : { x: e.mundo.x, y: e.mundo.y };
@@ -324,7 +343,7 @@ export const FERRAMENTA_AREA = registrarFerramenta({
         visto = null;
         if (gesto || fase === "colocada") return;
         ate = null;
-        api.desenhar([]);
+        apagar();
       },
       aoCancelar: cancelar,
       aoMudar() {
@@ -368,6 +387,7 @@ export const FERRAMENTA_AREA = registrarFerramenta({
       desmontar() {
         pararDeAtender();
         pararDeOuvir();
+        transmissao.desmontar();
         estado.mudar({ ativa: null, resultadoDaArea: null, aviso: null, marcados: 0, origem: null });
       },
     };

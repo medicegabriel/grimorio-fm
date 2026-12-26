@@ -583,8 +583,8 @@ O tamanho que conta é o da moldura, e as contas são todas de `telas/arranjo.js
   (`marcas.js`) são as mesmas da Área.
 - **Medir** (autor, 2026-12-25). Apertar, arrastar e soltar: linha clara com base escura do centro do token ou da casa até o
   centro da casa do cursor, bolinha em cada ponta, e a distância junto do cursor ou acima do dedo, do mesmo tamanho em qualquer
-  zoom. Soltar apaga. Soltar com Shift guarda um ponto de passagem. A régua é só da tela de quem mede, como a do
-  arrasto de token: a Sala não transmite nenhuma das duas.
+  zoom. Soltar apaga. Soltar com Shift guarda um ponto de passagem. A do arrasto de token é só da tela de
+  quem arrasta.
 - **Área** (autor, 2026-12-25). Cone, Linha, Esfera, Cilindro e Quadrado são botões iguais, com o tamanho em metros ao lado. O
   tamanho manda, e a mira só escolhe a direção ou o lugar. Cone e Linha saem do token selecionado ou, sem ele, do token ou da casa
   do primeiro clique, e giram com o eixo no cursor até o clique que confirma. Shift trava em passos de 15 graus. Os outros tipos
@@ -592,6 +592,12 @@ O tamanho que conta é o da moldura, e as contas são todas de `telas/arranjo.js
   selecionada: arrastar move, a alça da ponta gira, e Delete, Esc ou Apagar tiram. É uma por vez, só na tela de quem a fez, e
   some ao trocar de ferramenta. Os alvos são recalculados ao confirmar e ao soltar um ajuste, e a janela Alvos do Gabarito só
   abre com algum alvo dentro. O Quadrado mede pelo lado, por decisão do autor: 9 m são 6 por 6 quadrados. O Livro não diz como medir.
+- **Régua e Área ao vivo na Sala** (autor, 2026-12-25). Enquanto alguém mede ou mira, os outros veem em azul ou na cor da Área, com o nome
+  de quem mede (`sala-medidas.js`, `transmitir.js`, `ao-vivo.js`). Vai do aparelho de quem mede aos Mestres, e o do Mestre que calcula a
+  visão repassa a cada conta só o que ela vê por inteiro: todos os trechos da régua, ou todos os quadrados da Área. Saindo ou apontando
+  para um token que a conta não recebe, a medida se cala para ela até o gesto acabar. A do Mestre fica escondida até ele ligar
+  **Mostrar à Sala**, no cartão da ferramenta e, na Régua do celular, embaixo do mapa. O botão desliga ao largar a ferramenta. São até 5
+  envios por segundo, sem gravar no banco, e quem cai some da tela dos outros em 4 s. A Área já colocada continua só de quem a fez.
 - **Jogador e espectador.** Uma barra só em cima, com o mapa na página inteira. Quem joga vê o próprio PV e PE no canto, a
   ilha de Piso e o botão nas portas ao alcance que o personagem vê (`BotoesDasPortas.jsx`, `lugar-das-portas.js`). O espectador não tem os números nem as portas.
   Dois avisos dizem por que a visão não anda: **Vista Pausada Sem Mestre**, pela presença, e **Visão Parada**, com Mestre na Sala e nenhum

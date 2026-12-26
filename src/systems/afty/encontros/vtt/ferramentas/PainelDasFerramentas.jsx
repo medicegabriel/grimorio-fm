@@ -35,11 +35,11 @@ function Camadas({ papel }) {
   );
 }
 
-export default function PainelDasFerramentas({ papel = "mestre", opcoesFora = false }) {
+export default function PainelDasFerramentas({ papel = "mestre", opcoesFora = false, contexto = null }) {
   return (
     <div className="vtt-fer">
       {!opcoesFora && <AvisoDaFerramenta />}
-      {!opcoesFora && <OpcoesDaFerramenta papel={papel} />}
+      {!opcoesFora && <OpcoesDaFerramenta papel={papel} contexto={contexto} />}
       <Camadas papel={papel} />
     </div>
   );

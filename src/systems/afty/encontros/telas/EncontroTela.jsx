@@ -814,6 +814,8 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
     },
     // O token do menu ataca (o item Atacar de vtt/menu/item-atacar.js). O alvo inicial é o marcado, senão o outro selecionado.
     ...(!finalizado && { aoAtacar: (id) => setAtaqueAberto({ atacanteId: id, alvoId: [alvo?.id, ...selecaoViva].find((s) => s && s !== id) ?? null }) }),
+    // Na Sala, a Régua e a Área dos outros aparecem ao vivo, e as do Mestre só saem com Mostrar à Sala (vtt/ferramentas/transmitir.js).
+    ...(naSala?.medidas && { medidas: previaVisao ? null : naSala.medidas, aoMedir: naSala.medidas.medir, mostrarMedida: "escolha" }),
     // O ping é efêmero e, fora da Sala, só deste aparelho.
     aoPing: naSala?.aoPing ? ({ x, y }) => naSala.aoPing({ cenaId: cena.id, piso: pisoId, x, y }) : ({ x, y }) => {
       const agora = performance.now();

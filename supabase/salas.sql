@@ -3213,6 +3213,36 @@ begin
     and sala_interno.minha_epoca(v_s.id) is not null;
 end $$;
 
+-- A RÉGUA E A ÁREA AO VIVO (autor, 2026-12-25). Os únicos tópicos em que o cliente ESCREVE direto, sem passar por public.emitir: uma
+-- medida muda várias vezes por segundo, e cada uma seria uma gravação. Nada daqui fica no banco.
+--   sala:<id>:m:<conta>:<epoca_mestres>                 o que a conta mede. Só ela escreve, e os Mestres leem
+--   sala:<id>:v:<conta>:<epoca_vista>:<epoca_mestres>   o que a conta pode ver. Só os Mestres escrevem, e só ela lê com eles
+-- Quem filtra é o aparelho do Mestre que calcula a visão: um jogador nunca escreve para outro. O autor lê o próprio tópico porque
+-- entrar num canal pede leitura. A época dos Mestres nos dois tira do canal quem deixou de ser Mestre: a permissão fica
+-- guardada na conexão aberta, e só o tópico novo a refaz.
+create or replace function sala_interno.pode_medir(p_topico text, p_enviar boolean)
+returns boolean language plpgsql stable security definer set search_path = '' as $$
+declare
+  v   text[];
+  v_s public.salas;
+begin
+  if p_topico is null or auth.uid() is null then return false; end if;
+  v := regexp_match(p_topico, '^sala:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):(m|v):'
+    || '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):(?:([0-9]{1,18}):)?([0-9]{1,18})$');
+  if v is null or (v[2] = 'v') <> (v[4] is not null) then return false; end if;
+  select * into v_s from public.salas s where s.id = v[1]::uuid;
+  if v_s.id is null or v_s.modelo <> 2 or v_s.status <> 'aberta' or v[5]::bigint <> v_s.epoca_mestres then return false; end if;
+  if not coalesce((select t.vtt_mapa from sala_interno.tetos t where t.id), false) then return false; end if;
+  if v[2] = 'm' then
+    return case when v[3]::uuid = auth.uid() then sala_interno.membro(v_s.id) else not p_enviar and sala_interno.mestre(v_s.id) end;
+  end if;
+  if sala_interno.mestre(v_s.id) then
+    return exists (select 1 from public.sala_membros m where m.sala_id = v_s.id and m.conta = v[3]::uuid and m.removido_em is null
+      and m.papel <> 'mestre' and m.epoca_vista = v[4]::bigint);
+  end if;
+  return not p_enviar and v[3]::uuid = auth.uid() and coalesce(sala_interno.minha_epoca(v_s.id) = v[4]::bigint, false);
+end $$;
+
 -- A mídia de uma Sala vai para a fila: só o prefixo dela, que pega todo arquivo, e só da Sala que teve envio autorizado (o
 -- registro sem envio não pode afogar a fila). Se a faxina já tinha passado e sobrou algo por apagar, a entrada reabre.
 create or replace function sala_interno.enfileirar_midia(p_sala uuid, p_motivo text)
@@ -5643,7 +5673,7 @@ begin
     select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'sala_interno'
       and p.proname in ('papel', 'membro', 'mestre', 'dono_de', 'pode_ler_ficha', 'pode_ler_todos', 'topico_de_membro',
-        'delegado_de', 'escopo_cobre', 'minha_epoca', 'no_publico', 'tem_area', 'na_cena', 'tem_bloco', 'pode_ouvir', 'ler_caminho',
+        'delegado_de', 'escopo_cobre', 'minha_epoca', 'no_publico', 'tem_area', 'na_cena', 'tem_bloco', 'pode_ouvir', 'pode_medir', 'ler_caminho',
         'pode_ler_midia', 'pode_gravar_midia', 'modelo')
   loop
     execute format('grant execute on function %s to authenticated', f);
@@ -5669,7 +5699,8 @@ end $$;
 -- ----------------------------------------------------------------------------
 -- TEMPO REAL DO MODELO 2: as tabelas públicas novas entram na publicação
 -- (insert e update, como as de hoje). Os tópicos com época só têm política de
--- LEITURA: ninguém envia direto, o envio é por public.emitir.
+-- LEITURA: ninguém envia direto, o envio é por public.emitir. A exceção é a
+-- medida ao vivo (pode_medir), que tem os tópicos dela.
 -- ----------------------------------------------------------------------------
 
 do $$
@@ -5701,6 +5732,24 @@ begin
       || 'using (extension = ''broadcast'' and sala_interno.pode_ouvir((select realtime.topic())))';
   exception when others then
     raise notice 'Não deu para criar a política dos tópicos com época (%). Ver o roteiro.', sqlerrm;
+  end;
+end $$;
+
+do $$
+begin
+  if to_regclass('realtime.messages') is null then
+    raise notice 'Sem realtime.messages: as políticas da medida ao vivo ficaram de fora.';
+    return;
+  end if;
+  begin
+    execute 'drop policy if exists "sala: le a medida ao vivo" on realtime.messages';
+    execute 'create policy "sala: le a medida ao vivo" on realtime.messages for select to authenticated '
+      || 'using (extension = ''broadcast'' and sala_interno.pode_medir((select realtime.topic()), false))';
+    execute 'drop policy if exists "sala: envia a medida ao vivo" on realtime.messages';
+    execute 'create policy "sala: envia a medida ao vivo" on realtime.messages for insert to authenticated '
+      || 'with check (extension = ''broadcast'' and sala_interno.pode_medir((select realtime.topic()), true))';
+  exception when others then
+    raise notice 'Não deu para criar as políticas da medida ao vivo (%). Ver o roteiro.', sqlerrm;
   end;
 end $$;
 

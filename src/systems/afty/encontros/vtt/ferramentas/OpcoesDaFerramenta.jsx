@@ -5,9 +5,10 @@ import {
 import { LIMITES_DE_EDICAO } from "./edicao.js";
 import { CORES_DO_DESENHO, ESPACOS_DE_ORIGEM, FORMAS_DA_FERRAMENTA, MODO_SELECIONAR, estadoDasFerramentas } from "./estado.js";
 import { ROTULO_GABARITO, TIPO_GABARITO } from "./gabaritos.js";
+import MostrarNaSala from "./MostrarNaSala.jsx";
 import "./ferramentas.css";
 
-/* VTT dos Encontros, as OPÇÕES da ferramenta em uso (Área e Desenhar). Autor, 2026-12-25: ficam junto da ferramenta, num cartão
+/* VTT dos Encontros, as OPÇÕES da ferramenta em uso (Área, Desenhar e, no Mestre da Sala, a Régua). Autor, 2026-12-25: ficam junto da ferramenta, num cartão
    ao lado do trilho no computador e no tablet, e na folha do celular. Na moldura fixa entram no painel Ferramentas
    (`PainelDasFerramentas.jsx`), como sempre. As escolhas moram em `estado.js`, e os botões que mexem no mapa vão à ferramenta
    por `estado.mandar`. */
@@ -56,7 +57,7 @@ function BotaoDeApagar() {
   );
 }
 
-function Area({ estado, dados }) {
+function Area({ estado, dados, naSala }) {
   const { area, resultadoDaArea: r, origem } = dados;
   const muda = (parcial) => estado.mudar({ area: parcial });
   const numero = (campo) => (e) => {
@@ -96,6 +97,7 @@ function Area({ estado, dados }) {
           </select>
         </label>
       )}
+      {naSala && <MostrarNaSala classe="vtt-fer-modo" />}
       <div className="vtt-fer-acoes">
         <span className="vtt-fer-resultado" aria-live="polite">{r && !r.manual && <span><b>{r.celulas.length}</b> {r.celulas.length === 1 ? "Quadrado" : "Quadrados"}</span>}</span>
         <BotaoDeApagar />
@@ -152,13 +154,15 @@ function Desenho({ estado, dados, papel }) {
   );
 }
 
-export default function OpcoesDaFerramenta({ papel = "mestre" }) {
+export default function OpcoesDaFerramenta({ papel = "mestre", contexto = null }) {
   const estado = estadoDasFerramentas();
   const dados = useEstado(estado);
+  const naSala = contexto?.mostrarMedida === "escolha";
+  if (dados.ativa === "medir") return naSala ? <div className="vtt-fer"><MostrarNaSala classe="vtt-fer-modo" /></div> : null;
   if (dados.ativa !== "area" && dados.ativa !== "desenhar") return null;
   return (
     <div className="vtt-fer">
-      {dados.ativa === "area" ? <Area estado={estado} dados={dados} /> : <Desenho estado={estado} dados={dados} papel={papel} />}
+      {dados.ativa === "area" ? <Area estado={estado} dados={dados} naSala={naSala} /> : <Desenho estado={estado} dados={dados} papel={papel} />}
     </div>
   );
 }

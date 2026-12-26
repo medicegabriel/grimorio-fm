@@ -20,9 +20,9 @@ export const comBase = (forma, cor, extra = {}) => [linha(forma, CONTORNO, 5), l
 export const contornoClaro = (forma) => comBase(forma, CLARO_DA_MARCA);
 
 /** Uma alça redonda no ponto. */
-export function alca(ponto) {
+export function alca(ponto, tinta = CLARO_DA_MARCA) {
   const bola = (raioNaTela, cor) => ({ tipo: "circulo", pontos: [ponto], raioNaTela, cor, preenchimento: 1, largura: 0 });
-  return [bola(8, CONTORNO), bola(5.5, CLARO_DA_MARCA)];
+  return [bola(8, CONTORNO), bola(5.5, tinta)];
 }
 
 const NA_BORDA = 110; // px: menos que isto até a borda, e a etiqueta passa para o outro lado
