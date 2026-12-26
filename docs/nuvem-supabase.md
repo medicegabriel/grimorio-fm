@@ -631,7 +631,8 @@ O bloco do modelo 2 fica no mesmo `salas.sql`, depois do modelo 1, e é idempote
   (`sala:<id>:mestres:<época>`, `sala:<id>:todos:<época>` e o pessoal `sala:<id>:p:<conta>:<época>`), pela política `sala: le o
   topico com epoca`. `emitir` exige modelo 2 aberto e `vtt_mapa`. Fora o Mestre, só manda `ping` para os Mestres.
 - **Projetor.** O aparelho de um Mestre calcula o que cada jogador enxerga (`assumir_projetor`, `gravar_vistas`). O banco confere
-  o mandato, a versão do algoritmo e a versão canônica, e é a RLS que entrega a cada um só a própria vista.
+  o mandato, a versão do algoritmo e a versão canônica, e é a RLS que entrega a cada um só a própria vista. `vista_em_dia` diz a
+  qualquer membro se há mandato em dia, só sim, não ou não se sabe, para o aviso Visão Parada (2026-12-25).
 
 Todo corte continua no banco. O que o jogador não pode ver não sai dele.
 
@@ -939,6 +940,7 @@ Do modelo 2 (VTT):
 | `sala-lance.js` | o Encontro que mora no banco: o lance, a fila e o que fica guardado sem rede |
 | `sala-vtt.js` | o mapa e o VTT na Sala: cenas, tokens, vista e mídia no cliente |
 | `sala-projetor.js`, `sala-mascara.js`, `sala-arte.js` | o projetor do aparelho do Mestre, o corte da imagem no modo Estrito e a arte que sobe |
+| `sala-visao.js` | o aviso Visão Parada de quem joga |
 | `sala-midia.js` | a lógica do Worker e o cliente da mídia |
 | `sala-delegacao.js`, `sala-notas.js`, `sala-extensoes.js`, `sala-macros.js`, `sala-reacoes.js` | delegação, notas e materiais, extensões, macros e reações |
 | `sala-recuperacao.js` | a recuperação do criador ausente |

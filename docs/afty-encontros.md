@@ -594,6 +594,10 @@ O tamanho que conta é o da moldura, e as contas são todas de `telas/arranjo.js
   abre com algum alvo dentro. O Quadrado mede pelo lado, por decisão do autor: 9 m são 6 por 6 quadrados. O Livro não diz como medir.
 - **Jogador e espectador.** Uma barra só em cima, com o mapa na página inteira. Quem joga vê o próprio PV e PE no canto, a
   ilha de Piso e o botão nas portas ao alcance que o personagem vê (`BotoesDasPortas.jsx`, `lugar-das-portas.js`). O espectador não tem os números nem as portas.
+  Dois avisos dizem por que a visão não anda: **Vista Pausada Sem Mestre**, pela presença, e **Visão Parada**, com Mestre na Sala e nenhum
+  aparelho calculando (`sala-visao.js`). O segundo vem de `vista_em_dia`, que só responde sim ou não: o mandato do projetor vencido há mais de
+  20 s, em duas perguntas seguidas. Aba de Mestre escondida renova o mandato e não avisa. Banco sem a função fica como antes. Se o mandato
+  segue vivo e só a conta falha, quem vê o aviso é o Mestre.
 - **Celular.** Barra fixa com quatro itens: Mover, Medir, Ordem (no Mestre) ou Ping, e Mais. O resto fica na folha do Mais, em
   Ferramentas, Luta e Painéis. O turno do Mestre fica logo acima da barra. Paredes, Luzes, Névoa e Importar Mapa não aparecem
   no toque, também no tablet.

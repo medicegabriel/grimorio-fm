@@ -15,6 +15,7 @@ import MapaDoEncontro from "../../systems/afty/encontros/vtt/telas/MapaDoEncontr
 import "../../systems/afty/encontros/vtt/telas/paineis";
 import { lerMoldura } from "../../systems/afty/encontros/vtt/telas/preferencia";
 import { AVISOS_DO_PROJETOR, semMestre } from "../sala-projetor";
+import { AVISO_DA_VISAO_PARADA, vigiarVisao } from "../sala-visao";
 import {
   alvosNoMapa, atacantesNoMapa, criarLeitorDoPersonagem, MOTIVOS_DO_ATAQUE, planejarPassoDoJogador, regrasDoPasso, somarGasto,
   vezDaFaixa,
@@ -83,6 +84,28 @@ function useVistaDaSala({ cliente, retrato, conta, papel, delegacao }) {
   const naSala = Object.values(retrato.membros ?? {}).filter((m) => !m.removido_em).length;
   useEffect(() => { vista?.reler().catch(() => {}); }, [vista, naSala]);
   return vista;
+}
+
+/* Se o cálculo da visão parou com um Mestre na Sala. Só pergunta com o mapa em uso e a página à vista. */
+function useVisaoParada(salaId, ativo) {
+  const [parada, setParada] = useState(false);
+  const [aVista, setAVista] = useState(() => document.visibilityState === "visible");
+  const ultima = useRef(false);
+  useEffect(() => {
+    const f = () => setAVista(document.visibilityState === "visible");
+    document.addEventListener("visibilitychange", f);
+    return () => document.removeEventListener("visibilitychange", f);
+  }, []);
+  useEffect(() => {
+    if (!ativo) ultima.current = false;
+    if (!ativo || !aVista) return undefined;
+    return vigiarVisao({
+      rpc: transporteSupabase().rpc, salaId, parada: ultima.current,
+      aoMudar: (v) => { ultima.current = v; setParada(v); },
+    });
+  }, [salaId, ativo, aVista]);
+  if (!ativo && parada) setParada(false);
+  return ativo && parada;
 }
 
 /* O lugar da coluna principal na janela, ou a página inteira. A página fica parada enquanto o mapa está aberto. */
@@ -202,6 +225,9 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
   // Quem tinha o mapa e ficou sem área (o delegado que perde a delegação) precisa saber por quê (T-61).
   const [teveCena, setTeveCena] = useState(false);
   if (cena && !teveCena) setTeveCena(true);
+  const mestreFora = semMestre(retrato);
+  const visaoParada = useVisaoParada(cliente.salaId, !!vista && teveCena && !mestreFora && retrato.fase === "pronta" && estado.ligado !== false);
+  const avisoDaVisao = (mestreFora && AVISOS_DO_PROJETOR.SEM_MESTRE) || (visaoParada && AVISO_DA_VISAO_PARADA) || null;
 
   const lugar = useLugar(visivel, moldura === "flutuante");
   const retratos = useRetratos(vista, estado.tokens);
@@ -234,10 +260,10 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
 
   if (!vista) return null;
   if (!cena) {
-    if (!teveCena || !semMestre(retrato)) return null;
+    if (!teveCena || !avisoDaVisao) return null;
     return (
       <div className="afty-ficha ec-raiz" style={{ position: "fixed", left: 16, bottom: 16, zIndex: 41, minHeight: 0, background: "none" }}>
-        <Aviso>{AVISOS_DO_PROJETOR.SEM_MESTRE}</Aviso>
+        <Aviso>{avisoDaVisao}</Aviso>
       </div>
     );
   }
@@ -395,7 +421,7 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
         ) : null)}
         avisosDaCena={(
           <>
-            {semMestre(retrato) && <Aviso>{AVISOS_DO_PROJETOR.SEM_MESTRE}</Aviso>}
+            {avisoDaVisao && <Aviso>{avisoDaVisao}</Aviso>}
             {estado.aviso && <Aviso onFechar={vista.limparAviso}>{estado.aviso}</Aviso>}
             {daDelegacao.aviso && <Aviso onFechar={delegacao.limparAviso}>{daDelegacao.aviso}</Aviso>}
             {avisoDoPedido && <Aviso onFechar={() => setPedido(null)}>{avisoDoPedido}</Aviso>}

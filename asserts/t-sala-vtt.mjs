@@ -507,7 +507,7 @@ const areaDe = (x0, x1, extra = {}) => ({
   t("T-61. o Finalizado e o mapa do Mestre recebem os botões da Sala",
     [tela.includes("acoesSala={botoesDaSala} trilha={trilha} itensDoMapa={itensDoMapa} />;"), tela.includes("acoesDaSala={sala?.acoesTopo ?? acoesSala}"), tela.includes("acaoPrincipal={acaoPrincipal} acoesDaSala={acoesDaSala}")], [true, true, true]);
   t("T-61. quem perde o mapa sem Mestre é avisado, e a Sala que nunca teve cena não",
-    fonte("nuvem/sala-ui/MapaDoJogador.jsx").includes("if (!teveCena || !semMestre(retrato)) return null;"), true);
+    fonte("nuvem/sala-ui/MapaDoJogador.jsx").includes("if (!teveCena || !avisoDaVisao) return null;"), true);
   t("T-61. o diálogo do ataque diz Crítico", fonte("systems/afty/encontros/vtt/telas/AtaqueNoMapa.jsx").includes('{ataque.critico || dano?.critico ? " · Crítico" : ""}'), true);
 }
 

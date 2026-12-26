@@ -7,9 +7,10 @@ Arquivo ÚNICO de coisas a fazer. Vale para o Grimório 2.5.2, para o Afty e par
 **O que falta:** o autor rodar, no SQL Editor, depois do `supabase/salas.sql` deste branch ou por cima do banco que já tem o modelo 2 e
 as migrações até `20261223200000_sala_vitais_ocultos.sql`, nesta ordem:
 1. `supabase/migrations/20261225220000_sala_nota_solta.sql`: a nota solta de jogador chega ao público dela na cena.
+2. `supabase/migrations/20261225230000_sala_vista_em_dia.sql`: o jogador pode perguntar se a visão está andando (`vista_em_dia`, só sim ou não), para o aviso Visão Parada.
 **Antes ou depois do site:** tanto faz. O site novo funciona sem elas, com o que cada uma liga desligado, e o site antigo funciona com elas.
 **Quem cola o `salas.sql` inteiro não precisa das migrações:** ele já traz as mesmas mudanças. Todas podem rodar de novo.
-**Provas:** `supabase/prova-nota-solta-pglite.mjs`.
+**Provas:** `supabase/prova-nota-solta-pglite.mjs` e `supabase/prova-vista-em-dia-pglite.mjs`.
 
 ## VTT, T-01: decisões do autor para incorporar ao plano (2026-12-08)
 
