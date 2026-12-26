@@ -4,7 +4,7 @@ Guia do Encontro novo, que junta a 2.5.2 e o Afty num modelo só e serve de base
 O plano aprovado está em `C:/Projetos/Grimorio/PLANO-APROVADO-ENCONTRO-UNIFICADO-SALA.md`, fora do
 repositório, e o andamento por etapa em `PROGRESSO-ENCONTRO-UNIFICADO-SALA.md`, ao lado dele.
 
-O **mapa dos Encontros (VTT)**, feito em dezembro de 2026, fica atrás da chave de aparelho `dev_vtt` e tem seção própria:
+O **mapa dos Encontros (VTT)**, feito em dezembro de 2026, vale por padrão só no grupo `afty` desde 2026-12-26 e tem seção própria:
 "O mapa (VTT)".
 
 Estado em 2026-11-18: as etapas 1 a 7c estão prontas e esta documentação foi conferida contra o código na 8a. **As telas novas estão ligadas**
@@ -485,7 +485,7 @@ com o VTT. Ao contrário das listas, esta chave não vai para a nuvem pessoal pe
   na leitura, e só uma recolocação, que nasce com a versão seguinte, restaura o token.
 - **Recusas sem gravar:** chave de versão mais nova (Mapa de Versão Mais Nova), texto que não é chave (Mapa Ilegível) e chave acima
   de 200.000 caracteres (Mapa no Limite). O aviso vai para o `aviso` da tela.
-- **Atrás de `dev_vtt`:** sem a chave de aparelho, nada lê, grava ou apaga. Na Sala, a opção `fonteVtt` (`ler`, `ouvir`,
+- **Atrás de `vttLigado`:** com o mapa desligado no grupo, nada lê, grava ou apaga. Na Sala, a opção `fonteVtt` (`ler`, `ouvir`,
   `gravar(passo, { encontro })`) troca o armazém pelo servidor, e sem ela o VTT fica desligado.
 - **Apagar:** `apagarVttDoEncontro(id)` vai pela ponte `globalThis.__fmNuvemVtt` (lápide na nuvem) e, sem ela, só tira a chave do
   aparelho. O Finalizado e a recuperação da Sala gravam a chave pronta por `gravarVttDoEncontro(id, () => chave)`, sem podar órfão.
@@ -494,7 +494,7 @@ O que ficou em aberto está em `docs/a-fazer.md`, "VTT, T-04".
 
 ### O ataque no mapa (VTT, T-38, T-41 e T-42, 2026-12-21)
 
-Atrás de `dev_vtt`, o Mestre ataca pelo item Atacar do menu do token (`vtt/menu/item-atacar.js`), que abre
+Com o mapa ligado, o Mestre ataca pelo item Atacar do menu do token (`vtt/menu/item-atacar.js`), que abre
 `vtt/telas/AtaqueNoMapa.jsx`. A tela só desenha: as contas são dos itens de `vtt/automacao/`, juntados pela ponte
 `ataque-no-mapa.js` (as telas do VTT não importam o modelo nem os motores, assert `t-vtt-telas`).
 
@@ -509,15 +509,18 @@ Atrás de `dev_vtt`, o Mestre ataca pelo item Atacar do menu do token (`vtt/menu
   ficam numa fila da tela (não em `encontro.pedidos`): Sugerir mostra Enviar e Dispensar, depois Aceitar e Dispensar. O aceite
   gasta a reação na Ficha do Afty e abre o golpe medido do ponto de saída, só com usos corpo a corpo. Na Sala modelo 2 o
   pedido vai ao controlador (`src/nuvem/sala-reacoes.js`) e o jogador responde pela tela
-  `sala-ui/ReacoesDoJogador.jsx`, com `dev_vtt`.
+  `sala-ui/ReacoesDoJogador.jsx`, com o mapa ligado.
 - **O jogador** (2026-12-22, `src/nuvem/sala-ataque.js`): ataca pelo menu do alvo, rola na própria ficha e manda o pedido de Dano. Para
   ele Fora de Alcance, Sem Linha de Visão e Cobertura Total só avisam (seção 2.9 e DR-06 do plano), e o aviso vai no pedido
   (`avisosDoPedido`) para o Mestre confirmar. Com alvo de outro jogador o pedido vai sem o aviso, que contaria a posição do atacante.
 
 ## O mapa (VTT)
 
-Mapa com tokens dentro do Encontro, em `src/systems/afty/encontros/vtt/`. Tudo atrás da chave de aparelho
-`localStorage.dev_vtt` (`vttLigado`, `rota-encontros.js`) até a liberação (T-52). O sistema continua vindo da ficha, e nada do
+Mapa com tokens dentro do Encontro, em `src/systems/afty/encontros/vtt/`. Tudo atrás de
+`vttLigado(armazem, grupo)` (`rota-encontros.js`, T-52): o grupo `afty` liga sozinho, e os outros só com a chave de aparelho
+`localStorage.dev_vtt`. O grupo é o da lista ou o da Sala, e sem ele vale o da página (na Sala, `definirGrupoDaPagina`). Um
+Encontro com mapa aberto em outro grupo não toca na chave nem na cena. Uso novo de `vttLigado` precisa entrar na contagem do
+assert `t-vtt-liberacao`. O sistema continua vindo da ficha, e nada do
 mapa entra em `config` nem no combatente. Os contratos entre as partes são os `contrato-*.js`.
 
 | Pasta ou arquivo | O que tem |
@@ -831,7 +834,7 @@ mudança de modelo destrava sozinha (o Começar sem trava de iniciativa e o Reab
 - Rework visual e de usabilidade: "Rework visual e de usabilidade" (etapas 1 e 2 feitas, etapas 3 a 8 no plano).
 - Sala: "O Encontro na Sala" e "As telas da Sala". O banco e o cliente têm guia próprio em `docs/nuvem-supabase.md`.
 - A operação é o formato que a Sala grava no banco: a RPC confere a pré-condição do delta, e a `visao` decide o que a versão pública mostra.
-- Mapa: "O mapa (VTT)", atrás de `dev_vtt`.
+- Mapa: "O mapa (VTT)", só no grupo `afty`.
 - **Ainda não existe** (`docs/a-fazer.md`): o pedido com vários alvos e o modo de leitura de verdade na G2. O co-Mestre
   conduz a luta só na Sala modelo 2, que ainda está desligada.
 

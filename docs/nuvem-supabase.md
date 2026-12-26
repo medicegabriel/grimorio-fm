@@ -450,7 +450,8 @@ A guarda está em `supabase/migrations/20261208190132_guarda_chaves_vtt.sql`, ap
 todo build, inclusive os antigos, e só muda as linhas de `public.chaves` cujo nome começa em `afty_vtt_v1:` ou `afty_cena_v1:`:
 o `select`, o `delete` e a gravação genéricos não alcançam a linha, sem erro. O caminho delas são três RPCs:
 `gravar_chave_vtt`, `apagar_chave_vtt` e `ler_chaves_vtt`, com versão por chave. No cliente (`nuvem-sync.js`) elas só são
-chamadas com `dev_vtt`, e o retrato do VTT fica em `nuvem_vtt_estado_v1`, fora da sincronização. Conflito não é erro: a chave
+chamadas para quem usa o mapa (`caminhoVttLigado`: a página do `/Afty`, a da Sala, a chave `dev_vtt`, ou o aparelho que já tem
+mapa, em qualquer rota), e o retrato do VTT fica em `nuvem_vtt_estado_v1`, fora da sincronização. Conflito não é erro: a chave
 funde por token. Apagar só por ação explícita (`apagarChaveVtt`).
 
 **Lápide.** Apagar uma chave do VTT grava em `public.chaves_apagadas` o nome da chave, a última versão e a hora, sem o conteúdo.
@@ -537,18 +538,25 @@ Na mesma linha de `sala_interno.tetos`, mudados pelo autor sem deploy (constante
 
 | Interruptor | Padrão | O que faz |
 |---|---|---|
-| `modelo_maximo_salas_novas` | 1 | maior modelo que uma Sala NOVA pode ter. Com 2, quem abre com `dev_vtt` pede o modelo 2. Sala já aberta não muda |
+| `modelo_maximo_salas_novas` | 1 | maior modelo que uma Sala NOVA pode ter. Com 2, quem abre do grupo `afty` (ou com `dev_vtt`) pede o modelo 2. Sala já aberta não muda |
 | `vtt_mapa` | `false` | liga o mapa na Sala modelo 2. Desligado, recusam com Mapa Desligado o `emitir` e as RPCs do mapa (cena, token, movimento, porta, névoa, desenho, material, mídia e projetor), e a mídia só se lê como Mestre. O lance continua |
 | `versao_minima_cliente` | 0 | no modelo 2, o Mestre com `p_build` menor é recusado na entrada |
 | `versao_minima_projetor` | 1 | `assumir_projetor` recusa algoritmo de visão mais velho |
 
-Situação em 2026-12-22: os padrões. Para ligar o modelo 2 são `modelo_maximo_salas_novas = 2` e `vtt_mapa = true`, só quando a
-liberação (T-52) mandar.
+**Liberado no `/Afty` em 2026-12-26:** `versao_minima_cliente = 1`, `vtt_mapa = true` e `modelo_maximo_salas_novas = 2`, ligados
+juntos depois do site no ar.
 
-**Ordem de reversão** (seção 4.8 do plano): 1) `vtt_mapa` desligado; 2) `modelo_maximo_salas_novas` de volta a 1; 3) só então
-reverter o site. O site NUNCA volta para antes do piso de armazenamento (commit `4408a46`, os prefixos do VTT em
-`PREFIXOS_PESADOS`). Enquanto houver Sala modelo 2 aberta, também não volta para antes do piso do co-Mestre (commit `4afb3d5`,
-0.19.5). Sala modelo 2 aberta continua no modelo 2 até fechar.
+**Para desligar, nesta ordem:**
+
+1. `update sala_interno.tetos set vtt_mapa = false;` O mapa some das Salas abertas na hora, e o Encontro segue pela Visão Compacta.
+2. `update sala_interno.tetos set modelo_maximo_salas_novas = 1;` Sala nova volta ao modelo 1. As abertas não mudam.
+3. Só então reverter o site, se precisar. Nunca para antes de `4408a46`, e com Sala do modelo 2 aberta nunca para antes de
+   `4afb3d5`. `ed22a40` é a última versão sem o mapa liberado e fica acima dos dois pisos.
+
+Os interruptores valem só na Sala. O mapa local do `/Afty` sai só com um site novo.
+
+O piso `4408a46` é o do armazenamento (os prefixos do VTT em `PREFIXOS_PESADOS`), e o `4afb3d5` (0.19.5) é o do co-Mestre.
+Sala modelo 2 aberta continua no modelo 2 até fechar.
 
 Decisões do autor na mesma data: Barra de Vida em cinco faixas (Inteira, Acima da Metade, Até a
 Metade, Até um Quarto, Caída), em Só Nome e Barra o Registro mostra só o valor rolado de Dano e Cura,
@@ -651,8 +659,8 @@ A cada 15 minutos o gatilho do Worker esvazia a fila (`midia_fila_pegar`, `midia
 faxina, de que o banco guarda só o SHA-256. O Worker usa o vínculo do bucket, sem chave do R2, e a chave anon do Supabase;
 `SUPABASE_ANON_KEY` e `SEGREDO_FAXINA` entram por `npx wrangler secret put`. O site acha o Worker por `VITE_SALA_MIDIA_URL`.
 
-**Situação em 2026-12-22: o Worker ainda não foi publicado.** Sem ele a imagem não sobe nem desce pela Sala, e a fila de
-apagar não tem quem a esvazie (o segredo da faxina também não foi configurado). O roteiro do autor está em `docs/vtt-t33-roteiro.md`.
+**Situação em 2026-12-23: publicado**, com a faxina e o `VITE_SALA_MIDIA_URL` na Vercel. Falta medir a CPU dele num envio real
+de 2 MB (o plano grátis dá 10 ms). O roteiro do autor está em `docs/vtt-t33-roteiro.md`.
 
 ### Travas de custo do R2 (2026-12-23)
 
@@ -950,12 +958,13 @@ Do modelo 2 (VTT):
 | `sala-midia.js` | a lógica do Worker e o cliente da mídia |
 | `sala-delegacao.js`, `sala-notas.js`, `sala-extensoes.js`, `sala-macros.js`, `sala-reacoes.js` | delegação, notas e materiais, extensões, macros e reações |
 | `sala-recuperacao.js` | a recuperação do criador ausente |
-| `sala-ui/MapaDoJogador.jsx`, `PecasDoMapa.jsx`, `ReacoesDoJogador.jsx`, `ExtensoesNaSala.jsx`, `MateriaisNaSala.jsx` | o mapa do jogador e as peças que só aparecem com `dev_vtt` |
+| `sala-ui/MapaDoJogador.jsx`, `PecasDoMapa.jsx`, `ReacoesDoJogador.jsx`, `ExtensoesNaSala.jsx`, `MateriaisNaSala.jsx` | o mapa do jogador e as peças que só aparecem com o mapa ligado no grupo |
 
-**O que a chave de aparelho `dev_vtt` decide.** Em que modelo a Sala NOVA nasce, e se o aparelho liga o mapa, o projetor, a
+**O que o grupo da Sala decide (`vttLigado`, T-52).** O grupo `afty` liga sozinho, e os outros só com a chave de aparelho
+`dev_vtt`. Decide em que modelo a Sala NOVA nasce, e se o aparelho liga o mapa, o projetor, a
 delegação, as notas e materiais, as extensões e as macros. Numa Sala que já é modelo 2, o Encontro pelo lance funciona sem
 ela. Também não dependem dela a perda de acesso (abaixo) e o `p_build` mandado na entrada. A recuperação do criador ausente
-depende em parte: sem a chave vêm só o Finalizado e a sessão própria, e cena, posição e mídia pedem `dev_vtt` (ver "Modelo 2:
+depende em parte: com o mapa desligado no grupo da Sala vêm só o Finalizado e a sessão própria, sem cena, posição e mídia (ver "Modelo 2:
 recuperação do criador ausente").
 
 **Conferido no projeto (2026-11-18).** O canal privado `sala:<id>` com as `postgres_changes` e o Presence
@@ -1024,7 +1033,7 @@ As telas moram em `src/nuvem/sala-ui/` (guia delas em `docs/afty-encontros.md`, 
 
 ### Modelo 2: recuperação do criador ausente
 
-A lista procura Salas fechadas do criador mesmo sem `dev_vtt`. A RPC do dono devolve o documento de recuperação. Sem a chave, o cliente grava o Finalizado e recupera a sessão própria mais recente. Não grava cenas, posição ou nevoeiro, não baixa mídia e não confirma a recuperação no servidor. Com a chave, completa a mesma entrada antes de confirmar. Vale a janela normal de recuperação da Sala.
+A lista procura Salas fechadas do criador em qualquer rota, e quem decide é o grupo da Sala. "A chave" abaixo é o mapa ligado nesse grupo. A RPC do dono devolve o documento de recuperação. Sem a chave, o cliente grava o Finalizado e recupera a sessão própria mais recente. Não grava cenas, posição ou nevoeiro, não baixa mídia e não confirma a recuperação no servidor. Com a chave, completa a mesma entrada antes de confirmar. Vale a janela normal de recuperação da Sala.
 
 ### Modelo 2: fila sem rede, versão do cliente, reações e blocos (Onda 7, T-56, 2026-12-21)
 

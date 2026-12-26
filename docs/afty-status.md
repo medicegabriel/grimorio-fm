@@ -1,5 +1,9 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-26 · MAPA LIBERADO NO /AFTY (T-52)
+
+Ordem do autor: o mapa oficial só no `/Afty`, para os amigos coletarem impressões. `vttLigado(armazem, grupo)` liga o grupo `afty` sem chave, e os outros seguem só com `dev_vtt`. A Sala usa o grupo dela, inclusive na recuperação. A nuvem lê as chaves do mapa em `/Afty`, na Sala e no aparelho que já tem mapa. Assert `t-vtt-liberacao`. As migrações `20261225220000`, `20261225230000` e `20261225233000` foram aplicadas no projeto. Como desligar: `docs/nuvem-supabase.md`, "Para desligar, nesta ordem".
+
 ## SESSÃO DE 2026-12-25 · REVISÃO VISUAL DO MAPA DOS ENCONTROS (VTT)
 
 Branch `visual-vtt`, fora do `main`. O autor aprovou as capturas do celular e a moldura flutuante virou o padrão do mapa (etapa 17), ainda atrás de `dev_vtt`. A Fixa volta por Configurações, Avançadas, Moldura, com `fixa` escrita na chave do aparelho. Descrição em `docs/afty-encontros.md`, "A moldura do mapa".
