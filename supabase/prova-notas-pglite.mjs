@@ -586,7 +586,7 @@ const noBanco = async (x, nome, args) => { try { await x.rede.rpc(nome, { p_sala
 t("nem no banco", [
   await noBanco(nR, "gravar_desenho", { p_op: "rui1", p_desenho_id: "n-publica", p_cena_id: "c1", p_piso: "terreo", p_dados: { tipo: "nota", camada: "publica" }, p_publico: "todos" }),
   await noBanco(nR, "apagar_desenho", { p_op: "rui2", p_desenho_id: "n-publica" }),
-  await noBanco(nN, "gravar_desenho", { p_op: "nina1", p_desenho_id: "n-nina", p_cena_id: "c1", p_piso: "terreo", p_dados: { tipo: "nota", camada: "publica" }, p_publico: "todos" }),
+  await noBanco(nN, "gravar_desenho", { p_op: "nina1", p_desenho_id: "n-nina", p_cena_id: "c1", p_piso: "terreo", p_dados: { tipo: "nota", camada: "publica", x: 1, y: 1 }, p_publico: "todos" }),
   await noBanco(nL, "gravar_desenho", { p_op: "lia-m", p_desenho_id: "d-mestre", p_cena_id: "c1", p_piso: "terreo", p_dados: { tipo: "desenho", camada: "mestre" }, p_publico: "todos" }),
 ], ["Sem Permissão", "Sem Permissão", "Sem Permissão", "Sem Permissão"]);
 

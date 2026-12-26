@@ -2553,6 +2553,15 @@ returns boolean language sql stable security definer set search_path = '' as $$
       and a.area is not null and a.epoca = sala_interno.minha_epoca(p_sala))
 $$;
 
+-- Tem área em algum piso da cena agora, qualquer que seja. É o que a nota solta pede, para gravar e para ler.
+create or replace function sala_interno.na_cena(p_sala uuid, p_cena text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.sala_vista_area a
+    where a.sala_id = p_sala and a.conta = (select auth.uid()) and a.cena_id = p_cena
+      and a.area is not null and a.epoca = sala_interno.minha_epoca(p_sala))
+$$;
+
 create or replace function sala_interno.tem_bloco(p_sala uuid, p_cena text, p_piso text, p_bloco integer)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (
@@ -3356,7 +3365,10 @@ create policy "publico com area le o desenho" on public.sala_desenhos for select
   using (sala_interno.mestre(sala_id)
     -- A camada do Mestre fecha para quem desenhou nela e foi rebaixado (T-68).
     or (camada = 'publica' and ((autor = (select auth.uid()) and sala_interno.membro(sala_id))
-      or (sala_interno.no_publico(sala_id, publico) and sala_interno.tem_area(sala_id, cena_id, piso)))));
+      or (sala_interno.no_publico(sala_id, publico)
+        -- A nota solta não tem lugar, e chega a todo o público dela que está na cena, em qualquer piso (autor, 2026-12-25).
+        and case when dados ->> 'tipo' = 'nota' and dados ->> 'x' is null and dados ->> 'y' is null
+          then sala_interno.na_cena(sala_id, cena_id) else sala_interno.tem_area(sala_id, cena_id, piso) end))));
 
 drop policy if exists "publico le o material" on public.sala_materiais;
 create policy "publico le o material" on public.sala_materiais for select to authenticated
@@ -5166,6 +5178,8 @@ $$;
 
 -- Desenho e nota de jogador. O jogador só desenha no piso em que tem área. A
 -- camada do Mestre é só de Mestre. Quem não é Mestre só mexe no que é seu.
+-- A nota solta (sem x e sem y) só pede que ele esteja na cena, e o piso dela é sempre o
+-- primeiro da cena: a linha chega a quem nunca esteve onde o autor está.
 create or replace function public.gravar_desenho(p_sala uuid, p_op text, p_desenho_id text, p_cena_id text, p_piso text,
   p_dados jsonb, p_publico jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -5174,6 +5188,7 @@ declare
   v_conta  uuid := auth.uid();
   v_feita  jsonb := sala_interno.op_feita(p_sala, p_op, 'gravar_desenho');
   v_camada text := coalesce(p_dados ->> 'camada', 'publica');
+  v_solta  boolean := coalesce(p_dados ->> 'tipo' = 'nota' and p_dados ->> 'x' is null and p_dados ->> 'y' is null, false);
   v_d      public.sala_desenhos;
   v_vers   bigint;
 begin
@@ -5186,8 +5201,12 @@ begin
     raise exception 'Operação Inválida';
   end if;
   if octet_length(p_dados::text) > 32768 or not sala_interno.texto_cabe(p_dados) then raise exception 'Operação Grande Demais'; end if;
-  if v_papel <> 'mestre' and (v_camada = 'mestre' or not sala_interno.tem_area(p_sala, p_cena_id, p_piso)) then
+  if v_papel <> 'mestre' and (v_camada = 'mestre' or not (case when v_solta then sala_interno.na_cena(p_sala, p_cena_id)
+      else sala_interno.tem_area(p_sala, p_cena_id, p_piso) end)) then
     raise exception 'Sem Permissão';
+  end if;
+  if v_solta then
+    p_piso := (select c.dados -> 'pisos' -> 0 ->> 'id' from public.sala_cenas c where c.sala_id = p_sala and c.cena_id = p_cena_id);
   end if;
   select * into v_d from public.sala_desenhos d where d.sala_id = p_sala and d.desenho_id = p_desenho_id for update;
   -- Regravar um desenho apagado ocupa uma das 500 vagas, como um novo. A linha do apagado fica, e tem um teto próprio.
@@ -5612,7 +5631,7 @@ begin
     select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'sala_interno'
       and p.proname in ('papel', 'membro', 'mestre', 'dono_de', 'pode_ler_ficha', 'pode_ler_todos', 'topico_de_membro',
-        'delegado_de', 'escopo_cobre', 'minha_epoca', 'no_publico', 'tem_area', 'tem_bloco', 'pode_ouvir', 'ler_caminho',
+        'delegado_de', 'escopo_cobre', 'minha_epoca', 'no_publico', 'tem_area', 'na_cena', 'tem_bloco', 'pode_ouvir', 'ler_caminho',
         'pode_ler_midia', 'pode_gravar_midia', 'modelo')
   loop
     execute format('grant execute on function %s to authenticated', f);

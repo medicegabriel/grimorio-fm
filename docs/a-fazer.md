@@ -2,15 +2,14 @@
 
 Arquivo ÚNICO de coisas a fazer. Vale para o Grimório 2.5.2, para o Afty e para o que for geral.
 
-## VTT, notas soltas: a de jogador ainda depende do piso (2026-12-25)
+## VTT, revisão visual: SQL a aplicar no banco (2026-12-25)
 
-**O que falta:** a nota solta de um jogador chegar a quem está no público dela mas não tem área no piso em que o autor a gravou.
-**Situação:** a política "publico com area le o desenho" de `sala_desenhos` exige `no_publico` e `tem_area(sala_id, cena_id, piso)`, e
-`gravar_desenho` exige a área do autor. O autor e os Mestres leem sempre. A nota solta do Mestre não passa por aí e não tem esse
-limite. A tela não contorna com ponto nem piso falso.
-**O que desbloqueia:** uma migração em que as duas dispensem `tem_area` quando `dados->>'tipo' = 'nota'` e `dados->>'x'` e
-`dados->>'y'` são nulos, mantendo `no_publico`, a cena da Sala e o papel. O público de quem lê não muda.
-**Onde:** `supabase/salas.sql`, `src/nuvem/sala-notas.js` (`alvoDe`).
+**O que falta:** o autor rodar, no SQL Editor, depois do `supabase/salas.sql` deste branch ou por cima do banco que já tem o modelo 2 e
+as migrações até `20261223200000_sala_vitais_ocultos.sql`, nesta ordem:
+1. `supabase/migrations/20261225220000_sala_nota_solta.sql`: a nota solta de jogador chega ao público dela na cena.
+**Antes ou depois do site:** tanto faz. O site novo funciona sem elas, com o que cada uma liga desligado, e o site antigo funciona com elas.
+**Quem cola o `salas.sql` inteiro não precisa das migrações:** ele já traz as mesmas mudanças. Todas podem rodar de novo.
+**Provas:** `supabase/prova-nota-solta-pglite.mjs`.
 
 ## VTT, T-01: decisões do autor para incorporar ao plano (2026-12-08)
 
@@ -29,7 +28,7 @@ limite. A tela não contorna com ponto nem piso falso.
 - **DR-10, Colossal (2026-12-09, na T-13):** o Colossal ocupa 6 por 6 quadrados, pelos 9 m do livro (p.297), no tamanho automático e no Tamanho Manual.
 - **DR-17:** Cobertura Total em área segue resolvida manualmente na estreia. O Mestre acompanha o dano à estrutura em mesa.
 - **DR-18:** usar tabela explícita de equivalências de tipos de dano entre motores. Quando não houver par, exibir Tipo Sem Equivalente e deixar o dano manual.
-- **D-15 e D-16:** jogador pode criar as próprias notas, visíveis ao público autorizado que tem área no piso. Blocos do mapa com 512 px.
+- **D-15 e D-16:** jogador pode criar as próprias notas, visíveis ao público autorizado que tem área no piso (a solta, só pela cena, desde 2026-12-25). Blocos do mapa com 512 px.
 - **D-17:** cada jogador tem visão individual por padrão. O Mestre pode ligar Visão Compartilhada e criar objetos de visão compartilhados entre todos os jogadores, como fontes de iluminação. Na C-04, `visaoCompartilhada` e `escondida` nascem desligadas. Uma luz percebida chega mesmo com o portador oculto, sem identificá-lo. Esconder a própria luz interrompe iluminação, visão e entrega.
 - **D-18:** delegação nasce em Mover e Agir, até o fim do Encontro, só para jogador ativo.
 - **T-03:** Limitar ao Deslocamento nasce Desligado. Campos desconhecidos são preservados nos dados pessoais e filtrados pelo contrato nas fronteiras ou em dados de terceiros. `__proto__` é descartado sempre.
@@ -3865,12 +3864,6 @@ Esconder a Luz e Névoa é só de exibição no aparelho do Mestre: o corte do q
 **Situação:** o jogador cria a própria nota (D-15) e só edita a que é dele, então a nota guarda `autor` (a conta). A C-06 não tem esse campo. O normalizador o preserva como extra, e `podeEditarNota` o lê. Sem ele na C-06, a T-28 e a T-45 podem não repetir a regra no banco.
 **Precisa:** a próxima revisão do plano acrescentar `autor` à C-06 (texto curto, a conta de quem criou, ausente na nota do Mestre) e o dono do contrato decidir se `normalizarNota` passa a tratá-lo como campo próprio.
 **Anotado:** 2026-12-09, T-15
-
-### O Quadrado da Área conta o tamanho como lado ou como raio?
-**Onde:** `ferramentas/gabaritos.js` (`quadrado`, `ladoDoQuadrado`)
-**Situação:** o Livro cita o Quadrado entre as áreas, mas escreve toda área em raio e não diz como medir a dele. O mapa usa o tamanho como lado: 9 m são 6 por 6 quadrados. Como raio seriam 12 por 12.
-**Precisa:** decisão do autor. Muda só a conta do lado e o rótulo do campo.
-**Anotado:** 2026-12-25, lote 14 da revisão visual do VTT
 
 ## VTT, T-13: o que os tokens e o redutor do VTT deixaram para as tarefas vizinhas (2026-12-09)
 

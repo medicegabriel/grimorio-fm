@@ -591,7 +591,7 @@ O tamanho que conta é o da moldura, e as contas são todas de `telas/arranjo.js
   seguem o cursor e um clique coloca. Apertar, arrastar e soltar faz tudo de uma vez, e é o jeito do dedo. A colocada fica
   selecionada: arrastar move, a alça da ponta gira, e Delete, Esc ou Apagar tiram. É uma por vez, só na tela de quem a fez, e
   some ao trocar de ferramenta. Os alvos são recalculados ao confirmar e ao soltar um ajuste, e a janela Alvos do Gabarito só
-  abre com algum alvo dentro. O Quadrado conta o tamanho como lado, e a dúvida do Livro está em `docs/a-fazer.md`.
+  abre com algum alvo dentro. O Quadrado mede pelo lado, por decisão do autor: 9 m são 6 por 6 quadrados. O Livro não diz como medir.
 - **Jogador e espectador.** Uma barra só em cima, com o mapa na página inteira. Quem joga vê o próprio PV e PE no canto, a
   ilha de Piso e o botão nas portas ao alcance que o personagem vê (`BotoesDasPortas.jsx`, `lugar-das-portas.js`). O espectador não tem os números nem as portas.
 - **Celular.** Barra fixa com quatro itens: Mover, Medir, Ordem (no Mestre) ou Ping, e Mais. O resto fica na folha do Mais, em
@@ -619,7 +619,8 @@ O tamanho que conta é o da moldura, e as contas são todas de `telas/arranjo.js
   sem `y` (`notaSolta`, `contrato-cena.js`): vale em todo piso e não vira alfinete. As antigas continuam presas, sem migração. A
   solta do Mestre chega a quem está no público dela em qualquer piso que ele receba, sem depender de visão, e a Só o Mestre não sai
   da cena dele. As soltas compartilhadas somam até 64 KB (`bytesDasSoltas`), para não estourar o teto da área de uma conta. A de
-  jogador depende da área no piso em que o autor gravou, regra do banco (`docs/a-fazer.md`).
+  jogador chega ao público dela na mesma cena, em qualquer piso (`na_cena`, no banco), e a linha guarda sempre o primeiro piso da
+  cena, para não contar onde o autor está. Presa, ela volta a pedir área no piso, para gravar e para ler.
 - **Alvo do Mestre** (autor, 2026-12-25). Marcar Como Alvo no menu do token marca e desmarca, na Sala e fora dela, em quatro riscos
   em volta do token (D-110) e num aviso com Atacar, neutro e com o ícone de mira, igual ao de quem joga. O ataque aberto pelo menu ou pelo aviso começa nesse alvo, e pelo aviso ataca
   quem está na vez, ou o outro selecionado. A marca é só da tela do Mestre, como a de quem joga: não é gravada nem vai à Sala, e

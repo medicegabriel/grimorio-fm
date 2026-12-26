@@ -9,9 +9,9 @@
                            (`projecao.js`, `notasDaVista`), só a quem está no público. A presa pede também o ponto na área dele,
                            e a solta não. Nunca vai a `sala_desenhos`.
      Nota de jogador       linha de `sala_desenhos` (`dados.tipo = "nota"`), pelas RPCs `gravar_desenho` e `apagar_desenho`.
-                           A solta sobe sem lugar (`x` e `y` nulos), com o piso em que o autor está ao gravar, porque o banco
-                           pede área no piso para gravar e para ler. Ela vale em todo piso de quem a recebe, e quem está no
-                           público dela mas não tem área naquele piso não a recebe (falta no banco, `docs/a-fazer.md`).
+                           A solta sobe sem lugar (`x` e `y` nulos), e o banco não pede área para ela: chega a todo o público
+                           que está na cena, em qualquer piso. O piso da linha dela não quer dizer nada: o banco grava sempre o
+                           primeiro da cena, para não contar onde o autor está. Presa, ela volta a pedir área no piso.
      Desenho do jogador    linha de `sala_desenhos`.
      Desenho do Mestre     na cena canônica. O da camada pública ganha também uma linha, senão o jogador nunca o veria: a
                            cena é o que sobrevive à Sala fechada, porque nada lê `sala_desenhos` na recuperação.
@@ -397,7 +397,7 @@ export function criarNotasDaSala({
   }
 
   const primeiroPisoDe = (cena) => [...(cena.pisos ?? [])].sort((x, y) => x.ordem - y.ordem)[0]?.id ?? null;
-  /* A cena de quem joga só tem o piso em que ele está. A nota solta gravada noutro piso passa para este, senão o banco recusaria. */
+  /* A cena de quem joga só tem o piso em que ele está. A nota solta de outro piso é mandada com este, e o banco grava o primeiro. */
   const alvoDe = (cena, tipo, el) => {
     const outro = tipo === "nota" && notaSolta(el) && !(cena.pisos ?? []).some((p) => p.id === el.piso);
     return { tipo, cenaId: cena.id, el: { ...el, piso: (outro ? null : el.piso) ?? primeiroPisoDe(cena) } };
