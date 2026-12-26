@@ -42,6 +42,8 @@ await db.exec(`
   create role service_role nologin bypassrls;
   create schema auth;
   create table auth.users (id uuid primary key, raw_user_meta_data jsonb not null default '{}', email text);
+  create table auth.identities (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users (id) on delete cascade,
+    provider text not null, identity_data jsonb not null default '{}', last_sign_in_at timestamptz, created_at timestamptz default now());
   create function auth.jwt() returns jsonb language sql stable as
     $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
   create function auth.uid() returns uuid language sql stable as
@@ -77,6 +79,7 @@ await db.query(`insert into auth.users (id, raw_user_meta_data, email) values
   ($7, '{}', 'so-email@exemplo.com'),
   ($8, '{"full_name":"X2"}', null), ($9, '{"full_name":"X3"}', null), ($10, '{}', null)`,
 [U.M, U.C, U.J1, U.J2, U.E, U.N, U.X1, U.X2, U.X3, U.A]);
+await db.exec("insert into auth.identities (user_id, provider, identity_data) select id, 'google', raw_user_meta_data from auth.users");
 
 /* ---------------------------------------------------------------- quem chama */
 
