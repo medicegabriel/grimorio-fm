@@ -7,7 +7,7 @@ import { Avatar, CampoCopiavel, PontoOnline } from "./PecasSala";
 import { ROTULO_PAPEL, linkDaSala } from "./sala-ui-dados";
 import { VitaisNosControles } from "./VitaisNaSala";
 
-const ExtensoesNaSala = lazy(() => import("./ExtensoesNaSala")); // só com dev_vtt (T-47)
+const ExtensoesNaSala = lazy(() => import("./ExtensoesNaSala")); // só com o mapa ligado (T-47)
 
 /**
  * ============================================================

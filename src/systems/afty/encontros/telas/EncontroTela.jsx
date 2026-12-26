@@ -53,7 +53,7 @@ import LutaDoMestre, {
  * diálogos entram por portal.
  *
  * O MAPA DO VTT (T-19, 2026-12-13, plano VTT 2.2 e 2.3). SEM CENA, o que abre é a
- * Visão Compacta, a tela de sempre. Com a chave de aparelho `dev_vtt`, o cabeçalho
+ * Visão Compacta, a tela de sempre. Com o mapa ligado no grupo (`vttLigado`), o cabeçalho
  * do Mestre ganha Criar Cena e Importar Mapa, e com cena um botão alterna Mapa e
  * Lista. Nada disso vai para o Encontro: a cena ativa mora na chave do VTT, e a
  * escolha de Mapa ou Lista só na memória da tela. O mapa, o menu do token e a loja
@@ -481,7 +481,7 @@ const lerSemNotas = () => null;
 
 const SEM_VINCULOS = Object.freeze({});
 
-function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConfig, onEncerrar, aoProcurarArquivo, aoAbrirBiblioteca, revisaoMidia, portaDoPacote, acoesDaSala = null, aoLugarDosAvisos = null, avisosNoMapa = false }) {
+function MapaNoEncontro({ estado, sala, grupo, cena, loja, onVoltar, onVerLista, onConfig, onEncerrar, aoProcurarArquivo, aoAbrirBiblioteca, revisaoMidia, portaDoPacote, acoesDaSala = null, aoLugarDosAvisos = null, avisosNoMapa = false }) {
   const { encontro, derivado, acoes, mundo, sessoes, fichas, inventario, vtt } = estado;
   const { MapaDoEncontro, MenuDoToken, MOTIVOS_DO_MENU, AtaqueNoMapa, ataque: ponteDoAtaque } = doMapa;
   const ativo = encontro.status === ENCONTRO_STATUS.ATIVO;
@@ -634,7 +634,7 @@ function MapaNoEncontro({ estado, sala, cena, loja, onVoltar, onVerLista, onConf
     [ponteDoAtaque, encontro, derivado.derivados, linhas, sessoes, espacos],
   );
   const nomeDe = (id) => combatenteDe(encontro, id)?.nome ?? id;
-  const clienteReacao = sala?.modelo2 && vttLigado() ? sala.cliente : null;
+  const clienteReacao = sala?.modelo2 && vttLigado(undefined, grupo) ? sala.cliente : null;
   const filaAtual = clienteReacao ? aplicarRespostasDaSala(filaReacoes, sala.retrato.operacoes).fila : filaReacoes;
   const enviarAoDono = (p) => {
     if (!clienteReacao || !p.destinatarios.length || p.estado !== "pendente") return;
@@ -1084,7 +1084,7 @@ export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, 
     ler: (id) => lista.encontros.find((e) => e.id === id) ?? null,
     lerVtt: (id) => (sala?.fonteVtt && id === encontroId ? sala.fonteVtt.ler() : lerVttDoEncontro(id).chave),
     gravar: (e) => lista.importar(e, { exigirGravacao: true }),
-    gravarVtt: (id, chave) => gravarVttDoEncontro(id, () => chave),
+    gravarVtt: (id, chave) => gravarVttDoEncontro(id, () => chave, { grupo: lista.grupo }),
     apagar: lista.remover,
   };
   const { cena, loja, carregando, apagada, aviso: avisoDaCena } = useCenaDoEncontro(cenaId, sala?.lojaDeCenas ?? null);
@@ -1255,7 +1255,7 @@ export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, 
   );
 
   const abrirConfig = () => setConfig(true);
-  const macrosSala = sala?.modelo2 && vttLigado() && encontro.status === ENCONTRO_STATUS.ATIVO;
+  const macrosSala = sala?.modelo2 && vttLigado(undefined, lista.grupo) && encontro.status === ENCONTRO_STATUS.ATIVO;
   const botoesDaSala = macrosSala ? <>{sala.acoesTopo}<button type="button" className="afty-botao" onClick={() => abrirMacros(true)}>Macros</button></> : sala?.acoesTopo ?? acoesSala;
   let tela;
   if (mapaDoMestre && (carregando || noMapa)) {
@@ -1263,7 +1263,7 @@ export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, 
     tela = carregando ? espera : (
       <Suspense fallback={espera}>
         <TelaDoMapa
-          key={cena.id} estado={estado} sala={sala} cena={cena} loja={loja} onVoltar={onVoltar} onVerLista={verLista}
+          key={cena.id} estado={estado} sala={sala} grupo={lista.grupo} cena={cena} loja={loja} onVoltar={onVoltar} onVerLista={verLista}
           onConfig={abrirConfig} onEncerrar={() => setEncerrar(true)}
           aoAbrirBiblioteca={abrirBiblioteca} revisaoMidia={revisaoMidia} portaDoPacote={portaDoPacote} acoesDaSala={sala?.acoesTopo ?? acoesSala}
           aoLugarDosAvisos={setLugarDosAvisos} avisosNoMapa={Boolean(lugarDosAvisos)}

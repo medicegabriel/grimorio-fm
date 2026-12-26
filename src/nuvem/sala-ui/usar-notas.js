@@ -6,7 +6,7 @@ import { cliente as clienteDaNuvem } from "../sala-rede";
 
 /**
  * A loja de notas, desenhos e materiais (`sala-notas.js`) de quem está na Sala (VTT, T-45). Ela nasce no efeito e morre com a
- * tela, com a conta e com o papel. `ligado` é a chave `dev_vtt` com o modelo 2: sem ele nada do mapa é baixado.
+ * tela, com a conta e com o papel. `ligado` é o mapa ligado no grupo (`vttLigado`) com o modelo 2: sem ele nada do mapa é baixado.
  */
 export default function useNotasDaSala(cliente, retrato, ligado) {
   const [loja, setLoja] = useState(null);

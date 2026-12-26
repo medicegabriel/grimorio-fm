@@ -17,7 +17,7 @@
  * null para ele, como para qualquer caminho fora do Grimório.
  *
  * Do rework dos Encontros (etapa 1, 2026-11-18) ficam aqui também a volta da
- * Sala para onde ela foi aberta e a chave de aparelho do visual novo.
+ * Sala para onde ela foi aberta e a chave de aparelho do visual novo, e no fim onde o mapa (VTT) está ligado.
  * ============================================================
  */
 
@@ -98,12 +98,42 @@ export function ligarMolduraDoAparelho() {
   } catch { /* sem armazenamento: fica a moldura de hoje */ }
 }
 
-/* ---------- a chave de aparelho do VTT (T-51) ---------- */
+/* ---------- onde o mapa (VTT) está ligado (T-51, e T-52 em parte desde 2026-12-26) ---------- */
 
+/** Um valor não vazio liga o mapa neste aparelho em qualquer rota. É a exceção de teste. */
 export const CHAVE_DEV_VTT = "dev_vtt";
 
-/** Até T-52, um valor não vazio liga o VTT neste aparelho. */
-export function vttLigado(armazem) {
+/** O grupo em que o mapa está liberado para todos (decisão do autor de 2026-12-26). Os outros seguem atrás da chave. */
+export const GRUPO_DO_VTT = "afty";
+
+const PAGINA_DA_SALA = /^\/sala(?:\/|$)/i;
+const caminhoAgora = () => globalThis.location?.pathname ?? null;
+let grupoDeclarado = null;
+
+/** A página de agora é a da Sala (`/Sala/<código>` ou `/Sala/Nova`)? */
+export const paginaDaSala = (pathname = caminhoAgora()) => typeof pathname === "string" && PAGINA_DA_SALA.test(pathname);
+
+/** O endereço da Sala não diz o grupo: quem o descobre (`SalaPagina`) declara aqui, antes de montar as telas dela. */
+export function definirGrupoDaPagina(grupo) { grupoDeclarado = grupo ?? null; }
+
+/**
+ * O grupo da lista da página de agora, lido na hora da chamada: o declarado na Sala, e o do prefixo nas rotas. Nulo na Sala
+ * ainda sem grupo, em endereço de fora das rotas e sem `location` (Node).
+ */
+export function grupoDaPagina(pathname = caminhoAgora()) {
+  if (typeof pathname !== "string") return null;
+  if (paginaDaSala(pathname)) return grupoDeclarado;
+  const lido = lerCaminho(pathname);
+  if (!lido) return null;
+  return lido.rota === null || lido.rota === "player" ? "site" : lido.rota;
+}
+
+/**
+ * O mapa está ligado para este grupo? Quem sabe o grupo (a lista, a Sala) o passa. As folhas fundas do mapa não sabem, e vale o
+ * da página. Grupo nulo é grupo desconhecido, e só a chave de aparelho liga.
+ */
+export function vttLigado(armazem, grupo = grupoDaPagina()) {
+  if (grupo === GRUPO_DO_VTT) return true;
   try {
     return Boolean((armazem ?? globalThis.localStorage ?? globalThis.window?.localStorage)?.getItem(CHAVE_DEV_VTT));
   } catch {

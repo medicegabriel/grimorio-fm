@@ -42,7 +42,7 @@ import { pedirEdicao } from "../../celular/editar-pela-sala";
  *
  * ⚠ A FICHA DELEGADA (A6, 2026-12-22) é a de quem recebeu Mover e Agir. Usável, e grava pelas escritas da delegação
  * (`sala-ficha-delegada.js`), nunca pela loja da sessão. Perdido o controle, ela vira a leitura do colega ou some. `delegacao` é a
- * loja de `sala-delegacao.js`, e só vem na Sala modelo 2 com `dev_vtt`.
+ * loja de `sala-delegacao.js`, e só vem na Sala modelo 2 com o mapa ligado no grupo.
  * ============================================================
  */
 
@@ -401,7 +401,7 @@ export default function TelaDoJogador({ modelo2, cliente, retrato, grupo, person
 
   return (
     <div className="ec-com-faixa sl-jogador" onKeyDown={teclar}>
-      {modelo2 && papel === "jogador" && epoca && vttLigado() && <Suspense fallback={null}>
+      {modelo2 && papel === "jogador" && epoca && vttLigado(undefined, grupo) && <Suspense fallback={null}>
         <ReacoesDoJogador key={JSON.stringify([retrato.eu.conta, epoca, faixa.rodada, meus.map((m) => m.resumo.combatente)])}
           cliente={cliente} retrato={retrato} meus={meus} epoca={epoca} conta={retrato.eu.conta} lugar={noMapa?.avisos} />
       </Suspense>}

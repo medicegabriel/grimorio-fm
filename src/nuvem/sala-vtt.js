@@ -26,7 +26,7 @@
    e o pessoal é do projetor e das reações: escutar tabela num canal já aberto é erro no cliente do Supabase. Evento de
    Broadcast pode ser somado a um canal aberto, e é assim que o ping e a máscara entram nos tópicos deles.
 
-   Fica atrás de `dev_vtt` até a T-52: quem importa este módulo confere a chave antes. Só importa folhas. */
+   Quem liga o mapa confere `vttLigado` antes (só o `esquecerMapa` roda sempre). Só importa folhas. */
 
 import { chaveDaCena, normalizarCena, versaoFutura } from "../systems/afty/encontros/vtt/contrato-cena.js";
 import { normalizarChaveVtt, TRILHA_MAX } from "../systems/afty/encontros/vtt/contrato-chave.js";

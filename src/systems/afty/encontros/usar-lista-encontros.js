@@ -143,10 +143,10 @@ export default function useListaDeEncontros(grupo, { armazem = globalThis.localS
       ? lista.filter((e) => !fora.has(e.id)) : lista, true);
     if (depois === antes) return !antes.some((e) => fora.has(e.id));
     for (const { id } of antes) {
-      if (fora.has(id)) apagarVttDoEncontro(id, { armazem });
+      if (fora.has(id)) apagarVttDoEncontro(id, { armazem, grupo });
     }
     return true;
-  }, [aplicar, armazem]);
+  }, [aplicar, armazem, grupo]);
 
   const remover = useCallback((id) => removerVarios([id]), [removerVarios]);
 
@@ -160,15 +160,15 @@ export default function useListaDeEncontros(grupo, { armazem = globalThis.localS
     }, true);
     if (!duplicado || !depois.includes(duplicado.encontro)) return null;
     const { encontro: copia, mapaIds } = duplicado;
-    if (vttLigado(armazem)) {
+    if (vttLigado(armazem, grupo)) {
       const { chave, futura, ilegivel } = lerVttDoEncontro(id, armazem);
       const mapa = remapearVttDaCopia(chave, copia.id, mapaIds);
-      if (futura || ilegivel || (mapa && !gravarVttDoEncontro(copia.id, () => mapa, { armazem }).ok)) {
+      if (futura || ilegivel || (mapa && !gravarVttDoEncontro(copia.id, () => mapa, { armazem, grupo }).ok)) {
         setSemGravar(true);
       }
     }
     return copia;
-  }, [aplicar, armazem]);
+  }, [aplicar, armazem, grupo]);
 
   const moverVarios = useCallback((ids, pastaId) => {
     const alvo = new Set(ids);

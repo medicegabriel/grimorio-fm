@@ -24,7 +24,7 @@
    `{ sinal: "notas" }`, o único que o banco deixa o jogador emitir, e que o mapa ignora por não ter ponto). O Mestre que ouve
    um jogador repassa para `todos`. Sem Mestre ligado, a releitura periódica e a volta para a aba resolvem.
 
-   Fica atrás de `dev_vtt` até a T-52: quem importa este módulo confere a chave antes. */
+   Quem importa este módulo confere `vttLigado` antes. */
 
 import { normalizarMaterial, notaSolta, PUBLICO, TIPO_MATERIAL, CAMADA_DESENHO } from "../systems/afty/encontros/vtt/contrato-cena.js";
 import { LIMITES_DE_EDICAO, montarDesenho, montarNota } from "../systems/afty/encontros/vtt/ferramentas/edicao.js";

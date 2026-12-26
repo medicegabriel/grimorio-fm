@@ -12,7 +12,7 @@
 
    Numa Sala do modelo 2 (VTT, T-31) o Encontro mora no banco: TODO Mestre (o que criou e o co-Mestre) conduz pela lista da
    Sala (`criarListaDaSala`, sala-lance.js), e enquanto o Encontro preparado não foi publicado a tela é Sala Abrindo. Com
-   `dev_vtt`, um dos aparelhos de Mestre projeta a vista de cada jogador (`useProjetorDaSala`, sala-projetor.js, T-55), o mapa
+   o mapa ligado no grupo da Sala (`vttLigado`), um dos aparelhos de Mestre projeta a vista de cada jogador (`useProjetorDaSala`, sala-projetor.js, T-55), o mapa
    do Mestre lê e grava no banco (`useMapaDaSala`, sala-vtt.js, T-32) e quem joga vê o dele por cima da Tela do Jogador
    (`MapaDoJogador`). A delegação (T-34) é uma loja só, para os dois lados.
 
@@ -31,7 +31,7 @@ import { AVISOS_DA_FILA, criarListaDaSala, locaisDoEncontro, redeDaSala, transpo
 import { ARTE_DO_MAPA, arteDoMapa, comArteDoMapa } from "./sala-arte";
 import { nomesDosMembros } from "./sala-telas";
 import { MODELO_SALA, RECUSAS } from "../systems/afty/encontros/vtt/contrato-sala";
-import { vttLigado } from "../systems/afty/encontros/vtt/telas/preferencia";
+import { definirGrupoDaPagina, vttLigado } from "../systems/afty/encontros/rota-encontros";
 import { ler as lerDaLoja } from "../systems/afty/ficha/sessao-loja";
 import { gravarFinalizadoDoMembro, idDoFinalizado, recuperarSalasFechadas } from "./sala-fechamento";
 import useListaDeEncontros from "../systems/afty/encontros/usar-lista-encontros";
@@ -74,7 +74,7 @@ function NovaSala({ grupo, encontroId, onVoltar }) {
 
 /* ---------- o projetor da vista dos jogadores (VTT, T-55) ---------- */
 
-/* Tudo do mapa chega por `import()`: a Sala sem `dev_vtt` não baixa nada dele. O Worker é o próprio sala-projetor.js. */
+/* Tudo do mapa chega por `import()`: a Sala sem o mapa ligado não baixa nada dele. O Worker é o próprio sala-projetor.js. */
 async function abrirProjetor({ salaId, conta, epoca, mapa }) {
   const [modulo, { espacosDoEncontro, tokensDoMapa }, { canonicoDaPrevia }] = await Promise.all([
     import("./sala-projetor"),
@@ -286,7 +286,7 @@ function useDelegacaoDaSala(cliente, ligado) {
 function MestreNaSala({ cliente, lista, encontroId, onVoltar, loja = null, lerSessaoLocal = null, local = null }) {
   const { sala, fechar, retrato, falhas, tentarDeNovo } = useSalaDoEncontro({ cliente, lista, encontroId, loja, lerSessaoLocal });
   const [controles, setControles] = useState(false);
-  const [vtt] = useState(() => vttLigado());
+  const [vtt] = useState(() => vttLigado(undefined, lista.grupo));
   const { mapa, estado: noMapa, falhou } = useMapaDaSala({ cliente, retrato, loja, encontroId, ligado: !!loja && vtt, local });
   const delegacao = useDelegacaoDaSala(cliente, !!loja && vtt);
   const notas = useNotasDaSala(cliente, retrato, !!loja && vtt);
@@ -413,10 +413,10 @@ function MestreDaLoja({ loja, cliente, listaLocal, salaId, onVoltar }) {
   useEffect(() => {
     if (!vista.carregado || encontro || !local || publicou.current) return;
     publicou.current = true;
-    // As cenas e os blocos sobem antes, como na abertura (T-32). Sem `dev_vtt` ou sem cena, o gancho devolve o mesmo Encontro.
-    prepararMapaNaSala({ salaId, encontro: comRegrasDoVtt(local) }).then((pronto) => loja.publicar(pronto))
+    // As cenas e os blocos sobem antes, como na abertura (T-32). Sem o mapa ligado ou sem cena, o gancho devolve o mesmo Encontro.
+    prepararMapaNaSala({ salaId, encontro: comRegrasDoVtt(local), grupo: vista.grupo }).then((pronto) => loja.publicar(pronto))
       .catch((e) => setErro(e?.codigo ?? "Falha na Sala"));
-  }, [vista.carregado, encontro, local, loja, salaId]);
+  }, [vista.carregado, vista.grupo, encontro, local, loja, salaId]);
   if (!encontro) {
     return <Casca titulo="Sala" onVoltar={onVoltar}>{erro ? <Aviso>{erro}</Aviso> : <Vazio titulo="Sala Abrindo" />}</Casca>;
   }
@@ -443,11 +443,11 @@ function MestreSemEncontro({ carregando, ...props }) {
   );
 }
 
-/* Quem joga ou assiste, com o mapa por cima da coluna principal, ou da página inteira na moldura flutuante. Sem `dev_vtt` ou no
-   modelo 1, a tela de sempre. */
+/* Quem joga ou assiste, com o mapa por cima da coluna principal, ou da página inteira na moldura flutuante. Sem o mapa ligado no grupo
+   ou no modelo 1, a tela de sempre. */
 function JogadorNaSala(props) {
-  const { cliente, retrato, modelo2 } = props;
-  const [vtt] = useState(() => vttLigado());
+  const { cliente, retrato, modelo2, grupo } = props;
+  const [vtt] = useState(() => vttLigado(undefined, grupo));
   const comMapa = modelo2 && vtt && ["jogador", "espectador"].includes(retrato.eu.papel);
   const delegacao = useDelegacaoDaSala(cliente, comMapa);
   const extensoes = useExtensoesDaSala({ cliente, retrato, ligado: comMapa });
@@ -485,9 +485,10 @@ function SalaFechada({ retrato, lista, onVoltar }) {
 
 /* Quem abre o link de uma Sala que já fechou (e não estava lá no fechamento): o Encontro Finalizado dele é recuperado agora, com o
    Registro, e aparece aqui. A recuperação é a mesma do login (`recuperarSalasFechadas`) e não repete o que já está na lista. */
-/* A Sala que fechou não deixa a vista, os retratos nem o lance parado no aparelho (T-32). */
+/* A Sala que fechou não deixa a vista, os retratos nem o lance parado no aparelho (T-32). Vale em todo grupo, com ou sem mapa: a
+   fila do lance é de toda Sala do modelo 2. */
 const esquecerSala = (salaId) => {
-  if (vttLigado()) import("./sala-vtt").then((m) => m.esquecerMapa(salaId)).catch(() => {});
+  import("./sala-vtt").then((m) => m.esquecerMapa(salaId)).catch(() => {});
 };
 
 function SalaFechadaDeFora({ salaId, grupo, codigo, onVoltar }) {
@@ -610,8 +611,8 @@ export default function SalaPagina({ codigo: codigoBruto, onVoltar }) {
       try {
         const ver = await rede.verSala(codigo);
         if (ver?.papel) {
-          // A volta leva sempre o número do cliente (`p_build`), com ou sem `dev_vtt` (Onda 7): o banco recusa o Mestre de
-          // cliente velho no modelo 2, e o build atualizado sem a chave conduz pela Visão Compacta.
+          // A volta leva sempre o número do cliente (`p_build`), com ou sem o mapa ligado (Onda 7): o banco recusa o
+          // Mestre de cliente velho no modelo 2, e o build atualizado sem o mapa conduz pela Visão Compacta.
           const r = await rede.entrarNaSala(codigo, null, ver.papel === "espectador" ? "espectador" : "jogador");
           if (vivo) setInfo({ salaId: r.sala_id, grupo: ver.grupo, papel: r.papel });
           return;
@@ -640,6 +641,9 @@ export default function SalaPagina({ codigo: codigoBruto, onVoltar }) {
      chamam `onVoltar()` sem argumento, e este envoltório completa. */
   const grupoDaSala = novo ? (new URLSearchParams(location.search).get("grupo") || "site") : info?.grupo;
   const voltar = () => onVoltar?.(grupoDaSala);
+  /* As folhas do mapa perguntam o grupo da página no primeiro desenho delas, então ele é declarado aqui, no desenho do pai (num
+     efeito chegaria tarde). Gravar o mesmo valor de novo não muda nada. */
+  definirGrupoDaPagina(grupoDaSala);
 
   if (!nuvemAtiva) return <Casca titulo="Sala" onVoltar={voltar}><Aviso>Nuvem Desligada</Aviso></Casca>;
   if (!logado) {

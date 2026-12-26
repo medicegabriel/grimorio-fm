@@ -23,7 +23,7 @@ import {
   nuvemAtiva, SUPABASE_URL, SUPABASE_ANON_KEY,
   chaveDaPessoa, ehChaveDeFichas, temSessaoOuRetorno, destinoDoLogin,
 } from "./nuvem-config";
-import { vttLigado } from "../systems/afty/encontros/rota-encontros";
+import { paginaDaSala, vttLigado } from "../systems/afty/encontros/rota-encontros";
 import { limitarRemovidos, normalizarRemovidos } from "../systems/afty/encontros/vtt/contrato-chave";
 
 const CHAVE_ESTADO = "nuvem_estado_v1";
@@ -379,8 +379,9 @@ function planejarEnvioGenerico(local, retratoAtual, usuario, agora, desconhecida
      leitura gravaria cena no localStorage nativo.
    - O estado do aparelho (versão e hash de cada chave, lápides vistas, apagamentos pedidos e o cursor) mora em
      `nuvem_vtt_estado_v1`, fora da sincronização e fora do retrato genérico, que um build anterior regrava sem conhecer.
-   - Até a liberação (T-52) as RPCs só são chamadas com a chave de aparelho `dev_vtt`. A exclusão da sincronização genérica
-     vale sempre. Sem a migração aplicada (RPC ausente), o caminho se cala nesta sessão e o genérico segue.
+   - As RPCs só são chamadas para quem usa o mapa (`caminhoVttLigado`). A exclusão da sincronização genérica vale sempre. Nada
+     sobe antes da leitura desta sessão (`vttLido`): o caminho pode ligar no meio dela. Sem a migração aplicada (RPC ausente), o caminho se cala nesta sessão e o
+     genérico segue.
    Os builds anteriores ficam por conta do servidor (políticas e gatilho da migração). Prova: supabase/prova-chaves-pglite.mjs. */
 const CHAVE_ESTADO_VTT = "nuvem_vtt_estado_v1";
 const PREFIXO_VTT = "afty_vtt_v1:"; // cópia de PREFIXO_CHAVE_VTT (encontros/vtt/contrato-chave.js), conferida na prova
@@ -647,9 +648,56 @@ let vttSemServidor = false;
 let avisouSemServidorVtt = false;
 // A RPC não existe no projeto (a migração ainda não foi aplicada): o PostgREST responde PGRST202 com 404.
 const rpcAusente = (e) => e?.code === "PGRST202" || e?.code === "42883" || e?.status === 404;
-/* O caminho do VTT roda nesta abertura? Só com `dev_vtt`, com a RPC no projeto e fora do armazém desligado num aparelho já
-   migrado (`armazemFaltandoNoMigrado`). */
-const caminhoVttLigado = () => vttLigado() && !vttSemServidor && !armazemFaltandoNoMigrado();
+let vttPedido = false; // a recuperação de uma Sala pediu o caminho nesta sessão
+let vttLido = false; // as chaves do VTT desta conta já foram lidas nesta sessão
+/* O aparelho já tem mapa: uma chave do VTT gravada, ou uma sincronizada ou por apagar no estado. O estado vazio, que toda leitura
+   grava, não conta. `local` é o `lerLocal` que quem chama já tem na mão, e sem ele só os nomes das chaves são lidos. */
+function temVttNoAparelho(local) {
+  try {
+    const nomes = local ? Object.keys(local) : Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
+    if (nomes.some(ehChaveVtt)) return true;
+    const e = lerEstadoVtt(usuarioId);
+    return Object.keys(e.chaves).length > 0 || Object.keys(e.apagar).length > 0;
+  } catch { return false; }
+}
+/* O caminho do VTT roda agora? Para quem usa o mapa: a página do grupo com ele ligado (ou `dev_vtt`), a página da Sala, que só
+   sabe o grupo depois da leitura inicial, e o aparelho que já tem mapa, em qualquer rota. Sempre com a RPC no projeto e fora do
+   armazém desligado num aparelho já migrado (`armazemFaltandoNoMigrado`). */
+const caminhoVttLigado = (local = null) => !vttSemServidor && !armazemFaltandoNoMigrado()
+  && (vttPedido || vttLigado() || paginaDaSala() || temVttNoAparelho(local));
+/* Uma conversa do VTT por vez: as duas leem o estado, esperam a rede e o gravam. */
+let filaVtt = Promise.resolve();
+const naFilaVtt = (fn) => {
+  const feito = filaVtt.then(fn);
+  filaVtt = feito.catch(() => {});
+  return feito;
+};
+/* A leitura das chaves do VTT, dentro da fila. Volta true quando alguma chave daqui mudou. */
+async function lerVttDaNuvem(sb, local) {
+  const desconhecidas = desconhecidasDoArmazem();
+  const r = await lerVtt(rpcDe(sb), soVtt(local), lerEstadoVtt(usuarioId), { ignorar: (k) => desconhecidas.has(k) });
+  const n = aplicarEscritas(r.escritas);
+  gravarEstadoVtt(r.estado);
+  avisarVtt(r.avisos);
+  vttLido = true;
+  return n > 0;
+}
+/* A recuperação de uma Sala chama isto antes de gravar cena e chave do mapa (`globalThis.__fmNuvemVtt.garantirLeitura`): liga o
+   caminho nesta sessão e espera a leitura. Volta false só quando a nuvem devia responder e não respondeu, ou com a página recarregando. Sem conta na nuvem
+   pessoal, sem as RPCs ou com o armazém desligado não há o que ler. */
+async function garantirLeituraVtt() {
+  vttPedido = true;
+  await conexao;
+  if (recarregando) return false; // a próxima abertura recupera
+  if (!usuarioId || vttLido || !caminhoVttLigado()) return true;
+  try {
+    const sb = await cliente();
+    await naFilaVtt(() => (vttLido ? null : lerVttDaNuvem(sb, lerLocal())));
+    return true;
+  } catch (e) {
+    return tratarErroVtt(e);
+  }
+}
 function tratarErroVtt(e) {
   if (!rpcAusente(e)) return false;
   vttSemServidor = true;
@@ -742,8 +790,9 @@ export async function enviar() {
   try {
     const sb = await cliente();
     const semApagar = armazemFaltandoNoMigrado();
+    const local = lerLocal();
     const plano =
-      planejarEnvioGenerico(lerLocal(), retrato, usuarioId, new Date().toISOString(), desconhecidasDoArmazem(), semApagar);
+      planejarEnvioGenerico(local, retrato, usuarioId, new Date().toISOString(), desconhecidasDoArmazem(), semApagar);
     const { travadas, deFora } = plano;
     if (semApagar && !avisouSemArmazem) {
       avisouSemArmazem = true;
@@ -766,15 +815,18 @@ export async function enviar() {
     gravarRetrato(retrato);
     /* As chaves do VTT vão depois do genérico, que já ficou gravado: um erro aqui só repete o caminho do VTT. Com o armazém
        desligado num aparelho já migrado o caminho fica parado (`caminhoVttLigado`). */
-    if (caminhoVttLigado()) {
+    if (caminhoVttLigado(local)) {
       try {
-        const deFora = desconhecidasDoArmazem();
-        const r = await enviarVtt(rpcDe(sb), soVtt(lerLocal()), lerEstadoVtt(usuarioId), { ignorar: (k) => deFora.has(k) });
-        aplicarEscritas(r.escritas);
-        gravarEstadoVtt(r.estado);
-        avisarVtt(r.avisos);
-        recusadas += r.recusadas;
-        cheia ||= r.cheia;
+        await naFilaVtt(async () => {
+          if (!vttLido) await lerVttDaNuvem(sb, lerLocal());
+          const deFora = desconhecidasDoArmazem();
+          const r = await enviarVtt(rpcDe(sb), soVtt(lerLocal()), lerEstadoVtt(usuarioId), { ignorar: (k) => deFora.has(k) });
+          aplicarEscritas(r.escritas);
+          gravarEstadoVtt(r.estado);
+          avisarVtt(r.avisos);
+          recusadas += r.recusadas;
+          cheia ||= r.cheia;
+        });
       } catch (e) {
         if (!tratarErroVtt(e)) throw e;
       }
@@ -831,6 +883,9 @@ function limparRetornoDaUrl() {
   history.replaceState(history.state, "", url.pathname + url.search + url.hash);
 }
 
+let conexao = null; // o `conectar` desta página, que nunca rejeita (ver `prepararNuvem`)
+let recarregando = false; // a leitura tardia pediu a recarga da página
+
 /* Lê a nuvem, mescla com o local e libera o envio. `tardia` é a leitura que
    chegou depois de o app montar: grava e recarrega, nunca escreve por baixo. */
 async function conectar(ehTardia) {
@@ -864,19 +919,16 @@ async function conectar(ehTardia) {
   retrato = { usuario: user.id, cursor, ...daNuvem };
   gravarRetrato(retrato);
   // As chaves do VTT, pelo caminho delas. Uma falha aqui não segura o genérico.
-  if (caminhoVttLigado()) {
+  if (caminhoVttLigado(local)) {
     try {
-      const r = await lerVtt(rpcDe(sb), soVtt(local), lerEstadoVtt(user.id), { ignorar: (k) => desconhecidas.has(k) });
-      if (aplicarEscritas(r.escritas)) mudou = true;
-      gravarEstadoVtt(r.estado);
-      avisarVtt(r.avisos);
+      if (await naFilaVtt(() => lerVttDaNuvem(sb, local))) mudou = true;
     } catch (e) {
       if (!tratarErroVtt(e)) console.warn("[nuvem] leitura das chaves do VTT falhou", e);
     }
   }
   // Leitura tardia: recarrega JÁ, antes de qualquer espera de rede, para os hooks
   // montados não regravarem o antigo por cima. O próximo carregamento envia.
-  if (ehTardia() && mudou) { location.reload(); return; }
+  if (ehTardia() && mudou) { recarregando = true; location.reload(); return; }
   pronta = true;
   definir({ fase: "pronta", leituraInicial: null });
   await enviar();
@@ -890,6 +942,7 @@ function desligarLocal() {
   pronta = false;
   usuarioId = null;
   retrato = null;
+  vttLido = false;
   clearTimeout(timer);
   try { removeOriginal.call(localStorage, CHAVE_ESTADO); } catch { /* ignora */ }
   try { removeOriginal.call(localStorage, CHAVE_ESTADO_VTT); } catch { /* ignora */ }
@@ -911,6 +964,7 @@ export async function prepararNuvem({ esperaMs = 2500 } = {}) {
       leituraInicial: estado.leituraInicial === "carregando" ? "falhou" : estado.leituraInicial,
     });
   });
+  conexao = trabalho;
   await Promise.race([trabalho, espera(esperaMs)]);
   montou = true;
 }
@@ -936,9 +990,9 @@ export async function sair() {
 
 /* A ponte do Encontro (2026-12-08, C-22). O Encontro não importa este módulo (AGENTS.md, seção 2), então Apagar Encontro e
    Apagar Cena chamam `globalThis.__fmNuvemVtt?.apagar(chave)` e, sem a ponte (nuvem fora desta página), só tiram a chave
-   do aparelho. */
+   do aparelho. A recuperação da Sala chama `garantirLeitura` antes de gravar o mapa. */
 if (typeof globalThis !== "undefined") {
-  globalThis.__fmNuvemVtt = { apagar: apagarChaveVtt, avisos: lerAvisosVtt };
+  globalThis.__fmNuvemVtt = { apagar: apagarChaveVtt, avisos: lerAvisosVtt, garantirLeitura: garantirLeituraVtt };
 }
 
 // Exportado só para os asserts.

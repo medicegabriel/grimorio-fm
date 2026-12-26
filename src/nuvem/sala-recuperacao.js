@@ -33,7 +33,11 @@
      7. só então `confirmar_recuperacao`, que marca `recuperada_em` e põe a mídia na fila. Qualquer falha antes deixa tudo
         sem confirmar, e o aviso vira Encontro a Recuperar, com o botão.
 
-   Só cenas, mídia e confirmação final exigem dev_vtt. Texto de tela em Title Case, sem ponto e vírgula. */
+   O MAPA É PELO GRUPO DA SALA, e não pela rota aberta (2026-12-26): a Sala do grupo com o mapa ligado (`vttLigado`) volta
+   inteira mesmo com a pessoa em /Jogador. Na de outro grupo, sem a chave de aparelho, só vêm o Finalizado e a sessão: cenas,
+   mídia e a confirmação ficam para depois, e nada some do servidor. Antes de gravar a cena, a nuvem pessoal lê as chaves do
+   mapa (`garantirLeitura`, nuvem-sync.js): fora do /Afty ela pode não ter lido ainda, e a cena recuperada subiria como
+   Cópia de Conflito. Texto de tela em Title Case, sem ponto e vírgula. */
 
 /* Os motores entram PRIMEIRO (ver o topo de encontros/modelo.js). */
 import "../systems/afty/encontros/motores/index";
@@ -327,7 +331,7 @@ function gravarFinalizado(grupo, encontro, membro, lista, armazem) {
  */
 export async function recuperarUma({
   sala, rede, lista = null, armazem = globalThis.localStorage, lojaDeCenas, deposito, token = null,
-  base = baseDaMidia(), baixar = baixarMidia, remontar = remontarNoNavegador,
+  base = baseDaMidia(), baixar = baixarMidia, remontar = remontarNoNavegador, ponte = () => globalThis.__fmNuvemVtt,
 }) {
   const salaId = sala.id;
   try {
@@ -365,7 +369,8 @@ export async function recuperarUma({
       }
     }
 
-    if (!vttLigado(armazem)) return { ok: true, encontroId, encerrou: false, soFinalizado: true };
+    if (!vttLigado(armazem, grupo)) return { ok: true, encontroId, encerrou: false, soFinalizado: true };
+    if (await ponte()?.garantirLeitura?.() === false) throw new Parada(MOTIVOS.SEM_CONEXAO, "Nuvem Pessoal");
 
     /* 5. As cenas (antes da chave, que aponta para elas). */
     const cenas = [];
@@ -411,14 +416,14 @@ export async function recuperarUma({
       pararSe(g, MOTIVOS.SEM_ESPACO);
     }
     for (const cena of finais.values()) {
-      const r = await lojaCenas.gravarCena(cena);
+      const r = await lojaCenas.gravarCena(cena, { grupo });
       pararSe(r, MOTIVOS.CENA);
     }
 
     /* 4. A chave do VTT, pelo caminho único. */
     if (!reaberto) {
       const r = gravarVttDoEncontro(encontroId, (b) => chaveRecuperada(b, rec.chaveVtt, cenas.map((c) => c.id)), {
-        armazem, idsDosCombatentes: fim.encontro.combatentes.map((c) => c.id),
+        armazem, grupo, idsDosCombatentes: fim.encontro.combatentes.map((c) => c.id),
       });
       pararSe(r, MOTIVOS.CHAVE);
     }
@@ -470,13 +475,13 @@ function anotar(sala, r) {
 /**
  * Recupera todas as Salas desta conta que esperam. `lista()` devolve a lista viva da tela (a que a ponte sob demanda entregou),
  * lida na hora de gravar. A do modelo 1 (`recuperarSalasFechadas`) roda antes, e as duas nunca gravam o mesmo Encontro ao
- * mesmo tempo. Sem dev_vtt, só a lista e a sessão do criador.
+ * mesmo tempo. A Sala de um grupo sem o mapa ligado recebe só a lista e a sessão do criador, sem aviso.
  */
 export async function recuperarEncontrosDoCriador({
   lista = () => null, armazem = globalThis.localStorage, rede = criarRedeDaRecuperacao(), lojaDeCenas = null, deposito = null,
-  base = baseDaMidia(), baixar = baixarMidia, remontar = remontarNoNavegador, antes = null, so = null,
+  base = baseDaMidia(), baixar = baixarMidia, remontar = remontarNoNavegador, antes = null, so = null, ponte,
 } = {}) {
-  const mapa = vttLigado(armazem);
+  const comMapa = (sala) => vttLigado(armazem, sala.grupo);
   // Sem a nuvem (site só local) ou sem conta, nada, e em silêncio.
   const { conta = null, token = null } = (await rede.sessao().catch(() => null)) ?? {};
   if (!conta) return [];
@@ -486,14 +491,15 @@ export async function recuperarEncontrosDoCriador({
   await rede.minhasSalas().catch(() => []);
   const salas = (await rede.salasParaRecuperar(conta)).filter((s) => !so || s.id === so);
   if (!salas.length) return [];
+  const mapa = salas.some(comMapa);
   const loja = !mapa ? null : lojaDeCenas ?? (await import("../systems/afty/encontros/vtt/cena-loja")).lojaDeCenasDoAparelho;
   const dep = !mapa ? null : deposito ?? (await import("../systems/afty/encontros/vtt/midia")).depositoDoAparelho();
   mudar((s) => ({ ...s, rodando: true }));
   const feitas = [];
   try {
     for (const sala of salas) {
-      const r = await recuperarUma({ sala, rede, lista: lista(), armazem, lojaDeCenas: loja, deposito: dep, token, base, baixar, remontar });
-      if (mapa) anotar(sala, r);
+      const r = await recuperarUma({ sala, rede, lista: lista(), armazem, lojaDeCenas: loja, deposito: dep, token, base, baixar, remontar, ponte });
+      if (comMapa(sala)) anotar(sala, r);
       feitas.push({ salaId: sala.id, ...r });
     }
   } finally {
