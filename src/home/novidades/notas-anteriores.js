@@ -2,6 +2,14 @@
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
   {
+    versao: "0.19.13",
+    titulo: "Limites de Segurança",
+    notas: [
+      { data: "2026-12-23", texto: "A nuvem da sua conta agora tem um espaço máximo, bem acima do que se usa hoje. Se ele encher, o painel da Conta avisa Nuvem Cheia e o que não subir fica só neste aparelho. Libere espaço antes de sair da conta." },
+      { data: "2026-12-23", texto: "Na Sala, cada conta pode abrir até 10 Salas novas por dia e ter até 30 guardadas, e o chat tem um limite de mensagens por pessoa. Isso protege o site contra quem tentar sobrecarregá-lo." },
+    ],
+  },
+  {
     versao: "0.19.12",
     titulo: "Pedidos no Encontro",
     notas: [
