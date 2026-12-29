@@ -271,6 +271,18 @@ const retratoBase = () => ({
   }
 }
 
+/* ---------- 7b. a janela por cima do mapa ---------- */
+{
+  // Roda a escolha do `Dialogo` numa página de mentira. Quem joga com o mapa aberto tem a primeira raiz inerte.
+  const fonte = readFileSync(new URL("../src/systems/afty/encontros/telas/pecas-encontro.jsx", import.meta.url), "utf8");
+  const escolha = new Function("document", `return ${fonte.match(/const destino = (.*);/)[1]};`);
+  const raiz = (nome, inerte = false) => ({ nome, closest: (s) => (s === "[inert]" && inerte ? {} : null) });
+  const onde = (...raizes) => escolha({ body: { nome: "body" }, querySelector: () => raizes[0] ?? null, querySelectorAll: () => raizes }).nome;
+  t("a janela não vai para a raiz inerte embaixo do mapa", onde(raiz("embaixo", true), raiz("mapa")), "mapa");
+  t("sem raiz inerte, segue na primeira", onde(raiz("primeira"), raiz("outra")), "primeira");
+  t("sem raiz livre, vai para o corpo da página", [onde(raiz("embaixo", true)), onde()], ["body", "body"]);
+}
+
 /* ---------- 8. texto de tela ---------- */
 {
   const pasta = new URL("../src/nuvem/", import.meta.url);

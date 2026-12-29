@@ -231,7 +231,8 @@ export function Dialogo({ titulo, onFechar, children, rodape = null, largura = "
       if (antes && typeof antes.focus === "function" && document.contains(antes)) antes.focus();
     };
   }, []);
-  const destino = (typeof document !== "undefined" && document.querySelector(".ec-raiz")) || document.body;
+  // Quem joga com o mapa aberto tem uma raiz inerte embaixo dele (TelaDoJogador): a janela ali não recebe clique nem toque.
+  const destino = (typeof document !== "undefined" && [...document.querySelectorAll(".ec-raiz")].find((x) => !x.closest("[inert]"))) || document.body;
   return createPortal(
     <div className="ec-veu" onMouseDown={(e) => { if (e.target === e.currentTarget) onFechar(); }}>
       <div ref={caixa} className="ec-dialogo afty-card" role="dialog" aria-modal="true" aria-label={titulo} style={{ maxWidth: largura }}>
