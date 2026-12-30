@@ -1,5 +1,9 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-30 · APOIO APLICADO E PUBLICADO (0.22.0)
+
+Os cinco SQL do apoio foram aplicados no projeto e o site foi publicado com o botão da APOIA.se no menu. A ativação automática fica desligada até as quatro variáveis existirem na Vercel (`a-fazer.md`, "Apoiadores"). Salas por faixa: 10, 20 e 50, e 5 para quem não apoia.
+
 ## SESSÃO DE 2026-12-30 · APAGAR ENCONTRO DIZIA "0 COMBATENTES"
 
 Em Encontros e Salas, apagar o Encontro de uma Sala com mapa contava os combatentes da cópia do aparelho, que fica parada. Na

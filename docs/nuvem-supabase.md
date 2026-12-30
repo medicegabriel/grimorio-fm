@@ -845,7 +845,7 @@ Quem apoia o site na APOIA.se guarda mais imagens de Sala. Há o vínculo autom�
 - **Custo:** o pior mês continua o das travas acima (US$ 5,24), porque os 50 GB do site não mudaram. As faixas só dividem esse espaço.
 - **Na tela:** o menu Conta mostra a faixa, o prazo e o uso (`public.meu_armazenamento()`). Sem o SQL, ou para conta gratuita sem imagem, não mostra nada.
 
-**Aplicar (o autor):** no SQL Editor, cada arquivo inteiro e **nesta ordem**:
+**Aplicados em 2026-12-30** no projeto e conferidos (as 23 funções iguais às do repositório, visitante sem execução). Para refazer ou montar outro projeto, no SQL Editor, cada arquivo inteiro e **nesta ordem**:
 
 1. `supabase/migrations/20261224120000_apoio_armazenamento.sql`
 2. `supabase/migrations/20261224130000_apoio_automatico.sql`
@@ -889,7 +889,7 @@ A conta aperta **Ativar Meu Apoio** no menu Conta. O servidor (`server/apoiadore
 
 **Só o teste real responde:** (1) a unidade do valor; (2) se a APOIA.se trata `nome+algo@` ou pontos no Gmail como o mesmo apoiador; (3) se o apoio pago "muda de e-mail" quando o apoiador troca o e-mail na APOIA.se no meio do mês. Nos casos (2) e (3) um pagamento poderia ativar várias contas, e o código não tem como ver: a resposta não traz identificador do apoiador. Comparar o número de apoiadores do mês com o painel da APOIA.se.
 
-**Ligar (o autor):**
+**Ligar (o autor):** os passos 1 e 2 foram feitos em 2026-12-30, e os logins conferidos (Google e Discord com e-mail confirmado, **Confirm email** ligado, **Manual linking** e o provedor Email desligados). Faltam o 3 e o 4.
 
 1. Pedir a chave e o segredo à APOIA.se.
 2. Colar no SQL Editor os cinco arquivos de "Aplicar", acima. Antes, conferir que o login marca o e-mail como confirmado (a consulta não mostra e-mail nenhum): `select provider, identity_data ->> 'email_verified' as confirmado, count(*) from auth.identities group by 1, 2 order by 1, 2;`. As linhas de `google` e `discord` têm de aparecer com `true`.

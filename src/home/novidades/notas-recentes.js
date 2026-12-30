@@ -8,7 +8,7 @@ export const NOVIDADES_RECENTES = [
     titulo: "Apoie o Projeto",
     notas: [
       { data: "2026-12-30", texto: "O menu ganhou o botão Apoie no APOIA.se, que abre a campanha do projeto." },
-      { data: "2026-12-30", texto: "Quem apoia o projeto ganha mais espaço para as imagens das Salas e pode ter mais Salas abertas. Use Ativar Meu Apoio, entrando com o mesmo e-mail do seu apoio.", onde: "Menu Conta" },
+      { data: "2026-12-30", texto: "Quem apoia o projeto ganha mais espaço para as imagens das Salas e pode ter mais Salas abertas. A ativação pelo menu Conta chega em breve." },
     ],
   },
   {
