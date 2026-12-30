@@ -1,10 +1,10 @@
-/* ONDE O MAPA (VTT) ESTÁ LIBERADO (T-52 em parte, decisão do autor de 2026-12-26).
+/* ONDE O MAPA (VTT) ESTÁ LIBERADO (T-52, decisões do autor de 2026-12-26 e 2026-12-28).
 
-   Por padrão só no grupo `afty`: a rota /Afty e as Salas abertas dela. Nos outros três grupos (`site`, `eradeouro` e
-   `eclesiastes`) tudo segue atrás da chave de aparelho `dev_vtt`, que vale em toda parte como exceção de teste.
+   Por padrão nos grupos `afty` e `site`: as rotas /Afty, /Criatura e /Jogador e as Salas abertas delas. Nos outros dois
+   (`eradeouro` e `eclesiastes`) tudo segue atrás da chave de aparelho `dev_vtt`, que vale em toda parte como exceção de teste.
 
      1. a folha: grupo por grupo, endereço por endereço, e o grupo que a Sala declara;
-     2. a Sala: abrir cria o modelo 2 só no afty, o Finalizado e o mapa da abertura, e o que a página declara antes de desenhar;
+     2. a Sala: abrir cria o modelo 2 só nos dois, o Finalizado e o mapa da abertura, e o que a página declara antes de desenhar;
      3. o Encontro com mapa numa lista sem o mapa ligado: abrir, agir, duplicar e remover deixam a chave e a cena intactas;
      4. a recuperação decide pelo grupo da Sala, com a pessoa em qualquer rota, e nada se confirma sem cena e mídia no aparelho;
      5. a nuvem pessoal no `nuvem-sync.js` de verdade, com um Supabase de mentira: quando o caminho do mapa liga, e que nada
@@ -136,15 +136,15 @@ const SALA = "00000000-0000-4000-8000-000000000001";
 /* ================================================================ 1. a folha */
 {
   naPagina(null);
-  t("sem chave nenhuma, o mapa é só do afty", GRUPOS.map((g) => vttLigado(undefined, g)), [false, true, false, false]);
+  t("sem chave nenhuma, o mapa é do site e do afty", GRUPOS.map((g) => vttLigado(undefined, g)), [true, true, false, false]);
   t("sem location (Node) e sem grupo, desligado", [grupoDaPagina(), vttLigado()], [null, false]);
   t("o grupo desconhecido não liga", [vttLigado(undefined, null), vttLigado(undefined, "Afty"), vttLigado(undefined, "")], [false, false, false]);
   usar({ dev_vtt: "1" });
   t("dev_vtt liga tudo", [...GRUPOS, null].map((g) => vttLigado(undefined, g)), [true, true, true, true, true]);
   usar({ dev_vtt: "" });
-  t("dev_vtt vazio não liga os outros", GRUPOS.map((g) => vttLigado(undefined, g)), [false, true, false, false]);
+  t("dev_vtt vazio não liga os outros", GRUPOS.map((g) => vttLigado(undefined, g)), [true, true, false, false]);
   const quebrado = { getItem: () => { throw new Error("x"); } };
-  t("armazenamento bloqueado: vale o grupo", [vttLigado(quebrado, "afty"), vttLigado(quebrado, "site")], [true, false]);
+  t("armazenamento bloqueado: vale o grupo", [vttLigado(quebrado, "afty"), vttLigado(quebrado, "site"), vttLigado(quebrado, "eradeouro")], [true, true, false]);
   usar();
   const paginas = {
     "/Afty": "afty", "/afty": "afty", "/AFTY/": "afty", "/Afty/Encontros": "afty", "/afty/encontros/enc_1": "afty", "/Afty/Encontros/enc%201": "afty",
@@ -154,14 +154,16 @@ const SALA = "00000000-0000-4000-8000-000000000001";
   };
   definirGrupoDaPagina(null);
   t("o grupo de cada endereço", Object.keys(paginas).map((p) => grupoDaPagina(p)), Object.values(paginas));
-  t("o mapa em cada página, sem chave", Object.keys(paginas).filter((p) => { naPagina(p); return vttLigado(); }), Object.keys(paginas).filter((p) => paginas[p] === "afty"));
+  t("o mapa em cada página, sem chave", Object.keys(paginas).filter((p) => { naPagina(p); return vttLigado(); }), Object.keys(paginas).filter((p) => ["afty", "site"].includes(paginas[p])));
+  t("quem lê o mapa na abertura: o /Afty inteiro, e no site só as telas de Encontro", Object.keys(paginas).filter((p) => RE.paginaLeOMapa(p)),
+    ["/Afty", "/afty", "/AFTY/", "/Afty/Encontros", "/afty/encontros/enc_1", "/Afty/Encontros/enc%201", "/criatura/Encontros/x", "/jogador/encontros", "/Encontros/x"]);
   t("a página da Sala", ["/Sala/ABCD", "/sala/nova", "/SALA/x/", "/Salame", "/Afty", null].map((p) => paginaDaSala(p)), [true, true, true, false, false, false]);
 
   const declarado = (g, p = "/Sala/ABCD") => { definirGrupoDaPagina(g); naPagina(p); return vttLigado(); };
-  t("a Sala do afty liga e a dos outros não", [...GRUPOS, null, undefined].map((g) => declarado(g)), [false, true, false, false, false, false]);
-  t("em /Sala/Nova também", [declarado("afty", "/Sala/Nova"), declarado("site", "/Sala/Nova")], [true, false]);
-  t("o declarado só vale na página da Sala", [declarado("afty", "/Jogador"), declarado("site", "/Afty")], [false, true]);
-  t("quem passa o grupo vence a página", [vttLigado(undefined, "site"), (naPagina("/Jogador"), vttLigado(undefined, "afty"))], [false, true]);
+  t("a Sala do site e a do afty ligam e as outras não", [...GRUPOS, null, undefined].map((g) => declarado(g)), [true, true, false, false, false, false]);
+  t("em /Sala/Nova também", [declarado("afty", "/Sala/Nova"), declarado("eradeouro", "/Sala/Nova")], [true, false]);
+  t("o declarado só vale na página da Sala", [declarado("afty", "/EraDeOuro"), declarado("eradeouro", "/Afty")], [false, true]);
+  t("quem passa o grupo vence a página", [vttLigado(undefined, "eradeouro"), (naPagina("/EraDeOuro"), vttLigado(undefined, "afty"))], [false, true]);
   definirGrupoDaPagina(null);
   t("a folha segue sem import", [...fonteDe("../src/systems/afty/encontros/rota-encontros.js").matchAll(/^import /gm)].length, 0);
 }
@@ -203,11 +205,11 @@ const chavePronta = (id = "enc1") => JSON.stringify({ versao: 1, encontroId: id,
     return [pedidos, lista.encontros[0].sala.modelo ?? 1, doMapa];
   };
   for (const g of GRUPOS) {
-    t(`abrir a Sala do ${g} sem chave`, await abrir(g, "/Sala/Nova"), g === "afty" ? [[["novo", "afty", 2]], 2, "afty"] : [[["legado", g]], 1, null]);
+    t(`abrir a Sala do ${g} sem chave`, await abrir(g, "/Sala/Nova"), ["afty", "site"].includes(g) ? [[["novo", g, 2]], 2, g] : [[["legado", g]], 1, null]);
     t(`abrir a Sala do ${g} com dev_vtt`, await abrir(g, "/Sala/Nova", { dev_vtt: "1" }), [[["novo", g, 2]], 2, g]);
   }
-  t("a lista vence a página: a do site aberta em /Afty nasce no modelo 1", (await abrir("site", "/Afty"))[1], 1);
-  t("e a do afty com a página em /Jogador, no 2", (await abrir("afty", "/Jogador"))[1], 2);
+  t("a lista vence a página: a da Era de Ouro aberta em /Afty nasce no modelo 1", (await abrir("eradeouro", "/Afty"))[1], 1);
+  t("e a do afty com a página em /EraDeOuro, no 2", (await abrir("afty", "/EraDeOuro"))[1], 2);
 
   // O Finalizado do Mestre que criou grava a chave do mapa pelo grupo da lista.
   const finalizar = async (grupo) => {
@@ -221,12 +223,12 @@ const chavePronta = (id = "enc1") => JSON.stringify({ versao: 1, encontroId: id,
     const r = await SE.finalizarDoCriador({ salaId: SALA, lista: listaFalsa(grupo, [e]), rede, retrato: { eu: { conta: "m" }, sala: {}, membros: {}, operacoes: {}, publicas: {} } });
     return [r.vtt.ok, !!localStorage.dados.get(chaveDoVtt("enc1"))];
   };
-  t("o Finalizado do criador grava o mapa só no afty", [await finalizar("afty"), await finalizar("site")], [[true, true], [false, false]]);
+  t("o Finalizado do criador grava o mapa só onde ele está ligado", [await finalizar("afty"), await finalizar("site"), await finalizar("eradeouro")], [[true, true], [true, true], [false, false]]);
 
   usar({ [chaveDoVtt("enc1")]: chavePronta() });
   const semMapa = { id: "enc1" };
-  t("o mapa não sobe na abertura de outro grupo", await SE.prepararMapaNaSala({ salaId: SALA, encontro: semMapa, grupo: "site" }) === semMapa, true);
-  t("um pacote só entra no grupo com o mapa", [(await importarPacote(new Blob(["x"]), { grupo: "site" })).aviso, (await importarPacote(new Blob(["x"]), { grupo: "afty" })).aviso === "VTT Desligado"], ["VTT Desligado", false]);
+  t("o mapa não sobe na abertura de outro grupo", await SE.prepararMapaNaSala({ salaId: SALA, encontro: semMapa, grupo: "eradeouro" }) === semMapa, true);
+  t("um pacote só entra no grupo com o mapa", [(await importarPacote(new Blob(["x"]), { grupo: "eradeouro" })).aviso, (await importarPacote(new Blob(["x"]), { grupo: "afty" })).aviso === "VTT Desligado"], ["VTT Desligado", false]);
 
   // As telas (JSX não carrega no Node): o que cada uma pergunta, pelo texto.
   const pagina = fonteDe("../src/nuvem/SalaPagina.jsx");
@@ -254,7 +256,7 @@ const chavePronta = (id = "enc1") => JSON.stringify({ versao: 1, encontroId: id,
   };
   const mover = (k) => ({ ...k, tokens: { ...k.tokens, lobo: { ...k.tokens.lobo, x: 140 } } });
   const doMapa = (arm) => arm.escritas.filter((k) => /^afty_(vtt|cena)_v1:/.test(k));
-  for (const g of ["site", "eradeouro", "eclesiastes"]) {
+  for (const g of ["eradeouro", "eclesiastes"]) {
     naPagina("/Afty"); // a página do afty não liga a lista de outro grupo
     const a = montar(g);
     t(`${g}: abrir não liga o mapa`, [a.enc().vtt.ativo, a.enc().vtt.chave], [false, null]);
@@ -266,7 +268,7 @@ const chavePronta = (id = "enc1") => JSON.stringify({ versao: 1, encontroId: id,
     t(`${g}: remover tira da lista`, a.lista().encontros.map((e) => e.id), [copia.id]);
     t(`${g}: a chave e a cena ficam intactas, sem uma escrita`, [a.arm.dados.get(CHAVE), a.arm.dados.get("afty_cena_v1:c1") === CENA, doMapa(a.arm)], [chavePronta(), true, []]);
   }
-  for (const [nome, g, pagina, inicial] of [["afty sem chave", "afty", "/Jogador", {}], ["site com dev_vtt", "site", "/Jogador", { dev_vtt: "1" }]]) {
+  for (const [nome, g, pagina, inicial] of [["afty sem chave", "afty", "/Jogador", {}], ["site sem chave", "site", "/EraDeOuro", {}], ["eradeouro com dev_vtt", "eradeouro", "/EraDeOuro", { dev_vtt: "1" }]]) {
     naPagina(pagina);
     const a = montar(g, inicial);
     t(`${nome}: abre com o mapa`, [a.enc().vtt.ativo, a.enc().vtt.tokens.lobo?.x], [true, 70]);
@@ -278,7 +280,7 @@ const chavePronta = (id = "enc1") => JSON.stringify({ versao: 1, encontroId: id,
   }
   naPagina("/Afty");
   usar({ [CHAVE]: chavePronta() });
-  t("gravar e apagar direto, pelo grupo", [gravarVttDoEncontro("enc1", mover, { grupo: "site" }).erro, apagarVttDoEncontro("enc1", { grupo: "site" }), gravarVttDoEncontro("enc1", mover, { grupo: "afty" }).ok], [AV.DESLIGADO, false, true]);
+  t("gravar e apagar direto, pelo grupo", [gravarVttDoEncontro("enc1", mover, { grupo: "eradeouro" }).erro, apagarVttDoEncontro("enc1", { grupo: "eradeouro" }), gravarVttDoEncontro("enc1", mover, { grupo: "afty" }).ok], [AV.DESLIGADO, false, true]);
 }
 
 /* ================================================================ 4. a recuperação, pelo grupo da Sala */
@@ -336,13 +338,14 @@ const SEM_PONTE = () => undefined;
     t(`${pagina}: o Encontro vai para a lista do afty, e não para a da rota`, [JSON.parse(arm().get(CHAVE_LISTA.afty) ?? "[]").map((e) => [e.id, e.status]), r.lista.encontros.length], [[["enc1", "finalizado"]], 0]);
     t(`${pagina}: confirma uma vez, com a cena já gravada, e avisa`, [r.banco.confirmadas, r.avisos], [[[SALA, true]], [["Mesa afty"], []]]);
   }
-  for (const g of ["site", "eradeouro", "eclesiastes"]) {
+  for (const g of ["eradeouro", "eclesiastes"]) {
     const r = await recuperar([aRecuperar(g)], "/Afty", { grupoDaLista: "afty" });
     t(`Sala do ${g} com a pessoa em /Afty, sem chave: só o Finalizado, sem confirmar`, [r.feitas[0].soFinalizado, r.banco.confirmadas, arm().has("afty_cena_v1:c1"), JSON.parse(arm().get(CHAVE_LISTA[g])).length, r.avisos], [true, [], false, 1, [[], []]]);
   }
-  const duas = await recuperar([aRecuperar("site"), aRecuperar("afty", "00000000-0000-4000-8000-000000000002", "enc2", "c1")], "/Jogador");
+  const duas = await recuperar([aRecuperar("eradeouro"), aRecuperar("afty", "00000000-0000-4000-8000-000000000002", "enc2", "c1")], "/Jogador");
   t("as duas na mesma rodada: cada uma pelo grupo dela", [duas.feitas.map((f) => !!f.soFinalizado), duas.banco.confirmadas.map(([id]) => id.at(-1)), duas.avisos[0]], [[true, false], ["2"], ["Mesa afty"]]);
-  t("com dev_vtt a do site volta inteira", (await recuperar([aRecuperar("site")], "/Jogador", { inicial: { dev_vtt: "1" } })).banco.confirmadas.length, 1);
+  t("a do site volta inteira, sem chave", (await recuperar([aRecuperar("site")], "/EraDeOuro", { grupoDaLista: "eradeouro" })).banco.confirmadas.length, 1);
+  t("com dev_vtt a da Era de Ouro volta inteira", (await recuperar([aRecuperar("eradeouro")], "/Jogador", { inicial: { dev_vtt: "1" } })).banco.confirmadas.length, 1);
   const semNuvem = await recuperar([aRecuperar("afty")], "/Jogador", { ponte: () => ({ garantirLeitura: async () => false }) });
   t("sem a leitura da nuvem pessoal: não grava a cena nem confirma, e avisa", [semNuvem.banco.confirmadas, arm().has("afty_cena_v1:c1"), semNuvem.avisos], [[], false, [[], [["Mesa afty", REC.MOTIVOS.SEM_CONEXAO]]]]);
   const semMidia = await recuperar([aRecuperar("afty")], "/Jogador", { baixar: async () => ({ ok: false }) });
@@ -350,9 +353,9 @@ const SEM_PONTE = () => undefined;
 
   // A loja única da aba, que a recuperação usa de verdade: a edição segue a página, e a cena recuperada, o grupo.
   usar();
-  naPagina("/Jogador");
+  naPagina("/EraDeOuro");
   const unica = criarLojaDeCenas({ armazem: localStorage, deposito: novoDeposito, estadoDoArmazem: () => undefined, ponte: SEM_PONTE });
-  t("a loja em /Jogador recusa criar, e aceita a cena do afty recuperada", [(await unica.criar({ nome: "X" })).erro, (await unica.gravarCena(cenaCrua())).erro, (await unica.gravarCena(cenaCrua(), { grupo: "afty" })).ok], ["VTT Desligado", "VTT Desligado", true]);
+  t("a loja em /EraDeOuro recusa criar, e aceita a cena do afty recuperada", [(await unica.criar({ nome: "X" })).erro, (await unica.gravarCena(cenaCrua())).erro, (await unica.gravarCena(cenaCrua(), { grupo: "afty" })).ok], ["VTT Desligado", "VTT Desligado", true]);
   t("há uma loja só por aba", lojaDeCenasDoAparelho() === lojaDeCenasDoAparelho(), true);
   t("a rede da recuperação pede o grupo da Sala", /select\("id,codigo,grupo,/.test(fonteDe("../src/nuvem/sala-recuperacao.js")), true);
   const sql = fonteDe("../supabase/salas.sql");
@@ -401,8 +404,8 @@ const SEM_PONTE = () => undefined;
   const estadoDe = (e) => ({ nuvem_vtt_estado_v1: JSON.stringify({ usuario: "u1", cursor: null, chaves: {}, apagadas: {}, apagar: {}, ...e }) });
   const casosDeAbertura = [
     ["/Afty", {}, true], ["/afty/encontros/x", {}, true], ["/Sala/ABCD", {}, true], ["/sala/nova", {}, true],
-    ["/Jogador", {}, false], ["/Criatura", {}, false], ["/EraDeOuro", {}, false], ["/Eclesiastes/Encontros", {}, false],
-    ["/Jogador", { dev_vtt: "1" }, true], ["/Jogador", { "afty_cena_v1:c1": CENA }, true], ["/EraDeOuro", { [chaveDoVtt("enc1")]: chavePronta() }, true],
+    ["/Jogador", {}, false], ["/Criatura", {}, false], ["/", {}, false], ["/Criatura/Encontros", {}, true], ["/jogador/encontros/x", {}, true], ["/EraDeOuro/Encontros", {}, false], ["/EraDeOuro", {}, false], ["/Eclesiastes/Encontros", {}, false],
+    ["/EraDeOuro", { dev_vtt: "1" }, true], ["/Jogador", { dev_vtt: "1" }, false], ["/Jogador", { "afty_cena_v1:c1": CENA }, true], ["/EraDeOuro", { [chaveDoVtt("enc1")]: chavePronta() }, true],
     ["/Jogador", estadoDe({ chaves: { "afty_cena_v1:c1": { versao: 1, hash: "x" } } }), true], ["/Jogador", estadoDe({ apagar: { "afty_cena_v1:c1": true } }), true],
     ["/Jogador", estadoDe({ apagadas: { "afty_cena_v1:c1": 2 } }), false], ["/Jogador", estadoDe({ usuario: "outra", apagar: { "afty_cena_v1:c1": true } }), false],
     ["/Afty", { armazem_migrado_aparelho_v1: "1" }, false], ["/Jogador", { "afty_cena_v1:c1": CENA, armazem_migrado_aparelho_v1: "1" }, false],
@@ -447,6 +450,32 @@ const SEM_PONTE = () => undefined;
   const b2 = await recuperarCom(r2);
   t("a nuvem fora do ar: nada é confirmado, gravado nem enviado", [b2.confirmadas, localStorage.dados.has("afty_cena_v1:c1"), r2.nomes().includes("gravar_chave_vtt")], [[], false, false]);
 
+  /* ENTRAR NOS ENCONTROS POR DENTRO DO SITE: a abertura em /Criatura não leu, a entrada lê uma vez, grava e avisa esta aba. */
+  const avisadas = [];
+  globalThis.StorageEvent = class extends Event { constructor(tipo, d) { super(tipo); Object.assign(this, d); } };
+  const ouvir = (e) => avisadas.push([e.key, e.newValue === antiga]);
+  globalThis.window.addEventListener("storage", ouvir);
+  const r4 = await abrir("/Criatura", {}, supabase({ "afty_cena_v1:c1": antiga }));
+  localStorage.setItem("fm_creatures_v1", "[]");
+  await r4.N.enviar();
+  t("no Criador, abrir e gravar uma ficha não chama o mapa", r4.nomes(), []);
+  naPagina("/Criatura/Encontros");
+  await Promise.all([r4.N.garantirLeituraVtt(), r4.N.garantirLeituraVtt()]);
+  await r4.N.garantirLeituraVtt();
+  t("a entrada nos Encontros lê uma vez, grava a cena e avisa a tela", [r4.nomes(), localStorage.dados.get("afty_cena_v1:c1") === antiga, avisadas], [["ler_chaves_vtt"], true, [["afty_cena_v1:c1", true]]]);
+  naPagina("/Criatura");
+  localStorage.setItem("fm_creatures_v1", "[ ]");
+  await r4.N.enviar();
+  t("de volta ao Criador nada relê", r4.nomes(), ["ler_chaves_vtt"]);
+  // Apagar depois da leitura vai com a versão certa, e a chave não volta por conflito.
+  r4.N.apagarChaveVtt("afty_cena_v1:c1");
+  await r4.N.enviar();
+  t("apagar depois da entrada apaga de verdade", [r4.sb.chaves.size, localStorage.dados.has("afty_cena_v1:c1"), r4.N.lerAvisosVtt()], [0, false, []]);
+  globalThis.window.removeEventListener("storage", ouvir);
+  delete globalThis.StorageEvent;
+  const app = fonteDe("../src/App.jsx");
+  t("o App lê na tela de Encontro, com o grupo, e nunca pela lista montada no ocioso", [app.includes("useMapaDaNuvem(nosEncontros && vttLigado(undefined, grupoDaRota(rotaId)))"), /garantirLeitura|useMapaDaNuvem/.test(fonteDe("../src/celular/usar-lista-adiada.js"))], [true, false]);
+
   // Sem passar pela recuperação: a chave que nasce no meio da sessão também espera a leitura.
   const r3 = await abrir("/Jogador", {}, supabase({ "afty_cena_v1:c9": antiga }));
   localStorage.setItem("afty_cena_v1:c1", CENA);
@@ -460,8 +489,8 @@ const SEM_PONTE = () => undefined;
   /* Quem pode perguntar, quantas vezes e por quê. `grupo` passa o grupo que conhece. `pagina` não sabe o grupo e vale o da página.
      Uso novo entra aqui com o motivo. Quem conhece a lista ou a Sala PASSA o grupo. */
   const PERMITIDOS = {
+    "App.jsx": [1, "grupo", "a leitura das chaves do mapa na entrada dos Encontros"],
     "nuvem/SalaPagina.jsx": [2, "grupo", "o Mestre e quem joga, pelo grupo da Sala"],
-    "nuvem/nuvem-sync.js": [1, "pagina", "a leitura inicial roda antes de haver lista ou Sala"],
     "nuvem/sala-encontro.js": [4, "grupo", "as macros, a abertura e o mapa dela, pelo grupo da lista"],
     "nuvem/sala-recuperacao.js": [2, "grupo", "pelo grupo da Sala recuperada, com a pessoa em qualquer rota"],
     "nuvem/sala-ui/TelaDoJogador.jsx": [1, "grupo", "as reações, pelo grupo da Sala"],

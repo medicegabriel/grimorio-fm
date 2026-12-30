@@ -72,7 +72,7 @@ export function tokensDaPrevia(tokens, projetados = [], previa = null) {
     const t = porId.get(combatenteId);
     const vida = barra?.pvMax > 0 ? barra.pv / barra.pvMax : FRACAO[barra?.faixa] ?? null;
     return { id: combatenteId, nome, x, y, elevacao, vida, lado: t.lado,
-      personagem: t.personagem, retrato: t.retrato, abatido: t.abatido, proprio: meus.has(combatenteId) };
+      personagem: t.personagem, retrato: t.retrato, ...(t.livre && { livre: true }), abatido: t.abatido, proprio: meus.has(combatenteId) };
   });
 }
 

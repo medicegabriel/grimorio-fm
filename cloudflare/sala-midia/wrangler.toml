@@ -1,4 +1,4 @@
-# O Worker da mídia da Sala (T-33). Sem segredo aqui: SUPABASE_ANON_KEY e SEGREDO_FAXINA vão por
+# O Worker da mídia da Sala (T-33). Sem segredo aqui: SUPABASE_ANON_KEY e SEGREDO_FAXINA (a faxina e o envio) vão por
 # `npx wrangler secret put <NOME>`. O bucket é privado: sem acesso público, sem r2.dev e sem domínio ligado a ele.
 name = "sala-midia"
 main = "worker.js"

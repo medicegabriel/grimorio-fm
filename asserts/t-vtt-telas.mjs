@@ -751,9 +751,9 @@ t("no trilho só um fica aceso", [
     return r && [r.grupos.map((g) => g.map((i) => i.id)), r.mais.map((i) => i.id)];
   };
   const soFerramentas = ["mover", "medir", "area", "desenhar", "nota", "ping", "paredes", "luzes", "nevoa"];
-  t("trilho: 14 itens em três grupos, com os Livros no fim, e nada da ilha do turno", trilho({}), [[[...soFerramentas, "importar-mapa"], ["mesa-cenas", "mesa-regioes", "mesa-macros"], ["livros"]], []]);
-  t("trilho: sem altura, os quatro raros vão para o Mais, e nenhum some", trilho({ inteiro: false }), [[soFerramentas, ["livros"]], ["importar-mapa", "mesa-cenas", "mesa-regioes", "mesa-macros"]]);
-  t("trilho: no toque entra Selecionar Vários e sai o que só funciona no computador", trilho({ dedo: true, podeSomar: true })?.[0], [["mover", "somar", "medir", "area", "desenhar", "nota", "ping"], ["mesa-cenas", "mesa-regioes", "mesa-macros"], ["livros"]]);
+  t("trilho: 15 itens em três grupos, com os Livros no fim, e nada da ilha do turno", trilho({}), [[[...soFerramentas, "importar-mapa"], ["mesa-cenas", "mesa-grade", "mesa-regioes", "mesa-macros"], ["livros"]], []]);
+  t("trilho: sem altura, os cinco raros vão para o Mais, e nenhum some", trilho({ inteiro: false }), [[soFerramentas, ["livros"]], ["importar-mapa", "mesa-cenas", "mesa-grade", "mesa-regioes", "mesa-macros"]]);
+  t("trilho: no toque entra Selecionar Vários e sai o que só funciona no computador", trilho({ dedo: true, podeSomar: true })?.[0], [["mover", "somar", "medir", "area", "desenhar", "nota", "ping"], ["mesa-cenas", "mesa-grade", "mesa-regioes", "mesa-macros"], ["livros"]]);
   t("trilho: no Finalizado as Cenas Salvas ficam, e Regiões e Macros somem", [
     trilho({ acoes: daCena.slice(0, 1) })?.[0][1], tela.includes("visivel: (api) => !!mesaDe(api)?.[fazer], aoAcionar"),
     tela.includes("regioes: !finalizado && piso ? () => setEditarRegioes(true) : null,"), tela.includes("macros: finalizado ? null : () => setMacrosAbertas(true),"), /cenasSalvas: \(\) => aoAbrirBiblioteca\(selecaoViva\),/.test(tela),
@@ -867,7 +867,7 @@ t("no trilho só um fica aceso", [
   const registro = readFileSync(new URL("ferramentas/painel.js", VTT), "utf8");
   t("cartão: a Área e o Desenhar têm o deles, nunca como aba, e no celular ele abre na folha ao escolher a ferramenta", [
     /ferramentas: \["area", "desenhar"\],\s*soNoCartao: true,\s*soLeitura: true/.test(registro),
-    moldura.includes("const com = opcoesDoCelular(id); if (com && !com.aVista) abrirOpcoes(); else fecharFolha();"), moldura.includes('opcoes && opcoesNaFolha ? "opcoes" : null'),
+    moldura.includes("const com = opcoesDoCelular(id); if (com && !com.aVista) abrirOpcoes(); else fecharFolha();"), moldura.includes('opcoes && opcoesNaFolha ? "opcoes" : '),
     moldura.includes("opcoesFora={flutuante}"),
   ], [true, true, true, true]);
   t("o aviso da ferramenta sai com os avisos do mapa, e não só no painel", moldura.includes("{flutuante && avisoDaFerramenta && ("), true);

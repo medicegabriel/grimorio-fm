@@ -590,29 +590,45 @@ export default function useEncontro(encontroId, lista, {
 
   const acoes = useMemo(() => {
     const comMacros = (fn) => (macrosRef.current ? fn(macrosRef.current) : { ok: false, erro: "Macros Carregando" });
-    const novoCombatente = (entrada, { lado } = {}) => {
+    const novoCombatente = (entrada, { lado, id } = {}) => {
       const { ficha, chave, motor, tipo } = entrada;
       let derived = null;
       // Os addons da ficha antes do derive (2026-11-21): é ele que fixa os máximos do combatente novo e da sessão dele.
       if (motor === MOTOR.AFTY) { try { aplicarAddons(unirAddons([ficha]).pacotes); derived = deriveAfty(ficha); } catch { derived = null; } }
       if (tipo === TIPO.PERSONAGEM) {
-        const c = criarPersonagem(ficha, { chave, derived, lado: lado ?? LADO.JOGADOR });
+        const c = criarPersonagem(ficha, { chave, derived, lado: lado ?? LADO.JOGADOR, id });
         return { combatente: c, sessao: lerDaLoja(String(ficha.id), () => derived) };
       }
-      return { combatente: criarCriatura(ficha, { chave, motor, derived, lado: lado ?? LADO.INIMIGO }) };
+      return { combatente: criarCriatura(ficha, { chave, motor, derived, lado: lado ?? LADO.INIMIGO, id }) };
     };
     return {
       despachar,
       renomear: (nome) => despachar({ tipo: "RENOMEAR", nome }),
-      /* Uma ficha do inventário, `quantidade` vezes (criatura). O personagem entra uma vez só. */
-      adicionarFicha: (entrada, { quantidade = 1, lado, iniciativa = null } = {}) => executar((m) => {
+      /* Uma ficha do inventário, `quantidade` vezes (criatura). O personagem entra uma vez só. Quem vai pôr o token em seguida dá o
+         `id` de antes, e vale para um só. */
+      adicionarFicha: (entrada, { quantidade = 1, lado, iniciativa = null, id } = {}) => executar((m) => {
         let mm = m;
         const n = entrada.tipo === TIPO.PERSONAGEM ? 1 : Math.max(1, Math.min(20, Math.trunc(Number(quantidade) || 1)));
-        for (let i = 0; i < n; i += 1) mm = redutorDoEncontro(mm, { tipo: "ADICIONAR", ...novoCombatente(entrada, { lado }), iniciativa });
+        for (let i = 0; i < n; i += 1) mm = redutorDoEncontro(mm, { tipo: "ADICIONAR", ...novoCombatente(entrada, { lado, id: n === 1 ? id : undefined }), iniciativa });
         return { mundo: mm, ok: true };
       }),
-      adicionarMarcador: ({ nome, mod = 0, lado = LADO.JOGADOR, iniciativa = null }) =>
-        despachar({ tipo: "ADICIONAR", combatente: criarMarcador({ nome, mod, lado }), iniciativa }),
+      adicionarMarcador: ({ nome, mod = 0, lado = LADO.JOGADOR, iniciativa = null, id, arte = null, foraDaOrdem = false }) =>
+        despachar({ tipo: "ADICIONAR", combatente: criarMarcador({ nome, mod, lado, id, arte, foraDaOrdem }), iniciativa }),
+      /* A arte inteira do token (`{ midia?, forma? }`, null tira), em qualquer combatente. */
+      definirArte: (id, arte) => despachar({ tipo: "DEFINIR_ARTE", id, arte }),
+      /* Ligar a ficha a um token (2026-12-29): o marcador vira a ficha do inventário, no lugar. Com mapa, a tela chama estas duas pelo
+         `acoesComMapa` de vtt/tokens.js, que cuida do token antes. */
+      ligarFicha: (id, entrada) => executar((m) => {
+        if (combatenteDe(m.encontro, id)?.tipo !== TIPO.MARCADOR) return { mundo: m, ok: false, erro: "Combatente Ausente" };
+        const mundo = redutorDoEncontro(m, { tipo: "LIGAR_FICHA", id, ...novoCombatente(entrada, { id }) });
+        return mundo === m ? { mundo, ok: false, erro: "Ficha Já no Encontro" } : { mundo, ok: true };
+      }),
+      /* O personagem que já está no Encontro fica com a arte do marcador, e o marcador sai. */
+      ligarPersonagem: (id, personagemId) => executar((m) => {
+        const derivados = m.encontro.ativoId === id ? derivarMundo(m).mapa : {};
+        const mundo = redutorDoEncontro(m, { tipo: "LIGAR_PERSONAGEM", id, personagemId, derivados });
+        return mundo === m ? { mundo, ok: false, erro: "Combatente Ausente" } : { mundo, ok: true };
+      }),
       remover: (id) => despachar({ tipo: "REMOVER", id }),
       ajustarCombate: (id, ajustes) => despachar({ tipo: "AJUSTAR_COMBATE", id, ajustes }),
       /* O Atualizar da Ficha (6b): traz a ficha do inventário para a cópia, no estado de agora. */

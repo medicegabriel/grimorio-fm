@@ -29,6 +29,7 @@ import { abrirCliente, esquecerNoAparelho, esquecerOPerdido, FASE } from "./sala
 import { comRegrasDoVtt, finalizarDoCriador, prepararMapaNaSala, tokenDaSessao, useSalaDoEncontro } from "./sala-encontro";
 import { AVISOS_DA_FILA, criarListaDaSala, locaisDoEncontro, redeDaSala, transporteSupabase } from "./sala-lance";
 import { ARTE_DO_MAPA, arteDoMapa, comArteDoMapa } from "./sala-arte";
+import { COTA_SALA_BYTES } from "./sala-midia";
 import { nomesDosMembros } from "./sala-telas";
 import { MODELO_SALA, RECUSAS } from "../systems/afty/encontros/vtt/contrato-sala";
 import { definirGrupoDaPagina, vttLigado } from "../systems/afty/encontros/rota-encontros";
@@ -183,13 +184,23 @@ async function abrirMapa({ cliente, loja, encontroId, conta, local }) {
   const { salaId } = cliente;
   const transporte = vtt.transporteDoMapa({ cliente: rede.cliente, rpc });
   const midia = vtt.criarMidiaDaSala({ salaId, rpc, base: baseDaMidia(), token: tokenDaSessao });
-  const retratos = vtt.criarRetratosDaSala({ salaId, midia, aoFalhar: (aviso) => mapa.avisar(aviso) });
+  /* A arte de um marcador (2026-12-28) está no depósito deste aparelho, com o endereço `midia:<sha>`, e sobe pelo caminho dos retratos.
+     O Mestre que não tem a imagem não a manda. */
+  const retratos = vtt.criarRetratosDaSala({
+    salaId, midia, aoFalhar: (aviso) => mapa.avisar(aviso),
+    converter: async (url, forma) => {
+      if (!url.startsWith("midia:")) return vtt.retratoNoNavegador(url, forma);
+      const blob = await depositoDoAparelho().original(url.slice(6));
+      return blob ? vtt.retratoNoNavegador(blob, forma) : { ok: false, aviso: "Imagem Ausente" };
+    },
+  });
   let projetor = null;
   let ultimoEstado = null;
   const mapa = vtt.criarMapaDaSala({
     salaId, encontroId, transporte, aplicarNoVtt, midia, lojaLocal: cenas.lojaDeCenasDoAparelho(), deposito: depositoDoAparelho(),
     lista: { ouvir: loja.ouvir, ler: loja.ler, atualizar: (id, fn) => loja.ler().atualizar(id, fn) },
     papelDe: (c) => cliente.ler().membros?.[c]?.papel ?? "jogador", contasComVista: (ponto) => projetor?.contasComVista(ponto) ?? [],
+    jogadores: () => Object.values(cliente.ler().membros ?? {}).filter((m) => !m.removido_em && m.papel !== "mestre").map((m) => m.conta),
   });
   /* Os tokens que o aparelho de quem abriu a Sala já tinha no mapa. */
   if (local) mapa.semearTokens(lerVttDoEncontro(local.id).chave).catch((e) => console.warn("[sala] tokens da abertura", e?.codigo ?? e));
@@ -224,9 +235,16 @@ async function abrirMapa({ cliente, loja, encontroId, conta, local }) {
       ultimoEstado = estado;
       const noMapa = estado.vtt?.chave?.tokens ?? {};
       const enderecos = Object.fromEntries(estado.encontro.combatentes.filter((c) => noMapa[c.id])
-        .map((c) => [c.id, (c.snapshot ?? c.ficha ?? estado.fichas?.[c.fichaRef?.id])?.portraitUrl ?? null]).filter(([, u]) => u));
+        .map((c) => [c.id, vtt.enderecoDoRetrato(
+          c.arte?.midia ? `midia:${c.arte.midia}` : (c.snapshot ?? c.ficha ?? estado.fichas?.[c.fichaRef?.id])?.portraitUrl, Boolean(c.arte?.forma),
+        )]).filter(([, u]) => u));
       retratos.atualizar(enderecos, () => { if (!desligado && ultimoEstado) projetor?.receberEstado(ultimoEstado, { ...retratos.ler() }); });
       return { ...retratos.ler() };
+    },
+    /** O que as imagens desta Sala já usam do teto dela. */
+    async lerUso() {
+      const linhas = await transporte.ler("sala_midia", "caminho,bytes", { igual: { sala_id: salaId }, ordem: "id" });
+      return { usado: linhas.reduce((s, l) => s + (Number(l.bytes) || 0), 0), teto: COTA_SALA_BYTES };
     },
     desligar() {
       desligado = true;
@@ -344,7 +362,7 @@ function MestreNaSala({ cliente, lista, encontroId, onVoltar, loja = null, lerSe
     const de = visto ? tokens[visto.combatente] : null;
     return {
       fonteVtt: mapaPronto.fonteVtt, lojaDeCenas: mapaPronto.lojaDeCenas, fonteDeMidia: mapaPronto.fonteDeMidia, conta: retrato.eu?.conta ?? null,
-      revisaoDaMidia: noMapa.revisaoDaMidia, pings: noMapa.pings, aoPing: mapaPronto.ping, medidas: mapaPronto.medidas, marcas: extensoes.marcar(delegacao.estado.marcas),
+      lerUso: mapaPronto.lerUso, revisaoDaMidia: noMapa.revisaoDaMidia, pings: noMapa.pings, aoPing: mapaPronto.ping, medidas: mapaPronto.medidas, marcas: extensoes.marcar(delegacao.estado.marcas),
       regua: visto?.para && de ? { de: { x: de.x, y: de.y }, ate: { x: visto.para.x, y: visto.para.y }, texto: visto.nome, cenaId: visto.para.cenaId, piso: visto.para.piso } : null,
       avisosDoMapa: (
         <AvisosDoMapa

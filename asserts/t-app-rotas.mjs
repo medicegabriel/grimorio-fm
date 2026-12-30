@@ -84,9 +84,10 @@ t("a Sala fica sem esqueleto", ["/Sala/ABC123", "/sala/nova"].map((p) => marcasE
 t("a Guilda no celular fica sem esqueleto", ["/EraDeOuro", "/eradeouro/Encontros"].map((p) => marcasEm(p, { celular: true })), [{}, {}]);
 t("no celular as outras rotas seguem com ele", marcasEm("/Jogador", { celular: true }), LISTA_PUBLICA("jogador"));
 t("a consulta de celular é a do app", [...new Set(consultas)], [CONSULTA_CELULAR]);
-t("os Encontros ficam neutros, com a barra só no site público",
-  ["/Jogador/Encontros", "/Encontros/abc", "/Afty/Encontros"].map((p) => marcasEm(p)),
-  [NEUTRO_ENCONTROS("jogador"), NEUTRO_ENCONTROS("criatura"), NEUTRO("grimorio")]);
+/* A aba única Encontros e Salas (2026-12-28) levou a barra ao /Afty. O Encontro aberto dele segue de tela cheia. */
+t("os Encontros ficam neutros, com a barra no site público e na aba do /Afty",
+  ["/Jogador/Encontros", "/Encontros/abc", "/Afty/Encontros", "/Afty/Encontros/abc", "/Eclesiastes/Encontros"].map((p) => marcasEm(p)),
+  [NEUTRO_ENCONTROS("jogador"), NEUTRO_ENCONTROS("criatura"), NEUTRO_ENCONTROS("grimorio"), NEUTRO("grimorio"), NEUTRO("eclesiastes")]);
 t("caminho fora das bibliotecas fica neutro", ["/Jogador/balanceamento", "/foo"].map((p) => marcasEm(p)), [{ esq: "neutro" }, { esq: "neutro" }]);
 
 const gravado = (tela, extra = {}) => ({ ...PILHA.estadoDaEntrada({ n: 1, tela }), ...extra });

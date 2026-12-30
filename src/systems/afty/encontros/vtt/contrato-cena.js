@@ -550,6 +550,15 @@ export function normalizarCena(bruto) {
   };
 }
 
+/** O lado da Cena em Branco, em casas. A borda do mundo é dela: sem tamanho a visão não teria onde acabar. */
+export const CASAS_DA_CENA_EM_BRANCO = 30;
+
+/** A Cena em Branco que o Mestre cria sem imagem (2026-12-29): um piso, a grade e um tamanho, como a de qualquer mapa. */
+export function cenaEmBranco({ nome, grupo, celulaPx }) {
+  const lado = Math.round(CASAS_DA_CENA_EM_BRANCO * celulaPx);
+  return { nome, grupo, largura: lado, altura: lado, grade: { celulaPx }, pisos: [{ id: "terreo", nome: "Térreo" }] };
+}
+
 /** Quantos elementos a cena tem, somados em todos os pisos (os tetos de importação de C-20 contam assim). */
 export function contarElementos(cena) {
   const pisos = Array.isArray(cena?.pisos) ? cena.pisos : [];

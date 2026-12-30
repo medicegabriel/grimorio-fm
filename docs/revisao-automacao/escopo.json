@@ -766,6 +766,14 @@
       "modo": "INTERFACE",
       "justificativa": "VTT: os itens da delegação no menu do token, sem número de regra próprio (T-34)."
     },
+    "encontros/vtt/menu/item-imagem.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: os itens Formato e Trocar Imagem do menu do token, sem regra de livro."
+    },
+    "encontros/vtt/menu/item-ligar-ficha.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: o item Ligar Ficha do menu do token sem ficha, sem número de regra próprio (2026-12-29)."
+    },
     "encontros/vtt/macros.js": {
       "modo": "INTERFACE",
       "justificativa": "VTT: o intérprete das macros do Mestre (C-12), que executa passos pelos verbos do motor, sem número de regra próprio (T-46)."
@@ -906,6 +914,18 @@
       "modo": "INTERFACE",
       "justificativa": "VTT: registro do painel e adaptação da vista para a prévia local (T-54)."
     },
+    "encontros/vtt/gaveta.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: conta da gaveta de baixo, do soltar arquivo e da calibração (2026-12-28). FOLHA, sem regra do Livro"
+    },
+    "encontros/vtt/telas/soltar.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: ganchos do arquivo solto e do arrasto da gaveta (2026-12-28)"
+    },
+    "encontros/vtt/telas/usar-miniatura.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: gancho da miniatura do depósito do aparelho (2026-12-28)"
+    },
     "encontros/vtt/tokens.js": {
       "modo": "INTERFACE",
       "justificativa": "VTT: ligação de combatentes, posições e desenho da bandeja (T-13)."
@@ -953,6 +973,10 @@
     "encontros/usar-encontro.js": {
       "modo": "INTERFACE",
       "justificativa": "Encontro Unificado, etapa 6a (2026-11-17): hook React que monta o mundo pela loja da sessão e despacha o redutor e as operações"
+    },
+    "encontros/telas/lista-na-tela.js": {
+      "modo": "INTERFACE",
+      "justificativa": "Aba Encontros e Salas (2026-12-28): busca, filtros, pastas, ordem e seleção da lista, divididos entre a lista antiga e a aba nova"
     },
     "encontros/telas/pecas-dados.js": {
       "modo": "INTERFACE",

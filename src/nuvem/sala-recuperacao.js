@@ -11,7 +11,7 @@
    - Pelo Fechar, com a luta ativa: o banco recusa (Luta em Andamento) e o cliente do Mestre manda ANTES o lance ENCERRAR, com
      os efeitos e o registro de agora (`fechar` em `sala-encontro.js`, T-31). O documento chega aqui já Finalizado, com
      `encerrarPendente` falso, e nada se refaz.
-   - Pela varredura (a Sala parada há `horas_parada`): ninguém manda lance, e o banco marca `encerrar_pendente`. O ENCERRAR roda
+   - Pela varredura (a Sala parada há `horas_parada`, só com `salas_permanentes` desligado no banco): ninguém manda lance, e o banco marca `encerrar_pendente`. O ENCERRAR roda
      AQUI, no aparelho do criador, sobre o documento e as sessões do banco, e só quando o documento ainda diz `ativo`. Como a
      base é sempre a do banco e o Finalizado volta pelo mesmo id, tentar de novo dá o mesmo resultado: o efeito vale uma vez.
      O redutor também recusa ENCERRAR fora de Em Combate (`podeTransicionar`).

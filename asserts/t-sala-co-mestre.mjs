@@ -459,9 +459,9 @@ const docDe = (loja) => loja.ler().encontros[0];
   const { gravarVttDoEncontro, lerVttDoEncontro } = await import(E + "usar-encontro.js");
   const preparado = encontroPreparado();
   const semSala = { ...preparado, sala: null };
-  const fazerLista = () => {
+  const fazerLista = (grupo = "site") => {
     const itens = [semSala];
-    return { grupo: "site", encontros: itens, atualizar: (id, fn) => { const i = itens.findIndex((x) => x.id === id); itens[i] = fn(itens[i]); } };
+    return { grupo, encontros: itens, atualizar: (id, fn) => { const i = itens.findIndex((x) => x.id === id); itens[i] = fn(itens[i]); } };
   };
   const lances = [];
   const legado = [];
@@ -473,14 +473,14 @@ const docDe = (loja) => loja.ler().encontros[0];
     gravarFicha: async () => 1,
   };
   const criarSala = async (...a) => { legado.push(a); return { sala_id: SALA, codigo: "LEGA" }; };
-  const l1 = fazerLista();
+  const l1 = fazerLista("eradeouro"); // um grupo sem o mapa
   await SE.abrirSalaDoEncontro({ lista: l1, encontroId: semSala.id, senha: "abcd", criarSala, redeVtt, lerSessaoLocal: () => null });
-  t("sem dev_vtt a Sala nasce no legado, com o segredo no aparelho", [legado.length, lances.length, !!l1.encontros[0].sala.segredo], [1, 0, true]);
+  t("no grupo sem mapa a Sala nasce no legado, com o segredo no aparelho", [legado.length, lances.length, !!l1.encontros[0].sala.segredo], [1, 0, true]);
   mem.set("dev_vtt", "1");
   gravarVttDoEncontro(semSala.id, (b) => ({ ...b, movimento: { ...b.movimento, modo: "livre", excecoes: { lobo: "naVez" } } }));
   const l2 = fazerLista();
   const r = await SE.abrirSalaDoEncontro({ lista: l2, encontroId: semSala.id, senha: "abcd", criarSala, redeVtt, lerSessaoLocal: () => null });
-  t("com dev_vtt: modelo 2 e publicado antes de devolver o código", [r.modelo, r.codigo, lances.length, lances[0]?.opId], [2, "WXYZ", 1, `pub:${SALA}`]);
+  t("com o mapa: modelo 2 e publicado antes de devolver o código", [r.modelo, r.codigo, lances.length, lances[0]?.opId], [2, "WXYZ", 1, `pub:${SALA}`]);
   t("a publicação leva as regras de movimento e a visão", lances[0].documento.regras,
     { modo: "livre", excecoes: { lobo: "naVez" }, visao: lerVttDoEncontro(semSala.id).chave.visao });
   t("a visão vai inteira", [typeof lances[0].documento.regras.visao, lances[0].documento.regras.visao.compartilhadaEntreJogadores], ["object", false]);

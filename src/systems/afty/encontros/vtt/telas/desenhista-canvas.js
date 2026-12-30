@@ -297,9 +297,9 @@ function criarPintorCanvas() {
     const t = s.tokens.find((x) => x.id === id);
     if (!t) return;
     const d = ladoDoToken(t, s.modelo.celula) * z;
-    const { arcos, ponta } = marcasDoToken({
+    const { arcos, tracos = [], ponta } = marcasDoToken({
       d, vez: id === s.interface.vez, selecionado: s.interface.selecao.includes(id), alvo: id === s.interface.alvo,
-      barra: faixas.get(id)?.barra,
+      barra: faixas.get(id)?.barra, quadro: t.quadro,
     });
     ctx.lineCap = "butt";
     for (const a of arcos) {
@@ -308,6 +308,12 @@ function criarPintorCanvas() {
       ctx.lineWidth = a.largura / z;
       ctx.strokeStyle = a.contorno ? CONTORNO : a.claro ? CLARO_DA_MARCA : s.cores.destaqueTexto;
       ctx.stroke();
+    }
+    ctx.lineJoin = "miter";
+    for (const l of tracos) {
+      ctx.lineWidth = l.largura / z;
+      ctx.strokeStyle = l.contorno ? CONTORNO : l.claro ? CLARO_DA_MARCA : s.cores.destaqueTexto;
+      ctx.stroke(caminhoDe(l.pontos.map(([x, y]) => [t.x + x / z, t.y + y / z]), l.fechado));
     }
     if (!ponta) return;
     const triangulo = caminhoDe(ponta.map(([x, y]) => [t.x + x / z, t.y + y / z]), true);

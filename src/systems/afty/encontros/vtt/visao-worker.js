@@ -77,8 +77,13 @@ export function pxPorMetroDa(cena) {
   return celulaDe(cena) / metros;
 }
 
+/* A borda da cena sem tamanho e sem imagem, em px para cada lado da origem (200 casas da Cena em Branco). A cena assim é uma grade
+   sem fim, que abria com a origem no meio da tela: os tokens dela também estão em posições negativas. */
+const BORDA_SEM_TAMANHO = 20000;
+
 /**
- * A caixa do piso `{ x0, y0, x1, y1 }`: a cena declarada (largura e altura), os mapas e as paredes. Sem nada disso, null.
+ * A caixa do piso `{ x0, y0, x1, y1 }`: a cena declarada (largura e altura), os mapas e as paredes. A Cena em Branco gravada antes
+ * de 2026-12-29 não tem tamanho, e a borda dela é BORDA_SEM_TAMANHO. Com imagem sem tamanho e sem mais nada, null.
  * É a borda do mundo para a visão: com a névoa desligada, R é ela.
  */
 export function caixaDoPiso(cena, piso) {
@@ -91,6 +96,7 @@ export function caixaDoPiso(cena, piso) {
     x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
   };
   if (cena?.largura > 0 && cena?.altura > 0) { somar(0, 0); somar(cena.largura, cena.altura); }
+  else if (piso && !piso.mapas?.length) { somar(-BORDA_SEM_TAMANHO, -BORDA_SEM_TAMANHO); somar(BORDA_SEM_TAMANHO, BORDA_SEM_TAMANHO); }
   for (const m of piso?.mapas ?? []) {
     if (m?.largura > 0 && m?.altura > 0) { somar(m.x ?? 0, m.y ?? 0); somar((m.x ?? 0) + m.largura, (m.y ?? 0) + m.altura); }
   }

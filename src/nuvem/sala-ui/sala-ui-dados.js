@@ -6,6 +6,22 @@ export const ROTULO_PAPEL = { mestre: "Mestre", jogador: "Jogador", espectador: 
 /** O endereço da Sala neste site. */
 export const linkDaSala = (codigo) => `${typeof location !== "undefined" ? location.origin : ""}/Sala/${codigo}`;
 
+/** Copia para a área de transferência. Sem permissão (página sem https, por exemplo), seleciona o texto numa caixa de apoio. */
+export async function copiarTexto(texto) {
+  try {
+    await navigator.clipboard.writeText(texto);
+  } catch {
+    const t = document.createElement("textarea");
+    t.value = texto;
+    t.style.position = "fixed";
+    t.style.opacity = "0";
+    document.body.appendChild(t);
+    t.select();
+    try { document.execCommand("copy"); } catch { /* sem como copiar */ }
+    t.remove();
+  }
+}
+
 /** O horário de uma linha do Registro. */
 export const horaDe = (t) => {
   const d = new Date(t);

@@ -1,14 +1,10 @@
-import React, { useId, useMemo, useState } from "react";
+import React, { useId, useState } from "react";
 import {
-  ArrowLeft, Plus, Search, X, Folder, FolderPlus, FolderOpen, Inbox, Swords, Flag, Trophy, Copy, Trash2, GripVertical,
+  ArrowLeft, Plus, Search, X, Folder, FolderPlus, FolderOpen, Inbox, Swords, Copy, Trash2, GripVertical,
   Pencil, Check, Clock, Layers, ArrowRight, ChevronDown,
 } from "lucide-react";
-import {
-  DndContext, PointerSensor, TouchSensor, KeyboardSensor, useSensor, useSensors, closestCenter,
-} from "@dnd-kit/core";
-import {
-  SortableContext, useSortable, rectSortingStrategy, arrayMove, sortableKeyboardCoordinates,
-} from "@dnd-kit/sortable";
+import { DndContext, closestCenter } from "@dnd-kit/core";
+import { SortableContext, useSortable, rectSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
 import "../../ficha/ficha.css";
@@ -16,6 +12,7 @@ import "../encontro-g2.css";
 import { ENCONTRO_STATUS } from "../afty-encontro";
 import { Aviso, Confirmar, Trilha, Vazio } from "./pecas-encontro";
 import { LADO_PECA, contagem } from "./pecas-dados";
+import { ORDEM_STATUS, STATUS, quando, useListaNaTela } from "./lista-na-tela";
 
 /**
  * ============================================================
@@ -29,25 +26,6 @@ import { LADO_PECA, contagem } from "./pecas-dados";
  * Largura pelo `@container ec-lista` em px (a raiz tem 18 px).
  * ============================================================
  */
-
-const STATUS = {
-  planejando: { rotulo: "Planejando", icone: Flag, acao: "Abrir" },
-  ativo: { rotulo: "Em Combate", icone: Swords, acao: "Retomar" },
-  finalizado: { rotulo: "Finalizado", icone: Trophy, acao: "Ver Resumo" },
-};
-const ORDEM_STATUS = [ENCONTRO_STATUS.PLANEJANDO, ENCONTRO_STATUS.ATIVO, ENCONTRO_STATUS.FINALIZADO];
-
-const quando = (ts) => {
-  if (!ts) return "";
-  const min = Math.floor((Date.now() - ts) / 60000);
-  if (min < 1) return "Agora";
-  if (min < 60) return `Há ${min} min`;
-  const h = Math.floor(min / 60);
-  if (h < 24) return `Há ${h} h`;
-  const d = Math.floor(h / 24);
-  if (d < 7) return `Há ${contagem(d, "Dia", "Dias")}`;
-  return new Date(ts).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" });
-};
 
 /* ---------- as pastas ---------- */
 
@@ -212,58 +190,18 @@ function Cartao({ encontro: e, pastas, selecionado, onSelecionar, onAbrir, onDup
 /* `semVoltar` (opcional, etapa E8 do app, 2026-11-20): na casca da Guilda no celular a lista é uma aba da barra de baixo, e o
    Voltar ao Grimório some. `trilha` (rework, etapa 1): a trilha do cabeçalho no lugar da seta. Sem as duas, tudo como antes. */
 export default function ListaDeEncontros({ lista, titulo = "Encontros", onAbrir, onVoltar, trilha = null, semVoltar = false, publica = false }) {
-  const [busca, setBusca] = useState("");
-  const [status, setStatus] = useState("__todos__");
-  const [pasta, setPasta] = useState("__todas__");
-  const [selecionados, setSelecionados] = useState(() => new Set());
+  const {
+    busca, setBusca, status, setStatus, pasta, setPasta, contas, porStatus, visiveis, sensores, aoSoltar, selecionados, selVivos,
+    selecionar, limparSelecao, filtrando, limparFiltros, pastaEscolhida,
+  } = useListaNaTela(lista);
   const [aApagar, setAApagar] = useState(null);
   const [moverPara, setMoverPara] = useState("");
   const desabilitado = lista.ilegivel;
 
-  const pastasIds = useMemo(() => new Set(lista.pastas.map((p) => p.id)), [lista.pastas]);
-  const contas = useMemo(() => {
-    const out = { __sem__: 0 };
-    for (const e of lista.encontros) {
-      if (e.pastaId == null || !pastasIds.has(String(e.pastaId))) out.__sem__ += 1;
-      else out[e.pastaId] = (out[e.pastaId] ?? 0) + 1;
-    }
-    return out;
-  }, [lista.encontros, pastasIds]);
-  const porStatus = useMemo(() => {
-    const out = {};
-    for (const e of lista.encontros) out[e.status] = (out[e.status] ?? 0) + 1;
-    return out;
-  }, [lista.encontros]);
-
-  const visiveis = useMemo(() => {
-    const q = busca.trim().toLowerCase();
-    return lista.encontros.filter((e) => {
-      const semPasta = e.pastaId == null || !pastasIds.has(String(e.pastaId));
-      if (pasta === "__sem__" && !semPasta) return false;
-      if (pasta !== "__todas__" && pasta !== "__sem__" && String(e.pastaId) !== pasta) return false;
-      if (status !== "__todos__" && e.status !== status) return false;
-      if (q && !e.nome.toLowerCase().includes(q)) return false;
-      return true;
-    });
-  }, [lista.encontros, busca, status, pasta, pastasIds]);
-
-  const selVivos = visiveis.filter((e) => selecionados.has(e.id)).map((e) => e.id);
-  const sensores = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
-  const aoSoltar = ({ active, over }) => {
-    if (!over || active.id === over.id) return;
-    const ids = visiveis.map((e) => e.id);
-    lista.reordenar(arrayMove(ids, ids.indexOf(active.id), ids.indexOf(over.id)));
-  };
-  const selecionar = (id) => setSelecionados((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const criar = () => {
-    const novo = lista.criar({ pastaId: pasta !== "__todas__" && pasta !== "__sem__" ? pasta : null });
+    const novo = lista.criar({ pastaId: pastaEscolhida });
     onAbrir(novo.id);
   };
-  const filtrando = busca || status !== "__todos__" || pasta !== "__todas__";
   const recusados = lista.migracao?.recusados?.length ?? 0;
 
   return (
@@ -318,7 +256,7 @@ export default function ListaDeEncontros({ lista, titulo = "Encontros", onAbrir,
               </Vazio>
             ) : (
               <Vazio icone={Search} titulo="Nenhum Encontro com Esses Filtros">
-                {filtrando && <button type="button" className="afty-botao" onClick={() => { setBusca(""); setStatus("__todos__"); setPasta("__todas__"); }}><X aria-hidden="true" />Limpar Filtros</button>}
+                {filtrando && <button type="button" className="afty-botao" onClick={limparFiltros}><X aria-hidden="true" />Limpar Filtros</button>}
               </Vazio>
             )
           ) : (
@@ -351,7 +289,7 @@ export default function ListaDeEncontros({ lista, titulo = "Encontros", onAbrir,
           </button>
           <span className="ec-topo-sep" aria-hidden="true" />
           <button type="button" className="afty-botao" data-afty-tom="perigo" disabled={desabilitado} onClick={() => setAApagar({ varios: selVivos })}><Trash2 aria-hidden="true" />Apagar</button>
-          <button type="button" className="afty-botao" onClick={() => setSelecionados(new Set())}><X aria-hidden="true" />Limpar</button>
+          <button type="button" className="afty-botao" onClick={limparSelecao}><X aria-hidden="true" />Limpar</button>
         </div>
       )}
 
@@ -361,7 +299,7 @@ export default function ListaDeEncontros({ lista, titulo = "Encontros", onAbrir,
           rotulo="Apagar"
           onCancelar={() => setAApagar(null)}
           onConfirmar={() => {
-            if (aApagar.varios) { lista.removerVarios(aApagar.varios); setSelecionados(new Set()); } else lista.remover(aApagar.id);
+            if (aApagar.varios) { lista.removerVarios(aApagar.varios); limparSelecao(); } else lista.remover(aApagar.id);
             setAApagar(null);
           }}
         >

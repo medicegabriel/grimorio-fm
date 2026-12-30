@@ -1,7 +1,7 @@
 /* Os motores entram PRIMEIRO, pela mesma porta do modelo (ver o topo de ../modelo.js). */
 import { espacoDoCombatente } from "../motores/index";
 import {
-  TIPO, VISAO, VISAO_ORDEM, VISAO_ROTULO, combatenteDe, estadoDoCombatente, fichaDoCombatente, semIniciativa,
+  FORMA_LIVRE, TIPO, VISAO, VISAO_ORDEM, VISAO_ROTULO, combatenteDe, ehLigado, estadoDoCombatente, fichaDoCombatente, semIniciativa,
 } from "../modelo";
 import { ENCONTRO_STATUS, ordenarPorIniciativa } from "../afty-encontro";
 import { passoDoVtt, ACOES_DO_VTT, AVISOS_DO_VTT } from "../redutor";
@@ -26,7 +26,7 @@ import { pisoDaCena } from "./telas/mapas";
  * Vida aparece. O corte do jogador e do espectador é da projeção (T-54) e, na Sala, do banco (T-32). Nunca só daqui.
  *
  * AS AÇÕES vão por `acoes.vtt(passoDoVtt(acao))` (`operarNoMapa`), e as que tocam o Encontro e o mapa juntas
- * (Remover, o reforço que pede iniciativa) moram aqui, em `removerComToken` e `colocarDaBandeja`.
+ * (Remover, Ligar Ficha, o reforço que pede iniciativa) moram aqui, em `acoesComMapa` e `colocarDaBandeja`.
  * ============================================================
  */
 
@@ -136,6 +136,8 @@ export function tokensDoMapa({
       nome: c.nome,
       vida: vidaDe(resumos[c.id]),
       retrato: retratos[c.id] ?? null,
+      // A forma Original: a imagem inteira, sem o recorte redondo.
+      ...(c.arte?.forma === FORMA_LIVRE && { livre: true }),
       personagem: c.tipo === TIPO.PERSONAGEM,
       abatido: !!c.flags?.abatido,
       escondido: t.escondido === true,
@@ -166,10 +168,65 @@ export function removerComToken(acoes, id) {
   return mapa;
 }
 
+const COMBATENTE_AUSENTE = { ok: false, erro: AVISOS_DO_VTT.COMBATENTE_AUSENTE };
+const marcadorDe = (encontro, id) => {
+  const c = combatenteDe(encontro, id);
+  return c?.tipo === TIPO.MARCADOR ? c : null;
+};
+
+/**
+ * LIGAR FICHA (2026-12-29): o marcador vira a ficha do inventário com o mesmo id, então o token dele fica como está. Só o personagem
+ * pede um cuidado: ele não tem visão, e o token de um marcador Oculto apareceria para todos. Ele passa a Escondido ANTES da troca, e
+ * a recusa do mapa para tudo.
+ */
+export function ligarFichaNoToken(acoes, encontro, id, entrada) {
+  const c = marcadorDe(encontro, id);
+  if (!c) return COMBATENTE_AUSENTE;
+  if (entrada?.tipo === TIPO.PERSONAGEM && c.visao === VISAO.OCULTA) {
+    if (encontro.combatentes.some((x) => ehLigado(x) && x.fichaRef.id === String(entrada.ficha?.id))) return { ok: false, erro: "Ficha Já no Encontro" };
+    const r = acoes.vtt((chave, ctx) => (chave.tokens?.[id]
+      ? passoDoVtt({ tipo: "AJUSTAR_TOKEN", id, campos: { escondido: true } })(chave, ctx) : chave));
+    if (!r?.ok) return r;
+  }
+  return acoes.ligarFicha(id, entrada);
+}
+
+/**
+ * O personagem que já está no Encontro assume o lugar do marcador, num passo só do mapa: o token dele vai para a posição do outro, e o
+ * outro sai. Quem JÁ tinha token mantém a visibilidade dele: ligar nunca esconde quem os outros viam. Só quem estava fora do mapa herda
+ * o Escondido do marcador (ou a visão Oculta, que o personagem não tem). O Tamanho Manual e a luz do personagem valem mais que os do
+ * marcador. Marcador fora do mapa não mexe em token nenhum.
+ */
+export function ligarPersonagemNoToken(acoes, encontro, id, personagemId) {
+  const c = marcadorDe(encontro, id);
+  if (!c || combatenteDe(encontro, personagemId)?.tipo !== TIPO.PERSONAGEM) return COMBATENTE_AUSENTE;
+  const r = acoes.vtt((chave, ctx) => {
+    const de = chave.tokens?.[id];
+    const dele = chave.tokens?.[personagemId];
+    if (!de) return chave;
+    const posto = passoDoVtt({
+      tipo: "COLOCAR_TOKEN", id: personagemId, cenaId: de.cenaId, piso: de.piso ?? null, x: de.x, y: de.y, elevacao: de.elevacao ?? 0,
+      escondido: dele ? dele.escondido === true : de.escondido === true || c.visao === VISAO.OCULTA,
+      ...(de.tamanhoManual && !dele?.tamanhoManual ? { tamanhoManual: de.tamanhoManual } : {}),
+      ...(de.luzId && !dele?.luzId ? { luzId: de.luzId } : {}),
+    })(chave, ctx);
+    return passoDoVtt({ tipo: "TIRAR_TOKEN", id })(posto, ctx);
+  });
+  return r?.ok ? acoes.ligarPersonagem(id, personagemId) : r;
+}
+
+/** As ações do gancho num Encontro com mapa: as que mudam o Encontro e o token juntos, na ordem certa, em qualquer botão da tela. */
+export const acoesComMapa = (acoes, encontro) => ({
+  ...acoes,
+  remover: (id) => removerComToken(acoes, id),
+  ligarFicha: (id, entrada) => ligarFichaNoToken(acoes, encontro, id, entrada),
+  ligarPersonagem: (id, personagemId) => ligarPersonagemNoToken(acoes, encontro, id, personagemId),
+});
+
 /** Colocar este combatente com a luta ativa é reforço e pede iniciativa (seção 1.8, Reforços)? */
 export function precisaIniciativa(encontro, id) {
   const c = combatenteDe(encontro, id);
-  return !!c && encontro.status === ENCONTRO_STATUS.ATIVO && semIniciativa(c);
+  return !!c && !c.flags?.foraDaOrdem && encontro.status === ENCONTRO_STATUS.ATIVO && semIniciativa(c);
 }
 
 /**

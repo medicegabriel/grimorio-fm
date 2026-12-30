@@ -471,12 +471,114 @@ const cena = { id: "c1", grade: { metrosPorCelula: 1.5 }, pisos: [{ id: "p1", or
   t("a recusa do mapa vira o aviso da tela", e.aviso?.texto, AV.FORA_DO_MAPA);
   t("lista e chave: nada do VTT entra no Encontro", /cenaAtiva|"tokens"|trilha|removidos/.test(arm.getItem(LISTA)), false);
 
-  // Sem dev_vtt, nada grava.
-  const arm2 = new Armazem({ [LISTA]: arm.getItem(LISTA) });
-  const B = componente(() => useEncontro(ID, useListaDeEncontros("site", { armazem: arm2 }), { armazem: arm2 }));
+  // No grupo sem o mapa, e sem dev_vtt, nada grava.
+  const arm2 = new Armazem({ [CHAVE_LISTA.eradeouro]: arm.getItem(LISTA).replaceAll('"grupo":"site"', '"grupo":"eradeouro"') });
+  const B = componente(() => useEncontro(ID, useListaDeEncontros("eradeouro", { armazem: arm2 }), { armazem: arm2 }));
   const b = B.render();
   t("sem dev_vtt: as ações do mapa não gravam", [TK.operarNoMapa(b.acoes, { tipo: "TROCAR_CENA", cenaId: "c1" }).ok, arm2.getItem(KEY)], [false, null]);
   t("sem dev_vtt: Remover segue removendo", (() => { TK.removerComToken(b.acoes, "m3"); return B.render().encontro.combatentes.some((c) => c.id === "m3"); })(), false);
+}
+
+/* ---------- 4b. LIGAR FICHA A UM TOKEN (2026-12-29): o Encontro e o mapa juntos, pelas `acoesComMapa` da tela ---------- */
+{
+  const SHA = "a".repeat(64);
+  const gob = { id: "gob", name: "Goblin", core: { nd: 5, bonusTreinamento: 4, patamar: "comum" }, attributes: {}, stats: { hpMax: 40, peMax: 10, defesa: 12, iniciativa: 3 }, saves: {}, features: [] };
+  const { createBlankAfty } = await import(new URL("systems/afty/afty-schema.js", SRC).href);
+  const branca = createBlankAfty();
+  const yuji = { ...branca, id: "yuji", name: "Yuji", rulesVersion: "player" };
+  const token = (id, extra = {}) => M.criarMarcador({ nome: "Serpente", id, lado: "aliado", pvMax: 9, arte: { midia: SHA }, ...extra });
+  const montar = (combatentes, tokens, status = "planejando") => {
+    const arm = new Armazem({
+      dev_vtt: "1", fm_creatures_v1: JSON.stringify([gob]), fm_creatures_player_v1: JSON.stringify([yuji]),
+      [CHAVE_LISTA.site]: JSON.stringify([{ ...M.criarEncontro({ nome: "Ponte", grupo: "site", id: ID, agora: () => 500 }), status, combatentes }]),
+      [KEY]: JSON.stringify(comTokens(tokens)),
+    });
+    const A = componente(() => useEncontro(ID, useListaDeEncontros("site", { armazem: arm }), { armazem: arm }));
+    const x = { arm, e: A.render(), quem: (id) => x.e.encontro.combatentes.find((c) => c.id === id) ?? null, entrada: (id) => x.e.inventario.porId.get(id) };
+    x.fazer = (fn) => { const r = fn(TK.acoesComMapa(x.e.acoes, x.e.encontro)); x.e = A.render(); return r; };
+    x.texto = () => arm.getItem(KEY);
+    x.token = (id) => JSON.parse(x.texto()).tokens[id] ?? null;
+    return x;
+  };
+  const aqui = { tk: pos(70, 30, { escondido: false, elevacao: 3, tamanhoManual: "grande" }) };
+
+  const a = montar([token("tk")], aqui);
+  const k0 = a.texto();
+  t("a criatura do inventário entra no lugar do token, com a Vida dela e sem tocar o mapa", [a.fazer((x) => x.ligarFicha("tk", a.entrada("gob"))).ok, a.quem("tk").tipo, a.quem("tk").visao, a.quem("tk").arte, a.e.derivado.resumos.tk.pvMax, a.texto() === k0],
+    [true, "criatura", "nome", { midia: SHA }, 40, true]);
+  t("e o que foi gravado volta igual na próxima abertura", M.normalizarEncontro(JSON.parse(a.arm.getItem(CHAVE_LISTA.site))[0]).combatentes[0].arte, { midia: SHA });
+
+  const p = montar([token("tk"), token("outro")], aqui);
+  t("o personagem também, e o token à vista continua à vista", [p.fazer((x) => x.ligarFicha("tk", p.entrada("yuji"))).ok, p.quem("tk").tipo, p.quem("tk").nome, p.token("tk").escondido, p.texto() === k0], [true, "personagem", "Yuji", false, true]);
+  t("a ficha que já entrou é recusada com o motivo", (({ ok: foi, erro: porque }) => [foi, porque, p.quem("outro").tipo])(p.fazer((x) => x.ligarFicha("outro", p.entrada("yuji")))), [false, "Ficha Já no Encontro", "marcador"]);
+
+  const o = montar([token("tk", { lado: "inimigo" })], aqui);
+  t("o personagem não tem visão: o token Oculto vira Escondido, na mesma posição", [o.quem("tk").visao, o.fazer((x) => x.ligarFicha("tk", o.entrada("yuji"))).ok, o.token("tk")],
+    ["oculta", true, { ...JSON.parse(k0).tokens.tk, escondido: true, versao: JSON.parse(k0).tokens.tk.versao + 1 }]);
+  const semToken = montar([token("tk", { lado: "inimigo" })], {});
+  t("fora do mapa não há o que esconder", [semToken.fazer((x) => x.ligarFicha("tk", semToken.entrada("yuji"))).ok, semToken.quem("tk").tipo], [true, "personagem"]);
+
+  const daSala = (extra = {}) => ({ ...M.criarPersonagem({ id: "jog", name: "Megumi" }, { chave: "sala", id: "jog", dono: { conta: "c1", papel: "jogador" } }), ...extra });
+  const s = montar([token("tk"), daSala()], aqui);
+  t("o personagem fora do mapa assume a posição do token, e o marcador sai dos dois lados", [s.fazer((x) => x.ligarPersonagem("tk", "jog")).ok, s.e.encontro.combatentes.map((c) => [c.id, c.dono.conta, c.arte]), Object.keys(JSON.parse(s.texto()).tokens),
+    (({ versao: _v, ...r }) => r)(s.token("jog")), !!JSON.parse(s.texto()).removidos.tk],
+  [true, [["jog", "c1", { midia: SHA }]], ["jog"], (({ versao: _v, ...r }) => r)(JSON.parse(k0).tokens.tk), true]);
+  const s2 = montar([token("tk"), daSala()], { ...aqui, jog: pos(5, 5, { tamanhoManual: "pequeno", escondido: true }) });
+  s2.fazer((x) => x.ligarPersonagem("tk", "jog"));
+  t("o que já estava no mapa muda de lugar, guarda o Tamanho Manual dele e segue escondido", [s2.token("jog").x, s2.token("jog").tamanhoManual, s2.token("jog").escondido, s2.token("tk")], [70, "pequeno", true, null]);
+  const s3 = montar([token("tk", { lado: "inimigo" }), daSala()], aqui);
+  s3.fazer((x) => x.ligarPersonagem("tk", "jog"));
+  t("fora do mapa, ele herda o Escondido do token Oculto, que não revela a posição", s3.token("jog").escondido, true);
+
+  /* Quem JÁ tinha token mantém a visibilidade dele, dos dois lados: ligar nunca esconde quem os outros viam. A prova é a vista do Rui
+     (a mesma conta do projetor), com a luta ativa e a vez na Lia. */
+  const { canonicoDaPrevia } = await import(new URL("systems/afty/encontros/vtt/telas/previa-de-jogador.js", SRC).href);
+  const { projetarVista } = await import(new URL("systems/afty/encontros/vtt/projecao.js", SRC).href);
+  const cenaAberta = { id: "c1", nome: "Pátio", largura: 1024, altura: 1024, grade: { celulaPx: 64, metrosPorCelula: 1.5 }, ambiente: { luz: "plena" },
+    pisos: [{ id: "p1", nome: "Térreo", ordem: 0, mapas: [], paredes: [], portas: [], luzes: [], regioes: [] }] };
+  const doJogador = (id, name) => M.criarPersonagem({ id, name }, { chave: "sala", id, dono: { conta: `conta-${id}`, papel: "jogador" } });
+  const oRuiVe = (x) => {
+    const { encontro } = x.e;
+    const chave = JSON.parse(x.texto());
+    const canonico = canonicoDaPrevia({ cena: cenaAberta, piso: "p1", encontro, tokensDoPiso: TK.tokensDoMapa({ encontro, chave, cena: cenaAberta }), sala: { delegacoes: [] } });
+    return Object.fromEntries(projetarVista(canonico, { conta: "conta-rui", papel: "jogador", controla: [] }, {}).tokens.map((k) => [k.combatenteId, [k.x, k.y]]));
+  };
+  const naLuta = (tk, lia) => {
+    const x = montar([token("tk", { lado: "inimigo" }), doJogador("lia", "Lia"), doJogador("rui", "Rui")], { tk: pos(70, 30, tk), rui: pos(90, 90), ...(lia ? { lia: pos(5, 5, lia) } : {}) });
+    x.fazer((a2) => a2.despachar({ tipo: "COMECAR", rolagens: { tk: 5, lia: 18, rui: 9 } }));
+    const antes = oRuiVe(x);
+    const { ok: foi } = x.fazer((a2) => a2.ligarPersonagem("tk", "lia"));
+    return [foi, x.e.encontro.ativoId, antes, x.token("lia").escondido, oRuiVe(x)];
+  };
+  t("a Lia que o Rui via continua à vista no lugar do token Oculto", naLuta({}, {}), [true, "lia", { lia: [5, 5], rui: [90, 90] }, false, { lia: [70, 30], rui: [90, 90] }]);
+  t("e também no lugar de um token Escondido no Mapa", naLuta({ escondido: true }, {}), [true, "lia", { lia: [5, 5], rui: [90, 90] }, false, { lia: [70, 30], rui: [90, 90] }]);
+  t("a Lia Escondida continua Escondida", naLuta({}, { escondido: true }), [true, "lia", { rui: [90, 90] }, true, { rui: [90, 90] }]);
+  t("e a que estava fora do mapa entra Escondida no lugar do token Oculto", naLuta({}, null), [true, "lia", { rui: [90, 90] }, true, { rui: [90, 90] }]);
+  const s4 = montar([token("tk"), daSala()], { jog: pos(5, 5) });
+  s4.fazer((x) => x.ligarPersonagem("tk", "jog"));
+  t("marcador fora do mapa não tira o personagem do lugar dele", [s4.token("jog").x, s4.quem("tk")], [5, null]);
+
+  /* O mapa que recusa para tudo antes do Encontro. */
+  const recusa = (erroDoMapa) => { const feito = []; return { feito, acoes: { vtt: () => ({ ok: false, erro: erroDoMapa }), ligarFicha: () => feito.push("ficha"), ligarPersonagem: () => feito.push("personagem") } }; };
+  const r1 = recusa("Sem Conexão com a Sala");
+  const parado = { status: "planejando", combatentes: [token("tk", { lado: "inimigo" }), daSala()] };
+  t("se o mapa recusa, o Encontro não muda", [TK.ligarFichaNoToken(r1.acoes, parado, "tk", { tipo: "personagem", ficha: yuji }).erro, TK.ligarPersonagemNoToken(r1.acoes, parado, "tk", "jog").erro, r1.feito], ["Sem Conexão com a Sala", "Sem Conexão com a Sala", []]);
+  t("quem não é marcador, ou já saiu, é recusado", [TK.ligarFichaNoToken(r1.acoes, parado, "jog", {}).erro, TK.ligarPersonagemNoToken(r1.acoes, parado, "zz", "jog").erro, TK.ligarPersonagemNoToken(r1.acoes, parado, "tk", "tk").erro], Array(3).fill(AV.COMBATENTE_AUSENTE));
+
+  /* Na luta, com a vez no token: a ordem e a vez seguem, nos dois casos. */
+  const l = montar([token("tk"), M.criarMarcador({ nome: "Ana", id: "ana" })], aqui);
+  l.fazer((x) => x.despachar({ tipo: "COMECAR", rolagens: { tk: 18, ana: 4 } }));
+  l.fazer((x) => x.ligarFicha("tk", l.entrada("gob")));
+  t("a criatura ligada na vez do token continua na vez", [l.e.encontro.ativoId, l.e.derivado.ordem.map((c) => c.id), l.e.derivado.erros], ["tk", ["tk", "ana"], {}]);
+  l.fazer((x) => x.proximoTurno());
+  l.fazer((x) => x.proximoTurno());
+  t("e a rodada vira normalmente", [l.e.encontro.ativoId, l.e.encontro.rodada], ["tk", 2]);
+  t("o dano entra na Vida da ficha", [l.fazer((x) => x.dano("tk", 5)).ok, l.e.derivado.resumos.tk.pv < 40], [true, true]);
+
+  /* Sem o mapa ligado, as duas ações valem sozinhas. */
+  const semMapa = new Armazem({ [CHAVE_LISTA.eradeouro]: JSON.stringify([{ ...M.criarEncontro({ nome: "Guilda", grupo: "eradeouro", id: ID, agora: () => 500 }), combatentes: [token("tk"), daSala()] }]) });
+  const B = componente(() => useEncontro(ID, useListaDeEncontros("eradeouro", { armazem: semMapa }), { armazem: semMapa }));
+  t("sem o mapa, ligar ao personagem só mexe no Encontro", [B.render().acoes.ligarPersonagem("tk", "jog").ok, B.render().encontro.combatentes.map((c) => c.id), B.render().aviso, semMapa.getItem(KEY)], [true, ["jog"], null, null]);
 }
 
 /* ============================================================ */
@@ -612,7 +714,7 @@ const cena = { id: "c1", grade: { metrosPorCelula: 1.5 }, pisos: [{ id: "p1", or
   t("tokens.js: os motores primeiro", importsDe(fontes.tokens)[0], "../motores/index");
   t("o menu puro é folha", importsDe(fontes.menu), []);
   // Cada item de fora acrescenta uma linha (T-38, T-41 e T-42: Atacar. T-34: a delegação).
-  t("o carregador reexporta o encaixe e importa os itens de fora", importsDe(fontes.itens), ["./menu-do-token.js", "./item-atacar.js", "./item-delegacao.js"]);
+  t("o carregador reexporta o encaixe e importa os itens de fora", importsDe(fontes.itens), ["./menu-do-token.js", "./item-atacar.js", "./item-ligar-ficha.js", "./item-imagem.js", "./item-delegacao.js"]);
   t("o menu na tela entra por tokens.js antes do resto", importsDe(fontes.tela).filter((i) => i.startsWith(".")), ["../tokens.js", "./itens.js", "./menu-do-token.js", "./menu.css"]);
   t("o redutor do VTT não escreve versao nem removidos", /\bversao\s*:|removidos\s*:/.test(fontes.redutor.slice(fontes.redutor.indexOf("AS AÇÕES DO VTT (tarefa T-13"))), false);
   const jogador = (tipo, extra) => MENU.montarMenu(MENU.contextoDoMenu({ id: "x", papel: "jogador", encontro: { combatentes: [{ id: "x", tipo }] }, vtt: { tokens: { x: {} } }, ...extra }), []);

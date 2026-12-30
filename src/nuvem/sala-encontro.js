@@ -642,7 +642,7 @@ export function useSalaDoEncontro({ cliente, lista, encontroId, loja = null, ler
     const fichasDoMundo = est?.fichas ?? {};
     const sessoesDoMundo = est?.sessoes ?? {};
     for (const c of e.combatentes) {
-      if (ehDaSala(c) || c.tipo === TIPO.MARCADOR || !r.resumos?.[c.id]) continue;
+      if (ehDaSala(c) || c.tipo === TIPO.MARCADOR || !r.resumos?.[c.id] || aindaMarcadorNaSala(c, r.resumos[c.id])) continue;
       if (m2) {
         // Modelo 2: só a ficha sobe daqui (a sessão vai no lance). A ficha do banco já está lá, e o marcador de lugar
         // (a ficha que ainda não chegou) não sobe.
@@ -689,7 +689,7 @@ export function useSalaDoEncontro({ cliente, lista, encontroId, loja = null, ler
 
     /* 4. O resumo de quem o Mestre deriva (o do jogador também: assim o resumo fica em dia com o dono fora). */
     for (const c of e.combatentes) {
-      if (c.tipo === TIPO.MARCADOR || !r.resumos?.[c.id]) continue;
+      if (c.tipo === TIPO.MARCADOR || !r.resumos?.[c.id] || aindaMarcadorNaSala(c, r.resumos[c.id])) continue;
       const resumo = est?.derivado?.resumos?.[c.id];
       if (resumo) cliente.publicarResumo(c.id, resumo).catch(falha("resumo"));
     }
@@ -924,6 +924,12 @@ export function fichaParaSubir(ficha, doBanco) {
   if (!ficha || !Object.keys(ficha).length || ficha === doBanco) return false;
   return !doBanco || estavel(ficha) !== estavel(doBanco);
 }
+
+/**
+ * O Ligar Ficha (2026-12-29) já trocou o marcador aqui, e o banco ainda não. A ficha e o resumo esperam o lance: antes dele o banco os
+ * recusa ("Combatente sem Ficha"), e a ficha ficaria marcada como enviada. A linha nova do resumo chama a sincronização de novo.
+ */
+export const aindaMarcadorNaSala = (c, resumo) => c.tipo !== TIPO.MARCADOR && resumo?.tipo === TIPO.MARCADOR;
 
 /* A ficha de cada personagem do Mestre, pelo inventário do aparelho (a lista não guarda a ficha do ligado). */
 function fichasDosLigados(encontro, lerFicha) {

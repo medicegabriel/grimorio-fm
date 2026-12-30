@@ -658,3 +658,8 @@
   gap: 8px;
   padding: 4px 8px;
 }
+
+/* O arquivo por cima do Encontro sem cena (2026-12-28). Com o mapa aberto é o `.vtt-solte` de vtt/telas/gaveta.css. */
+.ec-solte { position: fixed; inset: 5px; z-index: 95; display: grid; place-items: start center; padding-top: 18vh; border: 3px dashed var(--afty-destaque-texto); border-radius: 14px; background: color-mix(in srgb, var(--afty-fundo) 45%, transparent); pointer-events: none; }
+.ec-solte > strong { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid var(--afty-destaque); border-radius: var(--afty-raio-peq); background: var(--afty-card); color: var(--afty-destaque-texto); font-size: 1rem; }
+.ec-solte svg { width: 20px; height: 20px; }

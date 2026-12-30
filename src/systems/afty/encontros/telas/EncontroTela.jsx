@@ -13,12 +13,13 @@ import { ENCONTRO_STATUS } from "../afty-encontro";
 import { TIPO, MOTOR, combatenteDe, estadoDoCombatente, fichaDoCombatente } from "../modelo";
 import { passoDoVtt } from "../redutor";
 import {
-  tokensDoMapa, separarTokens, pisosDosCombatentes, espacosDoEncontro, ladoEmQuadrados, removerComToken, precisaIniciativa,
-  colocarDaBandeja,
+  tokensDoMapa, separarTokens, pisosDosCombatentes, espacosDoEncontro, acoesComMapa,
 } from "../vtt/tokens";
 /* O catálogo da automação (T-37). `itens` é o carregador que registra cada item (decisão do autor de 2026-12-08). */
 import { ITENS_DE_AUTOMACAO, EQUIVALENCIA_FUTURAS, MODO, ROTULOS_DE_MODO, comModoDaMesa, comPausa, automacaoPausada } from "../vtt/automacao/catalogo";
 import { estadoNaMesa } from "../vtt/automacao/itens";
+import { nomeDoArquivo, separarArquivos } from "../vtt/gaveta";
+import { useSemSairDaPagina, useSoltarArquivos } from "../vtt/telas/soltar";
 import { DIAGONAL, LIMITAR_DESLOCAMENTO, MODO_MOVIMENTO, PADRAO_MOVIMENTO } from "../vtt/contrato-chave";
 import { passoDaArea, selecaoDaArea } from "../vtt/automacao/area";
 import { desfazerMovimentoLocal, operarMovimentoLocal, planejarMovimento } from "../vtt/movimento";
@@ -40,7 +41,7 @@ import { mostrarParte } from "./parte-da-ficha";
 import BotaoDeDescanso from "../../ficha/BotaoDeDescanso";
 import Planejamento from "./Planejamento";
 import LutaDoMestre, {
-  ListaDoRegistro, ColunaOrdem, PainelDoEscolhido, ColunaRegistro, GrupoDoEncontro, DialogoDeReforcos, ConfirmarRemocao,
+  ListaDoRegistro, ColunaOrdem, PainelDoEscolhido, ColunaRegistro, GrupoDoEncontro, DialogoDeReforcos, DialogoLigarFicha, ConfirmarRemocao, PedidosNoMapa,
 } from "./LutaDoMestre";
 
 /**
@@ -64,6 +65,9 @@ import LutaDoMestre, {
 
 /* A prévia de importação (T-22), que só baixa quando o Mestre aperta Importar Mapa. */
 const PreviaImportacao = lazy(() => import("../vtt/telas/PreviaImportacao"));
+/* O Encontro sem cena e o mapa solto nele (2026-12-28). */
+const ConviteDeMapa = lazy(() => import("./ConviteDeMapa"));
+const CalibrarMapa = lazy(() => import("../vtt/telas/CalibrarMapa"));
 
 /* ---------- configurações ---------- */
 
@@ -274,11 +278,14 @@ function useCenaDoEncontro(cenaId, lojaDaSala = null) {
   return { cena: !aviso && lido.existe ? lido.cena : null, loja, carregando: false, apagada: !aviso && !lido.existe, aviso };
 }
 
-/* O retrato de cada combatente, já carregado (o desenhista recebe a imagem). O que não carregar fica com a inicial. */
+/* O retrato de cada combatente, já carregado (o desenhista recebe a imagem). O que não carregar fica com a inicial. A arte de um
+   marcador (2026-12-28) é uma imagem do depósito deste aparelho, com o endereço `midia:<sha>` só aqui dentro. */
+const DO_DEPOSITO = "midia:";
 function useRetratos(combatentes, fichas) {
   const [imagens, setImagens] = useState({});
   const pedidas = useRef(new Set());
-  const urls = combatentes.map((c) => [c.id, (c.motor === MOTOR.M252 ? c.snapshot : fichaDoCombatente(c, fichas))?.portraitUrl || null]);
+  const urls = combatentes.map((c) => [c.id, c.arte?.midia ? DO_DEPOSITO + c.arte.midia
+    : (c.motor === MOTOR.M252 ? c.snapshot : fichaDoCombatente(c, fichas))?.portraitUrl || null]);
   const assinatura = JSON.stringify(urls);
   useEffect(() => {
     for (const [, url] of JSON.parse(assinatura)) {
@@ -287,7 +294,9 @@ function useRetratos(combatentes, fichas) {
       const img = new Image();
       if (/^https?:/i.test(url)) img.crossOrigin = "anonymous";
       img.onload = () => setImagens((m) => ({ ...m, [url]: img }));
-      img.src = url;
+      if (url.startsWith(DO_DEPOSITO)) {
+        doMapa.midia.depositoDoAparelho().original(url.slice(DO_DEPOSITO.length)).then((blob) => { if (blob) img.src = URL.createObjectURL(blob); });
+      } else img.src = url;
     }
   }, [assinatura]);
   return useMemo(
@@ -320,7 +329,7 @@ function useAreaDoMapa(raiz, ligado) {
 let doMapa = null;
 
 const TelaDoMapa = lazy(async () => {
-  const [porta, paineis, menu, itensDoMenu, grade, geometria, mapas, midia, previa, ataque, telaDoAtaque] = await Promise.all([
+  const [porta, paineis, menu, itensDoMenu, grade, geometria, mapas, midia, previa, ataque, telaDoAtaque, gaveta] = await Promise.all([
     import("../vtt/telas/MapaDoEncontro"),
     import("../vtt/telas/paineis"),
     import("../vtt/menu/MenuDoToken"),
@@ -333,8 +342,9 @@ const TelaDoMapa = lazy(async () => {
     // T-38, T-41 e T-42: a ponte do ataque no mapa e o diálogo dele.
     import("../vtt/automacao/ataque-no-mapa"),
     import("../vtt/telas/AtaqueNoMapa"),
+    import("./usar-gaveta"),
   ]);
-  doMapa = { MapaDoEncontro: porta.default, MenuDoToken: menu.default, MOTIVOS_DO_MENU: itensDoMenu.MOTIVOS_DO_MENU, grade, geometria, mapas, midia, previa, ataque, AtaqueNoMapa: telaDoAtaque.default };
+  doMapa = { MapaDoEncontro: porta.default, MenuDoToken: menu.default, MOTIVOS_DO_MENU: itensDoMenu.MOTIVOS_DO_MENU, grade, geometria, mapas, midia, previa, ataque, AtaqueNoMapa: telaDoAtaque.default, useGaveta: gaveta.useGaveta };
   registrarNoMapa(paineis);
   return { default: MapaNoEncontro };
 });
@@ -368,6 +378,7 @@ function registrarNoMapa({ registrarPainel, registrarAcaoDaBarra }) {
     visivel: (api) => !!mesaDe(api)?.[fazer], aoAcionar: (api) => mesaDe(api)?.[fazer]?.(),
   });
   daCena("mesa-cenas", "Cenas Salvas", FolderOpen, 60, "cenasSalvas");
+  daCena("mesa-grade", "Ajustar Grade", Grid3x3, 65, "ajustarGrade");
   daCena("mesa-regioes", "Regiões", Shapes, 70, "regioes");
   daCena("mesa-macros", "Macros", Wand2, 80, "macros");
   registrarAcaoDaBarra({
@@ -421,7 +432,7 @@ function PainelDaFicha({ contexto }) {
           {m.armas.map((arma) => <option key={arma.id} value={arma.id}>{arma.rotulo} · {arma.alcance.curto} m</option>)}
         </select>
       </label>}
-      <PainelDoEscolhido c={m.escolhido} encontro={m.encontro} derivado={m.derivado} mundo={m.mundo} acoes={m.acoes} onRemover={() => m.remover(m.escolhido)} />
+      <PainelDoEscolhido c={m.escolhido} encontro={m.encontro} derivado={m.derivado} mundo={m.mundo} acoes={m.acoes} onRemover={() => m.remover(m.escolhido)} aoLigarFicha={m.ligarFicha} />
     </section>
   );
 }
@@ -441,11 +452,14 @@ function encaixarNaGrade(ponto, lado, cena) {
   return q ? doMapa.grade.centroDaCelula(q.c, q.l, grade) : ponto;
 }
 
-/** O primeiro lugar livre a partir do meio da cena, para quem sai da bandeja com um toque. */
-function lugarLivre(cena, tokens, lado, pisoId) {
+/** O primeiro lugar livre a partir de `perto` (o meio do que a tela mostra), sem sair do mapa. */
+function lugarLivre(cena, tokens, lado, pisoId, perto = null) {
   const celula = doMapa.geometria.celulaDe(cena);
   const limites = doMapa.mapas.limitesDaCena(cena, doMapa.mapas.pisoDaCena(cena, pisoId));
-  const meio = limites ? { x: (limites.x0 + limites.x1) / 2, y: (limites.y0 + limites.y1) / 2 } : { x: 0, y: 0 };
+  const dentro = (v, a, b) => Math.max(a, Math.min(v, b));
+  const meio = !limites ? perto ?? { x: 0, y: 0 }
+    : perto ? { x: dentro(perto.x, limites.x0, limites.x1), y: dentro(perto.y, limites.y0, limites.y1) }
+      : { x: (limites.x0 + limites.x1) / 2, y: (limites.y0 + limites.y1) / 2 };
   const livre = (p) => tokens.every((o) => Math.max(Math.abs(o.x - p.x), Math.abs(o.y - p.y)) >= ((o.lado + lado) / 2) * celula - 0.5);
   for (let anel = 0; anel <= 12; anel += 1) {
     for (let l = -anel; l <= anel; l += 1) {
@@ -481,9 +495,9 @@ const lerSemNotas = () => null;
 
 const SEM_VINCULOS = Object.freeze({});
 
-function MapaNoEncontro({ estado, sala, grupo, cena, loja, onVoltar, onVerLista, onConfig, onEncerrar, aoProcurarArquivo, aoAbrirBiblioteca, revisaoMidia, portaDoPacote, acoesDaSala = null, aoLugarDosAvisos = null, avisosNoMapa = false }) {
+function MapaNoEncontro({ estado, sala, grupo, cena, loja, onVoltar, onVerLista, onConfig, onEncerrar, aoProcurarArquivo, aoAbrirBiblioteca, aoImportar, aoLigarFicha = null, noToque, revisaoMidia, portaDoPacote, acoesDaSala = null, aoLugarDosAvisos = null, avisosNoMapa = false }) {
   const { encontro, derivado, acoes, mundo, sessoes, fichas, inventario, vtt } = estado;
-  const { MapaDoEncontro, MenuDoToken, MOTIVOS_DO_MENU, AtaqueNoMapa, ataque: ponteDoAtaque } = doMapa;
+  const { MapaDoEncontro, MenuDoToken, MOTIVOS_DO_MENU, AtaqueNoMapa, useGaveta, ataque: ponteDoAtaque } = doMapa;
   const ativo = encontro.status === ENCONTRO_STATUS.ATIVO;
   const finalizado = encontro.status === ENCONTRO_STATUS.FINALIZADO;
 
@@ -493,8 +507,6 @@ function MapaNoEncontro({ estado, sala, grupo, cena, loja, onVoltar, onVerLista,
   const [reforcos, setReforcos] = useState(false);
   const [iniReforco, setIniReforco] = useState("");
   const [aRemover, setARemover] = useState(null);
-  const [aColocar, setAColocar] = useState(null); // o da bandeja que ainda pede iniciativa
-  const [iniColocar, setIniColocar] = useState("");
   const [pisoVisto, setPisoVisto] = useState(null);
   const [avisoMapa, setAvisoMapa] = useState(null);
   const [passagem, setPassagem] = useState(null);
@@ -748,13 +760,18 @@ function MapaNoEncontro({ estado, sala, grupo, cena, loja, onVoltar, onVerLista,
     setPassagem(null);
   };
 
-  const colocar = (id, iniciativa = null) => {
-    const lado = ladoEmQuadrados({ espaco: espacos[id], metrosPorCelula: cena.grade?.metrosPorCelula });
-    const ponto = lugarLivre(cena, tokens, lado, pisoId);
-    const r = colocarDaBandeja(acoes, encontro, { id, cenaId: cena.id, piso: pisoId, x: ponto.x, y: ponto.y, iniciativa });
-    if (r?.precisaIniciativa) { setIniColocar(""); setAColocar(id); return; }
-    selecionar([id]);
-  };
+  const editarCena = (passo) => (notas ? notas.editar(cena, passo, (p) => loja.editar(cena.id, p)) : loja.editar(cena.id, passo));
+  const gaveta = useGaveta({
+    ligada: !finalizado && !previaVisao, estado, sala: naSala, grupo, cena, pisoId, loja, tokens, espacos, bandeja, noToque,
+    selecao: selecaoViva, selecionar, avisar: setAvisoMapa, encaixar, editarCena, aoImportar,
+    lugarLivre,
+    retratoDe: (c) => {
+      const ficha = c.motor === MOTOR.M252 ? c.snapshot : fichaDoCombatente(c, fichas);
+      const [daFicha, midia] = [ficha?.portraitUrl ?? null, c.arte?.midia ?? null];
+      // Como no mapa: a arte do token vence o retrato da ficha.
+      return { url: midia ? null : daFicha, foco: midia ? { x: 50, y: 0 } : ficha?.portraitFocus, midia, livre: Boolean(c.arte?.forma), daFicha };
+    },
+  });
 
   const trocarPiso = (id) => { setPassagem(null); setPisoVisto(id); };
   // Outro Piso: na Prévia de Jogador a tela é a do jogador, então nem nome, nem contagem, nem troca de piso.
@@ -782,6 +799,7 @@ function MapaNoEncontro({ estado, sala, grupo, cena, loja, onVoltar, onVerLista,
     alternarSelecao: (id) => setSelecao((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id])),
     selecionarTodos: (sim) => setSelecao(sim ? derivado.ordem.filter((c) => c.tipo !== TIPO.MARCADOR).map((c) => c.id) : []),
     remover: setARemover,
+    ligarFicha: aoLigarFicha,
     verLista: () => onVerLista(null),
     reforcos: () => setReforcos(true),
     novaRodada: acoes.novaRodada,
@@ -791,12 +809,13 @@ function MapaNoEncontro({ estado, sala, grupo, cena, loja, onVoltar, onVerLista,
     // Sem a função, o botão não aparece no trilho (o Finalizado não edita a cena).
     regioes: !finalizado && piso ? () => setEditarRegioes(true) : null,
     macros: finalizado ? null : () => setMacrosAbertas(true),
+    ajustarGrade: gaveta.ajustarGrade,
   };
   const contexto = {
     mesa,
     // O Finalizado é só de leitura também para o que grava na cena (plano, seção 2.2).
     ...(finalizado ? { editarCena: () => ({ ok: false, erro: "Encontro Finalizado" }) }
-      : naSala && { naSala: true, editarCena: (passo) => (notas ? notas.editar(cena, passo, (p) => loja.editar(cena.id, p)) : loja.editar(cena.id, passo)) }),
+      : naSala && { naSala: true, editarCena }),
     ...notas?.contexto,
     encontros: portaDoPacote,
     conta: naSala?.conta ?? null,
@@ -814,6 +833,10 @@ function MapaNoEncontro({ estado, sala, grupo, cena, loja, onVoltar, onVerLista,
     },
     // O token do menu ataca (o item Atacar de vtt/menu/item-atacar.js). O alvo inicial é o marcado, senão o outro selecionado.
     ...(!finalizado && { aoAtacar: (id) => setAtaqueAberto({ atacanteId: id, alvoId: [alvo?.id, ...selecaoViva].find((s) => s && s !== id) ?? null }) }),
+    // O token sem ficha ganha uma (o item Ligar Ficha de vtt/menu/item-ligar-ficha.js). O diálogo é do EncontroTela, que serve a Lista também.
+    ...(aoLigarFicha && { aoLigarFicha }),
+    // Formato e Trocar Imagem, de vtt/menu/item-imagem.js. Falta no Finalizado e na Prévia.
+    ...(gaveta.imagemDoToken && { imagemDoToken: gaveta.imagemDoToken }),
     // Na Sala, a Régua e a Área dos outros aparecem ao vivo, e as do Mestre só saem com Mostrar à Sala (vtt/ferramentas/transmitir.js).
     ...(naSala?.medidas && { medidas: previaVisao ? null : naSala.medidas, aoMedir: naSala.medidas.medir, mostrarMedida: "escolha" }),
     // O ping é efêmero e, fora da Sala, só deste aparelho.
@@ -869,6 +892,7 @@ function MapaNoEncontro({ estado, sala, grupo, cena, loja, onVoltar, onVerLista,
             {!ilhas && (
               <>
                 <button type="button" className="afty-botao" onClick={mesa.cenasSalvas}>Cenas Salvas</button>
+                {mesa.ajustarGrade && <button type="button" className="afty-botao" onClick={mesa.ajustarGrade}>Ajustar Grade</button>}
                 {mesa.regioes && <button type="button" className="afty-botao" onClick={mesa.regioes}>Regiões</button>}
                 {mesa.macros && <button type="button" className="afty-botao" onClick={mesa.macros}>Macros</button>}
               </>
@@ -889,6 +913,7 @@ function MapaNoEncontro({ estado, sala, grupo, cena, loja, onVoltar, onVerLista,
             {/* A Sala sem rede (Onda 7, T-56): o mapa segue usável no aparelho e as ações saem quando a rede volta. */}
             {!avisosNoMapa && sala?.semConexao && !finalizado && <Aviso>Sem Conexão com a Sala</Aviso>}
             {!finalizado && naSala?.avisosDoMapa}
+            {!finalizado && <PedidosNoMapa pedidos={derivado.pedidos} encontro={encontro} acoes={acoes} />}
             {avisoMapa && <Aviso onFechar={() => setAvisoMapa(null)}>{avisoMapa}</Aviso>}
             {alvo && !ataqueAberto && (
               <Aviso tom="neutro" icone={Crosshair} onFechar={() => setAlvoMarcado(null)} acao={atacanteDoAlvo && (
@@ -942,20 +967,9 @@ function MapaNoEncontro({ estado, sala, grupo, cena, loja, onVoltar, onVerLista,
             onLimpar={() => setSelecao([])}
           />
         ) : null}
-        bandeja={!finalizado && bandeja.length > 0 ? (
-          <div role="group" aria-label="Fora do Mapa" style={{ display: "flex", gap: 6, maxWidth: "100%", overflowX: "auto", padding: 6, pointerEvents: "auto" }}>
-            {bandeja.map((id) => {
-              const c = combatenteDe(encontro, id);
-              const ficha = c.motor === MOTOR.M252 ? c.snapshot : fichaDoCombatente(c, fichas);
-              return (
-                <button key={id} type="button" className="afty-botao" style={{ flex: "none" }} onClick={() => colocar(id)} title={`Colocar ${c.nome} no Mapa`}>
-                  <Retrato url={ficha?.portraitUrl} foco={ficha?.portraitFocus} nome={c.nome} tamanho="sm" />{c.nome}
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
+        gavetaDeBaixo={gaveta.gavetaDeBaixo} naMao={gaveta.naMao} preso={gaveta.preso} mapaRef={gaveta.mapaRef}
       />
+      {gaveta.camadas}
       {ataqueAberto && !finalizado && (
         <AtaqueNoMapa
           encontro={encontro} derivados={derivado.derivados} sessoes={sessoes} espacos={espacos} tokens={tokens}
@@ -1002,28 +1016,6 @@ function MapaNoEncontro({ estado, sala, grupo, cena, loja, onVoltar, onVerLista,
           iniciativa={iniReforco} onIniciativa={setIniReforco} onFechar={() => setReforcos(false)}
         />
       )}
-      {aColocar && precisaIniciativa(encontro, aColocar) && (
-        <Dialogo
-          titulo={`Iniciativa de ${combatenteDe(encontro, aColocar).nome}`} icone={UserPlus} onFechar={() => setAColocar(null)} largura="24rem"
-          rodape={(
-            <>
-              <button type="button" className="afty-botao" onClick={() => setAColocar(null)}>Cancelar</button>
-              <button
-                type="button" className="afty-botao" data-afty-tom="destaque" disabled={!/\d/.test(iniColocar)}
-                onClick={() => { const id = aColocar; setAColocar(null); colocar(id, Math.trunc(Number(iniColocar) || 0)); }}
-              >
-                Colocar no Mapa
-              </button>
-            </>
-          )}
-        >
-          <label className="ec-rotulado ec-rotulado-linha">
-            <span>Iniciativa</span>
-            <input className="ec-campo ec-campo-num" inputMode="numeric" value={iniColocar} data-largura="larga"
-              onChange={(e) => setIniColocar(e.target.value.replace(/[^\d+-]/g, ""))} data-foco-inicial />
-          </label>
-        </Dialogo>
-      )}
       {aRemover && (
         <ConfirmarRemocao
           combatente={aRemover}
@@ -1063,10 +1055,10 @@ export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, 
       },
     },
   } : base;
-  // Encontro com mapa: tirar do Encontro grava a saída do token antes (C-01), em qualquer botão da tela.
+  // Encontro com mapa: tirar do Encontro grava a saída do token antes (C-01), e ligar uma ficha cuida do token antes, em qualquer botão.
   const estado = base.vtt?.chave ? {
     ...comAliado,
-    acoes: { ...comAliado.acoes, remover: (id) => removerComToken(comAliado.acoes, id) },
+    acoes: acoesComMapa(comAliado.acoes, base.encontro),
   } : comAliado;
   const aoEstado = sala?.aoEstado;
   useEffect(() => { aoEstado?.(estado); });
@@ -1079,6 +1071,11 @@ export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, 
   const soLeitura = !!encontro?.sala?.papel && encontro.sala.papel !== "mestre";
   const mapaDoMestre = !!vtt && !soLeitura && !!encontro;
   const finalizado = encontro?.status === ENCONTRO_STATUS.FINALIZADO;
+  /* Ligar Ficha, do menu do token e do painel de quem está sem ficha. A Sala do modelo 1 não troca o tipo de um combatente que já
+     está nela (`adicionar_combatente` só muda nome e lado), então ali não aparece. */
+  const [ligando, setLigando] = useState(null);
+  const aoLigarFicha = encontro && !finalizado && !soLeitura && (!sala || sala.modelo2) ? setLigando : null;
+  const marcadorALigar = aoLigarFicha && ligando ? combatenteDe(encontro, ligando) : null;
   const cenaId = mapaDoMestre ? vtt.chave?.cenaAtiva ?? null : null;
   const portaDoPacote = {
     ler: (id) => lista.encontros.find((e) => e.id === id) ?? null,
@@ -1108,6 +1105,31 @@ export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, 
   const gravandoMapa = useRef(false);
   const aoOcuparImportacao = useCallback((ocupado) => { gravandoMapa.current = ocupado; }, []);
   const fecharImportacao = () => { if (!gravandoMapa.current) setImportando(false); };
+  /* O mapa solto, ou escolhido, num Encontro sem cena: não há o que perguntar além da grade. */
+  const [aCalibrar, setACalibrar] = useState(null); // { arquivo, ficha, nome }
+  const receberMapa = async (arquivos) => {
+    const { imagens, mapas } = separarArquivos(arquivos);
+    setErroDaCena(null);
+    if (mapas.length) { setImportando(mapas); return; }
+    if (!imagens.length) { setErroDaCena("Arquivo Não Aceito"); return; }
+    try {
+      const { inspecionarMapa } = await import("../vtt/importar/imagem");
+      const ficha = await inspecionarMapa(imagens[0]);
+      if (ficha.ok) setACalibrar({ arquivo: imagens[0], ficha, nome: nomeDoArquivo(imagens[0].name, "Mapa") });
+      else setErroDaCena(ficha.aviso ?? "Não Foi Possível Ler o Arquivo");
+    } catch { setErroDaCena("Não Foi Possível Ler o Arquivo"); }
+  };
+  const gravarMapa = async (grade) => {
+    const { arquivo, nome } = aCalibrar;
+    setACalibrar(null);
+    setCriando(true);
+    try {
+      const { importarImagem } = await import("../vtt/importar/imagem");
+      const r = await importarImagem(arquivo, { grade, nome, grupo: lista.grupo });
+      if (!r.ok) setErroDaCena(r.aviso ?? "Não Foi Possível Gravar a Imagem");
+      else if (!abrirImportada(r.cenaId)) setErroDaCena("Não Foi Possível Abrir o Mapa");
+    } catch { setErroDaCena("Não Foi Possível Gravar a Imagem"); } finally { setCriando(false); }
+  };
   const verMapa = () => setVista({ encontro: encontroId, qual: "mapa", foco: null });
   const verLista = (foco) => setVista({ encontro: encontroId, qual: "lista", foco });
   const criarCena = async () => {
@@ -1115,12 +1137,10 @@ export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, 
     setErroDaCena(null);
     try {
       const { lojaDeCenasDoAparelho } = await import("../vtt/cena-loja");
+      const { cenaEmBranco } = await import("../vtt/contrato-cena");
       const { CELULA_DE_EXIBICAO } = await import("../vtt/telas/geometria");
-      // Sem o tamanho da célula a moldura não desenha a grade, e a cena vazia é uma grade sem fim (plano, seção 2.2).
-      const r = await lojaDeCenasDoAparelho().criar({
-        nome: encontro.nome, grupo: lista.grupo, grade: { celulaPx: CELULA_DE_EXIBICAO },
-        pisos: [{ id: "terreo", nome: "Térreo" }],
-      });
+      // Sem o tamanho da célula a moldura não desenha a grade, e sem o da cena quem joga não vê nada em volta.
+      const r = await lojaDeCenasDoAparelho().criar(cenaEmBranco({ nome: encontro.nome, grupo: lista.grupo, celulaPx: CELULA_DE_EXIBICAO }));
       if (!r.ok) setErroDaCena(r.erro);
       else if (acoes.vtt(passoDoVtt({ tipo: "TROCAR_CENA", cenaId: r.id }))?.ok) verMapa();
     } catch {
@@ -1211,11 +1231,18 @@ export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, 
     } catch { setErroDaCena("Não Foi Possível Exportar o Pacote"); }
     finally { setExportando(false); }
   };
+  const semCena = mapaDoMestre && !avisoDoMapa && !carregando && !finalizado && (!cenaId || apagada);
+  /* A Sala nova abre no convite. Com gente no Encontro, ou fora da Sala, quem abre é a tela de sempre, e o convite é um botão. */
+  const noConvite = semCena && (vistaAtual.qual === "convite"
+    || (vistaAtual.qual === "mapa" && !!sala?.fonteVtt && encontro.status === ENCONTRO_STATUS.PLANEJANDO && !encontro.combatentes.length));
+  useSemSairDaPagina();
+  const arquivoPorCima = useSoltarArquivos(semCena && !noToque, receberMapa);
   let itensDoMapa = [];
   if (mapaDoMestre && !avisoDoMapa && !carregando) {
     if (cena) itensDoMapa = [{ rotulo: "Mapa", icone: IconeDoMapa, onClick: verMapa }];
     else if (!cenaId || apagada) {
       itensDoMapa = [
+        ...(finalizado ? [] : [{ rotulo: "Mapa", icone: IconeDoMapa, onClick: () => setVista({ encontro: encontroId, qual: "convite", foco: null }) }]),
         { rotulo: "Criar Cena", icone: Grid3x3, onClick: criarCena, desabilitado: criando || finalizado },
         { rotulo: "Importar Mapa", icone: FileUp, onClick: () => setImportando(true), desabilitado: noToque || finalizado },
       ];
@@ -1266,13 +1293,22 @@ export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, 
           key={cena.id} estado={estado} sala={sala} grupo={lista.grupo} cena={cena} loja={loja} onVoltar={onVoltar} onVerLista={verLista}
           onConfig={abrirConfig} onEncerrar={() => setEncerrar(true)}
           aoAbrirBiblioteca={abrirBiblioteca} revisaoMidia={revisaoMidia} portaDoPacote={portaDoPacote} acoesDaSala={sala?.acoesTopo ?? acoesSala}
-          aoLugarDosAvisos={setLugarDosAvisos} avisosNoMapa={Boolean(lugarDosAvisos)}
+          aoImportar={setImportando} aoLigarFicha={aoLigarFicha} noToque={noToque} aoLugarDosAvisos={setLugarDosAvisos} avisosNoMapa={Boolean(lugarDosAvisos)}
           aoProcurarArquivo={(pisoId) => { pisoDaMidia.current = pisoId; arquivoDaMidia.current?.click(); }}
         />
       </Suspense>
     );
+  } else if (noConvite) {
+    tela = (
+      <Suspense fallback={<div className="ec-centro" role="status">Carregando</div>}>
+        <ConviteDeMapa
+          nome={encontro.nome} trilha={trilha} onVoltar={onVoltar} acoesSala={botoesDaSala} onLista={() => verLista(null)} criando={criando}
+          aoReceber={receberMapa} aoAbrir={abrirImportada} onCenaEmBranco={criarCena} lerUso={sala?.lerUso ?? null} revisao={revisaoMidia}
+        />
+      </Suspense>
+    );
   } else if (encontro.status === ENCONTRO_STATUS.ATIVO) {
-    tela = <LutaDoMestre estado={estado} onVoltar={onVoltar} onConfig={abrirConfig} onEncerrar={() => setEncerrar(true)} acoesSala={botoesDaSala} painelSala={sala?.painel ?? null} trilha={trilha} focoInicial={vistaAtual.foco} itensDoMapa={itensDoMapa} />;
+    tela = <LutaDoMestre estado={estado} onVoltar={onVoltar} onConfig={abrirConfig} onEncerrar={() => setEncerrar(true)} acoesSala={botoesDaSala} painelSala={sala?.painel ?? null} trilha={trilha} focoInicial={vistaAtual.foco} itensDoMapa={itensDoMapa} aoLigarFicha={aoLigarFicha} />;
   } else if (encontro.status === ENCONTRO_STATUS.FINALIZADO) {
     tela = <Finalizado estado={estado} onVoltar={onVoltar} onDuplicar={() => onDuplicar?.(encontro.id)} acoesSala={botoesDaSala} trilha={trilha} itensDoMapa={itensDoMapa} />;
   } else {
@@ -1286,6 +1322,12 @@ export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, 
       data-menu-do-site={noMapa || (encontro.status === "ativo" && larguraMedia) ? "icones" : undefined} style={areaDoMapa}>
       {lugarDosAvisos ? createPortal(avisos, lugarDosAvisos) : avisos}
       {tela}
+      {arquivoPorCima && <div className="ec-solte" role="status"><strong><FileUp aria-hidden="true" />Solte um Mapa Aqui</strong></div>}
+      {aCalibrar && semCena && (
+        <Suspense fallback={null}>
+          <CalibrarMapa arquivo={aCalibrar.arquivo} ficha={aCalibrar.ficha} nome={aCalibrar.nome} aoContinuar={gravarMapa} onFechar={() => setACalibrar(null)} />
+        </Suspense>
+      )}
       {macrosSala && painelMacros && <Suspense fallback={null}><PainelDeMacros compacto encontro={encontro} acoes={estado.acoes} onFechar={() => abrirMacros(false)} /></Suspense>}
       {noMapa && (
         <input hidden type="file" ref={arquivoDaMidia} accept="image/png,image/jpeg,image/webp" onChange={(e) => {
@@ -1346,12 +1388,19 @@ export default function EncontroTela({ encontroId, lista, onVoltar, onDuplicar, 
           <Suspense fallback={<span role="status">Carregando</span>}>
             <PreviaImportacao
               cena={null} contexto={{ grupo: lista.grupo, aoAbrirCena: abrirImportada, encontros: portaDoPacote }}
+              arquivosIniciais={Array.isArray(importando) ? importando : null}
               fechar={fecharImportacao} aoOcupar={aoOcuparImportacao}
             />
           </Suspense>
         </Dialogo>
       )}
       {config && <ConfiguracoesDoEncontro encontro={encontro} acoes={acoes} vtt={estado.vtt} onFechar={() => setConfig(false)} />}
+      {marcadorALigar?.tipo === TIPO.MARCADOR && (
+        <DialogoLigarFicha
+          key={ligando} marcador={marcadorALigar} encontro={encontro} inventario={estado.inventario} fichas={estado.fichas} acoes={acoes}
+          onFechar={() => setLigando(null)}
+        />
+      )}
       {encerrar && (
         <Confirmar titulo="Encerrar o Encontro?" rotulo="Encerrar" onCancelar={() => setEncerrar(false)} onConfirmar={() => { setEncerrar(false); acoes.encerrar(); }}>
         </Confirmar>

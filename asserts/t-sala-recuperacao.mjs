@@ -176,13 +176,13 @@ function aparelho({ cota = 1e9, usado = 0 } = {}) {
   return { deposito, lojaDeCenas: () => cenas };
 }
 
-function bancoFalso({ rec, recusa = null }) {
+function bancoFalso({ rec, recusa = null, grupo = "site" }) {
   const chamadas = [];
   return {
     chamadas,
     sessao: async () => ({ conta: "dono", token: "tk" }),
     minhasSalas: async () => { chamadas.push("minhas"); return []; },
-    salasParaRecuperar: async () => { chamadas.push("lista"); return [{ id: SALA, grupo: "site", nome: "Mesa", codigo: "ABCD" }]; },
+    salasParaRecuperar: async () => { chamadas.push("lista"); return [{ id: SALA, grupo, nome: "Mesa", codigo: "ABCD" }]; },
     recuperar: async () => { chamadas.push("recuperar"); if (recusa) throw new ErroDaSala(recusa); return clone(rec); },
     confirmar: async () => { chamadas.push("confirmar"); return { recuperadaEm: "agora" }; },
     segredo: async () => "",
@@ -352,10 +352,10 @@ const roda = (banco, ap, extra = {}) => R.recuperarEncontrosDoCriador({ rede: ba
   R.esquecerParaTeste();
   const ap = aparelho();
   mem.delete("dev_vtt");
-  const banco = bancoFalso({ rec: recBase() });
-  const l = lista();
+  const banco = bancoFalso({ rec: recBase(), grupo: "eradeouro" });
+  const l = { ...lista(), grupo: "eradeouro" };
   const feitas = await roda(banco, ap, { lista: () => l, lojaDeCenas: () => { throw Error("Cenas sem chave"); } });
-  t("sem dev_vtt recupera só o Finalizado", [feitas[0]?.soFinalizado, l.encontros.length, banco.chamadas.includes("confirmar")], [true, 1, false]);
+  t("no grupo sem mapa recupera só o Finalizado", [feitas[0]?.soFinalizado, l.encontros.length, banco.chamadas.includes("confirmar")], [true, 1, false]);
   mem.set("dev_vtt", "1");
   const [comMapa] = await roda(banco, ap, { lista: () => l });
   t("com chave completa sem duplicar", [comMapa.ok, l.encontros.length, banco.chamadas.at(-1)], [true, 1, "confirmar"]);
@@ -410,6 +410,8 @@ ${IDENTIDADES}    create function auth.jwt() returns jsonb language sql stable a
   await db.exec(readFileSync(new URL("../supabase/salas.sql", import.meta.url), "utf8"));
   await db.exec(readFileSync(new URL("../supabase/sala-midia.sql", import.meta.url), "utf8"));
   await db.exec("update sala_interno.tetos set modelo_maximo_salas_novas = 2, vtt_mapa = true, salas_por_mestre = 20");
+  const SEGREDO = "f".repeat(64); // o segredo do Worker, que o midia_pode_enviar pede
+  await db.query("update sala_interno.faxina_midia set segredo_sha256 = encode(sha256(convert_to($1, 'UTF8')), 'hex')", [SEGREDO]);
 
   async function como(conta, sql, params = []) {
     try {
@@ -499,7 +501,7 @@ ${IDENTIDADES}    create function auth.jwt() returns jsonb language sql stable a
     for (const b of [0, 1]) {
       await trDe(U.C).rpc("registrar_midia", { p_sala: S, p_op: `m${b}-${nome}`, p_sha256: SHA_BLOCO, p_tipo: "image/webp", p_bytes: BLOCO.length,
         p_caminho: `${S}/c1/p1/${b}.webp`, p_largura: 512, p_altura: 512 });
-      await trDe(U.C).rpc("midia_pode_enviar", { p_caminho: `${S}/c1/p1/${b}.webp`, p_sha256: SHA_BLOCO, p_bytes: BLOCO.length }); // o envio que o Worker faria
+      await trDe(U.C).rpc("midia_pode_enviar", { p_caminho: `${S}/c1/p1/${b}.webp`, p_sha256: SHA_BLOCO, p_bytes: BLOCO.length, p_segredo: SEGREDO }); // o envio que o Worker faria
     }
     return { S, LC, id, preparado, RM };
   }

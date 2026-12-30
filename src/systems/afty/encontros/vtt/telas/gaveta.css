@@ -1,0 +1,188 @@
+/* VTT dos Encontros, a GAVETA DE BAIXO, o soltar arquivo e a calibração da grade (2026-12-28). Só tokens `--afty-*`.
+   `data-lugar` é a posição: "turno" (faixa acima do turno) ou "folha" (celular). */
+
+.vtt-gv { box-sizing: border-box; min-width: 0; color: var(--afty-texto-suave); font-size: 0.75rem; }
+.vtt-gv.vtt-ilha { display: flex; align-items: center; gap: 2px; padding: 5px; }
+.vtt-gv-abas { display: flex; gap: 2px; min-width: 0; }
+.vtt.afty-ficha .vtt-gv .vtt-gv-abas .vtt-botao, .vtt.afty-ficha .vtt-gv .vtt-gv-recolher { min-width: 36px; min-height: 36px; padding: 0 10px; border-color: transparent; background: transparent; }
+.vtt.afty-ficha .vtt-gv .vtt-gv-abas .vtt-botao[aria-selected="true"] { border-color: var(--afty-destaque); background: var(--afty-destaque-fundo); color: var(--afty-destaque-texto); }
+.vtt-gv-abas b { color: var(--afty-destaque-texto); font-family: var(--afty-fonte-num); font-size: 0.8125rem; }
+@media (hover: hover) { .vtt.afty-ficha .vtt-gv .vtt-gv-abas .vtt-botao:hover { border-color: var(--afty-destaque); } }
+
+.vtt-gv-aberta { display: flex; flex-direction: column; gap: 8px; width: min(956px, 100%); padding: 6px 8px 8px; }
+.vtt-gv-aberta > header { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.vtt-gv-linha { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; }
+.vtt-gv-linha .ec-busca { flex: 1; min-width: 72px; box-sizing: border-box; font-size: 0.8125rem; }
+.vtt.afty-ficha .vtt-gv .ec-busca input { min-height: 0; padding: 0; border: 0; background: none; }
+.vtt.afty-ficha .vtt-gv-enviar { min-height: 36px; color: var(--afty-texto); white-space: nowrap; }
+
+/* A fila do computador rola de lado, na altura de um cartão. */
+.vtt-gv-corpo { display: flex; gap: 10px; min-height: 106px; overflow: auto hidden; scrollbar-width: thin; scrollbar-color: var(--afty-borda-forte) transparent; }
+.vtt-gv-grupo { display: flex; flex: none; flex-direction: column; gap: 4px; }
+.vtt-gv-grupo + .vtt-gv-grupo { padding-left: 14px; border-left: 1px solid var(--afty-borda-forte); }
+.vtt-gv-grupo > strong { padding-left: 2px; font-size: 0.75rem; }
+.vtt-gv-grupo > ul { display: flex; gap: 10px; margin: 0; padding: 2px; list-style: none; }
+.vtt-gv-vazio { place-self: center; margin: auto; padding: 12px; font-size: 0.875rem; }
+
+.vtt-gv-peca { position: relative; flex: none; width: 150px; }
+.vtt-gv-peca[data-forma="redonda"] { width: 84px; }
+.vtt-gv-pegar { display: grid; gap: 4px; width: 100%; padding: 0; border: 0; border-radius: var(--afty-raio-peq); background: none; color: var(--afty-texto); font: inherit; text-align: left; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.vtt-gv-pegar:disabled { cursor: default; }
+.vtt-gv-peca[data-forma="redonda"] .vtt-gv-pegar { justify-items: center; text-align: center; }
+.vtt-gv-imagem { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; height: 80px; overflow: hidden; border: 1px solid var(--afty-borda-controle); border-radius: var(--afty-raio-peq); background: var(--afty-poco); font-weight: 600; }
+.vtt-gv-imagem > svg { color: var(--afty-texto-suave); }
+.vtt-gv-imagem[data-ausente] > svg { color: var(--afty-aviso); }
+.vtt-gv-imagem > img { width: 100%; height: 100%; object-fit: cover; }
+.vtt-gv-peca[data-atual] .vtt-gv-imagem { border: 2px solid var(--afty-destaque); }
+.vtt-gv-aberto { position: absolute; bottom: 4px; left: 4px; display: flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 5px; background: var(--afty-card); color: var(--afty-destaque-texto); font-size: 0.6875rem; }
+.vtt-gv-nome { display: flex; justify-content: space-between; gap: 6px; min-width: 0; padding: 0 2px; font-weight: 600; line-height: 1.3; }
+.vtt-gv-nome > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vtt-gv-nome > small { flex: none; color: var(--afty-texto-suave); font-family: var(--afty-fonte-num); font-size: 0.6875rem; font-weight: 400; }
+.vtt-gv-peca[data-forma="redonda"] .vtt-gv-nome { justify-content: center; width: 100%; box-sizing: border-box; line-height: 1.2; }
+.vtt-gv-peca[data-forma="redonda"] .vtt-gv-nome > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+.vtt-gv .vtt-gv-peca .ec-retrato { width: 62px; height: 62px; border-radius: 50%; pointer-events: none; }
+.vtt-gv .vtt-gv-peca[data-livre] img.ec-retrato { border: 0; border-radius: 0; background: none; object-fit: contain; }
+.vtt-gv-peca[data-na-mao] .vtt-gv-pegar { opacity: 0.25; }
+.vtt-gv-tirar { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 1px solid var(--afty-borda-controle); border-radius: 6px; background: var(--afty-card); color: var(--afty-texto-suave); cursor: pointer; }
+.vtt-gv-tirar::before { content: ""; position: absolute; inset: -6px; }
+@media (hover: hover) {
+  .vtt-gv-tirar { opacity: 0; }
+  .vtt-gv-peca:is(:hover, :focus-within) .vtt-gv-tirar { opacity: 1; }
+  .vtt-gv-tirar:hover { border-color: var(--afty-aviso); color: var(--afty-aviso); }
+  .vtt-gv-pegar:not(:disabled):hover .vtt-gv-imagem { border-color: var(--afty-destaque); }
+  .vtt-gv-pegar:not(:disabled):hover .ec-retrato { outline: 2px solid var(--afty-destaque); }
+}
+.vtt-gv-aberta > footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 2px; }
+.vtt-gv-aberta > footer > span { display: flex; align-items: center; gap: 6px; }
+
+.vtt-uso { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--afty-texto-suave); font-size: 0.75rem; white-space: nowrap; }
+.vtt-uso-barra { flex: 0 1 90px; height: 5px; min-width: 40px; overflow: hidden; border-radius: 3px; background: var(--afty-borda-forte); }
+.vtt-uso-barra > i { display: block; height: 100%; background: var(--afty-destaque); }
+.vtt-uso b { color: var(--afty-texto); font-weight: 600; }
+.vtt-uso[data-cheia] svg { color: var(--afty-aviso); }
+.vtt-uso[data-cheia] i { background: var(--afty-aviso); }
+
+/* A folha do celular: as abas em quatro colunas e as peças em malha. */
+[data-lugar="folha"] .vtt-gv-corpo { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; max-height: min(330px, 40dvh); overflow: hidden auto; }
+[data-lugar="folha"] .vtt-gv-grupo + .vtt-gv-grupo { padding: 0; border: 0; }
+[data-lugar="folha"] .vtt-gv-grupo > ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+[data-lugar="folha"] .vtt-gv-corpo:is([data-aba="tokens"], [data-aba="criaturas"]) .vtt-gv-grupo > ul { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+[data-lugar="folha"] .vtt-gv-peca { width: auto; }
+[data-lugar="folha"].vtt-gv-aberta .vtt-gv-abas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.vtt.afty-ficha [data-lugar="folha"].vtt-gv-aberta .vtt-gv-abas .vtt-botao { position: relative; flex-direction: column; justify-content: center; gap: 3px; min-height: 50px; padding: 0 2px; font-size: 0.75rem; }
+[data-lugar="folha"].vtt-gv-aberta .vtt-gv-abas b { position: absolute; top: 4px; left: calc(50% + 14px); font-size: 0.75rem; }
+
+.vtt-gv-aberta[data-lugar="folha"] { width: 100%; gap: 10px; padding: 0; }
+[data-lugar="folha"] .vtt-gv-corpo { min-height: 0; max-height: min(300px, 36dvh); }
+@media (pointer: coarse) {
+  .vtt.afty-ficha .vtt-gv .vtt-gv-abas .vtt-botao, .vtt.afty-ficha .vtt-gv .vtt-gv-recolher, .vtt.afty-ficha .vtt-gv-enviar { min-width: 44px; min-height: 44px; }
+  .vtt-gv .ec-busca { min-height: 44px; }
+  .vtt-rodape .vtt-gv .vtt-gv-tirar { min-width: 0; min-height: 0; }
+  .vtt-gv-tirar::before { inset: -10px; }
+}
+
+/* Com a gaveta aberta, o aviso do mapa vazio não divide o meio da tela com ela. */
+.vtt-preso { position: absolute; z-index: 4; top: 0; left: 0; max-width: calc(100% - 16px); }
+.vtt-preso > * { box-sizing: border-box; border: 1px solid var(--afty-borda-forte); border-radius: var(--afty-raio, 12px); background: var(--afty-card); box-shadow: 0 6px 20px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.4); }
+.vtt-escolha { display: flex; flex-direction: column; gap: 10px; width: 272px; padding: 10px; }
+.vtt-escolha > header { display: flex; align-items: center; gap: 10px; }
+.vtt-escolha > header > div { flex: 1; min-width: 0; }
+.vtt-escolha > header strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vtt-escolha > header span { color: var(--afty-texto-suave); font-size: 0.75rem; }
+.vtt-escolha-imagem { flex: none; width: 44px; height: 44px; border-radius: 6px; background: var(--afty-poco); object-fit: cover; }
+.vtt-escolha > header > .vtt-botao { border-color: transparent; }
+.vtt-escolha-dois { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vtt.afty-ficha .vtt-escolha-dois .vtt-botao { flex-direction: column; justify-content: center; gap: 8px; min-height: 84px; color: var(--afty-texto); font-size: 0.9375rem; font-weight: 600; }
+.vtt.afty-ficha .vtt-escolha-dois [data-largo] { grid-column: 1 / -1; }
+.vtt.afty-ficha .vtt-escolha-dois .vtt-escolha-alvo { grid-column: 1 / -1; flex-direction: row; min-width: 0; min-height: 48px; }
+.vtt-escolha-alvo > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vtt-revelar { display: flex; align-items: center; gap: 8px; padding: 5px 5px 5px 10px; }
+.vtt-revelar > span { display: flex; align-items: center; gap: 6px; font-size: 0.8125rem; font-weight: 600; }
+.vtt.afty-ficha .vtt-revelar .vtt-botao { min-height: 36px; }
+@media (pointer: coarse) { .vtt.afty-ficha .vtt-revelar .vtt-botao { min-height: 44px; } }
+
+/* A peça escolhida no dedo, à espera do toque no mapa. */
+.vtt-na-mao { display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; max-width: 420px; padding: 6px 6px 6px 8px; }
+.vtt[data-moldura="flutuante"] .vtt-rodape > .vtt-na-mao { border-color: var(--afty-destaque); }
+.vtt-na-mao > div { flex: 1; min-width: 0; }
+.vtt-na-mao strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vtt-na-mao span:not(.ec-retrato) { color: var(--afty-destaque-texto); font-size: 0.8125rem; }
+.vtt-na-mao .ec-retrato { width: 44px; height: 44px; border-radius: 50%; }
+
+/* O fantasma da peça arrastada, com o fio até de onde ela saiu. */
+.vtt-fio { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+.vtt-fio path { fill: none; stroke: var(--afty-destaque-texto); stroke-width: 2; stroke-dasharray: 5 5; }
+.vtt-fio path:first-child { stroke: var(--afty-fundo); stroke-width: 4; stroke-dasharray: none; opacity: 0.6; }
+.vtt-fantasma { position: fixed; z-index: 91; top: 0; left: 0; pointer-events: none; opacity: 0.75; filter: drop-shadow(0 10px 10px rgb(0 0 0 / 0.8)); }
+.vtt-fantasma .ec-retrato { width: 62px; height: 62px; border-radius: 50%; }
+.vtt-fantasma img:not(.ec-retrato), .vtt-fantasma > .vtt-gv-imagem { display: block; width: 120px; height: 72px; border-radius: var(--afty-raio-peq); object-fit: cover; }
+.vtt-arrastando-peca, .vtt-arrastando-peca * { cursor: grabbing !important; user-select: none !important; }
+
+/* O arquivo por cima da janela. */
+.vtt-solte { position: fixed; inset: 5px; z-index: 95; display: grid; place-items: start center; padding-top: 18vh; border: 3px dashed var(--afty-destaque-texto); border-radius: 14px; background: color-mix(in srgb, var(--afty-fundo) 45%, transparent); pointer-events: none; }
+.vtt-solte > strong { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid var(--afty-destaque); border-radius: var(--afty-raio-peq); background: var(--afty-card); color: var(--afty-destaque-texto); font-size: 1rem; font-weight: 600; }
+
+/* A Sala sem cena. */
+.vtt-convite { display: flex; flex: 1 1 0; flex-direction: column; gap: 12px; min-height: 0; padding: 12px; }
+.vtt-convite-alvo { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: 16px; min-height: 200px; border: 2px dashed var(--afty-borda-controle); border-radius: 14px; color: var(--afty-destaque-texto); }
+@media (pointer: coarse) { .vtt-convite > .vtt-gv > footer { padding-right: 48px; } } /* o botão dos Livros */
+.vtt-convite .vtt-convite-alvo > svg { width: 44px; height: 44px; }
+.vtt-convite-alvo > strong { color: var(--afty-texto); font-size: 1.5rem; }
+.vtt-convite-alvo > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.vtt.afty-ficha .vtt-convite-alvo .vtt-botao { min-height: 40px; padding: 0 16px; }
+.vtt.afty-ficha .vtt-convite .vtt-principal { border-color: transparent; background: color-mix(in oklab, var(--afty-destaque) 72%, black); color: var(--afty-texto); }
+.vtt-convite > .vtt-gv { align-self: center; border: 1px solid var(--afty-borda-forte); border-radius: var(--afty-raio, 12px); background: var(--afty-card); }
+
+/* Os diálogos: cena nova ou troca, e o token novo. */
+.vtt-destino { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.vtt-destino > section { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px; border: 1px solid var(--afty-borda-forte); border-radius: 10px; }
+.vtt-destino section > strong { font-size: 0.9375rem; }
+.vtt-destino .vtt-uso { margin-top: auto; }
+.vtt-destino .vtt-uso-barra { flex: 1; }
+.vtt-destino .afty-botao { justify-content: center; min-height: 40px; }
+.vtt-destino-imagem { display: flex; align-items: center; gap: 8px; height: 150px; color: var(--afty-destaque-texto); }
+.vtt-destino-imagem > .vtt-gv-imagem { flex: 1; min-width: 0; height: 100%; }
+.vtt-marcar { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 0.8125rem; }
+.vtt-marcar[data-parada] { opacity: 0.45; }
+.vtt-token-novo { display: flex; align-items: center; gap: 14px; }
+.vtt-token-novo > .ec-rotulado { flex: 1; min-width: 0; }
+.vtt-token-previa { display: grid; flex: none; place-items: center; width: 100px; height: 100px; }
+.vtt-token-previa > canvas { margin: -30px; }
+.vtt-token-botoes { display: flex; flex: 1; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.vtt-token-botoes .afty-botao { flex: 1 1 auto; justify-content: center; min-height: 36px; }
+.vtt-lados { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.vtt-lados[data-dois] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vtt-lados .ec-segmento { justify-content: center; }
+.vtt-imagens { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; max-height: 232px; margin: 0; padding: 2px; overflow-y: auto; list-style: none; scrollbar-width: thin; scrollbar-color: var(--afty-borda-forte) transparent; }
+.vtt-imagens button { position: relative; display: grid; place-items: center; box-sizing: border-box; width: 100%; aspect-ratio: 1; padding: 0; overflow: hidden; border: 1px solid var(--afty-borda-controle); border-radius: var(--afty-raio-peq); background: var(--afty-poco); color: var(--afty-texto-suave); cursor: pointer; }
+.vtt-imagens button[aria-pressed="true"] { border: 2px solid var(--afty-destaque); }
+.vtt-imagens img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+@media (hover: hover) { .vtt-imagens button:hover { border-color: var(--afty-destaque); } }
+@media (pointer: coarse) {
+  .vtt-marcar { min-height: 44px; }
+  .ec-dialogo :is(.vtt-token-novo, .vtt-token-novo ~ *) .ec-campo.ec-campo, .vtt-calibrar .ec-campo.ec-campo { font-size: 16px; }
+  .vtt-destino-imagem { height: 96px; }
+}
+
+/* A calibração: a imagem inteira com a grade, a lupa com o quadrado e os campos. */
+.vtt-calibrar.vtt.afty-ficha { position: fixed; inset: 0; z-index: 10000; height: auto; display: grid; grid-template: "mapa lado" minmax(0, 1fr) / minmax(0, 1fr) min(340px, 40vw); gap: 12px; padding: 12px; background: var(--afty-fundo); color: var(--afty-texto); }
+.vtt-calibrar-mapa { grid-area: mapa; display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; container-type: size; }
+.vtt-calibrar-imagem { position: relative; touch-action: none; cursor: crosshair; }
+.vtt-calibrar :is(canvas, svg.vtt-calibrar-grade) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.vtt-calibrar-grade path { fill: none; stroke: var(--afty-destaque); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.vtt-calibrar-grade rect { fill: color-mix(in srgb, var(--afty-destaque) 35%, transparent); stroke: var(--afty-texto); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.vtt-calibrar-lado { grid-area: lado; display: flex; flex-direction: column; gap: 12px; min-width: 0; overflow-y: auto; }
+.vtt-lupa { position: relative; flex: none; width: 100%; height: 300px; overflow: hidden; border: 1px solid var(--afty-borda-forte); border-radius: var(--afty-raio, 12px); background: #000; touch-action: none; cursor: move; }
+.vtt-lupa-mira { position: absolute; box-sizing: border-box; border: 3px solid var(--afty-destaque); box-shadow: 0 0 0 2px var(--afty-poco), 0 0 0 999px color-mix(in srgb, var(--afty-poco) 50%, transparent); }
+.vtt-lupa-mira > i { position: absolute; box-sizing: border-box; width: 16px; height: 16px; border: 3px solid var(--afty-destaque); border-radius: 50%; background: var(--afty-texto); }
+.vtt-lupa-mira > i::before { content: ""; position: absolute; inset: -14px; }
+.vtt-calibrar-campos { display: grid; gap: 12px; padding: 12px; border: 1px solid var(--afty-borda-forte); border-radius: var(--afty-raio, 12px); background: var(--afty-card); }
+.vtt-calibrar-campos > header { display: flex; align-items: center; justify-content: space-between; font-size: 1rem; }
+.vtt-calibrar-campos > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.vtt-calibrar-campos .afty-botao { justify-content: center; min-height: 36px; }
+.vtt-calibrar-tamanho.vtt-calibrar-tamanho { display: flex; justify-content: space-between; gap: 8px; margin: 0; }
+.vtt-calibrar-tamanho output { font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .vtt-calibrar.vtt.afty-ficha { grid-template: "mapa" minmax(0, 1fr) "lado" auto / minmax(0, 1fr); }
+  .vtt-lupa { height: 180px; }
+}

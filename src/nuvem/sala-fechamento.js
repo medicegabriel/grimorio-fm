@@ -236,9 +236,13 @@ let recuperando = null;
 
 /**
  * Procura as Salas fechadas desta conta que ainda não estão na lista e grava o que falta. `importarPorGrupo[grupo]` é o
- * `importar` da lista montada na tela, quando houver. Roda uma vez por página. Devolve `[{ salaId, grupo, personagens }]`.
+ * `importar` da lista montada na tela, quando houver. Roda uma vez por página, e `denovo` pede outra passada depois da que houver
+ * (a Sala que acabou de fechar pela aba Encontros e Salas). Devolve `[{ salaId, grupo, personagens }]`.
  */
-export function recuperarSalasFechadas({ armazem = globalThis.localStorage, importarPorGrupo = {} } = {}) {
+export function recuperarSalasFechadas({ armazem = globalThis.localStorage, importarPorGrupo = {}, denovo = false } = {}) {
+  if (denovo && recuperando) {
+    return recuperando.then(() => { recuperando = null; return recuperarSalasFechadas({ armazem, importarPorGrupo }); });
+  }
   recuperando ??= (async () => {
     const sb = await rede.cliente();
     if (!sb) return [];

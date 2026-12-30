@@ -141,11 +141,14 @@ function r2EmMemoria({ falharEm = () => false, porPagina = 3 } = {}) {
   };
 }
 
+// O segredo do Worker: confirma o envio e toca a faxina.
+const SEGREDO = "f".repeat(16) + "0123456789abcdef".repeat(3);
+
 // O token de mentira é a própria conta, e a pergunta roda no SQL como ela. "anon" é o JWT anônimo.
 const autorizar = {
   podeComecar: async (caminho, token) => (await r0(token === "anon" ? null : token, "midia_pode_comecar", [caminho])) === true,
   podeLer: async (caminho, token) => (await r0(token === "anon" ? null : token, "midia_pode_ler", [caminho])) === true,
-  podeEnviar: async (caminho, sha, bytes, token) => (await r0(token === "anon" ? null : token, "midia_pode_enviar", [caminho, sha, bytes])) === true,
+  podeEnviar: async (caminho, sha, bytes, token) => (await r0(token === "anon" ? null : token, "midia_pode_enviar", [caminho, sha, bytes, SEGREDO])) === true,
 };
 const ORIGEM = "https://site.exemplo";
 const BASE = "https://midia.exemplo";
@@ -234,6 +237,8 @@ const rpcComo = (conta) => async (fn, args) => {
 const enviar = (url, init) => worker(new Request(url, init));
 const envio = (conta, caminho, bytes, opId, extra = {}) => M.enviarMidia({ rpc: rpcComo(conta), enviar, base: BASE, token: conta, sala: S, opId, caminho, bytes, ...extra });
 
+t("antes do autor gravar o segredo, nada sobe", await status("PUT", cam.b0, U.M, { corpo: B0 }), 403);
+await su("update sala_interno.faxina_midia set segredo_sha256 = $1", [sha(SEGREDO)]);
 t("PUT sem registro é recusado", await status("PUT", cam.b0, U.M, { corpo: B0 }), 403);
 t("nada subiu", r2.objetos.size, 0);
 await r0(U.M, "registrar_midia", [S, "r0", sha(B0), "image/webp", B0.length, cam.b0, 512, 512]);
@@ -312,7 +317,6 @@ await linhas(U.M, "select public.promover_mestre($1,$2)", [S, U.C]);
 
 /* ---------------------------------------------------------------- a faxina sem segredo, com o errado e as permissões */
 
-const SEGREDO = "f".repeat(16) + "0123456789abcdef".repeat(3);
 const fila = (segredo = SEGREDO) => ({
   pegar: async (limite) => { const x = await como(null, "select * from public.midia_fila_pegar($1,$2)", [segredo, limite]); if (x.erro) throw new Error(x.erro); return x.rows; },
   concluir: async (feitos, falhas) => {
@@ -322,6 +326,7 @@ const fila = (segredo = SEGREDO) => ({
   },
 });
 const erroDe = async (p) => { try { await p; return null; } catch (e) { return e.message; } };
+await su("update sala_interno.faxina_midia set segredo_sha256 = null");
 t("antes do autor gravar o segredo, a faxina recusa", await erroDe(fila().pegar(10)), "Sem Permissão");
 await su("update sala_interno.faxina_midia set segredo_sha256 = $1", [sha(SEGREDO)]);
 await db.exec(SQL_MIDIA);
@@ -353,7 +358,7 @@ r2.objetos.set(SOLTO, { bytes: webp(40, 12) });
 const naSala = (sala) => [...r2.objetos.keys()].filter((k) => k.startsWith(`${sala}/`)).length;
 const antes = naSala(S);
 await linhas(U.C, "select public.fechar_sala($1)", [S]);
-t("fechada, o Mestre não sobe mais", await r0(U.M, "midia_pode_enviar", [cam.b0, sha(B0), B0.length]), false);
+t("fechada, o Mestre não sobe mais", await r0(U.M, "midia_pode_enviar", [cam.b0, sha(B0), B0.length, SEGREDO]), false);
 t("fechar não apaga nada", [naSala(S), Number((await su("select count(*) as n from sala_interno.fila_apagar_midia where sala_id = $1", [S]))[0].n)], [antes, 0]);
 await linhas(U.M, "select public.recuperar_encontro($1)", [S]);
 await linhas(U.M, "select public.confirmar_recuperacao($1)", [S]);
@@ -378,6 +383,7 @@ const S5 = s5.sala_id;
 const A5 = webp(800, 13);
 const c5 = M.caminhoDoBloco(S5, "c9", "p", 0);
 t("sobe na Sala que vai ser abandonada", (await M.enviarMidia({ rpc: rpcComo(U.M), enviar, base: BASE, token: U.M, sala: S5, opId: "a1", caminho: c5, bytes: A5 })).ok, true);
+await su("update sala_interno.tetos set salas_permanentes = false");
 await su("update public.salas set ultima_atividade = now() - interval '7 hours' where id = $1", [S5]);
 await su("select sala_interno.varrer(true)");
 t("parada há 6 horas, a varredura fecha", (await su("select status, fechada_por from public.salas where id = $1", [S5]))[0], { status: "fechada", fechada_por: "parada" });
@@ -602,7 +608,7 @@ await teto("midia_global_bytes = 50000000000");
 const S11 = await abrirSala(U.C, "Corrida");
 const lento = webp(600, 5);
 await r0(U.C, "registrar_midia", [S11, "z1", sha(lento), "image/webp", 600, cA(0, S11), null, null]);
-t("autorizado antes do fechamento", await r0(U.C, "midia_pode_enviar", [cA(0, S11), sha(lento), 600]), true);
+t("autorizado antes do fechamento", await r0(U.C, "midia_pode_enviar", [cA(0, S11), sha(lento), 600, SEGREDO]), true);
 await linhas(U.C, "select public.fechar_sala($1)", [S11]);
 await linhas(U.C, "select public.confirmar_recuperacao($1)", [S11]);
 t("a faxina na mesma hora não passa", (await M.rodadaDaFaxina({ r2, fila: fila() })).lidas, 0);
@@ -628,7 +634,7 @@ t("rodar de novo mantém a conta, refaz a soma e não volta o teto", [igual(awai
 t("nem a conta logada nem o anônimo mexem na conta", await (async () => {
   const r = [];
   for (const [conta, sql] of [[U.C, "select 1 from sala_interno.midia_no_r2"], [U.C, "update sala_interno.midia_uso set bytes = 0"], [U.C, "update sala_interno.tetos set midia_global_bytes = 1"],
-    [U.C, "select sala_interno.midia_recusa(null,null,null,1)"], [null, "select public.midia_pode_enviar('x','y',1)"], [null, "select public.midia_pode_comecar('x')"]]) r.push(/permission denied/.test((await como(conta, sql)).erro ?? ""));
+    [U.C, "select sala_interno.midia_recusa(null,null,null,1)"], [null, "select public.midia_pode_enviar('x','y',1,'z')"], [null, "select public.midia_pode_comecar('x')"]]) r.push(/permission denied/.test((await como(conta, sql)).erro ?? ""));
   return r;
 })(), Array(6).fill(true));
 

@@ -11,4 +11,6 @@ export { registrarItemDoMenu, itensDoEncaixe, assinarItensDoMenu } from "./menu-
 
 /* Itens, um por linha, em ordem de tarefa. */
 import "./item-atacar.js"; // T-38, T-41 e T-42: Atacar abre o ataque no mapa (alcance, cobertura e automação)
+import "./item-ligar-ficha.js"; // Ligar Ficha ao token que nasceu sem uma (2026-12-29)
+import "./item-imagem.js"; // Formato e Trocar Imagem, em qualquer token (2026-12-29)
 import "./item-delegacao.js"; // T-34: Delegar, Retomar Controle, Devolver Controle, Revogar Delegação e Intervir (só na Sala)

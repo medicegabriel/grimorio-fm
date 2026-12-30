@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Search, Plus, Minus, User, Swords, UserPlus, X, Check } from "lucide-react";
+import { Search, Plus, Minus, User, Users, Swords, UserPlus, X, Check, Link2 } from "lucide-react";
 
 import { nivelDaFicha } from "../../afty-addons";
 import { rotuloDoNivel, sistemaDaFicha } from "../../afty-sistema";
@@ -17,6 +17,9 @@ import { LADO_PECA, contagem } from "./pecas-dados";
  * de Encontros da rota (`inventarioDoGrupo`), já filtrado pela fronteira da chave.
  *
  * Serve ao planejamento e aos Reforços no meio da luta (`comIniciativa`).
+ *
+ * LIGAR FICHA (2026-12-29): com `aoLigar` a mesma lista ESCOLHE uma ficha para um token que já existe. Sem quantidade, sem a aba Sem
+ * Ficha, e com `presentes` (os personagens que já estão no Encontro) na frente, que por isso saem da aba Personagens.
  * ============================================================
  */
 
@@ -26,8 +29,12 @@ const ABAS = [
   { id: "marcador", rotulo: "Sem Ficha", icone: UserPlus },
 ];
 
+const NO_ENCONTRO = { id: "presente", rotulo: "No Encontro", icone: Users };
+const SEM_PRESENTES = [];
+
 function nivelDe(entrada) {
   const f = entrada.ficha;
+  if (entrada.semFicha) return "";
   if (entrada.motor === "252") return `ND ${f?.core?.nd ?? "?"}`;
   try { return `${rotuloDoNivel(sistemaDaFicha(f))} ${nivelDaFicha(f)}`; } catch { return ""; }
 }
@@ -54,7 +61,7 @@ function Quantidade({ valor, onValor, nome }) {
   );
 }
 
-function LinhaDoInventario({ entrada, naLuta, onAdicionar }) {
+function LinhaDoInventario({ entrada, naLuta, onAdicionar, aoLigar = null }) {
   const [qtd, setQtd] = useState(1);
   const f = entrada.ficha;
   const ehPersonagem = entrada.tipo === "personagem";
@@ -69,8 +76,12 @@ function LinhaDoInventario({ entrada, naLuta, onAdicionar }) {
           {livro && <span className="afty-chip">{livro}</span>}
         </span>
       </span>
-      {!ehPersonagem && <><Passo valor={qtd} onValor={setQtd} /><Quantidade valor={qtd} onValor={setQtd} nome={f?.name} /></>}
-      {ehPersonagem && naLuta ? (
+      {!ehPersonagem && !aoLigar && <><Passo valor={qtd} onValor={setQtd} /><Quantidade valor={qtd} onValor={setQtd} nome={f?.name} /></>}
+      {aoLigar ? (
+        <button type="button" className="afty-botao ec-inv-botao" onClick={() => aoLigar(entrada)} aria-label={`Ligar ${f?.name}`} title="Ligar">
+          <Link2 aria-hidden="true" /><span>Ligar</span>
+        </button>
+      ) : ehPersonagem && naLuta ? (
         <button type="button" className="afty-botao ec-inv-botao" disabled aria-label={`${f?.name} Já Está na Luta`} title="Na Luta">
           <Check aria-hidden="true" /><span>Na Luta</span>
         </button>
@@ -124,14 +135,19 @@ function SemFicha({ onAdicionar }) {
   );
 }
 
-export default function AdicionarCombatentes({ inventario, naLuta, onAdicionarFicha, onAdicionarMarcador, abaInicial = "personagem", iniciativa = null }) {
+export default function AdicionarCombatentes({
+  inventario, naLuta, onAdicionarFicha, onAdicionarMarcador, abaInicial = "personagem", iniciativa = null, aoLigar = null, presentes = SEM_PRESENTES,
+}) {
   const [aba, setAba] = useState(abaInicial);
   const [busca, setBusca] = useState("");
   const porTipo = useMemo(() => {
-    const out = { personagem: [], criatura: [] };
+    const out = { personagem: [], criatura: [], presente: presentes };
     for (const e of inventario?.fichas ?? []) (out[e.tipo] ?? out.criatura).push(e);
+    if (aoLigar) out.personagem = out.personagem.filter((e) => !naLuta?.has(String(e.ficha.id)));
     return out;
-  }, [inventario]);
+  }, [inventario, presentes, naLuta, aoLigar]);
+  const abas = aoLigar ? [...(presentes.length ? [NO_ENCONTRO] : []), ...ABAS.filter((a) => a.id !== "marcador")] : ABAS;
+  const dePersonagem = aba !== "criatura";
   const lista = useMemo(() => {
     const q = busca.trim().toLowerCase();
     return (porTipo[aba] ?? []).filter((e) => !q || String(e.ficha?.name ?? "").toLowerCase().includes(q));
@@ -140,8 +156,8 @@ export default function AdicionarCombatentes({ inventario, naLuta, onAdicionarFi
   return (
     <div className="ec-adicionar">
       {iniciativa}
-      <div className="ec-abas-mini" role="tablist" aria-label="O Que Adicionar">
-        {ABAS.map((a) => {
+      <div className="ec-abas-mini" role="tablist" aria-label={aoLigar ? "Ficha" : "O Que Adicionar"}>
+        {abas.map((a) => {
           const Icone = a.icone;
           const n = a.id === "marcador" ? null : porTipo[a.id].length;
           return (
@@ -161,23 +177,23 @@ export default function AdicionarCombatentes({ inventario, naLuta, onAdicionarFi
             <input
               type="text" value={busca} onChange={(e) => setBusca(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Escape" && busca) { e.preventDefault(); setBusca(""); } }}
-              placeholder={aba === "personagem" ? "Buscar Personagem" : "Buscar Criatura"}
-              aria-label={aba === "personagem" ? "Buscar Personagem" : "Buscar Criatura"}
+              placeholder={dePersonagem ? "Buscar Personagem" : "Buscar Criatura"}
+              aria-label={dePersonagem ? "Buscar Personagem" : "Buscar Criatura"}
             />
             {busca && <button type="button" className="afty-passo" onClick={() => setBusca("")} aria-label="Limpar a Busca" title="Limpar a Busca"><X aria-hidden="true" /></button>}
           </label>
           {lista.length === 0 ? (
-            <Vazio icone={aba === "personagem" ? User : Swords} titulo={
+            <Vazio icone={dePersonagem ? User : Swords} titulo={
               porTipo[aba].length === 0
-                ? (aba === "personagem" ? "Nenhum Personagem no Grimório" : "Nenhuma Criatura no Grimório")
+                ? (!dePersonagem ? "Nenhuma Criatura no Grimório" : aoLigar && naLuta?.size ? "Nenhum Personagem Fora do Encontro" : "Nenhum Personagem no Grimório")
                 : "Nada com Esse Nome"
             } />
           ) : (
             <>
-              <p className="ec-contagem">{contagem(lista.length, aba === "personagem" ? "Personagem" : "Criatura", aba === "personagem" ? "Personagens" : "Criaturas")}</p>
+              <p className="ec-contagem">{contagem(lista.length, dePersonagem ? "Personagem" : "Criatura", dePersonagem ? "Personagens" : "Criaturas")}</p>
               <ul className="ec-inv-lista">
                 {lista.map((e) => (
-                  <LinhaDoInventario key={`${e.chave}:${e.ficha.id}`} entrada={e} naLuta={naLuta?.has(String(e.ficha.id))} onAdicionar={onAdicionarFicha} />
+                  <LinhaDoInventario key={`${e.chave}:${e.ficha.id}`} entrada={e} naLuta={naLuta?.has(String(e.ficha.id))} onAdicionar={onAdicionarFicha} aoLigar={aoLigar} />
                 ))}
               </ul>
             </>

@@ -98,13 +98,14 @@ export function ligarMolduraDoAparelho() {
   } catch { /* sem armazenamento: fica a moldura de hoje */ }
 }
 
-/* ---------- onde o mapa (VTT) está ligado (T-51, e T-52 em parte desde 2026-12-26) ---------- */
+/* ---------- onde o mapa (VTT) está ligado (T-51 e T-52) ---------- */
 
 /** Um valor não vazio liga o mapa neste aparelho em qualquer rota. É a exceção de teste. */
 export const CHAVE_DEV_VTT = "dev_vtt";
 
-/** O grupo em que o mapa está liberado para todos (decisão do autor de 2026-12-26). Os outros seguem atrás da chave. */
-export const GRUPO_DO_VTT = "afty";
+/** Os grupos com o mapa liberado para todos (decisões do autor: `afty` em 2026-12-26, `site` em 2026-12-30). Os outros seguem
+ * atrás da chave. */
+export const GRUPOS_DO_VTT = Object.freeze(["afty", "site"]);
 
 const PAGINA_DA_SALA = /^\/sala(?:\/|$)/i;
 const caminhoAgora = () => globalThis.location?.pathname ?? null;
@@ -133,10 +134,20 @@ export function grupoDaPagina(pathname = caminhoAgora()) {
  * da página. Grupo nulo é grupo desconhecido, e só a chave de aparelho liga.
  */
 export function vttLigado(armazem, grupo = grupoDaPagina()) {
-  if (grupo === GRUPO_DO_VTT) return true;
+  if (GRUPOS_DO_VTT.includes(grupo)) return true;
   try {
     return Boolean((armazem ?? globalThis.localStorage ?? globalThis.window?.localStorage)?.getItem(CHAVE_DEV_VTT));
   } catch {
     return false;
   }
+}
+
+/**
+ * A página de agora lê as chaves do mapa na nuvem ao abrir? No `site`, que é a maior parte das contas, só as telas de Encontro. Quem
+ * chega a elas por dentro do site lê na entrada (`useMapaDaNuvem`). Nos outros grupos com o mapa, a rota inteira.
+ */
+export function paginaLeOMapa(pathname = caminhoAgora()) {
+  const grupo = grupoDaPagina(pathname);
+  if (!vttLigado(undefined, grupo)) return false;
+  return grupo !== "site" || lerCaminho(pathname)?.tela.name !== "dashboard";
 }

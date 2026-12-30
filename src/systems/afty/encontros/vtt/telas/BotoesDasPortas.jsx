@@ -21,7 +21,7 @@ function caixaDoToken(t, { camera, celula, vez, selecao }) {
   const { z } = camera.estado;
   const { x, y } = camera.paraTela(t.x, t.y);
   const d = ladoDoToken(t, celula) * z;
-  const foco = { vez: t.id === vez, selecionado: selecao.includes(t.id) };
+  const foco = { vez: t.id === vez, selecionado: selecao.includes(t.id), quadro: t.quadro };
   const { topo } = marcasDoToken({ d, ...foco });
   const { baixo, lados } = faixaDoToken({ d, casa: celula * z, nome: t.nome, vida: t.vida, abatido: t.abatido, ...foco });
   return { left: x - lados, right: x + lados, top: y - topo, bottom: y + baixo };

@@ -93,6 +93,43 @@ export async function entrarNaSala(codigo, senha, papel = "jogador") {
   return linha;
 }
 export const minhasSalas = async () => (await rpc("minhas_salas", {})) ?? [];
+
+/* ---------- a aba Encontros e Salas (2026-12-28) ---------- */
+
+/** O que cada Sala desta conta ocupa, com os limites e as datas (`supabase/salas.sql`, `uso_das_salas`). `null` no banco sem a função. */
+export async function usoDasSalas() {
+  try {
+    return await rpc("uso_das_salas", {});
+  } catch (e) {
+    if (semAFuncao(e)) return null;
+    throw e;
+  }
+}
+
+/** O dono, o modelo e a recuperação de várias Salas de uma vez, que o `minhas_salas` não traz. */
+export async function detalhesDasSalas(ids) {
+  if (!ids.length) return [];
+  const sb = await sbOuErro();
+  const r = await sb.from("salas").select("id,dono,modelo,recuperada_em").in("id", ids);
+  if (r.error) throw erroDe(r.error);
+  return r.data ?? [];
+}
+
+/** O estado da luta de várias Salas, `{ [sala]: { status, rodada, combatentes } }`. Na Sala com mapa a luta mora no banco, e a cópia do aparelho para no dia em que ela abriu. */
+export async function lutasDasSalas(ids) {
+  if (!ids.length) return {};
+  const sb = await sbOuErro();
+  const [estados, resumos] = await Promise.all([
+    sb.from("sala_estado").select("sala_id,status,rodada").in("sala_id", ids),
+    sb.from("sala_resumos").select("sala_id,lado").in("sala_id", ids),
+  ]);
+  if (estados.error || resumos.error) throw erroDe(estados.error ?? resumos.error);
+  return Object.fromEntries((estados.data ?? []).map((e) => [e.sala_id, {
+    status: e.status, rodada: e.rodada,
+    combatentes: (resumos.data ?? []).filter((r) => r.sala_id === e.sala_id).map((r) => ({ flags: { lado: r.lado } })),
+  }]));
+}
+
 export const trocarSenha = (sala, senha) => rpc("trocar_senha", { p_sala: sala, p_senha: senha });
 export const trancar = (sala, trancada = true) => rpc("trancar", { p_sala: sala, p_trancada: trancada });
 export const removerMembro = (sala, conta) => rpc("remover_membro", { p_sala: sala, p_conta: conta });

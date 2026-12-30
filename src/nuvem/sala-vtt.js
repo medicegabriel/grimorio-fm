@@ -32,6 +32,7 @@ import { chaveDaCena, normalizarCena, versaoFutura } from "../systems/afty/encon
 import { normalizarChaveVtt, TRILHA_MAX } from "../systems/afty/encontros/vtt/contrato-chave.js";
 import { normalizarRegrasDeMovimento } from "../systems/afty/encontros/vtt/contrato-vista.js";
 import { bloqueioNoPiso } from "../systems/afty/encontros/vtt/paredes.js";
+import { MODO, arteDoRetrato } from "../systems/afty/encontros/vtt/telas/retrato-do-token.js";
 import { LADO_DO_BLOCO as LADO_LOCAL, manifestoDaImagem, nomeDoBloco, pisoDaCena } from "../systems/afty/encontros/vtt/telas/mapas.js";
 import { caminhoMascarado, EVENTO_DA_MASCARA } from "./sala-arte.js";
 import { EVENTO_DA_MEDIDA } from "./sala-medidas.js";
@@ -64,6 +65,9 @@ export const RELER_MS = 45_000;
 export const SONDAR_MS = 120_000;
 export const JUNTAR_EDICOES_MS = 250;
 const TENTAR_DE_NOVO_MS = 3_000;
+const COMBATENTE_AUSENTE = "Combatente Ausente";
+const ESPERA_PELO_DOCUMENTO_MS = 500;
+const ESPERAS_PELO_DOCUMENTO = 20;
 const TENTATIVAS = 3;
 const ENVIOS_JUNTOS = 4;
 const TETO_DAS_REGRAS = 16_000; // o banco aceita 16.384 bytes de jsonb em `documento.regras`
@@ -590,7 +594,7 @@ export function pisosSoRevelados(antes, depois, edicoes) {
  */
 export function criarMapaDaSala({
   salaId, encontroId, transporte, lista, aplicarNoVtt, lojaLocal, deposito, midia, recortar = recortarNoNavegador,
-  papelDe = () => "jogador", contasComVista = () => [], relogio = RELOGIO,
+  papelDe = () => "jogador", contasComVista = () => [], jogadores = () => [], relogio = RELOGIO,
 }) {
   const acoes = criarAcoesDaSala({ salaId, rpc: transporte.rpc });
   const cenas = new Map();      // id -> { versao, cena, futura }
@@ -686,6 +690,7 @@ export function criarMapaDaSala({
     if (andando.has(id)) return;
     andando.add(id);
     let versao = null;
+    let esperas = 0;
     try {
       while (!desligado && naFila.get(id)?.length) {
         const item = naFila.get(id)[0];
@@ -717,6 +722,13 @@ export function criarMapaDaSala({
             avisar(A.SEM_CONEXAO);
             await new Promise((ok) => { relogio.depois(ok, TENTAR_DE_NOVO_MS); });
             continue; // o mesmo `op`: se a primeira tinha chegado, o banco devolve o resultado dela
+          }
+          /* Quem acabou de entrar no Encontro ainda está na fila do documento, que é outra: o token espera por ele. */
+          if (codigoDe(e) === COMBATENTE_AUSENTE && item.tipo === "colocar" && esperas < ESPERAS_PELO_DOCUMENTO
+            && encontroAgora()?.combatentes.some((c) => c.id === id)) {
+            esperas += 1;
+            await new Promise((ok) => { relogio.depois(ok, ESPERA_PELO_DOCUMENTO_MS); });
+            continue;
           }
           for (const x of naFila.get(id)) {
             if (x.movimento) { movimentosNovos.delete(x.movimento.opId); desfeitosAgora.delete(x.movimento.opId); }
@@ -858,6 +870,13 @@ export function criarMapaDaSala({
     if (desligado) return;
     if (r.aviso) avisar(r.aviso);
     if (r.enviados) pedirLeitura();
+    // O endereço do bloco é o mesmo com a imagem nova: quem já o baixou só relê com este aviso, que não diz a cena nem o piso.
+    if (trocou && r.enviados) {
+      for (const conta of jogadores()) {
+        transporte.rpc("emitir", { p_sala: salaId, p_publico: "conta", p_conta: conta, p_evento: EVENTO_DA_MASCARA, p_payload: { imagens: true } })
+          .catch((e) => console.warn("[sala] aviso da imagem trocada", codigoDe(e)));
+      }
+    }
   }
 
   /* As edições de uma cena saem juntas, refeitas sobre a cena de agora. Versão Mudou relê e tenta de novo. */
@@ -1310,14 +1329,43 @@ export function apoioDoProjetor({ transporte, tokensDoMapa, tamanhoManual = () =
 export const CHAVE_DOS_RETRATOS = (salaId) => `sala_cache_v1:${salaId}:retratos`;
 const LADO_DO_RETRATO = 256;
 
-/** O retrato quadrado e pequeno do token, em WebP limpo. */
-export async function retratoNoNavegador(url) {
-  const blob = await (await fetch(url)).blob();
+/* A FORMA DO TOKEN vai na proporção do retrato, sem campo no banco (2026-12-29): o quadrado é o token redondo, como em todo retrato que
+   já subiu, e o que não é quadrado é o de imagem inteira (a forma Original). Quem lê é `tokensDaVista`. */
+
+/** A marca no endereço do retrato que sobe inteiro. Trocar a forma troca o endereço, e o retrato sobe de novo. */
+export const RETRATO_LIVRE = "livre:";
+export const enderecoDoRetrato = (url, livre) => (url && livre ? RETRATO_LIVRE + url : url || null);
+
+/**
+ * Onde a imagem entra no retrato: `{ largura, altura, de: [x, y, l, a], em: [x, y, l, a] }`. O `livre` leva ela inteira e nunca sai
+ * quadrado. O redondo é sempre quadrado: o recorte pelo topo, ou, com `contorno` próprio, ela inteira no meio.
+ */
+export function medidaDoRetrato({ largura: l, altura: a, livre = false, contorno = false }) {
+  const maior = Math.max(l, a);
+  const cabe = (v) => Math.max(1, Math.round(v * Math.min(1, LADO_DO_RETRATO / maior)));
+  if (livre) {
+    let [largura, altura] = [cabe(l), cabe(a)];
+    if (largura === altura) { if (altura > 1) altura -= 1; else largura += 1; }
+    return { largura, altura, de: [0, 0, l, a], em: [0, 0, largura, altura] };
+  }
+  if (contorno && l !== a) {
+    const [lado, w, h] = [cabe(maior), cabe(l), cabe(a)];
+    return { largura: lado, altura: lado, de: [0, 0, l, a], em: [Math.floor((lado - w) / 2), Math.floor((lado - h) / 2), w, h] };
+  }
+  const lado = Math.min(l, a);
+  const tela = Math.min(LADO_DO_RETRATO, lado);
+  return { largura: tela, altura: tela, de: [(l - lado) / 2, 0, lado, lado], em: [0, 0, tela, tela] };
+}
+
+/** O retrato pequeno do token, em WebP limpo. `url` é o endereço da imagem, ou ela mesma, e `livre` a manda inteira. */
+export async function retratoNoNavegador(url, { livre = false } = {}) {
+  const blob = typeof url === "string" ? await (await fetch(url)).blob() : url;
   const imagem = await createImageBitmap(blob);
   try {
-    const lado = Math.min(imagem.width, imagem.height);
-    const tela = new OffscreenCanvas(Math.min(LADO_DO_RETRATO, lado), Math.min(LADO_DO_RETRATO, lado));
-    tela.getContext("2d").drawImage(imagem, (imagem.width - lado) / 2, 0, lado, lado, 0, 0, tela.width, tela.height);
+    const contorno = !livre && imagem.width !== imagem.height && arteDoRetrato(imagem).modo === MODO.INTEIRA;
+    const m = medidaDoRetrato({ largura: imagem.width, altura: imagem.height, livre, contorno });
+    const tela = new OffscreenCanvas(m.largura, m.altura);
+    tela.getContext("2d").drawImage(imagem, ...m.de, ...m.em);
     return await paraWebp(tela.transferToImageBitmap());
   } finally { imagem.close?.(); }
 }
@@ -1335,7 +1383,7 @@ export function criarRetratosDaSala({ salaId, midia, armazem = globalThis.localS
   const atuais = {};
   return {
     ler: () => atuais,
-    /** `retratos` é `{ [combatente]: endereço }`. `aoMudar` roda quando um retrato novo fica pronto. */
+    /** `retratos` é `{ [combatente]: endereço }`, de `enderecoDoRetrato`. `aoMudar` roda quando um retrato novo fica pronto. */
     atualizar(retratos, aoMudar) {
       if (!midia.ligada()) return;
       for (const id of Object.keys(atuais)) if (!retratos[id]) delete atuais[id];
@@ -1344,7 +1392,8 @@ export function criarRetratosDaSala({ salaId, midia, armazem = globalThis.localS
         fila = fila.then(async () => {
           const marca = await assinar(new TextEncoder().encode(url));
           if (!guardados[marca]) {
-            const webp = await converter(url);
+            const livre = url.startsWith(RETRATO_LIVRE);
+            const webp = await converter(livre ? url.slice(RETRATO_LIVRE.length) : url, { livre });
             if (!webp?.ok) throw falha(webp?.aviso ?? "Imagem Inválida");
             const sha = await assinar(webp.bytes);
             const r = await midia.enviar(caminhoDoRetrato(salaId, sha), webp.bytes);
@@ -1645,20 +1694,21 @@ export function criarVistaDaSala({
     try {
       const [a, b] = await Promise.all([
         transporte.ouvirTabelas(`sala:${salaId}:todos:${Number(sala.epoca_todos) || 0}`, TABELAS_DO_JOGADOR, salaId, pedirLeitura, pedirLeitura),
-        transporte.ouvirEventos(`sala:${salaId}:p:${conta}:${epocaVista()}`, ["ping", EVENTO_DA_MASCARA], receberEvento, { aoReligar: refazerBordas }),
+        transporte.ouvirEventos(`sala:${salaId}:p:${conta}:${epocaVista()}`, ["ping", EVENTO_DA_MASCARA], receberEvento, { aoReligar: () => refazerBordas() }),
       ]);
       if (desligado || epocaDoTopico !== nova) { a(); b(); } else { sairDasTabelas = a; sairDosEventos = b; }
     } catch (e) { console.warn("[sala] tempo real da vista", codigoDe(e)); }
   }
 
-  /** O aviso da borda pode ter passado enquanto o canal estava fora: todas são lidas de novo. */
-  function refazerBordas() {
-    for (const chave of caminhos.keys()) {
-      if (!chave.startsWith("borda:")) continue;
-      const k = chave.slice("borda:".length, chave.lastIndexOf(":"));
-      revisoes.set(k, (revisoes.get(k) ?? 0) + 1);
+  /** O aviso da borda pode ter passado enquanto o canal estava fora: todas são lidas de novo. `tudo`: a imagem do piso é outra. */
+  function refazerBordas({ tudo = false } = {}) {
+    const refeitas = new Set();
+    for (const chave of [...caminhos.keys()]) {
+      if (!tudo && !chave.startsWith("borda:")) continue;
+      refeitas.add(chave.slice("borda:".length, chave.lastIndexOf(":")));
       caminhos.delete(chave);
     }
+    for (const k of refeitas) revisoes.set(k, (revisoes.get(k) ?? 0) + 1);
     revisaoDaBorda += 1;
     mudar({});
   }
@@ -1667,6 +1717,7 @@ export function criarVistaDaSala({
     const d = mensagem?.dados;
     if (!ehObjeto(d)) return;
     if (evento === EVENTO_DA_MASCARA) {
+      if (d.imagens === true) { refazerBordas({ tudo: true }); return; }
       for (const b of Array.isArray(d.blocos) ? d.blocos : []) {
         const k = chaveDe(d.cenaId, d.piso, b);
         revisoes.set(k, (revisoes.get(k) ?? 0) + 1);
@@ -1716,7 +1767,7 @@ export function criarVistaDaSala({
       const caminho = borda ? caminhoMascarado({ sala: salaId, conta, cenaId, piso, bloco }) : caminhoDoBloco(salaId, cenaId, piso, bloco);
       if (!caminho) continue;
       const k = chaveDe(cenaId, piso, bloco);
-      const chave = borda ? `borda:${k}:${revisoes.get(k) ?? 0}` : `bloco:${k}`;
+      const chave = `${borda ? "borda" : "bloco"}:${k}:${revisoes.get(k) ?? 0}`;
       caminhos.set(chave, { caminho, borda });
       manifestos[chave] = MANIFESTO_DO_BLOCO;
       mapas.push({
@@ -1737,7 +1788,7 @@ export function criarVistaDaSala({
         if (!blob && !alvo.borda) imagens.delete(chave);
         return blob || alvo.borda ? completar(blob) : null;
       })());
-      if (alvo.borda) for (const outra of imagens.keys()) if (outra !== chave && outra.startsWith(`${chave.slice(0, chave.lastIndexOf(":"))}:`)) imagens.delete(outra);
+      for (const outra of imagens.keys()) if (outra !== chave && outra.startsWith(`${chave.slice(0, chave.lastIndexOf(":"))}:`)) imagens.delete(outra);
     }
     return imagens.get(chave);
   }
@@ -1869,8 +1920,12 @@ export function criarVistaDaSala({
 /** A vista de um token na forma do desenhista. A barra é a faixa que o banco deixou, nunca a Vida exata. */
 export const tokensDaVista = (tokens, { cenaId, piso, retratos = {}, lados = {}, personagens = {} }) => tokens
   .filter((t) => t.cenaId === cenaId && t.piso === piso)
-  .map((t) => ({
-    id: t.id, x: t.x, y: t.y, lado: t.lado, nome: t.nome, vida: FAIXAS[t.barra] ?? null,
-    retrato: t.retrato ? retratos[t.retrato] ?? null : null, personagem: personagens[t.id] === true, abatido: t.barra === "caida",
-    escondido: false, elevacao: t.elevacao, versao: t.versao, ladoDaMesa: lados[t.id] ?? null, marcador: false,
-  }));
+  .map((t) => {
+    const retrato = t.retrato ? retratos[t.retrato] ?? null : null;
+    return {
+      id: t.id, x: t.x, y: t.y, lado: t.lado, nome: t.nome, vida: FAIXAS[t.barra] ?? null,
+      // O retrato que não é quadrado veio inteiro (`medidaDoRetrato`): o token mostra a imagem toda.
+      retrato, ...(retrato && retrato.width !== retrato.height && { livre: true }), personagem: personagens[t.id] === true, abatido: t.barra === "caida",
+      escondido: false, elevacao: t.elevacao, versao: t.versao, ladoDaMesa: lados[t.id] ?? null, marcador: false,
+    };
+  });

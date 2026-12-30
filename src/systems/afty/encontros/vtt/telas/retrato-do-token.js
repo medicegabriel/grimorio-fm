@@ -1,6 +1,9 @@
 /* VTT dos Encontros, a REGRA DA ARTE do token: arte com moldura ou contorno próprio aparece inteira, e a
    foto opaca é recortada em círculo. Revisão visual do VTT, etapa 7B, 2026-12-24.
 
+   Isso é do token redondo, o padrão. No de imagem inteira (`livre`, a forma Original do Mestre, 2026-12-29) a arte nunca é recortada, e
+   a forma dele é o retângulo da parte visível dela: `quadroDoToken`.
+
    A medida fica só na memória, uma por imagem carregada: nada vai para a ficha, para a chave do VTT nem para a Sala, e
    nenhuma mídia sobe de novo. */
 
@@ -94,3 +97,21 @@ export function arteDoRetrato(img, ler = lerPontos) {
   medidas.set(img, arte);
   return arte;
 }
+
+/**
+ * A forma do token de imagem inteira: `{ x, y }`, a parte do lado dele que a imagem ocupa em cada eixo, com o maior em 1. Null quando a
+ * forma é o círculo: o token redondo, o que ainda não tem a imagem (aparece a inicial) e a imagem toda transparente.
+ */
+export function quadroDoToken(t) {
+  const arte = t.livre ? arteDoRetrato(t.retrato) : null;
+  if (!arte || arte.modo === MODO.VAZIA) return null;
+  const { largura, altura } = arte.caixa;
+  const maior = Math.max(largura, altura);
+  return { x: largura / maior, y: altura / maior };
+}
+
+/** Os tokens com o `quadro` de cada um. Sem nenhum de imagem inteira volta a MESMA lista. */
+export const comQuadros = (tokens) => (tokens.some((t) => t.livre) ? tokens.map((t) => {
+  const quadro = quadroDoToken(t);
+  return quadro ? { ...t, quadro } : t;
+}) : tokens);

@@ -6,7 +6,7 @@
 -- de prova da RLS em docs/nuvem-supabase.md, seção "Sala Online".
 --
 -- Para mudar um teto depois (o padrão vem das decisões do autor em 2026-11-17):
---   update sala_interno.tetos set horas_parada = 8;
+--   update sala_interno.tetos set salas_por_mestre = 6;
 --
 -- ============================================================================
 -- MODELO DE AMEAÇA
@@ -168,7 +168,7 @@ create table if not exists sala_interno.tetos (
 -- O "do nothing" preserva o que o autor mudou depois: rodar de novo não volta ao padrão.
 insert into sala_interno.tetos (id, pessoas_por_sala, salas_por_mestre, horas_parada, dias_guardada,
   combatentes_por_sala, operacoes_por_sala, tentativas_por_hora)
-values (true, 8, 2, 6, 14, 60, 10000, 10)
+values (true, 8, 5, 6, 14, 60, 10000, 10)
 on conflict (id) do nothing;
 
 -- As travas de custo e de volume (2026-12-23), todas mudadas sem deploy. O preço que elas seguram está em
@@ -198,6 +198,37 @@ alter table sala_interno.tetos
     midia_conta_bytes, midia_envios_conta_dia, midia_global_bytes, midia_envios_global_dia, salas_por_dia, salas_guardadas,
     fichas_bytes_por_sala, chat_por_membro, operacoes_por_membro, registro_bytes_por_sala, cenas_por_sala,
     cenas_bytes_por_sala, linhas_de_desenho_por_sala) >= 0);
+
+-- A SALA PERMANENTE (autor, 2026-12-28). Com salas_permanentes ligado, nenhuma Sala fecha por ficar parada, e horas_parada não vale
+-- nada. O limite de abertas subiu de 2 para 5 junto. Os dois mudam UMA vez, quando a coluna nasce: rodar de novo não desfaz o que
+-- o autor mudou depois. Voltar a fechar as paradas, SEM perder as de hoje (a primeira linha dá horas_parada a cada uma):
+--   begin;
+--   update public.salas set ultima_atividade = now() where status = 'aberta';
+--   update sala_interno.tetos set salas_permanentes = false, salas_por_mestre = 2;
+--   commit;
+do $$
+begin
+  if not exists (select 1 from information_schema.columns c
+      where c.table_schema = 'sala_interno' and c.table_name = 'tetos' and c.column_name = 'salas_permanentes') then
+    alter table sala_interno.tetos add column salas_permanentes boolean not null default true;
+    update sala_interno.tetos t set salas_por_mestre = 5 where t.salas_por_mestre < 5;
+  end if;
+end $$;
+
+-- A Sala aberta que conta como fechada por ficar parada. Com as Salas permanentes, nenhuma.
+create or replace function sala_interno.parou(p_ultima timestamptz)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce((select not t.salas_permanentes and p_ultima < now() - make_interval(hours => t.horas_parada)
+    from sala_interno.tetos t where t.id), false)
+$$;
+
+-- Quantas Salas abertas esta conta pode ter. NULO é sem limite. Hoje todas têm o mesmo número: as faixas de apoio trocam só esta
+-- função. Nela não entram salas_por_dia nem salas_guardadas, que também barram quem tem muitas.
+create or replace function sala_interno.limite_de_salas(p_conta uuid)
+returns integer language sql stable security definer set search_path = '' as $$
+  select t.salas_por_mestre from sala_interno.tetos t where t.id
+$$;
+revoke all on function sala_interno.parou(timestamptz), sala_interno.limite_de_salas(uuid) from public, anon, authenticated;
 
 -- A última varredura (fechar as paradas, apagar as velhas), para a varredura
 -- preguiçosa das RPCs não rodar a cada chamada.
@@ -970,7 +1001,7 @@ begin
   delete from sala_interno.tentativas a where a.sala_id = p_sala;
 end $$;
 
--- Fecha as paradas e apaga as fechadas há mais dias que o teto. Preguiçosa (as
+-- Fecha as paradas (só com salas_permanentes desligado) e apaga as fechadas há mais dias que o teto. Preguiçosa (as
 -- RPCs de entrada chamam, no máximo uma vez a cada 5 minutos) e pelo pg_cron.
 create or replace function sala_interno.varrer(p_forcar boolean default false)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -987,7 +1018,7 @@ begin
   select * into v_t from sala_interno.tetos t where t.id;
   for v_id in
     update public.salas s set status = 'fechada', fechada_em = now(), fechada_por = 'parada'
-    where s.status = 'aberta' and s.ultima_atividade < now() - make_interval(hours => v_t.horas_parada)
+    where not v_t.salas_permanentes and s.status = 'aberta' and s.ultima_atividade < now() - make_interval(hours => v_t.horas_parada)
     returning s.id
   loop
     perform sala_interno.ao_fechar(v_id);
@@ -1004,14 +1035,12 @@ returns text language plpgsql security definer set search_path = '' as $$
 declare
   v_s     public.salas;
   v_papel text;
-  v_horas integer;
 begin
   perform sala_interno.conta();
   select * into v_s from public.salas s where s.id = p_sala for update;
   v_papel := sala_interno.papel(p_sala);
   if v_s.id is null or v_papel is null then raise exception 'Sala Ausente'; end if;
-  select t.horas_parada into v_horas from sala_interno.tetos t where t.id;
-  if v_s.status <> 'aberta' or v_s.ultima_atividade < now() - make_interval(hours => v_horas) then
+  if v_s.status <> 'aberta' or sala_interno.parou(v_s.ultima_atividade) then
     raise exception 'Sala Fechada';
   end if;
   update public.salas s set ultima_atividade = now()
@@ -1057,8 +1086,95 @@ end $$;
 alter table sala_interno.registro_uso enable row level security;
 revoke all on table sala_interno.registro_uso from public, anon, authenticated;
 
+-- Apagar uma linha do Registro procura quem aponta para ela. Sem estes índices, cada uma leria a tabela inteira.
+create index if not exists sala_operacoes_responde on public.sala_operacoes (responde) where responde is not null;
+create index if not exists sala_operacoes_publica on public.sala_operacoes (publica_id) where publica_id is not null;
+
+-- Os tetos do Registro, num lugar só. Devolve o aviso, ou nulo quando cabe.
+create or replace function sala_interno.registro_recusa(p_sala uuid, p_conta uuid, p_mestre boolean, p_especie text, p_bytes bigint)
+returns text language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_t    sala_interno.tetos;
+  v_eu   sala_interno.registro_uso;
+  v_ops  bigint;
+  v_soma bigint;
+begin
+  select * into v_t from sala_interno.tetos t where t.id;
+  select coalesce(sum(u.ops), 0), coalesce(sum(u.bytes), 0) into v_ops, v_soma
+  from sala_interno.registro_uso u where u.sala_id = p_sala and u.mestre = p_mestre;
+  if v_ops >= v_t.operacoes_por_sala or v_soma + p_bytes > v_t.registro_bytes_por_sala then return 'Registro Cheio'; end if;
+  if not p_mestre then
+    select * into v_eu from sala_interno.registro_uso u where u.sala_id = p_sala and u.conta = p_conta and not u.mestre;
+    if p_especie = 'chat' and coalesce(v_eu.chat, 0) >= v_t.chat_por_membro then return 'Limite de Mensagens'; end if;
+    if coalesce(v_eu.ops, 0) >= v_t.operacoes_por_membro then return 'Limite de Operações'; end if;
+  end if;
+  return null;
+end $$;
+
+-- A PODA DO REGISTRO (2026-12-28). A Sala permanente encheria os tetos do Registro em alguns meses e pararia de vez. No teto, as
+-- linhas mais antigas saem até sobrar 80% dele, e o teto passa a dizer quanto do passado fica. O que NUNCA sai:
+--   a linha de menos de um dia (repetir o id devolve o gravado, e quem ficou sem rede ainda a busca), então o teto continua sendo um
+--   freio de volume por dia, e a recusa de antes só aparece para quem o enche em 24 horas,
+--   o pedido pendente há menos de 30 dias, com o custo e os sinais do uso em aliado de que ele depende, e o que está sendo respondido,
+--   a última linha do Registro e a do público: a sequência é o maior mais um, e quem está na Sala só busca acima do que já tem.
+-- Com o pedido sai a resposta dele, que perderia o elo. Quem chama já travou a Sala (abrir).
+create or replace function sala_interno.podar_registro(p_sala uuid, p_mestre boolean, p_conta uuid, p_recusa text, p_responde uuid)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_t     sala_interno.tetos;
+  v_velho timestamptz := now() - interval '1 day';
+  v_max   bigint;
+  v_pub   uuid;
+  v_ids   uuid[];
+  v_pubs  uuid[];
+begin
+  -- Sem linha velha de quem encheu, nada a fazer. Barato, porque quem insiste no teto passa por aqui a cada tentativa.
+  if not exists (select 1 from public.sala_operacoes o where o.sala_id = p_sala and (o.papel = 'mestre') = p_mestre
+      and o.criado_em < v_velho and (o.estado_pedido is distinct from 'pendente' or o.criado_em <= now() - interval '30 days')
+      and (p_recusa = 'Registro Cheio' or (o.autor = p_conta and (p_recusa <> 'Limite de Mensagens' or o.especie = 'chat')))) then
+    return;
+  end if;
+  select * into v_t from sala_interno.tetos t where t.id;
+  select max(o.seq) into v_max from public.sala_operacoes o where o.sala_id = p_sala;
+  select p.id into v_pub from public.sala_operacoes_publicas p where p.sala_id = p_sala order by p.seq desc limit 1;
+  with pendentes as materialized (
+    select o.operacao_id, o.dados #>> '{entrada,custo,ref}' as custo, o.dados ->> 'grupo' as grupo from public.sala_operacoes o
+    where o.sala_id = p_sala and o.especie = 'pedido' and ((o.estado_pedido = 'pendente' and o.criado_em > now() - interval '30 days') or o.id = p_responde)
+  ), linhas as (
+    select o.id, o.seq, o.autor, o.especie, o.criado_em, o.publica_id,
+      row_number() over (order by o.seq desc) as n,
+      sum(octet_length(o.dados::text)) over (order by o.seq desc) as soma,
+      row_number() over (partition by o.autor order by o.seq desc) as n_autor,
+      count(*) filter (where o.especie = 'chat') over (partition by o.autor order by o.seq desc) as n_chat
+    from public.sala_operacoes o where o.sala_id = p_sala and (o.papel = 'mestre') = p_mestre
+  ), saem as (
+    select l.id from linhas l join public.sala_operacoes o on o.id = l.id
+    where l.criado_em < v_velho and l.seq < v_max and coalesce(l.publica_id <> v_pub, true)
+      and (l.n > v_t.operacoes_por_sala * 0.8 or l.soma > v_t.registro_bytes_por_sala * 0.8
+        or (not p_mestre and (l.n_autor > v_t.operacoes_por_membro * 0.8 or (l.especie = 'chat' and l.n_chat > v_t.chat_por_membro * 0.8))))
+      and not (o.especie = 'pedido' and exists (select 1 from pendentes x where x.operacao_id = o.operacao_id))
+      and not (o.especie = 'rolagem' and exists (select 1 from pendentes x where x.custo = o.operacao_id
+        or x.operacao_id = o.dados #>> '{usoEmAliado,pedido}' or x.grupo = o.dados ->> 'grupoDesfeito'))
+      and not exists (select 1 from public.sala_operacoes a where a.responde = o.id
+        and (a.criado_em >= v_velho or a.seq = v_max or a.publica_id = v_pub))
+  )
+  select array_agg(z.id), array_agg(z.publica_id) filter (where z.publica_id is not null) into v_ids, v_pubs
+  from (select o.id, o.publica_id from public.sala_operacoes o join saem on saem.id = o.id
+    union select a.id, a.publica_id from public.sala_operacoes a join saem on saem.id = a.responde) z;
+  if v_ids is null then return; end if;
+  -- A completa sai antes da pública, senão o elo que se desfaz viraria um update para todo mundo. O tempo real não manda delete.
+  delete from public.sala_operacoes o where o.id = any (v_ids);
+  delete from public.sala_operacoes_publicas p where p.id = any (v_pubs);
+  -- Refeito do que ficou, e não descontado: a linha da conta apagada perdeu o autor, e a conta dela nunca voltaria a baixar.
+  delete from sala_interno.registro_uso u where u.sala_id = p_sala;
+  insert into sala_interno.registro_uso (sala_id, conta, mestre, chat, ops, bytes)
+  select o.sala_id, coalesce(o.autor, '00000000-0000-0000-0000-000000000000'::uuid), o.papel = 'mestre',
+    count(*) filter (where o.especie = 'chat'), count(*), sum(octet_length(o.dados::text))
+  from public.sala_operacoes o where o.sala_id = p_sala group by 1, 2, 3;
+end $$;
+
 -- Grava a operação completa e, se ela pode ser vista, a pública, cada uma com a
--- sua sequência. `p_dados` já vem conferido e com o autor do servidor. Quem chama já travou a Sala (abrir).
+-- sua sequência. No teto do Registro, poda o mais antigo antes de recusar. `p_dados` já vem conferido e com o autor do servidor. Quem chama já travou a Sala (abrir).
 create or replace function sala_interno.inserir_operacao(
   p_sala uuid, p_conta uuid, p_papel text, p_especie text, p_dados jsonb,
   p_escondida boolean, p_estado_pedido text, p_responde uuid)
@@ -1066,26 +1182,20 @@ returns table (id uuid, seq bigint, publica_id uuid)
 language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
 declare
-  v_t       sala_interno.tetos;
   v_mestre  boolean := p_papel = 'mestre';
   v_bytes   bigint := octet_length(p_dados::text);
-  v_eu      sala_interno.registro_uso;
-  v_ops     bigint;
-  v_soma    bigint;
+  v_recusa  text;
   v_seq     bigint;
   v_seq_pub bigint;
   v_pub     jsonb;
   v_pub_id  uuid;
   v_id      uuid := gen_random_uuid();
 begin
-  select * into v_t from sala_interno.tetos t where t.id;
-  select coalesce(sum(u.ops), 0), coalesce(sum(u.bytes), 0) into v_ops, v_soma
-  from sala_interno.registro_uso u where u.sala_id = p_sala and u.mestre = v_mestre;
-  if v_ops >= v_t.operacoes_por_sala or v_soma + v_bytes > v_t.registro_bytes_por_sala then raise exception 'Registro Cheio'; end if;
-  if not v_mestre then
-    select * into v_eu from sala_interno.registro_uso u where u.sala_id = p_sala and u.conta = p_conta and not u.mestre;
-    if p_especie = 'chat' and coalesce(v_eu.chat, 0) >= v_t.chat_por_membro then raise exception 'Limite de Mensagens'; end if;
-    if coalesce(v_eu.ops, 0) >= v_t.operacoes_por_membro then raise exception 'Limite de Operações'; end if;
+  v_recusa := sala_interno.registro_recusa(p_sala, p_conta, v_mestre, p_especie, v_bytes);
+  if v_recusa is not null then
+    perform sala_interno.podar_registro(p_sala, v_mestre, p_conta, v_recusa, p_responde);
+    v_recusa := sala_interno.registro_recusa(p_sala, p_conta, v_mestre, p_especie, v_bytes);
+    if v_recusa is not null then raise exception '%', v_recusa; end if;
   end if;
   insert into sala_interno.registro_uso as u (sala_id, conta, mestre, chat, ops, bytes)
   values (p_sala, p_conta, v_mestre, (p_especie = 'chat')::integer, 1, v_bytes)
@@ -1147,16 +1257,14 @@ create or replace function public.ver_sala(p_codigo text)
 returns table (grupo text, trancada boolean, papel text)
 language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
-declare v_horas integer;
 begin
   perform sala_interno.conta();
   perform sala_interno.varrer(false);
-  select t.horas_parada into v_horas from sala_interno.tetos t where t.id;
   return query
     select s.grupo, s.trancada, sala_interno.papel(s.id)
     from public.salas s
     where s.codigo = upper(btrim(coalesce(p_codigo, '')))
-      and s.status = 'aberta' and s.ultima_atividade >= now() - make_interval(hours => v_horas);
+      and s.status = 'aberta' and not sala_interno.parou(s.ultima_atividade);
 end $$;
 
 -- Cria a Sala com quem chama como Mestre (e dono). A senha vai em bcrypt.
@@ -1178,9 +1286,9 @@ begin
   select * into v_t from sala_interno.tetos t where t.id;
   -- Duas criações ao mesmo tempo da mesma conta passariam juntas pela contagem.
   perform pg_advisory_xact_lock(hashtextextended('sala_criar:' || v_conta::text, 0));
+  -- Limite nulo é sem limite: a comparação dá nulo, e o if não entra.
   if (select count(*) from public.salas s
-      where s.dono = v_conta and s.status = 'aberta'
-        and s.ultima_atividade >= now() - make_interval(hours => v_t.horas_parada)) >= v_t.salas_por_mestre then
+      where s.dono = v_conta and s.status = 'aberta' and not sala_interno.parou(s.ultima_atividade)) >= sala_interno.limite_de_salas(v_conta) then
     raise exception 'Limite de Salas Abertas';
   end if;
   for i in 1 .. 20 loop
@@ -1220,7 +1328,7 @@ begin
   select * into v_s from public.salas s
   where s.codigo = upper(btrim(coalesce(p_codigo, ''))) and s.status = 'aberta'
   for update;
-  if v_s.id is null or v_s.ultima_atividade < now() - make_interval(hours => v_t.horas_parada) then
+  if v_s.id is null or sala_interno.parou(v_s.ultima_atividade) then
     return query select null::uuid, null::text, 'Sala Ausente'::text; return;
   end if;
   select * into v_m from public.sala_membros m where m.sala_id = v_s.id and m.conta = v_conta;
@@ -1261,14 +1369,11 @@ language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
 declare
   v_conta uuid := sala_interno.conta();
-  v_horas integer;
 begin
   perform sala_interno.varrer(false);
-  select t.horas_parada into v_horas from sala_interno.tetos t where t.id;
   return query
     select s.id, s.codigo, s.grupo, s.nome, m.papel,
-      case when s.status = 'aberta' and s.ultima_atividade < now() - make_interval(hours => v_horas)
-        then 'fechada' else s.status end,
+      case when s.status = 'aberta' and sala_interno.parou(s.ultima_atividade) then 'fechada' else s.status end,
       s.trancada, s.criada_em, s.fechada_em
     from public.sala_membros m join public.salas s on s.id = m.sala_id
     where m.conta = v_conta and m.removido_em is null
@@ -3797,9 +3902,9 @@ begin
   v_modelo := least(coalesce(p_modelo, 1), v_t.modelo_maximo_salas_novas);
   -- Duas criações ao mesmo tempo da mesma conta passariam juntas pela contagem.
   perform pg_advisory_xact_lock(hashtextextended('sala_criar:' || v_conta::text, 0));
+  -- Limite nulo é sem limite: a comparação dá nulo, e o if não entra.
   if (select count(*) from public.salas s
-      where s.dono = v_conta and s.status = 'aberta'
-        and s.ultima_atividade >= now() - make_interval(hours => v_t.horas_parada)) >= v_t.salas_por_mestre then
+      where s.dono = v_conta and s.status = 'aberta' and not sala_interno.parou(s.ultima_atividade)) >= sala_interno.limite_de_salas(v_conta) then
     raise exception 'Limite de Salas Abertas';
   end if;
   -- As fechadas também contam: guardam sessões, Registro e mídia até a varredura (2026-12-23).
@@ -3853,7 +3958,7 @@ begin
   select * into v_s from public.salas s
   where s.codigo = upper(btrim(coalesce(p_codigo, ''))) and s.status = 'aberta'
   for update;
-  if v_s.id is null or v_s.ultima_atividade < now() - make_interval(hours => v_t.horas_parada) then
+  if v_s.id is null or sala_interno.parou(v_s.ultima_atividade) then
     return query select null::uuid, null::text, 'Sala Ausente'::text; return;
   end if;
   select * into v_m from public.sala_membros m where m.sala_id = v_s.id and m.conta = v_conta;
@@ -4453,7 +4558,7 @@ begin
   delete from sala_interno.tentativas a where a.sala_id = p_sala;
 end $$;
 
--- Fecha as paradas e apaga as fechadas há mais dias que o teto. No modelo 2, a
+-- Fecha as paradas (só com salas_permanentes desligado) e apaga as fechadas há mais dias que o teto. No modelo 2, a
 -- parada ganha o Finalizado (com a luta no meio, o ENCERRAR fica pendente e roda
 -- uma vez só, na recuperação), e a Sala que sai sem recuperação põe a mídia na
 -- fila ANTES de sair.
@@ -4472,7 +4577,7 @@ begin
   select * into v_t from sala_interno.tetos t where t.id;
   for v_id in
     update public.salas s set status = 'fechada', fechada_em = now(), fechada_por = 'parada'
-    where s.status = 'aberta' and s.ultima_atividade < now() - make_interval(hours => v_t.horas_parada)
+    where not v_t.salas_permanentes and s.status = 'aberta' and s.ultima_atividade < now() - make_interval(hours => v_t.horas_parada)
     returning s.id
   loop
     update public.sala_encontro e set finalizado_em = coalesce(e.finalizado_em, now()),
@@ -4486,6 +4591,10 @@ begin
     and s.modelo = 2 and s.recuperada_em is null;
   delete from public.salas s where s.status = 'fechada' and s.fechada_em < now() - make_interval(days => v_t.dias_guardada);
   delete from sala_interno.tentativas a where a.em < now() - interval '1 day';
+  -- O que a Sala permanente juntaria para sempre, sem teto nenhum: o já respondido, o já encerrado e a execução velha.
+  delete from public.sala_pedidos_movimento p where p.estado <> 'pendente' and coalesce(p.respondido_em, p.criado_em) < now() - interval '30 days';
+  delete from public.sala_delegacoes d where d.encerrada_em < now() - interval '30 days';
+  delete from sala_interno.execucoes x where x.em < now() - interval '30 days';
 end $$;
 
 -- Qualquer Mestre fecha. No modelo 2, com a luta no meio, recusa: o cliente
@@ -4578,6 +4687,78 @@ begin
     perform sala_interno.enfileirar_midia(p_sala, 'recuperada');
   end if;
   return jsonb_build_object('recuperadaEm', v_s.recuperada_em);
+end $$;
+
+-- O ARMAZENAMENTO DE IMAGENS DAS SALAS (2026-12-28). Só leitura, e só da própria conta: a Sala pesa na conta de quem a criou, então
+-- nem o co-Mestre a recebe. Vêm as abertas, mesmo vazias, e as fechadas que ainda ocupam espaço ou que ainda dá para recuperar
+-- (modelo 2, sem recuperação confirmada e no prazo). A que parou (parou) conta como fechada. limiteAbertas nulo é sem limite. As datas
+-- são as regras de varrer:
+--   fechaEm:  nulo com as Salas permanentes. Com elas desligadas, só na aberta, quando ela fecha sozinha se ninguém gravar mais nada.
+--   apagaEm:  só na fechada, quando ela some do banco. Na parada que a varredura ainda não fechou, conta de quando ela parou.
+--   Sala aberta:  a mesma soma e a mesma contagem de midia_recusa, o maior por caminho entre midia_no_r2 e sala_midia.
+--   Sala fechada: só midia_no_r2, porque as linhas de sala_midia continuam lá depois da faxina.
+--   Conta:        só midia_no_r2 pelo dono, com as Salas que já sumiram, como midia_recusa e meu_armazenamento.
+-- Os limites saem de tetos. Com o apoio no banco (faixa_da_conta e sala_apoio), valem os maiores, sem mudar nada aqui: por isso a
+-- procura pelos nomes, e nenhuma variável com os tipos dele, que no banco sem apoio não existem.
+create or replace function public.uso_das_salas()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_conta    uuid := sala_interno.conta();
+  v_t        sala_interno.tetos;
+  v_f_conta  bigint;
+  v_f_sala   bigint;
+  v_f_arq    integer;
+  v_guardado jsonb := '{}'::jsonb;
+  v_salas    jsonb;
+  v_usado    bigint;
+  v_apagando bigint;
+begin
+  select * into v_t from sala_interno.tetos t where t.id;
+  if to_regprocedure('sala_interno.faixa_da_conta(uuid)') is not null and to_regclass('sala_interno.sala_apoio') is not null then
+    execute 'select f.conta_bytes, f.sala_bytes, f.sala_arquivos from sala_interno.faixa_da_conta($1) f'
+      into v_f_conta, v_f_sala, v_f_arq using v_conta;
+    execute 'select coalesce(jsonb_object_agg(g.sala_id, jsonb_build_object(''bytes'', g.sala_bytes, ''arquivos'', g.sala_arquivos)), ''{}'')
+      from sala_interno.sala_apoio g join public.salas s on s.id = g.sala_id
+      where s.dono = $1 and g.ate >= (now() at time zone ''America/Sao_Paulo'')::date'
+      into v_guardado using v_conta;
+  end if;
+
+  with livro as (
+    select r.sala_id, r.caminho, r.bytes,
+      s.id is null or (s.status = 'fechada' and exists (select 1 from sala_interno.fila_apagar_midia f
+        where f.sala_id = r.sala_id and f.feito_em is null and (f.tipo = 'prefixo' or f.caminho = r.caminho))) as apagando
+    from sala_interno.midia_no_r2 r left join public.salas s on s.id = r.sala_id
+    where r.dono = v_conta
+  )
+  select coalesce(sum(l.bytes), 0), coalesce(sum(l.bytes) filter (where l.apagando), 0) into v_usado, v_apagando from livro l;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+      'salaId', x.id, 'codigo', x.codigo, 'nome', x.nome, 'grupo', x.grupo, 'modelo', x.modelo,
+      'status', case when x.aberta then 'aberta' else 'fechada' end,
+      'criadaEm', x.criada_em, 'fechadaEm', x.fechada_em, 'recuperadaEm', x.recuperada_em,
+      'fechaEm', case when x.aberta then x.para_em end, 'apagaEm', case when not x.aberta then x.apaga_em end,
+      'usadoBytes', u.bytes,
+      'limiteBytes', greatest(v_t.midia_sala_bytes, v_f_sala, (v_guardado -> x.id::text ->> 'bytes')::bigint),
+      'arquivos', u.arquivos,
+      'limiteArquivos', greatest(v_t.midia_sala_arquivos, v_f_arq, (v_guardado -> x.id::text ->> 'arquivos')::integer),
+      'apagando', x.status = 'fechada' and exists (select 1 from sala_interno.fila_apagar_midia f
+        where f.sala_id = x.id and f.tipo = 'prefixo' and f.feito_em is null)
+    ) order by x.aberta desc, x.criada_em desc, x.id), '[]'::jsonb) into v_salas
+  from (select s.*, p.para_em, s.status = 'aberta' and coalesce(p.para_em >= now(), true) as aberta,
+      coalesce(s.fechada_em, p.para_em) + make_interval(days => v_t.dias_guardada) as apaga_em
+    from public.salas s cross join lateral (select case when not v_t.salas_permanentes then s.ultima_atividade + make_interval(hours => v_t.horas_parada) end as para_em) p
+    where s.dono = v_conta) x
+  cross join lateral (
+    select coalesce(sum(greatest(coalesce(r.bytes, 0), coalesce(m.bytes, 0))), 0) as bytes, count(*) as arquivos
+    from (select n.caminho, n.bytes from sala_interno.midia_no_r2 n where n.sala_id = x.id) r
+    full join (select n.caminho, n.bytes from public.sala_midia n where n.sala_id = x.id and x.aberta) m on m.caminho = r.caminho
+  ) u
+  where x.aberta or u.bytes > 0 or (x.modelo = 2 and x.recuperada_em is null and x.apaga_em >= now());
+
+  return jsonb_build_object(
+    'conta', jsonb_build_object('usadoBytes', v_usado, 'limiteBytes', greatest(v_t.midia_conta_bytes, v_f_conta),
+      'apagandoBytes', v_apagando, 'limiteAbertas', sala_interno.limite_de_salas(v_conta)),
+    'salas', v_salas);
 end $$;
 
 -- ----------------------------------------------------------------------------
@@ -5247,7 +5428,12 @@ begin
   if v_d.id is null then
     if (select count(*) from public.sala_desenhos d where d.sala_id = p_sala)
        >= (select t.linhas_de_desenho_por_sala from sala_interno.tetos t where t.id) then
-      raise exception 'Limite da Sala';
+      -- As apagadas há mais de um dia dão o lugar: já sem conteúdo, e ninguém as lê (a Sala permanente as juntaria para sempre).
+      delete from public.sala_desenhos d where d.sala_id = p_sala and d.apagado and d.atualizado_em < now() - interval '1 day';
+      if (select count(*) from public.sala_desenhos d where d.sala_id = p_sala)
+         >= (select t.linhas_de_desenho_por_sala from sala_interno.tetos t where t.id) then
+        raise exception 'Limite da Sala';
+      end if;
     end if;
     insert into public.sala_desenhos (sala_id, desenho_id, autor, cena_id, piso, camada, dados, publico)
     values (p_sala, p_desenho_id, v_conta, p_cena_id, p_piso, v_camada, p_dados, coalesce(p_publico, '"todos"'::jsonb))
@@ -5296,7 +5482,11 @@ begin
   if octet_length(p_dados::text) > 65536 or not sala_interno.texto_cabe(p_dados) then raise exception 'Operação Grande Demais'; end if;
   if not exists (select 1 from public.sala_materiais m where m.sala_id = p_sala and m.material_id = p_material_id)
      and (select count(*) from public.sala_materiais m where m.sala_id = p_sala) >= 50 then
-    raise exception 'Limite da Sala';
+    -- Não há como apagar um material, só escondê-lo. O escondido há mais tempo, e há mais de 30 dias, dá o lugar ao novo.
+    delete from public.sala_materiais m where m.id = (select x.id from public.sala_materiais x
+      where x.sala_id = p_sala and x.publico = '[]'::jsonb and x.atualizado_em < now() - interval '30 days'
+      order by x.atualizado_em, x.id limit 1);
+    if not found then raise exception 'Limite da Sala'; end if;
   end if;
   insert into public.sala_materiais as m (sala_id, material_id, dados, publico, atualizado_por)
   values (p_sala, p_material_id, p_dados, p_publico, v_conta)
@@ -5681,7 +5871,7 @@ begin
   for f in
     select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public'
-      and p.proname in ('ver_sala', 'criar_sala', 'entrar_na_sala', 'minhas_salas', 'trocar_senha', 'trancar',
+      and p.proname in ('ver_sala', 'criar_sala', 'entrar_na_sala', 'minhas_salas', 'uso_das_salas', 'trocar_senha', 'trancar',
         'remover_membro', 'promover_mestre', 'fechar_sala', 'adicionar_combatente', 'remover_combatente',
         'definir_visao', 'definir_dono', 'publicar_resumo', 'gravar_ficha', 'compartilhar_ficha', 'gravar_estado',
         'gravar_operacao', 'responder_pedido',

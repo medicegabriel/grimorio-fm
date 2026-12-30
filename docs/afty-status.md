@@ -1,5 +1,69 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-30 · PUBLICAÇÃO DA 0.21.0 (MAPA NAS SALAS)
+
+Tudo o que as sessões de 28 e 29/12 abaixo chamam de branch sem commit foi junto na branch `vtt-juncao` e publicado no `main` em
+2026-12-30. O SQL das Salas permanentes e do uso das Salas e o Worker com o segredo do envio já estavam em produção desde 29/12.
+O que falta provar com contas reais está em `a-fazer.md`.
+
+## SESSÃO DE 2026-12-29 · FORMATO E IMAGEM DO TOKEN
+
+Branch `vtt-juncao`, sem commit. Feedback "imagem em token não é intuitivo", "token sem ser redondo" e "token sem ficha". Entraram o formato
+Original, Trocar Imagem no menu do token, soltar a imagem em cima de um token e o Token sem Imagem na gaveta. O jogador vê o mesmo
+formato sem SQL: a proporção do retrato diz qual é. Guia em `docs/afty-encontros.md`, "Formato e imagem do token". Assert
+`t-vtt-forma`. Visto na tela com a Sala de mentira, em PixiJS e Canvas, no computador e em 390x844.
+
+## SESSÃO DE 2026-12-29 · LIGAR FICHA A UM TOKEN
+
+Branch `vtt-juncao`, sem commit. Feedback "melhor conectar uma ficha a um token que o contrário". O token posto no mapa sem ficha ganha
+uma depois, do inventário ou de um personagem que já está no Encontro. A `arte` passou a valer em todo tipo de combatente, com
+`forma: "livre"` já no modelo (o desenho dela é de outra tarefa). Sem SQL. Guia em `docs/afty-encontros.md`, "Ligar Ficha a um token".
+Asserts `t-vtt-ligar-ficha`, `t-vtt-tokens` e `t-sala-vtt`. Falta ver na tela.
+
+## SESSÃO DE 2026-12-29 · O MAPA QUE ENTRAVA COLOSSAL E O AJUSTAR GRADE
+
+Branch `vtt-juncao`, sem commit. Feedback "Mapa naturalmente colossal". O Importar Mapa ainda pedia Pixels por Célula às cegas para
+imagem comum, e a primeira marca da gaveta aceitava célula comum com até 120 casas. Agora toda imagem passa pela mesma calibração,
+com 30 casas como padrão, e o Ajustar Grade reabre a grade de um mapa já importado. Junto saíram três defeitos: nome com o tamanho em
+px (`8000x8000`) quebrava a marca, Usar Sem Grade num piso vazio ignorava o tamanho escolhido, e a calibração do Foundry sem escala
+nunca era aceita pelo Worker. Guia em `docs/afty-encontros.md`, "A gaveta de baixo e o soltar arquivo". Asserts `t-vtt-grade` e
+`t-vtt-telas`.
+
+## SESSÃO DE 2026-12-29 · CENA EM BRANCO À VISTA DE QUEM JOGA
+
+A cena nascia sem largura nem altura, `caixaDoPiso` voltava null e quem joga só recebia o próprio token. Agora ela nasce com 30 por 30
+casas (`cenaEmBranco`, `CASAS_DA_CENA_EM_BRANCO`, em `vtt/contrato-cena.js`). A que já existia não é regravada: sem tamanho e sem imagem
+no piso, a borda da visão é de 20.000 px para cada lado da origem, porque os tokens dela também estão em posições negativas. A regra de
+visão não mudou. A memória do explorado só guarda posição positiva, então na cena antiga o lado negativo não fica lembrado depois de sair
+da vista. Asserts: `t-vtt-projecao`, parte 16.
+
+## SESSÃO DE 2026-12-28 · ABA ENCONTROS E SALAS
+
+Branch `vtt-aba`, sem commit, publicação prevista para 31/12 depois do teste do autor. Encontros e Salas viraram um item só no menu do site e uma página só, na composição B (Salas em cima), em `/Criatura`, `/Jogador` e `/Afty`. Criar Sala é um passo, com o Encontro nascendo por trás. O armazenamento por Sala e da conta vem de `uso_das_salas` (SQL da worktree `.vtt-usabilidade`, por aplicar), e sem ela a tela só esconde os números. Descrição em `docs/afty-encontros.md`, "A aba Encontros e Salas". Assert `t-encontros-salas`, e o `t-app-rotas` passou a esperar a barra do site em `/Afty/Encontros`. No caminho saiu um defeito antigo: a barra do topo no celular não ocupava a largura toda nas bibliotecas públicas.
+
+## SESSÃO DE 2026-12-28 · MAPA NO GRUPO SITE (branch `vtt-site`, a publicar em 31/12)
+
+- **Onde:** `GRUPOS_DO_VTT` (`rota-encontros.js`) tem `afty` e `site`. `/EraDeOuro` e `/Eclesiastes` seguem só com `dev_vtt`.
+- **Ação da 2.5.2 só conta** (decisão do autor): o ataque do Mestre pelo mapa soma a Ação (`comAcaoContada`, `m252-vital.js`) e nunca é impedido. Passou do limite, a janela Atacar e a parte Ações da Ficha mostram "Ação Comum Acima do Limite: 2 de 1". O Ataque de Oportunidade não soma de novo, porque o aceite já gastou a Reação. PE não mudou. Área rolada alvo por alvo conta uma Ação por alvo, e Recuperar desfaz.
+- **Pedido de dano por cima do mapa:** `PedidosNoMapa` (`LutaDoMestre.jsx`) mostra até dois, com Aceitar e Recusar. O que espera um jogador fica só na aba Pedidos.
+- **Nuvem:** no site as chaves do mapa são lidas só ao entrar nos Encontros. Ver `docs/nuvem-supabase.md`, "Chaves do VTT na nuvem".
+- **Asserts:** `t-vtt-liberacao`, `t-acoes-do-turno`, `t-vtt-preserva` e `t-app-entradas`. Os blocos "sem o mapa" de `t-vtt-preserva`, `t-sala-co-mestre`, `t-sala-recuperacao`, `t-vtt-migracao` e `t-vtt-tokens` passaram a usar `eradeouro`.
+
+## SESSÃO DE 2026-12-28 · A GAVETA DE BAIXO E O SOLTAR ARQUIVO NO MAPA
+
+Branch `vtt-gaveta`, sem commit. O Mestre arrasta combatentes, criaturas, tokens e imagens da gaveta para o mapa, e solta arquivos do
+computador direto nele. Token com arte própria, calibração da grade, convite na Sala sem cena e a folha Mapas e Tokens no celular. As
+imagens guardadas ficam só no aparelho (decisão do autor). Sem SQL. Guia em `docs/afty-encontros.md`, "A gaveta de baixo e o soltar
+arquivo". Asserts `t-vtt-gaveta`, `t-vtt-midia` e `t-sala-vtt`. Provado na bancada de Supabase de mentira, no computador e no celular.
+
+## SESSÃO DE 2026-12-29 · SALAS PERMANENTES E 5 POR CONTA (BANCO)
+
+Decisões do autor: a Sala não fecha mais por ficar parada, e o limite de abertas vai de 2 para 5. Migração `20261229120000_salas_permanentes.sql`, aplicada em 2026-12-29, espelhada no `salas.sql`. Interruptor `tetos.salas_permanentes`, limite por conta em `limite_de_salas`. O Registro, os desenhos apagados e os materiais escondidos podam o antigo em vez de travar a Sala. A Política de Privacidade mudou junto. Prova `prova-salas-permanentes-pglite`. Guia: `docs/nuvem-supabase.md`, "A Sala permanente". O que falta está em `a-fazer.md`.
+
+## SESSÃO DE 2026-12-28 · ARMAZENAMENTO DE CADA SALA (BANCO)
+
+A RPC `public.uso_das_salas()` devolve, só a quem criou, as imagens de cada Sala com o limite dela e o total da conta com o que aguarda apagar. Migração `20261228120000_uso_das_salas.sql`, aplicada em 2026-12-29 junto da permanente, espelhada no `salas.sql`. Vale com e sem o apoio, em qualquer ordem. Prova `prova-uso-das-salas-pglite`. Guia: `docs/nuvem-supabase.md`, "O armazenamento de cada Sala".
+
 ## SESSÃO DE 2026-12-26 · MAPA LIBERADO NO /AFTY (T-52)
 
 Ordem do autor: o mapa oficial só no `/Afty`, para os amigos coletarem impressões. `vttLigado(armazem, grupo)` liga o grupo `afty` sem chave, e os outros seguem só com `dev_vtt`. A Sala usa o grupo dela, inclusive na recuperação. A nuvem lê as chaves do mapa em `/Afty`, na Sala e no aparelho que já tem mapa. Assert `t-vtt-liberacao`. As migrações `20261225220000`, `20261225230000` e `20261225233000` foram aplicadas no projeto. Como desligar: `docs/nuvem-supabase.md`, "Para desligar, nesta ordem".

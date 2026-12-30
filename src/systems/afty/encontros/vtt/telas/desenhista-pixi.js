@@ -446,14 +446,18 @@ function criarPintorPixi(aoPerder) {
     const t = s.tokens.find((x) => x.id === id);
     if (!t) return;
     const d = ladoDoToken(t, s.modelo.celula) * z;
-    const { arcos, ponta } = marcasDoToken({
+    const { arcos, tracos = [], ponta } = marcasDoToken({
       d, vez: id === s.interface.vez, selecionado: s.interface.selecao.includes(id), alvo: id === s.interface.alvo,
-      barra: faixas.get(id)?.barra,
+      barra: faixas.get(id)?.barra, quadro: t.quadro,
     });
     for (const a of arcos) {
       const r = a.r / z;
       traco.moveTo(t.x + Math.cos(a.de) * r, t.y + Math.sin(a.de) * r).arc(t.x, t.y, r, a.de, a.ate)
         .stroke({ color: a.contorno ? CONTORNO : a.claro ? CLARO_DA_MARCA : s.cores.destaqueTexto, width: a.largura / z });
+    }
+    for (const l of tracos) {
+      traco.poly(l.pontos.flatMap(([x, y]) => [t.x + x / z, t.y + y / z]), l.fechado)
+        .stroke({ color: l.contorno ? CONTORNO : l.claro ? CLARO_DA_MARCA : s.cores.destaqueTexto, width: l.largura / z, join: "miter" });
     }
     if (!ponta) return;
     traco.poly(ponta.flatMap(([x, y]) => [t.x + x / z, t.y + y / z]), true)

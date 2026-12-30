@@ -4,17 +4,24 @@
    nova para a mais antiga. */
 export const NOVIDADES_RECENTES = [
   {
+    versao: "0.21.0",
+    titulo: "Mapa nas Salas",
+    notas: [
+      { data: "2026-12-30", texto: "Encontros e Salas agora ficam juntos na página inicial. Dali você cria uma Sala, copia o convite, vê quanto ela já ocupa e volta para o jogo." },
+      { data: "2026-12-30", texto: "O mapa saiu do teste. Toda Sala nova de Jogador ou de Criatura já nasce com ele. Salas abertas antes continuam sem mapa, então crie uma nova para usar." },
+      { data: "2026-12-30", texto: "As Salas ficam abertas até você fechar, e cada conta pode ter até 5. Depois de fechada, a Sala é apagada em 14 dias." },
+      { data: "2026-12-30", texto: "No computador, solte uma imagem em cima do mapa e escolha se ela vira cenário ou token. A gaveta de baixo guarda os mapas, tokens e imagens do seu aparelho, prontos para arrastar." },
+      { data: "2026-12-30", texto: "Um token não precisa mais de ficha. Coloque só o nome, com ou sem imagem, e use Ligar Ficha no menu do token quando quiser." },
+      { data: "2026-12-30", texto: "No menu do token você troca a imagem e escolhe entre Redondo e Original, que mostra a imagem inteira." },
+      { data: "2026-12-30", texto: "Se o mapa ficou com as casas do tamanho errado, use Ajustar Grade. Não precisa importar de novo, e os tokens, as paredes e a névoa continuam lá." },
+      { data: "2026-12-30", texto: "Quem joga ataca direto no mapa, com o botão direito no alvo. O pedido de dano aparece por cima do mapa do Mestre, que aceita ou recusa ali mesmo." },
+    ],
+  },
+  {
     versao: "0.20.2",
     titulo: "Política de Privacidade",
     notas: [
       { data: "2026-12-26", texto: "A Política de Privacidade agora explica em detalhe o que uma Sala com mapa guarda, quem vê cada coisa e por quanto tempo." },
-    ],
-  },
-  {
-    versao: "0.20.1",
-    titulo: "Explosão Encadeada",
-    notas: [
-      { data: "2026-12-25", texto: "A Explosão Encadeada do Conjurador agora rola o dado a mais sozinha nos Feitiços de dano, e a Explosão Máxima soma o +4 de cada um." },
     ],
   },
 ];

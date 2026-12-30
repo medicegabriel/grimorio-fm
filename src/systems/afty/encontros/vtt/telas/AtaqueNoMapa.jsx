@@ -11,6 +11,7 @@ import { AVISO_COBERTURA_TOTAL } from "../automacao/ataque";
 import {
   analisarAtaqueNoMapa, combatenteDe, estadoDoCombatente, modoDoAtaque, passosDoAtaque, posicaoParaAtaque, rolarAtaqueNoMapa, rolarDanoDoUso, rolarTRDoAlvo,
   usosDoCombatente, ataqueDaFicha, danoDaFicha, consumirUso, TIPOS_DANO,
+  acoesAcimaDoLimite, avisoAcimaDoLimite, comAcaoContada,
 } from "../automacao/ataque-no-mapa";
 
 /* VTT dos Encontros, o ATAQUE NO MAPA (T-38, T-41 e T-42 na tela de T-19). 2026-12-21.
@@ -175,6 +176,11 @@ export default function AtaqueNoMapa({
     setErroFicha(null);
     const contexto = { ...analise.contexto, acertou: ditos.acertou ?? undefined, trResultado: ditos.trResultado ?? undefined };
     const rolagens = {};
+    // A 2.5.2 só conta a Ação, sem impedir (decisão do autor, 2026-12-28). A oportunidade já gastou a Reação no aceite.
+    if (uso.motor === "252" && !oportunidade) {
+      const conta = acoes.sessao(atacanteId, (s) => comAcaoContada(s, encontro.rodada, uso.acao));
+      if (!conta?.ok && !conta?.semMudanca) setErroFicha(conta?.erro ?? "Ação Não Contada");
+    }
     // Resultado dito pela mesa: não rola, e o item fica Manual com o que a mesa disse (contrato de ataque.js).
     if (uso.feitico) {
       const id = novaOperacao();
@@ -236,6 +242,8 @@ export default function AtaqueNoMapa({
     ...(analise.desvantagem?.motivos ?? []).map((m) => `Desvantagem: ${m}`),
     ...(uso?.tiposMistos ? ["Dano de Vários Tipos"] : []),
   ] : [];
+  const acimaDoLimite = atacante?.motor === "252" && atacante.derivado
+    ? acoesAcimaDoLimite(atacante.estado, encontro.rodada, atacante.derivado.snapshot) : [];
   const manuais = analise ? [analise.alcance, analise.linhaDeVisao, analise.cobertura].filter((p) => p?.aviso).map((p) => p.aviso) : [];
 
   const rodape = resultado ? (
@@ -340,6 +348,7 @@ export default function AtaqueNoMapa({
           </>
         )}
         {bloqueio && !avisos.includes(bloqueio) && <Aviso>{bloqueio}</Aviso>}
+        {acimaDoLimite.map((a) => <Aviso key={a.tipo}>{avisoAcimaDoLimite(a)}</Aviso>)}
         {erroFicha && <Aviso>{erroFicha}</Aviso>}
         {resultado?.ficha && <ConfirmarNoMapa {...{ atacante, alvoId, uso, resultado, acoes, faces }} nomeAlvo={nome(alvoId)} />}
         {resultado?.partes.length > 0 && <Campo rotulo="Rolagens"><span>{resultado.partes.join(", ")}</span></Campo>}

@@ -23,7 +23,7 @@ import {
   nuvemAtiva, SUPABASE_URL, SUPABASE_ANON_KEY,
   chaveDaPessoa, ehChaveDeFichas, temSessaoOuRetorno, destinoDoLogin,
 } from "./nuvem-config";
-import { paginaDaSala, vttLigado } from "../systems/afty/encontros/rota-encontros";
+import { paginaDaSala, paginaLeOMapa } from "../systems/afty/encontros/rota-encontros";
 import { limitarRemovidos, normalizarRemovidos } from "../systems/afty/encontros/vtt/contrato-chave";
 
 const CHAVE_ESTADO = "nuvem_estado_v1";
@@ -648,7 +648,7 @@ let vttSemServidor = false;
 let avisouSemServidorVtt = false;
 // A RPC não existe no projeto (a migração ainda não foi aplicada): o PostgREST responde PGRST202 com 404.
 const rpcAusente = (e) => e?.code === "PGRST202" || e?.code === "42883" || e?.status === 404;
-let vttPedido = false; // a recuperação de uma Sala pediu o caminho nesta sessão
+let vttPedido = false; // a recuperação de uma Sala ou a entrada nos Encontros pediu o caminho nesta sessão
 let vttLido = false; // as chaves do VTT desta conta já foram lidas nesta sessão
 /* O aparelho já tem mapa: uma chave do VTT gravada, ou uma sincronizada ou por apagar no estado. O estado vazio, que toda leitura
    grava, não conta. `local` é o `lerLocal` que quem chama já tem na mão, e sem ele só os nomes das chaves são lidos. */
@@ -660,11 +660,11 @@ function temVttNoAparelho(local) {
     return Object.keys(e.chaves).length > 0 || Object.keys(e.apagar).length > 0;
   } catch { return false; }
 }
-/* O caminho do VTT roda agora? Para quem usa o mapa: a página do grupo com ele ligado (ou `dev_vtt`), a página da Sala, que só
-   sabe o grupo depois da leitura inicial, e o aparelho que já tem mapa, em qualquer rota. Sempre com a RPC no projeto e fora do
+/* O caminho do VTT roda agora? Para quem usa o mapa: a página que o lê (`paginaLeOMapa`), a página da Sala, que só sabe o grupo
+   depois da leitura inicial, e o aparelho que já tem mapa, em qualquer rota. Sempre com a RPC no projeto e fora do
    armazém desligado num aparelho já migrado (`armazemFaltandoNoMigrado`). */
 const caminhoVttLigado = (local = null) => !vttSemServidor && !armazemFaltandoNoMigrado()
-  && (vttPedido || vttLigado() || paginaDaSala() || temVttNoAparelho(local));
+  && (vttPedido || paginaLeOMapa() || paginaDaSala() || temVttNoAparelho(local));
 /* Uma conversa do VTT por vez: as duas leem o estado, esperam a rede e o gravam. */
 let filaVtt = Promise.resolve();
 const naFilaVtt = (fn) => {
@@ -682,10 +682,11 @@ async function lerVttDaNuvem(sb, local) {
   vttLido = true;
   return n > 0;
 }
-/* A recuperação de uma Sala chama isto antes de gravar cena e chave do mapa (`globalThis.__fmNuvemVtt.garantirLeitura`): liga o
+/* A recuperação de uma Sala chama isto antes de gravar cena e chave do mapa (`globalThis.__fmNuvemVtt.garantirLeitura`), e o App ao
+   entrar nos Encontros por dentro do site (`useMapaDaNuvem`): liga o
    caminho nesta sessão e espera a leitura. Volta false só quando a nuvem devia responder e não respondeu, ou com a página recarregando. Sem conta na nuvem
    pessoal, sem as RPCs ou com o armazém desligado não há o que ler. */
-async function garantirLeituraVtt() {
+export async function garantirLeituraVtt() {
   vttPedido = true;
   await conexao;
   if (recarregando) return false; // a próxima abertura recupera
@@ -709,6 +710,11 @@ const rpcDe = (sb) => async (nome, args) => {
   if (error) throw error;
   return data;
 };
+/* O armazém só avisa as OUTRAS abas. A tela aberta (o Encontro e a loja de cenas) ouve o mesmo evento `storage`. */
+function avisarEstaAba(key, oldValue, newValue) {
+  if (typeof StorageEvent === "undefined" || typeof window === "undefined") return;
+  window.dispatchEvent(new StorageEvent("storage", { key, oldValue: oldValue ?? null, newValue: newValue ?? null, storageArea: localStorage }));
+}
 function aplicarEscritas(escritas) {
   let n = 0;
   for (const { chave, antes, depois } of escritas) {
@@ -716,6 +722,7 @@ function aplicarEscritas(escritas) {
     try { agora = localStorage.getItem(chave); } catch { continue; }
     if ((agora ?? null) !== (antes ?? null)) continue; // mudou aqui durante a rede: a próxima rodada resolve
     gravarCru(chave, depois);
+    avisarEstaAba(chave, antes, depois);
     n++;
   }
   return n;

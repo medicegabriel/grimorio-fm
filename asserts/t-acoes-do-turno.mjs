@@ -54,6 +54,18 @@ t("gasto de um combate anterior não volta no combate novo", usadas(V.emAcoesUsa
 const bonus = (() => { try { return usadas(consumirUso(cs, dBonus, { motor: "252", acao: "bonus" }, 1, "w"), 1); } catch (e) { return e.message; } })();
 t("o mapa gasta a Ação Bônus", bonus, [0, 1, 0, 0, 0]);
 
+/* O ataque do Mestre pelo mapa só conta (decisão do autor, 2026-12-28). */
+const conta = (s, tipo, n = 1) => { for (let i = 0; i < n; i += 1) s = V.comAcaoContada(s, 1, tipo); return s; };
+t("o terceiro ataque passa do limite e conta", usadas(conta(cs, "comum", 3), 1), [3, 0, 0, 0, 0]);
+t("no limite não há aviso, acima há", [V.acoesAcimaDoLimite(conta(cs, "comum", 2), 1, ficha), V.acoesAcimaDoLimite(conta(cs, "comum", 3), 1, ficha).map(V.avisoAcimaDoLimite)], [[], ["Ação Comum Acima do Limite: 3 de 2"]]);
+t("a Ação Completa conta a Comum e a Bônus, mesmo sem Bônus na ficha", [usadas(conta(cs, "completa"), 1), V.acoesAcimaDoLimite(conta(cs, "completa"), 1, ficha).map(V.avisoAcimaDoLimite)], [[1, 1, 0, 0, 0], ["Ação Bônus Acima do Limite: 1 de 0"]]);
+t("a Livre, a desconhecida e a sem tipo não mexem no estado", ["livre", "outra", null].map((x) => V.comAcaoContada(cs, 1, x) === cs), [true, true, true]);
+t("o excesso some no turno dela", V.acoesAcimaDoLimite(V.turnoIniciaTurno(conta(cs, "comum", 3), d, {}), 2, ficha), []);
+{
+  const tela = readFileSync(new URL("systems/afty/encontros/vtt/telas/AtaqueNoMapa.jsx", SRC), "utf8");
+  t("a janela conta a da 2.5.2 fora da oportunidade", tela.includes('if (uso.motor === "252" && !oportunidade) {'), true);
+}
+
 t("sem reação no mapa", semReacaoDoEncontro({ encontro: encontro(1), derivados: { a: d } }), { a: true });
 t("na virada segue sem reação no mapa", semReacaoDoEncontro({ encontro: encontro(2), derivados: { a: d } }), { a: true });
 const noTurno = { rodada: 2, combatentes: [{ id: "a", tipo: "copia", motor: "252", combatState: V.turnoIniciaTurno(um, d, {}) }] };

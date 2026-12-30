@@ -5,7 +5,7 @@ import AftyFicha from "./systems/afty/ficha/AftyFicha";
 import { quandoOcioso, useListaAdiada } from "./celular/usar-lista-adiada";
 import { grupoDaRota } from "./systems/afty/encontros/listas";
 /* A volta da Sala e a chave de aparelho da moldura nova vêm do rework dos Encontros (etapa 1, 2026-11-18). */
-import { caminhoDe, lerCaminho, lerOrigemDaSala, ligarMolduraDoAparelho } from "./systems/afty/encontros/rota-encontros";
+import { caminhoDe, lerCaminho, lerOrigemDaSala, ligarMolduraDoAparelho, vttLigado } from "./systems/afty/encontros/rota-encontros";
 import LivrosDoSite from "./home/LivrosDoSite";
 import useCreatureStorage from "./components/useCreatureStorage";
 import useDashboardView from "./useDashboardView";
@@ -17,6 +17,7 @@ import ContaNuvem from "./nuvem/ContaNuvem";
 import EstadoDaBiblioteca from "./nuvem/EstadoDaBiblioteca";
 import AvisoMudanca from "./nuvem/AvisoMudanca";
 import { enviar as enviarNuvem, lerEstadoNuvem, lerLeituraInicial, ouvirNuvem } from "./nuvem/nuvem-sync";
+import { useMapaDaNuvem } from "./nuvem/usar-mapa-da-nuvem";
 import { ehHostAntigo, nuvemAtiva, ORIGEM_NOVA } from "./nuvem/nuvem-config";
 /* Fichas por Link (2026-12-02, docs/fichas-por-link.md): FOLHA, só diz se a ficha pode ter link. O diálogo vem sob demanda. */
 import { fichaCompartilhavel } from "./nuvem/link-projecao";
@@ -66,6 +67,8 @@ const PainelBalanceamento = React.lazy(() => import("./systems/afty/balanceament
 /* O Encontro unificado (etapa 6a, 2026-11-17): as três listas e o novo Encontro, no lugar do AftyEncontros e do
    EncountersDashboard e EncounterTracker da 2.5.2 (que seguem em src/components/, intocados e sem uso aqui). */
 const ListaDeEncontros = telaSobDemanda(() => import("./systems/afty/encontros/telas/ListaDeEncontros"));
+/* A aba única Encontros e Salas (2026-12-28), em /Jogador, /Criatura e /Afty. A Era de Ouro e o Eclesiastes seguem na lista acima. */
+const EncontrosESalas = telaSobDemanda(() => import("./home/encontros-salas/EncontrosESalas"));
 const EncontroTela = telaSobDemanda(() => import("./systems/afty/encontros/telas/EncontroTela"));
 /* A lista vazia do compêndio fora do `/`, com identidade fixa para não refazer as listas do Dashboard a cada render. */
 const SEM_COMPENDIO = [];
@@ -195,7 +198,7 @@ function GrimorioApp() {
      `pronto` é false e as telas de Encontro mostram o Carregando. */
   const [querLista, setQuerLista] = useState(false);
   const [listaEncontros, ponteDaLista] = useListaAdiada(grupoDaRota(rotaId), { ativo: !rotaSala, quer: querLista });
-  const listaPronta = listaEncontros.pronto;
+  const listaViva = listaEncontros.pronto;
 
   /* Com conta, a busca das Salas fechadas (abaixo) pede a lista quando o navegador fica ocioso, fora da abertura (E10). */
   const [vezDoFechamento, setVezDoFechamento] = useState(false);
@@ -219,7 +222,7 @@ function GrimorioApp() {
   const listaAtiva = !rotaSala;
   useEffect(() => {
     // Espera a lista de verdade: com a de espera o `importar` não faria nada e o Encontro Finalizado se perderia.
-    if (rotaSala || !listaPronta) return undefined;
+    if (rotaSala || !listaViva) return undefined;
     let vivo = true;
     const tentar = () => {
       if (!vivo || !lerEstadoNuvem().usuario) return;
@@ -231,7 +234,7 @@ function GrimorioApp() {
     tentar();
     const sair = ouvirNuvem(tentar);
     return () => { vivo = false; sair(); };
-  }, [rotaSala, listaPronta, listaAtiva, grupoDaLista, importarNaLista]);
+  }, [rotaSala, listaViva, listaAtiva, grupoDaLista, importarNaLista]);
 
   /* ⚠ A TELA MORA NO HISTÓRICO DO NAVEGADOR (etapa E2 do app de celular, 2026-11-19, docs/app-celular.md). Até aqui era um
      `useState` solto, e o Voltar do celular saía do site no meio de uma Ficha. Agora `ir` empilha, `substituir` troca e
@@ -257,6 +260,10 @@ function GrimorioApp() {
   });
   // A primeira tela de Encontro (ou a vez do fechamento) liga a ponte da lista, e ela fica ligada.
   if (!querLista && (view.name === "encounter" || view.name === "encounters" || vezDoFechamento)) setQuerLista(true);
+  // As telas de Encontro esperam também as chaves do mapa na nuvem, lidas só na entrada delas.
+  const nosEncontros = !rotaSala && (view.name === "encounter" || view.name === "encounters");
+  const mapaPronto = useMapaDaNuvem(nosEncontros && vttLigado(undefined, grupoDaRota(rotaId)));
+  const listaPronta = listaViva && mapaPronto;
   // O telefone de agora (a consulta única do app, que também pega o celular deitado). Decide a casca da Guilda (etapa E8).
   const celularNaTela = useCelular();
   // As bibliotecas mistas perguntam o tipo antes de abrir o criador.
@@ -494,9 +501,10 @@ function GrimorioApp() {
     onIr: rotaPublica ? undefined : goToDashboard,
   }), [rotuloDaRota, rotaId, rotaPublica, goToDashboard]);
   // De dentro de um Encontro, a lista é para TRÁS no histórico (a mesma volta do botão), e não uma entrada nova.
+  const comAbaUnica = rotaPublica || rotaId === "afty";
   const trilhaLista = useMemo(() => ({
-    rotulo: "Encontros", href: caminhoDe(rotaId, { name: "encounters" }), onIr: voltarAosEncontros,
-  }), [rotaId, voltarAosEncontros]);
+    rotulo: comAbaUnica ? "Encontros e Salas" : "Encontros", href: caminhoDe(rotaId, { name: "encounters" }), onIr: voltarAosEncontros,
+  }), [comAbaUnica, rotaId, voltarAosEncontros]);
 
   const handleDuplicateEncounter = useCallback((id) => {
     listaEncontros.duplicar(id);
@@ -566,7 +574,9 @@ function GrimorioApp() {
      iguais aos de /Jogador e /Criatura. No celular quem manda é a casca da Guilda, que fica como está. */
   const molduraDaGuilda = !!mesa && !cascaNoCelular && !rotaSala;
   const bibliotecaComMoldura = bibliotecaPublica || (molduraDaGuilda && view.name === "dashboard");
-  const encontrosComMoldura = encontrosPublicos || (molduraDaGuilda && view.name === "encounters");
+  /* No /Afty só a aba Encontros e Salas tem a moldura. O Encontro aberto segue de tela cheia, com a volta na trilha. */
+  const abaUnica = comAbaUnica && !rotaSala && view.name === "encounters";
+  const encontrosComMoldura = encontrosPublicos || abaUnica || (molduraDaGuilda && view.name === "encounters");
   const molduraPublica = bibliotecaComMoldura || encontrosComMoldura;
   const enderecoInicio = ehHostAntigo() ? ORIGEM_NOVA : "/";
 
@@ -762,7 +772,7 @@ function GrimorioApp() {
         />
       );
     },
-    encounters: () => (!listaPronta ? <Carregando /> :
+    encounters: () => (!listaPronta ? <Carregando /> : abaUnica ? <EncontrosESalas lista={listaEncontros} onAbrir={goToEncounter} /> :
       <ListaDeEncontros lista={listaEncontros} onAbrir={goToEncounter} onVoltar={goToDashboard} semVoltar={cascaNoCelular}
         trilha={cascaNoCelular ? null : [trilhaInicio]} publica={encontrosComMoldura} />
     ),
@@ -787,7 +797,8 @@ function GrimorioApp() {
         {molduraPublica && (
           <BarraLateralSite atual={encontrosComMoldura ? "encontros" : mesa ? "eradeouro" : rotaId === "player" ? "player" : "criatura"}
             inicio={enderecoInicio} encontros={trilhaLista.href} onEncontros={irAosEncontrosPeloMenu}
-            guilda={mesa ? { href: trilhaInicio.href, onIr: goToDashboard } : null} />
+            guilda={mesa ? { href: trilhaInicio.href, onIr: goToDashboard } : null}
+            grimorio={rotaId === "afty" ? { href: trilhaInicio.href, onIr: goToDashboard } : null} />
         )}
         <div className={`flex-1${bibliotecaComMoldura ? " biblioteca-painel" : ""}${encontrosComMoldura ? " biblioteca-painel-encontros" : ""}`}>
           {rotaSala ? (

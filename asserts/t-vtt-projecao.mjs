@@ -537,6 +537,71 @@ const base = (extra = {}) => ({ cena: cena(), piso: "p1", tokens, visoes, donos,
   t("15. a porta a 1 px do limite, atrás da parede, não chega a quem joga", rente.area.elementos.portas, []);
 }
 
+/* ------------------------------------------------------------------ 16. a Cena em Branco: a que nasce agora e a que já existia */
+{
+  const { cenaEmBranco, normalizarNevoa } = await import(`${vtt}contrato-cena.js`);
+  const { caixaDoPiso } = await import(`${vtt}visao-worker.js`);
+  const nova = (piso = {}, extra = {}) => { const c = cenaEmBranco({ nome: "Mesa", grupo: "site", celulaPx: 100 }); return normalizarCena({ ...c, ...extra, id: "c1", pisos: [{ ...c.pisos[0], ...piso }] }); };
+  const antiga = (piso) => nova(piso, { largura: null, altura: null });
+  const gente = (dx = 0) => [pj("a", 150 + dx, 150), tk("lobo", 550 + dx, 250), tk("sombra", 350 + dx, 150), tk("espiao", 250 + dx, 350, { escondido: true })].map((x) => ({ ...x, piso: "terreo" }));
+  const ver = (c, tokens, extra = {}, opcoes = {}) => P.projetarVista({ cena: c, piso: "terreo", tokens, visoes, donos, ...extra }, jogador("a"), opcoes);
+  // As contas: sem o conserto, a nova e a antiga entregavam só o próprio token, com a área vazia.
+  t("16. nova: tem tamanho, a grade e um piso", [nova().largura, nova().altura, nova().grade.celulaPx, nova().pisos.length], [3000, 3000, 100, 1]);
+  t("16. nova: quem joga vê a cena inteira", ver(nova(), gente()).area.poligono, [[[3000, 3000], [0, 3000], [0, 0], [3000, 0]]]);
+  t("16. nova: chegam o próprio e o revelado, nunca o Oculto nem o Escondido no Mapa", ids(ver(nova(), gente())), ["a", "lobo"]);
+  for (const [nome, dx] of [["positiva", 0], ["negativa", -1000]]) {
+    t(`16. antiga, posição ${nome}: o mesmo que a nova`, [ids(ver(antiga(), gente(dx))), ver(antiga(), gente(dx)).area.poligono.length], [["a", "lobo"], 1]);
+    t(`16. antiga, posição ${nome}, com Visão Compartilhada: o Oculto segue de fora`, ids(ver(antiga(), gente(dx), {}, { visaoCompartilhada: true })), ["a", "lobo"]);
+  }
+  const muro = { paredes: [{ id: "m", a: [450, 0], b: [450, 3000], tipo: "parede" }] };
+  t("16. a parede esconde quem está atrás dela, na nova", ids(ver(nova(muro), gente())), ["a"]);
+  const sala = { paredes: [[[0, 0], [450, 0]], [[450, 0], [450, 450]], [[450, 450], [0, 450]], [[0, 450], [0, 0]]].map(([a, b], i) => ({ id: "s" + i, a, b, tipo: "parede" })) };
+  t("16. antiga fechada por paredes: a mesma área da nova, até a parede", ver(antiga(sala), gente()).area.poligono, ver(nova(sala), gente()).area.poligono);
+  t("16. antiga fechada por paredes: quem está fora não chega", ids(ver(antiga(sala), gente())), ["a"]);
+  for (const [nome, c] of [["nova", nova], ["antiga", antiga]]) {
+    const nevoa = (passos) => ({ nevoa: { ligada: true, passos } });
+    const coberta = ver(c(nevoa([])), gente());
+    t(`16. ${nome} com a névoa ligada e nada revelado: só o próprio token`, [ids(coberta), coberta.area.poligono, coberta.area.memoria?.faixas], [["a"], [], []]);
+    const parte = ver(c(nevoa([{ modo: "revelar", forma: retangulo(100, 100, 400, 200) }])), gente());
+    t(`16. ${nome} com um Revelar: só o retângulo dele`, [ids(parte), parte.area.poligono.map((anel) => anel.map(String).sort())], [["a"], [["100,100", "100,200", "400,100", "400,200"]]]);
+    t(`16. ${nome} na Escuridão sem luz: nada à vista`, ver({ ...c(), ambiente: { luz: "escuridao", cor: null } }, gente()).area.poligono, []);
+    // A névoa da Sala vem na linha dela, e vale por cima da cena.
+    t(`16. ${nome} com a névoa que veio do banco`, ids(ver(c(), gente(), { nevoa: normalizarNevoa({ ligada: true, passos: [] }) })), ["a"]);
+  }
+  // A borda é a única coisa que muda: a cena sem tamanho dá a mesma vista que a declarada de 40.000 px, com tudo 20.000 px para o lado.
+  let semente = 7;
+  const acaso = (n) => { semente = (semente * 1664525 + 1013904223) >>> 0; return Math.floor((semente / 2 ** 32) * n); };
+  const diferentes = [];
+  let escondidos = 0;
+  for (let k = 0; k < 60; k++) {
+    const ponto = () => [acaso(2400) - 1200, acaso(2400) - 1200];
+    const paredes = Array.from({ length: 10 }, (_, i) => ({ id: "w" + i, a: ponto(), b: ponto(), tipo: ["parede", "terreno", "janela"][acaso(3)] }));
+    const portas = [{ id: "d", a: ponto(), b: ponto(), estado: ["aberta", "fechada"][acaso(2)] }];
+    const passos = k % 3 ? [] : [{ modo: "revelar", forma: retangulo(...ponto(), ...ponto()) }];
+    const lugares = ["a", "lobo", "urso", "sombra"].map((id) => [id, ...ponto()]);
+    const S = 20000;
+    const mais = ([x, y], d) => [x + d, y + d];
+    const montar = (c, d) => ver(c({
+      paredes: paredes.map((w) => ({ ...w, a: mais(w.a, d), b: mais(w.b, d) })), portas: portas.map((w) => ({ ...w, a: mais(w.a, d), b: mais(w.b, d) })),
+      nevoa: { ligada: passos.length > 0, passos: passos.map((p) => ({ ...p, forma: { ...p.forma, pontos: p.forma.pontos.map((q) => mais(q, d)) } })) },
+    }), lugares.map(([id, x, y]) => ({ ...(id === "a" ? pj : tk)(id, x + d, y + d), piso: "terreo" })));
+    const sem = montar(antiga, 0);
+    const com = montar((piso) => nova(piso, { largura: 2 * S, altura: 2 * S }), S);
+    const volta = com.area.poligono.map((anel) => anel.map((q) => mais(q, -S)));
+    if (JSON.stringify([ids(sem), sem.area.poligono]) !== JSON.stringify([ids(com), volta])) diferentes.push(k);
+    if (ids(sem).length < 3) escondidos++;
+    if (ids(sem).includes("sombra")) diferentes.push(`oculto em ${k}`);
+  }
+  t("16. antiga: 60 cenas sorteadas com paredes, portas e névoa, a mesma vista da cena com tamanho", diferentes, []);
+  t("16. e nelas as paredes esconderam alguém de verdade", escondidos > 10, true);
+  // Quem tem tamanho ou imagem não muda.
+  const caixa = (c) => caixaDoPiso(c, c.pisos[0]);
+  const sha = "a".repeat(64);
+  t("16. com tamanho, a borda é a de antes", caixa(cena()), { x0: 0, y0: 0, x1: 1000, y1: 1000 });
+  t("16. com a imagem no lugar, a borda é a dela", caixa(antiga({ mapas: [{ midia: sha, x: 10, y: 20, largura: 300, altura: 200 }] })), { x0: 10, y0: 20, x1: 310, y1: 220 });
+  t("16. com a imagem ainda sem tamanho, segue sem borda", caixa(antiga({ mapas: [{ midia: sha }] })), null);
+}
+
 if (falhas.length) {
   console.log(`FALHAS (${falhas.length}):`);
   for (const f of falhas) console.log("  " + f);

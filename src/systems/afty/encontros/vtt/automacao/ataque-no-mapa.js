@@ -403,6 +403,7 @@ export { TIPOS_DANO } from "../../../afty-equipamentos";
 export { rolarDanoDoUso };
 /* As telas do VTT não importam o modelo do Encontro (assert t-vtt-telas): o diálogo lê o combatente por aqui. */
 export { combatenteDe, estadoDoCombatente };
+export { acoesAcimaDoLimite, avisoAcimaDoLimite, comAcaoContada } from "../../motores/m252-vital";
 
 /** O TR do alvo, pelo motor dele: a 2.5.2 pelo painel, o Afty pela Resistência da Ficha. Null sem aquele teste. */
 export function rolarTRDoAlvo(alvo, tipo, { modo = "normal" } = {}, rng = Math.random) {

@@ -2,6 +2,30 @@
 
 Arquivo ÚNICO de coisas a fazer. Vale para o Grimório 2.5.2, para o Afty e para o que for geral.
 
+## Aba Encontros e Salas: o que falta provar (2026-12-30)
+
+**Falta:** com contas de verdade, a volta do login Google e do Discord com o diálogo Criar Sala aberto.
+
+## VTT, gaveta de baixo: o que ficou de fora (2026-12-28)
+
+- **Segundo Mestre sem a imagem:** a arte do token só sobe do aparelho que a tem. O outro Mestre vê o token com as iniciais.
+- **Pacote exportado:** a arte do marcador não vai no arquivo (`marcadorDe`, `vtt/pacote.js`).
+- **Aba com o build anterior:** se ela gravar o Encontro, a `arte` do marcador se perde, porque o saneamento de lá não conhece o campo.
+- **A Ordem** ainda mostra as iniciais do marcador com arte.
+- **Imagem trocada com o jogador fora do ar:** quem estava sem conexão na hora do aviso só vê a imagem nova ao reabrir a Sala.
+- **Mapa pelo celular:** a galeria é só para token, então quem só tem o celular começa de Cena em Branco ou de um mapa salvo nele.
+
+## Salas permanentes: o que falta (2026-12-29)
+
+**Situação:** o banco está pronto e provado em PGlite (`docs/nuvem-supabase.md`, "A Sala permanente"). O SQL foi aplicado em 2026-12-29.
+
+- **Liberar espaço de uma Sala aberta.** As imagens param em 40 MB por Sala e só voltam fechando a Sala. Falta apagar a imagem que nenhuma cena, token ou material usa: uma RPC que ponha o arquivo em `fila_apagar_midia` (o tipo `arquivo` já existe), a faxina aceitar arquivo de Sala aberta e o botão na tela.
+- **Apagar uma cena da Sala.** Não há RPC nem botão, e o teto é de 30. Até lá: `update sala_interno.tetos set cenas_por_sala = 60;` (os 30 MB seguem valendo).
+- **Salas nas faixas de apoio** (autor, 2026-12-29): 5 de graça, 10 na faixa de R$ 5, 20 na de R$ 10 e sem limite na de R$ 20. A `.apoio-api` troca só `sala_interno.limite_de_salas(p_conta uuid)` (nulo é sem limite), numa migração colada depois da `20261229120000`, e de novo depois de todo `salas.sql`.
+- **"Sem limite" ainda esbarra** em `salas_guardadas` (30, abertas mais fechadas dos últimos 14 dias), em `salas_por_dia` (10) e, se o número for posto em `salas_por_mestre`, no check de 1 a 20 (`tetos_faixas`). Os dois primeiros precisam virar por conta também. Decidir ainda o que acontece com as Salas a mais quando o apoio vence (hoje elas ficam abertas, e só criar outra é recusado).
+- **`.apoio-api` desatualizada.** O `salas.sql` de lá volta a fechar as paradas. Juntar esta mudança nele antes de colar.
+- **Decisão do autor: Sala abandonada.** Nada mais libera espaço sozinho, e o teto do site é 50 GB para todos. Decidir se a Sala parada há muito tempo (por exemplo, 6 meses) recebe um aviso e depois fecha. A consulta para achá-las está no guia.
+
 ## VTT no /Afty: o que falta provar com contas reais (2026-12-26)
 
 **Situação:** o mapa saiu no `/Afty` e as três migrações `20261225*` estão aplicadas no projeto. O autor escolheu testar ele mesmo.
@@ -10,6 +34,13 @@ escondida por mais de cinco minutos: o cliente do Realtime bate o ponto num rel�
 e se a conexão cair quem joga vê Vista Pausada Sem Mestre até ela voltar. Se acontecer, `realtime: { worker: true }` no `createClient`
 (`src/nuvem/nuvem-sync.js`) resolve.
 **Falta medir:** a CPU do Worker `sala-midia` com um envio real de 2 MB (o plano grátis da Cloudflare dá 10 ms).
+
+## VTT no site: o que provar depois de publicar (2026-12-30)
+
+**Situação:** publicado em 2026-12-30 (0.21.0), com o SQL das Salas permanentes e o segredo do envio de imagens aplicados em 2026-12-29.
+**Falta provar com contas reais em `/Criatura`:** criar a Sala, enviar uma imagem perto de 2 MB, quem joga ver o mapa e atacar.
+**Fica:** contas que mandam arquivos de verdade ainda gastam o limite do dia. O teto separado do gratuito vem com o Apoia.se.
+Sala aberta antes da publicação segue sem mapa até fechar.
 
 ## VTT, Área colocada: os outros da Sala veem? (2026-12-25)
 
@@ -437,7 +468,7 @@ formato das chaves. Nenhuma tela o usa ainda.
 
 ### Ninguém chama o recolhimento
 **Onde:** `recolher` e `PREFIXOS_DE_USO` em `midia.js`
-**Situação:** nada é apagado sozinho. Usada é a mídia citada em qualquer `afty_cena_v1:` ou `afty_vtt_v1:`. A carência é de 1 hora e o aviso de pouco espaço começa em 80% da cota, dois números que o plano não dava.
+**Situação:** nada é apagado sozinho. Usada é a mídia citada em qualquer `afty_cena_v1:`, `afty_vtt_v1:` ou lista de Encontros, e a que está na gaveta do mapa. A carência é de 1 hora e o aviso de pouco espaço começa em 80% da cota, dois números que o plano não dava.
 **Precisa:** T-10 chamar depois de `armazemPronto` e da leitura da nuvem, como a limpeza de órfãos. T-33, T-45 e T-66 somarem a `PREFIXOS_DE_USO` a chave de quem guardar mídia fora desses dois prefixos, senão ela é recolhida.
 **Anotado:** 2026-12-08, T-09
 
@@ -459,7 +490,7 @@ A lógica mora em `src/nuvem/sala-midia.js` (FOLHA, assert `t-sala-midia`): o ap
 pela `registrar_midia` e sobe ao Worker. O Worker da Cloudflare confere a assinatura WebP e o SHA-256 e pergunta ao
 banco em toda leitura e todo envio. O gatilho de horário dele apaga a fila no R2, confere e conclui. O SQL que liga isso
 (perguntas do Worker, faxina com segredo e gatilho de apagamento em `salas`) mora em `supabase/sala-midia.sql`, a prova no
-PGlite (142 casos) em `supabase/prova-midia-pglite.mjs` e a casca do Worker em `cloudflare/sala-midia/`, caminhos novos
+PGlite (143 casos) em `supabase/prova-midia-pglite.mjs` e a casca do Worker em `cloudflare/sala-midia/`, caminhos novos
 aprovados pelo autor em 2026-12-09. O roteiro do projeto real está em `docs/vtt-t33-roteiro.md`.
 
 ### Aplicar o SQL, publicar o Worker e rodar o roteiro

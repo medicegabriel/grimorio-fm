@@ -37,7 +37,7 @@ import { useRolagens252 } from "../../ui/usar-rolagens-252";
 
 /* Origem: src/components/fm-action-calc.js:27 (`ACTION_TYPE_LABELS`), copiado para a tela não importar de src/components. */
 const TIPO_DE_ACAO = {
-  comum: "Ação Comum", bonus: "Ação Bônus", rapida: "Ação Rápida", reacao: "Reação", movimento: "Movimento", livre: "Livre",
+  ...V.ROTULO_DA_ACAO_252, livre: "Livre",
 };
 
 const TR = [
@@ -332,7 +332,10 @@ export default function PainelCriatura252({ combatente: c, derivado: d, estado: 
   const s = d.stats ?? {};
   const snap = d.snapshot ?? {};
   const acoesDaFicha = snap.actions?.list ?? [];
-  const acoesDoTurno = rodada > 0 ? V.TIPOS_DE_ACAO_252.map((tipo) => [tipo, snap.actions?.total?.[tipo] ?? 0]).filter(([, max]) => max > 0) : [];
+  const acoesDoTurno = rodada > 0 ? V.TIPOS_DE_ACAO_252
+    .map((tipo) => [tipo, V.acoesUsadas252(cs, rodada, tipo) ? V.limiteDeAcoes252(snap, tipo) : snap.actions?.total?.[tipo] ?? 0])
+    .filter(([tipo, max]) => max > 0 || V.acoesUsadas252(cs, rodada, tipo) > 0) : [];
+  const acimaDoLimite = rodada > 0 ? V.acoesAcimaDoLimite(cs, rodada, snap) : [];
   const habilidades = (snap.features ?? []).filter(Boolean);
   const condicoes = cs.activeConditions ?? [];
   const daAlma = d.almaEstado?.condicoes ?? [];
@@ -545,6 +548,7 @@ export default function PainelCriatura252({ combatente: c, derivado: d, estado: 
             ))}
           </div>
         )}
+        {acimaDoLimite.map((a) => <Aviso key={a.tipo}>{V.avisoAcimaDoLimite(a)}</Aviso>)}
         {acoesDaFicha.length === 0 ? <Vazio titulo="Nenhuma Ação na Ficha" /> : (
           <ul className="ec-acoes">
             {acoesDaFicha.map((a) => <LinhaDaAcao key={a.id ?? a.name} a={a} nomeDaCriatura={snap.name ?? c.nome} onRolar={(pedido) => rolar(comExplosaoEmCadeia(pedido, snap, a))} margemAtaque={snap.critMargins?.ataque} />)}

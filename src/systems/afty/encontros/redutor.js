@@ -2,7 +2,7 @@
 import { motorDe } from "./motores/index";
 import {
   MOTOR, TIPO, VISAO_ORDEM, CONFIG_PADRAO, combatenteDe, ehLigado, jogaTurno, proximoTurno, renumerarCopias,
-  normalizarDono, semIniciativa, estadoDoCombatente, comEstado, idNovo, TIPO_DE_VIRADA, normalizarVirada,
+  normalizarDono, normalizarArte, semIniciativa, estadoDoCombatente, comEstado, idNovo, TIPO_DE_VIRADA, normalizarVirada,
 } from "./modelo";
 import {
   ENCONTRO_STATUS, LADO, podeTransicionar, entradaDeLog, LOG_TIPOS, LOG_MAX, ordenarPorIniciativa, definirIniciativa,
@@ -350,6 +350,20 @@ const registrarAtualizacao = (antes, id, depois) => {
     : antes;
 };
 
+/**
+ * O Encontro sem o que mede o estado ANTIGO de um combatente que trocou de estado: a pilha do Mestre e a última virada guardam
+ * deltas, e o Desfazer de um dano no marcador escreveria a Vida dele por cima da sessão da ficha.
+ */
+function semDeltasDe(e, id) {
+  const { pilhaDoMestre, ultimaVirada, ...resto } = e;
+  const pilha = (pilhaDoMestre ?? []).filter((op) => op?.alvo !== id);
+  return {
+    ...resto,
+    ...(pilha.length ? { pilhaDoMestre: pilha } : {}),
+    ...(ultimaVirada ? { ultimaVirada: { ...ultimaVirada, deltas: (ultimaVirada.deltas ?? []).filter((d) => d?.alvo !== id) } } : {}),
+  };
+}
+
 const FLAGS = { abatido: "abatido", foraDaOrdem: "foraDaOrdem", oculto: "foraDaOrdem" };
 const LADOS = Object.values(LADO);
 
@@ -384,6 +398,54 @@ const HANDLERS = {
     return noEncontro(sem, (x) => ({
       ...x, combatentes: renumerarCopias(x.combatentes), ativoId: e.ativoId === id ? null : e.ativoId,
     }));
+  },
+
+  /* A ARTE do token, em qualquer tipo de combatente (2026-12-29). Troca a arte INTEIRA (`{ midia?, forma? }`): quem muda só uma das
+     duas manda a outra junto. Sem arte válida, tira a que havia. */
+  DEFINIR_ARTE: (m, { id, arte = null }) => comCombatente(m, id, (c) => {
+    const { arte: _antes, ...resto } = c;
+    const nova = normalizarArte(arte);
+    return nova ? { ...resto, arte: nova } : resto;
+  }),
+
+  /* LIGAR FICHA A UM TOKEN (2026-12-29), o inverso de adicionar e pôr no mapa. O marcador vira o `combatente` da ficha NO LUGAR: o
+     mesmo id, e com ele o token, a Vez e tudo que aponta para ele. Ficam do marcador a iniciativa, o lado e as flags, a visão (a
+     criatura não esconde o que já aparecia nem revela o oculto) e a arte. Vêm da ficha o nome, a Vida, a sessão e o dono. O combate
+     dela não começa aqui, como no reforço. A cópia vai para o fim da lista para o Goblin #1 continuar o #1. */
+  LIGAR_FICHA: (m, { id, combatente, sessao = null }) => {
+    const e = m.encontro;
+    const c = combatenteDe(e, id);
+    if (c?.tipo !== TIPO.MARCADOR || !combatente || combatente.tipo === TIPO.MARCADOR) return m;
+    if (ehLigado(combatente) && e.combatentes.some((x) => ehLigado(x) && x.fichaRef.id === combatente.fichaRef.id)) return m;
+    const daFicha = combatente.iniciativa;
+    const iniciativa = semIniciativa(c) ? daFicha
+      : e.status === ENCONTRO_STATUS.ATIVO ? c.iniciativa : { ...c.iniciativa, mod: daFicha.mod };
+    const criatura = combatente.tipo === TIPO.CRIATURA;
+    const ligado = {
+      ...combatente, id, iniciativa, flags: c.flags, visao: criatura ? c.visao : null, ...(c.arte ? { arte: c.arte } : {}),
+    };
+    const combatentes = criatura
+      ? renumerarCopias([...e.combatentes.filter((x) => x.id !== id), ligado])
+      : e.combatentes.map((x) => (x.id === id ? ligado : x));
+    const com = noEncontro(m, (x) => ({ ...semDeltasDe(x, id), combatentes }));
+    return ehLigado(ligado) && sessao ? { ...com, sessoes: { ...(com.sessoes ?? {}), [ligado.fichaRef.id]: sessao } } : com;
+  },
+
+  /* O outro caso: o personagem JÁ está no Encontro. Ele fica com a arte do marcador (se havia), e o marcador sai. O token passa antes,
+     em vtt/tokens.js. Na luta, quem chegou sem iniciativa herda a do marcador, com a Vez se era dele. Quem tem a própria fica no lugar
+     dela, e a Vez do marcador passa adiante, em vez de ficar vazia como no Remover. */
+  LIGAR_PERSONAGEM: (m, { id, personagemId, derivados = {} }) => {
+    const c = combatenteDe(m.encontro, id);
+    const p = combatenteDe(m.encontro, personagemId);
+    if (c?.tipo !== TIPO.MARCADOR || p?.tipo !== TIPO.PERSONAGEM) return m;
+    const herda = m.encontro.status === ENCONTRO_STATUS.ATIVO && semIniciativa(p) && !semIniciativa(c);
+    let com = comCombatente(m, personagemId, (x) => ({
+      ...x, ...(herda ? { iniciativa: c.iniciativa } : {}), ...(c.arte ? { arte: c.arte } : {}),
+    }));
+    if (com.encontro.ativoId === id) {
+      com = herda && jogaTurno(p) ? noEncontro(com, (e) => ({ ...e, ativoId: personagemId })) : passarTurno(com, { derivados });
+    }
+    return HANDLERS.REMOVER(com, { id });
   },
 
   DEFINIR_INICIATIVA: (m, { id, total }) => comCombatente(m, id, (c) => definirIniciativa(c, total)),

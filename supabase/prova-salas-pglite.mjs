@@ -508,6 +508,8 @@ t("ninguém publica broadcast", /row-level security/.test((await como(U.J1, "ins
 
 /* ---------------------------------------------------------------- salas por Mestre, parada, fechar, limpar */
 
+// Com salas_permanentes desligado, como o autor volta atrás (o padrão, ligado, está em prova-salas-permanentes-pglite.mjs).
+await su("update sala_interno.tetos set salas_permanentes = false, salas_por_mestre = 2");
 const [s2] = await linhas(U.M, "select * from public.criar_sala('afty','abcd','Segunda')");
 t("terceira passa do teto", await erro(U.M, "select * from public.criar_sala('afty','abcd','Terceira')"), "Limite de Salas Abertas");
 await su("update public.salas set ultima_atividade = now() - interval '7 hours' where id = $1", [s2.sala_id]);

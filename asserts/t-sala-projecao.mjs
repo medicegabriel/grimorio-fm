@@ -265,8 +265,8 @@ t("não toca em fichas nem em chaves", /public\.(fichas|chaves)\b/.test(sql), fa
 t("pgcrypto no esquema extensions", sql.includes("create extension if not exists pgcrypto with schema extensions;"), true);
 t("bcrypt qualificado", sql.includes("extensions.crypt(") && sql.includes("extensions.gen_salt('bf', 8)"), true);
 t("crypt sem esquema não existe", /(?<!extensions\.)\bcrypt\(/.test(sql), false);
-t("tetos do autor", sql.includes("values (true, 8, 2, 6, 14, 60, 10000, 10)"), true);
-t("tetos preservados ao rodar de novo", /values \(true, 8, 2, 6, 14, 60, 10000, 10\)\s+on conflict \(id\) do nothing;/.test(sql), true);
+t("tetos do autor", sql.includes("values (true, 8, 5, 6, 14, 60, 10000, 10)"), true);
+t("tetos preservados ao rodar de novo", /values \(true, 8, 5, 6, 14, 60, 10000, 10\)\s+on conflict \(id\) do nothing;/.test(sql), true);
 t("código sem ambíguos", sql.includes("'ABCDEFGHJKMNPQRSTUVWXYZ23456789'") && sql.includes("^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$"), true);
 t("código sem I, L, O, 0 e 1", /[ILO01]/.test("ABCDEFGHJKMNPQRSTUVWXYZ23456789"), false);
 t("pg_cron protegido", sql.includes("create extension if not exists pg_cron with schema pg_catalog;")

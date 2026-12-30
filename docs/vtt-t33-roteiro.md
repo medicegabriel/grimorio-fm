@@ -19,7 +19,8 @@ Duas contas de teste: **A** (Mestre, criadora) e **B** (jogador). Uma terceira c
    do site, separados por vírgula), e então:
    - `npx wrangler login`
    - `npx wrangler secret put SUPABASE_ANON_KEY` (a chave anon do projeto)
-   - gerar o segredo da faxina (roteiro no cabeçalho do `sala-midia.sql`) e `npx wrangler secret put SEGREDO_FAXINA`
+   - gerar o segredo do Worker (roteiro no cabeçalho do `sala-midia.sql`) e `npx wrangler secret put SEGREDO_FAXINA`.
+     Ele vale para a faxina e para cada envio: sem ele, o PUT responde 503
    - `npx wrangler deploy`. Anotar o endereço `https://sala-midia.<conta>.workers.dev` (abaixo, `$W`).
 3. No SQL Editor: gravar o SHA-256 do segredo em `sala_interno.faxina_midia` e rodar as conferências do cabeçalho.
 

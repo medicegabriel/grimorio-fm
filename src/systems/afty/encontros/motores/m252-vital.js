@@ -308,6 +308,17 @@ export const acoesUsadas252 = (cs, rodada, tipo) => (gastoVale(cs, rodada) ? cs.
 export const emAcoesUsadas = (cs, rodada, tipo, usados) => comPatch(cs, {
   acoesVtt: { ...(gastoVale(cs, rodada) ? cs.acoesVtt : {}), rodada, [tipo]: Math.max(0, usados) },
 });
+/* O ATAQUE DO MESTRE PELO MAPA SÓ CONTA (decisão do autor, 2026-12-28): soma o gasto sem recusar, e a tela mostra o que passou.
+   A Ação Livre e o tipo desconhecido não têm conta. Quem recusa (a reação e as macros) segue no `consumirUso`. */
+export const comAcaoContada = (cs, rodada, tipo) => custoDaAcao252(tipo).filter((t) => TIPOS_DE_ACAO_252.includes(t))
+  .reduce((x, t) => emAcoesUsadas(x, rodada, t, acoesUsadas252(x, rodada, t) + 1), cs);
+export const limiteDeAcoes252 = (snap, tipo) => snap?.actions?.total?.[tipo] ?? 1;
+/** `[{ tipo, usadas, limite }]` do que passou do limite do turno. */
+export const acoesAcimaDoLimite = (cs, rodada, snap) => TIPOS_DE_ACAO_252
+  .map((tipo) => ({ tipo, usadas: acoesUsadas252(cs, rodada, tipo), limite: limiteDeAcoes252(snap, tipo) }))
+  .filter((a) => a.usadas > a.limite);
+export const ROTULO_DA_ACAO_252 = { comum: "Ação Comum", bonus: "Ação Bônus", rapida: "Ação Rápida", reacao: "Reação", movimento: "Movimento" };
+export const avisoAcimaDoLimite = ({ tipo, usadas, limite }) => `${ROTULO_DA_ACAO_252[tipo]} Acima do Limite: ${usadas} de ${limite}`;
 const semAcoesGastas = (cs) => {
   if (!cs.acoesVtt) return cs;
   const { acoesVtt: _gastas, ...limpo } = cs;

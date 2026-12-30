@@ -34,6 +34,8 @@ const { normalizarChaveVtt } = await import("../src/systems/afty/encontros/vtt/c
 const { aplicarNoVtt } = await import("../src/systems/afty/encontros/usar-encontro.js");
 const { passoDoVtt } = await import("../src/systems/afty/encontros/redutor.js");
 const M = await import("../src/systems/afty/encontros/modelo.js");
+const TK = await import("../src/systems/afty/encontros/vtt/tokens.js");
+const LANCE = await import("../src/nuvem/sala-lance.js");
 
 let ok = 0;
 const bad = [];
@@ -261,7 +263,7 @@ function bancoFalso() {
       if (nome === "gravar_cena") { b.tabelas.sala_cenas = [...b.tabelas.sala_cenas.filter((c) => c.cena_id !== args.p_cena_id), { cena_id: args.p_cena_id, versao: args.p_versao + 1, dados: args.p_dados }]; return { versao: args.p_versao + 1 }; }
       if (nome === "colocar_token" || nome === "mover_token") {
         const atual = b.tabelas.sala_tokens.find((x) => x.combatente === args.p_combatente);
-        const linha = { ...atual, combatente: args.p_combatente, cena_id: args.p_cena_id ?? atual.cena_id, piso: args.p_piso ?? atual.piso, x: args.p_x, y: args.p_y, elevacao: 0, escondido: args.p_escondido ?? false, versao: (atual?.versao ?? 0) + 1, atualizado_em: "2026-12-22T00:00:00Z" };
+        const linha = { ...atual, combatente: args.p_combatente, cena_id: args.p_cena_id ?? atual.cena_id, piso: args.p_piso ?? atual.piso, x: args.p_x, y: args.p_y, elevacao: 0, escondido: args.p_escondido ?? (nome === "mover_token" && atual.escondido), versao: (atual?.versao ?? 0) + 1, atualizado_em: "2026-12-22T00:00:00Z" };
         b.tabelas.sala_tokens = [...b.tabelas.sala_tokens.filter((x) => x !== atual), linha];
         return { versao: linha.versao };
       }
@@ -330,12 +332,73 @@ function bancoFalso() {
   t("o mesmo op vai de novo até o banco receber a posição", [b.tabelas.sala_tokens[0].x, ops.length > 1, new Set(ops).size], [300, true, 1]);
   const r = gravar({ tipo: "CONFIGURAR_VTT", movimento: { modo: "aprovacao" } });
   t("a configuração anda pelo lance do Encontro", [r.ok, encontro.regras.modo, encontro.regras.mesa.cenaAtiva], [true, "aprovacao", null]);
+  /* O token de quem acabou de entrar no Encontro chega antes do documento (gaveta, 2026-12-28). */
+  b.recusas.colocar_token = "Combatente Ausente";
+  gravar({ tipo: "COLOCAR_TOKEN", id: "orc", cenaId: "c1", piso: "p1", x: 500, y: 500 });
+  await relogio.avancar(1_200);
+  const esperando = [b.tabelas.sala_tokens.some((x) => x.combatente === "orc"), mapa.fonteVtt.ler().tokens.orc?.x, mapa.ler().avisos];
+  delete b.recusas.colocar_token;
+  await relogio.avancar(1_200);
+  t("o token espera o documento chegar com o combatente, sem aviso", [esperando, b.tabelas.sala_tokens.some((x) => x.combatente === "orc"), mapa.ler().avisos], [[false, 500, []], true, []]);
   b.ligado = false;
   gravar({ tipo: "MOVER_TOKEN", id: "lobo", x: 400, y: 100 });
   await relogio.avancar(500);
   t("o mapa desligado no servidor tira a fonte: a tela volta à Visão Compacta", [mapa.ler().ligado, mapa.fonteVtt.ler()], [false, null]);
   mapa.desligar();
   t("sair larga o canal", b.canais.every((c) => c.saiu), true);
+
+  /* LIGAR FICHA (2026-12-29): o personagem de quem joga assume o lugar do token. Fora do mapa ele é colocado, e no mesmo piso é um
+     movimento sem caminho, que o banco aceita (`caminho_valido` deixa passar o nulo). */
+  const ligar = async (doMarcador, doPersonagem, marcadorNoMapa = true) => {
+    const f = bancoFalso();
+    const rel = relogioFalso();
+    const linha = (combatente, extra) => ({ combatente, cena_id: "c1", piso: "p1", x: 0, y: 0, elevacao: 0, escondido: false, versao: 4, atualizado_em: "2026-12-29T00:00:00Z", ...extra });
+    f.tabelas.sala_cenas = [{ cena_id: "c1", versao: 1, dados: V.materialDaCena(cenaBase, {}).dados }];
+    f.tabelas.sala_tokens = [...(marcadorNoMapa ? [linha("tk", { x: 640, y: 320 })] : []), ...(doPersonagem ? [linha("jog", doPersonagem)] : [])];
+    let e = { id: "enc1", regras: { modo: "livre", mesa: { cenaAtiva: "c1" } }, status: "planejando", combatentes: [
+      M.criarMarcador({ nome: "Serpente", id: "tk", ...doMarcador }), M.criarPersonagem({ id: "jog", name: "Megumi" }, { chave: "sala", id: "jog", dono: { conta: LIA, papel: "jogador" } }),
+    ] };
+    const m = V.criarMapaDaSala({
+      salaId: S, encontroId: "enc1", transporte: f.transporte, aplicarNoVtt, relogio: rel, lojaLocal: { lerCena: () => null, flush: async () => ({ ok: true }) },
+      lista: { ler: () => ({ encontros: [e] }), ouvir: () => () => {}, atualizar: (_id, fn) => { e = fn(e); } },
+      deposito: { manifestos: async () => ({}), lerBloco: async () => null }, midia: { ligada: () => false, baixar: async () => null }, papelDe: () => "mestre",
+    });
+    await m.pronto;
+    const acoes = { vtt: (passo) => m.fonteVtt.gravar(passo, { encontro: e }), ligarPersonagem: (id) => { e = { ...e, combatentes: e.combatentes.filter((c) => c.id !== id) }; return { ok: true }; } };
+    const r = TK.ligarPersonagemNoToken(acoes, e, "tk", "jog");
+    await rel.avancar(500);
+    const rpcs = f.rpcs.filter(([n]) => /_token$/.test(n)).map(([n, a]) => [n, a.p_combatente]);
+    const mandado = f.rpcs.find(([, a]) => a.p_combatente === "jog")?.[1] ?? {};
+    const { x, y, escondido } = f.tabelas.sala_tokens.find((l) => l.combatente === "jog");
+    const saida = { ok: r.ok, rpcs: rpcs.sort(), lugar: [x, y, escondido], caminho: mandado.p_caminho ?? null, avisos: m.ler().avisos, naTela: Object.keys(m.fonteVtt.ler().tokens).filter((id) => id !== "tk") };
+    m.desligar();
+    return saida;
+  };
+  t("na Sala, o personagem fora do mapa entra na posição do token, e o token sai", await ligar({ lado: "aliado" }, null),
+    { ok: true, rpcs: [["colocar_token", "jog"], ["tirar_token", "tk"]], lugar: [640, 320, false], caminho: null, avisos: [], naTela: ["jog"] });
+  t("no mesmo piso ele anda até lá sem inventar um caminho", await ligar({ lado: "aliado" }, { x: 10, y: 10 }),
+    { ok: true, rpcs: [["mover_token", "jog"], ["tirar_token", "tk"]], lugar: [640, 320, false], caminho: null, avisos: [], naTela: ["jog"] });
+  t("fora do mapa, o Escondido do token Oculto vai para o banco no mesmo pedido da posição", await ligar({ lado: "inimigo" }, null),
+    { ok: true, rpcs: [["colocar_token", "jog"], ["tirar_token", "tk"]], lugar: [640, 320, true], caminho: null, avisos: [], naTela: ["jog"] });
+  t("quem já estava à vista no mapa não fica Escondido no banco ao assumir o token Oculto", await ligar({ lado: "inimigo" }, { x: 10, y: 10 }),
+    { ok: true, rpcs: [["mover_token", "jog"], ["tirar_token", "tk"]], lugar: [640, 320, false], caminho: null, avisos: [], naTela: ["jog"] });
+  t("nem quem estava Escondido aparece", await ligar({ lado: "aliado" }, { x: 10, y: 10, escondido: true }),
+    { ok: true, rpcs: [["mover_token", "jog"], ["tirar_token", "tk"]], lugar: [640, 320, true], caminho: null, avisos: [], naTela: ["jog"] });
+
+  t("token fora do mapa: liga do mesmo jeito, e o personagem fica onde estava", await ligar({ lado: "inimigo" }, { x: 10, y: 10 }, false),
+    { ok: true, rpcs: [], lugar: [10, 10, false], caminho: null, avisos: [], naTela: ["jog"] });
+
+  const marcador = M.criarMarcador({ nome: "Serpente", id: "tk", arte: { midia: SHA, forma: "livre" } });
+  const gob = { id: "gob", name: "Goblin", core: {}, attributes: {}, stats: { hpMax: 40, peMax: 1 }, saves: {}, features: [] };
+  const goblin = { ...M.criarCriatura(gob, { chave: "fm_creatures_v1", motor: "252", id: "tk" }), arte: marcador.arte };
+  t("a ficha e o resumo esperam o banco saber que o marcador virou outra coisa",
+    [[goblin, "marcador"], [goblin, "criatura"], [marcador, "marcador"], [goblin, undefined]].map(([c, tipo]) => SE.aindaMarcadorNaSala(c, tipo && { tipo })), [true, false, false, false]);
+  const enc = (c) => ({ ...M.criarEncontro({ id: "enc1", grupo: "site", agora: () => 1 }), combatentes: [c] });
+  const lance = LANCE.montarLance({ opId: "op1", base: enc(marcador), novo: enc(goblin), versao: 3 });
+  t("o lance da troca leva o tipo novo, a arte e a sessão que ainda não existe no banco",
+    [lance.documento.combatentes.map((c) => [c.id, c.tipo, c.arte, Object.hasOwn(c, "snapshot")]), lance.sessoes.map((s) => [s.combatente, s.versaoEsperada, s.sessao.hpCurrent])],
+    [[["tk", "criatura", { midia: SHA, forma: "livre" }, false]], [["tk", 0, 40]]]);
+  t("e o outro Mestre lê a criatura com a arte do token", LANCE.encontroDoDocumento(lance.documento, { fichas: { tk: gob } }).combatentes[0].arte, { midia: SHA, forma: "livre" });
 
   const linhas = [
     { op_id: "desf:m1", combatente: "lobo", autor: LIA, de: { cenaId: "c1", piso: "p1", x: 2, y: 2 }, para: { cenaId: "c1", piso: "p1", x: 1, y: 1 }, em: "2026-12-22T00:00:02Z", modo: "livre" },
@@ -387,6 +450,11 @@ const areaDe = (x0, x1, extra = {}) => ({
   v.receberEvento("mascara", { dados: { cenaId: "c1", piso: "p1", blocos: [1] } });
   const depois = v.vistaDoPiso("c1", "p1").cena.pisos[0].mapas.map((m) => m.midia);
   t("o aviso da borda refaz só o bloco dela", [depois.filter((k) => !antes.includes(k)).length, depois.length], [1, antes.length]);
+  baixados.length = 0;
+  v.receberEvento("mascara", { dados: { imagens: true } });
+  const trocada = v.vistaDoPiso("c1", "p1").cena.pisos[0].mapas.map((m) => m.midia);
+  for (const k of trocada) await v.lerBloco(k);
+  t("a imagem do piso trocada refaz todos os blocos, no mesmo endereço", [trocada.filter((k) => depois.includes(k)), baixados.length, baixados.includes(`${S}/c1/p1/0.webp`)], [[], antes.length, true]);
   v.receberEvento("ping", { dados: { cenaId: "c1", piso: "p1", x: 5, y: 6 } });
   v.receberEvento("ping", { dados: { cenaId: "c1", piso: "p1", x: null, y: 6 } });
   t("o ping torto não entra", v.ler().pings.map((p) => [p.x, p.y]), [[5, 6]]);

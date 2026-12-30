@@ -2,6 +2,13 @@
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
   {
+    versao: "0.20.1",
+    titulo: "Explosão Encadeada",
+    notas: [
+      { data: "2026-12-25", texto: "A Explosão Encadeada do Conjurador agora rola o dado a mais sozinha nos Feitiços de dano, e a Explosão Máxima soma o +4 de cada um." },
+    ],
+  },
+  {
     versao: "0.20.0",
     titulo: "Pedidos da Comunidade",
     notas: [

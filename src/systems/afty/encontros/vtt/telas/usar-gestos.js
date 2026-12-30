@@ -198,6 +198,13 @@ export function useGestos(palco, ler) {
     function tocar(e) {
       const s = leitor.current();
       const { token, somar, mundo } = gesto;
+      // Com uma peça da gaveta na mão, o toque diz onde ela vai. No dedo espera o clique cancelado, como o toque duplo.
+      if (s.porAqui) {
+        toqueAnterior = null;
+        if (e.pointerType === "touch") depoisDoToque = () => s.porAqui(mundo);
+        else s.porAqui(mundo);
+        return;
+      }
       // O alfinete fica por cima do token, e o clique em cima dele é da nota. Em volta dele, no dedo, o token vem primeiro.
       const alcance = !token && e.pointerType === "touch" ? RAIO_DO_ALVO : RAIO_DO_ALFINETE;
       const nota = somar || s.somando ? null : s.alfineteEm?.(mundo, alcance / s.camera.estado.z) ?? null;

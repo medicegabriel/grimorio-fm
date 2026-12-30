@@ -56,6 +56,8 @@ export function criarCamera() {
       altura = h;
     },
     tamanho: () => ({ largura, altura }),
+    /** O ponto do mundo no meio do que as ilhas deixam à vista. */
+    meioLivre: () => { const d = desvio(); return { x: estado.x + d.x, y: estado.y + d.y }; },
     /**
      * O que as ilhas cobrem agora. Daí em diante `centrar`, `seguir`, `mostrar`, `enquadrar` e o zoom dos botões usam o meio
      * da área livre. O mapa não anda, e ninguém é avisado (o aviso fecha o menu do token), a não ser que a câmera siga um

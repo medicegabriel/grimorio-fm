@@ -17,7 +17,7 @@ const Comunidade = telaSobDemanda(() => import("./comunidade/Comunidade"));
 const ATALHOS = [
   { titulo: "Jogador", detalhe: "Minhas Fichas", href: caminhoDe("player", { name: "dashboard" }), Icone: UserRound },
   { titulo: "Criatura", detalhe: "Criador e Compêndio", href: caminhoDe(null, { name: "dashboard" }), Icone: Ghost },
-  { titulo: "Encontros", detalhe: "Preparar um Encontro", href: caminhoDe(null, { name: "encounters" }), Icone: Swords },
+  { titulo: "Encontros e Salas", detalhe: "Preparar e Abrir Sala", href: caminhoDe(null, { name: "encounters" }), Icone: Swords },
 ];
 
 export default function CentralDeJogo({ comunidade = false }) {

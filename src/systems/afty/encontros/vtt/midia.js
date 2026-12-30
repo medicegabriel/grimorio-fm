@@ -16,9 +16,14 @@
    metade, e nada é despejado para abrir espaço. A mídia que não coube segue ausente, que o mapa mostra como Imagem
    Ausente, e Procurar Arquivo é `guardar(arquivo, { largura, altura, esperado })`.
 
+   A GAVETA DO MAPA (2026-12-28, decisão do autor: as imagens da pessoa ficam só neste aparelho). O que está nela é um campo
+   do próprio registro, `gaveta: { tipo: "token" | "imagem", nome, em }`, então não há chave nova, nada vai à nuvem e o build
+   anterior o mantém. Não mora na loja `indice` porque `refazerIndice` (cena-loja.js) a esvazia. Tirar da gaveta só apaga o
+   campo: a imagem segue enquanto uma cena ou um marcador a usar.
+
    RECOLHIMENTO, só quando alguém chama, e na dúvida a mídia FICA. Usada é a que aparece (64 hexadecimais) no
-   texto de qualquer `afty_cena_v1:` ou `afty_vtt_v1:`, o que cobre cena de versão futura, campo desconhecido,
-   Cópia de Conflito e avulso. Sem como ler essas chaves com certeza, nada é apagado. Quem guardar mídia por
+   texto de qualquer `afty_cena_v1:` ou `afty_vtt_v1:`, ou das listas de Encontros (a arte do marcador), o que cobre cena de
+   versão futura, campo desconhecido, Cópia de Conflito e avulso. A que está na gaveta também fica. Sem como ler essas chaves com certeza, nada é apagado. Quem guardar mídia por
    conta de outra chave precisa somar o prefixo a `PREFIXOS_DE_USO`.
 
    Nada abre o banco ao importar: só na primeira chamada. */
@@ -42,7 +47,12 @@ export const FRACAO_DE_AVISO = 0.8;
 /** Mídia gravada ou reaproveitada há menos que isto não é recolhida: a cena dela pode ainda não estar gravada. */
 export const CARENCIA_PADRAO_MS = 60 * 60 * 1000;
 
-export const PREFIXOS_DE_USO = Object.freeze([PREFIXO_CENA, PREFIXO_CHAVE_VTT]);
+/** Cópia das listas de `CHAVE_LISTA` (listas.js), onde moram os marcadores com arte. O assert confere. */
+const LISTAS_DE_ENCONTROS = ["afty_encontros_site_v1", "afty_encontros_v1", "afty_encontros_eradeouro_v1", "afty_encontros_eclesiastes_v1"];
+export const PREFIXOS_DE_USO = Object.freeze([PREFIXO_CENA, PREFIXO_CHAVE_VTT, ...LISTAS_DE_ENCONTROS]);
+/** O que a gaveta do mapa guarda. Mapa não entra: cada um já é uma Cena Salva. */
+export const TIPOS_DA_GAVETA = Object.freeze({ TOKEN: "token", IMAGEM: "imagem" });
+const NOME_NA_GAVETA = 80;
 /* Cópia de MARCA_MIGRADO de src/armazem/armazem.js (o assert confere). */
 const MARCA_ARMAZEM_MIGRADO = "armazem_migrado_aparelho_v1";
 const SHA = /^[0-9a-f]{64}$/;
@@ -510,14 +520,14 @@ export function criarDepositoDeMidia({
         // Quem pede para apagar uma imagem leva a miniatura dela, se mais ninguém a usar.
         for (const [sha, r] of todos) if (so?.has(sha) && r?.miniatura) so.add(r.miniatura);
         const fica = new Set();
-        for (const [sha, r] of todos) if (usadas.has(sha) || recente(r) || (so && !so.has(sha))) fica.add(sha);
+        for (const [sha, r] of todos) if (usadas.has(sha) || r?.gaveta || recente(r) || (so && !so.has(sha))) fica.add(sha);
         // A miniatura de quem fica também fica.
         for (const [sha, r] of todos) if (fica.has(sha) && r?.miniatura) fica.add(r.miniatura);
         for (const [sha] of todos) {
           if (fica.has(sha)) continue;
           const saiu = await adaptador.transacao([BLOBS], "readwrite", async (t) => {
             const atual = await t.ler(BLOBS, sha);
-            if (!atual || recente(atual)) return false; // outra aba reaproveitou agora
+            if (!atual || atual.gaveta || recente(atual)) return false; // outra aba reaproveitou agora
             for (const chave of await t.chaves(BLOBS, `${sha}/`, `${sha}/\uffff`)) await t.apagar(BLOBS, chave);
             await t.apagar(BLOBS, sha);
             return true;
@@ -530,6 +540,34 @@ export function criarDepositoDeMidia({
       }
     });
   }
+
+  /* ---------- a gaveta do mapa ---------- */
+
+  const mudarNaGaveta = (sha, mudar) => naFila(async () => {
+    try {
+      return await adaptador.transacao([BLOBS], "readwrite", async (t) => {
+        const registro = await t.ler(BLOBS, sha);
+        if (!registro) return recusa("indisponivel", sha);
+        await t.gravar(BLOBS, sha, mudar(registro));
+        return { ok: true };
+      });
+    } catch (e) {
+      return recusa(ehCota(e) ? "cota" : "indisponivel", sha);
+    }
+  });
+  /** Põe na gaveta uma imagem que já está no depósito, ou troca o tipo e o nome da que já está nela. */
+  const porNaGaveta = (sha, { tipo, nome = "" } = {}) => mudarNaGaveta(sha, (r) => ({
+    ...r,
+    gaveta: {
+      tipo: tipo === TIPOS_DA_GAVETA.TOKEN ? tipo : TIPOS_DA_GAVETA.IMAGEM,
+      nome: String(nome ?? "").trim().slice(0, NOME_NA_GAVETA) || "Imagem", em: agora(),
+    },
+  }));
+  const tirarDaGaveta = (sha) => mudarNaGaveta(sha, (r) => { const limpo = { ...r }; delete limpo.gaveta; return limpo; });
+  /** `[{ sha256, tipo, nome, em, largura, altura, bytes, miniatura }]`, da mais nova para a mais velha. */
+  const daGaveta = () => lendo(async (t) => (await lerTodos(t)).map(([sha, r]) => r?.gaveta && {
+    sha256: sha, ...r.gaveta, largura: r.largura, altura: r.altura, bytes: r.bytes, miniatura: r.miniatura ?? sha,
+  }).filter(Boolean).sort((a, b) => b.em - a.em), []);
 
   /** O encaixe das outras duas lojas: `indice` (T-10) e `exploracao` (T-17). O formato e o teto são de quem usa. */
   function loja(nome) {
@@ -548,7 +586,7 @@ export function criarDepositoDeMidia({
   }
 
   return {
-    guardar, tem, registroDe, original, lerBloco, manifestos, faltando, listar, recolher, loja, cota,
+    guardar, tem, registroDe, original, lerBloco, manifestos, faltando, listar, recolher, loja, cota, porNaGaveta, tirarDaGaveta, daGaveta,
     avisoDeCota: async () => (await cota())?.aviso ?? null,
   };
 }
