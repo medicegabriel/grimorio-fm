@@ -11,6 +11,7 @@ export const NOVIDADES_RECENTES = [
       { data: "2026-12-30", texto: "No computador, arraste a borda esquerda do painel da Ficha para deixar a ficha mais larga. Dois cliques na borda voltam ao tamanho padrão." },
       { data: "2026-12-30", texto: "A Ficha aberta no mapa e a de um colega na Sala agora aparecem com o tema e o CSS Personalizado de quem a criou. O botão × no canto desliga o CSS." },
       { data: "2026-12-30", texto: "A lista da Ordem voltou a mostrar o retrato dos personagens." },
+      { data: "2026-12-30", texto: "A Política de Privacidade agora explica como o mapa busca um retrato guardado em outro site." },
     ],
   },
   {

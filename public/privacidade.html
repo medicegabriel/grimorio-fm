@@ -83,6 +83,7 @@
 
       <h2>Serviços usados pelo site</h2>
       <p>Google e Discord processam o login conforme as políticas de cada provedor. O Supabase gerencia a autenticação e armazena os dados sincronizados. A Vercel hospeda o site, e usamos o Vercel Web Analytics para medir visitas e entender o uso do site. A Cloudflare guarda e entrega as imagens das Salas com mapa.</p>
+      <p>Para usar no mapa um retrato guardado em outro site, o navegador primeiro pede a imagem direto a esse site. Se o site não deixar o mapa ler a imagem, o nosso servidor, na Vercel, a busca pelo endereço dela e a repassa ao navegador. Isso vale só para uma lista de sites de imagem, como Pinterest, Imgur e Discord. Uma cópia pode ficar em cache por até 7 dias.</p>
 
       <h2>Armazenamento e exclusão</h2>
       <p>O navegador guarda dados locais até que sejam removidos. Sair da conta mantém as fichas no aparelho. Ao apagar uma ficha sincronizada, o serviço pode manter um registro técnico da exclusão para propagá-la aos outros aparelhos. Os dados de uma Sala fechada saem do servidor depois de 14 dias, e as imagens do mapa entram então na fila de apagamento, se não entraram antes. O Encontro Finalizado guardado na sua lista segue as regras da sincronização acima.</p>
