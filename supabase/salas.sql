@@ -2679,6 +2679,29 @@ returns sala_interno.apoio_faixas language sql stable security definer set searc
   select f.* from sala_interno.apoio_vigente(p_conta) v join sala_interno.apoio_faixas f on f.faixa = v.faixa
 $$;
 
+-- Salas abertas por faixa (decisão do autor, 2026-12-29): 5 de graça, 10 na de R$ 5, 20 na de R$ 10 e 50 na de R$ 20 (era sem
+-- limite: o teste de 2026-12-30 mostrou que um pagamento só enchia o banco). Nulo segue valendo como sem limite. A coluna é preenchida UMA vez, quando nasce: rodar de novo não desfaz o que o autor mudou.
+--   update sala_interno.apoio_faixas set salas = 15 where faixa = 5;
+do $$
+begin
+  if not exists (select 1 from information_schema.columns c
+      where c.table_schema = 'sala_interno' and c.table_name = 'apoio_faixas' and c.column_name = 'salas') then
+    alter table sala_interno.apoio_faixas add column salas integer default 5 constraint apoio_faixas_salas check (salas >= 0);
+    update sala_interno.apoio_faixas f set salas = case f.faixa when 5 then 10 when 10 then 20 when 20 then 50 else f.salas end;
+  end if;
+end $$;
+
+-- Sem apoio vale o número de tetos. Com apoio, nunca menos que ele, e o nulo da faixa é sem limite (greatest ignoraria o nulo).
+create or replace function sala_interno.limite_de_salas(p_conta uuid)
+returns integer language sql stable security definer set search_path = '' as $$
+  select case when f.faixa is null then t.salas_por_mestre
+              when f.salas is null then null
+              else greatest(f.salas, t.salas_por_mestre) end
+  from sala_interno.tetos t cross join sala_interno.faixa_da_conta(p_conta) f
+  where t.id
+$$;
+revoke all on function sala_interno.limite_de_salas(uuid) from public, anon, authenticated;
+
 -- A Sala guarda o limite do apoio até o último dia dele. Descer de faixa vale nas Salas novas; vencido, nada é guardado.
 create or replace function sala_interno.guardar_apoio(p_sala uuid, p_dono uuid)
 returns void language sql security definer set search_path = '' as $$
@@ -4277,7 +4300,12 @@ begin
   if (select count(*) from public.salas s where s.dono = v_conta and s.criada_em > now() - interval '24 hours') >= v_t.salas_por_dia then
     raise exception 'Limite de Salas por Dia';
   end if;
-  if (select count(*) from public.salas s where s.dono = v_conta) >= v_t.salas_guardadas then
+  -- Para quem o apoio dá mais Salas que as de todos, as guardadas nunca barram antes do limite de abertas: sobram pelo menos 10
+  -- para as fechadas. Sem limite de abertas não há o de guardadas. Sem apoio, vale só salas_guardadas. O por dia vale para todos.
+  if (select count(*) from public.salas s where s.dono = v_conta)
+       >= greatest(v_t.salas_guardadas, case when sala_interno.limite_de_salas(v_conta) > v_t.salas_por_mestre
+         then sala_interno.limite_de_salas(v_conta) + 10 end)
+     and sala_interno.limite_de_salas(v_conta) is not null then
     raise exception 'Limite de Salas Guardadas';
   end if;
   for i in 1 .. 20 loop

@@ -3,7 +3,8 @@
 
      node supabase/prova-apoiadores-pglite.mjs <pasta>/node_modules/@electric-sql/pglite/dist
 
-   SALAS_BASE (o salas.sql de antes do apoio) prova o caminho de produção, com as três migrações por cima.
+   SALAS_BASE (o salas.sql de antes do apoio, já com as Salas permanentes) prova o caminho de produção, com as quatro
+   migrações do apoio por cima.
 
    Os tetos e as faixas ficam minúsculos (bytes em vez de MB) para a conta caber no olho:
    gratuito 1000 por Sala, 1500 por conta, 3 arquivos. Faixa 5: 2000, 3000, 5. Faixa 10: 4000, 5000, 6. */
@@ -70,12 +71,12 @@ ${IDENTIDADES}  create function auth.jwt() returns jsonb language sql stable as
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on functions to anon, authenticated;
 `);
-/* SALAS_BASE: o salas.sql de antes do apoio, para provar o caminho de produção (as duas migrações por cima). */
+/* SALAS_BASE: o salas.sql de antes do apoio, para provar o caminho de produção (as migrações por cima). */
 const BASE = process.env.SALAS_BASE ? readFileSync(process.env.SALAS_BASE, "utf8") : null;
 await db.exec(BASE ?? SQL);
 await db.exec(BASE ?? SQL);
 await db.exec(SQL_MIDIA);
-if (BASE) for (const m of ["20261224120000_apoio_armazenamento", "20261224130000_apoio_automatico", "20261224140000_teto_de_envios"])
+if (BASE) for (const m of ["20261224120000_apoio_armazenamento", "20261224130000_apoio_automatico", "20261224140000_teto_de_envios", "20261230120000_apoio_salas"])
   await db.exec(readFileSync(new URL(`./migrations/${m}.sql`, import.meta.url), "utf8"));
 ok++;
 
@@ -148,6 +149,7 @@ const meu = async (conta) => (await um(conta, "select public.meu_armazenamento()
 
 t("as três faixas", await su("select faixa, conta_bytes::float8 as c, sala_bytes::float8 as s, sala_arquivos as a from sala_interno.apoio_faixas order by faixa"),
   [{ faixa: 5, c: 524288000, s: 83886080, a: 3000 }, { faixa: 10, c: 1073741824, s: 104857600, a: 3000 }, { faixa: 20, c: 2147483648, s: 125829120, a: 3000 }]);
+t("as Salas abertas de cada faixa ", (await su("select salas from sala_interno.apoio_faixas order by faixa")).map((x) => x.salas), [10, 20, 50]);
 t("o gratuito para em 25 GB", Number((await su("select midia_gratuito_bytes as b from sala_interno.tetos"))[0].b), 25000000000);
 t("faixa acima de 3000 arquivos não entra", /apoio_faixas_valores/.test(await tentar("update sala_interno.apoio_faixas set sala_arquivos = 3001 where faixa = 20")), true);
 
@@ -336,6 +338,61 @@ const R = await novaConta("some");
 await dar("some", 5);
 await su("delete from auth.users where id = $1", [R]);
 t("conta apagada leva o apoio", (await su("select count(*)::int as n from sala_interno.apoiadores where conta = $1", [R]))[0].n, 0);
+
+/* ---------------------------------------------------------------- 9. Salas abertas por faixa */
+
+const MIGRA_SALAS = readFileSync(new URL("./migrations/20261230120000_apoio_salas.sql", import.meta.url), "utf8");
+const funcoes = () => su("select proname, pronargs, replace(prosrc, chr(13), '') as fonte from pg_proc where proname in ('criar_sala', 'limite_de_salas') order by 1, 2");
+const antesDaMigracao = await funcoes();
+await db.exec(MIGRA_SALAS);
+t("a migração das Salas é igual ao que já estava", await funcoes(), antesDaMigracao);
+
+await su("update sala_interno.tetos set salas_por_mestre = 5, salas_por_dia = 100, salas_guardadas = 30");
+const limite = async (conta) => (await su("select sala_interno.limite_de_salas($1) as r", [conta]))[0].r;
+const criar = async (conta) => (await como(conta, "select * from public.criar_sala('afty','abcd','Mesa',2)")).erro ?? "ok";
+const abrir = async (conta, n) => { let r = "ok"; for (let i = 0; i < n && r === "ok"; i++) r = await criar(conta); return r; };
+const abertas = async (conta) => (await su("select count(*)::int as n from public.salas where dono = $1 and status = 'aberta'", [conta]))[0].n;
+const L0 = await novaConta("sem"), L5 = await novaConta("cinco"), L10 = await novaConta("dez"), L20 = await novaConta("vinte");
+await dar("cinco", 5); await dar("dez", 10); await dar("vinte", 20);
+t("o limite de cada faixa", [await limite(L0), await limite(L5), await limite(L10), await limite(L20)], [5, 10, 20, 50]);
+t("grátis: 5 e para", [await abrir(L0, 5), await criar(L0)], ["ok", "Limite de Salas Abertas"]);
+t("R$ 5: 10 e para", [await abrir(L5, 10), await criar(L5)], ["ok", "Limite de Salas Abertas"]);
+t("R$ 10: 20 e para", [await abrir(L10, 20), await criar(L10)], ["ok", "Limite de Salas Abertas"]);
+/* Nulo é sem limite: o autor pode voltar a ele, e aí nem as guardadas barram. */
+await su("update sala_interno.apoio_faixas set salas = null where faixa = 20");
+t("R$ 20 passa das 30 guardadas", [await abrir(L20, 35), await abertas(L20)], ["ok", 35]);
+const doUso = (await um(L20, "select public.uso_das_salas() as r")).r;
+t("a tela recebe o sem limite", [doUso.conta.limiteAbertas, doUso.salas.length, await limite(L20)], [null, 35, null]);
+await su("update sala_interno.tetos set salas_por_dia = 35");
+t("o limite por dia vale também sem limite de abertas", await criar(L20), "Limite de Salas por Dia");
+await su("update sala_interno.tetos set salas_por_dia = 100, salas_guardadas = 10");
+t("no limite de abertas, o aviso segue sendo o das abertas", await criar(L5), "Limite de Salas Abertas");
+await su("update public.salas set status = 'fechada', fechada_em = now() where dono = $1", [L5]);
+t("as guardadas deixam pelo menos 10 além do limite de abertas", [await abrir(L5, 10), await criar(L5)], ["ok", "Limite de Salas Abertas"]);
+await su("update public.salas set status = 'fechada', fechada_em = now() where dono = $1", [L5]);
+t("fechadas contam nas guardadas de quem tem limite", await criar(L5), "Limite de Salas Guardadas");
+await su("update sala_interno.tetos set salas_guardadas = 30");
+/* O autor pode trocar o sem limite por um número acima das guardadas. */
+await su("update sala_interno.apoio_faixas set salas = 40 where faixa = 20");
+const L40 = await novaConta("quarenta");
+await dar("quarenta", 20);
+t("um número acima de 30 vale inteiro", [await abrir(L40, 40), await criar(L40)], ["ok", "Limite de Salas Abertas"]);
+await su("update sala_interno.apoio_faixas set salas = 50 where faixa = 20");
+const L50 = await novaConta("cinquenta");
+await dar("cinquenta", 20);
+t("R$ 20: 50 e para", [await abrir(L50, 50), await criar(L50)], ["ok", "Limite de Salas Abertas"]);
+await vencer(L20);
+t("vencido volta a 5, e as abertas ficam", [await limite(L20), await criar(L20), await abertas(L20)], [5, "Limite de Salas Abertas", 35]);
+await tentar("select sala_interno.tirar_apoio('dez@exemplo.com') as r");
+t("tirado o apoio volta a 5", [await limite(L10), await criar(L10)], [5, "Limite de Salas Abertas"]);
+await su("update sala_interno.tetos set salas_por_mestre = 15");
+t("a faixa nunca fica abaixo do gratuito", [await limite(L5), await limite(L0)], [15, 15]);
+await su("update sala_interno.tetos set salas_por_mestre = 5");
+t("uma conta não consegue perguntar o limite", negado(await como(L0, `select sala_interno.limite_de_salas('${L20}')`)), true);
+await su("update sala_interno.apoio_faixas set salas = 7 where faixa = 5");
+await db.exec(SQL);
+await db.exec(MIGRA_SALAS);
+t("colar de novo não desfaz o número mudado à mão", [(await su("select salas from sala_interno.apoio_faixas where faixa = 5"))[0].salas, await limite(L5)], [7, 7]);
 
 await db.exec(SQL);
 t("rodar o salas.sql de novo não desfaz o que foi mudado à mão",

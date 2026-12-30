@@ -1,5 +1,9 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-30 · APOIO JUNTADO AO MAIN E SALAS POR FAIXA (branch `apoio-automatico`)
+
+O main 0.21.0 entrou na branch do apoio. Salas abertas por faixa: 5 de graça, 10, 20 e 50 (migração `20261230120000_apoio_salas.sql`, prova em `prova-apoiadores-pglite.mjs`). A nota do apoio virou 0.22.0. Nada publicado nem aplicado. O que falta está em `a-fazer.md`, "Apoiadores".
+
 ## SESSÃO DE 2026-12-30 · PUBLICAÇÃO DA 0.21.0 (MAPA NAS SALAS)
 
 Tudo o que as sessões de 28 e 29/12 abaixo chamam de branch sem commit foi junto na branch `vtt-juncao` e publicado no `main` em

@@ -830,21 +830,32 @@ node supabase/prova-uso-das-salas-pglite.mjs <pasta>/node_modules/@electric-sql/
 
 Quem apoia o site na APOIA.se guarda mais imagens de Sala. Há o vínculo automático (abaixo) e a liberação à mão.
 
-| | Por conta | Por Sala | Arquivos por Sala |
-|---|---|---|---|
-| Gratuito (`sala_interno.tetos`) | 200 MB | 40 MB | 2.000 |
-| R$ 5 (`sala_interno.apoio_faixas`) | 500 MB | 80 MB | 3.000 |
-| R$ 10 | 1 GB | 100 MB | 3.000 |
-| R$ 20 | 2 GB | 120 MB | 3.000 |
+| | Por conta | Por Sala | Arquivos por Sala | Salas abertas |
+|---|---|---|---|---|
+| Gratuito (`sala_interno.tetos`) | 200 MB | 40 MB | 2.000 | 5 |
+| R$ 5 (`sala_interno.apoio_faixas`) | 500 MB | 80 MB | 3.000 | 10 |
+| R$ 10 | 1 GB | 100 MB | 3.000 | 20 |
+| R$ 20 | 2 GB | 120 MB | 3.000 | 50 |
 
 - **Vale a faixa do dono da Sala.** Um co-Mestre apoiador não aumenta a Sala de outra pessoa.
 - **A Sala guarda o limite** (`sala_interno.sala_apoio`, só para quem apoia), com o último dia do apoio que o deu. Se o apoio desce de faixa com a Sala aberta, ela segue no limite maior até esse dia. **Vencido, imagem nova é recusada** pela regra de quem não apoia, e regravar o que já existe continua passando. A Sala nova usa o de agora. Subir de faixa vale na hora. Nada é apagado antes do prazo de sempre. Efeito colateral: numa Sala vencida acima de 40 MB, o modo Estrito não recebe máscara nova.
+- **Salas abertas** (decisões do autor, 2026-12-29 e 30): `sala_interno.limite_de_salas` lê a coluna `salas` da faixa (nulo é sem limite) e nunca dá menos que o gratuito. Para quem o apoio dá mais Salas, o teto de guardadas (30) nunca barra antes do limite de abertas: sobram pelo menos 10 para as fechadas, e sem limite de abertas ele não vale. O limite de 10 Salas novas por dia vale para todos. **Vencido ou tirado o apoio, nenhuma Sala fecha**: só criar outra é recusado enquanto a conta estiver acima de 5. Como as Salas são permanentes, o que já foi enviado fica até a Sala ser fechada.
 - **Regravar sem crescer passa** por cima dos tetos de Sala, conta e corte do gratuito, para o bloco mascarado nunca ficar velho. Não passa por cima de `midia_global_bytes` nem dos limites de envios do dia, o do gratuito inclusive.
 - **Corte do gratuito:** quando o site chega a `midia_gratuito_bytes` (25 GB), o gratuito para de subir arquivo novo (`Site Sem Espaço`) e quem apoia segue até os 50 GB. Nos envios do dia é igual: o gratuito para quando o total chega a `midia_envios_gratuito_dia` (20.000, `Limite de Envios do Dia`) e quem apoia segue até os 30.000.
 - **Custo:** o pior mês continua o das travas acima (US$ 5,24), porque os 50 GB do site não mudaram. As faixas só dividem esse espaço.
 - **Na tela:** o menu Conta mostra a faixa, o prazo e o uso (`public.meu_armazenamento()`). Sem o SQL, ou para conta gratuita sem imagem, não mostra nada.
 
-**Aplicar (o autor):** primeiro o SQL do pacote do dia 25, depois, no SQL Editor, `20261224120000_apoio_armazenamento.sql`, `20261224130000_apoio_automatico.sql` e `20261224140000_teto_de_envios.sql`, **sempre as três, nesta ordem**. Não precisa recolar o `salas.sql`, e pode ser antes ou depois do deploy do site. ⚠ Recolar um `salas.sql` anterior a estas mudanças volta os limites de todos ao gratuito, e recolar só a primeira migração desliga o vínculo automático e o teto de envios do gratuito sem aviso nenhum: recole as três.
+**Aplicar (o autor):** no SQL Editor, cada arquivo inteiro e **nesta ordem**:
+
+1. `supabase/migrations/20261224120000_apoio_armazenamento.sql`
+2. `supabase/migrations/20261224130000_apoio_automatico.sql`
+3. `supabase/migrations/20261224140000_teto_de_envios.sql`
+4. `supabase/sala-midia.sql` (o envio passa a contar no dono da Sala, como o passo 3 confere)
+5. `supabase/migrations/20261230120000_apoio_salas.sql`
+
+Depois do passo 4, `select segredo_sha256 is not null from sala_interno.faxina_midia;` tem de dar `true` (recolar não apaga o segredo). O Worker não precisa ser publicado de novo: a mudança nele é só de comentário.
+
+As Salas permanentes (`20261229120000`) já estão no projeto e têm de estar. Não precisa recolar o `salas.sql`, e pode ser antes ou depois do deploy do site. ⚠ Recolar um `salas.sql` anterior a estas mudanças volta os limites de todos ao gratuito. Recolar a primeira migração desliga o vínculo automático e o teto de envios do gratuito, e recolar a `20261229120000` volta o limite de Salas de todos para 5, os dois sem aviso nenhum: cole de novo o que vem depois na lista.
 
 **No SQL Editor:**
 
@@ -854,6 +865,7 @@ select sala_interno.tirar_apoio('email-do-login@exemplo.com');                  
 select sala_interno.tirar_apoio('email-do-login@exemplo.com', true);                  -- fraude: tira também das Salas abertas
 select u.email, a.faixa, a.valido_ate from sala_interno.apoiadores a join auth.users u on u.id = a.conta order by a.valido_ate;
 update sala_interno.apoio_faixas set conta_bytes = 3221225472 where faixa = 20;       -- mudar o tamanho de uma faixa
+update sala_interno.apoio_faixas set salas = 15 where faixa = 5;                      -- mudar as Salas de uma faixa (null é sem limite)
 update sala_interno.tetos set midia_gratuito_bytes = 35000000000;                     -- mudar o corte do gratuito
 ```
 
@@ -880,7 +892,7 @@ A conta aperta **Ativar Meu Apoio** no menu Conta. O servidor (`server/apoiadore
 **Ligar (o autor):**
 
 1. Pedir a chave e o segredo à APOIA.se.
-2. Colar no SQL Editor, nesta ordem, `20261224120000_apoio_armazenamento.sql`, `20261224130000_apoio_automatico.sql` e `20261224140000_teto_de_envios.sql`. Antes, conferir que o login marca o e-mail como confirmado (a consulta não mostra e-mail nenhum): `select provider, identity_data ->> 'email_verified' as confirmado, count(*) from auth.identities group by 1, 2 order by 1, 2;`. As linhas de `google` e `discord` têm de aparecer com `true`.
+2. Colar no SQL Editor os cinco arquivos de "Aplicar", acima. Antes, conferir que o login marca o e-mail como confirmado (a consulta não mostra e-mail nenhum): `select provider, identity_data ->> 'email_verified' as confirmado, count(*) from auth.identities group by 1, 2 order by 1, 2;`. As linhas de `google` e `discord` têm de aparecer com `true`.
 3. Criar na Vercel, só servidor, `APOIASE_API_KEY`, `APOIASE_API_SECRET` e `CRON_SECRET` (uma senha longa e aleatória). `SUPABASE_URL` e `SUPABASE_SECRET_KEY` são as mesmas do balanceamento.
 4. Criar `VITE_APOIASE_ATIVO=1`, que mostra o botão, e publicar de novo.
 

@@ -21,9 +21,7 @@ Arquivo ÚNICO de coisas a fazer. Vale para o Grimório 2.5.2, para o Afty e par
 
 - **Liberar espaço de uma Sala aberta.** As imagens param em 40 MB por Sala e só voltam fechando a Sala. Falta apagar a imagem que nenhuma cena, token ou material usa: uma RPC que ponha o arquivo em `fila_apagar_midia` (o tipo `arquivo` já existe), a faxina aceitar arquivo de Sala aberta e o botão na tela.
 - **Apagar uma cena da Sala.** Não há RPC nem botão, e o teto é de 30. Até lá: `update sala_interno.tetos set cenas_por_sala = 60;` (os 30 MB seguem valendo).
-- **Salas nas faixas de apoio** (autor, 2026-12-29): 5 de graça, 10 na faixa de R$ 5, 20 na de R$ 10 e sem limite na de R$ 20. A `.apoio-api` troca só `sala_interno.limite_de_salas(p_conta uuid)` (nulo é sem limite), numa migração colada depois da `20261229120000`, e de novo depois de todo `salas.sql`.
-- **"Sem limite" ainda esbarra** em `salas_guardadas` (30, abertas mais fechadas dos últimos 14 dias), em `salas_por_dia` (10) e, se o número for posto em `salas_por_mestre`, no check de 1 a 20 (`tetos_faixas`). Os dois primeiros precisam virar por conta também. Decidir ainda o que acontece com as Salas a mais quando o apoio vence (hoje elas ficam abertas, e só criar outra é recusado).
-- **`.apoio-api` desatualizada.** O `salas.sql` de lá volta a fechar as paradas. Juntar esta mudança nele antes de colar.
+- **Salas nas faixas de apoio:** feitas na branch do apoio (abaixo, "Apoiadores"), falta aplicar.
 - **Decisão do autor: Sala abandonada.** Nada mais libera espaço sozinho, e o teto do site é 50 GB para todos. Decidir se a Sala parada há muito tempo (por exemplo, 6 meses) recebe um aviso e depois fecha. A consulta para achá-las está no guia.
 
 ## VTT no /Afty: o que falta provar com contas reais (2026-12-26)
@@ -47,41 +45,38 @@ Sala aberta antes da publicação segue sem mapa até fechar.
 **O que falta:** decisão do autor. A mira aparece ao vivo, e a Área colocada continua só na tela de quem a fez, como antes.
 **Como:** o caminho está pronto (`transmitir.js`, `sala-medidas.js`): é continuar enviando depois de confirmar, até apagar, sem o corte de um minuto parada.
 
-## Apoiadores: o que falta para anunciar (2026-12-24)
+## Apoiadores: o que falta para anunciar (2026-12-30)
 
-As faixas de espaço e o vínculo automático com a APOIA.se estão feitos e provados localmente (`docs/nuvem-supabase.md`, "Armazenamento dos apoiadores"). Nada foi aplicado em produção, e a consulta nunca foi feita contra a APOIA.se de verdade.
+Faixas de espaço e de Salas e o vínculo automático com a APOIA.se estão feitos e provados localmente (`docs/nuvem-supabase.md`, "Armazenamento dos apoiadores"), na branch `apoio-automatico`, já com o main 0.21.0. Nada foi aplicado em produção. A chave e o segredo da API chegaram em 2026-12-30 (o valor não fica no repositório).
 
-- [ ] **Autor:** pedir a chave e o segredo da API na Central de Suporte da APOIA.se.
-- [ ] **Autor:** colar no Supabase `20261224120000_apoio_armazenamento.sql`, `20261224130000_apoio_automatico.sql` e `20261224140000_teto_de_envios.sql`, nesta ordem, e criar as variáveis na Vercel (passos no guia).
-- [ ] **Autor:** escrever na campanha "disponível no lançamento do mapa" e só divulgar com o mapa ligado.
+- [ ] **Autor, até 31/12:** consultar quem já apoiou direto na APOIA.se e conferir se `thisMonthPaidValue` vem em reais (um apoio de R$ 10 aparece como 10). Em centavos, todos cairiam na faixa de R$ 20.
+- [ ] **Autor:** criar na Vercel `APOIASE_API_KEY`, `APOIASE_API_SECRET`, `CRON_SECRET` e `VITE_APOIASE_ATIVO=1`.
+- [ ] **Autor:** colar os cinco SQL de "Aplicar", no guia.
+- [ ] **Autor:** decidir o que acontece depois do apoio vencido. Hoje nada fecha e nada enviado é apagado: quem paga uma vez mantém as Salas e as imagens enquanto não fechar as Salas. Por isso a faixa de R$ 20 ficou em 50 Salas (sem limite, o teste de 30/12 chegou a 335 com um pagamento). Voltar ao sem limite: `update sala_interno.apoio_faixas set salas = null where faixa = 20;`. O teto do site para imagens é 50 GB para todos.
 - [ ] **Autor:** conferir o plano da Vercel. O Hobby é limitado a uso pessoal ou não comercial pelos termos.
 - [ ] **Autor:** confirmar a autorização dos autores do F&M e pôr na campanha um aviso de projeto de fã. As diretrizes da APOIA.se proíbem conteúdo de terceiros sem autorização.
-- [ ] **Autor:** no Supabase, conferir **Confirm email** ligado, **Manual linking** desligado e desligar o provedor Email se estiver ligado (o site só usa Google e Discord).
-- [ ] No teste real, ver também se a APOIA.se aceita `+algo` ou pontos no e-mail, e se o apoio muda junto quando o apoiador troca o e-mail lá (guia, "Só o teste real responde").
-- [ ] Teste real com outra pessoa apoiando (o criador não pode apoiar a própria campanha). Conferir se a resposta vem como documentado e se o valor inclui a tarifa de R$ 2 do boleto. **Antes de divulgar:** a unidade do valor (reais) vem de um relato de terceiro. Conferir com `select mes, faixa, valor from sala_interno.apoio_pagamentos;` que um apoio de R$ 10 aparece como 10. Se vier em centavos, todos cairiam na faixa de R$ 20.
-- [ ] Publicar depois do pacote do dia 25, e só depois da chave e do SQL: a nota 0.21.0 já está em `notas-recentes.js` e promete o **Ativar Meu Apoio**. Ajustar a data e, na junção com `feedbacks-25-12` (0.20.0), manter as duas versões mais novas e passar as outras para `notas-anteriores.js`.
-- [ ] Ao publicar, atualizar a data de `public/privacidade.html` e conferir a seção "Apoio na APOIA.se" junto do texto do mapa, que ainda está sem commit na cópia principal.
-- [ ] Ao juntar com `feedbacks-25-12`: a contagem de tabelas em `asserts/t-sala-projecao.mjs` passa a 51 (os 44 do main, `sala_vitais` da branch e as 6 dos apoiadores).
+- [ ] **Autor:** no Supabase, conferir **Confirm email** ligado, **Manual linking** desligado e o provedor Email desligado.
+- [ ] No teste real, ver também se a APOIA.se aceita `+algo` ou pontos no e-mail, se o apoio muda junto quando o apoiador troca o e-mail lá (guia, "Só o teste real responde") e se o valor inclui a tarifa de R$ 2 do boleto.
+- [ ] Ao publicar, ajustar a data da nota 0.22.0 e de `public/privacidade.html`, e conferir a seção "Apoio na APOIA.se" junto do texto do mapa.
 
 ## Quem apoiou antes do site reconhecer (2026-12-24)
 
 A API da APOIA.se só responde sobre o mês corrente. Prazo decidido pelo autor: até 31/01/2027.
 
-- [ ] Liberar à mão, depois das duas migrações: `select sala_interno.dar_apoio('email-do-login', 5, date '2027-01-31');` (faixa 5, 10 ou 20).
-
-## Quatro provas do banco já falham na main (2026-12-25)
-
-- [ ] `prova-salas`, `prova-acesso`, `prova-delegacao` e `prova-projetor` (`supabase/`) falham igual em `bc99746`, antes do apoio. Consertar antes de confiar nelas.
+- [ ] Liberar à mão, depois das migrações: `select sala_interno.dar_apoio('email-do-login', 5, date '2027-01-31');` (faixa 5, 10 ou 20).
 
 ## Apoio: o que só o uso responde (2026-12-24)
 
 - [ ] **Autor:** confirmar com a APOIA.se que a API vira o mês no horário de Brasília (os termos fecham o mês nele). A resposta não traz o mês: virando depois, um pagamento de um mês contaria também no seguinte.
 - [ ] Passando de uns 100 apoiadores, a rotina da noite (estimativa de 40 a 70 contas por vez, com a demora da API suposta) demora dias para achar todos os pagamentos no começo do mês. Saídas: mais tempo em `maxDuration` e `PRAZO_DO_LOTE`, ou uma segunda rodada por dia, conforme o plano da Vercel. O botão Ativar Meu Apoio resolve na hora.
 
-## Envio de imagens: teto por conta grátis (decisão do autor, antes de ligar o mapa)
+## Blocos de cena fora do teto da Sala (achado no teste de 2026-12-30, vale no ar)
+
+- [ ] `cenas_bytes_por_sala` (30 MB) soma só `sala_cenas.dados`. Os blocos (`sala_cena_blocos`, 256 KB cada, 64 por piso, sem teto de pisos) ficam fora: no PGlite, uma conta grátis gravou 132 MB numa Sala com o teto marcando 0. A névoa também é por cena e piso, sem soma. Não testado o limite de tamanho do pedido nem o `statement_timeout` do Supabase.
+
+## Envio de imagens: teto por conta grátis (decisão do autor)
 
 - [ ] Quatro contas grátis gastam os envios do dia de todos os grátis. Um teto diário menor para Sala de quem não apoia (por exemplo 1.000, não testado) passaria a exigir umas vinte.
-
 
 ## VTT, T-01: decisões do autor para incorporar ao plano (2026-12-08)
 

@@ -15,8 +15,10 @@ const { pgcrypto } = await import(pathToFileURL(join(dist, "contrib", "pgcrypto.
 const ler = (c) => readFileSync(new URL(c, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const SQL = ler("./salas.sql");
 const SQL_MIDIA = ler("./sala-midia.sql");
-// As duas, na ordem: a das Salas permanentes traz a função de novo, na versão que o salas.sql tem.
-const MIGRA = ler("./migrations/20261228120000_uso_das_salas.sql") + ler("./migrations/20261229120000_salas_permanentes.sql");
+// As duas, na ordem: a das Salas permanentes traz a função de novo. Ela volta o limite de todos para 5, e a das Salas por
+// faixa, que vem depois, o devolve ao que o salas.sql tem.
+const MIGRA = ler("./migrations/20261228120000_uso_das_salas.sql") + ler("./migrations/20261229120000_salas_permanentes.sql")
+  + ler("./migrations/20261230120000_apoio_salas.sql");
 const PASTA_APOIO = process.argv[3] ? resolve(process.argv[3]) : fileURLToPath(new URL("./migrations", import.meta.url));
 const APOIO = ["20261224120000_apoio_armazenamento.sql", "20261224130000_apoio_automatico.sql", "20261224140000_teto_de_envios.sql"].map((a) => join(PASTA_APOIO, a));
 const temApoio = APOIO.every((a) => existsSync(a));
