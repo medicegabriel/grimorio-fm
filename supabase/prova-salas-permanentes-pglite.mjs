@@ -23,6 +23,7 @@ const MIGRA = ler("./migrations/20261229120000_salas_permanentes.sql");
 /* O salas.sql traz também o apoio: quem chega por migração cola as três dele depois desta. */
 const APOIO = ["20261224120000_apoio_armazenamento", "20261224130000_apoio_automatico", "20261224140000_teto_de_envios", "20261230120000_apoio_salas"]
   .map((m) => ler(`./migrations/${m}.sql`));
+const MIGRA_TETO = ler("./migrations/20261230130000_teto_das_cenas.sql"); // veio depois: o salas.sql novo já a traz
 /* O SQL de volta é o que está escrito no cabeçalho da migração, sem as marcas de comentário. */
 const VOLTA = MIGRA.split("-- VOLTAR")[1].split("\n").slice(1, 5).map((l) => l.replace(/^--\s*/, "")).join("\n");
 
@@ -274,7 +275,7 @@ const indices = async (base) => (await base.query("select indexname, indexdef fr
 const novo = await banco(SQL);
 const alvo = await retratoDoBanco(novo);
 t("instalação nova: permanente e 5", await tetos(novo).then((x) => [x.salas_permanentes, x.salas_por_mestre]), [true, 5]);
-for (const [nome, passos] of [["só esta migração e as do apoio", [MIGRA, ...APOIO]], ["a do uso, esta e as do apoio", [MIGRA_USO, MIGRA, ...APOIO]], ["o salas.sql novo por cima", [SQL, SQL_MIDIA]], ["o salas.sql novo, esta e as do apoio", [SQL, SQL_MIDIA, MIGRA, ...APOIO]]]) {
+for (const [nome, passos] of [["só esta migração e as que vieram depois", [MIGRA, ...APOIO, MIGRA_TETO]], ["a do uso, esta e as que vieram depois", [MIGRA_USO, MIGRA, ...APOIO, MIGRA_TETO]], ["o salas.sql novo por cima", [SQL, SQL_MIDIA]], ["o salas.sql novo, esta e as que vieram depois", [SQL, SQL_MIDIA, MIGRA, ...APOIO, MIGRA_TETO]]]) {
   const d = await banco(ANTES);
   for (const p of passos) await d.exec(p);
   const r = await retratoDoBanco(d);

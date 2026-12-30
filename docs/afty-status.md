@@ -1,5 +1,14 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-30 · TETO DAS CENAS DA SALA
+
+Branch `teto-cenas`, levada ao `main`, **SQL por aplicar**. Achado num teste de segurança local: o teto de 30 MB por Sala somava só a cena. Os
+blocos e a névoa ficavam de fora (uma conta grátis fazia o banco crescer 66 MB num pedido), e as linhas de parede e porta que o banco
+deriva das cenas também (seis cenas cheias: 48 MB de tabela com o teto marcando 1,4 MB). Agora os 30 MB somam cena, blocos e névoa, as
+paredes e portas têm 50 MB próprios, a cena tem até 30 pisos e um pedido leva até 2 MB de blocos, recusando só o que cresce. Migração
+`20261230130000_teto_das_cenas.sql`, o mesmo no `salas.sql`, prova `supabase/prova-teto-das-cenas-pglite.mjs`. Sem mudança no site, então
+sem nota nas Novidades. Guia em `docs/nuvem-supabase.md`, "O teto das cenas".
+
 ## SESSÃO DE 2026-12-30 · APOIO APLICADO E PUBLICADO (0.22.0)
 
 Os cinco SQL do apoio foram aplicados no projeto e o site foi publicado com o botão da APOIA.se no menu. A ativação automática fica desligada até as quatro variáveis existirem na Vercel (`a-fazer.md`, "Apoiadores"). Salas por faixa: 10, 20 e 50, e 5 para quem não apoia.

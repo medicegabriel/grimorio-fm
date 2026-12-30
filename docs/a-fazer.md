@@ -2,6 +2,15 @@
 
 Arquivo ÚNICO de coisas a fazer. Vale para o Grimório 2.5.2, para o Afty e para o que for geral.
 
+## Teto das cenas da Sala (2026-12-30)
+
+**Falta aplicar:** colar `supabase/migrations/20261230130000_teto_das_cenas.sql` no SQL Editor, depois de rodar a consulta de leitura do cabeçalho dela. Guia em `nuvem-supabase.md`, "O teto das cenas".
+
+- **Um `salas.sql` sem esta mudança reabre o furo.** Vale para cópia ou branch que saiu antes dela: juntar o `main` antes de colar, ou colar a migração de novo em seguida.
+
+- **O teto é por Sala, não por conta.** Uma conta grátis guarda até 30 Salas, e com 30 MB de cenas e 50 MB de paredes em cada uma são 2,4 GB (conta feita pelos tetos, não testada). Decidir se vale um total por conta.
+- **Não testado:** se o limite de tamanho do pedido e o `statement_timeout` do Supabase reduzem o alcance do abuso de antes.
+
 ## Aba Encontros e Salas: o que falta provar (2026-12-30)
 
 **Falta:** com contas de verdade, a volta do login Google e do Discord com o diálogo Criar Sala aberto.

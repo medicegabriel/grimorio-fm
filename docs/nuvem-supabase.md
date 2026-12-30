@@ -557,7 +557,7 @@ Os tetos por Sala foram feitos para a Sala de uma noite. Na que não acaba:
 | 50 materiais | No teto, sai o escondido há mais tempo, e há mais de 30 dias. Com todos à mostra, recusa: esconda ou troque um |
 | 500 desenhos e notas vivos | Recusa. A pessoa apaga e abre a vaga |
 | 500 tokens, 60 combatentes, fichas (30 MB) | Só contam o que está no Encontro: tirar o combatente devolve |
-| 30 cenas e 30 MB de cenas | **Recusa, e ainda não há como apagar uma cena da Sala.** Não poda, porque é conteúdo do Mestre |
+| 30 cenas, 30 MB de cenas, blocos e névoa, e 50 MB de paredes e portas | **Recusa, e ainda não há como apagar uma cena da Sala.** Não poda, porque é conteúdo do Mestre |
 | Imagens da Sala (40 MB, 2.000 arquivos) | **Recusa, e o espaço só volta fechando a Sala** |
 | `ops`, `lances`, `eventos`, `sala_movimentos` | Já podavam pela quantidade |
 | Pedidos de movimento respondidos, delegações encerradas e execuções de macro | Não tinham teto nem poda. A varredura apaga os de mais de 30 dias |
@@ -912,12 +912,29 @@ Prova local: `node supabase/prova-apoio-automatico-pglite.mjs <pasta>/node_modul
 ### Travas de volume do Supabase (2026-12-23)
 
 - **Nuvem pessoal** (`supabase/migrations/20261223120000_cota_da_nuvem.sql`): por conta, 6.000 linhas e 60 MB em `fichas`, 2.000 linhas e 60 MB em `chaves` (com as do VTT), em `nuvem_interna.tetos`. O maior uso real era de 834 fichas e 4,3 MB de chaves. Só o crescimento recusa, com `Nuvem Cheia` e o código `22GNC`. No site a linha recusada segue como não enviada, a Conta mostra Nuvem Cheia, e ela sobe quando houver espaço. A conta anônima não grava.
-- **Sala** (`sala_interno.tetos`): 30 MB de fichas e sessões (`fichas_bytes_por_sala`), 30 cenas e 30 MB de cenas, 5.000 desenhos contando os apagados. Um desenho apagado que volta ocupa uma das 500 vagas.
+- **Sala** (`sala_interno.tetos`): 30 MB de fichas e sessões (`fichas_bytes_por_sala`), 30 cenas, 30 MB somando cena, blocos e névoa, 50 MB de paredes e portas (ver "O teto das cenas"), 5.000 desenhos contando os apagados. Um desenho apagado que volta ocupa uma das 500 vagas.
 - **Registro:** o chat guarda só id, texto e autor. Quem não é Mestre tem 1.000 mensagens e 2.500 operações por Sala. Os Mestres e o resto têm orçamentos separados de 10.000 operações e 30 MB, então ninguém deixa o Mestre em Registro Cheio. A conta mora em `sala_interno.registro_uso`.
 - **Nome e avatar** vêm de `auth.identities`, que só o login escreve, e o avatar só de `googleusercontent.com` e `cdn.discordapp.com`.
 - **Balanceamento:** 20.000 linhas (`balanceamento_interno.tetos`). Cheio, a ficha nova é ignorada e a que já está atualiza.
 
 Provas: `supabase/prova-travas-pglite.mjs` e a parte 6 de `supabase/prova-midia-pglite.mjs`.
+
+#### O teto das cenas (2026-12-30)
+
+Até aqui os 30 MB somavam só `sala_cenas.dados`: uma conta grátis fazia o banco crescer 66 MB num pedido de `gravar_cena` com blocos, e o teto marcava quase nada. A migração é `supabase/migrations/20261230130000_teto_das_cenas.sql`, para colar no SQL Editor (o `salas.sql` já a traz). **Antes de colar**, rode a consulta de leitura do cabeçalho dela.
+
+| Número (`sala_interno.tetos`) | Vale |
+|---|---|
+| `cenas_bytes_por_sala` | 30 MB somando a cena, os blocos e a névoa, pelo tamanho gravado, com 256 B a mais por linha de bloco e de névoa. A conta é `sala_interno.bytes_das_cenas` |
+| `segmentos_bytes_por_sala` | 50 MB de paredes e portas (`sala_interno.segmentos`, as linhas que a `gravar_cena` deriva da cena), perto de 100 mil com os ids do site. A conta é `sala_interno.bytes_dos_segmentos`: 220 B mais duas vezes os ids, por linha |
+| `pisos_por_cena` | 30 |
+| Blocos por pedido (fixo na `gravar_cena`) | 2 MB. O site manda a lista vazia |
+
+Os quatro recusam só o que cresce (`Limite da Sala` nos dois tetos da Sala, `Operação Grande Demais` nos pisos e nos blocos): o que já passa continua podendo ser regravado igual ou menor. Medido em 2026-12-30: os mapas de teste do Dungeon Alchemist (pequenos, de 16 a 20 paredes, um e dois pisos) dão de 5 a 6 KB de cena, e uma simulação de 200 traços do Pincel num mapa de 4096 px deixa cerca de 63 KB de névoa no piso (as simulações mais pesadas não terminaram).
+
+O teto conta o que está vivo. Regravação, aceita ou recusada, deixa linha morta até o vacuum. As paredes ficam fora dos 30 MB de propósito: na cena elas contam comprimidas, e na tabela cada uma é uma linha (com os ids do site, uma cena no máximo, com 20.000 paredes e 2.000 portas, são uns 10 MB ali).
+
+Prova: `supabase/prova-teto-das-cenas-pglite.mjs`.
 
 ### Custo do tempo real no modelo 2 (T-36, 2026-12-22)
 

@@ -199,6 +199,16 @@ alter table sala_interno.tetos
     fichas_bytes_por_sala, chat_por_membro, operacoes_por_membro, registro_bytes_por_sala, cenas_por_sala,
     cenas_bytes_por_sala, linhas_de_desenho_por_sala) >= 0);
 
+-- O teto das cenas (2026-12-30). cenas_bytes_por_sala soma a cena, os blocos e a névoa (sala_interno.bytes_das_cenas), uma cena
+-- tem até pisos_por_cena pisos, e as paredes e portas que o banco deriva das cenas têm o teto delas, segmentos_bytes_por_sala
+-- (sala_interno.bytes_dos_segmentos). O check é próprio para não disputar o tetos_travas.
+alter table sala_interno.tetos
+  add column if not exists pisos_por_cena integer not null default 30,
+  add column if not exists segmentos_bytes_por_sala bigint not null default 52428800;
+alter table sala_interno.tetos
+  drop constraint if exists tetos_das_cenas,
+  add constraint tetos_das_cenas check (least(pisos_por_cena, segmentos_bytes_por_sala) >= 0);
+
 -- A SALA PERMANENTE (autor, 2026-12-28). Com salas_permanentes ligado, nenhuma Sala fecha por ficar parada, e horas_parada não vale
 -- nada. O limite de abertas subiu de 2 para 5 junto. Os dois mudam UMA vez, quando a coluna nasce: rodar de novo não desfaz o que
 -- o autor mudou depois. Voltar a fechar as paradas, SEM perder as de hoje (a primeira linha dá horas_parada a cada uma):
@@ -5263,6 +5273,27 @@ end $$;
 -- O MAPA (as RPCs recusam com Mapa Desligado quando o interruptor desliga).
 -- ----------------------------------------------------------------------------
 
+-- O que as cenas de uma Sala ocupam, para o teto cenas_bytes_por_sala: a cena, os blocos e a névoa, pelo tamanho gravado. Cada linha
+-- de bloco e de névoa pesa 256 B a mais (cabeçalho e índices), porque o bloco que sai fica vazio e a névoa do piso que sai fica:
+-- quem troca os ids dos pisos acumula linhas.
+create or replace function sala_interno.bytes_das_cenas(p_sala uuid)
+returns bigint language sql stable security definer set search_path = '' as $$
+  select (coalesce((select sum(pg_column_size(c.dados)) from public.sala_cenas c where c.sala_id = p_sala), 0)
+    + coalesce((select sum(pg_column_size(b.segmentos) + 256) from public.sala_cena_blocos b where b.sala_id = p_sala), 0)
+    + coalesce((select sum(pg_column_size(n.dados) + 256) from public.sala_nevoa n where n.sala_id = p_sala), 0))::bigint
+$$;
+revoke all on function sala_interno.bytes_das_cenas(uuid) from public, anon, authenticated;
+
+-- As paredes e portas que a gravar_cena deriva das cenas (sala_interno.segmentos), para o teto segmentos_bytes_por_sala. Fora do
+-- cenas_bytes_por_sala porque lá a cena conta comprimida, e aqui cada parede é uma linha com os ids repetidos. Cada linha pesa 220 B
+-- mais duas vezes os ids (linha e índice): com os ids do site são 470 B, e o medido na tabela foi de 405 a 480 B por linha.
+create or replace function sala_interno.bytes_dos_segmentos(p_sala uuid)
+returns bigint language sql stable security definer set search_path = '' as $$
+  select coalesce(sum(220 + 2 * (octet_length(s.cena_id) + octet_length(s.piso) + octet_length(s.elemento_id))), 0)::bigint
+  from sala_interno.segmentos s where s.sala_id = p_sala
+$$;
+revoke all on function sala_interno.bytes_dos_segmentos(uuid) from public, anon, authenticated;
+
 -- A cena canônica, com a versão esperada (0 para cena nova). Refaz os segmentos
 -- canônicos de cada piso e grava a geometria de cada bloco de 512 px da Versão
 -- para Jogadores. O bloco é conferido e reescrito com os campos aceitos: porta
@@ -5283,6 +5314,7 @@ declare
   v_piso   text;
   v_lugar  uuid[] := '{}';
   v_antes  bigint;
+  v_segs   bigint;
   v_n      bigint;
 begin
   if v_feita is not null then return v_feita; end if;
@@ -5321,9 +5353,23 @@ begin
   if coalesce(v_c.versao, 0) <> p_versao then
     raise exception 'Versão Mudou' using detail = coalesce(v_c.versao, 0)::text;
   end if;
-  select coalesce(sum(pg_column_size(c.dados)), 0), count(*) into v_antes, v_n from public.sala_cenas c where c.sala_id = p_sala;
+  -- Os dois recusam ANTES de escrever (o que é escrito e desfeito ocupa disco até o vacuum), e só o que CRESCE: a cena que já
+  -- passa do limite continua podendo ser regravada igual ou menor.
+  v_n := jsonb_array_length(p_dados -> 'pisos');
+  if v_n > (select t.pisos_por_cena from sala_interno.tetos t where t.id)
+     and v_n > coalesce(jsonb_array_length(v_c.dados -> 'pisos'), 0) then
+    raise exception 'Operação Grande Demais';
+  end if;
+  select coalesce(sum(octet_length((x.value -> 'segmentos')::text)), 0) into v_n
+  from jsonb_array_elements(coalesce(p_blocos, '[]'::jsonb)) x;
+  if v_n > 2097152 and v_n > (select coalesce(sum(octet_length(b.segmentos::text)), 0) from public.sala_cena_blocos b
+      where b.sala_id = p_sala and b.cena_id = p_cena_id) then
+    raise exception 'Operação Grande Demais';
+  end if;
+  v_antes := sala_interno.bytes_das_cenas(p_sala);
   if v_c.id is null then
-    if v_n >= (select t.cenas_por_sala from sala_interno.tetos t where t.id) then raise exception 'Limite da Sala'; end if;
+    if (select count(*) from public.sala_cenas c where c.sala_id = p_sala)
+       >= (select t.cenas_por_sala from sala_interno.tetos t where t.id) then raise exception 'Limite da Sala'; end if;
     v_versao := 1;
     insert into public.sala_cenas (sala_id, cena_id, dados, versao, atualizado_por)
     values (p_sala, p_cena_id, p_dados, v_versao, v_conta);
@@ -5332,9 +5378,8 @@ begin
     update public.sala_cenas c set dados = p_dados, versao = v_versao, atualizado_por = v_conta, atualizado_em = now()
     where c.id = v_c.id;
   end if;
-  select coalesce(sum(pg_column_size(c.dados)), 0) into v_n from public.sala_cenas c where c.sala_id = p_sala;
-  if v_n > v_antes and v_n > (select t.cenas_bytes_por_sala from sala_interno.tetos t where t.id) then raise exception 'Limite da Sala'; end if;
 
+  v_segs := sala_interno.bytes_dos_segmentos(p_sala);
   delete from sala_interno.segmentos s where s.sala_id = p_sala and s.cena_id = p_cena_id;
   insert into sala_interno.segmentos (sala_id, cena_id, piso, elemento, elemento_id, tipo, estado, secreta, bloqueia_mov,
     x1, y1, x2, y2)
@@ -5360,6 +5405,10 @@ begin
     where jsonb_typeof(d.value -> 'id') = 'string') as x
   where x.x1 is not null and x.y1 is not null and x.x2 is not null and x.y2 is not null
     and not (x.x1 = x.x2 and x.y1 = x.y2);
+  v_n := sala_interno.bytes_dos_segmentos(p_sala);
+  if v_n > v_segs and v_n > (select t.segmentos_bytes_por_sala from sala_interno.tetos t where t.id) then
+    raise exception 'Limite da Sala';
+  end if;
 
   for v_b in select value from jsonb_array_elements(coalesce(p_blocos, '[]'::jsonb)) loop
     if jsonb_typeof(v_b) is distinct from 'object' or jsonb_typeof(v_b -> 'piso') is distinct from 'string'
@@ -5409,6 +5458,8 @@ begin
   where b.sala_id = p_sala and b.cena_id = p_cena_id
     and b.segmentos is distinct from '{"paredes": [], "portas": []}'::jsonb
     and not ((b.piso || '/' || b.bloco) = any (v_vistos));
+  v_n := sala_interno.bytes_das_cenas(p_sala);
+  if v_n > v_antes and v_n > (select t.cenas_bytes_por_sala from sala_interno.tetos t where t.id) then raise exception 'Limite da Sala'; end if;
 
   -- A perda de acesso que a edição traz (T-68): o piso que saiu da cena, a névoa que volta a cobrir (só no piso sem linha em
   -- sala_nevoa, que é a que vale) e a luz do grupo que deixou de acender.
@@ -5735,6 +5786,8 @@ declare
   v_vers  bigint;
   v_antes jsonb;
   v_dados jsonb;
+  v_peso  bigint;
+  v_agora bigint;
 begin
   if v_feita is not null then return v_feita; end if;
   if v_papel <> 'mestre' then raise exception 'Sem Permissão'; end if;
@@ -5747,6 +5800,7 @@ begin
   select * into v_n from public.sala_nevoa n where n.sala_id = p_sala and n.cena_id = p_cena_id and n.piso = p_piso for update;
   if coalesce(v_n.versao, 0) <> p_versao then raise exception 'Versão Mudou' using detail = coalesce(v_n.versao, 0)::text; end if;
   v_dados := p_dados - 'soRevela';
+  v_peso := sala_interno.bytes_das_cenas(p_sala);
   if v_n.id is null then
     -- Até a primeira gravação vale a névoa que veio na cena.
     select p.value -> 'nevoa' into v_antes from public.sala_cenas c, jsonb_array_elements(c.dados -> 'pisos') p
@@ -5757,6 +5811,10 @@ begin
     v_antes := v_n.dados;
     update public.sala_nevoa n set dados = v_dados, versao = n.versao + 1, atualizado_em = now()
     where n.id = v_n.id returning versao into v_vers;
+  end if;
+  v_agora := sala_interno.bytes_das_cenas(p_sala);
+  if v_agora > v_peso and v_agora > (select t.cenas_bytes_por_sala from sala_interno.tetos t where t.id) then
+    raise exception 'Limite da Sala';
   end if;
   if p_dados -> 'soRevela' is distinct from 'true'::jsonb and sala_interno.nevoa_recobre(v_antes, v_dados) then
     perform sala_interno.subir_epocas(p_sala, '{}', '{}', sala_interno.contas_com_vista(p_sala, p_cena_id, p_piso));
