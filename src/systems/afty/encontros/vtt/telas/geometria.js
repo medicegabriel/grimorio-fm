@@ -92,18 +92,26 @@ export const celulaDe = (cena) => (cena?.grade?.celulaPx > 0 ? cena.grade.celula
 /** O lado do token em px da cena. `lado` é em quadrados (DR-10: Médio 1, Grande 2, Enorme 3). */
 export const ladoDoToken = (token, celula) => (token.lado > 0 ? token.lado : 1) * celula;
 
-/** O token do ponto: o de cima (o último desenhado) cujo círculo contém o ponto, ou null. */
+/** O ponto está no token, com `folga` em volta? A forma é o círculo, ou o retângulo da imagem inteira (`quadro`, ./retrato-do-token.js). */
+function tokenAlcanca(t, x, y, celula, folga) {
+  const meio = ladoDoToken(t, celula) / 2;
+  if (!t.quadro) return Math.hypot(x - t.x, y - t.y) <= meio + folga;
+  const fora = (de, ate, parte) => Math.max(0, Math.abs(de - ate) - meio * parte);
+  return Math.hypot(fora(x, t.x, t.quadro.x), fora(y, t.y, t.quadro.y)) <= folga;
+}
+
+/** O token do ponto: o de cima (o último desenhado) cuja forma contém o ponto, ou null. */
 export function tokenNoPonto(tokens, x, y, celula, folga = 0) {
   for (let i = tokens.length - 1; i >= 0; i--) {
     const t = tokens[i];
-    if (Math.hypot(x - t.x, y - t.y) <= ladoDoToken(t, celula) / 2 + folga) return t.id;
+    if (tokenAlcanca(t, x, y, celula, folga)) return t.id;
   }
   return null;
 }
 
 /**
  * O token que o dedo quis (T-44): o de cima sob o ponto, senão o de centro mais perto entre os que o alvo alcança.
- * O alvo é o círculo do token mais `folga`, nunca menor que `raioMinimo` (o mapa afastado deixa o token pequeno).
+ * O alvo é a forma do token mais `folga`, nunca menor que `raioMinimo` (o mapa afastado deixa o token pequeno).
  */
 export function tokenNoToque(tokens, x, y, celula, raioMinimo, folga = 0) {
   let melhor = tokenNoPonto(tokens, x, y, celula);
@@ -111,8 +119,22 @@ export function tokenNoToque(tokens, x, y, celula, raioMinimo, folga = 0) {
   let perto = Infinity;
   for (const t of tokens) {
     const d = Math.hypot(x - t.x, y - t.y);
-    if (d <= Math.max(ladoDoToken(t, celula) / 2 + folga, raioMinimo) && d < perto) {
+    if (d < perto && (d <= raioMinimo || tokenAlcanca(t, x, y, celula, folga))) {
       melhor = t.id;
+      perto = d;
+    }
+  }
+  return melhor;
+}
+
+/** A nota presa mais perto do ponto, até `alcance` px da cena, ou null. O alfinete tem tamanho fixo na tela. */
+export function notaNoPonto(notas, x, y, alcance) {
+  let melhor = null;
+  let perto = alcance;
+  for (const n of notas) {
+    const d = Math.hypot(x - n.x, y - n.y);
+    if (d <= perto) {
+      melhor = n.id;
       perto = d;
     }
   }

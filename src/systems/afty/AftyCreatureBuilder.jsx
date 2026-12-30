@@ -30,6 +30,7 @@ import { PainelDeFontes, ValorComFontes, NumeroComFontes, DicaDeTexto } from "./
 import TabDefesas from "./AftyTabDefesas";
 import TabCatarse from "./AftyTabCatarse";
 import TabCarteira from "./AftyTabCarteira";
+import { moverNaCarteira } from "./afty-carteira";
 /* ⚠ O @dnd-kit JÁ ERA DEPENDÊNCIA do projeto: o Dashboard, a Biblioteca e o
    painel de Encontros do grimório 2.5.2 ordenam com ele, e a aba de Perícias
    passou a ordenar em 2026-08-30. Não é biblioteca nova. */
@@ -881,6 +882,10 @@ export default function AftyCreatureBuilder({ existingCreature, onSave, onCancel
     }),
   };
 
+  /* A ordem dos Feitiços é a da própria lista gravada, e a Ficha a segue
+     (2026-12-23). Põe o `id` no lugar do `alvoId`. */
+  const moverFeitico = (id, alvoId) =>
+    setDraft((d) => ({ ...d, feiticos: moverNaCarteira(d.feiticos, id, alvoId) }));
   /* Devolve o id da cópia, pela mesma razão do `addFeitico`: a fileira precisa
      selecionar o que nasceu. O id sai de fora do updater para ele seguir puro. */
   const duplicarFeitico = (id) => {
@@ -1907,7 +1912,7 @@ export default function AftyCreatureBuilder({ existingCreature, onSave, onCancel
               removerPericia={removerPericia}
             />
           )}
-{tabAtiva === "habilidades" && <TabHabilidades draft={draft} derived={derived} testarGolpeDaArma={testarGolpeDaArma} patch={patch} patchCore={patchCore} toggleArmaDedicada={toggleArmaDedicada} setArmaDaOrigem={setArmaDaOrigem} addFeitico={addFeitico} updateFeitico={updateFeitico} removeFeitico={removeFeitico} patchFeitico={patchFeitico} duplicarFeitico={duplicarFeitico} setReducoesCustoFeitico={setReducoesCustoFeitico} setTreinoEscolhaFeiticos={setTreinoEscolhaFeiticos} mudarFeiticosEcl={mudarFeiticosEcl} removeEstilo={removeEstilo} patchEstilo={patchEstilo} addFuncionamento={addFuncionamento} removeFuncionamento={removeFuncionamento} patchFuncionamento={patchFuncionamento} setGeralVezes={setGeralVezes} addDominio={addDominio} removeDominio={removeDominio} patchDominio={patchDominio} setDominioAtivo={setDominioAtivo} patchEspinho={patchEspinho} sistema={sistema} estiloApi={estiloApi} />}
+{tabAtiva === "habilidades" && <TabHabilidades draft={draft} derived={derived} testarGolpeDaArma={testarGolpeDaArma} patch={patch} patchCore={patchCore} toggleArmaDedicada={toggleArmaDedicada} setArmaDaOrigem={setArmaDaOrigem} addFeitico={addFeitico} updateFeitico={updateFeitico} removeFeitico={removeFeitico} patchFeitico={patchFeitico} duplicarFeitico={duplicarFeitico} moverFeitico={moverFeitico} setReducoesCustoFeitico={setReducoesCustoFeitico} setTreinoEscolhaFeiticos={setTreinoEscolhaFeiticos} mudarFeiticosEcl={mudarFeiticosEcl} removeEstilo={removeEstilo} patchEstilo={patchEstilo} addFuncionamento={addFuncionamento} removeFuncionamento={removeFuncionamento} patchFuncionamento={patchFuncionamento} setGeralVezes={setGeralVezes} addDominio={addDominio} removeDominio={removeDominio} patchDominio={patchDominio} setDominioAtivo={setDominioAtivo} patchEspinho={patchEspinho} sistema={sistema} estiloApi={estiloApi} />}
           {tabAtiva === "especializacoes" && <TabEspecializacoes draft={draft} derived={derived} setEspecializacoes={setEspecializacoes} toggleHabilidade={toggleHabilidade} setHabilidadeVezes={setHabilidadeVezes} toggleEscolhaHabilidade={toggleEscolhaHabilidade} toggleTalento={toggleTalento} setTalentoVezes={setTalentoVezes} toggleEscolhaTalento={toggleEscolhaTalento} setMelhoriaVezes={setMelhoriaVezes} toggleLendaria={toggleLendaria} toggleEscolhaAltoNivel={toggleEscolhaAltoNivel} patchTecnicasCombate={patchTecnicasCombate} patchTalentosConfig={patchTalentosConfig} patchEspecializacaoConfig={patchEspecializacaoConfig} ativarImitacao={ativarImitacao} />}
           {tabAtiva === "aptidoes" && <TabAptidoes draft={draft} derived={derived} setPrimeiroKokusen={(primeiroKokusen) => patch({ primeiroKokusen })}setAptidaoNivel={setAptidaoNivel} setAptidaoExcedente={setAptidaoExcedente} toggleAptidao={toggleAptidao} setAptidaoOpcao={setAptidaoOpcao} setAptidaoVezes={setAptidaoVezes} setAptidaoOpcaoRepetida={setAptidaoOpcaoRepetida} />}
           {tabAtiva === "quimeras" && <TabQuimeras draft={draft} derived={derived} addQuimera={addQuimera} removeQuimera={removeQuimera} patchQuimera={patchQuimera} />}
@@ -3149,7 +3154,7 @@ function DominioSimplesCard({ derived }) {
   );
 }
 
-function TabHabilidades({ draft, derived, testarGolpeDaArma, patch, patchCore, toggleArmaDedicada, setArmaDaOrigem, addFeitico, updateFeitico, removeFeitico, patchFeitico, duplicarFeitico, setReducoesCustoFeitico, setTreinoEscolhaFeiticos, mudarFeiticosEcl, removeEstilo, patchEstilo, addFuncionamento, removeFuncionamento, patchFuncionamento, setGeralVezes, addDominio, removeDominio, patchDominio, setDominioAtivo, patchEspinho, sistema, estiloApi }) {
+function TabHabilidades({ draft, derived, testarGolpeDaArma, patch, patchCore, toggleArmaDedicada, setArmaDaOrigem, addFeitico, updateFeitico, removeFeitico, patchFeitico, duplicarFeitico, moverFeitico, setReducoesCustoFeitico, setTreinoEscolhaFeiticos, mudarFeiticosEcl, removeEstilo, patchEstilo, addFuncionamento, removeFuncionamento, patchFuncionamento, setGeralVezes, addDominio, removeDominio, patchDominio, setDominioAtivo, patchEspinho, sistema, estiloApi }) {
   /* A EXPANSÃO SE EDITA SÓ EM FEITIÇOS → ESPECIAL (DA-18). Aqui fica o resumo, e
      o atalho Editar em Feitiços sobe o pedido para o card de Feitiços: `foco`
      leva um contador para o mesmo id poder ser pedido duas vezes seguidas. */
@@ -3260,6 +3265,7 @@ function TabHabilidades({ draft, derived, testarGolpeDaArma, patch, patchCore, t
         removeFeitico={removeFeitico}
         patchFeitico={patchFeitico}
         duplicarFeitico={duplicarFeitico}
+        moverFeitico={moverFeitico}
         setReducoesCustoFeitico={setReducoesCustoFeitico}
         setTreinoEscolhaFeiticos={setTreinoEscolhaFeiticos}
         mudarFeiticosEcl={mudarFeiticosEcl}
@@ -3281,6 +3287,7 @@ function TabHabilidades({ draft, derived, testarGolpeDaArma, patch, patchCore, t
       removeFeitico={removeFeitico}
       patchFeitico={patchFeitico}
       duplicarFeitico={duplicarFeitico}
+      moverFeitico={moverFeitico}
     />
   ) : null;
   if (ramo === "sem_tecnica") {
@@ -5367,7 +5374,7 @@ function ExpansaoLinha({ dominio: d, ativa, selecionado }) {
 }
 
 /* Card dos Feitiços: orçamento no cabeçalho, fileira de miniaturas e UM editor. */
-function FeiticosCard({ draft, derived, addFeitico, updateFeitico, removeFeitico, patchFeitico, duplicarFeitico, setReducoesCustoFeitico, setTreinoEscolhaFeiticos, mudarFeiticosEcl = null, soExpansoes = false, dominioApi = null, focoDominio = null }) {
+function FeiticosCard({ draft, derived, addFeitico, updateFeitico, removeFeitico, patchFeitico, duplicarFeitico, moverFeitico, setReducoesCustoFeitico, setTreinoEscolhaFeiticos, mudarFeiticosEcl = null, soExpansoes = false, dominioApi = null, focoDominio = null }) {
   /* ⚠ ECLESIASTES TROCA O FEITIÇO POR NÍVEL PELO FEITIÇO POR PONTOS (2026-11-23).
      O card continua sendo o dono da lista lateral e das Expansões de Domínio, e
      só os itens de Feitiço e o editor passam a ser os de
@@ -5757,6 +5764,13 @@ function FeiticosCard({ draft, derived, addFeitico, updateFeitico, removeFeitico
           rotuloNivel={ecl ? "ND" : "Nível"}
           selecionadoId={dominioAberto ? idDaExpansao(dominioAberto.id) : (escolhido ?? escolhidoEcl)?.id ?? null}
           onSelecionar={setEscolhidoId}
+          onMover={(id, alvoId) => {
+            // Fixa a escolha: sem ela o editor abre o primeiro da lista, que pode ter mudado.
+            setEscolhidoId(id);
+            if (ecl) mudarFeiticosEcl((l) => moverNaCarteira(l, id, alvoId));
+            else moverFeitico(id, alvoId);
+          }}
+          podeMover={(item) => !item.dominio}
           renderItem={(item, selecionado) => (item.dominio
             // "Ativa" só diz algo quando há mais de uma: a única é sempre a escolhida.
             ? <ExpansaoLinha dominio={item.dominio} ativa={dominios.length > 1 && derived.dominios?.ativoId === item.dominio.id} selecionado={selecionado} />
@@ -5889,7 +5903,7 @@ const CANAL_GRUPOS_DA_PASSIVA_MARCIAL = EFEITO_CANAL_GRUPOS
    ⚠ A LISTA SAI DOS IDS DO MOTOR (`derived.tecnicasMarciais.ids`), e não de um
    filtro na ficha: o Feitiço gravado sem marca, numa ficha sem energia, só vira
    Técnica no derive. */
-function TecnicasMarciaisCard({ draft, derived, addFeitico, updateFeitico, removeFeitico, patchFeitico, duplicarFeitico }) {
+function TecnicasMarciaisCard({ draft, derived, addFeitico, updateFeitico, removeFeitico, patchFeitico, duplicarFeitico, moverFeitico }) {
   const info = derived.tecnicasMarciais;
   const ids = new Set(info.ids);
   const lista = (Array.isArray(draft.feiticos) ? draft.feiticos : []).filter((f) => ids.has(f.id));
@@ -6009,6 +6023,7 @@ function TecnicasMarciaisCard({ draft, derived, addFeitico, updateFeitico, remov
           rotuloNivel="Nível"
           selecionadoId={escolhido?.id ?? null}
           onSelecionar={setEscolhidoId}
+          onMover={(id, alvoId) => { setEscolhidoId(id); moverFeitico(id, alvoId); }}
           renderItem={(item, selecionado) => (
             <FeiticoLinha feitico={item.feitico} resumo={resumoDe(item.id)} selecionado={selecionado} />
           )}
@@ -13197,7 +13212,7 @@ function SimulacaoCombateCard({ derived, patchCombate, gatilhosTreino = [], onGa
                         key={o.id}
                         ativo={ativo}
                         bloqueado={!ativo && cheio}
-                        lockTitle="Teto do Grau Atingido"
+                        lockTitle={e.cheioTitulo ?? "Teto do Grau Atingido"}
                         title={o.title}
                         onToggle={() => patchCombate({
                           [e.id]: ativo ? atuais.filter((id) => id !== o.id) : cheio ? atuais : [...atuais, o.id],
@@ -14028,7 +14043,7 @@ function FerramentaEditor({
   // Física no jogador, e dizer "Geral" nos dois seria mentir num deles.
   const rotuloRd = canalRdEscudo(sistema) === "rdFisico" ? "RD Física" : "RD Geral";
   const beneficio =
-    tipo === "arma" ? `Acerto +${fa.bonusArma}` :
+    tipo === "arma" ? (regraDo(sistema, "danoPorArma") === "player" ? null : `Acerto +${fa.bonusArma}`) :
     tipo === "escudo" ? `${rotuloRd} +${(def.rdEscudo ?? 0) + fa.rdGrau}` :
     tipo === "uniforme" ? `Defesa +${defesaDaArmadura(def, fa.defesaGrau, sistema)}` : null;
   const nomesEscolhidos = fa.escolhidos.map((id) => getEncantamento(id)?.nome ?? id);

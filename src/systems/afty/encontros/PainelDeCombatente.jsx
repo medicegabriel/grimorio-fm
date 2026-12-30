@@ -24,10 +24,12 @@ import {
   alteraTreinoAtivo, alteraEstadoCombate, aplicaPatchCombate,
   usosGastosDe, marcaUso, consomeEstadoCombate,
 } from "../ficha/ficha-sessao";
-import { avisoDoVital } from "../ficha/ficha-vital";
+import { avisoDoVital, pvExibido } from "../ficha/ficha-vital";
 import { avisoDoEstadoDaAlma } from "../afty-alma-estados";
 import { rolarTeste, rolarDano, textoDaRolagem } from "../ficha/ficha-rolagem";
 import { prepararRolagemEspecializacao, registrarAtaqueEspecializacao, aplicarCuraRoladaEspecializacao } from "../ficha/ficha-especializacoes";
+import { prepararRolagem } from "../ficha/abas-g2/rolagem-g2";
+import PainelDeMorte from "../ficha/PainelDeMorte";
 import { preparaRolagemCura } from "../afty-cura";
 import { preparaRolagemArma, registraRolagemArma, configuraArmaNaSessao, marcaErroDaArma, danoDaAmpla, usaAmpla } from "../afty-propriedades-armas";
 import { deltaDosEstados, saldoDoAgora } from "../ficha/ficha-buffs";
@@ -375,7 +377,7 @@ export default function PainelDeCombatente({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <Vital
             tipo="pv" icone={Heart} rotulo="PV"
-            atual={sessao.hpAtual} max={derived.hp} temp={pvTempTotal(sessao)}
+            atual={pvExibido(sessao)} max={derived.hp} temp={pvTempTotal(sessao)}
             aviso={avisoDoVital(sessao.vital)}
             onSet={(v) => onSessao((s) => ({ ...s, hpAtual: v }))}
             onDelta={(n) => onSessao((s) => n < 0 ? aplicaDano(s, -n, derived) : aplicaCura(s, n, derived.hp))}
@@ -422,6 +424,8 @@ export default function PainelDeCombatente({
             onCura={(n) => onSessao((s) => aplicaCura(s, n, derived.hp))}
           />
         </div>
+
+        <PainelDeMorte sessao={sessao} derived={derived} onSessao={onSessao} alvos={alvosOrigens} onOperacaoAlvo={onOperacaoOrigem} />
 
         {/* Guarda Inabalável, do Calamidade e do Beyond. É AQUI que ela mais
             trabalha: quem conta os golpes que o chefe sofre é o mestre, e ele
@@ -505,6 +509,7 @@ export default function PainelDeCombatente({
         controleExpansao={(d) => <ControleExpansao d={d} sessao={sessao} onSessao={onSessao} rolar={rolar} feiticaria={derived.testes?.pericias?.find((p) => p.id === "feiticaria")?.bonus ?? null} />}
         exaustaoTecnica={<PainelExaustaoTecnica sessao={sessao} onSessao={onSessao} />}
           derived={derived}
+          prova={(pedido) => prepararRolagem(pedido, { sessao, derived })}
           onAtaqueBasico={(ataqueBasicoId) => onSessao((s) => ({ ...s, ataqueBasicoId }))}
           armasDaTecnica={sessao.armasDaTecnica}
           onArmaDaTecnica={(feiticoId, linhaId) => onSessao((s) => ({

@@ -86,6 +86,9 @@ export default function BandejaDeRolagens252({ rolagens, modo, onModo, onLimpar,
           {ultima.tipo === "dano" && ultima.dados?.length > 1 && (
             <div className="font-mono text-[11px] tabular-nums truncate" style={{ color: cor.suave }} title={ultima.dados.join(", ")}>[{ultima.dados.join(", ")}]</div>
           )}
+          {ultima.explosao && (
+            <div className="text-[11px] tabular-nums" style={{ color: cor.critico }}>Explosão em Cadeia: +{ultima.explosao.dados.reduce((s, n) => s + n, 0)} [{ultima.explosao.dados.join(", ")}]</div>
+          )}
         </div>
       )}
       {antes.length > 0 && (

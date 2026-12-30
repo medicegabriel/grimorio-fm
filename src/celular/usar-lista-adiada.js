@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { vttLigado } from "../systems/afty/encontros/rota-encontros.js";
 
 /* ============================================================
    A LISTA DE ENCONTROS SEM O MOTOR NA ABERTURA (etapa E10 do app Era de Ouro, 2026-11-20)
@@ -51,23 +50,34 @@ export function useListaAdiada(grupo, { ativo = true, quer = false } = {}) {
   const espera = useMemo(() => listaDeEspera(grupo), [grupo]);
   const lista = ativo && viva?.grupo === grupo ? viva : espera;
   /* A RECUPERAÇÃO DO MODELO 2 (VTT, T-66): com a lista viva, o Encontro que o co-Mestre fechou volta para o aparelho do criador
-     com cena e mídia só com `dev_vtt`. Sob demanda, o módulo puxa o cliente da Sala. Uma vez por
-     página (o módulo guarda a rodada), e a gravação lê a lista viva de agora. */
+     com cena e mídia, se o grupo da Sala tem o mapa ligado. Sob demanda, o módulo puxa o cliente da Sala. Uma vez por
+     página (o módulo guarda a rodada), e a gravação lê a lista viva de agora. A Sala pode ser de outro grupo, então quem
+     decide se há aviso é a rodada (`estadoDaRecuperacao`), e não a rota. */
   const vivaAgora = useRef(null);
   const daRota = ativo && viva?.grupo === grupo ? viva : null;
   useEffect(() => { vivaAgora.current = daRota; });
   const vivaPronta = !!daRota?.pronto;
-  const recuperacaoAtiva = vivaPronta && vttLigado();
+  const [temAviso, setTemAviso] = useState(false);
   useEffect(() => {
-    if (!vivaPronta) return;
+    if (!vivaPronta) return undefined;
+    let vivo = true;
+    let sair = null;
     import("../nuvem/sala-recuperacao")
-      .then(({ recuperarAoAbrirALista }) => recuperarAoAbrirALista({ lista: () => vivaAgora.current }))
+      .then(({ recuperarAoAbrirALista, ouvirRecuperacao, estadoDaRecuperacao }) => {
+        if (vivo) {
+          const conferir = () => { const s = estadoDaRecuperacao(); setTemAviso(s.recuperados.length + s.aRecuperar.length > 0); };
+          sair = ouvirRecuperacao(conferir);
+          conferir();
+        }
+        return recuperarAoAbrirALista({ lista: () => vivaAgora.current });
+      })
       .catch(() => {});
-  }, [vivaPronta, recuperacaoAtiva]);
-  const comAvisos = useMemo(() => recuperacaoAtiva ? {
+    return () => { vivo = false; sair?.(); };
+  }, [vivaPronta]);
+  const comAvisos = useMemo(() => temAviso ? {
     ...lista,
     avisosRecuperacao: React.createElement(React.Suspense, { fallback: null }, React.createElement(AvisosDaRecuperacao, { lista })),
-  } : lista, [lista, recuperacaoAtiva]);
+  } : lista, [lista, temAviso]);
   // Sem JSX de propósito: o arquivo é `.js`, e assim o recarregar do Vite (que pede só componentes num `.jsx`) não reclama.
   const ponte = ativo && quer
     ? React.createElement(React.Suspense, { fallback: null }, React.createElement(PonteDaLista, { grupo, aoMudar: setViva }))

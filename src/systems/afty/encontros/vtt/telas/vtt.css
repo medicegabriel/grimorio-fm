@@ -131,6 +131,8 @@
   pointer-events: auto;
 }
 .vtt-aviso > svg { flex: none; color: var(--afty-aviso); }
+.vtt-aviso[data-tom="neutro"] { border-color: var(--afty-borda-controle); }
+.vtt-aviso[data-tom="neutro"] > svg { color: var(--afty-texto-suave); }
 
 .vtt-camera {
   position: absolute;
@@ -178,6 +180,7 @@
 .vtt-painel { flex: none; border-left: 1px solid var(--afty-borda); }
 .vtt-painel[data-por-cima="sim"] { position: absolute; top: 0; right: 0; bottom: 0; z-index: 3; box-shadow: var(--afty-sombra); }
 .vtt-gaveta { position: absolute; top: 0; left: 0; bottom: 0; z-index: 3; border-right: 1px solid var(--afty-borda); box-shadow: var(--afty-sombra); }
+.vtt-gaveta-corpo { display: contents; }
 .vtt-painel-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .vtt-painel-topo > .vtt-abas { flex: 1; min-width: 0; }
 /* No dedo as abas rolam de lado. Com mouse, que não alcança o que a barra escondida cortou, elas quebram de linha. */
@@ -211,6 +214,11 @@
 .vtt-carregando { color: var(--afty-texto-suave); font-size: 0.8125rem; }
 
 .vtt-avancadas summary { min-height: 34px; display: flex; align-items: center; cursor: pointer; font-size: 0.875rem; font-weight: 600; }
+.vtt-avancadas summary { gap: 6px; list-style: none; }
+.vtt-avancadas summary::-webkit-details-marker { display: none; }
+.vtt-avancadas summary > svg { flex: none; transition: transform 120ms; }
+.vtt-avancadas[open] summary > svg { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .vtt-avancadas summary > svg { transition: none; } }
 .vtt-opcoes { display: flex; flex-direction: column; gap: 2px; margin: 4px 0; padding: 0; border: 0; }
 .vtt-opcoes legend { padding: 0; color: var(--afty-texto-suave); font-size: 0.75rem; font-weight: 600; }
 .vtt-opcao { display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: 0.875rem; cursor: pointer; }
@@ -220,7 +228,9 @@
 .vtt-menu {
   position: absolute;
   z-index: 4;
-  width: 224px;
+  width: max-content;
+  min-width: 224px;
+  max-width: min(340px, calc(100% - 16px));
   max-height: calc(100% - 16px);
   overflow-y: auto;
   padding: 6px;
@@ -232,6 +242,9 @@
 
 .vtt-grade-de-botoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .vtt-grade-de-botoes .vtt-botao { justify-content: flex-start; }
+
+.vtt-livros { display: grid; gap: 8px; }
+.vtt-livros .vtt-botao { justify-content: flex-start; min-height: 40px; }
 
 .vtt-dica {
   position: fixed;
@@ -316,4 +329,521 @@
     min-height: 44px;
     font-size: 16px;
   }
+}
+
+/* ---------- a moldura flutuante (revisão visual, etapa 11) ----------
+   O mapa ocupa a raiz inteira, e o resto fica por cima dele, em ilhas. As peças seguem no fluxo de uma grade, e por isso
+   nenhuma cobre a outra: a `.vtt-camada` é a coluna que sobra entre elas, e deixa o gesto passar para o mapa.
+   `data-arranjo` diz o que o tamanho pede (./arranjo.js). Fundo opaco sempre: a chave `dev_moldura_encontros` deixa os
+   cartões dos Encontros translúcidos. */
+.vtt-camada { display: contents; }
+
+.vtt[data-moldura="flutuante"] {
+  --vtt-margem: 12px;
+  --vtt-vao: 8px;
+  --vtt-alvo: 36px;
+  --vtt-ordem: 340px;
+  --vtt-cartao: max(280px, 17.5rem); /* a letra do site cresce na tela larga */
+  --vtt-ilha: calc(var(--vtt-alvo) + 12px); /* a espessura de uma ilha */
+  --vtt-acima: calc(var(--vtt-ilha) + var(--vtt-vao)); /* o que a ilha do turno toma embaixo */
+}
+.vtt[data-arranjo~="medio"] { --vtt-ordem: 324px; }
+.vtt[data-arranjo~="painel-baixo"] { --vtt-cartao: 256px; }
+
+.vtt[data-moldura="flutuante"] > .vtt-corpo {
+  position: static;
+  z-index: auto;
+  display: grid;
+  grid-template: "trilho camada painel camera" minmax(0, 1fr) / var(--vtt-ilha) minmax(0, 1fr) auto var(--vtt-ilha);
+  gap: var(--vtt-vao);
+  align-items: start;
+  padding: var(--vtt-margem);
+}
+.vtt[data-arranjo~="painel-baixo"] > .vtt-corpo {
+  grid-template:
+    "trilho camada camera" minmax(0, 1fr)
+    "trilho painel camera" fit-content(calc(40% + var(--vtt-acima))) / var(--vtt-ilha) minmax(0, 1fr) var(--vtt-ilha);
+}
+.vtt[data-moldura="flutuante"] .vtt-area { display: contents; }
+.vtt[data-moldura="flutuante"] .vtt-palco { z-index: 0; }
+
+.vtt-ilha {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  box-sizing: border-box;
+  padding: 5px;
+  border: 1px solid var(--afty-borda-forte);
+  border-radius: var(--afty-raio, 12px);
+  background: var(--afty-card);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.4);
+}
+.vtt.afty-ficha .vtt-ilha .vtt-botao { min-width: var(--vtt-alvo); min-height: var(--vtt-alvo); padding: 0 8px; }
+.vtt-ilha .vtt-botao:not(.vtt-principal, [aria-pressed="true"], [data-aceso]) { border-color: transparent; background: transparent; }
+.vtt-ilha .vtt-botao[data-aceso] { border-color: var(--afty-destaque); background: var(--afty-destaque-fundo); color: var(--afty-destaque-texto); }
+/* Os botões da Sala e os campos vêm de fora, com a classe da ficha, que a `dev_moldura_encontros` repinta com mais força. */
+.vtt[data-moldura="flutuante"].afty-ficha .vtt-ilha .afty-botao { min-height: var(--vtt-alvo); padding: 0 8px; border-color: transparent; border-radius: var(--afty-raio-peq); background: transparent; color: var(--afty-texto-suave); font-size: 0.8125rem; }
+.vtt[data-moldura="flutuante"].afty-ficha .vtt-ilha .afty-campo {
+  flex: 0 1 auto;
+  box-sizing: border-box;
+  min-width: 72px;
+  max-width: 168px;
+  height: var(--vtt-alvo);
+  padding: 0 6px 0 8px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: var(--afty-raio-peq);
+  background: color-mix(in srgb, var(--afty-texto) 8%, var(--afty-card));
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vtt[data-moldura="flutuante"].afty-ficha .vtt-ilha .afty-campo option { background: var(--afty-card); }
+@media (hover: hover) {
+  .vtt[data-moldura="flutuante"].afty-ficha .vtt-ilha .afty-botao:hover:not(:disabled) { border-color: var(--afty-destaque); background: transparent; color: var(--afty-texto); }
+}
+
+/* Os ícones dos painéis (etapa 12). Moram na mesma coluna da câmera, em cima, e rolam se faltar altura. */
+.vtt[data-moldura="flutuante"] .vtt-coluna {
+  grid-area: camera;
+  flex-direction: column;
+  max-height: calc(100% - 5 * var(--vtt-alvo) - 20px - var(--vtt-vao));
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.vtt[data-arranjo~="camera-curta"] .vtt-coluna { max-height: calc(100% - 3 * var(--vtt-alvo) - 16px - var(--vtt-vao)); }
+.vtt-ilha .vtt-botao[aria-selected="true"]:not(.vtt-principal) { border-color: var(--afty-destaque); background: var(--afty-destaque-fundo); color: var(--afty-destaque-texto); }
+/* Sem a ilha da Sala o canto de cima fica livre, e o painel sobe. No Finalizado o Abrir Sala não desenha nada, e a ilha some.
+   Abaixo de 1240 px a ilha da cena pode chegar até ele. */
+.vtt-sala:empty { display: none; }
+.vtt[data-moldura="flutuante"]:not([data-arranjo~="painel-acima"], [data-arranjo~="celular"], [data-barra]):not(:has(.vtt-sala:not(:empty))) :is(.vtt-coluna, .vtt-painel) { --vtt-sobe: calc(var(--vtt-ilha) + var(--vtt-margem)); margin-top: calc(-1 * var(--vtt-sobe)); }
+
+/* As duas de cima ficam acima do painel, porque a lista de Presentes abre por cima dele. */
+.vtt.afty-ficha > .vtt-cima { z-index: 3; display: flex; flex: none; align-items: flex-start; justify-content: space-between; gap: var(--vtt-vao); padding: var(--vtt-margem) var(--vtt-margem) 0; pointer-events: none; }
+.vtt-cima > .vtt-ilha { pointer-events: auto; }
+.vtt-cena { flex: 0 1 auto; min-width: 0; }
+.vtt-sala { flex: none; }
+:is(.vtt-cena, .vtt-piso) .vtt-controles-cena { flex: 0 1 auto; flex-wrap: nowrap; gap: 4px; min-width: 0; padding: 0; }
+.vtt-cena .vtt-titulo { flex: 0 1 auto; flex-direction: column; align-items: stretch; gap: 1px; min-width: 56px; max-width: 190px; padding: 0 10px 0 6px; line-height: 1.2; }
+.vtt-cena .vtt-titulo strong { font-size: 0.875rem; }
+.vtt-cena .vtt-titulo span { font-size: 0.75rem; line-height: 1.35; }
+/* Sem largura somem os rostos e o código, que seguem na lista de Presentes e nos controles da Sala. */
+.vtt[data-arranjo~="painel-baixo"] :is(.vtt-sala, .vtt-barra) :is(.sl-rostos, .sl-botao-sala b) { display: none; }
+.vtt[data-arranjo~="painel-baixo"] :is(.vtt-sala, .vtt-barra) .sl-presentes[data-conectado] .sl-presentes-botao::before { content: ""; width: 8px; height: 8px; border-radius: 9999px; background: var(--afty-cura); }
+.vtt-separador { flex: none; align-self: stretch; width: 1px; margin: 4px 5px; background: var(--afty-borda-forte); }
+
+.vtt[data-moldura="flutuante"] .vtt-trilho {
+  grid-area: trilho;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 100%;
+  padding: 5px;
+  border: 1px solid var(--afty-borda-forte);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.vtt-trilho > .vtt-separador { width: auto; height: 1px; margin: 4px; }
+
+.vtt[data-moldura="flutuante"] .vtt-camada {
+  position: relative;
+  z-index: 1;
+  grid-area: camada;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--vtt-vao);
+  height: calc(100% - var(--vtt-acima));
+  min-width: 0;
+  min-height: 0;
+  pointer-events: none;
+}
+/* Com o painel embaixo, é ele quem fica logo acima da ilha do turno. */
+.vtt[data-arranjo~="painel-baixo"]:has(.vtt-painel) .vtt-camada { height: 100%; }
+.vtt[data-moldura="flutuante"] .vtt-camada > * { pointer-events: auto; }
+.vtt[data-moldura="flutuante"] .vtt-camada > :is(.vtt-avisos, .vtt-rodape, .vtt-vazio) { pointer-events: none; }
+/* De cima para baixo: o token focado pelo teclado, os avisos, o cartão, e embaixo a barra de grupo e a bandeja. */
+.vtt[data-moldura="flutuante"] .vtt-so-leitor:focus-within { position: relative; top: auto; left: auto; flex: none; align-self: flex-start; max-width: 100%; }
+.vtt[data-moldura="flutuante"] .vtt-avisos { position: static; order: 1; flex: 0 1 auto; width: 100%; min-height: 0; }
+/* Sem aviso nenhum, a caixa e o lugar dos avisos da tela não ocupam nada. */
+.vtt[data-moldura="flutuante"] .vtt-avisos:not(:has(:not(.vtt-avisos-da-tela, .ec-avisos))) { display: none; }
+.vtt-avisos-da-tela, .vtt-avisos-da-tela > .ec-avisos { display: contents; }
+.vtt-avisos .ec-avisos > * { flex: none; max-width: 100%; pointer-events: auto; }
+.vtt[data-moldura="flutuante"] .vtt-avisos .ec-aviso { background: color-mix(in oklab, var(--afty-aviso) 10%, var(--afty-card)); }
+.vtt[data-moldura="flutuante"] .vtt-avisos .ec-aviso[data-tom="neutro"] { background: var(--afty-card); }
+/* O cartão da ferramenta fica na altura do botão dela. O que falta de altura sai primeiro da descida, e só depois do cartão,
+   que rola por dentro. Por isso a descida é uma peça da camada, que encolhe muito antes dele. */
+.vtt[data-moldura="flutuante"] .vtt-camada:has(> .vtt-gaveta:not([hidden]))::before {
+  content: "";
+  order: 2;
+  flex: 0 99999 var(--vtt-desce, 0px);
+  margin-bottom: calc(-1 * var(--vtt-vao));
+}
+.vtt[data-moldura="flutuante"] .vtt-gaveta {
+  position: relative;
+  order: 2;
+  flex: 0 100 auto; /* cede antes dos avisos e da barra de grupo */
+  align-self: flex-start;
+  box-sizing: border-box;
+  width: min(var(--vtt-cartao), 100%);
+  min-height: 0;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  overflow: visible;
+}
+.vtt[data-moldura="flutuante"] .vtt-gaveta[hidden] { display: none; }
+.vtt[data-moldura="flutuante"] .vtt-gaveta[data-bico]::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--vtt-bico) - 6px);
+  left: -6px;
+  width: 10px;
+  height: 10px;
+  border: solid var(--afty-borda-forte);
+  border-width: 0 0 1px 1px;
+  background: var(--afty-card);
+  transform: rotate(45deg);
+}
+.vtt[data-moldura="flutuante"] .vtt-gaveta-corpo { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; margin-right: -4px; padding: 2px 4px 2px 2px; overflow-y: auto; scrollbar-width: thin; }
+.vtt[data-moldura="flutuante"] .vtt-gaveta-corpo > * { flex: none; }
+.vtt[data-moldura="flutuante"] .vtt-gaveta .vtt-fer { gap: 10px; padding: 0; overflow: visible; }
+.vtt[data-moldura="flutuante"] .vtt-gaveta .vtt-fer-grade { grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); }
+.vtt[data-moldura="flutuante"] .vtt-gaveta .vtt-fer-grade .vtt-botao { justify-content: center; padding-inline: 2px; font-size: 0.8125rem; white-space: nowrap; }
+.vtt[data-moldura="flutuante"] .vtt-gaveta .vtt-fer-campo { justify-content: end; font-size: 0.75rem; letter-spacing: -0.01em; }
+.vtt[data-moldura="flutuante"] .vtt-gaveta .vtt-fer-campo :is(input, select) { width: 100%; font-size: 0.8125rem; }
+.vtt[data-moldura="flutuante"] .vtt-gaveta [type="submit"] { border-color: var(--afty-destaque); background: var(--afty-destaque-fundo); color: var(--afty-destaque-texto); }
+/* O cartão e a folha já têm o nome da ferramenta no título. */
+.vtt[data-moldura="flutuante"] :is(.vtt-gaveta, [data-mostra="opcoes"]) .vtt-fer-titulo.vtt-fer-repetido { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* A luz escolhida: dois campos por linha, e Salvar Alterações por último, na largura toda. */
+.vtt[data-moldura="flutuante"] .vtt-gaveta fieldset:has(> .vtt-fer-grade ~ .vtt-fer-grade) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.vtt[data-moldura="flutuante"] .vtt-gaveta fieldset:has(> .vtt-fer-grade ~ .vtt-fer-grade) > .vtt-fer-grade { display: contents; }
+.vtt[data-moldura="flutuante"] .vtt-gaveta fieldset:has(> .vtt-fer-grade ~ .vtt-fer-grade) > .vtt-opcao { grid-column: 1 / -1; }
+.vtt[data-moldura="flutuante"] .vtt-gaveta fieldset:has(> .vtt-fer-grade ~ .vtt-fer-grade) [type="submit"] { grid-column: 1 / -1; order: 1; }
+.vtt[data-moldura="flutuante"] .vtt-gaveta:has(.vtt-fer-tipos) { width: min(max(368px, 23rem), 100%); }
+.vtt[data-moldura="flutuante"] .vtt-gaveta:has(.vtt-imp) { width: min(560px, 100%); }
+.vtt[data-moldura="flutuante"] .vtt-vazio { position: static; order: 3; flex: none; margin-block: auto; transform: none; }
+.vtt[data-moldura="flutuante"] .vtt-rodape { position: static; order: 4; flex: 0 1 auto; width: 100%; min-height: 0; margin-top: auto; }
+.vtt[data-moldura="flutuante"] .vtt-vazio ~ .vtt-rodape { margin-top: 0; }
+.vtt[data-moldura="flutuante"] .vtt-rodape > * { box-sizing: border-box; background: var(--afty-card); }
+.vtt[data-moldura="flutuante"] .vtt-rodape > .ec-grupo { flex: 0 1 auto; min-height: 0; }
+.vtt[data-moldura="flutuante"] .vtt-rodape > :not(.ec-grupo) { flex: none; border: 1px solid var(--afty-borda-forte); border-radius: var(--afty-raio, 12px); }
+
+/* Embaixo, no meio do mapa inteiro, e nunca sobre as duas colunas. */
+.vtt[data-moldura="flutuante"] .vtt-turno {
+  position: absolute;
+  bottom: var(--vtt-margem);
+  right: 0;
+  left: 0;
+  width: fit-content;
+  max-width: calc(100% - 2 * (var(--vtt-margem) + var(--vtt-ilha) + var(--vtt-vao)));
+  height: var(--vtt-ilha);
+  margin-inline: auto;
+}
+.vtt-vez { display: grid; flex: 0 1 168px; gap: 2px; box-sizing: border-box; min-width: 72px; width: 168px; padding: 0 8px; color: var(--afty-texto-suave); font-size: 0.75rem; line-height: 1.2; }
+.vtt-vez > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.vtt-vez b { font-family: var(--afty-fonte-num); color: var(--afty-texto); }
+.vtt-vez strong { color: var(--afty-destaque-texto); font-size: 0.875rem; }
+.vtt.afty-ficha .vtt-ilha .vtt-principal { padding: 0 14px; border-color: transparent; background: color-mix(in oklab, var(--afty-destaque) 72%, black); color: var(--afty-texto); white-space: nowrap; }
+
+.vtt[data-moldura="flutuante"] .vtt-camera { position: relative; right: auto; bottom: auto; grid-area: camera; flex-direction: column; align-self: end; gap: 2px; }
+.vtt[data-moldura="flutuante"] .vtt-camera .vtt-botao { box-shadow: none; }
+
+.vtt[data-moldura="flutuante"] :is(.vtt-painel, .vtt-gaveta) {
+  border: 1px solid var(--afty-borda-forte);
+  border-radius: var(--afty-raio, 12px);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.4);
+}
+.vtt[data-moldura="flutuante"] .vtt-painel {
+  position: relative;
+  z-index: 2;
+  inset: auto;
+  grid-area: painel;
+  box-sizing: border-box;
+  width: var(--vtt-ordem);
+  max-height: calc(100% + var(--vtt-sobe, 0px));
+}
+/* O cabeçalho fica parado, e quem rola é a lista de dentro. */
+.vtt[data-moldura="flutuante"] .vtt-painel { gap: 6px; padding: 8px 10px 10px; overflow: hidden; }
+.vtt[data-moldura="flutuante"] .vtt-painel .vtt-aba-corpo { flex: 0 1 auto; margin-right: -4px; padding-right: 4px; overflow-y: auto; scrollbar-width: thin; }
+.vtt[data-moldura="flutuante"] .vtt-painel-topo { flex: none; align-items: center; min-height: var(--vtt-alvo); padding-left: 4px; }
+.vtt[data-moldura="flutuante"] .vtt-painel-topo > strong { min-width: 0; margin-right: auto; overflow: hidden; font-size: 0.9375rem; text-overflow: ellipsis; white-space: nowrap; }
+.vtt[data-moldura="flutuante"].afty-ficha .vtt-painel-topo > .vtt-botao { min-width: var(--vtt-alvo); min-height: var(--vtt-alvo); border-color: transparent; background: transparent; }
+.vtt-painel-resumo { display: flex; flex: none; align-items: center; gap: 8px; }
+.vtt-painel-resumo > .ec-contagem { color: var(--afty-texto-suave); }
+
+/* O cartão da Ordem: PV e PE numa linha só, e todos do mesmo tamanho, com nome longo ou sem barra. */
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-ordem { padding: 0; border: 0; background: none; }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila { align-content: start; min-height: 76px; box-sizing: border-box; border-radius: var(--afty-raio-peq); }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila[data-vez] { border-color: transparent; background: color-mix(in srgb, var(--afty-destaque) 26%, var(--afty-card)); }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila[data-selecionado] { border-color: var(--afty-destaque); }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila .afty-chip { flex: none; border-radius: var(--afty-raio-peq); }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila-texto { grid-template-columns: minmax(0, 1fr); }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila-meta { flex-wrap: nowrap; }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila-meta > * { flex: none; white-space: nowrap; }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila-meta > .ec-piso { flex: 0 1 auto; color: var(--afty-texto); }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila-meta > .ec-marca { order: 1; }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila:has(.ec-marca[data-visao="oculta"]) .ec-retrato { outline: 2px dashed var(--afty-texto-suave); outline-offset: 1px; }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila > .ec-fila-barras {
+  grid-column: 1 / -1;
+  grid-template-columns: calc(50% - 5px + (var(--ec-num-pv) - var(--ec-num-pe)) / 2) minmax(0, 1fr);
+  gap: 10px;
+  padding: 0 2px;
+  font: 700 13px var(--afty-fonte-num); /* a letra dos números, que é a medida do ch */
+}
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila-barras > .ec-barra { grid-template-columns: 18px minmax(0, 1fr) auto; }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila-barras .ec-barra-num { min-width: var(--ec-num-pv); text-align: right; white-space: nowrap; }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila-barras [data-tipo="pe"] .ec-barra-num { min-width: var(--ec-num-pe); }
+.vtt[data-moldura="flutuante"] .vtt-painel .ec-fila-barras .ec-barra-num small { color: var(--afty-texto-suave); font-size: 0.85em; }
+.vtt[data-moldura="flutuante"]:is([data-arranjo~="painel-acima"], [data-turno-cruza]) .vtt-painel { max-height: calc(100% + var(--vtt-sobe, 0px) - var(--vtt-acima)); }
+/* A margem entra na altura da linha: sem ela, o painel com pouca coisa dentro perdia o que a ilha de baixo toma. */
+.vtt[data-arranjo~="painel-baixo"][data-moldura] .vtt-painel { width: 100%; margin-bottom: var(--vtt-acima); }
+.vtt[data-arranjo~="duas-colunas"] .vtt-painel .ec-fila-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* A Ficha alarga o painel (o `PAINEL_COM_FICHA` do EncontroTela), até onde o mapa deixa. */
+.vtt[data-arranjo~="painel-lado"][data-moldura] .vtt-painel:has([data-ficha-do-mapa]) { width: 560px; }
+.vtt[data-arranjo~="painel-lado"][data-arranjo~="painel-acima"] .vtt-painel:has([data-ficha-do-mapa]) { width: 430px; }
+/* Sem isto, um nome ou uma lista longa alarga os cartões da criatura da 2.5.2 além do painel. */
+.vtt[data-moldura="flutuante"] :is(.ec-p252, .ec-p252 .ec-secao) { grid-template-columns: minmax(0, 1fr); }
+.vtt[data-moldura="flutuante"] .ec-p252 .ec-campo { max-width: 100%; }
+/* O cabeçalho da ficha do jogador passa de 320 px: grudado num painel baixo, ele cobriria as abas e o conteúdo inteiro. */
+.vtt.afty-ficha[data-moldura="flutuante"][data-arranjo~="painel-baixo"] .vtt-painel .afty-ficha .afty-cabecalho { position: static; }
+@media (max-height: 800px) {
+  .vtt.afty-ficha[data-moldura="flutuante"] .vtt-painel .afty-ficha .afty-cabecalho { position: static; }
+}
+
+/* ---------- quem joga: uma barra só (etapa 14A) ---------- */
+/* Sem a ilha do turno, nada toma lugar embaixo. A faixa da luta (FaixaDaLuta.jsx) se desenha dentro da barra, e as peças dela são
+   peças da ilha: por isso o lugar e a faixa somem como caixa. */
+.vtt[data-barra] { --vtt-acima: 0px; }
+.vtt[data-barra] > .vtt-cima { justify-content: center; }
+.vtt[data-barra] .vtt-barra { min-width: 0; max-width: min(1240px, 100%); }
+.vtt-lugar, .vtt-barra .ec-faixa { display: contents; }
+.vtt-barra:has(.ec-faixa[data-minha-vez]) { border-color: var(--afty-destaque); background: color-mix(in oklab, var(--afty-destaque) 18%, var(--afty-card)); }
+.vtt .vtt-barra .ec-faixa > * { order: 0; flex: none; margin: 0; }
+.vtt-barra .ec-faixa-andamento { display: grid; gap: 2px; box-sizing: border-box; width: 148px; padding: 0 8px; color: var(--afty-texto-suave); font-size: 0.75rem; line-height: 1.2; }
+.vtt-barra .ec-faixa-andamento > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vtt-barra .ec-faixa-andamento svg { display: none; }
+.vtt-barra .ec-faixa-rodada .afty-valor { color: var(--afty-texto); font-size: inherit; }
+.vtt-barra .ec-faixa-rodada:only-child { color: var(--afty-texto); font-size: 0.875rem; font-weight: 600; }
+.vtt-barra .ec-faixa-vez { color: var(--afty-texto); font-size: 0.875rem; }
+.vtt-barra .ec-faixa-vez b { color: var(--afty-destaque-texto); font-family: inherit; font-weight: 700; }
+.vtt[data-barra] .vtt-barra .ec-faixa-ordem { position: relative; flex: 1 1 auto; margin: 0 4px; padding: 0; overscroll-behavior: contain; --antes: #000; --depois: #000; mask-image: linear-gradient(90deg, var(--antes), #000 22px, #000 calc(100% - 22px), var(--depois)); }
+.vtt-barra .ec-faixa-ordem[data-antes] { --antes: transparent; }
+.vtt-barra .ec-faixa-ordem[data-depois] { --depois: transparent; }
+.vtt-barra .ec-faixa-item { box-sizing: border-box; height: 32px; border-color: var(--afty-borda-forte); font-size: 0.8125rem; }
+.vtt-barra .ec-faixa-item[data-vez] { border-color: var(--afty-destaque); background: color-mix(in oklab, var(--afty-destaque) 26%, var(--afty-card)); }
+.vtt-barra .ec-faixa-item .ec-barra { grid-template-columns: 40px; }
+.vtt-barra .ec-faixa-nome { max-width: 110px; }
+.vtt[data-moldura="flutuante"].afty-ficha .vtt-barra .ec-faixa-encerrar[data-afty-tom="destaque"] { padding: 0 14px; background: color-mix(in oklab, var(--afty-destaque) 72%, black); color: var(--afty-texto); font-weight: 600; }
+/* Sem largura, a ordem vai para a segunda linha. */
+.vtt[data-arranjo~="painel-baixo"] .vtt-barra { flex-wrap: wrap; width: 100%; }
+.vtt[data-arranjo~="painel-baixo"] .vtt-barra .ec-faixa > .ec-faixa-andamento { flex: 1 1 0; }
+.vtt[data-barra][data-arranjo~="painel-baixo"] .vtt-barra .ec-faixa-ordem { order: 9; flex: 1 0 100%; box-sizing: border-box; margin: 4px 0 0; }
+.vtt[data-moldura="flutuante"] .vtt-camada > .vtt-piso { flex: none; align-self: flex-start; max-width: 100%; }
+/* O painel da Sala no lugar do painel da direita: é ele quem tem o título e o que rola. */
+.vtt[data-moldura="flutuante"] .vtt-painel-da-sala { padding: 0; }
+
+/* Os números de quem joga, no canto de baixo (etapa 15). O trilho, o meio e o painel de baixo terminam acima dele. */
+.vtt[data-moldura="flutuante"] .vtt-numeros { grid-area: trilho; align-self: end; display: grid; gap: 4px; width: 200px; padding: 10px 12px; }
+.vtt-numeros > strong { overflow: hidden; font-size: 0.8125rem; text-overflow: ellipsis; white-space: nowrap; }
+.vtt-numeros .ec-barra { grid-template-columns: 20px minmax(0, 1fr) auto; }
+.vtt-numeros .ec-barra-num small { color: var(--afty-texto-suave); }
+.vtt[data-moldura="flutuante"]:has(.vtt-numeros) { --vtt-acima: max(calc(var(--vtt-ilha) + var(--vtt-vao)), var(--vtt-numeros, 0px)); }
+.vtt[data-moldura="flutuante"]:has(.vtt-numeros) .vtt-trilho { max-height: calc(100% - var(--vtt-numeros, 0px)); }
+
+/* O botão na porta (etapa 14B). A camada fica entre o palco e as ilhas, e só os botões recebem o ponteiro. Cada peça é um ponto
+   que a conta move (BotoesDasPortas.jsx), com o botão no meio dele. */
+.vtt-portas { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.vtt-portas:has(.vtt-portas-lista) { z-index: 5; }
+.vtt-porta { position: absolute; top: 0; left: 0; width: 0; height: 0; }
+.vtt-porta > i { position: absolute; top: -1px; left: 0; height: 2px; background: var(--afty-destaque); box-shadow: 0 0 0 1px var(--afty-card); transform-origin: 0 50%; }
+.vtt-porta > :is(button, span) { position: absolute; transform: translate(-50%, -50%); }
+.vtt-porta-grupo { display: inline-flex; }
+.vtt-porta-botao { position: relative; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; flex: none; width: var(--vtt-alvo); height: var(--vtt-alvo); padding: 0; border: 1px solid var(--afty-destaque); border-radius: var(--afty-raio-peq); background: var(--afty-card); color: var(--afty-destaque-texto); box-shadow: 0 2px 8px rgb(0 0 0 / 0.5); cursor: pointer; pointer-events: auto; }
+.vtt-porta-botao > small { font-size: 0.75rem; font-weight: 700; }
+.vtt-porta-botao:is([aria-disabled="true"]) { border-color: var(--afty-borda-forte); color: var(--afty-texto-suave); cursor: default; }
+@media (hover: hover) {
+  .vtt-porta-botao:not([aria-disabled="true"]):hover { background: color-mix(in oklab, var(--afty-destaque) 24%, var(--afty-card)); }
+}
+.vtt-porta[data-fora] { overflow: hidden; clip-path: inset(50%); width: 1px; height: 1px; }
+.vtt-portas-lista { position: absolute; top: calc(100% + 4px); left: 50%; z-index: 1; display: flex; flex-direction: column; gap: 2px; width: max-content; max-width: 280px; padding: 5px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--afty-borda-forte); border-radius: var(--afty-raio-peq); background: var(--afty-card); box-shadow: var(--afty-sombra); transform: translateX(-50%); pointer-events: auto; }
+.vtt-portas-lista[data-lado="cima"] { top: auto; bottom: calc(100% + 4px); }
+.vtt-portas-lista > * { flex: none; }
+.vtt-piso .vtt-porta-grupo { position: relative; }
+.vtt-piso .vtt-portas-lista { left: 0; transform: none; }
+.vtt.afty-ficha .vtt-portas-lista .vtt-botao { justify-content: flex-start; min-height: var(--vtt-alvo); }
+.vtt-portas-lista .vtt-botao[aria-disabled="true"] { opacity: 0.6; }
+/* Com a mão ocupada (um token no arrasto, uma ferramenta em uso) o ponteiro passa para o mapa. O teclado continua valendo. */
+.vtt:is([data-arrastando], :has(.vtt-palco[data-ferramenta="sim"])) .vtt-portas { opacity: 0.35; }
+.vtt:is([data-arrastando], :has(.vtt-palco[data-ferramenta="sim"])) .vtt-portas * { pointer-events: none; }
+.vtt-painel-da-sala .ec-aba-mini small:not([data-alerta]) { color: var(--afty-texto-suave); }
+.vtt-painel-da-sala .sl-painel { display: flex; flex: 0 1 auto; min-height: 0; border: 0; background: none; }
+
+/* O Mais de uma ilha, na raiz da moldura para a ilha que rola não o cortar. */
+.vtt.afty-ficha > .vtt-mais {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--afty-borda-forte);
+  border-radius: var(--afty-raio, 12px);
+  background: var(--afty-card);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.4);
+}
+.vtt-mais .vtt-botao { justify-content: flex-start; gap: 10px; min-height: 36px; border-color: transparent; background: transparent; }
+.vtt[data-moldura="flutuante"] .vtt-menu { z-index: 7; }
+
+/* ---------- o celular (etapa 16) ----------
+   A mesma grade, com outras peças: em cima a ilha da cena ou a barra de quem joga, embaixo o turno e a barra fixa, e no meio o que
+   sobra. A folha entra na grade como peça, e por isso nem ela cobre outra. Com ela aberta a câmera e os números saem.
+   O recuo do aparelho (D-89) soma na margem. */
+.vtt[data-arranjo~="celular"] {
+  --vtt-margem: 8px;
+  --vtt-fixa: 58px;
+  --vtt-seguro-cima: env(safe-area-inset-top, 0px);
+  --vtt-seguro-direita: env(safe-area-inset-right, 0px);
+  --vtt-seguro-baixo: env(safe-area-inset-bottom, 0px);
+  --vtt-seguro-esquerda: env(safe-area-inset-left, 0px);
+}
+/* No app o mapa do Mestre começa onde o corpo da página começa, que já recuou à esquerda (celular.css). */
+:root[data-fm-app] .ec-raiz[data-mapa] .vtt[data-arranjo~="celular"] { --vtt-seguro-esquerda: 0px; }
+.vtt.afty-ficha[data-arranjo~="celular"] > .vtt-cima {
+  padding: calc(var(--vtt-margem) + var(--vtt-seguro-cima)) calc(var(--vtt-margem) + var(--vtt-seguro-direita)) 0 calc(var(--vtt-margem) + var(--vtt-seguro-esquerda));
+}
+.vtt[data-arranjo~="celular"] > .vtt-corpo {
+  grid-template:
+    "camada camera" minmax(0, 1fr)
+    "numeros camera" auto
+    "base base" auto / minmax(0, 1fr) auto;
+  padding: var(--vtt-margem) calc(var(--vtt-margem) + var(--vtt-seguro-direita)) calc(var(--vtt-margem) + var(--vtt-seguro-baixo)) calc(var(--vtt-margem) + var(--vtt-seguro-esquerda));
+}
+.vtt[data-arranjo~="celular"][data-folha] > .vtt-corpo {
+  grid-template:
+    "camada" minmax(auto, 1fr)
+    "folha" minmax(0, auto)
+    "base" auto / minmax(0, 1fr);
+}
+.vtt[data-moldura="flutuante"][data-arranjo~="celular"] .vtt-camada { height: 100%; }
+/* Com a folha em pé, a linha dos avisos não encolhe abaixo deles: é a folha que rola. */
+.vtt[data-moldura="flutuante"][data-arranjo~="em-pe"][data-folha] .vtt-camada { height: auto; min-height: auto; }
+.vtt[data-arranjo~="celular"][data-folha] .vtt-avisos { max-height: 104px; }
+.vtt[data-arranjo~="celular"] .vtt-numeros { grid-area: numeros; }
+.vtt[data-arranjo~="celular"] .vtt-camera { max-height: 100%; overflow-y: auto; scrollbar-width: none; }
+
+/* Em cima: a ilha da cena de ponta a ponta, e a barra de quem joga em duas linhas. */
+.vtt[data-arranjo~="celular"] .vtt-cena { flex: 1 1 auto; }
+.vtt[data-arranjo~="celular"] .vtt-cena .vtt-controles-cena { flex: 1 1 auto; }
+.vtt[data-moldura="flutuante"][data-arranjo~="celular"].afty-ficha .vtt-cena .afty-campo { flex: 1 1 0; min-width: 0; max-width: none; }
+.vtt[data-moldura="flutuante"][data-arranjo~="celular"].afty-ficha .vtt-cena .vtt-previa-nome { flex-grow: 1.3; }
+.vtt[data-arranjo~="celular"] .vtt-barra { width: 100%; }
+.vtt .vtt-barra .ec-faixa > .ec-faixa-andamento { min-width: 0; }
+.vtt[data-arranjo~="celular"] .vtt-barra .sl-presentes { display: none; }
+.vtt[data-moldura="flutuante"][data-arranjo~="celular"].afty-ficha .vtt-barra .sl-botao-sala { justify-content: center; width: var(--vtt-alvo); padding: 0; font-size: 0; }
+.vtt[data-arranjo~="celular"] .vtt-barra .sl-botao-sala small { font-size: 0.75rem; }
+.vtt[data-moldura="flutuante"][data-arranjo~="celular"].afty-ficha .vtt-barra .sl-botao-sala[aria-pressed="true"] { border-color: var(--afty-destaque); background: var(--afty-destaque-fundo); color: var(--afty-destaque-texto); }
+.vtt[data-arranjo~="em-pe"] .vtt-barra { flex-wrap: wrap; }
+.vtt[data-arranjo~="em-pe"] .vtt-barra .ec-faixa > .ec-faixa-andamento { flex: 1 1 0; }
+.vtt[data-barra][data-arranjo~="em-pe"] .vtt-barra .ec-faixa-ordem { order: 9; flex: 1 0 100%; box-sizing: border-box; margin: 4px 0 0; }
+.vtt[data-arranjo~="deitado"] .vtt-barra .ec-faixa > .ec-faixa-andamento { width: 128px; }
+
+.vtt[data-moldura="flutuante"][data-arranjo~="em-pe"].afty-ficha .vtt-barra .ec-faixa-encerrar { padding: 0 8px; }
+@media (max-width: 379.9px) {
+  .vtt[data-arranjo~="em-pe"] .vtt-barra .ec-faixa-encerrar > svg { display: none; }
+}
+.vtt[data-moldura="flutuante"][data-arranjo~="celular"] .vtt-painel-da-sala .ec-aba-mini { min-width: var(--vtt-alvo); }
+
+/* Embaixo: o turno por cima da barra fixa, ou os dois na mesma linha. */
+.vtt-base { grid-area: base; position: relative; z-index: 2; display: flex; flex-direction: column; gap: var(--vtt-vao); min-width: 0; }
+.vtt[data-moldura="flutuante"] .vtt-base > .vtt-turno { position: relative; right: auto; bottom: auto; left: auto; width: auto; max-width: none; height: var(--vtt-fixa); margin: 0; }
+.vtt-base .vtt-vez { flex: 1 1 0; width: auto; min-width: 0; }
+.vtt-base .vtt-principal:only-child { flex: 1; justify-content: center; }
+.vtt-fixa { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; height: var(--vtt-fixa); }
+.vtt.afty-ficha .vtt-fixa .vtt-botao { flex-direction: column; justify-content: center; gap: 3px; min-width: 0; min-height: 46px; padding: 0 2px; font-size: 0.75rem; line-height: 1.2; }
+
+.vtt.afty-ficha .fm-folha:focus-visible { outline: none; } /* ela recebe o foco ao abrir, e não é controle */
+/* A folha é um cartão da grade: sem véu e sem tomar a tela, porque o turno e a barra seguem valendo. */
+.vtt-corpo > .vtt-folha { display: contents; }
+.vtt-corpo > .vtt-folha > .fm-folha-veu, .vtt-corpo > .vtt-folha .fm-folha-alca { display: none; }
+.vtt-corpo > .vtt-folha > .fm-folha {
+  position: relative;
+  inset: auto;
+  z-index: 2;
+  grid-area: folha;
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  max-height: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--afty-borda-forte);
+  border-radius: var(--afty-raio, 12px);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.4);
+}
+.vtt[data-moldura="flutuante"] .fm-folha > .vtt-painel { position: relative; flex: 0 1 auto; width: 100%; min-height: 0; max-height: none; margin: 0; border: 0; box-shadow: none; }
+.vtt[data-moldura="flutuante"][data-arranjo~="celular"] .fm-folha > .vtt-painel:has([data-ficha-do-mapa]) { width: 100%; }
+.vtt[data-arranjo~="celular"] .fm-folha .afty-ficha .afty-cabecalho { position: static; }
+/* Em pé a Ordem fica na metade de baixo: tocar numa linha mostra o token no mapa. */
+.vtt[data-arranjo~="em-pe"] .fm-folha:has(> .vtt-painel .ec-ordem) { max-height: min(100%, 46dvh); }
+/* As opções da ferramenta também: mira-se no mapa que sobra. */
+.vtt[data-arranjo~="em-pe"] .fm-folha:has(> .vtt-painel[data-mostra="opcoes"]) { max-height: min(100%, 50dvh); }
+.vtt[data-moldura="flutuante"] .vtt-painel[data-mostra="opcoes"] .vtt-fer { padding: 0; overflow: visible; }
+.vtt-opcoes-do-celular { display: flex; gap: 4px; width: fit-content; padding: 4px; }
+/* Na folha estreita é a contagem da Ordem que encolhe, e não o título. */
+.vtt[data-moldura="flutuante"] .fm-folha .vtt-painel-topo > strong { flex: none; max-width: calc(100% - 2 * var(--vtt-alvo) - 12px); }
+.fm-folha .vtt-painel-resumo { flex: 0 1 auto; min-width: 0; }
+.fm-folha .vtt-painel-resumo > .ec-contagem { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vtt-mais-da-folha { gap: 10px; }
+.vtt-mais-da-folha strong { display: block; margin: 0 0 6px 2px; font-size: 0.8125rem; }
+.vtt-mais-da-folha section > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(83px, 1fr)); gap: 4px; }
+.vtt.afty-ficha .vtt-mais-da-folha section > div :is(.vtt-botao, .afty-botao) { flex-direction: column; justify-content: flex-start; gap: 4px; box-sizing: border-box; width: 100%; min-width: 0; min-height: 64px; padding: 9px 0 5px; border-color: var(--afty-borda-forte); font-size: 0.75rem; font-weight: 600; line-height: 1.2; background: transparent; text-align: center; white-space: normal; overflow-wrap: anywhere; }
+.vtt.afty-ficha .vtt-mais-da-folha .afty-botao { color: var(--afty-texto-suave); }
+.vtt.afty-ficha .vtt-mais-da-folha :is(.vtt-botao, .afty-botao)[aria-pressed="true"] { border-color: var(--afty-destaque); background: var(--afty-destaque-fundo); color: var(--afty-destaque-texto); }
+.vtt-mais-da-folha svg { flex: none; width: 18px; height: 18px; }
+/* Os Presentes abrem dentro da folha, na largura toda, em vez de por cima dela. */
+.vtt-mais-da-folha .sl-presentes { display: contents; }
+.vtt.afty-ficha .vtt-mais-da-folha .sl-presentes-lista { position: static; order: 1; grid-column: 1 / -1; width: auto; max-width: none; box-shadow: none; }
+/* O menu do token já traz o nome dele: o X fica na mesma linha. */
+.fm-folha > .vtt-painel[data-mostra="menu"] > .vtt-botao { position: absolute; top: 6px; right: 8px; z-index: 1; }
+.vtt[data-moldura="flutuante"].afty-ficha .vtt-painel[data-mostra="menu"] > .vtt-botao { min-width: var(--vtt-alvo); min-height: var(--vtt-alvo); border-color: transparent; background: transparent; }
+.vtt-painel[data-mostra="menu"] .vtt-menu-token { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+.vtt-painel[data-mostra="menu"] .vtt-menu-item > span { white-space: normal; }
+.vtt-painel[data-mostra="menu"] .vtt-menu-token > :not(.vtt-menu-item) { grid-column: 1 / -1; }
+.vtt-painel[data-mostra="menu"] .vtt-menu-titulo { box-sizing: border-box; padding: 11px 52px 11px 8px; border: 0; font-size: 0.9375rem; }
+
+/* Deitado, a barra e o turno dividem a linha, e a folha sobe à direita até a borda de cima. */
+.vtt[data-arranjo~="deitado"] { --vtt-folha: clamp(300px, 44%, 380px); }
+.vtt[data-arranjo~="deitado"][data-barra] { --vtt-folha: min(clamp(300px, 44%, 380px), 100% - 312px); } /* a barra fixa e o vão ao lado dela */
+.vtt[data-arranjo~="deitado"] .vtt-base { flex-direction: row-reverse; align-items: stretch; justify-content: space-between; }
+.vtt[data-arranjo~="deitado"] .vtt-fixa { flex: 0 0 auto; grid-auto-columns: 70px; margin-right: auto; }
+.vtt[data-moldura="flutuante"][data-arranjo~="deitado"] .vtt-base > .vtt-turno { flex: 0 1 360px; min-width: 0; }
+.vtt[data-arranjo~="deitado"][data-barra] > .vtt-corpo {
+  grid-template:
+    "camada camera" minmax(0, 1fr)
+    "numeros camera" auto
+    "base camera" auto / minmax(0, 1fr) auto;
+}
+.vtt[data-arranjo~="deitado"][data-folha] > .vtt-corpo {
+  grid-template:
+    "camada folha" minmax(0, 1fr)
+    "base base" auto / minmax(0, 1fr) var(--vtt-folha);
+}
+.vtt[data-arranjo~="deitado"][data-folha][data-barra] > .vtt-corpo {
+  grid-template:
+    "camada folha" minmax(0, 1fr)
+    "base folha" auto / minmax(0, 1fr) var(--vtt-folha);
+}
+.vtt[data-arranjo~="deitado"]:not([data-barra]) { --vtt-sobe: calc(var(--vtt-ilha) + var(--vtt-vao)); }
+.vtt[data-arranjo~="deitado"]:not([data-barra]) :is(.vtt-camera, .fm-folha) { max-height: calc(100% + var(--vtt-sobe)); margin-top: calc(-1 * var(--vtt-sobe)); }
+.vtt[data-arranjo~="deitado"] .vtt-cena { flex: 0 1 auto; max-width: calc(100% - var(--vtt-ilha) - var(--vtt-vao)); }
+.vtt[data-arranjo~="deitado"][data-folha] .vtt-cena { max-width: calc(100% - var(--vtt-folha) - var(--vtt-vao)); }
+
+@media (pointer: coarse) {
+  .vtt[data-moldura="flutuante"] { --vtt-alvo: 44px; }
 }

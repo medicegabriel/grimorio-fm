@@ -154,9 +154,12 @@ const FOLHAS = [
   ["encontros/vtt/telas/camera.js", "a câmera do mapa, lida pelos dois desenhistas e pela moldura"],
   ["encontros/vtt/telas/mapas.js", "blocos, níveis e colocação da imagem, que a importação e o depósito também vão ler"],
   ["encontros/vtt/telas/geometria.js", "anéis, grade e acerto do token, lidos pelos dois desenhistas e pelos gestos"],
+  ["encontros/vtt/telas/medidas-do-token.js", "o aro, os anéis, a barra e o nome do token, lidos pelos desenhistas, pela moldura e pelas telas que leem a cor do lado"],
   ["encontros/vtt/telas/primitivas.js", "o que a cena manda desenhar por papel, lido pelos dois desenhistas"],
   ["encontros/vtt/telas/selecao.js", "a escolha do renderizador, que carrega os desenhistas só por import()"],
   ["encontros/vtt/telas/preferencia.js", "a preferência de aparelho e a chave dev_vtt, lidas antes de qualquer tela"],
+  ["encontros/vtt/telas/lugar-das-portas.js", "a conta do botão na porta, lida pela tela da Sala e pela camada de botões"],
+  ["encontros/vtt/telas/arranjo.js", "as contas da moldura flutuante, lidas pela moldura e pelas ilhas"],
   ["encontros/vtt/telas/encaixes.js", "o registro de painéis, ações e ferramentas, importado por quem se registra"],
   ["encontros/vtt/grade.js", "a medição da grade e da diagonal da mesa, lida pelo mapa, pelo movimento e pelos gabaritos"],
   ["encontros/vtt/ferramentas/gabaritos.js", "as células dos gabaritos de área, lidas pela ferramenta Área e pelo alvo em área (T-39)"],
@@ -283,7 +286,7 @@ const VTT_QUE_CARREGAM_SOZINHOS = [
   "encontros/vtt/automacao/catalogo.js", "encontros/vtt/automacao/registro.js", "encontros/vtt/automacao/itens.js",
   "encontros/vtt/ferramentas/itens.js", "encontros/vtt/importar/limites.js", "encontros/vtt/midia.js",
   "encontros/vtt/telas/blocos.js", "encontros/vtt/telas/desenho-comum.js", "encontros/vtt/telas/desenhista-canvas.js",
-  "encontros/vtt/telas/paineis.js", "encontros/vtt/telas/usar-gestos.js",
+  "encontros/vtt/telas/paineis.js", "encontros/vtt/telas/usar-gestos.js", "encontros/vtt/telas/usar-ilhas.js",
   // T-13 (2026-12-09): os tokens ligados aos combatentes e o carregador dos itens do menu.
   "encontros/vtt/tokens.js", "encontros/vtt/menu/itens.js",
   "encontros/vtt/importar/uvtt.js", // T-20: entrada isolada do Worker de importação.

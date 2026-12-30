@@ -296,5 +296,11 @@ t("a categoria efetiva de cada caso",
 t("categoria que não existe é o mesmo que nenhuma",
   F.calcularFeiticoPassivo({ ...passiva("Lixo", 3), categoriaPassivo: "xyz" }).efeito, null);
 
+// Movimento é metade da Sustentada na grade de 1,5 m (15 m vira 7,5, não 7).
+const passivaDe = (categoria, nivel) => F.calcularFeiticoPassivo({ ...passiva("Passo", nivel), categoriaPassivo: categoria });
+t("Passiva de Movimento, níveis 0 a 5, na grade de 1,5 m",
+  [0, 1, 2, 3, 4, 5].map((n) => passivaDe("movimento", n).valor), [1.5, 1.5, 3, 6, 7.5, 9]);
+t("e o efeito gerado no Nível 4 leva 7.5", passivaDe("movimento", 4).efeitosGerados[0]?.expr, "7.5");
+
 console.log(bad.length ? `FALHAS (${bad.length}):\n` + bad.join("\n") : `TODOS OS ${ok} ASSERTS PASSARAM`);
 process.exitCode = bad.length ? 1 : 0;

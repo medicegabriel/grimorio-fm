@@ -1,11 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { deriveAfty } from "../../systems/afty/afty-derive";
 import { atualizar, ler } from "../../systems/afty/ficha/sessao-loja";
 import { passoDeConsumirReacao } from "../../systems/afty/encontros/vtt/automacao/ataque-no-mapa";
 import { Aviso } from "../../systems/afty/encontros/telas/pecas-encontro";
 import { aplicarRespostasDaSala, controladorAtual, pedidoRecebido, responderNoControlador } from "../sala-reacoes";
 
-export default function ReacoesDoJogador({ cliente, retrato, meus, epoca, conta }) {
+/* `lugar` é a camada de avisos do mapa inteiro. Só o que se desenha muda de lugar: a fila mora aqui e o pedido chega uma vez só, então
+   remontar este componente ao abrir ou fechar o mapa perderia a reação. */
+export default function ReacoesDoJogador({ cliente, retrato, meus, epoca, conta, lugar = null }) {
   const [fila, definir] = useState([]);
   const [erro, avisar] = useState(null);
   const ocupado = useRef(false);
@@ -37,7 +40,7 @@ export default function ReacoesDoJogador({ cliente, retrato, meus, epoca, conta 
   };
   const ativos = aplicarRespostasDaSala(fila, retrato.operacoes).fila.filter((p) => p.estado === "pendente" && controladorAtual(retrato, p.atacanteId) === conta);
   if (!ativos.length && !erro) return null;
-  return <div className="afty-ficha ec-raiz sl-avisos">
+  const pedidos = <>
     {erro && <Aviso onFechar={() => avisar(null)}>{erro}</Aviso>}
     {ativos.map((p) => {
       const ficha = meus.find((m) => m.resumo.combatente === p.atacanteId)?.ficha;
@@ -46,5 +49,6 @@ export default function ReacoesDoJogador({ cliente, retrato, meus, epoca, conta 
         <button className="afty-botao" type="button" onClick={() => responder(p, ficha, false)}>Dispensar</button>
       </>}>{p.rotulo} · {ficha.name}</Aviso>;
     })}
-  </div>;
+  </>;
+  return lugar ? createPortal(<div className="ec-avisos">{pedidos}</div>, lugar) : <div className="afty-ficha ec-raiz sl-avisos">{pedidos}</div>;
 }

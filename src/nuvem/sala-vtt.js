@@ -26,13 +26,16 @@
    e o pessoal é do projetor e das reações: escutar tabela num canal já aberto é erro no cliente do Supabase. Evento de
    Broadcast pode ser somado a um canal aberto, e é assim que o ping e a máscara entram nos tópicos deles.
 
-   Fica atrás de `dev_vtt` até a T-52: quem importa este módulo confere a chave antes. Só importa folhas. */
+   Quem liga o mapa confere `vttLigado` antes (só o `esquecerMapa` roda sempre). Só importa folhas. */
 
 import { chaveDaCena, normalizarCena, versaoFutura } from "../systems/afty/encontros/vtt/contrato-cena.js";
 import { normalizarChaveVtt, TRILHA_MAX } from "../systems/afty/encontros/vtt/contrato-chave.js";
 import { normalizarRegrasDeMovimento } from "../systems/afty/encontros/vtt/contrato-vista.js";
+import { bloqueioNoPiso } from "../systems/afty/encontros/vtt/paredes.js";
+import { MODO, arteDoRetrato } from "../systems/afty/encontros/vtt/telas/retrato-do-token.js";
 import { LADO_DO_BLOCO as LADO_LOCAL, manifestoDaImagem, nomeDoBloco, pisoDaCena } from "../systems/afty/encontros/vtt/telas/mapas.js";
 import { caminhoMascarado, EVENTO_DA_MASCARA } from "./sala-arte.js";
+import { EVENTO_DA_MEDIDA } from "./sala-medidas.js";
 import {
   baixarMidia, BLOCOS_POR_LINHA, caminhoDoBloco, caminhoDoRetrato, enviarMidia, faltaNoWorker, gradeDaMidia, indiceDoBloco,
   LADO_DO_BLOCO, paraWebp, RECUSAS_POR_TETO, sha256Hex,
@@ -62,6 +65,9 @@ export const RELER_MS = 45_000;
 export const SONDAR_MS = 120_000;
 export const JUNTAR_EDICOES_MS = 250;
 const TENTAR_DE_NOVO_MS = 3_000;
+const COMBATENTE_AUSENTE = "Combatente Ausente";
+const ESPERA_PELO_DOCUMENTO_MS = 500;
+const ESPERAS_PELO_DOCUMENTO = 20;
 const TENTATIVAS = 3;
 const ENVIOS_JUNTOS = 4;
 const TETO_DAS_REGRAS = 16_000; // o banco aceita 16.384 bytes de jsonb em `documento.regras`
@@ -244,6 +250,27 @@ export function transporteDoMapa({ cliente, rpc }) {
       ligar();
       const parar = RELOGIO.aCada(ligar, RELIGAR_MS);
       return () => { vivo = false; parar(); if (meu && canal) sair(sb, topico, canal); };
+    },
+    /**
+     * Um canal em que o cliente também ENVIA, sem o banco (a medida ao vivo). A entrada recusada, como no banco que ainda não tem
+     * `pode_medir`, fecha o canal e não tenta de novo: quem o pediu abre outro quando a época mudar.
+     */
+    async abrirMedida(topico, { aoReceber, aoEntrar }) {
+      const sb = await pegar();
+      await saindo.get(topico);
+      await sb.realtime.setAuth();
+      const canal = sb.channel(topico, { config: { private: true, broadcast: { self: false, ack: false } } });
+      let dentro = false;
+      let entrou = false;
+      let fora = false;
+      const fechar = () => { if (fora) return; fora = true; dentro = false; sair(sb, topico, canal); };
+      canal.on("broadcast", { event: EVENTO_DA_MEDIDA }, (m) => { if (!fora) aoReceber(m?.payload ?? null); });
+      canal.subscribe((estado, e) => {
+        if (fora) return;
+        dentro = estado === "SUBSCRIBED";
+        if (dentro) { entrou = true; aoEntrar(); } else if (estado === "CHANNEL_ERROR" && !entrou && /unauthorized|permission/i.test(e?.message ?? "")) fechar();
+      });
+      return { enviar: (payload) => { if (dentro) Promise.resolve(canal.send({ type: "broadcast", event: EVENTO_DA_MEDIDA, payload })).catch(() => {}); }, sair: fechar };
     },
   };
 }
@@ -567,7 +594,7 @@ export function pisosSoRevelados(antes, depois, edicoes) {
  */
 export function criarMapaDaSala({
   salaId, encontroId, transporte, lista, aplicarNoVtt, lojaLocal, deposito, midia, recortar = recortarNoNavegador,
-  papelDe = () => "jogador", contasComVista = () => [], relogio = RELOGIO,
+  papelDe = () => "jogador", contasComVista = () => [], jogadores = () => [], relogio = RELOGIO,
 }) {
   const acoes = criarAcoesDaSala({ salaId, rpc: transporte.rpc });
   const cenas = new Map();      // id -> { versao, cena, futura }
@@ -663,6 +690,7 @@ export function criarMapaDaSala({
     if (andando.has(id)) return;
     andando.add(id);
     let versao = null;
+    let esperas = 0;
     try {
       while (!desligado && naFila.get(id)?.length) {
         const item = naFila.get(id)[0];
@@ -694,6 +722,13 @@ export function criarMapaDaSala({
             avisar(A.SEM_CONEXAO);
             await new Promise((ok) => { relogio.depois(ok, TENTAR_DE_NOVO_MS); });
             continue; // o mesmo `op`: se a primeira tinha chegado, o banco devolve o resultado dela
+          }
+          /* Quem acabou de entrar no Encontro ainda está na fila do documento, que é outra: o token espera por ele. */
+          if (codigoDe(e) === COMBATENTE_AUSENTE && item.tipo === "colocar" && esperas < ESPERAS_PELO_DOCUMENTO
+            && encontroAgora()?.combatentes.some((c) => c.id === id)) {
+            esperas += 1;
+            await new Promise((ok) => { relogio.depois(ok, ESPERA_PELO_DOCUMENTO_MS); });
+            continue;
           }
           for (const x of naFila.get(id)) {
             if (x.movimento) { movimentosNovos.delete(x.movimento.opId); desfeitosAgora.delete(x.movimento.opId); }
@@ -835,6 +870,13 @@ export function criarMapaDaSala({
     if (desligado) return;
     if (r.aviso) avisar(r.aviso);
     if (r.enviados) pedirLeitura();
+    // O endereço do bloco é o mesmo com a imagem nova: quem já o baixou só relê com este aviso, que não diz a cena nem o piso.
+    if (trocou && r.enviados) {
+      for (const conta of jogadores()) {
+        transporte.rpc("emitir", { p_sala: salaId, p_publico: "conta", p_conta: conta, p_evento: EVENTO_DA_MASCARA, p_payload: { imagens: true } })
+          .catch((e) => console.warn("[sala] aviso da imagem trocada", codigoDe(e)));
+      }
+    }
   }
 
   /* As edições de uma cena saem juntas, refeitas sobre a cena de agora. Versão Mudou relê e tenta de novo. */
@@ -1233,18 +1275,20 @@ const dentroDosAneis = (aneis, x, y) => {
  * Embrulha o transporte e o `tokensDoMapa` do projetor (sala-projetor.js), sem abrir aquele arquivo:
  *   - cada token da vista leva o `lado` da pegada, que o contrato C-16 não tem e `gravar_vistas` guarda;
  *   - o tamanho escolhido à mão entra na conta da pegada;
- *   - a última área gravada de cada conta fica aqui, para o ping só ser repassado a quem tem o ponto na área. Sem o mandato
- *     (`assumir_projetor` diz de quem é), este aparelho não sabe de ninguém e não repassa nada.
+ *   - a última vista que o banco aceitou de cada conta fica aqui, para o ping e a medida ao vivo (sala-medidas.js) só serem
+ *     repassados a quem os vê. Sem o mandato (`assumir_projetor` diz de quem é), este aparelho não sabe de ninguém e não repassa nada.
  */
 export function apoioDoProjetor({ transporte, tokensDoMapa, tamanhoManual = () => null }) {
   const lados = new Map();
-  const areas = new Map(); // chaveDe(conta, cena, piso) -> polígono
+  const vistas = new Map(); // chaveDe(conta, cena, piso) -> { aneis, recebe, epoca }
+  const pisos = new Map(); // chaveDe(cena, piso) -> { grade, tokens }
   return {
     tokensDoMapa(entrada) {
       const tokens = Object.fromEntries(Object.entries(entrada.chave?.tokens ?? {})
         .map(([id, t]) => [id, { ...t, tamanhoManual: t.tamanhoManual ?? tamanhoManual(id) }]));
       const saida = tokensDoMapa({ ...entrada, chave: { ...entrada.chave, tokens } });
       for (const t of saida) lados.set(t.id, t.lado);
+      pisos.set(chaveDe(entrada.cena?.id, entrada.pisoId), { grade: entrada.cena?.grade ?? null, tokens: saida });
       return saida;
     },
     transporte: {
@@ -1252,7 +1296,7 @@ export function apoioDoProjetor({ transporte, tokensDoMapa, tamanhoManual = () =
       async rpc(nome, args) {
         if (nome === "assumir_projetor") {
           const r = await transporte.rpc(nome, args);
-          if (!r?.mandato) areas.clear();
+          if (!r?.mandato) vistas.clear();
           return r;
         }
         if (nome !== "gravar_vistas" || !Array.isArray(args?.p_lote)) return transporte.rpc(nome, args);
@@ -1260,11 +1304,22 @@ export function apoioDoProjetor({ transporte, tokensDoMapa, tamanhoManual = () =
           ...item, tokens: (item.tokens ?? []).map((t) => (lados.get(t.combatenteId) > 0 ? { ...t, lado: lados.get(t.combatenteId) } : t)),
         }));
         const r = await transporte.rpc(nome, { ...args, p_lote });
-        for (const i of p_lote) areas.set(chaveDe(i.conta, i.cenaId, i.piso), i.area?.poligono ?? null);
+        // A recusada é de uma época que já passou: a conta fica sem nada aqui até a próxima.
+        const recusadas = new Set((r?.recusadas ?? []).map((x) => x.conta));
+        for (const k of [...vistas.keys()]) if (recusadas.has(JSON.parse(k)[0])) vistas.delete(k);
+        for (const i of p_lote) {
+          if (!recusadas.has(i.conta)) vistas.set(chaveDe(i.conta, i.cenaId, i.piso), {
+            aneis: i.area?.poligono ?? null, recebe: new Set((i.tokens ?? []).map((t) => t.combatenteId)), epoca: Number(i.epoca) || 0,
+          });
+        }
         return r;
       },
     },
-    contasComVista: ({ cenaId, piso, x, y }) => [...areas].map(([k, aneis]) => [JSON.parse(k), aneis])
+    olhos: {
+      vistaDe: (conta, cenaId, piso) => { const v = vistas.get(chaveDe(conta, cenaId, piso)); return v?.aneis ? v : null; },
+      tokensEm: (cenaId, piso) => pisos.get(chaveDe(cenaId, piso)) ?? null,
+    },
+    contasComVista: ({ cenaId, piso, x, y }) => [...vistas].map(([k, v]) => [JSON.parse(k), v.aneis])
       .filter(([[, c, p], aneis]) => c === cenaId && p === piso && dentroDosAneis(aneis, x, y)).map(([[conta]]) => conta),
   };
 }
@@ -1274,14 +1329,43 @@ export function apoioDoProjetor({ transporte, tokensDoMapa, tamanhoManual = () =
 export const CHAVE_DOS_RETRATOS = (salaId) => `sala_cache_v1:${salaId}:retratos`;
 const LADO_DO_RETRATO = 256;
 
-/** O retrato quadrado e pequeno do token, em WebP limpo. */
-export async function retratoNoNavegador(url) {
-  const blob = await (await fetch(url)).blob();
+/* A FORMA DO TOKEN vai na proporção do retrato, sem campo no banco (2026-12-29): o quadrado é o token redondo, como em todo retrato que
+   já subiu, e o que não é quadrado é o de imagem inteira (a forma Original). Quem lê é `tokensDaVista`. */
+
+/** A marca no endereço do retrato que sobe inteiro. Trocar a forma troca o endereço, e o retrato sobe de novo. */
+export const RETRATO_LIVRE = "livre:";
+export const enderecoDoRetrato = (url, livre) => (url && livre ? RETRATO_LIVRE + url : url || null);
+
+/**
+ * Onde a imagem entra no retrato: `{ largura, altura, de: [x, y, l, a], em: [x, y, l, a] }`. O `livre` leva ela inteira e nunca sai
+ * quadrado. O redondo é sempre quadrado: o recorte pelo topo, ou, com `contorno` próprio, ela inteira no meio.
+ */
+export function medidaDoRetrato({ largura: l, altura: a, livre = false, contorno = false }) {
+  const maior = Math.max(l, a);
+  const cabe = (v) => Math.max(1, Math.round(v * Math.min(1, LADO_DO_RETRATO / maior)));
+  if (livre) {
+    let [largura, altura] = [cabe(l), cabe(a)];
+    if (largura === altura) { if (altura > 1) altura -= 1; else largura += 1; }
+    return { largura, altura, de: [0, 0, l, a], em: [0, 0, largura, altura] };
+  }
+  if (contorno && l !== a) {
+    const [lado, w, h] = [cabe(maior), cabe(l), cabe(a)];
+    return { largura: lado, altura: lado, de: [0, 0, l, a], em: [Math.floor((lado - w) / 2), Math.floor((lado - h) / 2), w, h] };
+  }
+  const lado = Math.min(l, a);
+  const tela = Math.min(LADO_DO_RETRATO, lado);
+  return { largura: tela, altura: tela, de: [(l - lado) / 2, 0, lado, lado], em: [0, 0, tela, tela] };
+}
+
+/** O retrato pequeno do token, em WebP limpo. `url` é o endereço da imagem, ou ela mesma, e `livre` a manda inteira. */
+export async function retratoNoNavegador(url, { livre = false } = {}) {
+  const blob = typeof url === "string" ? await (await fetch(url)).blob() : url;
   const imagem = await createImageBitmap(blob);
   try {
-    const lado = Math.min(imagem.width, imagem.height);
-    const tela = new OffscreenCanvas(Math.min(LADO_DO_RETRATO, lado), Math.min(LADO_DO_RETRATO, lado));
-    tela.getContext("2d").drawImage(imagem, (imagem.width - lado) / 2, 0, lado, lado, 0, 0, tela.width, tela.height);
+    const contorno = !livre && imagem.width !== imagem.height && arteDoRetrato(imagem).modo === MODO.INTEIRA;
+    const m = medidaDoRetrato({ largura: imagem.width, altura: imagem.height, livre, contorno });
+    const tela = new OffscreenCanvas(m.largura, m.altura);
+    tela.getContext("2d").drawImage(imagem, ...m.de, ...m.em);
     return await paraWebp(tela.transferToImageBitmap());
   } finally { imagem.close?.(); }
 }
@@ -1299,7 +1383,7 @@ export function criarRetratosDaSala({ salaId, midia, armazem = globalThis.localS
   const atuais = {};
   return {
     ler: () => atuais,
-    /** `retratos` é `{ [combatente]: endereço }`. `aoMudar` roda quando um retrato novo fica pronto. */
+    /** `retratos` é `{ [combatente]: endereço }`, de `enderecoDoRetrato`. `aoMudar` roda quando um retrato novo fica pronto. */
     atualizar(retratos, aoMudar) {
       if (!midia.ligada()) return;
       for (const id of Object.keys(atuais)) if (!retratos[id]) delete atuais[id];
@@ -1308,7 +1392,8 @@ export function criarRetratosDaSala({ salaId, midia, armazem = globalThis.localS
         fila = fila.then(async () => {
           const marca = await assinar(new TextEncoder().encode(url));
           if (!guardados[marca]) {
-            const webp = await converter(url);
+            const livre = url.startsWith(RETRATO_LIVRE);
+            const webp = await converter(livre ? url.slice(RETRATO_LIVRE.length) : url, { livre });
             if (!webp?.ok) throw falha(webp?.aviso ?? "Imagem Inválida");
             const sha = await assinar(webp.bytes);
             const r = await midia.enviar(caminhoDoRetrato(salaId, sha), webp.bytes);
@@ -1405,6 +1490,54 @@ export function cenaDaVista(area, mapas = []) {
   return cena && { ...cena, pisos: cena.pisos.map((p) => ({ ...p, mapas })) };
 }
 
+/** O estado de uma porta nas áreas que chegaram, ou null sem ela. */
+const naVista = (areas, cenaId, piso, porta) => areas[chaveDe(cenaId, piso)]?.elementos?.portas?.find((p) => p.id === porta)?.estado ?? null;
+
+const PONTA_DA_PORTA = 4; // px da cena que não contam em cada ponta: a quina que a porta divide com a parede aparece do outro lado
+const AO_LADO_DA_PORTA = 3; // a área vem em px inteiros e acaba na porta fechada, então o olhar pergunta ao lado dela
+const EM_CIMA_DA_PORTA = 2;
+
+function pontoNaArea(poligono, x, y) {
+  let dentro = false;
+  for (const anel of poligono) {
+    for (let i = 0, j = anel.length - 1; i < anel.length; j = i++) {
+      const [[ax, ay], [bx, by]] = [anel[j], anel[i]];
+      if ((ay <= y) !== (by <= y) && x < ax + ((y - ay) * (bx - ax)) / (by - ay)) dentro = !dentro;
+    }
+  }
+  return dentro;
+}
+
+/**
+ * Quem vê qual porta agora (autor, 2026-12-25): `(porta, token) => boolean`, para o botão dela. `portas` são as de `comMinhasPortas`.
+ *
+ * A área é a união de todos os olhos da conta (os delegados, o grupo com Visão Compartilhada), já com a luz e a névoa. Ela diz o que
+ * está à vista, e o caminho sem parede nem porta fechada até o token diz que é ELE quem vê. Um pedaço da porta basta, de qualquer
+ * lado. Token em cima da porta a vê, e também a que ele acabou de abrir ou fechar.
+ */
+export function olharDasPortas(area, portas) {
+  const poligono = area?.poligono ?? [];
+  const piso = { portas, paredes: (area?.elementos?.paredes ?? []).map((p) => ({ a: p.a, b: p.b, bloqueia: { visao: p.visao } })) };
+  return ({ a: [ax, ay], b: [bx, by], feitaPor }, token) => {
+    if (feitaPor === token.id) return true;
+    const longo = Math.hypot(bx - ax, by - ay);
+    if (!longo) return false;
+    const [ux, uy] = [(bx - ax) / longo, (by - ay) / longo];
+    const ate = (token.x - ax) * ux + (token.y - ay) * uy;
+    if (ate >= 0 && ate <= longo && Math.abs((token.y - ay) * ux - (token.x - ax) * uy) <= EM_CIMA_DA_PORTA) return true;
+    const ponta = Math.min(PONTA_DA_PORTA, longo / 4);
+    const partes = Math.min(48, Math.ceil((longo - ponta * 2) / 4));
+    for (let i = 0; i <= partes; i++) {
+      const d = ponta + ((longo - ponta * 2) * i) / partes;
+      for (const lado of [AO_LADO_DA_PORTA, -AO_LADO_DA_PORTA]) {
+        const [x, y] = [ax + ux * d - uy * lado, ay + uy * d + ux * lado];
+        if (pontoNaArea(poligono, x, y) && bloqueioNoPiso({ a: [token.x, token.y], b: [x, y] }, piso).visao !== "sim") return true;
+      }
+    }
+    return false;
+  };
+}
+
 /** A névoa e a luz para o desenhista. A luz da área vem em metros, e a tela pede px da cena. */
 export function visaoDaVista(area) {
   if (!area) return { area: { poligono: [], luzes: [] }, memoria: null };
@@ -1441,7 +1574,7 @@ export async function completarNoNavegador(blob) {
  * controle, foi rebaixado, virou espectador), tudo o que estava na memória e no aparelho sai ANTES de ler de novo.
  */
 export function criarVistaDaSala({
-  salaId, conta, papel, epocaVista, transporte, midia, armazem = globalThis.localStorage, completar = completarNoNavegador, relogio = RELOGIO,
+  salaId, conta, papel, epocaVista, medidas = null, transporte, midia, armazem = globalThis.localStorage, completar = completarNoNavegador, relogio = RELOGIO,
   comControle = (_combatente, fn) => fn(),
 }) {
   const acoes = criarAcoesDaSala({ salaId, rpc: transporte.rpc, papel: () => papel });
@@ -1452,6 +1585,7 @@ export function criarVistaDaSala({
   const imagens = new Map();    // chave da imagem -> a promessa do Blob
   const revisoes = new Map();   // chaveDe(cena, piso, bloco) -> quantas vezes a borda mudou
   const montadas = new Map();   // chaveDe(cena, piso) -> { area, blocos, revisao, cena, visao }
+  const minhasPortas = new Map(); // chaveDe(cena, piso, porta) -> { estado, vista, pedido, por, vez }: o que o banco respondeu, o que a vista diz, o que se pediu e de onde o token agiu
   let desligado = false;
   let ligado = null;
   let epocaLida = null;
@@ -1471,6 +1605,7 @@ export function criarVistaDaSala({
     imagens.clear();
     caminhos.clear();
     montadas.clear();
+    minhasPortas.clear();
     revisoes.clear();
     for (const k of Object.keys(manifestos)) delete manifestos[k];
     try { armazem?.removeItem(CHAVE_DA_VISTA(salaId)); } catch { /* sem armazém */ }
@@ -1523,6 +1658,14 @@ export function criarVistaDaSala({
     for (const lista of Object.values(dosBlocos)) lista.sort((a, b) => a - b);
     // A área que não mudou fica com o mesmo objeto: a tela não redesenha a cena por causa de um token.
     const areasNovas = Object.fromEntries(Object.entries(dasAreas).map(([k, a]) => [k, igual(estado.areas[k], a) ? estado.areas[k] : a]));
+    // Sai daqui, e não na leitura do botão: a porta que voltasse ao estado de antes reviveria a resposta velha.
+    for (const [k, minha] of minhasPortas) {
+      const [cenaId, piso, porta] = JSON.parse(k);
+      const nova = naVista(areasNovas, cenaId, piso, porta);
+      if (nova === minha.vista) continue;
+      if (nova === minha.pedido) minhasPortas.set(k, { ...minha, estado: nova, vista: nova });
+      else minhasPortas.delete(k);
+    }
     const p = pedidos[0];
     mudar({
       pronto: true, areas: areasNovas, blocos: dosBlocos,
@@ -1538,7 +1681,9 @@ export function criarVistaDaSala({
 
   /** Os dois tópicos desta conta: as mudanças da vista e os eventos (ping e a borda refeita). */
   async function acompanharEpoca() {
-    const [sala] = await transporte.ler("salas", "id,epoca_todos", { igual: { id: salaId }, ordem: "id" });
+    const [sala] = await transporte.ler("salas", "id,epoca_todos,epoca_mestres", { igual: { id: salaId }, ordem: "id" });
+    if (desligado) return;
+    medidas?.ajustar(sala ? Number(sala.epoca_mestres) || 0 : null);
     const nova = sala ? chaveDe(Number(sala.epoca_todos) || 0, epocaVista()) : null; // null: a conta saiu da Sala, e sai dos dois
     if (nova === epocaDoTopico || desligado) return;
     epocaDoTopico = nova;
@@ -1549,20 +1694,21 @@ export function criarVistaDaSala({
     try {
       const [a, b] = await Promise.all([
         transporte.ouvirTabelas(`sala:${salaId}:todos:${Number(sala.epoca_todos) || 0}`, TABELAS_DO_JOGADOR, salaId, pedirLeitura, pedirLeitura),
-        transporte.ouvirEventos(`sala:${salaId}:p:${conta}:${epocaVista()}`, ["ping", EVENTO_DA_MASCARA], receberEvento, { aoReligar: refazerBordas }),
+        transporte.ouvirEventos(`sala:${salaId}:p:${conta}:${epocaVista()}`, ["ping", EVENTO_DA_MASCARA], receberEvento, { aoReligar: () => refazerBordas() }),
       ]);
       if (desligado || epocaDoTopico !== nova) { a(); b(); } else { sairDasTabelas = a; sairDosEventos = b; }
     } catch (e) { console.warn("[sala] tempo real da vista", codigoDe(e)); }
   }
 
-  /** O aviso da borda pode ter passado enquanto o canal estava fora: todas são lidas de novo. */
-  function refazerBordas() {
-    for (const chave of caminhos.keys()) {
-      if (!chave.startsWith("borda:")) continue;
-      const k = chave.slice("borda:".length, chave.lastIndexOf(":"));
-      revisoes.set(k, (revisoes.get(k) ?? 0) + 1);
+  /** O aviso da borda pode ter passado enquanto o canal estava fora: todas são lidas de novo. `tudo`: a imagem do piso é outra. */
+  function refazerBordas({ tudo = false } = {}) {
+    const refeitas = new Set();
+    for (const chave of [...caminhos.keys()]) {
+      if (!tudo && !chave.startsWith("borda:")) continue;
+      refeitas.add(chave.slice("borda:".length, chave.lastIndexOf(":")));
       caminhos.delete(chave);
     }
+    for (const k of refeitas) revisoes.set(k, (revisoes.get(k) ?? 0) + 1);
     revisaoDaBorda += 1;
     mudar({});
   }
@@ -1571,6 +1717,7 @@ export function criarVistaDaSala({
     const d = mensagem?.dados;
     if (!ehObjeto(d)) return;
     if (evento === EVENTO_DA_MASCARA) {
+      if (d.imagens === true) { refazerBordas({ tudo: true }); return; }
       for (const b of Array.isArray(d.blocos) ? d.blocos : []) {
         const k = chaveDe(d.cenaId, d.piso, b);
         revisoes.set(k, (revisoes.get(k) ?? 0) + 1);
@@ -1620,7 +1767,7 @@ export function criarVistaDaSala({
       const caminho = borda ? caminhoMascarado({ sala: salaId, conta, cenaId, piso, bloco }) : caminhoDoBloco(salaId, cenaId, piso, bloco);
       if (!caminho) continue;
       const k = chaveDe(cenaId, piso, bloco);
-      const chave = borda ? `borda:${k}:${revisoes.get(k) ?? 0}` : `bloco:${k}`;
+      const chave = `${borda ? "borda" : "bloco"}:${k}:${revisoes.get(k) ?? 0}`;
       caminhos.set(chave, { caminho, borda });
       manifestos[chave] = MANIFESTO_DO_BLOCO;
       mapas.push({
@@ -1641,7 +1788,7 @@ export function criarVistaDaSala({
         if (!blob && !alvo.borda) imagens.delete(chave);
         return blob || alvo.borda ? completar(blob) : null;
       })());
-      if (alvo.borda) for (const outra of imagens.keys()) if (outra !== chave && outra.startsWith(`${chave.slice(0, chave.lastIndexOf(":"))}:`)) imagens.delete(outra);
+      for (const outra of imagens.keys()) if (outra !== chave && outra.startsWith(`${chave.slice(0, chave.lastIndexOf(":"))}:`)) imagens.delete(outra);
     }
     return imagens.get(chave);
   }
@@ -1691,10 +1838,39 @@ export function criarVistaDaSala({
     return r;
   }
   const abrirPorta = async (porta, combatente, { cenaId, piso, aberta }) => {
-    const r = await agir(() => acoes.executar("abrirPorta", { combatente, cenaId, piso, porta, estado: aberta ? "aberta" : "fechada" }));
+    const pedido = aberta ? "aberta" : "fechada";
+    const vista = naVista(estado.areas, cenaId, piso, porta);
+    const k = chaveDe(cenaId, piso, porta);
+    const antes = minhasPortas.get(k);
+    const token = estado.tokens.find((t) => t.id === combatente);
+    // Entra antes da resposta: a vista nova pode chegar primeiro, já sem a porta à vista, e o botão piscaria.
+    const vez = {};
+    if (vista !== null) minhasPortas.set(k, { estado: antes?.estado ?? vista, vista, pedido, vez, por: token ? { id: token.id, x: token.x, y: token.y } : null });
+    const r = await agir(() => acoes.executar("abrirPorta", { combatente, cenaId, piso, porta, estado: pedido }));
+    // A vista que já chegou com outro estado, ou a época nova, tirou a entrada e vale mais do que a resposta.
+    const minha = minhasPortas.get(k);
+    if (minha?.vez === vez) {
+      if (r.ok) minhasPortas.set(k, { ...minha, estado: r.resultado?.estado ?? pedido });
+      else if (antes?.vista === minha.vista) minhasPortas.set(k, antes);
+      else minhasPortas.delete(k);
+      mudar({});
+    }
     pedirLeitura();
     return r;
   };
+  /**
+   * As portas da vista para o botão. Quem fecha a porta por onde vinha a luz, ou com o token em cima dela, deixa de vê-la no mesmo
+   * instante, e ela segue na vista com o último estado VISTO: o botão ficaria em Fechar. A resposta do banco vale até a vista
+   * trazer outro estado, e `feitaPor` é o token que agiu, enquanto ele não sai do lugar. O desenho do mapa continua com o da vista.
+   */
+  function comMinhasPortas(cenaId, piso, portas) {
+    return portas.map((p) => {
+      const minha = minhasPortas.get(chaveDe(cenaId, piso, p.id));
+      const { por } = minha ?? {};
+      const parado = !!por && estado.saindo?.id !== por.id && estado.tokens.some((t) => t.id === por.id && t.cenaId === cenaId && t.piso === piso && t.x === por.x && t.y === por.y);
+      return { ...p, estado: minha?.estado ?? p.estado, feitaPor: parado ? por.id : null };
+    });
+  }
   const ping = (ponto) => agir(() => acoes.executar("ping", ponto));
 
   /* ---------- a vida ---------- */
@@ -1716,12 +1892,13 @@ export function criarVistaDaSala({
 
   return {
     pronto: inicio, ler: () => estado, ouvir: (fn) => { ouvintes.add(fn); return () => ouvintes.delete(fn); },
-    reler, vistaDoPiso, lerBloco, manifestos, mover, abrirPorta, ping, acoes, receberEvento,
+    reler, vistaDoPiso, lerBloco, manifestos, mover, abrirPorta, comMinhasPortas, ping, acoes, receberEvento, medidas,
     /** O retrato da Sala mudou: a época nova limpa na hora, sem esperar a leitura. */
     conferirEpoca() {
       if (epocaLida === null || epocaVista() === epocaLida) return;
       limpar();
       epocaLida = epocaVista();
+      medidas?.ajustar();
       reler().catch(() => {});
     },
     baixarRetrato: (sha) => midia.baixar(caminhoDoRetrato(salaId, sha)),
@@ -1732,6 +1909,7 @@ export function criarVistaDaSala({
       cancelarLeitura?.();
       sairDasTabelas?.();
       sairDosEventos?.();
+      medidas?.desligar();
       for (const s of saidas) s();
       ouvintes.clear();
       imagens.clear();
@@ -1740,10 +1918,14 @@ export function criarVistaDaSala({
 }
 
 /** A vista de um token na forma do desenhista. A barra é a faixa que o banco deixou, nunca a Vida exata. */
-export const tokensDaVista = (tokens, { cenaId, piso, retratos = {}, lados = {}, cores = {}, personagens = {} }) => tokens
+export const tokensDaVista = (tokens, { cenaId, piso, retratos = {}, lados = {}, personagens = {} }) => tokens
   .filter((t) => t.cenaId === cenaId && t.piso === piso)
-  .map((t) => ({
-    id: t.id, x: t.x, y: t.y, lado: t.lado, nome: t.nome, cor: cores[lados[t.id]] ?? null, vida: FAIXAS[t.barra] ?? null,
-    retrato: t.retrato ? retratos[t.retrato] ?? null : null, personagem: personagens[t.id] === true, abatido: t.barra === "caida",
-    escondido: false, elevacao: t.elevacao, versao: t.versao, ladoDaMesa: lados[t.id] ?? null, marcador: false,
-  }));
+  .map((t) => {
+    const retrato = t.retrato ? retratos[t.retrato] ?? null : null;
+    return {
+      id: t.id, x: t.x, y: t.y, lado: t.lado, nome: t.nome, vida: FAIXAS[t.barra] ?? null,
+      // O retrato que não é quadrado veio inteiro (`medidaDoRetrato`): o token mostra a imagem toda.
+      retrato, ...(retrato && retrato.width !== retrato.height && { livre: true }), personagem: personagens[t.id] === true, abatido: t.barra === "caida",
+      escondido: false, elevacao: t.elevacao, versao: t.versao, ladoDaMesa: lados[t.id] ?? null, marcador: false,
+    };
+  });

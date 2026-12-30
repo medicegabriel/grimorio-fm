@@ -130,6 +130,15 @@ const base = (extra = {}) => ({ cena: cena(), piso: "p1", tokens, visoes, donos,
   // Nota e desenho de outro piso: a nota do porão nunca entra na vista do térreo.
   const comNotas = base({ cena: cena({ notas: [{ id: "n1", x: 250, y: 300, publico: "todos" }, { id: "n2", x: 250, y: 300, publico: "todos", piso: "p2" }] }) });
   t("4. a nota do outro piso não chega", P.projetarVista(comNotas, jogador("a"), {}).area.elementos.notas.map((n) => n.id), ["n1"]);
+  // A solta não tem lugar: chega por público, em todo piso, sem depender de visão, e nunca a quem está fora dele.
+  const soltas = base({ cena: cena({ notas: [
+    { id: "todos", titulo: "T", texto: "x", publico: "todos", piso: "p2" }, { id: "so-a", publico: ["a"] }, { id: "so-c", publico: ["c"] },
+    { id: "mestre", titulo: "SEGREDO", publico: "mestre" }, { id: "longe", x: 99999, y: 99999, publico: "todos" },
+  ] }) });
+  const notasDe = (quem, piso) => P.projetarVista({ ...soltas, ...(piso ? { piso } : {}) }, quem, {}).area?.elementos.notas ?? null;
+  t("4. a solta segue o público, e não o piso nem a visão", [notasDe(jogador("a")).map((n) => n.id), notasDe(jogador("c"), "p2").map((n) => n.id)], [["so-a", "todos"], ["so-c", "todos"]]);
+  t("4. ela viaja sem lugar e sem público", notasDe(jogador("a"))[1], { id: "todos", x: null, y: null, titulo: "T", texto: "x" });
+  t("4. a do Mestre não vai a ninguém", [jogador("a"), jogador("c"), { ...jogador("a"), papel: "espectador" }].map((q) => JSON.stringify(P.projetarVista(soltas, q, {})).includes("SEGREDO")), [false, false, false]);
   t("4. levado pelo Mestre ao porão, A ganha presença sem token lá", P.projetarVista(base({ piso: "p2" }), jogador("a"), { levado: true }).area !== null, true);
 }
 
@@ -231,7 +240,15 @@ const base = (extra = {}) => ({ cena: cena(), piso: "p1", tokens, visoes, donos,
   t("revogar troca a memória da prévia", PREVIA.olharDaPrevia(p, [agir]) === PREVIA.olharDaPrevia(p, []), false);
   const desenho = P.calcularParaMapa({ cena: c.cena, previa: { canonico: c, participante: delegado } });
   t("mapa aplica o corte da projeção", desenho.projetados, mover.tokens);
+  const proprios = (participante, delegacao = d) => PREVIA.tokensDaPrevia([{ id: "a" }, { id: "sombra" }], desenho.projetados, { canonico: { ...c, delegacoes: [delegacao] }, participante }).map((x) => x.proprio);
+  t("a prévia marca como próprio só o que o participante controla, como na tela dele", [
+    proprios(delegado), proprios(delegado, { ...d, intervencao: true }), proprios(jogador("b", ["b"])), proprios({ ...delegado, papel: "espectador" }),
+  ], [[true, true], [true, false], [false, false], [false, false]]);
   t("sem barra do Mestre no mapa", PREVIA.tokensDaPrevia([{ id: "a" }, { id: "sombra", vida: 0.53 }], desenho.projetados)[1].vida, null);
+  t("a prévia não recebe a marca de Oculto nem a de Escondido", PREVIA.tokensDaPrevia([{ id: "a" }, { id: "sombra", oculto: true, escondido: true }], desenho.projetados)
+    .filter((x) => "oculto" in x || "escondido" in x), []);
+  const marcada = P.calcularParaMapa({ cena: c.cena, previa: { canonico: { ...c, tokens: c.tokens.map((x) => ({ ...x, oculto: true })) }, participante: delegado } }).projetados;
+  t("nem a projeção leva o campo", [marcada.map((x) => x.combatenteId), JSON.stringify(marcada).includes("oculto")], [["a", "sombra"], false]);
 }
 
 // Uma luz sem vínculo público segue a posição atual. Esconder a fonte corta iluminação e concessão.
@@ -497,6 +514,92 @@ const base = (extra = {}) => ({ cena: cena(), piso: "p1", tokens, visoes, donos,
   const regras = { diagonal: "euclidiana", limitarAoDeslocamento: "sugerir" };
   t("14. as regras do movimento saem na área, no fim", Object.entries(P.projetarVista(base(), jogador("a"), { regrasDeMovimento: regras }).area).at(-1), ["regrasDeMovimento", regras]);
   t("14. sem elas, a área não ganha campo", "regrasDeMovimento" in so.vista.area, false);
+}
+
+/* ------------------------------------------------------------------ 15. a porta fechada no próprio limite da visão */
+{
+  // Ela cai inteira na aresta reta de A, sem vértice nela. Dos quatro lados, a que fechou à vista sai Fechada.
+  const lados = { direita: [[500, 400], [500, 500], 400, 450], esquerda: [[500, 400], [500, 500], 600, 450], pe: [[400, 500], [500, 500], 450, 400], topo: [[400, 500], [500, 500], 450, 600] };
+  const fechou = ([a, b, x, y]) => {
+    const emPe = a[0] === b[0];
+    const paredes = [[emPe ? [500, 0] : [0, 500], a], [b, emPe ? [500, 1000] : [1000, 500]]].map(([p, q], i) => ({ id: `m${i}`, a: p, b: q, tipo: "parede" }));
+    let antes = null;
+    return ["aberta", "fechada"].map((estado) => {
+      antes = P.projetarVista(base({ cena: cena({ paredes, portas: [{ id: "d", a, b, estado }] }), tokens: [pj("a", x, y)] }), jogador("a"),
+        { memoriaAnterior: antes?.memoria ?? null, elementosAnteriores: antes?.elementos ?? null }).area;
+      return antes.elementos.portas[0].estado;
+    });
+  };
+  t("15. a porta que fecha à vista sai Fechada, dos quatro lados", Object.fromEntries(Object.entries(lados).map(([k, v]) => [k, fechou(v)])),
+    { direita: ["aberta", "fechada"], esquerda: ["aberta", "fechada"], pe: ["aberta", "fechada"], topo: ["aberta", "fechada"] });
+  // Rente ao limite, a 1 px, mas do lado de lá da parede: não chega.
+  const rente = P.projetarVista(base({ cena: cena({ portas: [{ id: "la", a: [501, 400], b: [501, 500], estado: "aberta" }] }), tokens: [pj("a", 400, 450)] }), jogador("a"), {});
+  t("15. a porta a 1 px do limite, atrás da parede, não chega a quem joga", rente.area.elementos.portas, []);
+}
+
+/* ------------------------------------------------------------------ 16. a Cena em Branco: a que nasce agora e a que já existia */
+{
+  const { cenaEmBranco, normalizarNevoa } = await import(`${vtt}contrato-cena.js`);
+  const { caixaDoPiso } = await import(`${vtt}visao-worker.js`);
+  const nova = (piso = {}, extra = {}) => { const c = cenaEmBranco({ nome: "Mesa", grupo: "site", celulaPx: 100 }); return normalizarCena({ ...c, ...extra, id: "c1", pisos: [{ ...c.pisos[0], ...piso }] }); };
+  const antiga = (piso) => nova(piso, { largura: null, altura: null });
+  const gente = (dx = 0) => [pj("a", 150 + dx, 150), tk("lobo", 550 + dx, 250), tk("sombra", 350 + dx, 150), tk("espiao", 250 + dx, 350, { escondido: true })].map((x) => ({ ...x, piso: "terreo" }));
+  const ver = (c, tokens, extra = {}, opcoes = {}) => P.projetarVista({ cena: c, piso: "terreo", tokens, visoes, donos, ...extra }, jogador("a"), opcoes);
+  // As contas: sem o conserto, a nova e a antiga entregavam só o próprio token, com a área vazia.
+  t("16. nova: tem tamanho, a grade e um piso", [nova().largura, nova().altura, nova().grade.celulaPx, nova().pisos.length], [3000, 3000, 100, 1]);
+  t("16. nova: quem joga vê a cena inteira", ver(nova(), gente()).area.poligono, [[[3000, 3000], [0, 3000], [0, 0], [3000, 0]]]);
+  t("16. nova: chegam o próprio e o revelado, nunca o Oculto nem o Escondido no Mapa", ids(ver(nova(), gente())), ["a", "lobo"]);
+  for (const [nome, dx] of [["positiva", 0], ["negativa", -1000]]) {
+    t(`16. antiga, posição ${nome}: o mesmo que a nova`, [ids(ver(antiga(), gente(dx))), ver(antiga(), gente(dx)).area.poligono.length], [["a", "lobo"], 1]);
+    t(`16. antiga, posição ${nome}, com Visão Compartilhada: o Oculto segue de fora`, ids(ver(antiga(), gente(dx), {}, { visaoCompartilhada: true })), ["a", "lobo"]);
+  }
+  const muro = { paredes: [{ id: "m", a: [450, 0], b: [450, 3000], tipo: "parede" }] };
+  t("16. a parede esconde quem está atrás dela, na nova", ids(ver(nova(muro), gente())), ["a"]);
+  const sala = { paredes: [[[0, 0], [450, 0]], [[450, 0], [450, 450]], [[450, 450], [0, 450]], [[0, 450], [0, 0]]].map(([a, b], i) => ({ id: "s" + i, a, b, tipo: "parede" })) };
+  t("16. antiga fechada por paredes: a mesma área da nova, até a parede", ver(antiga(sala), gente()).area.poligono, ver(nova(sala), gente()).area.poligono);
+  t("16. antiga fechada por paredes: quem está fora não chega", ids(ver(antiga(sala), gente())), ["a"]);
+  for (const [nome, c] of [["nova", nova], ["antiga", antiga]]) {
+    const nevoa = (passos) => ({ nevoa: { ligada: true, passos } });
+    const coberta = ver(c(nevoa([])), gente());
+    t(`16. ${nome} com a névoa ligada e nada revelado: só o próprio token`, [ids(coberta), coberta.area.poligono, coberta.area.memoria?.faixas], [["a"], [], []]);
+    const parte = ver(c(nevoa([{ modo: "revelar", forma: retangulo(100, 100, 400, 200) }])), gente());
+    t(`16. ${nome} com um Revelar: só o retângulo dele`, [ids(parte), parte.area.poligono.map((anel) => anel.map(String).sort())], [["a"], [["100,100", "100,200", "400,100", "400,200"]]]);
+    t(`16. ${nome} na Escuridão sem luz: nada à vista`, ver({ ...c(), ambiente: { luz: "escuridao", cor: null } }, gente()).area.poligono, []);
+    // A névoa da Sala vem na linha dela, e vale por cima da cena.
+    t(`16. ${nome} com a névoa que veio do banco`, ids(ver(c(), gente(), { nevoa: normalizarNevoa({ ligada: true, passos: [] }) })), ["a"]);
+  }
+  // A borda é a única coisa que muda: a cena sem tamanho dá a mesma vista que a declarada de 40.000 px, com tudo 20.000 px para o lado.
+  let semente = 7;
+  const acaso = (n) => { semente = (semente * 1664525 + 1013904223) >>> 0; return Math.floor((semente / 2 ** 32) * n); };
+  const diferentes = [];
+  let escondidos = 0;
+  for (let k = 0; k < 60; k++) {
+    const ponto = () => [acaso(2400) - 1200, acaso(2400) - 1200];
+    const paredes = Array.from({ length: 10 }, (_, i) => ({ id: "w" + i, a: ponto(), b: ponto(), tipo: ["parede", "terreno", "janela"][acaso(3)] }));
+    const portas = [{ id: "d", a: ponto(), b: ponto(), estado: ["aberta", "fechada"][acaso(2)] }];
+    const passos = k % 3 ? [] : [{ modo: "revelar", forma: retangulo(...ponto(), ...ponto()) }];
+    const lugares = ["a", "lobo", "urso", "sombra"].map((id) => [id, ...ponto()]);
+    const S = 20000;
+    const mais = ([x, y], d) => [x + d, y + d];
+    const montar = (c, d) => ver(c({
+      paredes: paredes.map((w) => ({ ...w, a: mais(w.a, d), b: mais(w.b, d) })), portas: portas.map((w) => ({ ...w, a: mais(w.a, d), b: mais(w.b, d) })),
+      nevoa: { ligada: passos.length > 0, passos: passos.map((p) => ({ ...p, forma: { ...p.forma, pontos: p.forma.pontos.map((q) => mais(q, d)) } })) },
+    }), lugares.map(([id, x, y]) => ({ ...(id === "a" ? pj : tk)(id, x + d, y + d), piso: "terreo" })));
+    const sem = montar(antiga, 0);
+    const com = montar((piso) => nova(piso, { largura: 2 * S, altura: 2 * S }), S);
+    const volta = com.area.poligono.map((anel) => anel.map((q) => mais(q, -S)));
+    if (JSON.stringify([ids(sem), sem.area.poligono]) !== JSON.stringify([ids(com), volta])) diferentes.push(k);
+    if (ids(sem).length < 3) escondidos++;
+    if (ids(sem).includes("sombra")) diferentes.push(`oculto em ${k}`);
+  }
+  t("16. antiga: 60 cenas sorteadas com paredes, portas e névoa, a mesma vista da cena com tamanho", diferentes, []);
+  t("16. e nelas as paredes esconderam alguém de verdade", escondidos > 10, true);
+  // Quem tem tamanho ou imagem não muda.
+  const caixa = (c) => caixaDoPiso(c, c.pisos[0]);
+  const sha = "a".repeat(64);
+  t("16. com tamanho, a borda é a de antes", caixa(cena()), { x0: 0, y0: 0, x1: 1000, y1: 1000 });
+  t("16. com a imagem no lugar, a borda é a dela", caixa(antiga({ mapas: [{ midia: sha, x: 10, y: 20, largura: 300, altura: 200 }] })), { x0: 10, y0: 20, x1: 310, y1: 220 });
+  t("16. com a imagem ainda sem tamanho, segue sem borda", caixa(antiga({ mapas: [{ midia: sha }] })), null);
 }
 
 if (falhas.length) {

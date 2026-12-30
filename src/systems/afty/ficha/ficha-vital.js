@@ -186,8 +186,24 @@ export function normalizaVital(bruto, legado = null) {
 export const estaMorrendo = (vital) => vital?.estado === "morrendo";
 export const estaMorto = (vital) => vital?.estado === "morto";
 
+/** O teste de morte passa com 10 ou mais no resultado (p.313). */
+export const CD_TESTE_DE_MORTE = 10;
+
 /** A CD do teste de Medicina que estabiliza: 15 + 1 para cada 5 PV negativos (p.313). */
 export const cdDeMedicina = (saldo) => 15 + Math.floor(naoNegativo(saldo) / 5);
+
+/**
+ * A Vida como a tela a mostra (autor, 2026-12-23): com o corpo em 0 e saldo negativo, o número é o negativo (-12). SÓ EXIBIÇÃO:
+ * `hpAtual` continua aparado em 0, e dano, cura e conciliação seguem lendo `hpAtual` e `saldo`.
+ */
+export const pvExibido = (sessao) => {
+  const hp = inteiro(sessao?.hpAtual);
+  const saldo = naoNegativo(sessao?.vital?.saldo);
+  return hp <= 0 && saldo > 0 ? -saldo : hp;
+};
+
+/** Quanto da barra o negativo ocupa, de 0 a 100: cheia quando o saldo chega ao PV máximo, o limite do dano massivo. */
+export const pctNegativo = (atual, max) => (atual < 0 ? Math.min(100, (-atual / Math.max(1, max)) * 100) : 0);
 
 /* ============================================================ */
 /* TRANSIÇÕES PURAS                                              */

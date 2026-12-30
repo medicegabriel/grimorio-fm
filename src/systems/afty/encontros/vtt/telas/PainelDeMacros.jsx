@@ -32,6 +32,9 @@ function Campo({ rotulo, children }) {
   );
 }
 
+/* A caixa do Encontro. O rótulo em volta também marca. */
+const Caixa = (props) => <span className="ec-caixa"><input type="checkbox" {...props} /></span>;
+
 /* A célula de origem de um token: o canto de cima à esquerda do espaço dele (`lado` quadrados). */
 function origemDoToken(token, grade) {
   if (!token || !grade?.celulaPx) return null;
@@ -98,7 +101,7 @@ export default function PainelDeMacros({ encontro, acoes, tokens = [], grade = n
         </select></Campo>
         <Campo rotulo="CD"><input className="ec-campo" type="number" value={cd} onChange={(e) => setCd(e.target.value)} /></Campo>
         <fieldset><legend>Alvos</legend>{opcoes.map((c) => <label key={c.id} className="ec-rotulado ec-rotulado-linha">
-          <input type="checkbox" checked={selecao.includes(c.id)} onChange={(e) => marcar(e.target.checked ? [...selecao, c.id] : selecao.filter((id) => id !== c.id))} />{c.nome}
+          <Caixa checked={selecao.includes(c.id)} onChange={(e) => marcar(e.target.checked ? [...selecao, c.id] : selecao.filter((id) => id !== c.id))} />{c.nome}
         </label>)}</fieldset>
       </>}
       {!compacto && <section aria-label="Explosão em Área" className="ec-secao">
@@ -124,7 +127,7 @@ export default function PainelDeMacros({ encontro, acoes, tokens = [], grade = n
       <section aria-label="Macros do Encontro" className="ec-secao">
         <h3 className="afty-rotulo m-0!">Macros do Encontro</h3>
         <label className="ec-rotulado ec-rotulado-linha">
-          <input type="checkbox" checked={macros.eventos} onChange={(e) => acoes.configurarMacros((m) => ({ ...m, eventos: e.target.checked }))} />
+          <Caixa checked={macros.eventos} onChange={(e) => acoes.configurarMacros((m) => ({ ...m, eventos: e.target.checked }))} />
           <span>Macros de Evento</span>
         </label>
         {macros.lista.map((m) => (
@@ -133,7 +136,7 @@ export default function PainelDeMacros({ encontro, acoes, tokens = [], grade = n
             <span className="afty-rotulo">{m.gatilho === GATILHO_MANUAL ? "Manual" : ROTULO_DO_GATILHO[m.gatilho] ?? m.gatilho}</span>
             {m.passos.map((p, i) => /^(ataque|dano):/.test(p.rolar?.uso) && (
               <label key={i} className="ec-rotulado ec-rotulado-linha">
-                <input type="checkbox" checked={p.rolar.consumir !== false} onChange={(ev) => {
+                <Caixa checked={p.rolar.consumir !== false} onChange={(ev) => {
                   const consumir = ev.target.checked;
                   acoes.configurarMacros((atual) => ({ ...atual, lista: atual.lista.map((x) => x.id !== m.id ? x : {
                     ...x, versao: x.versao + 1, passos: x.passos.map((s, j) => i === j ? { rolar: { ...s.rolar, consumir } } : s),
@@ -159,7 +162,7 @@ export default function PainelDeMacros({ encontro, acoes, tokens = [], grade = n
         <button type="button" className="afty-botao" disabled={!texto.trim()} onClick={importar}>Importar</button>
       </section>
 
-      <section aria-label="Execuções" className="ec-secao">
+      {macros.execucoes.length > 0 && <section aria-label="Execuções" className="ec-secao">
         <h3 className="afty-rotulo m-0!">Execuções</h3>
         {macros.execucoes.map((e) => (
           <div key={e.idExecucao} className="ec-rotulado ec-rotulado-linha">
@@ -177,7 +180,7 @@ export default function PainelDeMacros({ encontro, acoes, tokens = [], grade = n
             )}
           </div>
         ))}
-      </section>
+      </section>}
     </Dialogo>
   );
 }

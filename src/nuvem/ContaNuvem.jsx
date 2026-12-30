@@ -41,6 +41,7 @@ export default function ContaNuvem({ lateral = false }) {
   if (!nuvemAtiva) return null;
   const { usuario, fase } = estado;
   const fecharMenu = () => setAberto(false);
+  const rotulo = usuario ? `${usuario.nome} (${ROTULO_FASE[fase] ?? "Conta"})` : "Entrar";
 
   return (
     <div ref={raiz} className="relative shrink-0">
@@ -50,7 +51,8 @@ export default function ContaNuvem({ lateral = false }) {
         onClick={() => setAberto((v) => !v)}
         aria-haspopup={celular ? "dialog" : "menu"}
         aria-expanded={aberto}
-        title={usuario ? `${usuario.nome} (${ROTULO_FASE[fase] ?? "Conta"})` : "Entrar"}
+        title={rotulo}
+        aria-label={rotulo}
       >
         {usuario ? (
           <>

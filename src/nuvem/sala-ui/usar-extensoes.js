@@ -10,9 +10,9 @@ const lerVazio = () => VAZIO;
 
 /**
  * As extensões de quem está na Sala (VTT, T-47). A loja (`sala-extensoes.js`) nasce no efeito e morre com a tela, com a conta e com
- * o papel. `ligado` é a chave `dev_vtt` com o modelo 2. O Mestre passa `mapa`, a `loja` da Sala, e liga `aoExecutar` e `aoEstado`
+ * o papel. `ligado` é o mapa ligado no grupo (`vttLigado`) com o modelo 2. O Mestre passa `mapa`, a `loja` da Sala, e liga `aoExecutar` e `aoEstado`
  * por cima dos que a tela do Encontro já recebia (`daTela`). Quem joga passa só `cliente`, `retrato` e `ligado`. Tudo daqui chega
- * por `import()`: a Sala sem `dev_vtt` não baixa nada das extensões.
+ * por `import()`: a Sala sem o mapa não baixa nada das extensões.
  */
 export default function useExtensoesDaSala({ cliente, retrato, ligado, mapa = null, loja = null, aoExecutar = null, aoEstado = null }) {
   const [{ ext, puro }, setLigada] = useState(DESLIGADA);

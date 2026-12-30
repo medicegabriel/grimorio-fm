@@ -27,6 +27,8 @@ import { regraConhecida } from "../ficha-recebidos";
 import { partesDaInstancia, rotuloFamilia, textoDaDuracao, textoDaParte } from "../pacotes-aliados";
 import { operacaoLutador } from "../../../eclesiastes/lutador/operacoes";
 import { saldoParaUso } from "../ficha-modo-mesa";
+import { estadoVisivel } from "../../afty-combate";
+import { alvoOpcoesInvocacao, dadoDoMaximo, INV_EFEITO_CANAL_LABEL } from "../../afty-invocacoes";
 
 const GRUPO_IDS = new Set(GRUPOS.map((g) => g.id));
 const ORIGEM_CURTA = {
@@ -54,7 +56,9 @@ export const exemploDoItem = (item) => (item ? exemploDe(item.id) ?? exemploDe(i
 /* O texto do estudo de um grupo: o da habilidade dona, ou, sem dona (o estado de
    um encantamento da bancada), o do estado raiz. */
 const exemploDoGrupo = (g) => exemploDoItem(g.item) ?? (g.item ? null : exemploDeEstado(g.raiz.id));
-const ehVagaSustentacao = (e) => /^sustentacaoFeitico\d+$/.test(e?.id ?? "");
+/* O Alvo do Feitiço só aparece com o pai dele: na vaga de Sustentação, com aquele Feitiço nela. */
+export const filhoCabe = (f, valores) => !f.soComPai || estadoVisivel(f, valores);
+export const ehVagaSustentacao = (e) => /^sustentacaoFeitico\d+$/.test(e?.id ?? "");
 const derivarCom = (ficha, sessao) => prepararCalculo(ficha, sessao).derived;
 /* O mesmo derive, num gerador: com uma Fonte de Catálogo a conta tem DOIS derives, e o de base vai num passo só dele (devolve o controle `parcial` antes do final). */
 function* derivarEmPassos(ficha, sessao, parcial) {
@@ -110,8 +114,38 @@ function empurraoDiferente(com, sem) {
   const d = empurrao(com) - empurrao(sem);
   return d ? [{ chave: "distanciaEmpurrao", rotulo: "Empurrão", valor: d, texto: `${d > 0 ? "+" : "−"}${fmtM(Math.abs(d))} m` }] : [];
 }
+/* O Feitiço Auxiliar que caiu numa invocação (2026-12-23): o que o motor mandou para cada uma, com o nome dela. O Atributo
+   sai do valor já resolvido, que para em 30. */
+const invocacaoDe = (d, id) => d.invocacoes?.lista?.find((i) => i.id === id)
+  ?? d.quimeras?.lista?.find((q) => q.resolvida?.id === id)?.resolvida ?? null;
+function invocacoesDiferentes(com, sem) {
+  const soma = new Map();
+  const junta = (d, sinal) => {
+    for (const e of d.auxiliaresAtivos?.efeitosInvocacao ?? []) {
+      const chave = [e.invocacaoAlvo, e.canal, e.alvo ?? ""].join(":");
+      const x = soma.get(chave) ?? { e, valor: 0 };
+      x.valor += sinal * Number(e.expr);
+      soma.set(chave, x);
+    }
+  };
+  junta(com, 1);
+  junta(sem, -1);
+  return [...soma].flatMap(([chave, { e, valor }]) => {
+    const inv = invocacaoDe(com, e.invocacaoAlvo);
+    if (!inv) return [];
+    const d = e.canal === "atributo"
+      ? (inv.atributos?.valores?.[e.alvo] ?? 0) - (invocacaoDe(sem, e.invocacaoAlvo)?.atributos?.valores?.[e.alvo] ?? 0)
+      : valor;
+    if (!d) return [];
+    const canal = (INV_EFEITO_CANAL_LABEL[e.canal] ?? e.canal).replace(/^Em /, "");
+    const alvo = e.alvo ? alvoOpcoesInvocacao(CANAL_COM_ALVO[e.canal])?.find((o) => o.value === e.alvo)?.label : null;
+    const dado = e.canal === "ataqueDanoAdicional" ? dadoDoMaximo(Math.abs(d)) : null;
+    return [{ chave: `invocacao:${chave}`, rotulo: `${inv.nome || "Invocação"}: ${alvo ?? canal}`, valor: d, texto: `${d > 0 ? "+" : "−"}${dado ?? fmtM(Math.abs(d))}${e.canal === "deslocamento" ? " m" : ""}` }];
+  });
+}
+const CANAL_COM_ALVO = { atributo: "atributo", bonusTR: "tr", bonusPericia: "pericia" };
 export const compararTudo = (com, sem) => [...compararSaldo(com, sem), ...margemDiferente(com, sem), ...gruposDiferentes(com, sem, 1), ...gruposDiferentes(sem, com, -1),
-  ...testesNomeadosDiferentes(com, sem), ...empurraoDiferente(com, sem)];
+  ...testesNomeadosDiferentes(com, sem), ...empurraoDiferente(com, sem), ...invocacoesDiferentes(com, sem)];
 const COMPARADOS = "Ataque Básico (Acerto, Dano, Dados, Margem de Crítico e grupos de dados), Testes de Resistência, Perícias, Defesa, RD, PV Temporário, Movimento, Iniciativa, Atenção, CD, PV e PE Máximos, os testes nomeados (Concentração, Fintar, Provocar e Teste de Morte) e a distância do Empurrão";
 
 /* A consequência principal de uma linha: a primeira nesta ordem, e o resto no detalhe. */
@@ -194,7 +228,7 @@ export function propriedadesDoGolpe(sessao) {
   }));
 }
 /** O grupo está ligado? `sessao` só importa ao Golpe Especial, cujas marcas próprias não são estados. */
-export const grupoLigado = (g, combate, sessao = null) => g.estados.some((e) => estaLigado(e, combate?.[e.id])) || (g.chave === CHAVE_GOLPE && golpeMarcado(sessao));
+export const grupoLigado = (g, combate, sessao = null) => g.estados.some((e) => !e.soComPai && estaLigado(e, combate?.[e.id])) || (g.chave === CHAVE_GOLPE && golpeMarcado(sessao));
 
 /* ---------------- opções: a ficha inteira, encontrável ---------------- */
 export function montarOpcoes(pacote, grupos) {
@@ -376,7 +410,7 @@ export function montarAtivos(m, grupos) {
   }
   for (const g of grupos) {
     if (g.sustentacao) {
-      for (const e of g.estados) {
+      for (const e of g.estados.filter(ehVagaSustentacao)) {
         const v = combate[e.id];
         if (!v) continue;
         const nome = (e.opcoes ?? []).find((o) => o.id === v)?.label ?? "Feitiço";

@@ -301,14 +301,15 @@ Para verificar o SQL localmente, instale `@electric-sql/pglite@0.5.15` fora do r
 - Qualquer pessoa com o endereço `/Ficha/<token>` pode abrir a ficha em modo **Só Leitura**, sem conta.
 - Cada abertura ou recarga lê a última versão sincronizada. Uma página já aberta mantém a versão que recebeu.
 - O acesso inclui o retrato, o tema e os addons que a ficha carrega, inclusive cópias de pacotes privados.
-- O acesso deixa de fora as anotações do narrador, o estado de jogo, a biblioteca de pacotes recebidos de aliados e os dados da conta.
+- A página mostra a Vida e a Energia atuais do dono, com o total de pontos temporários de cada uma, sem o nome das fontes.
+- O acesso deixa de fora as anotações do narrador, o restante do estado de jogo, a biblioteca de pacotes recebidos de aliados e os dados da conta.
 - O site não lista o link e pede aos buscadores que não indexem a página.
 - Cada ficha tem um link ativo por vez, sem expiração. Reabrir o diálogo mostra o mesmo endereço.
 - **Revogar Link** corta novas leituras do endereço. **Trocar Link** invalida o anterior e cria outro.
 
 ### O que a migração cria
 
-- O esquema `link_interno`, fora da Data API, com 12 funções de apoio sem execução por `PUBLIC`, `anon` ou `authenticated`.
+- O esquema `link_interno`, fora da Data API, com 13 funções de apoio (uma delas, `sessao_do_link`, vem do SQL de Vida e Energia) sem execução por `PUBLIC`, `anon` ou `authenticated`.
 - A tabela `link_interno.links`, com RLS ligada e sem políticas, guarda uma linha por código. A ficha é identificada por
   `user_id`, `chave` e `ficha_id`. `criado_em` registra a criação e `revogado_em`, quando preenchido, registra a revogação.
 - O índice parcial `links_um_ativo` garante um link ativo por ficha. `links_por_ficha` indexa a referência à ficha, e a chave
@@ -317,7 +318,7 @@ Para verificar o SQL localmente, instale `@electric-sql/pglite@0.5.15` fora do r
 
 | Função | Quem executa | O que faz |
 |---|---|---|
-| `ler_ficha_por_link(p_token text)` | `anon`, `authenticated` | Devolve `versao`, `atualizadoEm` e a ficha filtrada. Código inválido, inexistente, revogado ou ligado a ficha apagada ou inelegível devolve `null` |
+| `ler_ficha_por_link(p_token text)` | `anon`, `authenticated` | Devolve `versao`, `atualizadoEm`, a ficha filtrada e, se o dono tem sessão na nuvem, `sessao` com a Vida e a Energia atuais. Código inválido, inexistente, revogado ou ligado a ficha apagada ou inelegível devolve `null` |
 | `link_da_ficha(p_chave text, p_id text)` | `authenticated` | Consulta o código ativo da própria ficha, com a data de criação e a última sincronização |
 | `criar_link_ficha(p_chave text, p_id text)` | `authenticated` | Cria o link da própria ficha ou devolve o que já está ativo |
 | `trocar_link_ficha(p_chave text, p_id text)` | `authenticated` | Revoga o link ativo da própria ficha, se houver, e cria outro |
@@ -341,6 +342,10 @@ o código do endereço para buscar uma única ficha. A migração preserva as po
 5. Com o teste aprovado, repita a aplicação e as conferências no projeto de produção antes do push do recurso. Se a
    migração já estiver aplicada, confira a estrutura e as permissões. O registro da E5 em [afty-status.md](afty-status.md)
    confirma que o autor aplicou a migração no `fichafm` e que a leitura, a troca e a revogação passaram no banco real.
+6. **Vida e Energia atuais (2026-12-23).** Publique o site e, logo depois, cole no **SQL Editor** o arquivo inteiro
+   [`20261223170000_ficha_por_link_vida_energia.sql`](../supabase/migrations/20261223170000_ficha_por_link_vida_energia.sql) e clique em
+   **Run**. Entre um e outro nada quebra: sem este SQL o link segue abrindo com a Vida e a Energia cheias. Ele pode rodar de
+   novo. Se a migração do passo 2 for reaplicada, cole este outra vez, porque ela volta a leitura para a versão sem sessão.
 
 ### Conferências de estrutura
 
@@ -367,7 +372,7 @@ select has_schema_privilege('anon', 'link_interno', 'USAGE') as anon_acessa_esqu
        (select count(*) from pg_policies where schemaname = 'link_interno') as politicas_internas;
 ```
 
-Espere 17 funções de `postgres`, todas com `search_path` vazio. Só as cinco de `public` têm `definer` verdadeiro.
+Espere 18 funções de `postgres` (17 antes do passo 6), todas com `search_path` vazio. Só as cinco de `public` têm `definer` verdadeiro.
 `public_executa` deve ser falso em todas. A leitura pública permite `anon` e `authenticated`, as quatro do dono permitem
 só `authenticated`, e as internas não permitem nenhum dos dois. Na segunda consulta, só `links_rls` deve ser verdadeiro,
 com `politicas_internas` igual a zero.
@@ -381,9 +386,11 @@ teste fora de registros públicos.
    **Compartilhar**, crie e copie o link. Feche e reabra o diálogo. O endereço deve ser o mesmo. Se você começou sem conta,
    volte à ficha e abra **Compartilhar** de novo após o login.
 2. **Visitante (`anon`).** Abra o link copiado sem login, também no celular. A ficha deve mostrar **Só Leitura**, o retrato e
-   o tema, sem anotações do narrador nem o estado de jogo do dono. Na aba **Rede** do navegador, confira o `POST` para
+   o tema, sem anotações do narrador. A Vida e a Energia são as atuais do dono, com o total de temporários, e o
+   restante do estado de jogo fica de fora. Na aba **Rede** do navegador, confira o `POST` para
    `/rest/v1/rpc/ler_ficha_por_link`, com `apikey` publicável e corpo `{"p_token":"<token>"}`. A página envia o pedido sem
-   `Authorization`. Confira que a resposta tem `versao`, `atualizadoEm` e `ficha`, sem o token, o ID da ficha ou dados da conta.
+   `Authorization`. Confira que a resposta tem `versao`, `atualizadoEm`, `ficha` e `sessao` (só Vida, Energia e a chave
+   `Temporários`), sem nome de aliado, o token, o ID da ficha ou dados da conta.
 3. **Visitante (`anon`), permissões.** No cliente HTTP de teste, envie o mesmo `POST` com um código curto e outro de 43
    caracteres inexistente. Ambos devem devolver `null`. Usando só o `apikey`, chame as quatro funções do dono por `POST`
    em `/rest/v1/rpc/<função>` com `{"p_chave":"fm_creatures_player_v1","p_id":"<id da ficha de teste>"}`. As quatro devem
@@ -443,8 +450,14 @@ A guarda está em `supabase/migrations/20261208190132_guarda_chaves_vtt.sql`, ap
 todo build, inclusive os antigos, e só muda as linhas de `public.chaves` cujo nome começa em `afty_vtt_v1:` ou `afty_cena_v1:`:
 o `select`, o `delete` e a gravação genéricos não alcançam a linha, sem erro. O caminho delas são três RPCs:
 `gravar_chave_vtt`, `apagar_chave_vtt` e `ler_chaves_vtt`, com versão por chave. No cliente (`nuvem-sync.js`) elas só são
-chamadas com `dev_vtt`, e o retrato do VTT fica em `nuvem_vtt_estado_v1`, fora da sincronização. Conflito não é erro: a chave
+chamadas para quem usa o mapa (`caminhoVttLigado`: a página do `/Afty`, as telas de Encontro de `/Criatura` e `/Jogador`, a da Sala,
+a chave `dev_vtt` nas mesmas telas, ou o aparelho que já tem mapa, em qualquer rota), e o retrato do VTT fica em `nuvem_vtt_estado_v1`, fora da sincronização. Conflito não é erro: a chave
 funde por token. Apagar só por ação explícita (`apagarChaveVtt`).
+
+**No site a leitura é na entrada dos Encontros (2026-12-28).** `/`, `/Criatura` e `/Jogador` não leem as chaves do mapa ao abrir
+(`paginaLeOMapa`, `rota-encontros.js`). Quem entra nos Encontros por dentro do site lê ali (`useMapaDaNuvem`, no `App.jsx`), uma vez por
+página, e a tela espera no máximo 2,5 s. Nunca na montagem da lista, que o App faz no ocioso para toda conta. O que a leitura grava
+dispara um evento `storage` nesta aba, e o mapa aberto redesenha. Nenhum prefixo nem chave nova: a aba antiga já conhece as duas famílias.
 
 **Lápide.** Apagar uma chave do VTT grava em `public.chaves_apagadas` o nome da chave, a última versão e a hora, sem o conteúdo.
 Só o dono lê, e a linha fica guardada sem prazo, até a conta sair. É ela que impede o aparelho que editou sem rede de trazer a
@@ -515,14 +528,61 @@ mil, umas 200 sessões por mês no site todo. Os tetos (autor, 2026-11-17) ficam
 | Teto | Valor |
 |---|---|
 | Pessoas por Sala (Mestre, co-Mestre, jogadores e espectadores) | 8 |
-| Salas abertas por Mestre | 2 |
-| Horas sem gravação até a Sala fechar sozinha | 6 |
+| Salas abertas por Mestre (`salas_por_mestre`, por conta em `limite_de_salas`) | 5 |
+| Horas sem gravação até a Sala fechar sozinha | nunca (`horas_parada` só vale com `salas_permanentes` desligado) |
 | Dias que a Sala fechada fica guardada | 14 |
 | Combatentes por Sala, registros por Sala, senhas erradas por hora | 60, 10.000, 10 (30 somando as Salas) |
 
 ```sql
-update sala_interno.tetos set horas_parada = 8;
+update sala_interno.tetos set salas_por_mestre = 6;
 ```
+
+### A Sala permanente (2026-12-28)
+
+Decisão do autor: a Sala não fecha por ficar parada, e cada conta pode ter 5 abertas. Migração
+[`20261229120000_salas_permanentes.sql`](../supabase/migrations/20261229120000_salas_permanentes.sql), espelhada no `salas.sql`. **SQL aplicado em 2026-12-29.**
+
+- **O interruptor** é `tetos.salas_permanentes`, ligado por padrão. Ele e o 5 entram uma vez, quando a coluna nasce: rodar a migração ou o
+  `salas.sql` de novo não desfaz o que foi mudado à mão. `ultima_atividade` continua sendo gravada.
+- **O limite por conta** sai de `sala_interno.limite_de_salas(conta)`, nulo é sem limite. É a única função que o apoio troca. Contam
+  todas as abertas da conta, paradas ou não. `salas_guardadas` (30, com as fechadas) e `salas_por_dia` (10) ainda valem por cima.
+- **Fechada pelo Mestre** segue apagada depois de 14 dias, e a que já estava fechada continua fechada.
+
+Os tetos por Sala foram feitos para a Sala de uma noite. Na que não acaba:
+
+| Teto | Na Sala que não acaba |
+|---|---|
+| Registro: `operacoes_por_sala`, `operacoes_por_membro`, `chat_por_membro`, `registro_bytes_por_sala` | Antes recusavam para sempre. Agora `podar_registro` tira o mais antigo até 80% do teto. Nunca sai linha de menos de um dia, o pedido pendente de até 30 dias com o custo e os sinais dele, nem a última linha (a sequência é o maior mais um). Quem enche o teto em 24 horas segue recusado |
+| `linhas_de_desenho_por_sala` (com os apagados) | No teto, as linhas apagadas há mais de um dia saem |
+| 50 materiais | No teto, sai o escondido há mais tempo, e há mais de 30 dias. Com todos à mostra, recusa: esconda ou troque um |
+| 500 desenhos e notas vivos | Recusa. A pessoa apaga e abre a vaga |
+| 500 tokens, 60 combatentes, fichas (30 MB) | Só contam o que está no Encontro: tirar o combatente devolve |
+| 30 cenas e 30 MB de cenas | **Recusa, e ainda não há como apagar uma cena da Sala.** Não poda, porque é conteúdo do Mestre |
+| Imagens da Sala (40 MB, 2.000 arquivos) | **Recusa, e o espaço só volta fechando a Sala** |
+| `ops`, `lances`, `eventos`, `sala_movimentos` | Já podavam pela quantidade |
+| Pedidos de movimento respondidos, delegações encerradas e execuções de macro | Não tinham teto nem poda. A varredura apaga os de mais de 30 dias |
+
+**Achar a Sala abandonada** (nada a libera sozinho):
+
+```sql
+select s.codigo, s.nome, s.dono, s.ultima_atividade::date as parada_desde,
+  (select round(coalesce(sum(r.bytes), 0) / 1e6, 1) from sala_interno.midia_no_r2 r where r.sala_id = s.id) as imagens_mb,
+  (select round(coalesce(sum(u.bytes), 0) / 1e6, 1) from sala_interno.registro_uso u where u.sala_id = s.id) as registro_mb
+from public.salas s where s.status = 'aberta' order by s.ultima_atividade limit 50;
+```
+
+**Voltar atrás.** As quatro linhas juntas: sem o primeiro `update`, a varredura fecharia toda Sala parada há mais de 6 horas.
+
+```sql
+begin;
+update public.salas set ultima_atividade = now() where status = 'aberta';
+update sala_interno.tetos set salas_permanentes = false, salas_por_mestre = 2;
+commit;
+```
+
+⚠ Um `salas.sql` de antes desta mudança, colado por cima, volta a fechar as paradas na varredura seguinte. A cópia da `.apoio-api` é uma delas.
+
+Prova: `node supabase/prova-salas-permanentes-pglite.mjs <dist do pglite>`. Ela parte do `salas.sql` do commit `cd92c86`, tirado do git.
 
 ### Os interruptores do VTT
 
@@ -530,18 +590,28 @@ Na mesma linha de `sala_interno.tetos`, mudados pelo autor sem deploy (constante
 
 | Interruptor | Padrão | O que faz |
 |---|---|---|
-| `modelo_maximo_salas_novas` | 1 | maior modelo que uma Sala NOVA pode ter. Com 2, quem abre com `dev_vtt` pede o modelo 2. Sala já aberta não muda |
+| `modelo_maximo_salas_novas` | 1 | maior modelo que uma Sala NOVA pode ter. Com 2, quem abre dos grupos `afty` e `site` (ou com `dev_vtt`) pede o modelo 2. Sala já aberta não muda |
 | `vtt_mapa` | `false` | liga o mapa na Sala modelo 2. Desligado, recusam com Mapa Desligado o `emitir` e as RPCs do mapa (cena, token, movimento, porta, névoa, desenho, material, mídia e projetor), e a mídia só se lê como Mestre. O lance continua |
 | `versao_minima_cliente` | 0 | no modelo 2, o Mestre com `p_build` menor é recusado na entrada |
 | `versao_minima_projetor` | 1 | `assumir_projetor` recusa algoritmo de visão mais velho |
 
-Situação em 2026-12-22: os padrões. Para ligar o modelo 2 são `modelo_maximo_salas_novas = 2` e `vtt_mapa = true`, só quando a
-liberação (T-52) mandar.
+**Liberado no `/Afty` em 2026-12-26:** `versao_minima_cliente = 1`, `vtt_mapa = true` e `modelo_maximo_salas_novas = 2`, ligados
+juntos depois do site no ar.
 
-**Ordem de reversão** (seção 4.8 do plano): 1) `vtt_mapa` desligado; 2) `modelo_maximo_salas_novas` de volta a 1; 3) só então
-reverter o site. O site NUNCA volta para antes do piso de armazenamento (commit `4408a46`, os prefixos do VTT em
-`PREFIXOS_PESADOS`). Enquanto houver Sala modelo 2 aberta, também não volta para antes do piso do co-Mestre (commit `4afb3d5`,
-0.19.5). Sala modelo 2 aberta continua no modelo 2 até fechar.
+**Liberado no grupo `site` (`/Criatura` e `/Jogador`) em 2026-12-30:** só o site muda (`GRUPOS_DO_VTT`), sem SQL. Os interruptores
+valem para os dois grupos juntos. Desligar só o `site` exige publicar de novo.
+
+**Para desligar, nesta ordem:**
+
+1. `update sala_interno.tetos set vtt_mapa = false;` O mapa some das Salas abertas na hora, e o Encontro segue pela Visão Compacta.
+2. `update sala_interno.tetos set modelo_maximo_salas_novas = 1;` Sala nova volta ao modelo 1. As abertas não mudam.
+3. Só então reverter o site, se precisar. Nunca para antes de `4408a46`, e com Sala do modelo 2 aberta nunca para antes de
+   `4afb3d5`. `ed22a40` é a última versão sem o mapa liberado e fica acima dos dois pisos.
+
+Os interruptores valem só na Sala. O mapa local do `/Afty` sai só com um site novo.
+
+O piso `4408a46` é o do armazenamento (os prefixos do VTT em `PREFIXOS_PESADOS`), e o `4afb3d5` (0.19.5) é o do co-Mestre.
+Sala modelo 2 aberta continua no modelo 2 até fechar.
 
 Decisões do autor na mesma data: Barra de Vida em cinco faixas (Inteira, Acima da Metade, Até a
 Metade, Até um Quarto, Caída), em Só Nome e Barra o Registro mostra só o valor rolado de Dano e Cura,
@@ -552,7 +622,7 @@ conta anônima é recusada), e a tabela `salas` fica fora da publicação do tem
 
 - **Tabelas** em `public` (todas com RLS e só com SELECT para o `authenticated`): `salas`,
   `sala_membros`, `sala_estado`, `sala_ordem_mestre`, `sala_resumos`, `sala_fichas` (ficha e sessão em
-  linhas separadas), `sala_compartilhamentos`, `sala_operacoes`, `sala_operacoes_publicas`. Em
+  linhas separadas), `sala_compartilhamentos`, `sala_operacoes`, `sala_operacoes_publicas`, `sala_vitais`. Em
   `sala_interno` (fora da Data API, sem grant): `tetos`, `varredura`, `resumos_completos`, `tentativas`.
 - O **modelo 2** (VTT) tem mais tabelas, na lista de "O banco no modelo 2". A lista acima é a do modelo 1.
 - **Apoiadores** (2026-12-24): em `sala_interno`, `apoio_faixas`, `apoiadores`, `sala_apoio`, `apoio_vinculos`,
@@ -562,13 +632,51 @@ conta anônima é recusada), e a tabela `salas` fica fora da publicação do tem
 - **Nenhuma escrita direta.** Tudo passa por RPC: `ver_sala`, `criar_sala`, `entrar_na_sala`,
   `minhas_salas`, `trocar_senha`, `trancar`, `remover_membro`, `promover_mestre`, `fechar_sala`,
   `adicionar_combatente`, `remover_combatente`, `definir_visao`, `definir_dono`, `publicar_resumo`,
-  `gravar_ficha`, `compartilhar_ficha`, `gravar_estado`, `gravar_operacao`, `responder_pedido`.
-- **Publicação** `supabase_realtime`: 25 tabelas, as 8 do modelo 1 e as 17 do modelo 2, sem `salas`. A publicação passa a mandar só
+  `gravar_ficha`, `compartilhar_ficha`, `gravar_estado`, `gravar_operacao`, `responder_pedido`, `ocultar_vitais`.
+- **Publicação** `supabase_realtime`: 26 tabelas, as 8 do modelo 1, `sala_vitais` e as 17 do modelo 2, sem `salas`. A publicação passa a mandar só
   insert e update (nenhum DELETE sai do banco). Hoje nada mais do projeto usa o tempo real.
 - **Presence** em `realtime.messages`, canal privado `sala:<id>`, só para membro. Os avisos (Broadcast) do modelo 2 usam
   outros tópicos (ver abaixo).
-- **pg_cron**: a tarefa `sala_varrer` a cada 15 minutos (fecha as paradas, apaga as velhas). Sem
+- **pg_cron**: a tarefa `sala_varrer` a cada 15 minutos (apaga as fechadas velhas, e fecha as paradas se `salas_permanentes` estiver desligado). Sem
   pg_cron, as RPCs de entrada varrem sozinhas, no máximo a cada 5 minutos.
+
+### Notas do Narrador só para os Mestres (2026-12-23)
+
+A ficha da criatura 2.5.2 leva as Notas do Narrador, e a ficha de criatura Aberta é lida por todo membro (a delegada, pelo
+delegado). Um gatilho em `sala_fichas` tira o campo da ficha e o guarda numa linha `parte = 'mestre'`, que uma política
+restritiva deixa só para Mestre. O app junta as notas de volta (`comNotasDoMestre`, em `sala-cliente.js`). Notas vazias ficam
+na ficha.
+
+A ficha apagada (Sala fechada, combatente tirado) leva a linha do Mestre junto. Para o banco que já existe, depois de publicar o
+site e sem Sala do modelo 2 aberta (uma aba com o site antigo não junta as notas ao recuperar o Encontro), cole o arquivo inteiro
+[`20261223190000_sala_notas_do_narrador.sql`](../supabase/migrations/20261223190000_sala_notas_do_narrador.sql) no SQL Editor.
+Ele pode rodar de novo, move as notas já gravadas e continua valendo se um `salas.sql` anterior for colado por cima. Prova:
+`node supabase/prova-notas-do-narrador-pglite.mjs <pasta>/node_modules/@electric-sql/pglite/dist`.
+
+### Vida, PE e Alma escondidos dos outros (2026-12-23)
+
+O jogador pede para esconder a Vida, o PE e a Alma do próprio personagem, o Mestre (ou co-Mestre) aceita ou nega, e os dois podem
+voltar a mostrar. Vale nos dois modelos. Tudo passa pela RPC `ocultar_vitais(p_sala, p_combatente, p_acao)`, com `pedir`,
+`cancelar` e `mostrar` para o dono e `aceitar`, `negar` e `mostrar` para o Mestre. O personagem de um Mestre, ou sem dono, o Mestre
+esconde sem pedido (só pela RPC, a tela do Mestre ainda não tem esse botão).
+
+- **Onde fica.** `sala_vitais`, uma linha por personagem: o `estado` (`visivel`, `pedido`, `oculto`, `negado`) e, no oculto, o
+  `resumo` inteiro. Só o dono e os Mestres leem a linha. O personagem que sai da Sala leva o pedido e os números, e o oculto espera
+  (`dono_ao_sair`): se ele voltar com o mesmo id e o mesmo dono, já entra cortado.
+- **O corte.** Um gatilho em `sala_interno.resumos_completos` tira os números antes de qualquer cópia, e outro guarda
+  `sala_resumos.publico`. Sobram condições, efeitos, Caído, Morto e a marca `vitaisOcultos`. O Registro público perde a Vida de antes e
+  de depois e os valores de PE e de Alma, inclusive nas linhas antigas (que não voltam ao mostrar). O valor de um dano ou de uma
+  cura segue público, como nas criaturas. No mapa, a barra do token só vai a quem é dono ou tem Mover e Agir.
+- **Fica de fora.** A ficha compartilhada com um colega e a delegada com Mover e Agir levam a sessão, com os números.
+- **Custo.** O aceite regrava as linhas do Registro do personagem que têm número, e cada uma é um evento do tempo real.
+- **No aparelho.** `retrato.vitais` (`sala-cliente.js`) é null no banco sem este SQL, e aí o controle não aparece e a tabela não entra no
+  canal. Cada releitura pergunta de novo, e o canal reabre com a tabela quando ela aparece. Leitura em `estadoDosVitais` e `vitaisDoMestre` (`sala-telas.js`), telas em `sala-ui/VitaisNaSala.jsx`.
+
+Para o banco que já existe, depois de publicar o site, cole o arquivo inteiro
+[`20261223200000_sala_vitais_ocultos.sql`](../supabase/migrations/20261223200000_sala_vitais_ocultos.sql) no SQL Editor. Ele pode rodar de
+novo e continua valendo se um `salas.sql` anterior for colado por cima. Prova:
+`node supabase/prova-vitais-ocultos-pglite.mjs <pasta>/node_modules/@electric-sql/pglite/dist [outro salas.sql]` (o segundo argumento
+prova a migração sobre o `salas.sql` de outro ramo).
 
 ### O banco no modelo 2
 
@@ -586,11 +694,17 @@ O bloco do modelo 2 fica no mesmo `salas.sql`, depois do modelo 1, e é idempote
   `encerrar_delegacao`, `intervir`, `assumir_projetor`, `gravar_vistas`, `registrar_midia`, `ativar_extensao`,
   `desativar_extensao` e `emitir`. `criar_sala` ganhou `p_modelo`, limitado pelo interruptor, e `entrar_na_sala` ganhou
   `p_build`.
-- **Avisos.** `emitir` é a única saída de Broadcast: ninguém escreve em `realtime.messages`. Os tópicos levam uma época
+- **Avisos.** `emitir` é a única saída de Broadcast que passa pelo banco. Os tópicos levam uma época
   (`sala:<id>:mestres:<época>`, `sala:<id>:todos:<época>` e o pessoal `sala:<id>:p:<conta>:<época>`), pela política `sala: le o
   topico com epoca`. `emitir` exige modelo 2 aberto e `vtt_mapa`. Fora o Mestre, só manda `ping` para os Mestres.
+- **Medida ao vivo (2026-12-25).** A Régua e a Área mudam várias vezes por segundo, e o cliente as envia direto pelo canal, sem gravar
+  nada. Só dois tópicos têm política de envio, `sala: envia a medida ao vivo`, pela função `pode_medir`: `sala:<id>:m:<conta>:<época dos
+  Mestres>`, em que só a conta escreve e só os Mestres leem com ela, e `sala:<id>:v:<conta>:<época da vista>:<época dos Mestres>`, em que
+  só os Mestres escrevem e só a conta lê com eles. O filtro do que cada um vê é do aparelho que projeta (`sala-medidas.js`). O Realtime
+  guarda a permissão de envio enquanto a conexão dura, e é a época no nome que corta quem deixou de ser Mestre.
 - **Projetor.** O aparelho de um Mestre calcula o que cada jogador enxerga (`assumir_projetor`, `gravar_vistas`). O banco confere
-  o mandato, a versão do algoritmo e a versão canônica, e é a RLS que entrega a cada um só a própria vista.
+  o mandato, a versão do algoritmo e a versão canônica, e é a RLS que entrega a cada um só a própria vista. `vista_em_dia` diz a
+  qualquer membro se há mandato em dia, só sim, não ou não se sabe, para o aviso Visão Parada (2026-12-25).
 
 Todo corte continua no banco. O que o jogador não pode ver não sai dele.
 
@@ -600,13 +714,12 @@ Os mapas e tokens da Sala não ficam no Supabase: vão para o bucket R2 privado 
 `cloudflare/sala-midia/` (lógica em `src/nuvem/sala-midia.js`). O SQL é `supabase/sala-midia.sql`, aditivo, depois do `salas.sql`,
 aplicado no projeto em 2026-12-21. O R2 não tem RLS: a cada leitura o Worker pergunta `midia_pode_ler` com o JWT de quem
 pediu, e a cada envio `midia_pode_enviar`, que exige o segredo do Worker e o registro feito por `registrar_midia` (WebP, mesmo SHA-256), e cobra os tetos da seção seguinte.
-A cada 15 minutos o gatilho do Worker esvazia a fila (`midia_fila_pegar`, `midia_fila_concluir`). O Worker tem um segredo
-só, `SEGREDO_FAXINA`, de que o banco guarda só o SHA-256: ele vale para a fila e para confirmar cada envio (2026-12-24), e
-sem ele configurado nada sobe. O Worker usa o vínculo do bucket, sem chave do R2, e a chave anon do Supabase;
+A cada 15 minutos o gatilho do Worker esvazia a fila (`midia_fila_pegar`, `midia_fila_concluir`). O Worker tem um segredo só,
+`SEGREDO_FAXINA`, de que o banco guarda só o SHA-256: ele vale para a fila e para confirmar cada envio, e sem ele nada sobe. O Worker usa o vínculo do bucket, sem chave do R2, e a chave anon do Supabase;
 `SUPABASE_ANON_KEY` e `SEGREDO_FAXINA` entram por `npx wrangler secret put`. O site acha o Worker por `VITE_SALA_MIDIA_URL`.
 
-**Situação em 2026-12-22: o Worker ainda não foi publicado.** Sem ele a imagem não sobe nem desce pela Sala, e a fila de
-apagar não tem quem a esvazie (o segredo da faxina também não foi configurado). O roteiro do autor está em `docs/vtt-t33-roteiro.md`.
+**Situação em 2026-12-23: publicado**, com a faxina e o `VITE_SALA_MIDIA_URL` na Vercel. Falta medir a CPU dele num envio real
+de 2 MB (o plano grátis dá 10 ms). O roteiro do autor está em `docs/vtt-t33-roteiro.md`.
 
 ### Travas de custo do R2 (2026-12-23)
 
@@ -625,7 +738,7 @@ O autor aprovou no máximo US$ 10 por mês na Cloudflare, mesmo sob ataque. Os t
 - **Parar tudo:** `update sala_interno.tetos set midia_global_bytes = 0;`. O valor de volta é `50000000000`.
 - **O livro.** `sala_interno.midia_no_r2` tem uma linha por caminho com o MAIOR tamanho já autorizado nele, e só `midia_fila_concluir` a apaga, depois de o Worker conferir. Trocar um arquivo por outro menor não devolve espaço. `sala_interno.midia_uso` é a linha única com a soma e os envios do dia: todo envio a trava antes de conferir.
 - **Quem cobra** é `midia_pode_enviar`, um envio por sim, mesmo que o Worker não chegue a gravar. `registrar_midia` faz as mesmas perguntas (`midia_recusa`) só para o Mestre ler o motivo.
-- **Só o Worker cobra** (2026-12-24). `midia_pode_enviar` pede o segredo dele além do JWT de quem envia. Sem isso, a conta logada chamava a RPC direto e gastava o espaço e os envios do dia sem enviar arquivo nenhum.
+- **Só o Worker cobra.** `midia_pode_enviar` pede o segredo dele além do JWT de quem envia. Sem isso, a conta logada chamava a RPC direto e gastava o espaço e os envios do dia sem mandar arquivo.
 - **O Worker** pergunta `midia_pode_comecar` antes de ler o corpo, corta no tamanho máximo e responde 201 sem regravar o que já está lá. Os 512 KB e 2 MB também estão em `sala-midia.js`: subir o teto pede os dois lugares e um `wrangler deploy`.
 - **A faxina** espera 10 minutos por entrada, para o envio autorizado logo antes do fechamento. A fila leva uma entrada por Sala, só das que tiveram envio.
 - **O pior mês (31 dias):** 40 GB pagos (US$ 0,74), 930.000 gravações e 595.200 listagens (1.525.200 de Classe A, menos 1 milhão grátis, cobrado por milhão inteiro: US$ 4,50). A Classe B cabe no grátis e o Worker fica no plano Free, que para em vez de cobrar. **Total: US$ 5,24.** O `t-sala-midia` refaz a conta e reprova se passar de 10.
@@ -637,18 +750,81 @@ O limite de envios por conta (`midia_envios_conta_dia`) conta no **dono da Sala*
 
 Poucas contas grátis juntas ainda podem gastar a parte **gratuita**, enviando arquivos de verdade: quatro bastam para os 20.000 envios do dia, regravando um arquivo pequeno em cerca de um minuto. Encher os 25 GB pede mais. Aí a imagem para de subir para o gratuito até o dia virar ou a faxina passar, quem apoia segue, e a conta não cresce. Os tetos globais param todos. Mudar o do gratuito: `update sala_interno.tetos set midia_envios_gratuito_dia = 25000;`.
 
-**Aplicar o segredo no envio (o autor).** O segredo vale sozinho, com ou sem os apoiadores. O limite de envios no dono da Sala só vale com o `sala-midia.sql` **e** a migração `20261224140000` aplicados: aplique os dois antes de ligar o mapa.
+**Aplicar o segredo no envio (o autor). Feito em 2026-12-29, não repetir.** O Worker sem o segredo e o banco novo não se entendem, nem o contrário: trocar um só deixa todo envio em 503 até trocar o outro. Com o mapa ligado:
 
-1. Conferir que o segredo do Worker existe dos dois lados: `select segredo_sha256 is not null from sala_interno.faxina_midia;` e `npx wrangler secret list` em `cloudflare/sala-midia/` (tem de aparecer `SEGREDO_FAXINA`). Faltando um dos dois, gerar um segredo novo pelo cabeçalho do `sala-midia.sql` e gravar nos dois.
-2. Colar o `supabase/sala-midia.sql` inteiro no SQL Editor.
-3. `npx wrangler deploy` em `cloudflare/sala-midia/`, de uma cópia que já tenha a mudança. Entre o passo 2 e este, nenhuma imagem sobe (com o mapa desligado ninguém percebe).
-4. Conferir: `select pg_get_function_identity_arguments(oid) from pg_proc where proname = 'midia_pode_enviar';` devolve **uma** linha, terminando em `p_segredo text`.
+1. Conferir o segredo nos dois lados: `select segredo_sha256 is not null from sala_interno.faxina_midia;` e `npx wrangler secret list` em `cloudflare/sala-midia/` (tem de aparecer `SEGREDO_FAXINA`).
+2. Criar a ponte: uma `midia_pode_enviar` de quatro argumentos que confere o segredo (`faxina_confere`) e chama a de três. Os dois Workers funcionam.
+3. `npx wrangler deploy` e um envio de teste.
+4. Colar o `supabase/sala-midia.sql` inteiro, que tira a de três argumentos.
+5. Conferir: `select pg_get_function_identity_arguments(oid) from pg_proc where proname = 'midia_pode_enviar';` devolve **uma** linha, terminando em `p_segredo text`.
 
-⚠ Um `sala-midia.sql` anterior a 2026-12-24, colado depois, recria a cobrança sem segredo ao lado da nova. O Worker continua funcionando, então nada avisa. Cole o novo de novo e repita a conferência do passo 4. Depois de recolar qualquer SQL da mídia, confira também o teto do gratuito: `select midia_envios_gratuito_dia from sala_interno.tetos;` e `select position('midia_envios_gratuito_dia' in prosrc) > 0 from pg_proc where proname = 'midia_recusa';` (tem de dar `true`).
+⚠ Um `sala-midia.sql` sem o segredo, colado depois, recria a de três argumentos ao lado da nova. O Worker continua funcionando, então nada avisa. Cole o novo e repita o passo 5. O `salas.sql` não mexe nisso.
 
-O teto do gratuito é da migração `20261224140000_teto_de_envios.sql` e vai junto com as dos apoiadores (abaixo).
+**O teto do gratuito e o limite no dono da Sala ainda não estão no projeto.** Vêm com a migração `20261224140000_teto_de_envios.sql` e com o `sala-midia.sql` atual, colados em seguida ("Aplicar", abaixo).
 
-Provas: `supabase/prova-abuso-midia-pglite.mjs` (os dois abusos) e `supabase/prova-midia-pglite.mjs`.
+Provas: `supabase/prova-abuso-midia-pglite.mjs` e `supabase/prova-midia-pglite.mjs`.
+
+### O armazenamento de cada Sala (2026-12-28)
+
+`public.uso_das_salas()`, sem parâmetro, devolve quanto cada Sala e a conta ocupam de imagens. Só leitura, e só de quem criou a Sala:
+o co-Mestre não a recebe, porque o espaço é da conta dona. Sem login não executa, e a conta anônima recebe `Conta Necessária`. **SQL aplicado em 2026-12-29.**
+
+```json
+{
+  "conta": { "usadoBytes": 1150, "limiteBytes": 209715200, "apagandoBytes": 450, "limiteAbertas": 5 },
+  "salas": [{ "salaId": "uuid", "codigo": "ABC234", "nome": "Encontro", "grupo": "afty", "modelo": 2, "status": "aberta",
+    "criadaEm": "...", "fechaEm": null, "fechadaEm": null, "recuperadaEm": null, "apagaEm": null, "usadoBytes": 700, "limiteBytes": 41943040, "arquivos": 12, "limiteArquivos": 2000,
+    "apagando": false }]
+}
+```
+
+- **Quais Salas.** As abertas, mesmo com zero, as fechadas que ainda ocupam espaço e as fechadas que ainda dá para recuperar (modelo 2, sem
+  recuperação confirmada e no prazo), mesmo com zero. As abertas vêm primeiro, da mais nova para a mais
+  antiga. Com `salas_permanentes` desligado, a parada há mais de `horas_parada` já vem como `fechada`, com `fechadaEm` nulo até a varredura passar.
+- **Datas.** `fechaEm` é nulo: a Sala é permanente. Com `salas_permanentes` desligado, vem na aberta: última atividade mais `horas_parada`. `apagaEm` só na fechada: `fechadaEm` mais `dias_guardada`. Na
+  parada que a varredura ainda não fechou, conta de quando ela parou, e pode ficar um pouco mais tarde. A varredura passa a cada 15
+  minutos. `apagaEm` é quando a Sala some do banco. As imagens saem na faxina seguinte.
+- **`limiteAbertas`** é `limite_de_salas(conta)`, hoje `salas_por_mestre`. Nulo é sem limite.
+- **`usadoBytes` e `arquivos` da Sala.** Na aberta, a mesma conta de `midia_recusa` (o maior por caminho entre `midia_no_r2` e
+  `sala_midia`). Na fechada, só `midia_no_r2`. É o valor cobrado: só a faxina o baixa.
+- **Conta.** Soma `midia_no_r2` pelo dono, como `meu_armazenamento` do apoio. Pode ser maior que a soma da lista (Sala que já sumiu e
+  espera a faxina) ou menor (imagem registrada e ainda não enviada). Mostre o total daqui, não some a lista.
+- **`apagandoBytes`** já está dentro de `usadoBytes`: Salas na fila da faxina e Salas que já sumiram. A fechada e ainda não recuperada
+  não está na fila, então vem com `apagando` falso.
+- **Limites.** De `sala_interno.tetos`, na hora. Quando o apoio entrar, a função acha `faixa_da_conta` e `sala_apoio` e passa a usar o
+  maior limite, sem colar nada de novo e em qualquer ordem. O limite da conta é o de `meu_armazenamento`. Quem desceu de faixa e tem
+  uma Sala com limite guardado pode enviar um pouco mais nela do que esse total mostra.
+- **Antes de aplicar**, a chamada volta com o erro `PGRST202` (função não encontrada), e o site deve seguir sem os números.
+
+**Aplicar (o autor).** A migração das Salas permanentes já traz esta função na versão nova: colando aquela, pule esta. Se colar as duas, esta
+antes. Copie o arquivo [`20261228120000_uso_das_salas.sql`](../supabase/migrations/20261228120000_uso_das_salas.sql)
+inteiro com este comando do PowerShell, na raiz do repositório, cole em SQL Editor, New query, e clique em Run. Pode rodar de novo.
+
+```powershell
+Get-Content -Raw -Encoding UTF8 supabase/migrations/20261228120000_uso_das_salas.sql | Set-Clipboard
+```
+
+Confira no mesmo Editor. Esperado: `false`, `true`.
+
+```sql
+select has_function_privilege('anon', 'public.uso_das_salas()', 'execute') as anon_executa,
+       has_function_privilege('authenticated', 'public.uso_das_salas()', 'execute') as logado_executa;
+```
+
+Depois rode a função de verdade, como a conta que mais ocupa espaço. Cole as duas consultas juntas, num Run só. Esperado: o JSON dessa
+conta (`Conta Necessária` quer dizer que ninguém tem imagem guardada).
+
+```sql
+select set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub',
+  (select r.dono from sala_interno.midia_no_r2 r group by 1 order by sum(r.bytes) desc limit 1))::text, true);
+select public.uso_das_salas();
+```
+
+Desfazer: `drop function if exists public.uso_das_salas();`. Prova, com a pasta das migrações do apoio enquanto elas não estiverem aqui:
+
+```bash
+node supabase/prova-uso-das-salas-pglite.mjs <pasta>/node_modules/@electric-sql/pglite/dist ../.apoio-api/supabase/migrations
+```
 
 ### Armazenamento dos apoiadores (2026-12-24)
 
@@ -989,15 +1165,18 @@ Do modelo 2 (VTT):
 | `sala-lance.js` | o Encontro que mora no banco: o lance, a fila e o que fica guardado sem rede |
 | `sala-vtt.js` | o mapa e o VTT na Sala: cenas, tokens, vista e mídia no cliente |
 | `sala-projetor.js`, `sala-mascara.js`, `sala-arte.js` | o projetor do aparelho do Mestre, o corte da imagem no modo Estrito e a arte que sobe |
+| `sala-visao.js` | o aviso Visão Parada de quem joga |
+| `sala-medidas.js` | a Régua e a Área ao vivo: o envio, o filtro por conta e o fim |
 | `sala-midia.js` | a lógica do Worker e o cliente da mídia |
 | `sala-delegacao.js`, `sala-notas.js`, `sala-extensoes.js`, `sala-macros.js`, `sala-reacoes.js` | delegação, notas e materiais, extensões, macros e reações |
 | `sala-recuperacao.js` | a recuperação do criador ausente |
-| `sala-ui/MapaDoJogador.jsx`, `PecasDoMapa.jsx`, `ReacoesDoJogador.jsx`, `ExtensoesNaSala.jsx`, `MateriaisNaSala.jsx` | o mapa do jogador e as peças que só aparecem com `dev_vtt` |
+| `sala-ui/MapaDoJogador.jsx`, `PecasDoMapa.jsx`, `ReacoesDoJogador.jsx`, `ExtensoesNaSala.jsx`, `MateriaisNaSala.jsx` | o mapa do jogador e as peças que só aparecem com o mapa ligado no grupo |
 
-**O que a chave de aparelho `dev_vtt` decide.** Em que modelo a Sala NOVA nasce, e se o aparelho liga o mapa, o projetor, a
+**O que o grupo da Sala decide (`vttLigado`, T-52).** Os grupos `afty` e `site` ligam sozinhos (`GRUPOS_DO_VTT`), e os outros só com a chave de aparelho
+`dev_vtt`. Decide em que modelo a Sala NOVA nasce, e se o aparelho liga o mapa, o projetor, a
 delegação, as notas e materiais, as extensões e as macros. Numa Sala que já é modelo 2, o Encontro pelo lance funciona sem
 ela. Também não dependem dela a perda de acesso (abaixo) e o `p_build` mandado na entrada. A recuperação do criador ausente
-depende em parte: sem a chave vêm só o Finalizado e a sessão própria, e cena, posição e mídia pedem `dev_vtt` (ver "Modelo 2:
+depende em parte: com o mapa desligado no grupo da Sala vêm só o Finalizado e a sessão própria, sem cena, posição e mídia (ver "Modelo 2:
 recuperação do criador ausente").
 
 **Conferido no projeto (2026-11-18).** O canal privado `sala:<id>` com as `postgres_changes` e o Presence
@@ -1052,7 +1231,7 @@ As telas moram em `src/nuvem/sala-ui/` (guia delas em `docs/afty-encontros.md`, 
 - **Sinais do jogador ao Mestre** como linha de `rolagem` (sem SQL novo): `dados.iniciativa` e `dados.fimDeTurno`. O banco confere que o jogador é dono do combatente que
   rola. O Mestre trata uma vez por linha, e o tratado fica em `encontro.sala.sinais` (`sala-telas.js`, `sinaisDoJogador`).
 - **Rolagens da Ficha** viram linha de `rolagem` (id `rol:<id da rolagem>`): o espelho do jogador publica o que o `log` da sessão ganhou, e a ligação do Mestre o que o `log`
-  de uma criatura ganhou. A rolagem escondida é só do Mestre (`escondida: true`).
+  de uma criatura ganhou. A rolagem escondida (`escondida: true`) é do Mestre ou do jogador, e só quem rolou e os Mestres leem (`migrations/20261223180000_sala_rolagem_escondida_do_jogador.sql`).
 - **Pedido do jogador**: `registrar("pedido", ...)` com a intenção e `delta: []`. O dono do alvo responde por `responder_pedido` com a operação medida no aparelho dele.
 - **Escrita que desiste**: `useSalaDoEncontro` devolve `falhas` e `tentarDeNovo`, e a tela do Mestre mostra o aviso.
 - **Perda de Vida** (T-46, 2026-12-21) é tipo próprio nas duas `gravar_operacao` e na `publica` (o valor aparece em toda visão, como o Dano). O Dano pela Metade gravado como
@@ -1066,7 +1245,7 @@ As telas moram em `src/nuvem/sala-ui/` (guia delas em `docs/afty-encontros.md`, 
 
 ### Modelo 2: recuperação do criador ausente
 
-A lista procura Salas fechadas do criador mesmo sem `dev_vtt`. A RPC do dono devolve o documento de recuperação. Sem a chave, o cliente grava o Finalizado e recupera a sessão própria mais recente. Não grava cenas, posição ou nevoeiro, não baixa mídia e não confirma a recuperação no servidor. Com a chave, completa a mesma entrada antes de confirmar. Vale a janela normal de recuperação da Sala.
+A lista procura Salas fechadas do criador em qualquer rota, e quem decide é o grupo da Sala. "A chave" abaixo é o mapa ligado nesse grupo. A RPC do dono devolve o documento de recuperação. Sem a chave, o cliente grava o Finalizado e recupera a sessão própria mais recente. Não grava cenas, posição ou nevoeiro, não baixa mídia e não confirma a recuperação no servidor. Com a chave, completa a mesma entrada antes de confirmar. Vale a janela normal de recuperação da Sala.
 
 ### Modelo 2: fila sem rede, versão do cliente, reações e blocos (Onda 7, T-56, 2026-12-21)
 
@@ -1127,7 +1306,7 @@ Só com a nuvem ligada (conta Google ou Discord entrada).
 
 **Mestre**
 1. Abra o Encontro (planejando ou em luta) e clique em **Abrir Sala** no cabeçalho. Escolha uma senha (4 a 64 caracteres, o autor decidiu manter o mínimo de 4 em 2026-12-23). O código de 6 caracteres e o link
-   `/Sala/<código>` aparecem com Copiar. Cada Mestre tem até 2 Salas abertas.
+   `/Sala/<código>` aparecem com Copiar. Cada Mestre tem até 5 Salas abertas.
 2. Mande o link e a senha aos jogadores. Criatura nova entra **Oculta**: troque a visão de cada uma (Oculta, Só Nome, Barra de Vida, Aberta) quando quiser mostrá-la.
 3. Conduza a luta como no Encontro local. O personagem de cada jogador entra no Encontro sozinho, e o Mestre muda Vida, PE, Alma, condições e Efeitos nele. Cada mudança
    fica no Histórico da ficha do jogador, que pode desfazer.
@@ -1152,10 +1331,10 @@ Sala fica no Encontro Finalizado para consulta.
 - **Mudar um teto**: `update sala_interno.tetos set ...;` (ver a tabela acima). Vale na hora.
 - **Mudar a assinatura de uma RPC** numa versão nova do `salas.sql` exige `drop function` da antiga antes do `create or replace`. Senão a antiga fica no ar como
   sobrecarga, e o cliente pode chamar a errada. O arquivo é idempotente para tudo o mais e pode ser colado de novo.
-- **A varredura** (`sala_varrer`, pg_cron a cada 15 minutos) fecha as Salas paradas e apaga as fechadas há mais de 14 dias. Conferir que roda:
+- **A varredura** (`sala_varrer`, pg_cron a cada 15 minutos) apaga as Salas fechadas há mais de 14 dias (e fecha as paradas, só com `salas_permanentes` desligado). Conferir que roda:
   `select jobname, schedule, active from cron.job;` e `select status, start_time from cron.job_run_details order by start_time desc limit 5;`. Sem pg_cron, as RPCs
   de entrada varrem sozinhas (no máximo a cada 5 minutos).
-- **Cota**: o banco do plano grátis é o mesmo das fichas (500 MB). Uma ficha completa em `sala_fichas` chega a 2 MB e sai quando a Sala fecha.
+- **Cota**: o banco do plano grátis é o mesmo das fichas (500 MB). Uma ficha completa em `sala_fichas` chega a 2 MB e sai quando a Sala fecha. Com a Sala permanente, só o Mestre fechando ou tirando o combatente a libera.
 - **O que cresce sem teto**: `afty_salas_recebidas_v1` (um `{ id }` por Sala fechada que o aparelho recebeu, na nuvem pessoal). Ver `docs/a-fazer.md`.
 - **Mídia no R2** (modelo 2): a fila de apagar é esvaziada pelo Worker. Conferir o gatilho no painel da Cloudflare quando ele
   estiver publicado.

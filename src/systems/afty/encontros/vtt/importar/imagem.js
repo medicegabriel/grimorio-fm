@@ -335,6 +335,25 @@ export async function refinarMarcaNoArquivo(arquivo, marca, ficha, { ler = lerFa
   }
 }
 
+/**
+ * A primeira das `marcas` que as linhas desenhadas confirmam nos DOIS eixos e na mesma célula, ou null. Uma decodificação só
+ * para todas. Imagem sem grade, ou falha de leitura, devolve null.
+ */
+export async function marcaPelasLinhas(arquivo, ficha, marcas, { ler = lerFaixas } = {}) {
+  try {
+    const porMarca = marcas.map((m) => faixasDaMarca(m, ficha.largura, ficha.altura));
+    const todas = porMarca.flat();
+    const lidas = todas.length ? await ler(arquivo, todas) : null;
+    if (!lidas) return null;
+    let de = 0;
+    for (const [i, marca] of marcas.entries()) {
+      const r = refinarMarca(marca, lidas.slice(de, de += porMarca[i].length));
+      if (r.ajustada && r.eixos.length === 2 && Math.abs(r.marca.lado / r.marca.n - marca.lado / marca.n) <= 1) return r.marca;
+    }
+  } catch { /* a calibração à mão não depende disto */ }
+  return null;
+}
+
 /* ============================================================ */
 /* O ARQUIVO                                                     */
 /* ============================================================ */

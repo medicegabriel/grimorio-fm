@@ -8,6 +8,7 @@ import { AVISOS_FOUNDRY_DA as A, lerLoteFoundryDa } from "../src/systems/afty/en
 import { AVISOS_CENA, VERSAO_CENA } from "../src/systems/afty/encontros/vtt/contrato-cena.js";
 import { AVISOS_IMPORTACAO as U, LIMITES_IMPORTACAO as L } from "../src/systems/afty/encontros/vtt/contrato-limites.js";
 import { gravarLote } from "../src/systems/afty/encontros/vtt/importar/limites.js";
+import { faixaDaLuz } from "../src/systems/afty/encontros/vtt/paredes.js";
 
 let ok = 0;
 function t(nome, atual, esperado) {
@@ -115,12 +116,19 @@ t("porta legada fechada", pisoAntigo.portas.map((p) => [p.a, p.b, p.estado, p.se
   [[[40, 0], [55, 0], "fechada", false, false]]);
 t("porta aberta e porta secreta trancada", pisoModerno.portas.map((p) => [p.estado, p.secreta]),
   [["aberta", false], ["trancada", true]]);
-t("raios antigos em pés convertidos em metros e alfa zero preservado", raios(pisoAntigo), [
-  [20, 40, 3, 6, "#abcdef", 0.13, true, true], [30, 50, 0.75, 1.5, "#123456", 0, true, true],
+t("raios antigos em pés convertidos em metros, e cor de transparência zero entra acesa", raios(pisoAntigo), [
+  [20, 40, 3, 6, "#abcdef", 0.13, true, true], [30, 50, 0.75, 1.5, "#123456", 1, true, true],
 ]);
 t("raios do config, cor, alfa e flags da luz moderna", raios(pisoModerno), [
-  [20, 40, 3, 6, "#fedcba", 0.3, false, true], [30, 50, 0, 1.5, "#ffffff", 0, true, false],
+  [20, 40, 3, 6, "#fedcba", 0.3, false, true], [30, 50, 0, 1.5, "#ffffff", 1, true, false],
 ]);
+{
+  // Como o Dungeon Alchemist exporta: cor pronta, `tintAlpha` zero, sem `hidden` nem `walls`.
+  const lida = await ler(par({ ...antiga, walls: [], lights: [{ x: 60, y: 40, dim: 20, bright: 10, tintColor: "#00CADD", tintAlpha: 0 }] }));
+  const piso = lida.cenas[0].pisos[0];
+  t("a luz do Dungeon Alchemist ilumina e guarda a cor", [piso.luzes[0].cor, piso.luzes[0].intensidade, piso.luzes[0].ligada, faixaDaLuz(piso.luzes[0], [61, 40], { piso, pxPorMetro: 40 / 1.5 })],
+    ["#00cadd", 1, true, "clara"]);
+}
 t("contagens distintas da prévia", lote.previas.map((p) => p.contagens), [
   { paredes: 1, janelas: 2, objetos: 2, portais: 1, luzes: 2 },
   { paredes: 1, janelas: 2, objetos: 2, portais: 1, luzes: 2 },

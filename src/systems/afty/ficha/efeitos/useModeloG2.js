@@ -38,7 +38,7 @@ import { rolarDano } from "../ficha-rolagem";
    (`creature.pacotesRecebidos` e `creature.pacotesAliados`), e quem grava é a Ficha, pelo armazenamento de sempre. Cada um recebe uma função
    `(atual) => novo`, aplicada sobre o ÚLTIMO valor gravado: duas importações seguidas não gravam uma sobre a cópia velha da outra. Sem eles
    (ficha aberta fora da rota), a tela só lê. */
-export function useModeloG2({ alvoId, ficha, sessao, derived, calculo, atualiza, gravarRecebidos = null, gravarPacotesAliados = null }) {
+export function useModeloG2({ alvoId, ficha, sessao, derived, calculo, atualiza, gravarRecebidos = null, gravarPacotesAliados = null, soLeitura = false }) {
   const [aviso, setAviso] = useState(null);
   const [selecaoChave, setSelecaoChave] = useState(null);
   const emMesa = usandoEmMesa(sessao);
@@ -160,6 +160,10 @@ export function useModeloG2({ alvoId, ficha, sessao, derived, calculo, atualiza,
     gastar: (n, motivo) => operaNaMesa((mm) => gastoManual(mm, n, motivo, derived), () => flashDe({ pe: -n })),
     /* A Vida Temporária à mão: fonte própria do pote, o maior valor, até metade do PV máximo (`darPvTemporarioManual`). */
     darPvTemporario: (n) => { atualiza((s) => Sessao.darPvTemporarioManual(s, n, derived.hp)); return {}; },
+    /* Os Dados de Vida (`DadosDeVida.jsx`): a operação é do CL2, e daqui saem só a gravação e o indicador da Vida. A ficha
+       só de leitura não os recebe, porque o link não traz o que foi gasto. */
+    gastarDadosDeVida: soLeitura ? null : (fn) => atualiza(fn),
+    curouComDados: (n) => flashDe({ vida: n }),
     removerPvTemporario: () => { atualiza(Sessao.removePvTemporarioManual); return {}; },
     recuperarPe: (n) => {
       const quanto = Math.max(0, Math.trunc(Number(n) || 0));

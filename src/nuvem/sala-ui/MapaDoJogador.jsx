@@ -1,27 +1,34 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { DoorClosed, DoorOpen, Map as IconeDoMapa } from "lucide-react";
+import { Crosshair, DoorClosed, DoorOpen, Map as IconeDoMapa } from "lucide-react";
 
 import { useCamadaDeVoltar } from "../../celular/camadas";
-import { Aviso, Confirmar } from "../../systems/afty/encontros/telas/pecas-encontro";
+import { Aviso, BarraCurta, Confirmar } from "../../systems/afty/encontros/telas/pecas-encontro";
 import { inventarioDoGrupo } from "../../systems/afty/encontros/listas";
 import { cantoMaisProximo, celulaDoPonto, centroDaCelula, medirPixels, textoMetros } from "../../systems/afty/encontros/vtt/grade";
 import { DIAGONAL } from "../../systems/afty/encontros/vtt/contrato-chave";
+import { bloqueioNoPiso } from "../../systems/afty/encontros/vtt/paredes";
 import MenuDoToken from "../../systems/afty/encontros/vtt/menu/MenuDoToken";
+import { contextoDoMenu, montarMenu } from "../../systems/afty/encontros/vtt/menu/menu-do-token";
 import { celulaDe } from "../../systems/afty/encontros/vtt/telas/geometria";
+import { nomesDasPortas, portasAoAlcance } from "../../systems/afty/encontros/vtt/telas/lugar-das-portas";
 import MapaDoEncontro from "../../systems/afty/encontros/vtt/telas/MapaDoEncontro";
 import "../../systems/afty/encontros/vtt/telas/paineis";
+import { lerMoldura } from "../../systems/afty/encontros/vtt/telas/preferencia";
 import { AVISOS_DO_PROJETOR, semMestre } from "../sala-projetor";
+import { AVISO_DA_VISAO_PARADA, vigiarVisao } from "../sala-visao";
 import {
   alvosNoMapa, atacantesNoMapa, criarLeitorDoPersonagem, MOTIVOS_DO_ATAQUE, planejarPassoDoJogador, regrasDoPasso, somarGasto,
   vezDaFaixa,
 } from "../sala-ataque";
 import { baseDaMidia } from "../sala-recuperacao";
-import { faixaDoJogador, pedidosDoJogador } from "../sala-telas";
+import { criarMedidasDaSala } from "../sala-medidas";
+import { faixaDoJogador, meusNumeros, nomesDosMembros, pedidosDoJogador } from "../sala-telas";
 import { tokenDaSessao } from "../sala-encontro";
 import { transporteSupabase } from "../sala-lance";
 import { cliente as clienteDaNuvem } from "../sala-rede";
-import { criarMidiaDaSala, criarVistaDaSala, tokensDaVista, transporteDoMapa } from "../sala-vtt";
+import { criarMidiaDaSala, criarVistaDaSala, olharDasPortas, tokensDaVista, transporteDoMapa } from "../sala-vtt";
 import AtaqueDoJogador from "./AtaqueDoJogador";
+import { depoisDaCamada } from "./usar-barra-no-mapa";
 
 /**
  * ============================================================
@@ -33,6 +40,9 @@ import AtaqueDoJogador from "./AtaqueDoJogador";
  * ONDE ELE FICA. Por cima da coluna principal da Tela do Jogador, e só dela: a faixa da luta (com o Encerrar Meu Turno), os
  * pedidos de reação e o painel da Sala continuam no lugar. Voltar mostra a Ficha e as listas, e o botão Mapa traz de volta. Sem
  * área em nenhum piso, ou com o mapa desligado no servidor, a tela é a de sempre (a Visão Compacta).
+ *
+ * NA MOLDURA FLUTUANTE (revisão visual, etapa 14A, 2026-12-24), fora do celular, ele cobre a página inteira. A faixa vira a barra de
+ * cima do mapa, e os avisos, as reações e o painel da Sala se desenham por cima dele, nos lugares de `barra` (usar-barra-no-mapa.js).
  *
  * MOVER. O token só anda se o banco mandou a versão dele, que é o que ele faz para quem controla. O movimento sai com ela, e o
  * que outra pessoa moveu antes volta como aviso, com o token no lugar do servidor. Com as regras da mesa na vista
@@ -48,6 +58,7 @@ const semOuvir = () => () => {};
 const lerSemDelegacao = () => SEM_DELEGACAO;
 const SEM_VISTA = Object.freeze({ pronto: false, ligado: null, tokens: [], areas: {}, blocos: {}, pedido: null, aviso: null, pings: [], saindo: null });
 const lerSemVista = () => SEM_VISTA;
+const PAGINA_INTEIRA = Object.freeze({ inset: 0 });
 const EDICAO_FORA = Object.freeze({ ok: false, erro: "Indisponível na Sala" });
 const semEdicao = () => EDICAO_FORA;
 
@@ -59,11 +70,16 @@ function useVistaDaSala({ cliente, retrato, conta, papel, delegacao }) {
   useEffect(() => {
     const { rpc } = transporteSupabase();
     const { salaId } = cliente;
+    const transporte = transporteDoMapa({ cliente: clienteDaNuvem, rpc });
     const v = criarVistaDaSala({
       salaId, conta, papel, epocaVista: () => Number(cliente.ler().membros?.[conta]?.epoca_vista) || 0,
-      transporte: transporteDoMapa({ cliente: clienteDaNuvem, rpc }),
+      transporte,
       midia: criarMidiaDaSala({ salaId, rpc, base: baseDaMidia(), token: tokenDaSessao }),
       comControle: (id, fn) => (loja.current ? loja.current.comControle(id, fn) : fn()),
+      medidas: criarMedidasDaSala({
+        salaId, conta, mestre: false, abrir: transporte.abrirMedida, membros: () => cliente.ler().membros, online: () => cliente.ler().online,
+        nomeDe: (c) => nomesDosMembros(cliente.ler())[c] ?? "Participante",
+      }),
     });
     setVista(v);
     return () => { v.desligar(); setVista(null); };
@@ -71,13 +87,36 @@ function useVistaDaSala({ cliente, retrato, conta, papel, delegacao }) {
   const epoca = retrato.membros?.[conta]?.epoca_vista;
   useEffect(() => { vista?.conferirEpoca(); }, [vista, epoca]);
   // Remover alguém troca o tópico de todos: quem fica passa para o novo já, sem esperar a próxima releitura (T-68).
-  const naSala = Object.values(retrato.membros ?? {}).filter((m) => !m.removido_em).length;
+  // Quem vira ou deixa de ser Mestre troca o da medida ao vivo.
+  const naSala = Object.values(retrato.membros ?? {}).filter((m) => !m.removido_em).map((m) => `${m.conta}${m.papel === "mestre" ? "!" : ""}`).sort().join();
   useEffect(() => { vista?.reler().catch(() => {}); }, [vista, naSala]);
   return vista;
 }
 
-/* O lugar da coluna principal na janela. A página fica parada enquanto o mapa está aberto. */
-function useLugar(aberto) {
+/* Se o cálculo da visão parou com um Mestre na Sala. Só pergunta com o mapa em uso e a página à vista. */
+function useVisaoParada(salaId, ativo) {
+  const [parada, setParada] = useState(false);
+  const [aVista, setAVista] = useState(() => document.visibilityState === "visible");
+  const ultima = useRef(false);
+  useEffect(() => {
+    const f = () => setAVista(document.visibilityState === "visible");
+    document.addEventListener("visibilitychange", f);
+    return () => document.removeEventListener("visibilitychange", f);
+  }, []);
+  useEffect(() => {
+    if (!ativo) ultima.current = false;
+    if (!ativo || !aVista) return undefined;
+    return vigiarVisao({
+      rpc: transporteSupabase().rpc, salaId, parada: ultima.current,
+      aoMudar: (v) => { ultima.current = v; setParada(v); },
+    });
+  }, [salaId, ativo, aVista]);
+  if (!ativo && parada) setParada(false);
+  return ativo && parada;
+}
+
+/* O lugar da coluna principal na janela, ou a página inteira. A página fica parada enquanto o mapa está aberto. */
+function useLugar(aberto, inteira) {
   const [lugar, setLugar] = useState(null);
   useLayoutEffect(() => {
     if (!aberto) return undefined;
@@ -101,22 +140,7 @@ function useLugar(aberto) {
       window.scrollTo(0, rolagem);
     };
   }, [aberto]);
-  return lugar;
-}
-
-/** A cor de cada lado em `#rrggbb` (o desenhista não entende `var()`), igual à do mapa do Mestre. */
-function coresDosLados(elemento) {
-  const estilo = getComputedStyle(elemento);
-  const c = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
-  const hex = (variavel) => {
-    const valor = estilo.getPropertyValue(variavel).trim();
-    if (!valor) return null;
-    c.fillStyle = valor;
-    c.clearRect(0, 0, 1, 1);
-    c.fillRect(0, 0, 1, 1);
-    return `#${[...c.getImageData(0, 0, 1, 1).data].slice(0, 3).map((n) => n.toString(16).padStart(2, "0")).join("")}`;
-  };
-  return { jogador: hex("--afty-destaque"), aliado: hex("--afty-pe"), inimigo: hex("--afty-pv") };
+  return inteira ? PAGINA_INTEIRA : lugar;
 }
 
 /** Os retratos concedidos, por SHA-256, só na memória. O que o banco não deixa mais ler fica com a inicial. */
@@ -147,42 +171,35 @@ function encaixarNaCena(ponto, token, cena) {
   return q ? centroDaCelula(q.c, q.l, grade) : ponto;
 }
 
-const distanciaAoSegmento = (p, [ax, ay], [bx, by]) => {
-  const [dx, dy] = [bx - ax, by - ay];
-  const t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.y - ay) * dy) / (dx * dx + dy * dy || 1)));
-  return Math.hypot(p.x - ax - t * dx, p.y - ay - t * dy);
-};
-
 const lerSemNotas = () => null;
+
+/* O PV e o PE no canto do mapa. Quem escolhe de quem são é `meusNumeros` (sala-telas.js), e aqui nada mais se lê da Sala. */
+const Numeros = ({ numeros: { nome, pv, pe, comNome } }) => (
+  <>
+    <strong className={comNome ? undefined : "vtt-so-leitor"} title={comNome ? nome : undefined}>{nome}</strong>
+    {pv.faixa
+      ? <><BarraCurta tipo="pv" rotulo="PV" atual={Math.round(pv.fracao * 100)} max={100} semNumero /><span className="sl-faixa-vida">{pv.rotulo}</span></>
+      : <BarraCurta tipo="pv" rotulo="PV" atual={pv.atual} max={pv.max} temp={pv.temp} />}
+    {pe && <BarraCurta tipo="pe" rotulo="PE" atual={pe.atual} max={pe.max} temp={pe.temp} />}
+  </>
+);
 
 const NOME_DA_ACAO = { movimento: "Movimento", bonus: "Bônus", comum: "Comum" };
 const ESTADO_DO_PEDIDO = { pendente: "Aguardando Resposta", aceito: "Aceito", recusado: "Recusado" };
 
-/* O menu do token é uma camada do Voltar. Abrir outra antes de a entrada dele sair deixaria um Voltar morto (norma D-86). */
-function depoisDoMenu(fazer) {
-  let prazo = null;
-  const ir = () => {
-    clearTimeout(prazo);
-    window.removeEventListener("popstate", ir);
-    fazer();
-  };
-  window.addEventListener("popstate", ir);
-  prazo = setTimeout(ir, 600);
-}
-
 const mesmasMarcas = (marcas) => marcas;
 
-export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas, delegacao = null, notas = null }) {
+export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas, delegacao = null, notas = null, barra }) {
   const { conta, papel } = retrato.eu;
   const vista = useVistaDaSala({ cliente, retrato, conta, papel, delegacao });
   const estado = useSyncExternalStore(vista?.ouvir ?? semOuvir, vista?.ler ?? lerSemVista);
   const daDelegacao = useSyncExternalStore(delegacao?.ouvir ?? semOuvir, delegacao?.ler ?? lerSemDelegacao);
   useSyncExternalStore(notas?.ouvir ?? semOuvir, notas?.ler ?? lerSemNotas);
-  const [aberto, setAberto] = useState(true);
+  const { mapaAberto: aberto, setMapaAberto: setAberto } = barra;
+  const [moldura, setMoldura] = useState(lerMoldura);
   const [escolhido, setEscolhido] = useState(null);
   const [selecao, setSelecao] = useState([]);
   const [pedido, setPedido] = useState(null); // o que ESTA tela pediu, para o Recusado não voltar a cada recarga
-  const [cores, setCores] = useState({});
   const [ataque, setAtaque] = useState(null); // { alvoId, vez }: a janela do ataque, que fecha quando a vez passa
   const [alvoMarcado, setAlvoMarcado] = useState(null);
   const [rolado, setRolado] = useState(null); // o ataque rolado, com o pedido pronto, até ser enviado
@@ -191,7 +208,6 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
   const [escolhaDoPasso, setEscolhaDoPasso] = useState(null);
   const [avisoDoPasso, setAvisoDoPasso] = useState(null);
   const [lerPersonagemDe] = useState(criarLeitorDoPersonagem);
-  const aoMontar = useCallback((elemento) => { if (elemento) setCores(coresDosLados(elemento)); }, []);
 
   const resumos = retrato.resumos ?? {};
   const menuDaDelegacao = daDelegacao.menu;
@@ -216,8 +232,11 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
   // Quem tinha o mapa e ficou sem área (o delegado que perde a delegação) precisa saber por quê (T-61).
   const [teveCena, setTeveCena] = useState(false);
   if (cena && !teveCena) setTeveCena(true);
+  const mestreFora = semMestre(retrato);
+  const visaoParada = useVisaoParada(cliente.salaId, !!vista && teveCena && !mestreFora && retrato.fase === "pronta" && estado.ligado !== false);
+  const avisoDaVisao = (mestreFora && AVISOS_DO_PROJETOR.SEM_MESTRE) || (visaoParada && AVISO_DA_VISAO_PARADA) || null;
 
-  const lugar = useLugar(visivel);
+  const lugar = useLugar(visivel, moldura === "flutuante");
   const retratos = useRetratos(vista, estado.tokens);
   useCamadaDeVoltar(visivel, () => setAberto(false));
 
@@ -225,7 +244,7 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
   const tokens = useMemo(() => {
     if (!atual) return [];
     const lista = tokensDaVista(estado.tokens, {
-      cenaId: atual.cenaId, piso: atual.piso, retratos, cores,
+      cenaId: atual.cenaId, piso: atual.piso, retratos,
       lados: Object.fromEntries(Object.values(retrato.resumos ?? {}).map((r) => [r.combatente, r.lado])),
       personagens: Object.fromEntries(Object.values(retrato.resumos ?? {}).map((r) => [r.combatente, r.tipo === "personagem"])),
     });
@@ -233,9 +252,10 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
     return lista.map((t) => {
       const marca = marcas[t.id];
       const nome = marca ? `${t.nome} (${marca.intervencao ? "Intervenção" : marca.rotulo})` : t.nome;
-      return estado.saindo?.id === t.id ? { ...t, nome, x: estado.saindo.x, y: estado.saindo.y } : { ...t, nome };
+      const meu = { ...t, nome, proprio: controla(t.id) };
+      return estado.saindo?.id === t.id ? { ...meu, x: estado.saindo.x, y: estado.saindo.y } : meu;
     });
-  }, [atual, estado.tokens, estado.saindo, retratos, cores, retrato.resumos, daDelegacao.marcas, marcar]);
+  }, [atual, estado.tokens, estado.saindo, retratos, retrato.resumos, daDelegacao.marcas, marcar, controla]);
 
   /* As fichas desta conta que moram neste aparelho: só a sessão delas sobe pelo espelho. */
   const grupo = retrato.sala?.grupo;
@@ -247,10 +267,10 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
 
   if (!vista) return null;
   if (!cena) {
-    if (!teveCena || !semMestre(retrato)) return null;
+    if (!teveCena || !avisoDaVisao) return null;
     return (
       <div className="afty-ficha ec-raiz" style={{ position: "fixed", left: 16, bottom: 16, zIndex: 41, minHeight: 0, background: "none" }}>
-        <Aviso>{AVISOS_DO_PROJETOR.SEM_MESTRE}</Aviso>
+        <Aviso>{avisoDaVisao}</Aviso>
       </div>
     );
   }
@@ -295,13 +315,14 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
   };
   const meus = tokens.filter((t) => controla(t.id));
   const celula = celulaDe(cena);
-  const combate = atacantesNoMapa({
-    retrato, tokens, faixa, noAparelho: (id) => doAparelho.has(id), delegado: (id) => !!menuDaDelegacao?.ativa?.(id),
+  const quemAtaca = (lista) => atacantesNoMapa({
+    retrato, tokens: lista, faixa, noAparelho: (id) => doAparelho.has(id), delegado: (id) => !!menuDaDelegacao?.ativa?.(id),
   });
+  const combate = quemAtaca(tokens);
   const alvos = alvosNoMapa(retrato, tokens);
   const vezAgora = vezDaFaixa(faixa);
   const janelaAberta = !!ataque && (!!rolado || (ataque.vez === vezAgora && combate.ids.length > 0));
-  const abrirAtaque = (alvoId) => depoisDoMenu(() => { setEnviado(null); setAtaque({ alvoId, vez: vezAgora }); });
+  const abrirAtaque = (alvoId) => depoisDaCamada(() => { setEnviado(null); setAtaque({ alvoId, vez: vezAgora }); });
   // Dano zero não vira pedido: o aceite não teria o que mudar.
   const fecharAtaque = () => { setAtaque(null); if (rolado && !rolado.pedido.entrada.valor) setRolado(null); };
   const alvoAtual = alvos.find((t) => t.id === alvoMarcado) ?? null;
@@ -317,8 +338,16 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
       setAlvoMarcado(null);
     } catch (e) { setRolado({ ...rolado, enviando: false, erro: e?.codigo ?? "Falha ao Pedir" }); }
   };
-  const portas = papel !== "jogador" ? [] : cena.pisos[0].portas.filter((p) => p.estado !== "trancada")
-    .map((p) => ({ ...p, por: meus.find((t) => distanciaAoSegmento(t, p.a, p.b) <= celula)?.id ?? null })).filter((p) => p.por);
+  const numeros = meusNumeros(retrato, {
+    selecao: selecao.filter((id) => tokens.some((t) => t.id === id)), delegado: (id) => !!menuDaDelegacao?.escopoMeu?.(id),
+  });
+  const doMapa = papel === "jogador" ? vista.comMinhasPortas(atual.cenaId, atual.piso, cena.pisos[0].portas) : [];
+  const portas = portasAoAlcance(doMapa, meus, celula, olharDasPortas(doPiso.area, doMapa)); // só a que o personagem vê (autor, 2026-12-25)
+  const nomes = nomesDasPortas(portas, celula, (t) => resumos[t.id]?.nome ?? t.nome); // o token do delegado leva a marca no nome
+  const acionarPorta = (id) => {
+    const p = portas.find((x) => x.id === id);
+    return p && vista.abrirPorta(id, p.por.id, { ...atual, aberta: p.estado !== "aberta" });
+  };
 
   const menu = (id, fechar) => {
     const t = tokens.find((x) => x.id === id);
@@ -334,19 +363,19 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
       },
       despachar: () => EDICAO_FORA,
     };
-    return (
-      <MenuDoToken
-        id={id} fechar={fechar} papel={papel} ehDono={resumos[id]?.dono === conta} naVez={faixa.vezId === id} acoes={acoes}
-        encontro={{ combatentes: [{ id, nome: t.nome, tipo: resumos[id]?.tipo ?? "criatura", visao: resumos[id]?.visao ?? null }] }}
-        vtt={{ tokens: { [id]: { elevacao: t.elevacao, escondido: false } } }}
-        aoMarcarAlvo={alvos.some((a) => a.id === id) ? setAlvoMarcado : null}
-        aoAbrirAcoes={combate.ids.includes(id) && alvos.length ? () => abrirAtaque(alvoAtual?.id ?? null) : null}
-        contexto={{
-          delegacao: menuDaDelegacao, aoAtacarAlvo: abrirAtaque,
-          motivoDoAtaque: (alvo) => (alvos.some((a) => a.id === alvo) ? combate.motivo : MOTIVOS_DO_ATAQUE.ALVO),
-        }}
-      />
-    );
+    const ehAlvo = alvos.some((a) => a.id === id);
+    // O motivo é o deste token, e não o do grupo. Quem não é personagem desta conta nunca ataca por aqui.
+    const { motivo } = quemAtaca([t]);
+    const aoAbrirAcoes = motivo === MOTIVOS_DO_ATAQUE.SEM_PERSONAGEM ? null
+      : motivo ?? (alvos.length ? () => abrirAtaque(alvoAtual?.id ?? null) : MOTIVOS_DO_ATAQUE.ALVO);
+    const props = {
+      id, papel, ehDono: resumos[id]?.dono === conta, naVez: faixa.vezId === id,
+      encontro: { combatentes: [{ id, nome: t.nome, tipo: resumos[id]?.tipo ?? "criatura", visao: resumos[id]?.visao ?? null }] },
+      vtt: { tokens: { [id]: { elevacao: t.elevacao, escondido: false } } },
+      aoMarcarAlvo: ehAlvo ? setAlvoMarcado : null, aoAbrirAcoes,
+      contexto: { delegacao: menuDaDelegacao, aoAtacarAlvo: ehAlvo ? abrirAtaque : null, motivoDoAtaque: () => combate.motivo },
+    };
+    return montarMenu(contextoDoMenu(props)).length ? <MenuDoToken {...props} fechar={fechar} acoes={acoes} /> : null;
   };
 
   const avisoDoPedido = !pedido || !estado.pedido ? null
@@ -356,51 +385,56 @@ export default function MapaDoJogador({ cliente, retrato, marcar = mesmasMarcas,
 
   return (
     <div
-      ref={aoMontar} className="afty-ficha ec-raiz ec-mapa"
+      className="afty-ficha ec-raiz ec-mapa"
       style={{ position: "fixed", ...lugar, bottom: 0, zIndex: 30, minHeight: 0, display: "flex", flexDirection: "column", overflow: "hidden", "--vtt-altura": "100%" }}
     >
       <MapaDoEncontro
         cena={cena} pisoId={cena.pisos[0].id} tokens={tokens} papel={papel} conta={conta} naSala lerBloco={vista.lerBloco} manifestos={vista.manifestos}
-        visao={doPiso.visao} titulo={retrato.sala?.nome ?? cena.nome} subtitulo={cena.nome || null} onVoltar={() => setAberto(false)}
+        visao={doPiso.visao} titulo={retrato.sala?.nome ?? cena.nome} subtitulo={cena.nome || null} onVoltar={() => barra.fecharMapa()}
+        aoMudarMoldura={setMoldura} aoLugarDaBarra={barra.aoLugarDaBarra} aoLugarDosAvisos={barra.aoLugarDosAvisos}
+        painelDaSala={{ aberto: barra.painelAberto, fechar: () => barra.setPainelAberto(false) }} aoLugarDoPainel={barra.aoLugarDoPainel}
         vezTokenId={faixa.ativa ? faixa.vezId : null} rodada={faixa.ativa ? faixa.rodada : null} vezNome={faixa.ativa ? resumos[faixa.vezId]?.nome ?? null : null}
         selecao={selecao.filter((id) => tokens.some((t) => t.id === id))} aoSelecionar={setSelecao} ordemDoTeclado={faixa.ordem.map((c) => c.id)}
-        podeMover={podeMover} aoSoltarToken={papel === "jogador" ? soltar : null} encaixar={(p, t) => encaixarNaCena(p, t, cena)}
+        podeMover={podeMover} aoSoltarToken={papel === "jogador" ? soltar : null} movendo={!!estado.saindo} encaixar={(p, t) => encaixarNaCena(p, t, cena)}
         reguaDoArrasto={(t, de, para) => {
           const ate = encaixarNaCena(para, t, cena);
           const plano = planejar(t, ate);
-          if (plano?.erro) return { de, ate, texto: plano.erro };
+          if (plano?.erro) return { de, ate, texto: plano.erro, para: true };
           const metros = custoDe(plano, de, ate);
-          return Number.isFinite(metros) ? { de, ate, texto: textoMetros(metros) } : null;
+          // `barrado` só segura o passo do teclado: quem recusa a parede é o banco, como no arrasto.
+          const barrado = bloqueioNoPiso({ a: [de.x, de.y], b: [ate.x, ate.y] }, cena.pisos[0]).movimento;
+          return Number.isFinite(metros) || barrado ? { de, ate, texto: Number.isFinite(metros) ? textoMetros(metros) : "", para: barrado } : null;
         }}
-        renderMenuDoToken={menu} pings={estado.pings.filter((p) => p.cenaId === atual.cenaId && p.piso === atual.piso)}
-        contexto={{ naSala: true, conta, diagonal, editarCena: notas ? (passo) => notas.editar(cenaDaVista, passo) : semEdicao, aoPing: mostrar, delegacao: menuDaDelegacao, ...notas?.contexto }}
-        controlesDaCena={pisos.length > 1 || portas.length ? (
+        renderMenuDoToken={papel === "espectador" ? null : menu} pings={estado.pings.filter((p) => p.cenaId === atual.cenaId && p.piso === atual.piso)}
+        contexto={{ naSala: true, conta, diagonal, editarCena: notas ? (passo) => notas.editar(cenaDaVista, passo) : semEdicao, aoPing: mostrar, medidas: vista.medidas, aoMedir: vista.medidas.medir, delegacao: menuDaDelegacao, ...notas?.contexto }}
+        portas={portas.map((p) => ({ ...p, nome: nomes[p.id] }))} aoAcionarPorta={acionarPorta} numeros={numeros && <Numeros numeros={numeros} />}
+        controlesDaCena={(ilhas) => (pisos.length > 1 || (!ilhas && portas.length) ? (
           <div className="vtt-controles-cena">
             {pisos.length > 1 && (
               <select className="afty-campo" aria-label="Piso" value={atual.chave} onChange={(e) => setEscolhido(e.target.value)}>
                 {pisos.map((p) => <option key={p.chave} value={p.chave}>{p.rotulo}</option>)}
               </select>
             )}
-            {portas.map((p) => {
+            {!ilhas && portas.map((p) => {
               const aberta = p.estado === "aberta";
               const Icone = aberta ? DoorClosed : DoorOpen;
               return (
-                <button key={p.id} type="button" className="afty-botao" onClick={() => vista.abrirPorta(p.id, p.por, { ...atual, aberta: !aberta })}>
+                <button key={p.id} type="button" className="afty-botao" onClick={() => acionarPorta(p.id)}>
                   <Icone aria-hidden="true" />{aberta ? "Fechar Porta" : "Abrir Porta"}
                 </button>
               );
             })}
           </div>
-        ) : null}
+        ) : null)}
         avisosDaCena={(
           <>
-            {semMestre(retrato) && <Aviso>{AVISOS_DO_PROJETOR.SEM_MESTRE}</Aviso>}
+            {avisoDaVisao && <Aviso>{avisoDaVisao}</Aviso>}
             {estado.aviso && <Aviso onFechar={vista.limparAviso}>{estado.aviso}</Aviso>}
             {daDelegacao.aviso && <Aviso onFechar={delegacao.limparAviso}>{daDelegacao.aviso}</Aviso>}
             {avisoDoPedido && <Aviso onFechar={() => setPedido(null)}>{avisoDoPedido}</Aviso>}
             {avisoDoPasso && <Aviso onFechar={() => setAvisoDoPasso(null)}>{avisoDoPasso}</Aviso>}
             {alvoAtual && !janelaAberta && (
-              <Aviso tom="info" onFechar={() => setAlvoMarcado(null)} acao={(
+              <Aviso tom="neutro" icone={Crosshair} onFechar={() => setAlvoMarcado(null)} acao={(
                 <button type="button" className="afty-botao" disabled={!!combate.motivo} title={combate.motivo ?? "Atacar"} onClick={() => { setEnviado(null); setAtaque({ alvoId: alvoAtual.id, vez: vezAgora }); }}>Atacar</button>
               )}>{`Alvo: ${alvoAtual.nome}`}</Aviso>
             )}

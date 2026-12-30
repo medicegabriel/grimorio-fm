@@ -304,7 +304,7 @@
   "modulosAdicionais": {
     "encontros/vtt/telas/notas-e-materiais.js": {
       "modo": "INTERFACE",
-      "justificativa": "VTT, T-45 (2026-12-22): registro dos painéis Lista de Notas e Materiais, sem catálogo de regra do Livro."
+      "justificativa": "VTT, T-45 (2026-12-22): registro dos painéis Notas e Materiais, sem catálogo de regra do Livro."
     },
     "encontros/vtt/telas/publico-da-mesa.js": {
       "modo": "INTERFACE",
@@ -642,6 +642,10 @@
       "modo": "INTERFACE",
       "justificativa": "VTT, T-40 (2026-12-09): itens de ataque, crítico, TR, dano por tipo, dano e cura, custos e buffs em aliados. Chama os motores (CL1, rolarDano, rolagem-252, m252) e guarda só a tabela DR-18 de chaves de tipo, sem número de regra do Livro"
     },
+    "encontros/vtt/telas/arranjo.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, revisão visual, etapa 11 (2026-12-24): as contas da moldura flutuante do mapa, sem catálogo de regra do Livro. FOLHA"
+    },
     "encontros/vtt/telas/camera.js": {
       "modo": "INTERFACE",
       "justificativa": "VTT, T-11 (2026-12-08): a câmera do mapa, sem catálogo de regra do Livro. FOLHA"
@@ -694,6 +698,34 @@
       "modo": "INTERFACE",
       "justificativa": "VTT, T-11 (2026-12-08): desenhista em PixiJS (C-21), sem catálogo de regra do Livro."
     },
+    "encontros/vtt/telas/lugar-das-portas.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, revisão visual, etapa 14B (2026-12-24): alcance, nome e lugar do botão na porta, sem catálogo de regra do Livro. FOLHA"
+    },
+    "encontros/vtt/telas/medidas-do-token.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, revisão visual, etapa 7 (2026-12-24): as medidas do que o mapa desenha em volta do token, sem catálogo de regra do Livro. FOLHA"
+    },
+    "encontros/vtt/telas/retrato-do-token.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, revisão visual, etapa 7B (2026-12-24): se a arte do token aparece inteira ou recortada, sem catálogo de regra do Livro"
+    },
+    "encontros/vtt/telas/livros.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, revisão visual, etapa 9 (2026-12-24): registro do painel Livros no mapa, sem catálogo de regra do Livro"
+    },
+    "encontros/telas/parte-da-ficha.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, revisão visual, etapa 5 (2026-12-24): que parte da Ficha o menu do token abre, sem catálogo de regra do Livro. FOLHA"
+    },
+    "encontros/vtt/telas/usar-ilhas.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT, revisão visual, etapa 11 (2026-12-24): o que mede a moldura flutuante do mapa, sem catálogo de regra do Livro."
+    },
+    "encontros/vtt/telas/andar-no-teclado.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: setinhas e WASD movem o token selecionado (2026-12-25)."
+    },
     "encontros/vtt/telas/usar-gestos.js": {
       "modo": "INTERFACE",
       "justificativa": "VTT, T-11 (2026-12-08): mouse, toque e roda sobre o mapa, sem catálogo de regra do Livro."
@@ -733,6 +765,14 @@
     "encontros/vtt/menu/item-delegacao.js": {
       "modo": "INTERFACE",
       "justificativa": "VTT: os itens da delegação no menu do token, sem número de regra próprio (T-34)."
+    },
+    "encontros/vtt/menu/item-imagem.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: os itens Formato e Trocar Imagem do menu do token, sem regra de livro."
+    },
+    "encontros/vtt/menu/item-ligar-ficha.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: o item Ligar Ficha do menu do token sem ficha, sem número de regra próprio (2026-12-29)."
     },
     "encontros/vtt/macros.js": {
       "modo": "INTERFACE",
@@ -796,7 +836,7 @@
     },
     "encontros/vtt/ferramentas/notas.js": {
       "modo": "INTERFACE",
-      "justificativa": "VTT: edição das notas do mapa (T-15)."
+      "justificativa": "VTT: o Prender no Mapa das notas (T-15, refeito em 2026-12-25)."
     },
     "encontros/vtt/ferramentas/painel.js": {
       "modo": "INTERFACE",
@@ -874,6 +914,18 @@
       "modo": "INTERFACE",
       "justificativa": "VTT: registro do painel e adaptação da vista para a prévia local (T-54)."
     },
+    "encontros/vtt/gaveta.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: conta da gaveta de baixo, do soltar arquivo e da calibração (2026-12-28). FOLHA, sem regra do Livro"
+    },
+    "encontros/vtt/telas/soltar.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: ganchos do arquivo solto e do arrasto da gaveta (2026-12-28)"
+    },
+    "encontros/vtt/telas/usar-miniatura.js": {
+      "modo": "INTERFACE",
+      "justificativa": "VTT: gancho da miniatura do depósito do aparelho (2026-12-28)"
+    },
     "encontros/vtt/tokens.js": {
       "modo": "INTERFACE",
       "justificativa": "VTT: ligação de combatentes, posições e desenho da bandeja (T-13)."
@@ -893,6 +945,10 @@
     "encontros/motores/m252.js": {
       "modo": "INTERFACE",
       "justificativa": "Encontro Unificado, etapa 4 (2026-11-17): adaptador da 2.5.2 sobre m252-vital.js, sem regra própria do Afty"
+    },
+    "encontros/motores/m252-consulta.js": {
+      "modo": "INTERFACE",
+      "justificativa": "Consulta só de leitura da ficha da 2.5.2 no Encontro, com os textos e as contas da própria 2.5.2; fora do catálogo do Afty"
     },
     "encontros/motores/m252-vital.js": {
       "modo": "INTERFACE",
@@ -917,6 +973,10 @@
     "encontros/usar-encontro.js": {
       "modo": "INTERFACE",
       "justificativa": "Encontro Unificado, etapa 6a (2026-11-17): hook React que monta o mundo pela loja da sessão e despacha o redutor e as operações"
+    },
+    "encontros/telas/lista-na-tela.js": {
+      "modo": "INTERFACE",
+      "justificativa": "Aba Encontros e Salas (2026-12-28): busca, filtros, pastas, ordem e seleção da lista, divididos entre a lista antiga e a aba nova"
     },
     "encontros/telas/pecas-dados.js": {
       "modo": "INTERFACE",
@@ -1139,6 +1199,10 @@
     "ficha/ficha-vital.js": {
       "modo": "INTERFACE",
       "justificativa": "CL2 (2026-10-30): estado vital da sessão (saldo negativo, Portas da Morte, Ferimentos Complexos, p.313 e 314) como funções puras; a tabela de ferimentos é a do Livro, sem catálogo próprio de regra"
+    },
+    "ficha/ficha-morte-mesa.js": {
+      "modo": "INTERFACE",
+      "justificativa": "Liga os botões do Teste de Morte e da Medicina às operações do núcleo vital, sem regra própria."
     },
     "ficha/ficha-morte.js": {
       "modo": "INTERFACE",

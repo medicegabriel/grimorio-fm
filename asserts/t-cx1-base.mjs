@@ -39,7 +39,7 @@ for (const sistema of ["player", "afty"]) {
       const bruto = F.AUX_TABELAS[tabela]?.[nivel]?.sustentada;
       t(`${sistema} ${categoria} ${nivel}: metade com piso ou indisponível`,
         F.calcularFeiticoPassivo({ tipo: "passivo", nivel, categoriaPassivo: categoria }, { sistema }).valor,
-        typeof bruto === "number" ? Math.floor(bruto / 2) : null);
+        typeof bruto === "number" ? Math.floor(bruto / 2 / (categoria === "movimento" ? 1.5 : 1)) * (categoria === "movimento" ? 1.5 : 1) : null);
     }
   }
   const c = ficha(sistema, [], 20, "conjurador");

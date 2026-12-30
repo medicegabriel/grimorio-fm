@@ -4011,6 +4011,7 @@ export const AFTY_HABILIDADES = [
       "Você é capaz de negar uma falha crítica dos seus aliados, impedindo o pior de acontecer. " +
       "Uma quantidade de vezes igual a 1 + metade do seu bônus de treinamento, por cena, você pode " +
       "pagar 3 PE para negar uma falha crítica que você possa ver dentro de 12 metros.",
+    usos: { expr: "1 + piso(maestria / 2)", recarga: "cena" },
     requisitos: [],
   },
   {

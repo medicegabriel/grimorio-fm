@@ -836,6 +836,7 @@ const S4 = s4.sala_id;
 await lance(U.M, { opId: "V1", esperado: { versao: 0 }, documento: docDe([orc], { status: "ativo", ativoId: "orc" }) }, S4);
 await linhas(U.M, "select public.registrar_midia($1,'vm1',$2,'image/webp',100,$3,null,null)", [S4, "f".repeat(64), `${S4}/c9/p/0.webp`]);
 await subiu(S4);
+await su("update sala_interno.tetos set salas_permanentes = false");
 await su("update public.salas set ultima_atividade = now() - interval '7 hours' where id = $1", [S4]);
 await su("select sala_interno.varrer(true)");
 t("a varredura fecha a parada com o Finalizado e o ENCERRAR pendente",

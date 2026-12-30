@@ -1,18 +1,20 @@
-import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import React, { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowLeft, UserPlus, Settings, RotateCw, SkipForward, Flag, PanelRightClose, PanelRightOpen, MoreHorizontal,
   Skull, CircleSlash, Trash2, ScrollText, Inbox, History, Undo2, Check, X, Swords, Heart, Activity, Clock, Users,
-  ListOrdered, FileText, RefreshCw, Dices,
+  ListOrdered, FileText, RefreshCw, Dices, Layers, Link2,
 } from "lucide-react";
 
 import { TIPO, MOTOR, ehLigado, estadoDoCombatente, fichaDoCombatente } from "../modelo";
 import { aliadosDisponiveis, avisosDoPedido, esperaOMestre, mensagemDaOperacao, ROTULO_OPERACAO, turnoEmCursoDe } from "../operacoes";
-import { LOG_TIPOS } from "../afty-encontro";
+import { LOG_TIPOS, LADO } from "../afty-encontro";
 import { dadosVidaDoConteudo } from "../../ficha/ficha-conteudo-uso";
+import { cdParaEstabilizar } from "../../ficha/ficha-morte-mesa";
 import {
   Retrato, RotuloLado, BarraCurta, Aviso, CampoNumero, SeletorDeVisao, MarcaDeVisao, Dialogo, Confirmar, Trilha, Vazio,
 } from "./pecas-encontro";
-import { useFaixaDeLargura, contagem } from "./pecas-dados";
+import { useFaixaDeLargura, contagem, larguraDosNumeros } from "./pecas-dados";
 import PainelCriatura252 from "./PainelCriatura252";
 import AdicionarCombatentes from "./AdicionarCombatentes";
 
@@ -153,7 +155,7 @@ function TopoDaLuta({ encontro, ativo, faixa, onVoltar, acoes, onReforcos, onCon
 /* A ORDEM                                                       */
 /* ============================================================ */
 
-function LinhaDaOrdem({ c, resumo, erro, vez, foco, selecionado, onFocar, onSelecionar }) {
+function LinhaDaOrdem({ c, resumo, erro, vez, foco, selecionado, piso = null, onFocar, onSelecionar }) {
   // Sem cálculo, o resumo degrada (máximos 0) e a barra mentiria: a linha mostra o aviso no lugar dela.
   const temNumero = !!resumo && c.tipo !== TIPO.MARCADOR && !erro;
   const fora = c.flags.abatido ? "abatido" : c.flags.foraDaOrdem ? "ordem" : undefined;
@@ -173,6 +175,7 @@ function LinhaDaOrdem({ c, resumo, erro, vez, foco, selecionado, onFocar, onSele
             {c.flags.abatido && <span className="ec-estado"><Skull aria-hidden="true" />Abatido</span>}
             {!c.flags.abatido && c.flags.foraDaOrdem && <span className="ec-estado"><CircleSlash aria-hidden="true" />Fora da Ordem</span>}
             <MarcaDeVisao visao={c.visao} />
+            {piso && <span className="ec-estado ec-piso" title={`Piso: ${piso}`}><Layers aria-hidden="true" /><span>{piso}</span></span>}
           </span>
         </span>
         {vez && <span className="afty-chip" data-afty-tom="destaque">Vez</span>}
@@ -189,27 +192,40 @@ function LinhaDaOrdem({ c, resumo, erro, vez, foco, selecionado, onFocar, onSele
   );
 }
 
-export function ColunaOrdem({ encontro, derivado, focoId, selecionados, onFocar, onSelecionar, onSelecionarTodos }) {
+/* `outroPiso` (só o mapa do Mestre passa): o nome do piso de quem não está no piso aberto, por id. `lugarDoTopo` é o cabeçalho
+   do cartão flutuante do mapa, que já tem o nome: a contagem e a caixa de todos vão para ele, e a lista rola até quem está na vez. */
+export function ColunaOrdem({ encontro, derivado, focoId, selecionados, outroPiso = null, lugarDoTopo = null, onFocar, onSelecionar, onSelecionarTodos }) {
   const todos = derivado.ordem.filter((c) => c.tipo !== TIPO.MARCADOR);
   const todosMarcados = todos.length > 0 && todos.every((c) => selecionados.has(c.id));
+  const lista = useRef(null);
+  useLayoutEffect(() => {
+    if (lugarDoTopo) lista.current?.querySelector("[data-vez]")?.scrollIntoView({ block: "center" });
+  }, [lugarDoTopo, encontro.ativoId]);
+  const resumo = (
+    <>
+      <span className="ec-contagem">{derivado.elegiveis.length} de {contagem(derivado.total, "Combatente", "Combatentes")}</span>
+      <label className="ec-caixa ec-caixa-todos" title="Selecionar Todos com Ficha">
+        <input type="checkbox" checked={todosMarcados} onChange={() => onSelecionarTodos(!todosMarcados)} aria-label="Selecionar Todos com Ficha" disabled={!todos.length} />
+      </label>
+    </>
+  );
   return (
     <section className="ec-coluna ec-ordem" aria-label="Ordem de Iniciativa">
-      <div className="ec-coluna-topo">
-        <h2 className="afty-card-titulo" data-afty-linha><ListOrdered aria-hidden="true" />Ordem</h2>
-        <span className="ec-contagem">{derivado.elegiveis.length} de {contagem(derivado.total, "Combatente", "Combatentes")}</span>
-        <label className="ec-caixa ec-caixa-todos" title="Selecionar Todos com Ficha">
-          <input type="checkbox" checked={todosMarcados} onChange={() => onSelecionarTodos(!todosMarcados)} aria-label="Selecionar Todos com Ficha" disabled={!todos.length} />
-        </label>
-      </div>
+      {lugarDoTopo ? createPortal(resumo, lugarDoTopo) : (
+        <div className="ec-coluna-topo">
+          <h2 className="afty-card-titulo" data-afty-linha><ListOrdered aria-hidden="true" />Ordem</h2>
+          {resumo}
+        </div>
+      )}
       {derivado.ordem.length === 0 ? (
         <Vazio icone={Users} titulo="Nenhum Combatente" />
       ) : (
-        <ol className="ec-fila-lista">
+        <ol ref={lista} className="ec-fila-lista" style={lugarDoTopo ? larguraDosNumeros(Object.values(derivado.resumos)) : undefined}>
           {derivado.ordem.map((c) => (
             <LinhaDaOrdem
               key={c.id} c={c}
               resumo={derivado.resumos[c.id]} erro={derivado.erros[c.id]}
-              vez={c.id === encontro.ativoId} foco={c.id === focoId} selecionado={selecionados.has(c.id)}
+              vez={c.id === encontro.ativoId} foco={c.id === focoId} selecionado={selecionados.has(c.id)} piso={outroPiso?.[c.id]}
               onFocar={onFocar} onSelecionar={onSelecionar}
             />
           ))}
@@ -360,7 +376,7 @@ function CabecaDoEscolhido({ c, vez, acoes, onRemover }) {
     <div className="ec-escolhido">
       <Retrato url={ficha?.portraitUrl} foco={ficha?.portraitFocus} nome={c.nome} tamanho="md" />
       <div className="ec-escolhido-texto">
-        <h2 className="ec-escolhido-nome" title={c.nome}>{c.nome}</h2>
+        <h2 className="ec-escolhido-nome" title={c.nome} data-parte="cabeca" tabIndex={-1}>{c.nome}</h2>
         <p className="ec-escolhido-meta">
           <RotuloLado lado={c.flags.lado} />
           <span>{TIPO_DO_COMBATENTE(c)}</span>
@@ -396,28 +412,34 @@ function FichaEmbutida({ children }) {
   return <div ref={ref} className="ec-g2" data-largura={largura}>{children}</div>;
 }
 
-export function PainelDoEscolhido({ c, encontro, derivado, mundo, acoes, onRemover }) {
+export function PainelDoEscolhido({ c, encontro, derivado, mundo, acoes, onRemover, aoLigarFicha = null }) {
   if (!c) return <Vazio icone={FileText} titulo="Escolha um Combatente na Ordem" />;
   const estado = estadoDoCombatente(c, mundo.sessoes);
   const ficha = fichaDoCombatente(c, mundo.fichas);
   const erro = derivado.erros[c.id];
   let corpo;
   if (c.tipo === TIPO.MARCADOR) {
-    corpo = <section className="afty-card ec-secao"><Vazio icone={Users} titulo="Combatente sem Ficha" /></section>;
+    corpo = (
+      <section className="afty-card ec-secao">
+        <Vazio icone={Users} titulo="Combatente sem Ficha">
+          {aoLigarFicha && <button type="button" className="afty-botao" onClick={() => aoLigarFicha(c.id)}><Link2 aria-hidden="true" />Ligar Ficha</button>}
+        </Vazio>
+      </section>
+    );
   } else if (ehLigado(c) && !ficha) {
     corpo = <section className="afty-card ec-secao"><Aviso>A ficha de {c.nome} não está mais no grimório</Aviso></section>;
   } else if (c.motor === MOTOR.M252) {
     corpo = (
       <PainelCriatura252
         combatente={c} derivado={derivado.derivados[c.id]} estado={estado} resumo={derivado.resumos[c.id]}
-        combatentes={encontro.combatentes} acoes={acoes}
+        combatentes={encontro.combatentes} acoes={acoes} doMestre rodada={encontro.rodada}
       />
     );
   } else if (erro || !estado) {
     corpo = <section className="afty-card ec-secao"><Aviso>Ficha sem Cálculo: {erro ?? "sessão ausente"}</Aviso></section>;
   } else {
     const alvos = aliadosDisponiveis(mundo, c, derivado).map(({ c: aliado, sessao, derived }) => ({
-      id: aliado.id, nome: aliado.nome, rolagens: sessao.log ?? [], condicoes: derived.condicoes.lista,
+      id: aliado.id, nome: aliado.nome, cdMedicina: cdParaEstabilizar(sessao), rolagens: sessao.log ?? [], condicoes: derived.condicoes.lista,
       dadosVida: dadosVidaDoConteudo(sessao, derived), conflitoImpacto: derived.defesasDano.porTipo.im.conflito,
       conflitosDano: Object.values(derived.defesasDano.porTipo).filter((d) => d.conflito).map((d) => ({ tipo: d.tipo, label: d.label })),
       podeReceberEnergiaReversa: sessao.vital?.estado !== "morto" && derived.origemEstruturalId !== "maldicao",
@@ -484,6 +506,38 @@ export function ListaDoRegistro({ log }) {
   return <ol className="ec-reg-lista">{itens}</ol>;
 }
 
+/* O personagem de um jogador da Sala: quem responde é ele, e o Mestre aceita no lugar dele (jogador ausente, ou a vez dele demora). */
+const doJogador = (alvo) => alvo?.tipo === TIPO.PERSONAGEM && !!alvo?.dono?.conta;
+const valorDoPedido = (p) => (p.entrada?.valor != null ? ` ${Math.max(0, Math.trunc(Number(p.entrada.valor) || 0))}` : "");
+const PEDIDOS_NO_MAPA = 2;
+
+/** Os pedidos que esperam o Mestre, por cima do mapa. Os que esperam um jogador ficam só na aba Pedidos do Registro. */
+export function PedidosNoMapa({ pedidos, encontro, acoes }) {
+  const achar = (id) => encontro.combatentes.find((c) => c.id === id);
+  const meus = pedidos.filter((p) => !doJogador(achar(p.alvo)));
+  const resto = meus.length - PEDIDOS_NO_MAPA;
+  return (
+    <>
+      {meus.slice(0, PEDIDOS_NO_MAPA).map((p) => {
+        const conferir = avisosDoPedido(p);
+        if (esperaOMestre(p) && !conferir.length) conferir.push("Conferir Ataque");
+        const de = achar(p.autor?.combatente)?.nome ?? PAPEL_ROTULO[p.autor?.papel] ?? "Jogador";
+        return (
+          <Aviso key={p.id} tom="neutro" icone={Inbox} acao={(
+            <>
+              <button type="button" className="afty-botao" data-afty-tom="cura" onClick={() => acoes.aceitar(p.id)}>Aceitar</button>
+              <button type="button" className="afty-botao" onClick={() => acoes.recusar(p.id)}>Recusar</button>
+            </>
+          )}>
+            {`Pedido de ${ROTULO_OPERACAO[p.tipo] ?? "Operação"}${valorDoPedido(p)}: ${de} em ${achar(p.alvo)?.nome ?? "Combatente"}${conferir.length ? ` (${conferir.join(", ")})` : ""}`}
+          </Aviso>
+        );
+      })}
+      {resto > 0 && <Aviso tom="neutro" icone={Inbox}>{`Mais ${contagem(resto, "Pedido", "Pedidos")} no Registro`}</Aviso>}
+    </>
+  );
+}
+
 function ListaDePedidos({ pedidos, encontro, acoes }) {
   if (!pedidos.length) return <Vazio icone={Inbox} titulo="Nenhum Pedido Pendente" />;
   return (
@@ -491,17 +545,14 @@ function ListaDePedidos({ pedidos, encontro, acoes }) {
       {pedidos.map((p) => {
         const alvo = encontro.combatentes.find((c) => c.id === p.alvo);
         const de = encontro.combatentes.find((c) => c.id === p.autor?.combatente);
-        // O personagem de um jogador da Sala: o Mestre aceita no lugar dele (jogador ausente, ou a vez dele demora).
-        const doJogador = alvo?.tipo === TIPO.PERSONAGEM && !!alvo?.dono?.conta;
-        const v = p.entrada?.valor != null ? ` ${Math.max(0, Math.trunc(Number(p.entrada.valor) || 0))}` : "";
         return (
           <li key={p.id} className="ec-pedido">
-            <p className="ec-pedido-texto"><b>{ROTULO_OPERACAO[p.tipo] ?? "Operação"}{v}</b> em {alvo?.nome ?? "Combatente"}</p>
+            <p className="ec-pedido-texto"><b>{ROTULO_OPERACAO[p.tipo] ?? "Operação"}{valorDoPedido(p)}</b> em {alvo?.nome ?? "Combatente"}</p>
             <p className="ec-pedido-meta">De {de?.nome ?? PAPEL_ROTULO[p.autor?.papel] ?? "Jogador"} · {hora(p.quando)}</p>
             {avisosDoPedido(p).map((a) => <Aviso key={a}>{a}</Aviso>)}
             {esperaOMestre(p) && !avisosDoPedido(p).length && <Aviso>Conferir Ataque</Aviso>}
             <span className="ec-pedido-botoes">
-              <button type="button" className="afty-botao" data-afty-tom="cura" onClick={() => acoes.aceitar(p.id)}><Check aria-hidden="true" />{doJogador ? "Aceitar pelo Jogador" : "Aceitar"}</button>
+              <button type="button" className="afty-botao" data-afty-tom="cura" onClick={() => acoes.aceitar(p.id)}><Check aria-hidden="true" />{doJogador(alvo) ? "Aceitar pelo Jogador" : "Aceitar"}</button>
               <button type="button" className="afty-botao" onClick={() => acoes.recusar(p.id)}><X aria-hidden="true" />Recusar</button>
             </span>
           </li>
@@ -639,6 +690,32 @@ export function DialogoDeReforcos({ encontro, inventario, acoes, iniciativa, onI
   );
 }
 
+/* LIGAR FICHA (2026-12-29): o token que nasceu sem ficha ganha uma, do inventário ou de um personagem que já está no Encontro (o de um
+   jogador na Sala). Fecha quando dá certo, e a recusa fica à vista. */
+export function DialogoLigarFicha({ marcador, encontro, inventario, fichas, acoes, onFechar }) {
+  const [erro, setErro] = useState(null);
+  const naLuta = useMemo(() => new Set(encontro.combatentes.filter(ehLigado).map((c) => String(c.fichaRef.id))), [encontro.combatentes]);
+  const presentes = useMemo(() => encontro.combatentes.filter((c) => c.tipo === TIPO.PERSONAGEM).map((c) => {
+    const ficha = fichaDoCombatente(c, fichas);
+    return { chave: "encontro", motor: c.motor, tipo: "personagem", semFicha: !ficha, ficha: { ...(ficha ?? {}), id: c.id, name: c.nome } };
+  }), [encontro.combatentes, fichas]);
+  const inimigo = marcador.flags.lado === LADO.INIMIGO;
+  return (
+    <Dialogo titulo={`Ligar Ficha a ${marcador.nome}`} icone={Link2} onFechar={onFechar} largura="34rem">
+      {erro && <Aviso onFechar={() => setErro(null)}>{erro}</Aviso>}
+      <AdicionarCombatentes
+        inventario={inventario} naLuta={naLuta} presentes={presentes}
+        abaInicial={inimigo ? "criatura" : presentes.length ? "presente" : "personagem"}
+        aoLigar={(entrada) => {
+          const r = entrada.chave === "encontro" ? acoes.ligarPersonagem(marcador.id, entrada.ficha.id) : acoes.ligarFicha(marcador.id, entrada);
+          if (r?.ok) onFechar();
+          else setErro(r?.erro ?? "Não Foi Possível Ligar a Ficha");
+        }}
+      />
+    </Dialogo>
+  );
+}
+
 export function ConfirmarRemocao({ combatente, onCancelar, onConfirmar }) {
   return (
     <Confirmar
@@ -657,7 +734,7 @@ export function ConfirmarRemocao({ combatente, onCancelar, onConfirmar }) {
 /* ============================================================ */
 
 /* `focoInicial` (T-19): o combatente que o mapa mandou abrir. */
-export default function LutaDoMestre({ estado, onVoltar, onConfig, onEncerrar, acoesSala = null, painelSala = null, trilha = null, focoInicial = null, itensDoMapa = [] }) {
+export default function LutaDoMestre({ estado, onVoltar, onConfig, onEncerrar, acoesSala = null, painelSala = null, trilha = null, focoInicial = null, itensDoMapa = [], aoLigarFicha = null }) {
   const { encontro, derivado, acoes, mundo, inventario } = estado;
   const raiz = useRef(null);
   const faixa = useFaixaDeLargura(raiz, FAIXAS);
@@ -708,7 +785,7 @@ export default function LutaDoMestre({ estado, onVoltar, onConfig, onEncerrar, a
   );
   const meio = (
     <section className="ec-coluna ec-meio" data-afty-rolagem aria-label="Combatente Escolhido">
-      <PainelDoEscolhido c={escolhido} encontro={encontro} derivado={derivado} mundo={mundo} acoes={acoes} onRemover={() => setARemover(escolhido)} />
+      <PainelDoEscolhido c={escolhido} encontro={encontro} derivado={derivado} mundo={mundo} acoes={acoes} onRemover={() => setARemover(escolhido)} aoLigarFicha={aoLigarFicha} />
     </section>
   );
   const registro = (

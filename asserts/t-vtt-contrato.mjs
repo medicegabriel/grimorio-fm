@@ -396,6 +396,9 @@ t("cena: desenho na camada do Mestre é sempre do Mestre", ce.desenhos[0].public
 t("cena: texto só na ferramenta Texto", [ce.desenhos[0].texto, ce.desenhos[1].texto], ["Aqui", null]);
 t("cena: desenho sem ponto sai, público em lista sem repetir", [ce.desenhos.length, ce.desenhos[1].publico], [2, ["u1", "u2"]]);
 t("cena: nota sem público é do Mestre", ce.notas[1].publico, "mestre");
+t("cena: a nota sem lugar é solta, e a de lugar pela metade sai", [
+  { id: "n" }, { id: "n", x: null, y: null }, { id: "n", x: 1 }, { id: "n", y: 2 }, { id: "n", x: "1", y: "2" }, { id: "n", x: NaN, y: 1 },
+].map((n) => { const r = C.normalizarNota(n); return r && [r.x, r.y]; }), [[null, null], [null, null], null, null, null, null]);
 t("cena: material sem público fica só com os Mestres", C.normalizarMaterial({ id: "m", tipo: "texto", texto: "Oi", publico: "mestre" }).publico, []);
 t("cena: material de imagem sem mídia e de texto vazio saem", [C.normalizarMaterial({ id: "m", tipo: "imagem" }), C.normalizarMaterial({ id: "m", tipo: "texto", texto: "" })], [null, null]);
 t("cena: grade sem célula pede calibração", C.normalizarGrade({ celulaPx: 0 }).celulaPx, null);
@@ -447,6 +450,9 @@ t("vista: porta sem o campo secreta", Object.keys(vi.area.elementos.portas[0]).s
 t("vista: parede recortada em px e sem comprimento sai", vi.area.elementos.paredes, [{ a: [0, 0], b: [10, 0], visao: "limitada" }]);
 t("vista: cabeçalho e luz com cor em minúsculas", [vi.area.elementos.cabecalho.ambiente.cor, vi.area.elementos.luzes[0].cor, vi.area.elementos.luzes[0].x], ["#abcdef", "#ffaa00", 11]);
 t("vista: região sem destino e nota sem público", [Object.keys(vi.area.elementos.regioes[0]).sort(), Object.keys(vi.area.elementos.notas[0]).sort()], [["comportamento", "forma", "id"], ["id", "texto", "titulo", "x", "y"]]);
+t("vista: a nota solta passa sem lugar, e a de lugar pela metade sai", V.normalizarElementos({
+  cabecalho: vi.area.elementos.cabecalho, notas: [{ id: "a", titulo: "T" }, { id: "b", x: 1 }, { id: "c", x: 1, y: 2 }],
+})?.notas.map((n) => [n.id, n.x, n.y]), [["a", null, null], ["c", 1, 2]]);
 t("vista: token fora da vista tem x e y nulos juntos", vi.tokens[1], { combatenteId: "c2", x: null, y: null, elevacao: null, nome: "Lobo", barra: null, retrato: null });
 t("vista: token repetido sai e a faixa vence a Vida", [vi.tokens.length, vi.tokens[0].barra, vi.tokens[0].x], [2, { faixa: "ate_a_metade" }, 10.26]);
 t("vista: Vida exata", V.normalizarTokenDaVista({ combatenteId: "c", x: 1, y: 1, barra: { pv: -3, pvMax: 10 } }).barra, { pv: -3, pvMax: 10 });

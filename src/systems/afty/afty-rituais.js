@@ -173,6 +173,17 @@ export function resolveRitual({
   };
 }
 
+/* Os efeitos auxiliares que a Potencialização de Efeito cita pelo nome: "aumento de DEF, RD, bônus em
+   rolagem". Os demais, os dados adicionais e o Múltiplos Efeitos esperam o autor (docs/a-fazer.md). */
+const POTENCIALIZACAO_EFEITOS = new Set(["defesa", "rd", "tr", "rolagem", "ataque"]);
+
+/** Quanto a Potencialização de Efeito soma: o nível na Imediata, metade dele nas outras durações. */
+export function potencializacaoEfeito(nivel, efeito, duracao) {
+  if (!POTENCIALIZACAO_EFEITOS.has(efeito)) return 0;
+  const n = nivelNumericoRitual(nivel);
+  return duracao === "imediata" ? n : Math.floor(n / 2);
+}
+
 /** Números diretos das melhorias, antes de cada calculador aplicar seu escopo. */
 export function bonusRitual(ritual, nivel) {
   const m = ritual?.melhorias ?? {};

@@ -173,6 +173,29 @@ t("a troca da cena e do grupo usa uma única escrita protegida", [gravar(trocar(
 dados.set(key, JSON.stringify({ ...chave, versao: 2 }));
 t("a guarda recusa chave de versão futura", [gravar(subir).erro, escritas.length], [AVISOS_VTT_DO_ENCONTRO.VERSAO_NOVA, 1]);
 
+/* Outro Piso (revisão visual, etapa 8): a contagem no seletor e o piso de cada um na Ordem do Mestre. */
+const { pisosDosCombatentes = () => null } = await import(`${encontros}vtt/tokens.js`);
+const comNome = normalizarCena({ id: castelo, pisos: [{ id: torre, nome: "Torre", ordem: 1 }, { id: terreo, nome: "Térreo", ordem: 0 }] });
+const presentes = { combatentes: ["rui", "vigia", "lia", "antigo", "longe", "perdido", "semToken"].map((id) => ({ id, nome: id })) };
+const nosPisos = { ...criarChaveVtt(), tokens: Object.fromEntries(Object.entries({
+  rui: pos(castelo, torre, 1, 1), vigia: pos(castelo, torre, 2, 2), lia: pos(castelo, terreo, 1, 1), antigo: pos(castelo, null, 3, 3),
+  longe: pos(jardim, terreo, 1, 1), perdido: pos(castelo, "apagado", 1, 1), removido: pos(castelo, terreo, 9, 9),
+}).map(([id, p]) => [id, normalizarToken(p)])) };
+const espalhados = pisosDosCombatentes({ encontro: presentes, chave: nosPisos, cena: comNome });
+t("quantos há em cada piso, sem quem está noutra cena, num piso apagado ou fora do Encontro", espalhados?.contagem, { [torre]: 2, [terreo]: 2 });
+t("o piso de cada um, e quem está sem token não tem piso", espalhados?.de, {
+  rui: { id: torre, nome: "Torre" }, vigia: { id: torre, nome: "Torre" }, lia: { id: terreo, nome: "Térreo" }, antigo: { id: terreo, nome: "Térreo" },
+});
+t("cena sem pisos não conta ninguém", pisosDosCombatentes({ encontro: presentes, chave: nosPisos, cena: normalizarCena({ id: castelo }) }), { contagem: {}, de: {} });
+const { readFileSync } = await import("node:fs");
+const fonteDe = (arquivo) => readFileSync(new URL(`../src/${arquivo}`, import.meta.url), "utf8");
+const telaDoMestre = fonteDe("systems/afty/encontros/telas/EncontroTela.jsx");
+t("na Prévia de Jogador não há piso de ninguém, e escolher o cartão troca o piso e pede a câmera", [
+  /pisosDeCadaUm = previaVisao \? null : pisosDosCombatentes/.test(telaDoMestre), /trocarPiso\(dele\.id\);\s+setMostrar\(\{ id \}\)/.test(telaDoMestre),
+], [true, true]);
+t("a Ordem do jogador não diz o piso de ninguém", ["systems/afty/encontros/telas/FaixaDaLuta.jsx", "nuvem/sala-ui/TelaDoJogador.jsx", "nuvem/sala-ui/MapaDoJogador.jsx"]
+  .filter((n) => /pisosDosCombatentes|outroPiso/.test(fonteDe(n))), []);
+
 for (const falha of bad) console.error(falha);
 if (!bad.length) console.log(`TODOS OS ${ok} ASSERTS PASSARAM`);
 process.exitCode = bad.length ? 1 : 0;

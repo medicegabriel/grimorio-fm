@@ -3,7 +3,8 @@
 
    Todos, inclusive o espectador. Esta ferramenta só PEDE o ping: quem o emite e quem o mostra é a tela do Encontro e a
    Sala (`contexto.aoPing({ x, y })`, T-19 e T-32). Sem esse gancho o ping não vai a lugar nenhum, e o painel avisa em
-   vez de fingir. No máximo um por meio segundo. O toque longo no vazio faz o mesmo gesto pela moldura (T-44). */
+   vez de fingir. No máximo um por meio segundo. O toque longo no vazio (T-44) e o clique do
+   scroll do mouse fazem o mesmo pela moldura, com qualquer ferramenta (`usar-gestos.js`). */
 
 import { Radio } from "lucide-react";
 import { registrarFerramenta } from "../telas/encaixes.js";

@@ -498,7 +498,7 @@ export function propriedadesDaArma(def, ferramenta = null) {
   if (defensora) props.aparar = true;
   return ARMA_PROPRIEDADES
     .filter((p) => p.id !== "especial" && props[p.id] != null && props[p.id] !== false)
-    .map((p) => ({ id: p.id, nome: p.nome, valor: props[p.id], rotulo: rotuloPropriedade(p.id, props[p.id]),
+    .map((p) => ({ id: p.id, nome: p.nome, valor: props[p.id], rotulo: rotuloPropriedade(p.id, props[p.id]), descricao: p.descricao,
       ...(p.id === "aparar" ? { bonusDefesa: defensora && def?.props?.aparar ? 3 : 2 } : {}),
       ...((p.id === "fatal" && afiada) || (p.id === "aparar" && defensora) ? { concedida: true } : {}),
     }));

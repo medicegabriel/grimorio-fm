@@ -113,6 +113,9 @@ t("a abertura guarda o estado de outro código",
   h.back();
   t("o de cima fecha", P.camadaSaiu(h.state, "b"), true);
   t("o de baixo fica", P.camadaSaiu(h.state, "a"), false);
+  // Três painéis (o mapa, o painel dele e o cartão): fechar o de cima não fecha o primeiro (2026-12-24).
+  const [um, dois] = [P.planoDaCamada({ fm: { v: 1, n: 4, tela: { name: "dashboard" } } }, "um")].flatMap((p) => [p.estado, P.planoDaCamada(p.estado, "dois").estado]);
+  t("com outro painel ainda por cima, o de baixo fica", [P.camadaSaiu(dois, "um", um.fm.n), P.camadaSaiu(dois, "tres", dois.fm.n + 1), P.camadaSaiu(null, "um", um.fm.n)], [false, true, true]);
 }
 
 /* O criador da 2.5.2 troca sem empilhar: o Voltar do aparelho sai da página e o aviso de sair sem salvar protege. */
@@ -144,7 +147,7 @@ const G2 = lê("../src/systems/afty/ficha/AftyFichaG2.jsx");
 t("Busca e Aparência da G2 são camadas", G2.includes("useCamadaDeVoltar(buscaAberta,") && G2.includes("useCamadaDeVoltar(aparenciaAberta,"), true);
 const JOG = lê("../src/nuvem/sala-ui/TelaDoJogador.jsx");
 t("a ficha, o colega e a gaveta da Sala são camadas",
-  ["useCamadaDeVoltar(!!aberta,", "useCamadaDeVoltar(!!colega,", "useCamadaDeVoltar(painelAberto && !larga(),"].every((x) => JOG.includes(x)), true);
+  ["useCamadaDeVoltar(!!aberta,", "useCamadaDeVoltar(!!colega,", "useCamadaDeVoltar(painelAberto && !noMapa && !larga(),"].every((x) => JOG.includes(x)), true);
 
 const RASC = lê("../src/systems/afty/afty-rascunho.js");
 t("o rascunho grava o pendente ao sair", RASC.includes('window.addEventListener("pagehide", gravarPendente)') && RASC.includes("gravarPendente();"), true);

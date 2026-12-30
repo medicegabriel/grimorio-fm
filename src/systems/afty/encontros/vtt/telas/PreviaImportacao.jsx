@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, FileUp } from "lucide-react";
 import { LUZ_AMBIENTE } from "../contrato-cena.js";
 import { lojaDeCenasDoAparelho } from "../cena-loja.js";
+import { nomeDoArquivo } from "../gaveta.js";
 import { comImagemDecodificada } from "../importar/limites.js";
 import { depositoDoAparelho } from "../midia.js";
+import CalibrarMapa from "./CalibrarMapa.jsx";
 import { CORES_DE_PAREDE } from "./primitivas.js";
 import {
   ELEMENTOS_DA_PREVIA, EXTENSOES_ACEITAS, METROS_MINIMOS, PORTAL, aplicarEscolhas, comCenaAtiva, contagensDaCena,
@@ -21,7 +23,7 @@ import "./importacao.css";
 
    PROPRIEDADES DE FORA, para quem montar o painel sem cena na tela (o botão Importar Mapa do cabeçalho):
    `cena` pode faltar, `contexto.grupo` é a lista da biblioteca e `contexto.aoAbrirCena(id)` abre a cena
-   importada, devolvendo falso quando não abriu. Dentro do mapa, sem essas duas, valem a lista da cena aberta e
+   importada, devolvendo falso quando não abriu. `arquivosIniciais` são os que alguém soltou no mapa: a leitura começa sozinha. Dentro do mapa, sem essas duas, valem a lista da cena aberta e
    a troca de cena do Encontro (`contexto.mesa.acoes`). `aoOcupar(sim)` avisa que a gravação está em curso. */
 
 const LADO_DA_PREVIA = 1280;
@@ -259,7 +261,9 @@ function PreviaDaCena({ lote, indice, escolha, aoMudar }) {
       )}
       {previa.escolhas.objetos.length > 0 && (
         <label className="vtt-opcao">
-          <input type="checkbox" checked={escolha.objetosBloqueiam} onChange={(e) => aoMudar({ objetosBloqueiam: e.target.checked })} />
+          <span className="ec-caixa">
+            <input type="checkbox" checked={escolha.objetosBloqueiam} onChange={(e) => aoMudar({ objetosBloqueiam: e.target.checked })} />
+          </span>
           Objetos Bloqueiam Movimento
         </label>
       )}
@@ -283,32 +287,22 @@ function PreviaDaCena({ lote, indice, escolha, aoMudar }) {
   );
 }
 
-function Calibrar({ arquivo, aoContinuar, aoCancelar, imagem = false, ocupado = false }) {
+/* UVTT ou Foundry sem escala. A imagem solta não passa por aqui: ela é marcada em CalibrarMapa, com as casas à vista. */
+function Calibrar({ arquivo, aoContinuar, aoCancelar }) {
   const enviar = (e) => {
     e.preventDefault();
-    if (ocupado) return;
-    const dados = new FormData(e.currentTarget);
-    const valor = Number(dados.get("celula"));
-    if (valor > 0) aoContinuar(imagem ? {
-      celulaPx: valor, deslocX: Number(dados.get("x")), deslocY: Number(dados.get("y")), metrosPorCelula: Number(dados.get("metros")),
-    } : valor);
+    const valor = Number(new FormData(e.currentTarget).get("celula"));
+    if (valor > 0) aoContinuar(valor);
   };
   return (
     <form className="vtt-imp-bloco" onSubmit={enviar}>
       <Aviso papel="alert">Escala da Grade Ausente: {arquivo}</Aviso>
       <label className="vtt-fer-campo">Pixels por Célula
-        <input name="celula" type="number" inputMode="decimal" min={imagem ? "4" : "1"} step="any" required />
+        <input name="celula" type="number" inputMode="decimal" min="1" step="any" required />
       </label>
-      {imagem && (
-        <div className="vtt-imp-campos">
-          <label className="vtt-fer-campo">Origem X (px)<input name="x" type="number" step="any" defaultValue="0" required /></label>
-          <label className="vtt-fer-campo">Origem Y (px)<input name="y" type="number" step="any" defaultValue="0" required /></label>
-          <label className="vtt-fer-campo">Metros por Célula<input name="metros" type="number" step="any" min="0.1" max="1000" defaultValue="1.5" required /></label>
-        </div>
-      )}
       <div className="vtt-imp-linha">
-        <button type="submit" className="vtt-botao" disabled={ocupado}>{imagem ? "Importar Imagem" : "Continuar"}</button>
-        <button type="button" className="vtt-botao" onClick={aoCancelar} disabled={ocupado}>Cancelar</button>
+        <button type="submit" className="vtt-botao">Continuar</button>
+        <button type="button" className="vtt-botao" onClick={aoCancelar}>Cancelar</button>
       </div>
     </form>
   );
@@ -316,7 +310,7 @@ function Calibrar({ arquivo, aoContinuar, aoCancelar, imagem = false, ocupado = 
 
 const VAZIO = Object.freeze({ qual: "vazio" });
 
-export default function PreviaImportacao({ cena, contexto, fechar, aoOcupar }) {
+export default function PreviaImportacao({ cena, contexto, fechar, aoOcupar, arquivosIniciais = null }) {
   const [fase, setFase] = useState(VAZIO);
   const [gravando, setGravando] = useState(false);
   const [avisoDeCota, setAvisoDeCota] = useState(null);
@@ -421,6 +415,20 @@ export default function PreviaImportacao({ cena, contexto, fechar, aoOcupar }) {
     } finally { setGravando(false); }
   };
 
+  /* A imagem comum passa pela mesma calibração da gaveta e do convite. Só o cabeçalho é lido aqui. */
+  const marcarImagem = async (arquivo) => {
+    parar();
+    const id = pedido.current;
+    setFase({ qual: "lendo" });
+    let ficha;
+    try {
+      const { inspecionarMapa } = await import("../importar/imagem.js");
+      ficha = await inspecionarMapa(arquivo);
+    } catch { ficha = { ok: false }; }
+    if (id !== pedido.current) return;
+    setFase(ficha.ok ? { qual: "calibrar-imagem", arquivo, ficha } : { qual: "erro", aviso: ficha.aviso ?? SEM_LEITURA, arquivo: arquivo.name });
+  };
+
   const escolher = (arquivos) => {
     const primeiro = arquivos[0];
     if (!primeiro) return;
@@ -430,9 +438,13 @@ export default function PreviaImportacao({ cena, contexto, fechar, aoOcupar }) {
     } else if (/\.grimorio-cena$/i.test(primeiro.name)) {
       setFase({ qual: "pacote", arquivo: primeiro });
     } else if (arquivoAvulso(primeiro)) {
-      setFase({ qual: "calibrar-imagem", arquivo: primeiro });
+      marcarImagem(primeiro);
     } else ler(arquivos);
   };
+
+  const comecar = useRef(null);
+  useEffect(() => { comecar.current = () => escolher(arquivosIniciais); });
+  useEffect(() => { if (arquivosIniciais?.length) comecar.current(); }, [arquivosIniciais]);
 
   const mudarEscolha = (mudancas) => setFase((f) => ({
     ...f, erro: null, escolhas: f.escolhas.map((e, i) => (i === f.atual ? { ...e, ...mudancas } : e)),
@@ -498,7 +510,8 @@ export default function PreviaImportacao({ cena, contexto, fechar, aoOcupar }) {
           key={fase.indice} arquivo={fase.arquivos[fase.indice]?.name} aoCancelar={descartar}
           aoContinuar={(valor) => {
             const calibracoes = [...fase.calibracoes];
-            calibracoes[fase.indice] = valor;
+            // O Worker do Foundry lê a calibração como grade, e o do UVTT como número.
+            calibracoes[fase.indice] = fase.tipo === "foundry" ? { celulaPx: valor } : valor;
             ler(fase.arquivos, calibracoes, fase.tipo, fase.imagens);
           }}
         />
@@ -515,7 +528,10 @@ export default function PreviaImportacao({ cena, contexto, fechar, aoOcupar }) {
         </>
       )}
       {fase.qual === "calibrar-imagem" && (
-        <Calibrar imagem arquivo={fase.arquivo.name} aoCancelar={descartar} aoContinuar={(grade) => concluirArquivo(fase.arquivo, { grade })} />
+        <CalibrarMapa
+          arquivo={fase.arquivo} ficha={fase.ficha} nome={nomeDoArquivo(fase.arquivo.name, "Mapa")}
+          aoContinuar={(grade) => concluirArquivo(fase.arquivo, { grade })} onFechar={descartar}
+        />
       )}
       {fase.qual === "gravando" && <span role="status">Importando</span>}
       {fase.qual === "pacote" && (

@@ -191,6 +191,13 @@
 .e-g2 .m-secao-colunas .m-feitico .m-acoes > .m-rolar-acerto-feitico { grid-column: passos; }
 .e-g2 .m-secao-colunas .m-acoes > .m-rolar:has(.m-rolar-rotulo) { justify-content: space-between; }
 .e-g2 .m-secao-colunas .m-linha > :is(.m-motivos, .m-detalhe, .m-expansao-controle, .m-sem-detalhe, .m-cura-aliado) { grid-column: 1 / -1; }
+/* Os textos da Cura são itens das próprias metas, com o Alcance antes do contador de Usos e o resto depois. No celular o grupo vira um item só. */
+.e-g2 .m-cura-textos { display: contents; }
+.e-g2 .m-cura-textos > :not(.m-cura-alcance) { order: 1; }
+/* No fim da coluna do nome, a Medicina Infalível cai no mesmo x em toda linha de Cura e não abre fileira nova na tela estreita. */
+.e-g2 .m-linha-nome > .m-cura-medicina { flex: none; margin-left: auto; }
+/* No toque o hover fica preso no botão recém-tocado e apagava a cor de ligado. */
+@media (hover: none) { .e-g2 .m-cura-medicina > .m-seg-op[aria-checked="true"]:hover:not(:disabled) { background: color-mix(in oklab, var(--afty-destaque) 30%, transparent); } }
 @container colunas (max-width: 719px) {
   .e-g2 .m-secao-colunas > .m-secao-corpo { grid-template-columns: [nome metas] minmax(0, 1fr) [passos] auto [acoes] auto [extra] auto [fim]; }
   .e-g2 .m-secao-colunas .m-linha { grid-template-rows: auto auto; row-gap: 2px; }
@@ -203,6 +210,44 @@
   .e-g2 .m-secao-colunas .m-linha-nome { grid-column: nome / fim; }
   .e-g2 .m-secao-colunas .m-linha-topo > .m-metas { grid-column: metas / fim; }
   .e-g2 .m-secao-colunas .m-acoes > * { grid-row: 3; }
+}
+/* Cura no celular: toda linha com o mesmo desenho, em duas colunas que a seção inteira divide. À esquerda o nome com o Alcance embaixo e, na fileira
+   de baixo, o contador (Usos ou PER). À direita a Medicina Infalível e, embaixo dela, a Cura, com a mesma largura. Abaixo de 330 px a Medicina não
+   cabe ao lado do nome: ela ocupa uma fileira inteira, e o Alcance sobe para o fim da fileira do nome. */
+@media (max-width: 720px) {
+  @container colunas (max-width: 559px) {
+    .e-g2 .m-secao-cura > .m-secao-topo { column-gap: 8px; }
+    .e-g2 .m-secao-cura.m-secao-cura > .m-secao-corpo { column-gap: 8px; grid-template-columns: [lado] auto [acao] minmax(min-content, 1fr) [fim]; }
+    .e-g2 .m-secao-cura.m-secao-cura .m-linha { grid-template-rows: auto; row-gap: 6px; padding: 10px 16px; }
+    .e-g2 .m-secao-cura .m-linha-topo > :is(.m-linha-nome, .m-metas) { display: contents; }
+    .e-g2 .m-secao-cura .m-nome { grid-area: 1 / lado; align-self: end; }
+    .e-g2 .m-secao-cura .m-cura-textos { grid-area: 2 / lado; align-self: start; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: var(--e-fs-corpo, 13.5px); color: var(--e-t2); }
+    .e-g2 .m-secao-cura .m-linha:not(:has(.m-cura-medicina)) :is(.m-nome, .m-cura-textos) { grid-column: 1 / -1; }
+    .e-g2 .m-secao-cura .m-cura-medicina { grid-area: 1 / acao / span 2; align-self: center; margin-left: 0; }
+    .e-g2 .m-secao-cura .m-cura-medicina > .m-seg-op { flex: 1; padding: 0 8px; }
+    .e-g2 .m-secao-cura.m-secao-cura .m-passos { grid-area: 3 / lado; justify-self: stretch; }
+    .e-g2 .m-secao-cura .m-metas:has(> .m-passos) + .m-acoes > .m-passos { grid-row: 4; }
+    .e-g2 .m-secao-cura .m-passos-valor { flex: 1; white-space: nowrap; }
+    .e-g2 .m-secao-cura.m-secao-cura .m-acoes > .m-rolar-cura { grid-area: 3 / acao; align-items: center; }
+    .e-g2 .m-secao-cura .m-linha > .m-detalhe { margin-inline: 0; }
+    .e-g2 .m-secao-cura .m-motivos { padding-left: 0; }
+    .e-g2 .m-secao-cura :is(.m-cura-aliado, .m-cura-aliado > div) { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; margin: 0; }
+    .e-g2 .m-secao-cura .m-cura-aliado > div > p { grid-column: 1 / -1; }
+    @media (pointer: coarse) { .e-g2 .m-secao-cura .m-cura-aliado select { min-height: 44px; } }
+  }
+  @container colunas (max-width: 329px) {
+    .e-g2 .m-secao-cura .m-linha:has(.m-cura-medicina) .m-cura-textos { grid-area: 1 / acao; align-self: center; justify-content: flex-end; gap: 0 12px; }
+    .e-g2 .m-secao-cura .m-cura-medicina { grid-area: 2 / 1 / auto / -1; }
+    .e-g2 .m-secao-cura.m-secao-cura .m-acoes > .m-rolar-cura { gap: 4px; padding-inline: 8px; }
+    .e-g2 .m-secao-cura > .m-secao-topo > .m-secao-controles { flex: 1 1 100%; }
+    .e-g2 .m-secao-cura > .m-secao-topo .m-passos { flex: 1; }
+  }
+  /* A ficha embutida no Encontro num telefone de 320 px: o card tem uns 270 px, e só cabe com as margens menores. */
+  @container colunas (max-width: 289px) {
+    .e-g2 .m-secao-cura.m-secao-cura :is(.m-secao-topo, .m-linha) { padding-inline: 10px; }
+    .e-g2 .m-secao-cura .m-passos { gap: 0; }
+    .e-g2 .m-secao-cura .m-cura-aliado .afty-botao { padding-inline: 8px; }
+  }
 }
 
 /* O detalhe no lugar. */

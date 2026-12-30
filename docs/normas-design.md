@@ -64,6 +64,7 @@ Depois das respostas, três passos:
 | D-26 | Largura máxima do conteúdo: `max-w-7xl`. Grade de cartões: 1 coluna no celular, 2 a partir de `sm`, 3 a partir de `lg` |
 | D-27 | Peça que também aparece dentro de outra tela (aba da Ficha dentro do Encontro) mede por `@container`, e não pela largura da janela |
 | D-28 | Painel por cima da tela (diálogo) fecha no Esc e no clique fora, e põe o foco no primeiro campo ou no botão seguro |
+| D-109 | No mapa do VTT, o mapa ocupa a área toda e a interface flutua por cima em ilhas. A câmera desconta a área coberta. Fora da Sala, no computador, o menu do site fica só com ícones ao lado do mapa |
 
 ## 4. Cor
 
@@ -91,6 +92,9 @@ A cor tem significado fixo. Usar uma cor fora do significado dela é erro.
 | D-34 | Vermelho pulsando é só da Vida abaixo de um quarto. Nada mais pisca |
 | D-35 | Contraste mínimo de 4,5 para texto e de 3 para borda de controle, medido nos cinco temas (Padrão, Pergaminho, Sangue, Abissal, Terminal) |
 | D-36 | Véu, sombra e brilho também são tokens. Um véu preto fixo empasta um tema claro |
+| D-107 | No mapa, a vez é só a seta roxa em cima e o nome embaixo, sem traço em volta do token. O selecionado leva um contorno fino, claro e neutro, só enquanto selecionado. Âmbar não marca vez. Decisão do autor em 2026-12-25, no lugar do anel roxo da vez e do da seleção |
+| D-108 | No mapa, o token não tem aro nem cor de lado, e a arte ocupa o lado inteiro dele. Decisão do autor em 2026-12-25, que anula o aro por lado de 2026-12-24: o lado se reconhece pela sessão e continua escrito na Ordem. Arte com moldura ou contorno próprio aparece inteira. Foto opaca é recortada em círculo. Sem arte, a inicial fica em fundo cinza. Quem os jogadores não veem tem meia opacidade e um tracejado claro na beira, só na tela do Mestre |
+| D-110 | No mapa, o alvo marcado são quatro riscos roxos para fora do token, com contorno escuro, fora do contorno da seleção |
 
 ## 5. Texto e tipografia
 
@@ -169,7 +173,7 @@ Toda região de tela é desenhada nos cinco. Faltou um, a tela não está pronta
 | **Normal** | o caso comum |
 | **Cheio** | muitos itens, nome longo, número grande. Nada estoura nem empurra o vizinho |
 | **Erro** | o que deu errado, com o ícone de aviso, perto de onde aconteceu |
-| **Indisponível** | controle apagado (opacidade 40 a 50%) quando não pode ser usado agora, sem sumir do lugar |
+| **Indisponível** | controle apagado (opacidade 40 a 50%) quando não pode ser usado agora, sem sumir do lugar. O que aquela pessoa nunca poderá usar ali não aparece |
 
 | Nº | Regra |
 |---|---|
@@ -194,7 +198,7 @@ Toda região de tela é desenhada nos cinco. Faltou um, a tela não está pronta
 | D-88 | Painel de número no celular não abre o teclado sozinho: o foco vai para o painel, e o campo só pega o teclado no toque. No iPhone, campo de texto com 16 px ou mais, senão o Safari dá zoom ao tocar |
 | D-89 | Peça fixa na borda de baixo ou de cima soma a área segura do aparelho (`env(safe-area-inset-bottom)`), para não ficar sob a barra de gestos ou o entalhe |
 | D-105 | No criador, a origem de um número (o painel do hover) abre também por toque longo de 450 ms, só no toque (`ui/fontes-toque.js`). O clique que o gesto solta não aperta o botão, e o próximo toque fecha |
-| D-106 | A barra de baixo existe só na casca da Guilda no celular (`src/systems/eradeouro/app/`). Ela tem no máximo quatro itens com ícone e rótulo, 60 px mais a área segura, e some em tela de foco (Ficha, criador, luta). O conteúdo atrás dela ganha folga embaixo (D-83), e o Voltar de qualquer aba cai na primeira, a lista |
+| D-106 | A barra de baixo existe só na casca da Guilda no celular (`src/systems/eradeouro/app/`). Ela tem no máximo quatro itens com ícone e rótulo, 60 px mais a área segura, e some em tela de foco (Ficha, criador, luta). O conteúdo atrás dela ganha folga embaixo (D-83), e o Voltar de qualquer aba cai na primeira, a lista. Exceção: o mapa do VTT no celular tem a barra dele, flutuante, com quatro itens. As duas nunca aparecem juntas |
 
 **O app Era de Ouro.** O manifesto e o convite de instalar existem só em `/EraDeOuro` (o app se chama Era de Ouro e abre
 sempre lá). O convite é um cartão só, na lista da Guilda, no celular, fora do app instalado, e "Agora Não" o guarda por 14

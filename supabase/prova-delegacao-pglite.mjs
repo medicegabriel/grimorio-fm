@@ -330,7 +330,7 @@ await R2.loja.escritas.registrar("pedido", { id: "ped2", tipo: "dano", alvo: "lo
 await rpcDe(U.R)("pedir_movimento", { p_sala: S, p_op: "pm1", p_combatente: "kaio", p_versao: Number((await token("kaio")).versao), p_x: 400, p_y: 300 });
 {
   // O SQL do passo 6 do roteiro, do jeito que o autor cola: o pedido nasce pendente em nome do delegado, e fica fora do resto da prova.
-  const bloco = readFileSync(new URL(import.meta.url), "utf8").match(/ {9}begin;[\s\S]*?gravar_operacao\([\s\S]*?::jsonb\);\n/)[0]
+  const bloco = readFileSync(new URL(import.meta.url), "utf8").replaceAll("\r\n", "\n").match(/ {9}begin;[\s\S]*?gravar_operacao\([\s\S]*?::jsonb\);\n/)[0]
     .replace("CONTA_R", U.R).replace("SALA", S).replace("LOBO", "lobo").replace("PERSONAGEM_L", "kaio");
   await db.exec(bloco);
   await db.exec("reset role");

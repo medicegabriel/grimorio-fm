@@ -15,7 +15,7 @@
 
    O CÓDIGO DE TERCEIRO só roda no aparelho do Mestre, isolado (`criarIsolado`). Desativar o revoga em todos os aparelhos.
 
-   Fica atrás de `dev_vtt` até a T-52: quem importa este módulo confere a chave antes. */
+   Quem importa este módulo confere `vttLigado` antes. */
 
 import {
   AVISOS_DA_EXTENSAO, alternarLuz, comDesenhos, criarIsolado, disparosDasExtensoes, eventoPublico, eventosParaMacro, extensaoDaSala,

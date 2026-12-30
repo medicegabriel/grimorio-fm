@@ -625,7 +625,7 @@ const NOVAS = ["gravar_encontro", "trazer_personagem", "retirar_personagem", "se
   t("o sala-rede.js de hoje chama as RPCs do build anterior com os mesmos argumentos, e a entrada leva o p_build",
     [formasHoje, /entrarComBuild\(rpc, \{ p_codigo: codigo, p_senha: senha, p_papel: papel \}\)/.test(hoje),
       /chamar\("entrar_na_sala", \{ \.\.\.args, p_build: BUILD_DA_SALA \}\)/.test(hoje), /"PGRST202", "42883"/.test(hoje)],
-    [{ ...antigasSemEntrar, emitir: ["p_sala", "p_publico", "p_conta", "p_evento", "p_payload"] }, true, true, true]); // `emitir` é a das Reações (T-38), que o build anterior não tinha
+    [{ ...antigasSemEntrar, emitir: ["p_sala", "p_publico", "p_conta", "p_evento", "p_payload"], ocultar_vitais: ["p_sala", "p_combatente", "p_acao"], uso_das_salas: [] }, true, true, true]); // o build anterior não tinha `emitir` (Reações, T-38), `ocultar_vitais` (2026-12-23) nem `uso_das_salas` (2026-12-28)
   t("a troca do cliente supabase no build anterior acha a linha", ANTIGO.rede.split(LINHA_DA_NUVEM).length, 2);
   const sobrecargas = Object.fromEntries([...Object.keys(FORMAS_ANTIGAS), ...NOVAS].map((n) => [n, (ASSINATURAS.get(n) ?? []).length]));
   t("uma sobrecarga só de cada RPC, depois de rodar o SQL duas vezes", Object.entries(sobrecargas).filter(([, n]) => n !== 1), []);
@@ -752,7 +752,7 @@ let CODIGO2;
   mem.delete("dev_vtt");
   lista = listaDoAparelho();
   r = await SE.abrirSalaDoEncontro({ lista, encontroId: "enc1", senha: "abcd", criarSala: criarLegado, redeVtt: RM });
-  t("build novo sem dev_vtt e o teto em 2: modelo 1", (await su("select modelo from public.salas where id = $1", [r.salaId]))[0].modelo, 1);
+  t("build novo sem dev_vtt e o teto em 2: modelo 2, porque o grupo `site` já tem mapa sem a chave (2026-12-28)", (await su("select modelo from public.salas where id = $1", [r.salaId]))[0].modelo, 2);
 
   mem.set("dev_vtt", "1");
   lista = listaDoAparelho();

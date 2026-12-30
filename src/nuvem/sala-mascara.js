@@ -13,7 +13,9 @@
    conferido célula a célula. A e M são os que a conta recebe (px inteiros e células de C-16).
 
    O ENVIO (docs/a-fazer.md, T-33, saída A). O caminho é fixo por conta e bloco, então o arquivo novo vai por cima do velho:
-     - sai de `gravada`, depois que o banco aceitou a vista, 1 s depois da primeira mudança. O recorte igual não vai de novo;
+     - sai de `gravada`, depois que o banco aceitou a vista e nunca antes. A primeira mudança depois de 1 s
+       quieto vai na hora. As seguintes, enquanto a borda do lugar segue mudando (o token andando), são juntadas: 1 s depois da
+       primeira delas, só com o estado final. O recorte igual não vai de novo;
      - o bloco que deixou de ser borda recebe um arquivo VAZIO na hora: o caminho continua legível pela conta, e nada na Sala
        aberta apaga arquivo. A cota do caminho segue pelo maior tamanho que ele já teve (trava de custo, 2026-12-23);
      - quando a conta PERDE o que lembrava (época nova, névoa que cobriu de novo), e na primeira vista de cada mandato, que não
@@ -21,7 +23,7 @@
        de novo naquele lugar até os vazios chegarem: com o R2 fora, a vista não pode congelar. Passado o prazo a vista segue, e o vazio continua na fila;
      - recusa por teto (Sala, conta, site ou envios do dia): se o arquivo velho mostra algo, ele é trocado pelo vazio, e o bloco
        tenta de novo mais tarde. O Mestre lê qual teto foi;
-     - cada leva termina com o evento `EVENTO_DA_MASCARA` no tópico pessoal da conta, para ela reler os blocos.
+     - o evento `EVENTO_DA_MASCARA` sai no tópico pessoal da conta quando os blocos dela terminam, sem esperar as outras contas.
    Sem o mandato (`perdeu`) a fila é jogada fora: quem conduz é que envia.
 
    ⚠ Mapa GIRADO, ou esticado mais num lado que no outro, não tem arte na Sala: a grade dos blocos (`gradeDaMidia`) ignora os
@@ -416,6 +418,8 @@ export function criarMascara({
   const contextos = new Map();      // conta, cena e piso -> a última vista gravada
   const feitos = new Map();         // caminho -> o conteúdo que está no R2
   const alvos = new Map();          // caminho -> o envio pendente
+  const mudouEm = new Map();        // conta, cena e piso -> quando a borda mudou pela última vez
+  const subindo = new Map();        // caminho -> o recorte que está indo ao R2 agora
   const venceram = new Set();       // conta, cena e piso em que o vazio não chegou no prazo
   const semEspaco = new Map();      // caminho -> o teto que o recusou
   let tetoDoVazio = null;           // o teto que recusou até um vazio (envios do dia, site)
@@ -441,7 +445,7 @@ export function criarMascara({
 
   /* ---------- o que cada caminho deve ter ---------- */
 
-  function mirar(caminho, dados, quer) {
+  function mirar(caminho, dados, quer, junta = true) {
     const tem = feitos.get(caminho);
     if (quer === VAZIO) semEspaco.delete(caminho);
     const mostra = tem !== undefined && tem !== VAZIO;
@@ -451,7 +455,7 @@ export function criarMascara({
     if (antes?.conteudo === alvo) return;
     const agora = relogio.agora();
     // A janela é fixa a partir da primeira mudança: mudança atrás de mudança não adia sem fim.
-    const espera = antes && antes.conteudo !== VAZIO ? antes.em : agora + JUNTAR_ENVIOS_MS;
+    const espera = antes && antes.conteudo !== VAZIO ? antes.em : junta ? agora + JUNTAR_ENVIOS_MS : agora;
     const em = alvo === VAZIO ? agora : semEspaco.has(caminho) ? Math.max(espera, livreEm) : espera;
     alvos.set(caminho, { ...dados, conteudo: alvo, em, falhas: 0 });
   }
@@ -459,7 +463,7 @@ export function criarMascara({
   const existe = (conta, cenaId, piso) => !valem || (valem.contas.has(conta) && valem.pisos.has(JSON.stringify([cenaId, piso])));
 
   /* Põe na fila o que falta para os caminhos ficarem como a última vista gravada de cada lugar. */
-  function acertar() {
+  function acertar(naHora = null) {
     if (fora || !base) return;
     for (const [onde, ctx] of contextos) if (!existe(ctx.conta, ctx.cenaId, ctx.piso)) contextos.delete(onde);
     for (const caminho of new Set([...feitos.keys(), ...alvos.keys(), ...semEspaco.keys()])) {
@@ -473,7 +477,7 @@ export function criarMascara({
     for (const [onde, ctx] of contextos) {
       for (const [bloco, conteudo] of ctx.borda) {
         const caminho = caminhoMascarado({ sala: salaId, conta: ctx.conta, cenaId: ctx.cenaId, piso: ctx.piso, bloco });
-        if (caminho) mirar(caminho, { onde, conta: ctx.conta, cenaId: ctx.cenaId, piso: ctx.piso, bloco, geo: ctx.geo, midia: ctx.midia }, conteudo);
+        if (caminho) mirar(caminho, { onde, conta: ctx.conta, cenaId: ctx.cenaId, piso: ctx.piso, bloco, geo: ctx.geo, midia: ctx.midia }, conteudo, onde !== naHora);
       }
     }
     agendar();
@@ -550,6 +554,7 @@ export function criarMascara({
       if (!feito) { semArte.add(alvo.conteudo); alvos.delete(caminho); return; }
       const senha = await comPrazo(token, PRAZO_DO_ENVIO_MS);
       if (!vale()) return;
+      if (!vazio) subindo.set(caminho, alvo.conteudo);
       const r = await enviarMidia({ rpc, enviar, base, token: senha, sala: salaId, opId: novoId(), caminho, ...feito });
       if (g !== geracao || fora) return;
       if (r.ok) {
@@ -576,6 +581,8 @@ export function criarMascara({
       if (g !== geracao || fora) return;
       if (e?.aviso === AVISOS_MIDIA_SALA.SEM_WEBP) { faltaWebp = true; alvos.delete(caminho); return; }
       falhou = e?.message ?? e;
+    } finally {
+      subindo.delete(caminho);
     }
     falhas += 1;
     alvo.falhas += 1;
@@ -588,28 +595,34 @@ export function criarMascara({
     rodando = true;
     const g = geracao;
     const mudados = new Map();
+    // O caminho é sempre o mesmo, então a conta precisa ser avisada de que a arte mudou. Perdido, ela relê na próxima vista.
+    const avisar = (onde) => {
+      const m = mudados.get(onde);
+      mudados.delete(onde);
+      rpc("emitir", { p_sala: salaId, p_publico: "conta", p_conta: m.conta, p_evento: EVENTO_DA_MASCARA,
+        p_payload: { cenaId: m.cenaId, piso: m.piso, blocos: [...m.blocos].sort((a, b) => a - b) } });
+    };
     try {
       while (!fora && g === geracao) {
         const agora = relogio.agora();
         const prontos = [...alvos].filter(([, a]) => a.em <= agora)
-          .sort(([, a], [, b]) => (a.conteudo === VAZIO ? 0 : 1) - (b.conteudo === VAZIO ? 0 : 1) || a.em - b.em || a.bloco - b.bloco);
+          .sort(([, a], [, b]) => (a.conteudo === VAZIO ? 0 : 1) - (b.conteudo === VAZIO ? 0 : 1) || a.em - b.em || (a.onde < b.onde ? -1 : a.onde > b.onde ? 1 : a.bloco - b.bloco));
         if (!prontos.length) break;
         await Promise.all(prontos.slice(0, ENVIOS_JUNTOS).map(([caminho, a]) => umEnvio(caminho, a, mudados)));
         if (g !== geracao || fora) break;
         acertar();
         conferirEsperas();
         conferirAviso();
+        // Quem não tem mais nada para agora é avisado já: a imagem dele não espera a dos outros.
+        const faltam = new Set([...alvos.values()].filter((a) => a.em <= relogio.agora()).map((a) => a.onde));
+        for (const onde of [...mudados.keys()]) if (!faltam.has(onde)) avisar(onde);
       }
     } finally {
       rodando = false;
       recortar.soltar?.();
       agendar();
     }
-    // O caminho é sempre o mesmo, então a conta precisa ser avisada de que a arte mudou. Perdido, ela relê na próxima vista.
-    for (const m of mudados.values()) {
-      rpc("emitir", { p_sala: salaId, p_publico: "conta", p_conta: m.conta, p_evento: EVENTO_DA_MASCARA,
-        p_payload: { cenaId: m.cenaId, piso: m.piso, blocos: [...m.blocos].sort((a, b) => a - b) } });
-    }
+    for (const onde of [...mudados.keys()]) avisar(onde);
   }
 
   const conferirEsperas = () => {
@@ -620,14 +633,15 @@ export function criarMascara({
     });
   };
 
+  /* Os arquivos do lugar que mostram, ou vão mostrar quando o envio terminar, algo fora da borda nova. */
+  const quePassam = (onde, borda) => new Set([...feitos, ...subindo].filter(([caminho, tem]) => {
+    const c = lerCaminho(caminho);
+    return ondeDe(c.conta, c.cena, c.piso) === onde && !cabeEm(tem, borda.get(c.bloco));
+  }).map(([caminho]) => caminho));
+
   /* A conta perdeu parte do que lembrava: o arquivo que mostra o que saiu fica vazio antes de a vista nova valer. */
   async function apagarAntes(onde, borda) {
-    const caminhos = new Set();
-    for (const [caminho, tem] of feitos) {
-      const c = lerCaminho(caminho);
-      if (ondeDe(c.conta, c.cena, c.piso) !== onde || cabeEm(tem, borda.get(c.bloco))) continue;
-      caminhos.add(caminho);
-    }
+    const caminhos = quePassam(onde, borda);
     // O recorte que estava a caminho cai fora por `vale`. O vazio que já está na fila fica com a espera dele.
     for (const [caminho, a] of alvos) if (a.onde === onde && a.conteudo !== VAZIO) alvos.delete(caminho);
     // A vista vai de novo ao banco mesmo se voltar ao que era, e com ela a borda.
@@ -668,7 +682,7 @@ export function criarMascara({
 
   function perdeu() {
     geracao += 1;
-    for (const m of [contextos, feitos, alvos, venceram, semEspaco, semArte]) m.clear();
+    for (const m of [contextos, feitos, alvos, mudouEm, venceram, semEspaco, semArte]) m.clear();
     for (const e of esperas) e.pronto();
     esperas = [];
     listados = null;
@@ -704,21 +718,24 @@ export function criarMascara({
       // A primeira vista deste mandato: a época pode ter mudado com o projetor fora, e a área nova reabriria o arquivo velho.
       if (base && !antes) {
         await esperarLista();
-        const velho = [...feitos].some(([caminho, tem]) => {
-          const c = lerCaminho(caminho);
-          return ondeDe(c.conta, c.cena, c.piso) === onde && !cabeEm(tem, r.borda.get(c.bloco));
-        });
-        if (velho) await apagarAntes(onde, r.borda);
+        if (quePassam(onde, r.borda).size) await apagarAntes(onde, r.borda);
       }
       return { blocos: r.blocos, area: r.area, assinatura: `${arte}:${r.midia}:${refeitas}` };
     },
 
     gravada({ conta, epoca, cena, piso, vista }) {
       const r = resultados.get(vista);
-      contextos.set(ondeDe(conta, cena.id, piso), {
-        conta, cenaId: cena.id, piso, epoca, memoria: vista.area?.memoria ?? null, geo: r?.geo ?? null, midia: r?.midia ?? null, borda: r?.borda ?? new Map(),
+      const onde = ondeDe(conta, cena.id, piso);
+      const borda = r?.borda ?? new Map();
+      const antes = contextos.get(onde)?.borda;
+      const agora = relogio.agora();
+      const mudou = !antes || antes.size !== borda.size || [...borda].some(([bloco, conteudo]) => antes.get(bloco) !== conteudo);
+      const quieto = agora - (mudouEm.get(onde) ?? -Infinity) >= JUNTAR_ENVIOS_MS;
+      if (mudou) mudouEm.set(onde, agora);
+      contextos.set(onde, {
+        conta, cenaId: cena.id, piso, epoca, memoria: vista.area?.memoria ?? null, geo: r?.geo ?? null, midia: r?.midia ?? null, borda,
       });
-      acertar();
+      acertar(mudou && quieto ? onde : null);
     },
 
     /** O mandato se foi: outro aparelho pode ter enviado, e nada do que se sabia do R2 vale. */

@@ -1,5 +1,97 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-30 · PUBLICAÇÃO DA 0.21.0 (MAPA NAS SALAS)
+
+Tudo o que as sessões de 28 e 29/12 abaixo chamam de branch sem commit foi junto na branch `vtt-juncao` e publicado no `main` em
+2026-12-30. O SQL das Salas permanentes e do uso das Salas e o Worker com o segredo do envio já estavam em produção desde 29/12.
+O que falta provar com contas reais está em `a-fazer.md`.
+
+## SESSÃO DE 2026-12-29 · FORMATO E IMAGEM DO TOKEN
+
+Branch `vtt-juncao`, sem commit. Feedback "imagem em token não é intuitivo", "token sem ser redondo" e "token sem ficha". Entraram o formato
+Original, Trocar Imagem no menu do token, soltar a imagem em cima de um token e o Token sem Imagem na gaveta. O jogador vê o mesmo
+formato sem SQL: a proporção do retrato diz qual é. Guia em `docs/afty-encontros.md`, "Formato e imagem do token". Assert
+`t-vtt-forma`. Visto na tela com a Sala de mentira, em PixiJS e Canvas, no computador e em 390x844.
+
+## SESSÃO DE 2026-12-29 · LIGAR FICHA A UM TOKEN
+
+Branch `vtt-juncao`, sem commit. Feedback "melhor conectar uma ficha a um token que o contrário". O token posto no mapa sem ficha ganha
+uma depois, do inventário ou de um personagem que já está no Encontro. A `arte` passou a valer em todo tipo de combatente, com
+`forma: "livre"` já no modelo (o desenho dela é de outra tarefa). Sem SQL. Guia em `docs/afty-encontros.md`, "Ligar Ficha a um token".
+Asserts `t-vtt-ligar-ficha`, `t-vtt-tokens` e `t-sala-vtt`. Falta ver na tela.
+
+## SESSÃO DE 2026-12-29 · O MAPA QUE ENTRAVA COLOSSAL E O AJUSTAR GRADE
+
+Branch `vtt-juncao`, sem commit. Feedback "Mapa naturalmente colossal". O Importar Mapa ainda pedia Pixels por Célula às cegas para
+imagem comum, e a primeira marca da gaveta aceitava célula comum com até 120 casas. Agora toda imagem passa pela mesma calibração,
+com 30 casas como padrão, e o Ajustar Grade reabre a grade de um mapa já importado. Junto saíram três defeitos: nome com o tamanho em
+px (`8000x8000`) quebrava a marca, Usar Sem Grade num piso vazio ignorava o tamanho escolhido, e a calibração do Foundry sem escala
+nunca era aceita pelo Worker. Guia em `docs/afty-encontros.md`, "A gaveta de baixo e o soltar arquivo". Asserts `t-vtt-grade` e
+`t-vtt-telas`.
+
+## SESSÃO DE 2026-12-29 · CENA EM BRANCO À VISTA DE QUEM JOGA
+
+A cena nascia sem largura nem altura, `caixaDoPiso` voltava null e quem joga só recebia o próprio token. Agora ela nasce com 30 por 30
+casas (`cenaEmBranco`, `CASAS_DA_CENA_EM_BRANCO`, em `vtt/contrato-cena.js`). A que já existia não é regravada: sem tamanho e sem imagem
+no piso, a borda da visão é de 20.000 px para cada lado da origem, porque os tokens dela também estão em posições negativas. A regra de
+visão não mudou. A memória do explorado só guarda posição positiva, então na cena antiga o lado negativo não fica lembrado depois de sair
+da vista. Asserts: `t-vtt-projecao`, parte 16.
+
+## SESSÃO DE 2026-12-28 · ABA ENCONTROS E SALAS
+
+Branch `vtt-aba`, sem commit, publicação prevista para 31/12 depois do teste do autor. Encontros e Salas viraram um item só no menu do site e uma página só, na composição B (Salas em cima), em `/Criatura`, `/Jogador` e `/Afty`. Criar Sala é um passo, com o Encontro nascendo por trás. O armazenamento por Sala e da conta vem de `uso_das_salas` (SQL da worktree `.vtt-usabilidade`, por aplicar), e sem ela a tela só esconde os números. Descrição em `docs/afty-encontros.md`, "A aba Encontros e Salas". Assert `t-encontros-salas`, e o `t-app-rotas` passou a esperar a barra do site em `/Afty/Encontros`. No caminho saiu um defeito antigo: a barra do topo no celular não ocupava a largura toda nas bibliotecas públicas.
+
+## SESSÃO DE 2026-12-28 · MAPA NO GRUPO SITE (branch `vtt-site`, a publicar em 31/12)
+
+- **Onde:** `GRUPOS_DO_VTT` (`rota-encontros.js`) tem `afty` e `site`. `/EraDeOuro` e `/Eclesiastes` seguem só com `dev_vtt`.
+- **Ação da 2.5.2 só conta** (decisão do autor): o ataque do Mestre pelo mapa soma a Ação (`comAcaoContada`, `m252-vital.js`) e nunca é impedido. Passou do limite, a janela Atacar e a parte Ações da Ficha mostram "Ação Comum Acima do Limite: 2 de 1". O Ataque de Oportunidade não soma de novo, porque o aceite já gastou a Reação. PE não mudou. Área rolada alvo por alvo conta uma Ação por alvo, e Recuperar desfaz.
+- **Pedido de dano por cima do mapa:** `PedidosNoMapa` (`LutaDoMestre.jsx`) mostra até dois, com Aceitar e Recusar. O que espera um jogador fica só na aba Pedidos.
+- **Nuvem:** no site as chaves do mapa são lidas só ao entrar nos Encontros. Ver `docs/nuvem-supabase.md`, "Chaves do VTT na nuvem".
+- **Asserts:** `t-vtt-liberacao`, `t-acoes-do-turno`, `t-vtt-preserva` e `t-app-entradas`. Os blocos "sem o mapa" de `t-vtt-preserva`, `t-sala-co-mestre`, `t-sala-recuperacao`, `t-vtt-migracao` e `t-vtt-tokens` passaram a usar `eradeouro`.
+
+## SESSÃO DE 2026-12-28 · A GAVETA DE BAIXO E O SOLTAR ARQUIVO NO MAPA
+
+Branch `vtt-gaveta`, sem commit. O Mestre arrasta combatentes, criaturas, tokens e imagens da gaveta para o mapa, e solta arquivos do
+computador direto nele. Token com arte própria, calibração da grade, convite na Sala sem cena e a folha Mapas e Tokens no celular. As
+imagens guardadas ficam só no aparelho (decisão do autor). Sem SQL. Guia em `docs/afty-encontros.md`, "A gaveta de baixo e o soltar
+arquivo". Asserts `t-vtt-gaveta`, `t-vtt-midia` e `t-sala-vtt`. Provado na bancada de Supabase de mentira, no computador e no celular.
+
+## SESSÃO DE 2026-12-29 · SALAS PERMANENTES E 5 POR CONTA (BANCO)
+
+Decisões do autor: a Sala não fecha mais por ficar parada, e o limite de abertas vai de 2 para 5. Migração `20261229120000_salas_permanentes.sql`, aplicada em 2026-12-29, espelhada no `salas.sql`. Interruptor `tetos.salas_permanentes`, limite por conta em `limite_de_salas`. O Registro, os desenhos apagados e os materiais escondidos podam o antigo em vez de travar a Sala. A Política de Privacidade mudou junto. Prova `prova-salas-permanentes-pglite`. Guia: `docs/nuvem-supabase.md`, "A Sala permanente". O que falta está em `a-fazer.md`.
+
+## SESSÃO DE 2026-12-28 · ARMAZENAMENTO DE CADA SALA (BANCO)
+
+A RPC `public.uso_das_salas()` devolve, só a quem criou, as imagens de cada Sala com o limite dela e o total da conta com o que aguarda apagar. Migração `20261228120000_uso_das_salas.sql`, aplicada em 2026-12-29 junto da permanente, espelhada no `salas.sql`. Vale com e sem o apoio, em qualquer ordem. Prova `prova-uso-das-salas-pglite`. Guia: `docs/nuvem-supabase.md`, "O armazenamento de cada Sala".
+
+## SESSÃO DE 2026-12-26 · MAPA LIBERADO NO /AFTY (T-52)
+
+Ordem do autor: o mapa oficial só no `/Afty`, para os amigos coletarem impressões. `vttLigado(armazem, grupo)` liga o grupo `afty` sem chave, e os outros seguem só com `dev_vtt`. A Sala usa o grupo dela, inclusive na recuperação. A nuvem lê as chaves do mapa em `/Afty`, na Sala e no aparelho que já tem mapa. Assert `t-vtt-liberacao`. As migrações `20261225220000`, `20261225230000` e `20261225233000` foram aplicadas no projeto. Como desligar: `docs/nuvem-supabase.md`, "Para desligar, nesta ordem".
+
+## SESSÃO DE 2026-12-25 · REVISÃO VISUAL DO MAPA DOS ENCONTROS (VTT)
+
+Branch `visual-vtt`, fora do `main`. O autor aprovou as capturas do celular e a moldura flutuante virou o padrão do mapa (etapa 17), ainda atrás de `dev_vtt`. A Fixa volta por Configurações, Avançadas, Moldura, com `fixa` escrita na chave do aparelho. Descrição em `docs/afty-encontros.md`, "A moldura do mapa".
+
+- **Feito nas etapas de 1 a 16:** ilhas por cima do mapa, coluna de ícones, cartão da ferramenta, uma barra só para quem joga, PV e PE no canto, botão nas portas, barra fixa no celular, menu do token em três grupos sem o que nunca vale, câmera que só anda se precisar, arte inteira, nome e Vida legíveis de longe, Livros no trilho e menu do site em ícones. A janela Atacar (etapa 1C) espera o Pistoleiro.
+- **Token sem aro** (decisão do autor, no lugar do aro por lado e do anel da vez): a arte ocupa o lado inteiro do token, a vez é só a seta e o nome, e o selecionado leva um contorno claro e fino. Token sem arte tem fundo cinza.
+- **Setinhas e WASD** movem o token selecionado (`andar-no-teclado.js`, assert `t-vtt-andar`), pelo caminho do arrasto. Segurar a tecla é um movimento só, na Sala e no Desfazer.
+- **Notas soltas, alfinete opcional** (decisão do autor): o painel Notas é a única entrada. A nota nasce na lista, e Prender no Mapa a transforma em alfinete quando o lugar importa. Soltar do Mapa a devolve, e clicar no alfinete a abre. A solta do Mestre chega a quem está no público, sem depender de visão. A de jogador também, na mesma cena, sem contar o piso de quem escreveu (migração `20261225220000`, SQL por aplicar). O Quadrado da Área mede pelo lado, decisão do autor.
+- **Visão Parada** (decisão do autor): quem joga ou assiste vê o aviso quando há Mestre na Sala e nenhum aparelho calcula a visão, como com o mapa desligado ou a aba congelada. Some sozinho quando o cálculo volta (`sala-visao.js`, assert `t-sala-visao-parada`, migração `20261225230000`, SQL por aplicar).
+- **Ping com o clique do scroll** (pedido do autor): no ponto clicado, em cima de token ou do chão, com qualquer ferramenta e para todos os papéis. Arrastar com o scroll segue movendo o mapa.
+- **Arte da borda na hora** (Sala, Estrito): a parte nova do mapa sobe assim que o banco aceita a vista, no lugar de esperar 1 s, e só a mudança seguinte é juntada. Um recorte que ainda subia quando a conta perde a visão não chega mais depois dela: a vista nova espera o vazio por cima (`sala-mascara.js`).
+- **Segurar a tecla no mapa:** o trecho sem gravar é largado na hora se a vez passa, o token muda de piso, é levado por outra pessoa ou deixa de ser de quem anda, e para na borda do mapa. Medido na Sala, 30 casas ao lado de uma porta aberta: um toque por casa faz 30 gravações e de 30 a 34 envios de imagem, e segurando são 1 e 8.
+- **Botão na Porta, só a que ele vê** (decisão do autor): a porta atrás de outra porta ou de parede não tem botão, mesmo ao alcance. A regra é da tela, e o banco segue conferindo só a distância. O botão continua com o Encontro Finalizado, também por decisão do autor.
+- **Porta que fechava à vista:** inteira na borda direita ou no pé da área à vista, ela chegava a quem joga ainda Aberta, no desenho e no botão (`portaTocaA`, `vtt/projecao.js`).
+- **O próprio token nunca some na névoa** (defeito visto pelo autor): quem passava por uma porta sem Mestre com a Sala aberta via só a seta e o contorno, porque a vista só anda no aparelho do Mestre e a névoa cobria a arte. A arte, a Vida e o nome do token que a pessoa controla agora vão por cima da névoa, só na tela dela e na Prévia de Jogador dela (`porCimaDaNevoa`, `desenho-comum.js`). Medido no Chrome com janela: com a aba do Mestre escondida ou minimizada por mais de 6 minutos a vista segue andando. Com ela fechada, fica o aviso Vista Pausada Sem Mestre.
+- **Marcar Como Alvo para o Mestre** (decisão do autor): no menu do token, na Sala e fora dela, nos dois desenhistas. O ataque começa no alvo marcado. A marca é só da tela dele e fica até desmarcar (decisão do autor). Dono continua fora do menu. O aviso "Alvo: Nome" é neutro e com a mira, para ele e para quem joga: âmbar segue só para problema.
+- **Abas do painel da Sala:** no painel estreito (tablet deitado, celular e coluna do computador) são todas iguais e só com o ícone, com 44 px no toque. O nome da aba aberta volta quando há 380 px. O autor aprovou só os ícones.
+- **Decisão do autor:** Pedir Dano e Pedir Cura continuam disponíveis com o Encontro Finalizado.
+- **Desenho com Selecionar, Mover e Apagar** (pedido do autor): as opções de Desenhar e de Área tinham ficado na aba Ferramentas, do outro lado da tela, e quem ligava a ferramenta não via nenhuma. Agora abrem no cartão da ferramenta, e na folha no celular. Provado na Sala com Mestre e jogadora: selecionar, mover, cor, apagar e desfazer chegam à outra tela.
+- **Área com os cinco tipos e mira nova** (pedido do autor): ícones para Cone, Linha, Esfera, Cilindro e Quadrado (novo), origem no token, eixo no cursor, prévia antes de confirmar, e a colocada se move, gira e apaga. As casas dos quatro tipos antigos não mudaram.
+- **Régua de arrastar e soltar** (pedido do autor): some ao soltar, encaixa no centro da casa e do token, e o texto acompanha o cursor. Na Sala, os outros a veem ao vivo (abaixo).
+- **Régua e Área ao vivo na Sala** (decisão do autor): com o nome de quem mede, só para quem pode ver a medida inteira, filtrada no aparelho do Mestre antes de sair. A do Mestre nasce escondida, com o botão Mostrar à Sala. Migração `20261225233000`, SQL por aplicar, asserts `t-sala-medidas` e prova `prova-medida-ao-vivo-pglite`. Um minuto medindo sem parar fez 278 envios e 1.390 mensagens do Realtime com dois Mestres e uma pessoa vendo: cada envio conta 1, mais 1 por Mestre, mais 2 por pessoa que vê.
+- **Saíram da fila:** o botão dos Livros sobre os controles, a faixa clara quando a área do mapa cresce (máscara do PixiJS que não acompanhava o tamanho) e a troca de painel de fora da moldura.
+
 ## SESSÃO DE 2026-12-24 · ENVIO DE MÍDIA: DOIS ABUSOS FECHADOS
 
 Do teste de segurança, anteriores aos apoiadores e só com o mapa ligado. (1) `midia_pode_enviar` agora pede o segredo do Worker (o mesmo `SEGREDO_FAXINA`), então a conta logada não cobra espaço nem envio sem mandar o arquivo. (2) Envios do dia ganharam teto do gratuito, `midia_envios_gratuito_dia` (20.000 de 30.000), na migração `20261224140000_teto_de_envios.sql` e no `salas.sql`, porque o envio repetido de um arquivo de verdade passa pelo segredo. Contas grátis ainda podem esgotar a parte gratuita, nunca a de quem apoia. Prova nova: `prova-abuso-midia-pglite.mjs` (25). Nada aplicado nem publicado, passos em `docs/nuvem-supabase.md`.
@@ -24301,3 +24393,10 @@ deixou em aberto".
   O dono do alvo segue podendo aceitar à mão.
 - **T1 a T3.** Meta nova do tempo real valendo, redesenho só com um dos sinais, sem juntar campainhas
   (`docs/vtt-tempo-real-plano.md`, parte 8).
+
+## 2026-12-25: a Explosão Encadeada do Conjurador rola o dado
+
+Decisão do autor (feedback do Lucky), no /Jogador e no /Afty. Até aqui a habilidade só escrevia o "!" na fórmula (decisão de
+2026-08-07). Agora as rolagens de `rolagensDoFeitico` de um Feitiço de dano levam `explosao: { fixoPorDado }`, o mesmo campo
+do Eclesiastes: cada dado no máximo rola mais um, sem cascata, e a Explosão Máxima soma 4 por dado gerado. A cura e os dados
+que outras habilidades anexam como rolagem à parte não explodem. Assert `t-explosao-conjurador`.

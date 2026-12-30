@@ -11,7 +11,7 @@
       t-vtt-preserva: lista e mapa no mesmo estado (Remover tira o token, Abatido aparece, Levantar Todos), Voltar Turno
       e o Desfazer do Mestre não movem token, combatente sem token vai para a bandeja, Tirar da Cena, o reforço que
       pede iniciativa e o aviso da recusa.
-   5. O menu do token (vtt/menu/): papéis, Indisponível sem sumir, Ações primeiro na vez, o encaixe de T-34 e os textos. */
+   5. O menu do token (vtt/menu/): papéis, o que nunca vale some, o que não dá agora fica Indisponível, Ações primeiro na vez, o encaixe de T-34 e os textos. */
 import { register } from "node:module";
 
 const NOMES_REACT = ["useCallback", "useEffect", "useLayoutEffect", "useMemo", "useRef", "useState", "useSyncExternalStore",
@@ -333,11 +333,11 @@ const cena = { id: "c1", grade: { metrosPorCelula: 1.5 }, pisos: [{ id: "p1", or
   t("sem chave, todos na bandeja", TK.separarTokens({ encontro: enc, chave: null }).bandeja, ["a", "b", "c", "d"]);
 
   const resumos = { a: { pv: 5, pvMax: 20 }, b: null };
-  const montar = (e, extra = {}) => TK.tokensDoMapa({ encontro: e, chave, cena, pisoId: null, resumos, cores: { jogador: "#112233", inimigo: "#aa0000" }, ...extra });
+  const montar = (e, extra = {}) => TK.tokensDoMapa({ encontro: e, chave, cena, pisoId: null, resumos, ...extra });
   let mapa = montar(enc);
   t("o piso 1 mostra só o token dele", mapa.map((x) => x.id), ["a"]);
-  t("o token vem do combatente de agora", mapa[0], { id: "a", x: 10, y: 10, lado: 1, nome: "Ana", cor: "#112233", vida: 0.25, retrato: null, personagem: false, abatido: false, escondido: false, elevacao: 0, versao: 0, ladoDaMesa: "jogador", marcador: true });
-  t("o piso 2", montar(enc, { pisoId: "p2" }).map((x) => [x.id, x.cor, x.vida]), [["b", "#aa0000", null]]);
+  t("o token vem do combatente de agora", mapa[0], { id: "a", x: 10, y: 10, lado: 1, nome: "Ana", vida: 0.25, retrato: null, personagem: false, abatido: false, escondido: false, oculto: false, elevacao: 0, versao: 0, ladoDaMesa: "jogador", marcador: true });
+  t("o piso 2", montar(enc, { pisoId: "p2" }).map((x) => [x.id, x.ladoDaMesa, x.vida]), [["b", "inimigo", null]]);
   const ambos = comTokens({ a: pos(10, 10), b: pos(20, 20) });
   t("a ordem é a da iniciativa", TK.tokensDoMapa({ encontro: enc, chave: ambos, cena }).map((x) => x.id), ["b", "a"]);
   const abatida = { ...enc, combatentes: enc.combatentes.map((c) => (c.id === "a" ? { ...c, nome: "Ana Velha", flags: { ...c.flags, abatido: true } } : c)) };
@@ -348,6 +348,19 @@ const cena = { id: "c1", grade: { metrosPorCelula: 1.5 }, pisos: [{ id: "p1", or
     TK.tokensDoMapa({ encontro: enc, cena, chave: comTokens({ a: pos(1, 1), b: pos(2, 2, { tamanhoManual: "enorme" }) }), espacos: { a: { tamanho: "grande", metrosOcupados: 3 } } }).map((x) => [x.id, x.lado]),
     [["b", 3], ["a", 2]]);
   t("Escondido vai com a marca na vista do Mestre", TK.tokensDoMapa({ encontro: enc, cena, chave: comTokens({ a: pos(1, 1, { escondido: true }) }) })[0].escondido, true);
+  {
+    const comVisao = (visao) => ({ ...enc, combatentes: enc.combatentes.map((c) => (c.id === "a" ? { ...c, visao } : c)) });
+    const ver = (visao, escondido) => { const [x] = TK.tokensDoMapa({ encontro: comVisao(visao), cena, chave: comTokens({ a: pos(1, 1, { escondido }) }) }); return [x.oculto, x.escondido]; };
+    t("Oculto e Escondido são independentes", [ver("oculta", false), ver("nome", true), ver("oculta", true), ver("aberta", false)], [[true, false], [false, true], [true, true], [false, false]]);
+    const pessoa = { ...enc, combatentes: enc.combatentes.map((c) => (c.id === "a" ? { ...c, tipo: M.TIPO.PERSONAGEM, visao: "oculta" } : c)) };
+    t("personagem nunca é Oculto", TK.tokensDoMapa({ encontro: pessoa, cena, chave: comTokens({ a: pos(1, 1) }) })[0].oculto, false);
+  }
+  {
+    const comLado = (tipo, lado) => ({ ...enc, combatentes: enc.combatentes.map((c) => (c.id === "a" ? { ...c, tipo, flags: { ...c.flags, lado } } : c)) });
+    const ver = (tipo, lado) => { const [x] = TK.tokensDoMapa({ encontro: comLado(tipo, lado), cena, chave: comTokens({ a: pos(1, 1) }) }); return ["cor" in x, x.ladoDaMesa]; };
+    t("o token leva o lado, e não leva cor", [ver("personagem", "jogador"), ver("personagem", "inimigo"), ver("criatura", "aliado"), ver("criatura", "inimigo"), ver("marcador", "jogador")],
+      ["jogador", "inimigo", "aliado", "inimigo", "jogador"].map((l) => [false, l]));
+  }
   t("sem Encontro ou sem cena, nada", [TK.tokensDoMapa({ encontro: null, cena, chave }), TK.tokensDoMapa({ encontro: enc, cena: null, chave })], [[], []]);
   const espacos = TK.espacosDoEncontro({ encontro: enc });
   t("o espaço do marcador pelo motor: Médio", [espacos.a.tamanho, espacos.d.tamanho], ["medio", "medio"]);
@@ -458,12 +471,114 @@ const cena = { id: "c1", grade: { metrosPorCelula: 1.5 }, pisos: [{ id: "p1", or
   t("a recusa do mapa vira o aviso da tela", e.aviso?.texto, AV.FORA_DO_MAPA);
   t("lista e chave: nada do VTT entra no Encontro", /cenaAtiva|"tokens"|trilha|removidos/.test(arm.getItem(LISTA)), false);
 
-  // Sem dev_vtt, nada grava.
-  const arm2 = new Armazem({ [LISTA]: arm.getItem(LISTA) });
-  const B = componente(() => useEncontro(ID, useListaDeEncontros("site", { armazem: arm2 }), { armazem: arm2 }));
+  // No grupo sem o mapa, e sem dev_vtt, nada grava.
+  const arm2 = new Armazem({ [CHAVE_LISTA.eradeouro]: arm.getItem(LISTA).replaceAll('"grupo":"site"', '"grupo":"eradeouro"') });
+  const B = componente(() => useEncontro(ID, useListaDeEncontros("eradeouro", { armazem: arm2 }), { armazem: arm2 }));
   const b = B.render();
   t("sem dev_vtt: as ações do mapa não gravam", [TK.operarNoMapa(b.acoes, { tipo: "TROCAR_CENA", cenaId: "c1" }).ok, arm2.getItem(KEY)], [false, null]);
   t("sem dev_vtt: Remover segue removendo", (() => { TK.removerComToken(b.acoes, "m3"); return B.render().encontro.combatentes.some((c) => c.id === "m3"); })(), false);
+}
+
+/* ---------- 4b. LIGAR FICHA A UM TOKEN (2026-12-29): o Encontro e o mapa juntos, pelas `acoesComMapa` da tela ---------- */
+{
+  const SHA = "a".repeat(64);
+  const gob = { id: "gob", name: "Goblin", core: { nd: 5, bonusTreinamento: 4, patamar: "comum" }, attributes: {}, stats: { hpMax: 40, peMax: 10, defesa: 12, iniciativa: 3 }, saves: {}, features: [] };
+  const { createBlankAfty } = await import(new URL("systems/afty/afty-schema.js", SRC).href);
+  const branca = createBlankAfty();
+  const yuji = { ...branca, id: "yuji", name: "Yuji", rulesVersion: "player" };
+  const token = (id, extra = {}) => M.criarMarcador({ nome: "Serpente", id, lado: "aliado", pvMax: 9, arte: { midia: SHA }, ...extra });
+  const montar = (combatentes, tokens, status = "planejando") => {
+    const arm = new Armazem({
+      dev_vtt: "1", fm_creatures_v1: JSON.stringify([gob]), fm_creatures_player_v1: JSON.stringify([yuji]),
+      [CHAVE_LISTA.site]: JSON.stringify([{ ...M.criarEncontro({ nome: "Ponte", grupo: "site", id: ID, agora: () => 500 }), status, combatentes }]),
+      [KEY]: JSON.stringify(comTokens(tokens)),
+    });
+    const A = componente(() => useEncontro(ID, useListaDeEncontros("site", { armazem: arm }), { armazem: arm }));
+    const x = { arm, e: A.render(), quem: (id) => x.e.encontro.combatentes.find((c) => c.id === id) ?? null, entrada: (id) => x.e.inventario.porId.get(id) };
+    x.fazer = (fn) => { const r = fn(TK.acoesComMapa(x.e.acoes, x.e.encontro)); x.e = A.render(); return r; };
+    x.texto = () => arm.getItem(KEY);
+    x.token = (id) => JSON.parse(x.texto()).tokens[id] ?? null;
+    return x;
+  };
+  const aqui = { tk: pos(70, 30, { escondido: false, elevacao: 3, tamanhoManual: "grande" }) };
+
+  const a = montar([token("tk")], aqui);
+  const k0 = a.texto();
+  t("a criatura do inventário entra no lugar do token, com a Vida dela e sem tocar o mapa", [a.fazer((x) => x.ligarFicha("tk", a.entrada("gob"))).ok, a.quem("tk").tipo, a.quem("tk").visao, a.quem("tk").arte, a.e.derivado.resumos.tk.pvMax, a.texto() === k0],
+    [true, "criatura", "nome", { midia: SHA }, 40, true]);
+  t("e o que foi gravado volta igual na próxima abertura", M.normalizarEncontro(JSON.parse(a.arm.getItem(CHAVE_LISTA.site))[0]).combatentes[0].arte, { midia: SHA });
+
+  const p = montar([token("tk"), token("outro")], aqui);
+  t("o personagem também, e o token à vista continua à vista", [p.fazer((x) => x.ligarFicha("tk", p.entrada("yuji"))).ok, p.quem("tk").tipo, p.quem("tk").nome, p.token("tk").escondido, p.texto() === k0], [true, "personagem", "Yuji", false, true]);
+  t("a ficha que já entrou é recusada com o motivo", (({ ok: foi, erro: porque }) => [foi, porque, p.quem("outro").tipo])(p.fazer((x) => x.ligarFicha("outro", p.entrada("yuji")))), [false, "Ficha Já no Encontro", "marcador"]);
+
+  const o = montar([token("tk", { lado: "inimigo" })], aqui);
+  t("o personagem não tem visão: o token Oculto vira Escondido, na mesma posição", [o.quem("tk").visao, o.fazer((x) => x.ligarFicha("tk", o.entrada("yuji"))).ok, o.token("tk")],
+    ["oculta", true, { ...JSON.parse(k0).tokens.tk, escondido: true, versao: JSON.parse(k0).tokens.tk.versao + 1 }]);
+  const semToken = montar([token("tk", { lado: "inimigo" })], {});
+  t("fora do mapa não há o que esconder", [semToken.fazer((x) => x.ligarFicha("tk", semToken.entrada("yuji"))).ok, semToken.quem("tk").tipo], [true, "personagem"]);
+
+  const daSala = (extra = {}) => ({ ...M.criarPersonagem({ id: "jog", name: "Megumi" }, { chave: "sala", id: "jog", dono: { conta: "c1", papel: "jogador" } }), ...extra });
+  const s = montar([token("tk"), daSala()], aqui);
+  t("o personagem fora do mapa assume a posição do token, e o marcador sai dos dois lados", [s.fazer((x) => x.ligarPersonagem("tk", "jog")).ok, s.e.encontro.combatentes.map((c) => [c.id, c.dono.conta, c.arte]), Object.keys(JSON.parse(s.texto()).tokens),
+    (({ versao: _v, ...r }) => r)(s.token("jog")), !!JSON.parse(s.texto()).removidos.tk],
+  [true, [["jog", "c1", { midia: SHA }]], ["jog"], (({ versao: _v, ...r }) => r)(JSON.parse(k0).tokens.tk), true]);
+  const s2 = montar([token("tk"), daSala()], { ...aqui, jog: pos(5, 5, { tamanhoManual: "pequeno", escondido: true }) });
+  s2.fazer((x) => x.ligarPersonagem("tk", "jog"));
+  t("o que já estava no mapa muda de lugar, guarda o Tamanho Manual dele e segue escondido", [s2.token("jog").x, s2.token("jog").tamanhoManual, s2.token("jog").escondido, s2.token("tk")], [70, "pequeno", true, null]);
+  const s3 = montar([token("tk", { lado: "inimigo" }), daSala()], aqui);
+  s3.fazer((x) => x.ligarPersonagem("tk", "jog"));
+  t("fora do mapa, ele herda o Escondido do token Oculto, que não revela a posição", s3.token("jog").escondido, true);
+
+  /* Quem JÁ tinha token mantém a visibilidade dele, dos dois lados: ligar nunca esconde quem os outros viam. A prova é a vista do Rui
+     (a mesma conta do projetor), com a luta ativa e a vez na Lia. */
+  const { canonicoDaPrevia } = await import(new URL("systems/afty/encontros/vtt/telas/previa-de-jogador.js", SRC).href);
+  const { projetarVista } = await import(new URL("systems/afty/encontros/vtt/projecao.js", SRC).href);
+  const cenaAberta = { id: "c1", nome: "Pátio", largura: 1024, altura: 1024, grade: { celulaPx: 64, metrosPorCelula: 1.5 }, ambiente: { luz: "plena" },
+    pisos: [{ id: "p1", nome: "Térreo", ordem: 0, mapas: [], paredes: [], portas: [], luzes: [], regioes: [] }] };
+  const doJogador = (id, name) => M.criarPersonagem({ id, name }, { chave: "sala", id, dono: { conta: `conta-${id}`, papel: "jogador" } });
+  const oRuiVe = (x) => {
+    const { encontro } = x.e;
+    const chave = JSON.parse(x.texto());
+    const canonico = canonicoDaPrevia({ cena: cenaAberta, piso: "p1", encontro, tokensDoPiso: TK.tokensDoMapa({ encontro, chave, cena: cenaAberta }), sala: { delegacoes: [] } });
+    return Object.fromEntries(projetarVista(canonico, { conta: "conta-rui", papel: "jogador", controla: [] }, {}).tokens.map((k) => [k.combatenteId, [k.x, k.y]]));
+  };
+  const naLuta = (tk, lia) => {
+    const x = montar([token("tk", { lado: "inimigo" }), doJogador("lia", "Lia"), doJogador("rui", "Rui")], { tk: pos(70, 30, tk), rui: pos(90, 90), ...(lia ? { lia: pos(5, 5, lia) } : {}) });
+    x.fazer((a2) => a2.despachar({ tipo: "COMECAR", rolagens: { tk: 5, lia: 18, rui: 9 } }));
+    const antes = oRuiVe(x);
+    const { ok: foi } = x.fazer((a2) => a2.ligarPersonagem("tk", "lia"));
+    return [foi, x.e.encontro.ativoId, antes, x.token("lia").escondido, oRuiVe(x)];
+  };
+  t("a Lia que o Rui via continua à vista no lugar do token Oculto", naLuta({}, {}), [true, "lia", { lia: [5, 5], rui: [90, 90] }, false, { lia: [70, 30], rui: [90, 90] }]);
+  t("e também no lugar de um token Escondido no Mapa", naLuta({ escondido: true }, {}), [true, "lia", { lia: [5, 5], rui: [90, 90] }, false, { lia: [70, 30], rui: [90, 90] }]);
+  t("a Lia Escondida continua Escondida", naLuta({}, { escondido: true }), [true, "lia", { rui: [90, 90] }, true, { rui: [90, 90] }]);
+  t("e a que estava fora do mapa entra Escondida no lugar do token Oculto", naLuta({}, null), [true, "lia", { rui: [90, 90] }, true, { rui: [90, 90] }]);
+  const s4 = montar([token("tk"), daSala()], { jog: pos(5, 5) });
+  s4.fazer((x) => x.ligarPersonagem("tk", "jog"));
+  t("marcador fora do mapa não tira o personagem do lugar dele", [s4.token("jog").x, s4.quem("tk")], [5, null]);
+
+  /* O mapa que recusa para tudo antes do Encontro. */
+  const recusa = (erroDoMapa) => { const feito = []; return { feito, acoes: { vtt: () => ({ ok: false, erro: erroDoMapa }), ligarFicha: () => feito.push("ficha"), ligarPersonagem: () => feito.push("personagem") } }; };
+  const r1 = recusa("Sem Conexão com a Sala");
+  const parado = { status: "planejando", combatentes: [token("tk", { lado: "inimigo" }), daSala()] };
+  t("se o mapa recusa, o Encontro não muda", [TK.ligarFichaNoToken(r1.acoes, parado, "tk", { tipo: "personagem", ficha: yuji }).erro, TK.ligarPersonagemNoToken(r1.acoes, parado, "tk", "jog").erro, r1.feito], ["Sem Conexão com a Sala", "Sem Conexão com a Sala", []]);
+  t("quem não é marcador, ou já saiu, é recusado", [TK.ligarFichaNoToken(r1.acoes, parado, "jog", {}).erro, TK.ligarPersonagemNoToken(r1.acoes, parado, "zz", "jog").erro, TK.ligarPersonagemNoToken(r1.acoes, parado, "tk", "tk").erro], Array(3).fill(AV.COMBATENTE_AUSENTE));
+
+  /* Na luta, com a vez no token: a ordem e a vez seguem, nos dois casos. */
+  const l = montar([token("tk"), M.criarMarcador({ nome: "Ana", id: "ana" })], aqui);
+  l.fazer((x) => x.despachar({ tipo: "COMECAR", rolagens: { tk: 18, ana: 4 } }));
+  l.fazer((x) => x.ligarFicha("tk", l.entrada("gob")));
+  t("a criatura ligada na vez do token continua na vez", [l.e.encontro.ativoId, l.e.derivado.ordem.map((c) => c.id), l.e.derivado.erros], ["tk", ["tk", "ana"], {}]);
+  l.fazer((x) => x.proximoTurno());
+  l.fazer((x) => x.proximoTurno());
+  t("e a rodada vira normalmente", [l.e.encontro.ativoId, l.e.encontro.rodada], ["tk", 2]);
+  t("o dano entra na Vida da ficha", [l.fazer((x) => x.dano("tk", 5)).ok, l.e.derivado.resumos.tk.pv < 40], [true, true]);
+
+  /* Sem o mapa ligado, as duas ações valem sozinhas. */
+  const semMapa = new Armazem({ [CHAVE_LISTA.eradeouro]: JSON.stringify([{ ...M.criarEncontro({ nome: "Guilda", grupo: "eradeouro", id: ID, agora: () => 500 }), combatentes: [token("tk"), daSala()] }]) });
+  const B = componente(() => useEncontro(ID, useListaDeEncontros("eradeouro", { armazem: semMapa }), { armazem: semMapa }));
+  t("sem o mapa, ligar ao personagem só mexe no Encontro", [B.render().acoes.ligarPersonagem("tk", "jog").ok, B.render().encontro.combatentes.map((c) => c.id), B.render().aviso, semMapa.getItem(KEY)], [true, ["jog"], null, null]);
 }
 
 /* ============================================================ */
@@ -479,10 +594,26 @@ const cena = { id: "c1", grade: { metrosPorCelula: 1.5 }, pisos: [{ id: "p1", or
   t("tudo livre quando a tela liga tudo", l.filter((i) => i.motivo).length, 0);
   t("na vez do token, Ações em primeiro", ids(MENU.montarMenu({ ...base, papel: "mestre", naVez: true }, []))[0], "acoes");
   l = MENU.montarMenu({ ...base, papel: "mestre", ligados: {} }, []);
-  t("sem o que a tela liga, Indisponível sem sumir do lugar", [l.length, l.filter((i) => i.motivo).map((i) => i.id)], [11, ["abrirFicha", "marcarAlvo", "acoes", "danoECura", "condicoes", "dono"]]);
-  t("o motivo em Title Case", MENU.montarMenu({ ...base, papel: "mestre", ligados: {} }, [])[0].motivo, "Indisponível");
-  t("personagem não tem visão", MENU.montarMenu({ ...base, papel: "mestre", combatente: { tipo: "personagem" } }, []).find((i) => i.id === "visao").motivo, MENU.MOTIVOS_DO_MENU.PERSONAGEM_SEM_VISAO);
+  t("nunca: o que a tela não liga some", [ids(l), l.filter((i) => i.motivo).length], [["visao", "esconder", "elevacao", "tamanho", "tirar"], 0]);
+  const espera = MENU.MOTIVOS_DO_MENU.ANTES_DA_LUTA;
+  const antes = { aoAbrirFicha: espera, aoMarcarAlvo: false, aoAbrirAcoes: espera, aoDanoECura: espera, aoCondicoes: espera, opcoesDeDono: false };
+  l = MENU.montarMenu({ ...base, papel: "mestre", ligados: antes }, []);
+  t("agora não: fica no lugar, apagado e com o motivo", [ids(l), l.filter((i) => i.motivo).map((i) => [i.id, i.motivo])], [
+    ["abrirFicha", "acoes", "danoECura", "condicoes", "visao", "esconder", "elevacao", "tamanho", "tirar"],
+    ["abrirFicha", "acoes", "danoECura", "condicoes"].map((id) => [id, "Encontro Não Começou"]),
+  ]);
+  t("personagem não tem Visão, e o resto continua", ids(MENU.montarMenu({ ...base, papel: "mestre", combatente: { tipo: "personagem" } }, [])),
+    ["abrirFicha", "marcarAlvo", "acoes", "danoECura", "condicoes", "dono", "esconder", "elevacao", "tamanho", "tirar"]);
+  t("marcador não tem ficha", ids(MENU.montarMenu({ ...base, papel: "mestre", combatente: { tipo: "marcador" }, ligados: antes }, [])), ["visao", "esconder", "elevacao", "tamanho", "tirar"]);
+  t("o jogador com a Ação esperando a vez, e sem o que a tela não liga", MENU.montarMenu({ ...base, papel: "jogador", ehDono: true, ligados: { aoAbrirAcoes: "Fora da Vez" } }, []).map((i) => [i.id, i.motivo]),
+    [["acoes", "Fora da Vez"], ["elevacao", null]]);
+  t("o espectador não tem item quando a tela não liga a ficha", MENU.montarMenu({ ...base, papel: "espectador", ligados: {} }, []), []);
   t("escondido vira Mostrar no Mapa", MENU.montarMenu({ ...base, papel: "mestre", token: { escondido: true } }, []).find((i) => i.id === "esconder").rotulo, "Mostrar no Mapa");
+  const doMestre = (alvoMarcado, extra = {}) => MENU.montarMenu(MENU.contextoDoMenu({
+    id: "x", papel: "mestre", encontro: { combatentes: [{ id: "x", tipo: "criatura" }] }, vtt: { tokens: { x: {} } }, aoMarcarAlvo() {}, alvoMarcado, ...extra,
+  }), []);
+  t("Marcar Como Alvo do Mestre vira Desmarcar no marcado, e só nele", [null, "y", "x"].map((a) => doMestre(a).find((i) => i.id === "marcarAlvo").rotulo), ["Marcar Como Alvo", "Marcar Como Alvo", "Desmarcar Alvo"]);
+  t("Dono segue fora do menu do Mestre", doMestre(null).some((i) => i.id === "dono"), false);
   t("sem token na cena, o que é do mapa fica Indisponível", MENU.montarMenu({ ...base, papel: "mestre", token: null }, []).filter((i) => i.motivo).map((i) => i.id), ["esconder", "elevacao", "tamanho", "tirar"]);
   t("o jogador no que é dele", ids(MENU.montarMenu({ ...base, papel: "jogador", ehDono: true }, [])), ["abrirFicha", "marcarAlvo", "acoes", "danoECura", "condicoes", "elevacao"]);
   t("o jogador no que não é dele", ids(MENU.montarMenu({ ...base, papel: "jogador", ehDono: false }, [])), ["abrirFicha", "marcarAlvo", "danoECura"]);
@@ -513,10 +644,49 @@ const cena = { id: "c1", grade: { metrosPorCelula: 1.5 }, pisos: [{ id: "p1", or
     t(`registro recusa item ${nome}`, (() => { try { MENU.registrarItemDoMenu(item); return "aceitou"; } catch (e) { return e.message.startsWith("Item Inválido"); } })(), true);
   }
   tirarA(); tirarB(); tirarC();
+
+  // Três Grupos (revisão visual, etapa 5): agir, ajustar e Tirar da Cena.
+  const grupos = (lista) => lista.reduce((r, i) => ((r[i.grupo] ??= []).push(i.id), r), {});
+  t("os três grupos do Mestre, na ordem", grupos(MENU.montarMenu({ ...base, papel: "mestre" }, [])), {
+    agir: ["abrirFicha", "marcarAlvo", "acoes", "danoECura", "condicoes"], ajustar: ["visao", "dono", "esconder", "elevacao", "tamanho"], tirar: ["tirar"],
+  });
+  t("na vez, Ações em primeiro dentro de agir", grupos(MENU.montarMenu({ ...base, papel: "mestre", naVez: true }, [])).agir?.slice(0, 2), ["acoes", "abrirFicha"]);
+  t("os grupos do jogador no que é dele", grupos(MENU.montarMenu({ ...base, papel: "jogador", ehDono: true }, [])), {
+    agir: ["abrirFicha", "marcarAlvo", "acoes", "danoECura", "condicoes"], ajustar: ["elevacao"],
+  });
+  t("o espectador só tem agir", Object.keys(grupos(MENU.montarMenu({ ...base, papel: "espectador" }, []))), ["agir"]);
+  const deFora = [
+    { id: "x1", rotulo: "X", grupo: "tirar", ordem: 1 }, { id: "x2", rotulo: "X", ordem: 1 }, { id: "x3", rotulo: "X", grupo: "inventado" }, { id: "x4", rotulo: "X", grupo: "agir", ordem: 35 },
+  ].map((i) => MENU.registrarItemDoMenu({ ...i, icone, aoAcionar: () => {} }));
+  t("o item de fora entra no grupo que pede, e sem grupo em ajustar", grupos(MENU.montarMenu({ ...base, papel: "mestre" })), {
+    agir: ["abrirFicha", "marcarAlvo", "acoes", "x4", "danoECura", "condicoes"], ajustar: ["x2", "visao", "dono", "x3", "esconder", "elevacao", "tamanho"], tirar: ["x1", "tirar"],
+  });
+  deFora.forEach((f) => f());
+  // Quem registra de verdade (o módulo dos itens usa ícones, então vale a fonte).
+  const registros = (arquivo) => readFileSync(new URL(`menu/${arquivo}`, VTT), "utf8").match(/registrarItemDoMenu\(\{[\s\S]*?\n\}\);/g) ?? [];
+  t("Atacar é de agir e a delegação é de ajustar", [registros("item-atacar.js").map((r) => /grupo: "agir"/.test(r)), registros("item-delegacao.js").some((r) => /grupo:/.test(r))], [[true, true], false]);
+
+  // Quatro itens, quatro destinos.
+  const partes = await import(new URL("telas/parte-da-ficha.js", ENC)).then((m) => m.PARTES_DA_FICHA, () => ({}));
+  t("cada item da ficha tem a parte dele", [Object.keys(partes), new Set(Object.values(partes).map((p) => p.alvo)).size], [["abrirFicha", "acoes", "danoECura", "condicoes"], 4]);
+  const tela = readFileSync(new URL("telas/EncontroTela.jsx", ENC), "utf8");
+  t("o menu do Mestre manda cada item à parte dele, no painel do mapa", [
+    [...tela.matchAll(/(ao\w+)=\{doMenu\("(\w+)", moldura\)\}/g)].map((m) => m.slice(1).join(" ")), /abrirPainel\("mesa-ficha"\)/.test(tela),
+  ], [["aoAbrirFicha abrirFicha", "aoAbrirAcoes acoes", "aoDanoECura danoECura", "aoCondicoes condicoes"], true]);
+  t("o Mestre marca o alvo sem o Dono, o ataque começa nele, e a marca só chega ao mapa dele", [
+    /aoMarcarAlvo=\{podeSerAlvo\(id\)/.test(tela), /opcoesDeDono=/.test(tela), /alvoId: \[alvo\?\.id, \.\.\.selecaoViva\]/.test(tela),
+    /const podeSerAlvo = \(id\) => !finalizado && !previaVisao && /.test(tela), [...tela.matchAll(/^.*setAlvoMarcado\(.*$/gm)].some(([l]) => /acoes\.|despachar|sala/.test(l)),
+  ], [true, false, true, true, false]);
+  // O aviso do alvo não é problema (autor, 2026-12-25): neutro e com a mira do menu, para o Mestre e para quem joga.
+  const doAlvo = [tela, readFileSync(new URL("../src/nuvem/sala-ui/MapaDoJogador.jsx", import.meta.url), "utf8")];
+  const cssDoAviso = readFileSync(new URL("encontro-g2.css", ENC), "utf8").match(/\.ec-aviso\[data-tom="neutro"\] \{[^}]*\}/)?.[0] ?? "--afty-aviso";
+  t("o aviso do alvo é neutro e com a mira, nos dois papéis", [doAlvo.map((x) => /<Aviso tom="neutro" icone=\{Crosshair\} onFechar=\{\(\) => setAlvoMarcado\(null\)\}/.test(x)), cssDoAviso.includes("--afty-aviso")], [[true, true], false]);
+  const marcas = ["PainelCriatura252.jsx", "LutaDoMestre.jsx"].map((n) => readFileSync(new URL(`telas/${n}`, ENC), "utf8")).join("");
+  t("a ficha da 2.5.2 marca as quatro partes", ["cabeca", "vitais", "acoes", "condicoes"].filter((p) => !new RegExp(`(data-)?parte="${p}"`).test(marcas)), []);
   t("tirar o registro tira o item", MENU.itensDoEncaixe(), []);
 
   const textos = [...MENU.ITENS_DO_MENU.map((i) => i.rotulo), ...Object.values(MENU.MOTIVOS_DO_MENU), ...Object.values(MENU.ROTULOS_DE_TAMANHO),
-    MENU.ROTULO_MOSTRAR, MENU.ROTULO_AUTOMATICO, MENU.ROTULO_VOLTAR, MENU.ROTULO_APLICAR, MENU.ROTULO_METROS, MENU.ROTULO_DO_MENU];
+    MENU.ROTULO_MOSTRAR, MENU.ROTULO_DESMARCAR ?? "", MENU.ROTULO_AUTOMATICO, MENU.ROTULO_VOLTAR, MENU.ROTULO_APLICAR, MENU.ROTULO_METROS, MENU.ROTULO_DO_MENU];
   const MINUSCULAS = new Set(["e", "de", "da", "do", "no", "na"]);
   t("textos do menu em Title Case", textos.filter((s) => s.split(" ").some((p) => !MINUSCULAS.has(p) && !/^[A-ZÀ-Ú]/.test(p))), []);
   t("textos do menu sem ponto e vírgula nem travessão", textos.filter((s) => (s.includes(";") || s.includes(TRAVESSAO))), []);
@@ -544,9 +714,13 @@ const cena = { id: "c1", grade: { metrosPorCelula: 1.5 }, pisos: [{ id: "p1", or
   t("tokens.js: os motores primeiro", importsDe(fontes.tokens)[0], "../motores/index");
   t("o menu puro é folha", importsDe(fontes.menu), []);
   // Cada item de fora acrescenta uma linha (T-38, T-41 e T-42: Atacar. T-34: a delegação).
-  t("o carregador reexporta o encaixe e importa os itens de fora", importsDe(fontes.itens), ["./menu-do-token.js", "./item-atacar.js", "./item-delegacao.js"]);
+  t("o carregador reexporta o encaixe e importa os itens de fora", importsDe(fontes.itens), ["./menu-do-token.js", "./item-atacar.js", "./item-ligar-ficha.js", "./item-imagem.js", "./item-delegacao.js"]);
   t("o menu na tela entra por tokens.js antes do resto", importsDe(fontes.tela).filter((i) => i.startsWith(".")), ["../tokens.js", "./itens.js", "./menu-do-token.js", "./menu.css"]);
   t("o redutor do VTT não escreve versao nem removidos", /\bversao\s*:|removidos\s*:/.test(fontes.redutor.slice(fontes.redutor.indexOf("AS AÇÕES DO VTT (tarefa T-13"))), false);
+  const jogador = (tipo, extra) => MENU.montarMenu(MENU.contextoDoMenu({ id: "x", papel: "jogador", encontro: { combatentes: [{ id: "x", tipo }] }, vtt: { tokens: { x: {} } }, ...extra }), []);
+  t("jogador num marcador alheio não tem item, e numa criatura marca o alvo", [jogador("marcador"), jogador("criatura", { aoMarcarAlvo() {} }).map((i) => i.id)], [[], ["marcarAlvo"]]);
+  t("a moldura não abre menu vazio", /if \(!renderMenuDoToken\?\.\(id, \(\) => \{\}\)\) return;/.test(readFileSync(new URL("../src/systems/afty/encontros/vtt/telas/MolduraDoMapa.jsx", import.meta.url), "utf8")), true);
+  t("menu aberto que perde o último item fecha", /const vazio = [^;]*itens\.length === 0;\s*useLayoutEffect\(\(\) => \{\s*if \(vazio\) fechar\(\);/.test(fontes.tela), true);
   t("o menu nunca grava a chave por conta própria", /afty_vtt_v1:|setItem/.test(fontes.tela + fontes.menu), false);
 }
 

@@ -348,7 +348,10 @@ t("chat do espectador", !!(await op(U.E, "chat", { id: "f5", texto: "Oi" })).row
 t("espectador não opera", (await op(U.E, "operacao", { id: "e1", tipo: "dano", alvo: "gobB", delta: [] })).erro, "Sem Permissão");
 t("espectador não rola", (await op(U.E, "rolagem", { id: "e2", rolagem: { total: 3 } })).erro, "Sem Permissão");
 t("rolagem escondida sem pública", (await op(U.M, "rolagem", { id: "f6", rolagem: { tipo: "teste", total: 19 } }, true)).rows?.[0].publica_id, null);
-t("jogador não esconde", (await op(U.J1, "rolagem", { id: "j0", rolagem: { total: 3 } }, true)).erro, "Sem Permissão");
+t("jogador esconde a rolagem dele, sem pública", (await op(U.J1, "rolagem", { id: "j0", combatente: "lia", rolagem: { tipo: "teste", total: 7319 } }, true)).rows?.[0].publica_id, null);
+t("jogador não esconde com o personagem alheio", (await op(U.J1, "rolagem", { id: "j01", combatente: "rui", rolagem: { total: 3 } }, true)).erro, "Sem Permissão");
+t("jogador só esconde rolagem", (await op(U.J1, "chat", { id: "j02", texto: "x" }, true)).erro, "Sem Permissão");
+t("espectador não esconde", (await op(U.E, "rolagem", { id: "e3", rolagem: { total: 3 } }, true)).erro, "Sem Permissão");
 t("rolagem do personagem", !!(await op(U.J1, "rolagem", { id: "f7", combatente: "lia", rolagem: { tipo: "dano", total: 8, dados: [3, 5] } })).rows?.[0].publica_id, true);
 t("rolagem com combatente alheio", (await op(U.J1, "rolagem", { id: "j1", combatente: "gobB", rolagem: { total: 3 } })).erro, "Sem Permissão");
 t("jogador não opera direto na criatura", (await op(U.J1, "operacao", { id: "j2", tipo: "dano", alvo: "gobB", delta: [] })).erro, "Sem Permissão");
@@ -381,7 +384,7 @@ t("pública tem menos que a completa", (await seqs("sala_operacoes_publicas")).l
 const completasDe = async (conta) => (await linhas(conta,
   "select operacao_id from public.sala_operacoes where sala_id = $1 order by seq", [S])).map((r) => r.operacao_id);
 t("J2 lê completo só o chat", await completasDe(U.J2), ["f4", "f5"]);
-t("J1 lê completo o dele e o chat", await completasDe(U.J1), ["f4", "f5", "f7", "f8", "p1"]);
+t("J1 lê completo o dele e o chat", await completasDe(U.J1), ["f4", "f5", "j0", "f7", "f8", "p1"]);
 t("o Mestre lê tudo", (await completasDe(U.M)).length, (await seqs("sala_operacoes")).length);
 t("quem não é membro não lê registro", await completasDe(U.N), []);
 const publicasDe = async (conta) => (await linhas(conta,
@@ -399,6 +402,11 @@ const tudoDoJ2 = J(await Promise.all(["salas (id, codigo)", "sala_membros", "sal
 })));
 t("nada do que o jogador lê cita o Oculto", /gobO|Goblin Oculto|mar2|Vigia/.test(tudoDoJ2), false);
 t("nada do que o jogador lê traz a escondida", /"total":19/.test(tudoDoJ2), false);
+t("nem a que o colega escondeu", /7319/.test(tudoDoJ2), false);
+// Nem com a ficha inteira compartilhada, que abre as outras operações da lia.
+await linhas(U.J1, "select public.compartilhar_ficha($1,'lia',$2)", [S, U.J2]);
+t("ficha compartilhada abre a rolagem aberta e não a escondida", [(await completasDe(U.J2)).includes("f7"), (await completasDe(U.J2)).includes("j0")], [true, false]);
+await linhas(U.J1, "select public.compartilhar_ficha($1,'lia',$2,false)", [S, U.J2]);
 
 /* ---------------------------------------------------------------- pedidos */
 
@@ -500,6 +508,8 @@ t("ninguém publica broadcast", /row-level security/.test((await como(U.J1, "ins
 
 /* ---------------------------------------------------------------- salas por Mestre, parada, fechar, limpar */
 
+// Com salas_permanentes desligado, como o autor volta atrás (o padrão, ligado, está em prova-salas-permanentes-pglite.mjs).
+await su("update sala_interno.tetos set salas_permanentes = false, salas_por_mestre = 2");
 const [s2] = await linhas(U.M, "select * from public.criar_sala('afty','abcd','Segunda')");
 t("terceira passa do teto", await erro(U.M, "select * from public.criar_sala('afty','abcd','Terceira')"), "Limite de Salas Abertas");
 await su("update public.salas set ultima_atividade = now() - interval '7 hours' where id = $1", [s2.sala_id]);
@@ -553,7 +563,10 @@ t("privilégios", priv[0], { anon_rpc: false, auth_rpc: true, auth_interna: fals
 const pub = await su("select pubinsert, pubupdate, pubdelete, pubtruncate from pg_publication where pubname = 'supabase_realtime'");
 t("publicação sem DELETE", pub[0], { pubinsert: true, pubupdate: true, pubdelete: false, pubtruncate: false });
 t("tabelas publicadas", (await su("select tablename from pg_publication_tables where pubname = 'supabase_realtime' order by 1")).map((r) => r.tablename),
-  ["sala_compartilhamentos", "sala_estado", "sala_fichas", "sala_membros", "sala_operacoes", "sala_operacoes_publicas", "sala_ordem_mestre", "sala_resumos"]);
+  ["sala_acesso_blocos", "sala_cena_blocos", "sala_cenas", "sala_compartilhamentos", "sala_delegacoes", "sala_desenhos", "sala_encontro",
+    "sala_estado", "sala_extensoes", "sala_extensoes_mestre", "sala_fichas", "sala_materiais", "sala_membros", "sala_midia", "sala_movimentos",
+    "sala_nevoa", "sala_operacoes", "sala_operacoes_publicas", "sala_ordem_mestre", "sala_pedidos_movimento", "sala_projetor", "sala_resumos",
+    "sala_tokens", "sala_vista_area", "sala_vista_tokens", "sala_vitais"]);
 t("replica identity padrão", (await su(`select count(*)::int as n from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relname like 'sala_%' and c.relkind = 'r' and c.relreplident <> 'd'`))[0].n, 0);
 t("RLS em toda tabela das Salas", (await su(`select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace

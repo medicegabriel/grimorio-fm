@@ -45,6 +45,8 @@ export default function ConfiguracaoHabilidade({ habilidade, derived, onPatch })
       <span>Acrobacia +{estado.acrobacia}</span>
     </label>
   </div>;
+  if (id === "cnj_foco_amaldicoado") return estado.refino ? campo("Refino: Adicional", c.refinoAdicional,
+    [{ id: "aptidao", label: "Aptidão Amaldiçoada" }, { id: "feitico", label: "Feitiço" }], (v) => onPatch({ refinoAdicional: v })) : null;
   if (id !== "res_restrito_pelos_ceus") return null;
   return <div className="space-y-2">
     {campo("Restrito pelos Céus: Defesa", c.defesaAtributo,

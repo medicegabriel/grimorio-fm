@@ -1295,7 +1295,7 @@ const daLia = tem(ESQ, "c1/p1");
 /* ================================================================ 10. o roteiro do cabeçalho, na ordem em que o autor vai rodar */
 
 {
-  const cabecalho = readFileSync(new URL(import.meta.url), "utf8").split("*/")[0];
+  const cabecalho = readFileSync(new URL(import.meta.url), "utf8").replaceAll("\r\n", "\n").split("*/")[0];
   // A definição abre a linha sozinha. O nome no meio de um passo é só a menção.
   const trecho = (tipo, nome) => new RegExp("^ +\\[" + tipo + " " + nome + "\\]\\n([\\s\\S]*?)^ +\\[fim\\]", "m").exec(cabecalho)?.[1] ?? "";
   t("10. todo bloco citado no roteiro existe", [...new Set([...cabecalho.matchAll(/\[SQL (\w+)\]/g)].map((x) => x[1]))].filter((nome) => !trecho("SQL", nome).trim()), []);

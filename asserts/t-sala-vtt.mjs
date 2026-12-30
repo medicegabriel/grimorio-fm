@@ -34,6 +34,8 @@ const { normalizarChaveVtt } = await import("../src/systems/afty/encontros/vtt/c
 const { aplicarNoVtt } = await import("../src/systems/afty/encontros/usar-encontro.js");
 const { passoDoVtt } = await import("../src/systems/afty/encontros/redutor.js");
 const M = await import("../src/systems/afty/encontros/modelo.js");
+const TK = await import("../src/systems/afty/encontros/vtt/tokens.js");
+const LANCE = await import("../src/nuvem/sala-lance.js");
 
 let ok = 0;
 const bad = [];
@@ -261,7 +263,7 @@ function bancoFalso() {
       if (nome === "gravar_cena") { b.tabelas.sala_cenas = [...b.tabelas.sala_cenas.filter((c) => c.cena_id !== args.p_cena_id), { cena_id: args.p_cena_id, versao: args.p_versao + 1, dados: args.p_dados }]; return { versao: args.p_versao + 1 }; }
       if (nome === "colocar_token" || nome === "mover_token") {
         const atual = b.tabelas.sala_tokens.find((x) => x.combatente === args.p_combatente);
-        const linha = { ...atual, combatente: args.p_combatente, cena_id: args.p_cena_id ?? atual.cena_id, piso: args.p_piso ?? atual.piso, x: args.p_x, y: args.p_y, elevacao: 0, escondido: args.p_escondido ?? false, versao: (atual?.versao ?? 0) + 1, atualizado_em: "2026-12-22T00:00:00Z" };
+        const linha = { ...atual, combatente: args.p_combatente, cena_id: args.p_cena_id ?? atual.cena_id, piso: args.p_piso ?? atual.piso, x: args.p_x, y: args.p_y, elevacao: 0, escondido: args.p_escondido ?? (nome === "mover_token" && atual.escondido), versao: (atual?.versao ?? 0) + 1, atualizado_em: "2026-12-22T00:00:00Z" };
         b.tabelas.sala_tokens = [...b.tabelas.sala_tokens.filter((x) => x !== atual), linha];
         return { versao: linha.versao };
       }
@@ -330,12 +332,73 @@ function bancoFalso() {
   t("o mesmo op vai de novo até o banco receber a posição", [b.tabelas.sala_tokens[0].x, ops.length > 1, new Set(ops).size], [300, true, 1]);
   const r = gravar({ tipo: "CONFIGURAR_VTT", movimento: { modo: "aprovacao" } });
   t("a configuração anda pelo lance do Encontro", [r.ok, encontro.regras.modo, encontro.regras.mesa.cenaAtiva], [true, "aprovacao", null]);
+  /* O token de quem acabou de entrar no Encontro chega antes do documento (gaveta, 2026-12-28). */
+  b.recusas.colocar_token = "Combatente Ausente";
+  gravar({ tipo: "COLOCAR_TOKEN", id: "orc", cenaId: "c1", piso: "p1", x: 500, y: 500 });
+  await relogio.avancar(1_200);
+  const esperando = [b.tabelas.sala_tokens.some((x) => x.combatente === "orc"), mapa.fonteVtt.ler().tokens.orc?.x, mapa.ler().avisos];
+  delete b.recusas.colocar_token;
+  await relogio.avancar(1_200);
+  t("o token espera o documento chegar com o combatente, sem aviso", [esperando, b.tabelas.sala_tokens.some((x) => x.combatente === "orc"), mapa.ler().avisos], [[false, 500, []], true, []]);
   b.ligado = false;
   gravar({ tipo: "MOVER_TOKEN", id: "lobo", x: 400, y: 100 });
   await relogio.avancar(500);
   t("o mapa desligado no servidor tira a fonte: a tela volta à Visão Compacta", [mapa.ler().ligado, mapa.fonteVtt.ler()], [false, null]);
   mapa.desligar();
   t("sair larga o canal", b.canais.every((c) => c.saiu), true);
+
+  /* LIGAR FICHA (2026-12-29): o personagem de quem joga assume o lugar do token. Fora do mapa ele é colocado, e no mesmo piso é um
+     movimento sem caminho, que o banco aceita (`caminho_valido` deixa passar o nulo). */
+  const ligar = async (doMarcador, doPersonagem, marcadorNoMapa = true) => {
+    const f = bancoFalso();
+    const rel = relogioFalso();
+    const linha = (combatente, extra) => ({ combatente, cena_id: "c1", piso: "p1", x: 0, y: 0, elevacao: 0, escondido: false, versao: 4, atualizado_em: "2026-12-29T00:00:00Z", ...extra });
+    f.tabelas.sala_cenas = [{ cena_id: "c1", versao: 1, dados: V.materialDaCena(cenaBase, {}).dados }];
+    f.tabelas.sala_tokens = [...(marcadorNoMapa ? [linha("tk", { x: 640, y: 320 })] : []), ...(doPersonagem ? [linha("jog", doPersonagem)] : [])];
+    let e = { id: "enc1", regras: { modo: "livre", mesa: { cenaAtiva: "c1" } }, status: "planejando", combatentes: [
+      M.criarMarcador({ nome: "Serpente", id: "tk", ...doMarcador }), M.criarPersonagem({ id: "jog", name: "Megumi" }, { chave: "sala", id: "jog", dono: { conta: LIA, papel: "jogador" } }),
+    ] };
+    const m = V.criarMapaDaSala({
+      salaId: S, encontroId: "enc1", transporte: f.transporte, aplicarNoVtt, relogio: rel, lojaLocal: { lerCena: () => null, flush: async () => ({ ok: true }) },
+      lista: { ler: () => ({ encontros: [e] }), ouvir: () => () => {}, atualizar: (_id, fn) => { e = fn(e); } },
+      deposito: { manifestos: async () => ({}), lerBloco: async () => null }, midia: { ligada: () => false, baixar: async () => null }, papelDe: () => "mestre",
+    });
+    await m.pronto;
+    const acoes = { vtt: (passo) => m.fonteVtt.gravar(passo, { encontro: e }), ligarPersonagem: (id) => { e = { ...e, combatentes: e.combatentes.filter((c) => c.id !== id) }; return { ok: true }; } };
+    const r = TK.ligarPersonagemNoToken(acoes, e, "tk", "jog");
+    await rel.avancar(500);
+    const rpcs = f.rpcs.filter(([n]) => /_token$/.test(n)).map(([n, a]) => [n, a.p_combatente]);
+    const mandado = f.rpcs.find(([, a]) => a.p_combatente === "jog")?.[1] ?? {};
+    const { x, y, escondido } = f.tabelas.sala_tokens.find((l) => l.combatente === "jog");
+    const saida = { ok: r.ok, rpcs: rpcs.sort(), lugar: [x, y, escondido], caminho: mandado.p_caminho ?? null, avisos: m.ler().avisos, naTela: Object.keys(m.fonteVtt.ler().tokens).filter((id) => id !== "tk") };
+    m.desligar();
+    return saida;
+  };
+  t("na Sala, o personagem fora do mapa entra na posição do token, e o token sai", await ligar({ lado: "aliado" }, null),
+    { ok: true, rpcs: [["colocar_token", "jog"], ["tirar_token", "tk"]], lugar: [640, 320, false], caminho: null, avisos: [], naTela: ["jog"] });
+  t("no mesmo piso ele anda até lá sem inventar um caminho", await ligar({ lado: "aliado" }, { x: 10, y: 10 }),
+    { ok: true, rpcs: [["mover_token", "jog"], ["tirar_token", "tk"]], lugar: [640, 320, false], caminho: null, avisos: [], naTela: ["jog"] });
+  t("fora do mapa, o Escondido do token Oculto vai para o banco no mesmo pedido da posição", await ligar({ lado: "inimigo" }, null),
+    { ok: true, rpcs: [["colocar_token", "jog"], ["tirar_token", "tk"]], lugar: [640, 320, true], caminho: null, avisos: [], naTela: ["jog"] });
+  t("quem já estava à vista no mapa não fica Escondido no banco ao assumir o token Oculto", await ligar({ lado: "inimigo" }, { x: 10, y: 10 }),
+    { ok: true, rpcs: [["mover_token", "jog"], ["tirar_token", "tk"]], lugar: [640, 320, false], caminho: null, avisos: [], naTela: ["jog"] });
+  t("nem quem estava Escondido aparece", await ligar({ lado: "aliado" }, { x: 10, y: 10, escondido: true }),
+    { ok: true, rpcs: [["mover_token", "jog"], ["tirar_token", "tk"]], lugar: [640, 320, true], caminho: null, avisos: [], naTela: ["jog"] });
+
+  t("token fora do mapa: liga do mesmo jeito, e o personagem fica onde estava", await ligar({ lado: "inimigo" }, { x: 10, y: 10 }, false),
+    { ok: true, rpcs: [], lugar: [10, 10, false], caminho: null, avisos: [], naTela: ["jog"] });
+
+  const marcador = M.criarMarcador({ nome: "Serpente", id: "tk", arte: { midia: SHA, forma: "livre" } });
+  const gob = { id: "gob", name: "Goblin", core: {}, attributes: {}, stats: { hpMax: 40, peMax: 1 }, saves: {}, features: [] };
+  const goblin = { ...M.criarCriatura(gob, { chave: "fm_creatures_v1", motor: "252", id: "tk" }), arte: marcador.arte };
+  t("a ficha e o resumo esperam o banco saber que o marcador virou outra coisa",
+    [[goblin, "marcador"], [goblin, "criatura"], [marcador, "marcador"], [goblin, undefined]].map(([c, tipo]) => SE.aindaMarcadorNaSala(c, tipo && { tipo })), [true, false, false, false]);
+  const enc = (c) => ({ ...M.criarEncontro({ id: "enc1", grupo: "site", agora: () => 1 }), combatentes: [c] });
+  const lance = LANCE.montarLance({ opId: "op1", base: enc(marcador), novo: enc(goblin), versao: 3 });
+  t("o lance da troca leva o tipo novo, a arte e a sessão que ainda não existe no banco",
+    [lance.documento.combatentes.map((c) => [c.id, c.tipo, c.arte, Object.hasOwn(c, "snapshot")]), lance.sessoes.map((s) => [s.combatente, s.versaoEsperada, s.sessao.hpCurrent])],
+    [[["tk", "criatura", { midia: SHA, forma: "livre" }, false]], [["tk", 0, 40]]]);
+  t("e o outro Mestre lê a criatura com a arte do token", LANCE.encontroDoDocumento(lance.documento, { fichas: { tk: gob } }).combatentes[0].arte, { midia: SHA, forma: "livre" });
 
   const linhas = [
     { op_id: "desf:m1", combatente: "lobo", autor: LIA, de: { cenaId: "c1", piso: "p1", x: 2, y: 2 }, para: { cenaId: "c1", piso: "p1", x: 1, y: 1 }, em: "2026-12-22T00:00:02Z", modo: "livre" },
@@ -387,6 +450,11 @@ const areaDe = (x0, x1, extra = {}) => ({
   v.receberEvento("mascara", { dados: { cenaId: "c1", piso: "p1", blocos: [1] } });
   const depois = v.vistaDoPiso("c1", "p1").cena.pisos[0].mapas.map((m) => m.midia);
   t("o aviso da borda refaz só o bloco dela", [depois.filter((k) => !antes.includes(k)).length, depois.length], [1, antes.length]);
+  baixados.length = 0;
+  v.receberEvento("mascara", { dados: { imagens: true } });
+  const trocada = v.vistaDoPiso("c1", "p1").cena.pisos[0].mapas.map((m) => m.midia);
+  for (const k of trocada) await v.lerBloco(k);
+  t("a imagem do piso trocada refaz todos os blocos, no mesmo endereço", [trocada.filter((k) => depois.includes(k)), baixados.length, baixados.includes(`${S}/c1/p1/0.webp`)], [[], antes.length, true]);
   v.receberEvento("ping", { dados: { cenaId: "c1", piso: "p1", x: 5, y: 6 } });
   v.receberEvento("ping", { dados: { cenaId: "c1", piso: "p1", x: null, y: 6 } });
   t("o ping torto não entra", v.ler().pings.map((p) => [p.x, p.y]), [[5, 6]]);
@@ -507,8 +575,182 @@ const areaDe = (x0, x1, extra = {}) => ({
   t("T-61. o Finalizado e o mapa do Mestre recebem os botões da Sala",
     [tela.includes("acoesSala={botoesDaSala} trilha={trilha} itensDoMapa={itensDoMapa} />;"), tela.includes("acoesDaSala={sala?.acoesTopo ?? acoesSala}"), tela.includes("acaoPrincipal={acaoPrincipal} acoesDaSala={acoesDaSala}")], [true, true, true]);
   t("T-61. quem perde o mapa sem Mestre é avisado, e a Sala que nunca teve cena não",
-    fonte("nuvem/sala-ui/MapaDoJogador.jsx").includes("if (!teveCena || !semMestre(retrato)) return null;"), true);
+    fonte("nuvem/sala-ui/MapaDoJogador.jsx").includes("if (!teveCena || !avisoDaVisao) return null;"), true);
   t("T-61. o diálogo do ataque diz Crítico", fonte("systems/afty/encontros/vtt/telas/AtaqueNoMapa.jsx").includes('{ataque.critico || dano?.critico ? " · Crítico" : ""}'), true);
+}
+
+/* Revisão visual do VTT, etapa 7B: o lado do token na tela do jogador, e os retratos que não sobem de novo. */
+{
+  const token = (id) => ({ id, cenaId: "c1", piso: "p1", x: 1, y: 2, lado: 1, nome: id, barra: null, retrato: null, elevacao: 0, versao: 1 });
+  const vistos = V.tokensDaVista([token("lia"), token("ogro"), token("novo")], {
+    cenaId: "c1", piso: "p1", lados: { lia: "jogador", ogro: "inimigo" },
+  });
+  t("7B. o lado do token vem do resumo, sem cor, e sem lado conhecido fica nulo", vistos.map((x) => ["cor" in x, x.ladoDaMesa]), [[false, "jogador"], [false, "inimigo"], [false, null]]);
+  t("7B. a vista do jogador não tem a marca de Oculto", vistos.some((x) => "oculto" in x || x.escondido), false);
+
+  const feito = [];
+  const armazem = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  const abrir = () => V.criarRetratosDaSala({
+    salaId: S, armazem, midia: { ligada: () => true, enviar: async () => { feito.push("enviar"); return { ok: true }; } },
+    converter: async () => { feito.push("converter"); return { ok: true, bytes: new Uint8Array([1, 2, 3]) }; },
+  });
+  for (let i = 0; i < 2; i++) { const r = abrir(); r.atualizar({ lia: "data:image/png;base64,AAAA" }); await r.esperar(); }
+  t("7B. retrato já guardado não converte nem sobe de novo", feito, ["converter", "enviar"]);
+}
+
+/* Revisão visual do VTT, etapa 14A: o mapa do jogador na página inteira, com uma barra só e nada preso embaixo dele. */
+{
+  const [tela, mapa, faixa, reacoes, moldura, ilhas, css] = [
+    "nuvem/sala-ui/TelaDoJogador.jsx", "nuvem/sala-ui/MapaDoJogador.jsx", "systems/afty/encontros/telas/FaixaDaLuta.jsx", "nuvem/sala-ui/ReacoesDoJogador.jsx",
+    "systems/afty/encontros/vtt/telas/MolduraDoMapa.jsx", "systems/afty/encontros/vtt/telas/usar-ilhas.js", "systems/afty/encontros/vtt/telas/vtt.css",
+  ].map((f) => fonte(f).replaceAll("\r", ""));
+  t("14A. a faixa, os avisos, as reações e o painel têm lugar por cima do mapa, e uma vez só cada", [
+    (tela.match(/<FaixaDaLuta /g) ?? []).length, tela.includes("lugar={noMapa?.barra}"), tela.includes("createPortal(<div className=\"ec-avisos\">{avisos}</div>, noMapa.avisos)"),
+    tela.includes("lugar={noMapa?.avisos}"), tela.includes("createPortal(painelDaSala, noMapa.painel)"), tela.includes("{!noMapa && painelDaSala && "),
+  ], [1, true, true, true, true, true]);
+  t("14A. a faixa se desenha na barra ou no lugar de sempre, nunca nos dois", faixa.includes('return lugar ? createPortal(faixa, lugar) : <div className="afty-ficha ec-faixa-raiz">{faixa}</div>;'), true);
+  t("14A. mudar de lugar não remonta as reações, que perderiam a resposta em andamento", [/key=\{JSON\.stringify\(\[retrato\.eu\.conta, epoca, faixa\.rodada, [^\n]*\n[^\n]*lugar=/.test(tela), reacoes.includes("createPortal(")], [true, true]);
+  t("14A. a barra só existe com as ilhas e o lugar da tela, e a página inteira só com a moldura flutuante", [
+    moldura.includes("const comBarra = flutuante && Boolean(aoLugarDaBarra);"), mapa.includes('useLugar(visivel, moldura === "flutuante")'),
+  ], [true, true]);
+  t("14A. na barra não há segundo Voltar nem segundo Encerrar", [
+    tela.includes("{!fichaAberta && !colega && !noMapa && ("), moldura.includes("const turno = flutuante && !comBarra && itensDoTurno("),
+  ], [true, true]);
+  t("14A. o painel da Sala divide o lugar e a camada do Voltar com o da direita", [
+    moldura.includes("if (salaAberta) painelDaSala.fechar();"), moldura.includes('if (salaAberta && painelAberto) setPainelAberto("");'), tela.includes("useCamadaDeVoltar(painelAberto && !noMapa && !larga()"),
+  ], [true, true, true]);
+  t("14A. embaixo do mapa inteiro a página não recebe foco, e a ficha do colega fecha o mapa antes", [tela.includes('inert={noMapa ? "" : undefined}'), tela.includes("noMapa.fecharMapa(() => setColega(id))")], [true, true]);
+  t("14A. a ilha de Piso não existe com um piso só, e conta como peça de cima", [
+    mapa.includes("{pisos.length > 1 && ("), moldura.includes("{comBarra && (controles || portaNaIlha) && ("), ilhas.includes('[".vtt-piso", { lado: "cima" }]'),
+  ], [true, true, true]);
+  t("14A. o desenho da barra é só dela", css.includes(".vtt-barra") && !/^\.ec-faixa/m.test(css), true);
+}
+
+/* Revisão visual do VTT, etapa 14B: o botão na porta usa só o que a vista trouxe, e o pedido sai como antes. */
+{
+  const L = await import("../src/systems/afty/encontros/vtt/telas/lugar-das-portas.js").catch(() => ({ portasAoAlcance: () => null, nomesDasPortas: () => null }));
+  const cabecalho = { cenaId: "c1", piso: "p1", nome: "Torre", largura: 700, altura: 700, grade: { celulaPx: 70, metrosPorCelula: 1.5 }, ambiente: { luz: "plena" } };
+  // A secreta vem da projeção como parede. Aqui ela é a parede de x 400, colada no token.
+  const cena = V.cenaDaVista({ elementos: {
+    cabecalho, paredes: [{ a: [400, 300], b: [400, 370] }],
+    portas: [{ id: "d1", a: [300, 400], b: [370, 400], estado: "fechada" }, { id: "d2", a: [270, 300], b: [270, 370], estado: "trancada" }, { id: "d3", a: [300, 180], b: [370, 180], estado: "fechada" }],
+  } });
+  const lia = { id: "lia", nome: "Lia", x: 335, y: 335 };
+  const perto = L.portasAoAlcance(cena.pisos[0].portas, [lia], 70);
+  t("14B. a secreta, a trancada e a que está a mais de uma casa não têm botão nem nome", [perto?.map((p) => p.id), Object.keys(L.nomesDasPortas(perto ?? [], 70) ?? {})], [["d1"], ["d1"]]);
+  const mapa = semComentario(fonte("nuvem/sala-ui/MapaDoJogador.jsx"));
+  t("14B. quem assiste não tem botão, e as duas molduras usam a mesma conta", [
+    mapa.includes('papel === "jogador" ? vista.comMinhasPortas(atual.cenaId, atual.piso, cena.pisos[0].portas) : []'), mapa.split("portasAoAlcance(").length - 1, mapa.includes("{!ilhas && portas.map((p) => {"),
+  ], [true, 1, true]);
+  t("14B. o pedido leva a porta e o token dela, e a ação do banco é a de antes", [
+    mapa.includes('vista.abrirPorta(id, p.por.id, { ...atual, aberta: p.estado !== "aberta" })'),
+    fonte("nuvem/sala-vtt.js").includes('p_combatente: a.combatente ?? null, p_cena_id: a.cenaId, p_piso: a.piso, p_porta: a.porta, p_estado: a.estado'),
+  ], [true, true]);
+}
+
+/* A porta que sai de vista ao ser fechada (2026-12-25): a projeção guarda o último estado visto, e o botão segue a resposta do banco. */
+{
+  const b = bancoFalso();
+  let epoca = 1;
+  const naVista = (estado, extra = []) => { b.tabelas.sala_vista_area = [{ cena_id: "c1", piso: "p1", epoca, area: { ...areaDe(0, 700), elementos: { ...areaDe(0, 700).elementos, portas: [{ id: "d1", a: [1024, 500], b: [1024, 600], estado }, ...extra] } } }]; };
+  naVista("fechada");
+  const v = V.criarVistaDaSala({ salaId: S, conta: LIA, papel: "jogador", epocaVista: () => epoca, transporte: b.transporte, armazem: null, relogio: relogioFalso(), midia: { ligada: () => false } });
+  await v.pronto;
+  const portas = () => v.comMinhasPortas("c1", "p1", v.vistaDoPiso("c1", "p1")?.cena.pisos[0].portas ?? []).map((p) => p.estado);
+  const noMapa = () => v.vistaDoPiso("c1", "p1").cena.pisos[0].portas[0].estado;
+  const acionar = async () => { const r = await v.abrirPorta("d1", "lia", { cenaId: "c1", piso: "p1", aberta: portas()[0] !== "aberta" }); await v.reler(); return r.ok; };
+  const pedidos = () => b.rpcs.filter(([n]) => n === "abrir_porta").map(([, a]) => a.p_estado);
+  b.recusas.abrir_porta = "Operação Inválida";
+  t("porta só lembrada: a recusa não muda o botão", [await acionar(), portas()], [false, ["fechada"]]);
+  delete b.recusas.abrir_porta;
+  b.rpcs.length = 0;
+  t("porta só lembrada: aberta, o botão passa a Fechar e o desenho segue o que a vista contou", [await acionar(), portas(), noMapa()], [true, ["aberta"], "fechada"]);
+  await acionar();
+  t("porta só lembrada: o segundo pedido fecha", [pedidos(), portas()], [["aberta", "fechada"], ["fechada"]]);
+  await acionar();
+  naVista("aberta");
+  await v.reler();
+  naVista("fechada");
+  await v.reler();
+  t("a vista que traz outro estado encerra a resposta, também quando volta ao de antes", portas(), ["fechada"]);
+  await acionar();
+  epoca = 2;
+  naVista("fechada");
+  await v.reler();
+  t("a época nova esquece a resposta", portas(), ["fechada"]);
+  v.desligar();
+}
+
+/* Só a porta que ele vê (autor, 2026-12-25): o botão sai da área que a projeção de verdade manda, e do caminho até o token. */
+{
+  const { projetarVista } = await import("../src/systems/afty/encontros/vtt/projecao.js");
+  const L = await import("../src/systems/afty/encontros/vtt/telas/lugar-das-portas.js");
+  const parede = (id, a, b, extra = {}) => ({ id, a, b, tipo: "parede", ...extra });
+  const tok = (id, x, y, extra = {}) => ({ id, cenaId: "c", piso: "t", tipo: "personagem", dono: LIA, nome: id, x, y, elevacao: 0, pv: 9, pvMax: 9, ...extra });
+  /* A porta `d` numa parede em pé, e a `v` do outro lado, encostada na quina dela. */
+  const DUAS = { paredes: [parede("w1", [1216, 0], [1216, 896]), parede("w2", [1216, 960], [1216, 2048])], portas: [{ id: "d", a: [1216, 896], b: [1216, 960] }, { id: "v", a: [1216, 960], b: [1280, 960] }] };
+  const vista = ({ tokens, estados = {}, luz = "plena", luzes = [], opcoes = {}, donos, ...piso }, antes = null) => {
+    const base = { ...DUAS, ...piso };
+    const cena = normalizarCena({ id: "c", nome: "T", largura: 2048, altura: 2048, grade: { celulaPx: 64, metrosPorCelula: 1.5 }, ambiente: { luz }, pisos: [{
+      id: "t", nome: "T", ordem: 0, luzes, paredes: base.paredes, portas: base.portas.map((p) => ({ ...p, estado: estados[p.id] ?? "fechada" })),
+    }] });
+    return projetarVista({ cena, piso: "t", tokens, visoes: {}, donos }, { conta: LIA, papel: "jogador", controla: tokens.filter((x) => x.dono === LIA).map((x) => x.id) },
+      { ...opcoes, memoriaAnterior: antes?.memoria ?? null, elementosAnteriores: antes?.elementos ?? null }).area;
+  };
+  const doPiso = (area) => V.cenaDaVista(area).pisos[0].portas;
+  const botoes = (area, meus) => L.portasAoAlcance(doPiso(area), meus, 64, V.olharDasPortas?.(area, doPiso(area))).map((p) => `${p.id}:${p.estado}:${p.por.id}`);
+  const lia = tok("lia", 1184, 928);
+  const fechada = vista({ tokens: [lia] });
+  t("porta vista: a fechada encostada tem botão, e a de trás, que só encosta na quina, não", [doPiso(fechada).map((p) => p.id), botoes(fechada, [lia])], [["d", "v"], ["d:fechada:lia"]]);
+  const aberta = vista({ tokens: [lia], estados: { d: "aberta" } }, fechada);
+  t("porta vista: aberta, ela segue com o botão, e a de trás aparece", botoes(aberta, [lia]), ["d:aberta:lia", "v:fechada:lia"]);
+  t("porta vista: fechada de novo, a de trás some", botoes(vista({ tokens: [lia] }, aberta), [lia]), ["d:fechada:lia"]);
+  const colada = tok("lia", 1217, 928);
+  t("porta vista: a 1 px dela, de cima dela e do lado de lá", [colada, tok("lia", 1216, 928), tok("lia", 1248, 928)].map((x) => botoes(vista({ tokens: [x] }, aberta), [x]).filter((b) => b.startsWith("d:")).length), [1, 1, 1]);
+  const viela = { paredes: [parede("w1", [600, 600], [700, 700]), parede("w2", [745, 745], [845, 845])], portas: [{ id: "g", a: [700, 700], b: [745, 745] }] };
+  const [deCa, deLa] = [tok("lia", 745, 700), tok("lia", 700, 745)];
+  t("porta vista: a diagonal, dos dois lados, fechada e aberta", [deCa, deLa].flatMap((x) => ["fechada", "aberta"].map((e) => botoes(vista({ ...viela, tokens: [x], estados: { g: e } }), [x]).length)), [1, 1, 1, 1]);
+  const atras = { paredes: [parede("w1", [1216, 0], [1216, 2048])], portas: [{ id: "v", a: [1216, 960], b: [1280, 960] }] };
+  const rui = tok("rui", 1248, 900, { dono: RUI });
+  const junto = vista({ ...atras, tokens: [lia, rui], donos: { lia: LIA, rui: RUI }, opcoes: { visaoCompartilhada: true } });
+  t("Visão Compartilhada: a porta que só o colega vê não ganha o botão de quem está atrás da parede", [doPiso(junto).map((p) => p.id), botoes(junto, [lia])], [["v"], []]);
+  const lobo = tok("lobo", 1248, 928);
+  const dois = vista({ ...atras, tokens: [lia, lobo] });
+  t("dois tokens da conta: a porta fica com o que a vê, e não com o primeiro ao alcance", botoes(dois, [lia, lobo]), ["v:fechada:lobo"]);
+  const janela = vista({ ...atras, paredes: [parede("w1", [1216, 0], [1216, 2048], { tipo: "janela" })], tokens: [lia] });
+  t("porta vista: pela janela conta", botoes(janela, [lia]), ["v:fechada:lia"]);
+  const escuro = { luz: "escuridao", luzes: [{ id: "l", x: 1400, y: 928, raioClaroM: 3, raioPenumbraM: 6, ligada: true }] };
+  const claro = vista({ ...escuro, tokens: [lia], estados: { d: "aberta" } });
+  const apagou = vista({ ...escuro, tokens: [lia] }, claro);
+  t("no escuro: a luz que vinha pela porta mostra o botão, e sem ela não há área", [botoes(claro, [lia]).includes("d:aberta:lia"), apagou.poligono.length, doPiso(apagou).find((p) => p.id === "d").estado, botoes(apagou, [lia])], [true, 0, "aberta", []]);
+  const noEscuro = tok("lia", 1184, 928, { sentidos: { visaoNoEscuro: 9 } });
+  t("no escuro: quem tem Visão no Escuro vê a porta", botoes(vista({ ...escuro, tokens: [noEscuro] }), [noEscuro]), ["d:fechada:lia"]);
+
+  /* Quem fechou a porta por onde vinha a luz continua podendo abri-la, enquanto não sai do lugar. */
+  const b = bancoFalso();
+  const naLinha = (x) => { b.tabelas.sala_vista_tokens = [{ combatente: "lia", cena_id: "c", piso: "t", x, y: 928, elevacao: 0, versao: 1, lado: 1, nome: "Lia", barra: null, retrato: null, epoca: 1 }]; };
+  const mandar = (area) => { b.tabelas.sala_vista_area = [{ cena_id: "c", piso: "t", epoca: 1, area }]; };
+  naLinha(1184);
+  mandar(claro);
+  // A vista nova chega antes da resposta do banco: o botão não pode sumir no meio.
+  let noMeio = null;
+  const rpc = async (nome, args) => { if (nome === "abrir_porta") { mandar(apagou); await v.reler(); noMeio = agora(); } return b.transporte.rpc(nome, args); };
+  const v = V.criarVistaDaSala({ salaId: S, conta: LIA, papel: "jogador", epocaVista: () => 1, transporte: { ...b.transporte, rpc }, armazem: null, relogio: relogioFalso(), midia: { ligada: () => false } });
+  await v.pronto;
+  const agora = () => {
+    const { area, cena } = v.vistaDoPiso("c", "t");
+    const portas = v.comMinhasPortas("c", "t", cena.pisos[0].portas);
+    return L.portasAoAlcance(portas, v.ler().tokens, 64, V.olharDasPortas?.(area, portas)).filter((p) => p.id === "d").map((p) => p.estado);
+  };
+  const mexer = (aberta) => v.abrirPorta("d", "lia", { cenaId: "c", piso: "t", aberta });
+  await mexer(false);
+  t("fechou e ficou no escuro: o botão não pisca, e passa a Abrir", [noMeio?.length, agora()], [1, ["fechada"]]);
+  naLinha(1248);
+  await v.reler();
+  naLinha(1183);
+  await v.reler();
+  t("saiu do lugar: a porta que ele não vê perde o botão", agora(), []);
+  v.desligar();
 }
 
 if (bad.length) { console.log(`${bad.length} FALHARAM, ${ok} passaram:\n` + bad.map((x) => "  - " + x).join("\n")); process.exit(1); }

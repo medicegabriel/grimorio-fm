@@ -7,23 +7,29 @@
      desenharCena({ cena, piso, blocos, papel, conta })
        `cena` de C-02, `piso` o id, `blocos` a fonte de `blocos.js` (ou null), `papel` mestre, jogador ou
        espectador (o corte de exibição), `conta` quem está olhando (para o público por conta).
-     desenharTokens([{ id, x, y, lado, nome, cor, vida, retrato, personagem, abatido, escondido }])
-       `x` e `y` no centro, em px da cena. `lado` em quadrados. `vida` de 0 a 1, ou null sem barra.
+     desenharTokens([{ id, x, y, lado, nome, vida, retrato, livre, quadro, abatido, escondido, oculto, proprio }])
+       `livre` é o token de imagem inteira, e `quadro` a forma dele (`comQuadros` de ./retrato-do-token.js, que a moldura já aplicou).
+       `proprio` é o token que quem joga controla: a névoa nunca cobre a arte dele.
+       `x` e `y` no centro, em px da cena. `lado` em quadrados. `vida` de 0 a 1, ou null sem barra. `escondido` e `oculto` só vêm na vista do Mestre, e têm a mesma marca: os jogadores não veem aquele token.
      desenharVisao({ area, memoria })
        `area` null é "sem névoa". Senão `{ poligono: anéis, luzes?: [{ x, y, claro, penumbra, cor,
        intensidade, poligono? }], visaoNoEscuro?: { x, y, raio } ou lista }`, em px da cena. `memoria` é a
        de C-16. O desenhista não clareia nada por conta própria: quem manda a luz é o chamador.
-     desenharInterface({ regua, selecao, vez, pings, formas })
-       `regua` `{ pontos }` ou `{ de, ate }`, com `texto`. `formas` são as de `primitivas.js`, com
+     desenharInterface({ regua, selecao, vez, alvo, sobre, pings, formas })
+       `selecao` são ids, `vez`, `alvo` (o marcado) e `sobre` (o token sob o mouse) um id ou null.
+       `regua` `{ pontos }` ou `{ de, ate }`, com `texto`, e da ferramenta Medir também `{ pontas, rotulo, lugar }`: as
+       bolinhas e onde fica o texto. `formas` são as de `primitivas.js`, com
        `camada: "areas"` para ficar por baixo dos tokens e `larguraNaTela: true` para o traço não escalar. */
 
 import { criarCamera } from "./camera.js";
 import {
-  CELULA_DE_EXIBICAO, celulaDe, classificarAneis, ladoDoToken, retangulosDaMemoria,
+  CELULA_DE_EXIBICAO, celulaDe, classificarAneis, ladoDoToken, pontoNoAnel, retangulosDaMemoria,
 } from "./geometria.js";
 import { blocosVisiveis, colocacaoDoMapa, limitesDaCena, pisoDaCena, retanguloNaImagem } from "./mapas.js";
 import { primitivasDaCena } from "./primitivas.js";
 import { chaveDoBloco } from "./blocos.js";
+import { CASA_DE_PERTO, CLARO_DA_MARCA, CONTORNO, faixaDoToken, ladoDoPasso, naoVisto, passoDoZoom, tracejadoDoNaoVisto } from "./medidas-do-token.js";
+import { MODO, arteDoRetrato, quadroDoToken } from "./retrato-do-token.js";
 
 export const DPR_MAXIMO = 2;
 export const ESCALA_DA_VISAO = 0.5; // névoa e luz em meia resolução de tela
@@ -40,19 +46,6 @@ export const PERIODO_DO_PING = 1200;
 const poucoMovimento = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
 /** Onde o pulso do ping está, de 0 a 1. Com movimento reduzido o anel fica parado (norma D-92). */
 export const faseDoPing = (idade) => (poucoMovimento?.matches ? 0.5 : (idade % PERIODO_DO_PING) / PERIODO_DO_PING);
-
-/** O nome que cabe em `largura`, com reticências no corte (norma D-44). `medir` devolve a largura de um texto. */
-export function nomeQueCabe(nome, largura, medir) {
-  if (medir(nome) <= largura) return nome;
-  let fica = 0;
-  let passa = nome.length;
-  while (fica < passa) {
-    const meio = Math.ceil((fica + passa) / 2);
-    if (medir(`${nome.slice(0, meio).trimEnd()}…`) <= largura) fica = meio;
-    else passa = meio - 1;
-  }
-  return `${nome.slice(0, fica).trimEnd()}…`;
-}
 
 /* ---- cores ---- */
 
@@ -114,7 +107,10 @@ export function degrausDaLuz(luz) {
 
 /* ---- sprite do token ---- */
 
-const LADO_MAXIMO_DO_SPRITE = 384;
+const LADO_MAXIMO_DO_SPRITE = 512;
+const LADO_MINIMO_DO_SPRITE = 128;
+const TRACOS_DA_MARCA = 14;
+const FUNDO_DA_INICIAL = "#475569"; // neutro, e visto no mapa claro e no escuro
 let proximoRetrato = 0;
 const idsDeRetrato = new WeakMap();
 const idDoRetrato = (r) => {
@@ -123,125 +119,178 @@ const idDoRetrato = (r) => {
   return idsDeRetrato.get(r);
 };
 
-/** Muda quando o desenho do token muda. A posição não entra: mover não redesenha o sprite. */
-export const assinaturaDoToken = (t, celula) => JSON.stringify([
-  t.nome, t.cor, t.lado, t.vida ?? null, Boolean(t.personagem), Boolean(t.abatido), Boolean(t.escondido),
-  idDoRetrato(t.retrato), celula,
+const inicialDe = (t) => (String(t.nome ?? "").trim()[0] ?? "?").toUpperCase();
+/** A arte que vai ao mapa, ou null: sem retrato, ou com um todo transparente, aparece a inicial. */
+const arteDe = (t) => {
+  const arte = arteDoRetrato(t.retrato);
+  return arte && arte.modo !== MODO.VAZIA ? arte : null;
+};
+/* Só o tracejado precisa de largura mínima. A imagem dos outros tokens serve em qualquer zoom. */
+const passoDe = (t, celula, z) => (naoVisto(t) ? passoDoZoom(ladoDoToken(t, celula) * z) : 0);
+
+/* O que muda a imagem do token sem contar o zoom. */
+const estadoDoToken = (t, celula) => JSON.stringify([
+  arteDe(t) ? null : inicialDe(t), t.lado, Boolean(t.abatido), naoVisto(t),
+  idDoRetrato(t.retrato), celula, Boolean(t.livre),
 ]);
+/** Muda quando a imagem do token muda. A posição, o nome e a Vida não entram: mover, renomear e ferir não a redesenham. */
+export const assinaturaDoToken = (t, celula, z = 1) => `${estadoDoToken(t, celula)}${passoDe(t, celula, z)}`;
 
 /**
- * O token pronto (retrato ou inicial, aro, barra de Vida e nome) num canvas, igual nos dois desenhistas.
- * `{ canvas, largura, altura }` com o tamanho em px da cena. O topo do canvas é o topo do token.
+ * O token pronto (a arte ou a inicial) num canvas, igual nos dois desenhistas. O nome e a Vida são outra
+ * camada, na escala da tela. `{ canvas, tamanho }`, com o lado do canvas em px da cena. O centro dele é o do token, e ele
+ * sobra em volta: um espinho e um brilho da arte inteira passam do círculo.
  */
-export function spriteDoToken(token, celula, cores) {
+export function spriteDoToken(token, celula, cores, z = 1) {
   const mundo = ladoDoToken(token, celula);
-  const lado = Math.max(32, Math.min(LADO_MAXIMO_DO_SPRITE, Math.round(mundo)));
-  const nomeAlto = Math.round(Math.max(14, lado * 0.2));
+  const passo = passoDe(token, celula, z);
+  const d = ladoDoPasso(passo);
+  const m = d / 2;
+  const arte = arteDe(token);
+  const quadro = quadroDoToken(token);
+  const inteira = Boolean(quadro) || arte?.modo === MODO.INTEIRA;
+  const { caixa } = arte ?? {};
+
+  // A arte inteira: a caixa visível no centro, com o lado maior no lado do token. A imagem toda entra nessa escala.
+  let desenho = null;
+  if (inteira) {
+    const e = d / Math.max(caixa.largura, caixa.altura);
+    desenho = { x: -(caixa.x + caixa.largura / 2) * e, y: -(caixa.y + caixa.altura / 2) * e, largura: arte.largura * e, altura: arte.altura * e };
+  }
+  const passa = desenho ? Math.max(-desenho.x, -desenho.y, desenho.x + desenho.largura, desenho.y + desenho.altura) : 0;
+  const meio = Math.max(m + 1, Math.min(passa, d * 0.85));
+
+  const nitidez = passo ? LADO_MINIMO_DO_SPRITE : Math.max(LADO_MINIMO_DO_SPRITE, Math.min(LADO_MAXIMO_DO_SPRITE, Math.round(mundo * 2)));
   const canvas = document.createElement("canvas");
-  canvas.width = lado;
-  canvas.height = lado + nomeAlto;
+  canvas.width = canvas.height = Math.ceil((meio * 2 * nitidez) / d);
   const c = canvas.getContext("2d");
-  const meio = lado / 2;
-  const borda = Math.max(2, lado * 0.045);
-  const raio = meio - borda;
-  const nome = String(token.nome ?? "");
-
-  c.save();
-  c.beginPath();
-  c.arc(meio, meio, raio, 0, Math.PI * 2);
-  c.clip();
-  if (token.abatido) c.filter = "grayscale(1) brightness(0.6)";
-  if (token.retrato) {
-    const w = token.retrato.width;
-    const h = token.retrato.height;
-    const corte = Math.min(w, h);
-    c.drawImage(token.retrato, (w - corte) / 2, (h - corte) / 2, corte, corte, meio - raio, meio - raio, raio * 2, raio * 2);
-  } else {
-    c.fillStyle = token.cor || cores.destaque;
-    c.fillRect(0, 0, lado, lado);
-    c.fillStyle = "#ffffff";
-    c.strokeStyle = "#000000";
-    c.lineWidth = lado * 0.04;
-    c.font = `700 ${Math.round(lado * 0.42)}px ${FONTE_DO_MAPA}`;
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    const inicial = (nome.trim()[0] ?? "?").toUpperCase();
-    c.strokeText(inicial, meio, meio);
-    c.fillText(inicial, meio, meio);
-  }
-  c.restore();
-
-  // O aro diz quem é: dobrado no personagem, simples no resto (a cor não é a única pista).
-  c.lineWidth = borda;
-  c.strokeStyle = token.personagem ? cores.destaqueTexto : cores.texto;
-  if (token.escondido) c.setLineDash([lado * 0.08, lado * 0.06]);
-  c.beginPath();
-  c.arc(meio, meio, raio, 0, Math.PI * 2);
-  c.stroke();
-  if (token.personagem) {
-    c.lineWidth = Math.max(1, borda * 0.4);
+  const escala = canvas.width / (meio * 2);
+  c.setTransform(escala, 0, 0, escala, canvas.width / 2, canvas.height / 2);
+  c.imageSmoothingQuality = "high";
+  const circulo = (r) => {
     c.beginPath();
-    c.arc(meio, meio, raio - borda * 1.3, 0, Math.PI * 2);
+    c.arc(0, 0, r, 0, Math.PI * 2);
+  };
+  /* A beira do token, `dentro` px para o meio dele: o círculo, ou o retângulo da imagem inteira. Volta o comprimento da linha. */
+  const beira = (dentro) => {
+    if (!quadro) {
+      const r = Math.max(0, m - dentro); // raio negativo derruba o desenho
+      circulo(r);
+      return 2 * Math.PI * r;
+    }
+    const [x, y] = [quadro.x, quadro.y].map((q) => Math.max(0, m * q - dentro));
+    c.beginPath();
+    c.rect(-x, -y, x * 2, y * 2);
+    return (x + y) * 4;
+  };
+  const anel = (dentro, largura, cor) => {
+    c.lineWidth = largura;
+    c.strokeStyle = cor;
+    beira(dentro);
     c.stroke();
-  }
-  c.setLineDash([]);
+  };
 
-  if (typeof token.vida === "number" && !token.abatido) {
-    const alto = Math.max(4, lado * 0.08);
-    const x = lado * 0.14;
-    const y = lado - alto - borda;
-    c.fillStyle = "#000000cc";
-    c.fillRect(x - 1, y - 1, lado * 0.72 + 2, alto + 2);
-    c.fillStyle = cores.pv;
-    c.fillRect(x, y, lado * 0.72 * Math.min(1, Math.max(0, token.vida)), alto);
+  const pintarArte = () => {
+    c.save();
+    if (token.abatido) c.filter = "grayscale(1) brightness(0.6)";
+    if (naoVisto(token)) c.globalAlpha = 0.55;
+    if (desenho) c.drawImage(arte.imagem, desenho.x, desenho.y, desenho.largura, desenho.altura);
+    else if (arte) {
+      // A foto alta mostra o topo, onde fica o rosto, como no retrato que vai para a Sala.
+      const corte = Math.min(caixa.largura, caixa.altura);
+      circulo(m);
+      c.clip();
+      c.drawImage(arte.imagem, caixa.x + (caixa.largura - corte) / 2, caixa.y, corte, corte, -m, -m, d, d);
+    } else {
+      circulo(m);
+      c.fillStyle = FUNDO_DA_INICIAL;
+      c.fill();
+      c.fillStyle = "#ffffff";
+      c.strokeStyle = "#000000";
+      c.lineJoin = "round";
+      c.lineWidth = d * 0.05;
+      c.font = `700 ${d * 0.42}px ${FONTE_DO_MAPA}`;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.strokeText(inicialDe(token), 0, d * 0.02);
+      c.fillText(inicialDe(token), 0, d * 0.02);
+    }
+    c.restore();
+  };
+
+  pintarArte();
+  // Quem os jogadores não veem tem um tracejado claro na beira, por cima da arte.
+  if (naoVisto(token)) {
+    // Na imagem estreita a linha é mais fina, para não cobrir a arte.
+    const { largura, base } = tracejadoDoNaoVisto(quadro ? d * Math.max(0.5, Math.min(quadro.x, quadro.y)) : d);
+    const traco = beira(base / 2) / TRACOS_DA_MARCA;
+    anel(base / 2, base, CONTORNO);
+    c.setLineDash([traco * 0.58, traco * 0.42]);
+    anel(base / 2, largura, CLARO_DA_MARCA);
+    c.setLineDash([]);
   }
+
   if (token.abatido) {
-    c.strokeStyle = cores.pv;
-    c.lineWidth = borda * 1.6;
+    const [x, y] = quadro ? [m * quadro.x * 0.7, m * quadro.y * 0.7] : [m * 0.52, m * 0.52];
     c.lineCap = "round";
-    const d = raio * 0.55;
-    c.beginPath();
-    c.moveTo(meio - d, meio - d);
-    c.lineTo(meio + d, meio + d);
-    c.moveTo(meio + d, meio - d);
-    c.lineTo(meio - d, meio + d);
-    c.stroke();
+    for (const [cor, largura] of [[CONTORNO, d * 0.11], [cores.pv, d * 0.07]]) {
+      c.strokeStyle = cor;
+      c.lineWidth = largura;
+      c.beginPath();
+      c.moveTo(-x, -y);
+      c.lineTo(x, y);
+      c.moveTo(x, -y);
+      c.lineTo(-x, y);
+      c.stroke();
+    }
   }
-
-  c.font = `600 ${Math.round(nomeAlto * 0.72)}px ${FONTE_DO_MAPA}`;
-  c.textAlign = "center";
-  c.textBaseline = "middle";
-  c.lineJoin = "round";
-  c.lineWidth = Math.max(2, nomeAlto * 0.2);
-  c.strokeStyle = "#000000";
-  const escrito = nomeQueCabe(nome, lado, (texto) => c.measureText(texto).width);
-  c.strokeText(escrito, meio, lado + nomeAlto / 2, lado);
-  c.fillStyle = "#ffffff";
-  c.fillText(escrito, meio, lado + nomeAlto / 2, lado);
-
-  const escala = mundo / lado;
-  return { canvas, largura: lado * escala, altura: (lado + nomeAlto) * escala };
+  return { canvas, tamanho: (mundo * meio * 2) / d };
 }
 
-/** Guarda o que o pintor fez de cada token enquanto o desenho dele não muda. */
+const QUADROS_DO_PASSO = 10; // com o zoom parado, em quantos quadros todas as imagens se refazem
+const ATRASO_NO_ZOOM = 2; // passos (uma oitava de zoom) que a imagem espera enquanto o zoom ainda anda
+
+/**
+ * Guarda o que o pintor fez de cada token enquanto o desenho dele não muda. Token novo ou mudado (tamanho, Oculto, Abatido)
+ * é refeito na hora. Quando só o `passo` do zoom mudou, a imagem de antes ainda serve por alguns quadros, e refazer a mesa
+ * inteira de uma vez travava o zoom: vai um pouco por quadro, a mais antiga primeiro, e quase tudo depois que ele para.
+ * `atualizar` devolve true enquanto falta.
+ */
 export function criarCacheDeSprites(fazer, desfazer = () => {}) {
-  const itens = new Map(); // id -> { assinatura, valor }
+  const itens = new Map(); // id -> { estado, passo, valor }, da imagem mais antiga para a mais nova
+  let zoomDeAntes = null;
+  const refazer = (t, estado, passo) => {
+    const atual = itens.get(t.id);
+    if (atual) desfazer(atual.valor);
+    itens.delete(t.id);
+    itens.set(t.id, { estado, passo, valor: fazer(t) });
+  };
   return {
-    atualizar(tokens, celula) {
-      const vivos = new Set();
+    atualizar(tokens, celula, z = 1) {
+      const espera = z === zoomDeAntes ? 1 : ATRASO_NO_ZOOM;
+      zoomDeAntes = z;
+      const vivos = new Map();
+      let falta = false;
       for (const t of tokens) {
-        vivos.add(t.id);
-        const assinatura = assinaturaDoToken(t, celula);
-        const atual = itens.get(t.id);
-        if (atual?.assinatura === assinatura) continue;
-        if (atual) desfazer(atual.valor);
-        itens.set(t.id, { assinatura, valor: fazer(t) });
+        const passo = passoDe(t, celula, z);
+        const estado = estadoDoToken(t, celula);
+        vivos.set(t.id, { t, passo });
+        if (itens.get(t.id)?.estado !== estado) refazer(t, estado, passo);
       }
+      const atrasados = [];
       for (const [id, item] of itens) {
-        if (vivos.has(id)) continue;
-        desfazer(item.valor);
-        itens.delete(id);
+        const vivo = vivos.get(id);
+        if (!vivo) {
+          desfazer(item.valor);
+          itens.delete(id);
+        } else if (vivo.passo !== item.passo) {
+          falta = true;
+          if (Math.abs(vivo.passo - item.passo) >= espera) atrasados.push([vivo, item.estado]);
+        }
       }
+      const agora = Math.ceil(tokens.length / QUADROS_DO_PASSO);
+      for (const [{ t, passo }, estado] of atrasados.slice(0, agora)) refazer(t, estado, passo);
+      return falta;
     },
     de: (id) => itens.get(id)?.valor,
     valores: () => [...itens.values()].map((i) => i.valor),
@@ -249,6 +298,130 @@ export function criarCacheDeSprites(fazer, desfazer = () => {}) {
       for (const item of itens.values()) desfazer(item.valor);
       itens.clear();
     },
+  };
+}
+
+/* ---- o nome e a Vida ---- */
+
+const BORDA_DO_NOME = 3.2;
+
+/** O nome branco com contorno, num canvas. `largura` e `altura` em px da tela. O topo do canvas é o topo da linha. */
+export function imagemDoNome(texto, px, dpr) {
+  const canvas = document.createElement("canvas");
+  const c = canvas.getContext("2d");
+  const fonte = `600 ${px}px ${FONTE_DO_MAPA}`;
+  c.font = fonte;
+  canvas.width = Math.ceil((c.measureText(texto).width + BORDA_DO_NOME * 2) * dpr);
+  canvas.height = Math.ceil(px * 1.5 * dpr);
+  c.scale(dpr, dpr); // mudar o tamanho zerou o contexto
+  c.font = fonte;
+  c.lineJoin = "round";
+  c.lineWidth = BORDA_DO_NOME;
+  c.strokeStyle = "#000000";
+  c.strokeText(texto, BORDA_DO_NOME, px * 1.05);
+  c.fillStyle = "#ffffff";
+  c.fillText(texto, BORDA_DO_NOME, px * 1.05);
+  return { canvas, largura: canvas.width / dpr, altura: canvas.height / dpr };
+}
+
+/* Nomes fora da tela que ficam prontos: o zoom que passa e volta pela casa de perto refazia todos. */
+export const NOMES_DE_RESERVA = 120;
+
+/** As imagens de nome em uso. O que sai de `reter` é desfeito, do mais antigo para o mais novo, até sobrar `reserva`. */
+export function criarCacheDeNomes(fazer, desfazer = () => {}) {
+  const itens = new Map();
+  return {
+    de(texto, px, dpr) {
+      const chave = JSON.stringify([texto, px, dpr]);
+      if (!itens.has(chave)) itens.set(chave, fazer(texto, px, dpr));
+      return itens.get(chave);
+    },
+    reter(valores, reserva = 0) {
+      let sobra = itens.size - valores.size - reserva;
+      for (const [chave, valor] of itens) {
+        if (sobra <= 0) break;
+        if (valores.has(valor)) continue;
+        sobra--;
+        desfazer(valor);
+        itens.delete(chave);
+      }
+    },
+    valores: () => [...itens.values()],
+    limpar() {
+      for (const valor of itens.values()) desfazer(valor);
+      itens.clear();
+    },
+  };
+}
+
+/* Um token está à vista se o centro ou a borda dele cai na área. O nome fica fora do círculo, e de longe passa de uma casa:
+   só a ordem de pintar não bastaria para o de um token coberto não sobrar no claro. */
+const pontosDoToken = (t, celula) => {
+  const r = (ladoDoToken(t, celula) / 2) * 0.9;
+  if (t.quadro) {
+    const [x, y] = [r * t.quadro.x, r * t.quadro.y];
+    return [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => [t.x + i * x, t.y + j * y]));
+  }
+  return [[t.x, t.y], ...Array.from({ length: 8 }, (_, i) => [t.x + Math.cos((i * Math.PI) / 4) * r, t.y + Math.sin((i * Math.PI) / 4) * r])];
+};
+const naArea = (visao) => ([x, y]) => visao.area.some(({ anel, buracos }) => pontoNoAnel(x, y, anel) && !buracos.some((b) => pontoNoAnel(x, y, b)));
+export function tokenAVista(t, celula, visao) {
+  return !visao?.comVisao || Boolean(t.proprio) || pontosDoToken(t, celula).some(naArea(visao));
+}
+
+/**
+ * O token de quem olha (`proprio`) que a névoa cobriria, no todo ou em parte: a arte, a Vida e o nome dele vão por cima dela
+ * (autor, 2026-12-25). Inteiro na área ele fica com os outros, embaixo da luz.
+ */
+export function porCimaDaNevoa(t, celula, visao) {
+  return Boolean(t.proprio && visao?.comVisao) && !pontosDoToken(t, celula).every(naArea(visao));
+}
+
+/* De longe o nome é mais largo que a casa e cobria a arte do token de baixo. Ali ele passa para cima da ponta, se em cima
+   não houver token. `lista` só tem quem está à vista: o nome que muda de lugar não pode denunciar um token escondido. */
+function desviarNomes(faixas, lista, celula, z) {
+  if (celula * z >= CASA_DE_PERTO) return;
+  for (const f of faixas.values()) {
+    if (!f.nome) continue;
+    const alto = f.nome.px * 1.25;
+    const cobre = (y) => lista.some((o) => {
+      const r = (ladoDoToken(o, celula) * z) / 2;
+      const [dx, dy] = [(o.x - f.t.x) * z, (o.y - f.t.y) * z];
+      const [rx, ry] = [r * (o.quadro?.x ?? 1), r * (o.quadro?.y ?? 1)];
+      return o !== f.t && Math.abs(dx) < rx + f.meioNome && dy + ry > y && dy - ry < y + alto;
+    });
+    const emCima = -f.topo - alto - 1;
+    if (cobre(f.nome.y) && !cobre(emCima)) f.nome = { ...f.nome, y: emCima };
+  }
+}
+
+/** A barra e o nome de cada token à vista, por id, na ordem de pintar: quem está em foco por último. */
+export function faixasDosTokens({ tokens, celula, z, visao, vez = null, selecao = [], sobre = null }) {
+  const emFoco = (t) => t.id === vez || t.id === sobre || selecao.includes(t.id);
+  const lista = tokens.filter((t) => tokenAVista(t, celula, visao));
+  const faixas = new Map([...lista.filter((t) => !emFoco(t)), ...lista.filter(emFoco)].map((t) => [t.id, {
+    t,
+    ...faixaDoToken({
+      d: ladoDoToken(t, celula) * z, casa: celula * z, nome: t.nome, vida: t.vida, abatido: t.abatido,
+      vez: t.id === vez, selecionado: selecao.includes(t.id), sobre: t.id === sobre, quadro: t.quadro,
+    }),
+  }]));
+  desviarNomes(faixas, lista, celula, z);
+  return faixas;
+}
+
+/** As faixas do quadro. A mesma lista volta enquanto o zoom, os tokens, a visão e o foco não mudam: arrastar o mapa não a refaz. */
+export function criarFaixas() {
+  let chave = null;
+  let faixas = new Map();
+  return (s) => {
+    const { vez, selecao, sobre } = s.interface;
+    const nova = JSON.stringify([s.camera.estado.z, s.modelo.celula, vez, selecao, sobre]);
+    if (nova !== chave || s.sujo.tokens || s.sujo.visao || s.sujo.cena) {
+      chave = nova;
+      faixas = faixasDosTokens({ tokens: s.tokens, celula: s.modelo.celula, z: s.camera.estado.z, visao: s.visao, vez, selecao, sobre });
+    }
+    return faixas;
   };
 }
 
@@ -327,13 +500,32 @@ export function blocosDoQuadro(modelo, fonte, camera, dpr) {
   return lista;
 }
 
+/** A caixa escura do texto da régua e das etiquetas, em px da tela, e onde ela fica quando ninguém diz: à direita da ponta. */
+export const TEXTO_DA_REGUA = Object.freeze({ tamanho: 16, x: 16, margemX: 6, margemY: 4, cor: CLARO_DA_MARCA, fundo: CONTORNO, opacidade: 0.88 });
+
+/** Onde o texto começa, em px da tela a partir do ponto: `lugar` é `{ dx, dy, alinha }`, e `alinha` diz que lado dele fica no `dx`. */
+export function inicioDoTexto(largura, { dx = TEXTO_DA_REGUA.x, dy = 0, alinha = "esquerda" } = {}) {
+  return { x: dx - (alinha === "direita" ? largura : alinha === "centro" ? largura / 2 : 0), y: dy };
+}
+
+/** A linha da régua: clara sobre uma base escura, para aparecer em qualquer arte, e com `pontas` uma bolinha em cada ponto. */
+export function formasDaRegua({ pontos, pontas }, cor) {
+  const linha = (largura, tinta) => ({ tipo: "linha", pontos, cor: tinta, largura, larguraNaTela: true, preenchimento: 0 });
+  const bola = (raioNaTela, tinta) => (p) => ({ tipo: "circulo", pontos: [p], raioNaTela, cor: tinta, largura: 0, preenchimento: 1 });
+  return [
+    linha(7, CONTORNO), ...(pontas ? pontos.map(bola(7.5, CONTORNO)) : []),
+    linha(3, cor), ...(pontas ? pontos.map(bola(5, cor)) : []),
+  ];
+}
+
 /* ---- o desenhista ---- */
 
-const SEM_INTERFACE = Object.freeze({ regua: null, selecao: [], vez: null, pings: [], formas: [] });
+const SEM_INTERFACE = Object.freeze({ regua: null, selecao: [], vez: null, alvo: null, sobre: null, pings: [], formas: [] });
 
 /**
  * O Desenhista de C-21 em cima de um pintor `{ montar(elemento, estado), ajustar(), quadro(agora),
- * descartar(chave)?, bytes(), desmontar() }`. O pintor lê `estado` e refaz o que `estado.sujo` marcar.
+ * descartar(chave)?, bytes(), desmontar() }`. O pintor lê `estado` e refaz o que `estado.sujo` marcar. O `quadro` devolve
+ * true quando ficou trabalho para o próximo.
  */
 export function criarDesenhista(nome, pintor, extras = {}) {
   const relogio = criarRelogio();
@@ -359,6 +551,7 @@ export function criarDesenhista(nome, pintor, extras = {}) {
   let desligarFonte = null;
   let desligarCamera = null;
   let aoMedir = null;
+  let aoPintar = null; // quadro pronto: a câmera de agora é a que está na tela
   let pedidoDeCena = null;
 
   const agendar = () => {
@@ -369,12 +562,13 @@ export function criarDesenhista(nome, pintor, extras = {}) {
     quadro = 0;
     if (!montado || !(estado.largura > 0) || !(estado.altura > 0)) return;
     const inicio = performance.now();
-    pintor.quadro(agora);
+    const falta = pintor.quadro(agora);
     // Sem cena o pintor não consumiu nada: o que está sujo continua sujo.
     if (estado.modelo) estado.sujo.cena = estado.sujo.tokens = estado.sujo.visao = false;
     relogio.desenhou(inicio, performance.now());
+    aoPintar?.();
     // O ping pulsa sozinho: enquanto houver um vivo, o quadro se repete.
-    if (estado.interface.pings.some((p) => agora - p.inicio < DURACAO_DO_PING)) agendar();
+    if (falta || estado.interface.pings.some((p) => agora - p.inicio < DURACAO_DO_PING)) agendar();
   }
 
   function ajustar() {
@@ -406,6 +600,7 @@ export function criarDesenhista(nome, pintor, extras = {}) {
       estado.escalaDaVisao = estado.economico ? ESCALA_DA_VISAO_ECONOMICA : ESCALA_DA_VISAO;
       if (opcoes.camera) estado.camera = opcoes.camera;
       aoMedir = opcoes.aoMedir ?? null;
+      aoPintar = opcoes.aoPintar ?? null;
       estado.cores = lerCores(elemento);
       await pintor.montar(elemento, estado);
       montado = true;

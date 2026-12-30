@@ -297,6 +297,34 @@ export const emSuscetivel = (cs, v) => comPatch(cs, { susceptivelFinalizacao: v 
 export const contadorRecuperar = (usados) => Math.max(0, usados - 1);
 export const contadorGastar = (usados, max) => Math.min(max, usados + 1);
 
+/* AS AÇÕES DO TURNO (2026-12-23): o que a criatura já gastou de cada tipo. É a MESMA conta do mapa (`acoesVtt`, em
+   `vtt/automacao/ataque-no-mapa.js`). Tudo volta no começo do próximo turno DELA (Livro, p.300: "recuperando-as no começo do
+   seu próximo turno"), em `turnoIniciaTurno`. Quem a ordem pulou não começa turno, e por isso o gasto de duas rodadas atrás já
+   não conta. A Ação Completa não tem conta própria: é a Comum e a Bônus juntas (`custoDaAcao252`). */
+export const TIPOS_DE_ACAO_252 = ["comum", "bonus", "rapida", "movimento", "reacao"];
+const gastoVale = (cs, rodada) => !!cs?.acoesVtt && rodada >= cs.acoesVtt.rodada && rodada - cs.acoesVtt.rodada <= 1;
+export const custoDaAcao252 = (tipo) => (tipo === "completa" ? ["comum", "bonus"] : [tipo]);
+export const acoesUsadas252 = (cs, rodada, tipo) => (gastoVale(cs, rodada) ? cs.acoesVtt[tipo] ?? 0 : 0);
+export const emAcoesUsadas = (cs, rodada, tipo, usados) => comPatch(cs, {
+  acoesVtt: { ...(gastoVale(cs, rodada) ? cs.acoesVtt : {}), rodada, [tipo]: Math.max(0, usados) },
+});
+/* O ATAQUE DO MESTRE PELO MAPA SÓ CONTA (decisão do autor, 2026-12-28): soma o gasto sem recusar, e a tela mostra o que passou.
+   A Ação Livre e o tipo desconhecido não têm conta. Quem recusa (a reação e as macros) segue no `consumirUso`. */
+export const comAcaoContada = (cs, rodada, tipo) => custoDaAcao252(tipo).filter((t) => TIPOS_DE_ACAO_252.includes(t))
+  .reduce((x, t) => emAcoesUsadas(x, rodada, t, acoesUsadas252(x, rodada, t) + 1), cs);
+export const limiteDeAcoes252 = (snap, tipo) => snap?.actions?.total?.[tipo] ?? 1;
+/** `[{ tipo, usadas, limite }]` do que passou do limite do turno. */
+export const acoesAcimaDoLimite = (cs, rodada, snap) => TIPOS_DE_ACAO_252
+  .map((tipo) => ({ tipo, usadas: acoesUsadas252(cs, rodada, tipo), limite: limiteDeAcoes252(snap, tipo) }))
+  .filter((a) => a.usadas > a.limite);
+export const ROTULO_DA_ACAO_252 = { comum: "Ação Comum", bonus: "Ação Bônus", rapida: "Ação Rápida", reacao: "Reação", movimento: "Movimento" };
+export const avisoAcimaDoLimite = ({ tipo, usadas, limite }) => `${ROTULO_DA_ACAO_252[tipo]} Acima do Limite: ${usadas} de ${limite}`;
+const semAcoesGastas = (cs) => {
+  if (!cs.acoesVtt) return cs;
+  const { acoesVtt: _gastas, ...limpo } = cs;
+  return limpo;
+};
+
 /* Origem: CombatantPanel.jsx:1676-1683. */
 export const emCondicaoAdicionada = (cs, c) => comPatch(cs, { activeConditions: [...(cs.activeConditions ?? []), c] });
 export const emCondicaoRemovida = (cs, id) => comPatch(cs, {
@@ -613,7 +641,8 @@ function comecoDaRodada(combatState, d, op) {
 /** Origem: useEncounter.js:116-140 (START_COMBAT, o começo da rodada 1 de cada combatente). */
 export function turnoIniciaCombate(combatState, d, op) {
   if (op?.abatido) return combatState;
-  return comecoDaRodada(combatState, d, op);
+  // As ações gastas no combate anterior não valem para o novo.
+  return comecoDaRodada(semAcoesGastas(combatState), d, op);
 }
 
 /** Origem: useEncounter.js:142-150 (START_COMBAT, o turno do primeiro) e :212-228 (NEXT_TURN, o turno que entra). */
@@ -622,7 +651,7 @@ export function turnoIniciaTurno(combatState, d, op) {
   const { snapshot } = exigirDerivado(d);
   /* Etapa 5: o tick das condições de quem inicia o turno (useEncounter.js:212-228) saiu. As condições descem no fim do
      turno de quem as aplicou (`turnoDesceDuracoes`). */
-  return dispararGatilho(combatState, snapshot, "turn_start", {}, op);
+  return dispararGatilho(semAcoesGastas(combatState), snapshot, "turn_start", {}, op);
 }
 
 /**
@@ -651,7 +680,8 @@ export function turnoViraRodada(combatState, d, op) {
   if (op?.abatido) return { estado: combatState, expirou: [] };
   const { snapshot } = exigirDerivado(d);
   // Etapa 5: o forçado renova só a Guarda. Os modificadores descem no fim do turno de quem os aplicou.
-  if (op?.forcada) return { estado: renovarGuarda(combatState, snapshot), expirou: [] };
+  // Ele também pula os turnos que faltavam, então as ações de todos voltam aqui.
+  if (op?.forcada) return { estado: renovarGuarda(semAcoesGastas(combatState), snapshot), expirou: [] };
   const fim = dispararGatilho(combatState, snapshot, "round_end", {}, op);
   return { estado: comecoDaRodada(fim, d, op), expirou: [] };
 }

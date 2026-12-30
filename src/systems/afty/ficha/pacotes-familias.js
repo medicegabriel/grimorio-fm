@@ -33,7 +33,7 @@
    ============================================================ */
 import { resolveAuxiliaresAtivos, estadoLigadoDoFeitico, efeitosDoAuxiliarPorEfeito } from "../afty-combate-conjurador";
 import { calcularFeitico } from "../afty-feiticos";
-import { auxiliosLigadosDa, aurasLigadasDa, chaveDaAuraDeInvocacao, ehAuxilioSustentavel } from "../afty-invocacoes";
+import { auxiliosLigadosDa, aurasLigadasDa, chaveDaAuraDeInvocacao, ehAuxilioSustentavel, quimerasLeves } from "../afty-invocacoes";
 import { caracteristicaDoCatalogo } from "../afty-invocacoes-caracteristicas";
 import { getEfeitoEstilo, TIPO_MODIFICACAO, ESCOLHA_ATAQUE } from "../afty-estilo-sombras-catalogo";
 import { AFTY_PERICIAS } from "../afty-pericias-catalogo";
@@ -166,8 +166,30 @@ function fontesDeAura(c) {
 /* FEITIÇOS AUXILIARES (Livro, página 216)                       */
 /* ============================================================ */
 const DURACAO_DO_FEITICO = (f) => (f.multiplosAtivo ? f.duracaoMult : f.duracaoAux) || "imediata";
-function resolverFeitico(f, c) {
-  const ctxF = { nd: inteiro(c.derived?.nd ?? c.ctx.nd), nivelConjurador: inteiro(c.ctx.nivel_conjurador), habilidades: [...c.efetivas] };
+const contextoDoFeitico = (c) => ({ nd: inteiro(c.derived?.nd ?? c.ctx.nd), nivelConjurador: inteiro(c.ctx.nivel_conjurador), habilidades: [...c.efetivas] });
+const configDoRitual = (melhorias) => ({ ativo: true, melhorias: Object.fromEntries(melhorias.map((m) => [m, 1])) });
+const NOME_MELHORIA = { potencializacaoEfeito: "Potencialização de Efeito", conversaoSustento: "Conversão de Sustento" };
+/* A conjuração em Ritual é decidida a cada uso e mora na sessão, que o pacote não lê: aqui ela é uma escolha do efeito. A lista sai do
+   próprio cálculo (quais melhorias têm onde cair e quantas vagas há), e a Reação de um Feitiço não aceita Ritual. */
+function escolhasDoRitual(f, c) {
+  if (f.alcancePropria) return [];
+  const ctxF = { ...contextoDoFeitico(c), ritualistaExtra: c.efetivas.has("cnj_ritualista") };
+  const ritual = calcularFeitico(f, ctxF)?.ritual;
+  const disp = lista(ritual?.melhoriasDisponiveis);
+  const conjuntos = [...disp.map((m) => [m]), ...(disp.length > 1 ? [disp] : [])].filter((ms) => {
+    const r = calcularFeitico(f, { ...ctxF, ritual: configDoRitual(ms) })?.ritual;
+    return r && !r.proibido && !r.excedeu;
+  });
+  if (!conjuntos.length) return [];
+  return [{
+    id: "ritual", rotulo: "Ritual", padrao: "nao",
+    opcoes: [{ id: "nao", rotulo: "Sem Ritual" }, ...conjuntos.map((ms) => ({ id: ms.join("+"), rotulo: ms.map((m) => NOME_MELHORIA[m]).join(" e ") }))],
+  }];
+}
+function resolverFeitico(f, c, escolhas = {}) {
+  const opcaoRitual = lista(escolhasDoRitual(f, c)[0]?.opcoes).find((o) => o.id === escolhas.ritual && o.id !== "nao") ?? null;
+  const ritual = opcaoRitual ? configDoRitual(opcaoRitual.id.split("+")) : null;
+  const ctxF = { ...contextoDoFeitico(c), ...(ritual ? { ritual, ritualistaExtra: c.efetivas.has("cnj_ritualista"), rituais: { [f.id]: ritual } } : {}) };
   const nome = f.nome || "Feitiço Sem Nome";
   const base = { nome, familia: "feitico", fonte: { tipo: "feitico", id: f.id, nome }, acumulo: { regra: "feitico" } };
   /* "Você pode reduzir o alcance de um Feitiço Auxiliar para Próprio e, ao fazer isso, o efeito apenas pode ser aplicado em você mesmo." */
@@ -195,8 +217,9 @@ function resolverFeitico(f, c) {
   const disponiveis = subs.filter((s) => s?.disponivel);
   const deUmAtaque = dur === "imediata" && disponiveis.some((s) => s.umGolpe);
   const UM_ATAQUE = { tipo: "proximo", texto: "Por Um Ataque" };
+  const concentrado = !!calc.sustentoConvertido;
   const duracao = dur === "duradoura" && rodadas ? { tipo: "rodadas", rodadas: Math.min(rodadas, LIMITES_PACOTE.rodadas) }
-    : dur === "sustentada" ? { tipo: "mantida", texto: "Enquanto o Emissor Sustentar" }
+    : dur === "sustentada" ? { tipo: "mantida", texto: concentrado ? "Enquanto o Emissor se Concentrar" : "Enquanto o Emissor Sustentar" }
       : deUmAtaque ? UM_ATAQUE
         : { tipo: "rodadas", rodadas: 1 };
   /* O prazo natural de cada benefício: o de um ataque, ou uma rodada, na Imediata. Nas outras durações é o da opção. */
@@ -216,8 +239,9 @@ function resolverFeitico(f, c) {
     ...base,
     beneficios: permuta ? [] : beneficiosDoFeitico,
     duracao,
-    condicoes: [alvos > 1 ? `Até ${alvos} Alvos` : "Um Alvo", f.concentracaoAux ? "Concentração do Emissor" : null].filter(Boolean),
-    custoEmissor: dur === "sustentada" ? `${inteiro(calc.custoPE)} PE e ${upkeep} PE por Rodada` : `${inteiro(calc.custoPE)} PE`,
+    ...(opcaoRitual ? { escolhas: [{ rotulo: "Ritual", valor: opcaoRitual.rotulo }] } : {}),
+    condicoes: [alvos > 1 ? `Até ${alvos} Alvos` : "Um Alvo", f.concentracaoAux || concentrado ? "Concentração do Emissor" : null].filter(Boolean),
+    custoEmissor: dur === "sustentada" && !concentrado ? `${inteiro(calc.custoPE)} PE e ${upkeep} PE por Rodada` : `${inteiro(calc.custoPE)} PE`,
     consulta: [...consulta, ...especiais],
     naoRepresentado: [
       ...(consulta.length ? ["Os Dados de Dano do Feitiço São Rolados à Parte"] : []),
@@ -232,30 +256,24 @@ function fontesDeFeitico(c) {
      descartado, e o buff de Feitiço por pontos para aliado é da fase 2. */
   if (c.ficha?.edicaoDeRegras === "eclesiastes") return [];
   return lista(c.ficha?.feiticos).filter((f) => f?.tipo === "auxiliar" && f.id && !String(f.id).startsWith("rec_")).map((f) => ({
-    chave: `feitico|${f.id}`, familia: "feitico", nome: f.nome || "Feitiço Sem Nome", grupo: "Feitiços Auxiliares", escolhas: [],
-    resolver: () => resolverFeitico(f, c),
+    chave: `feitico|${f.id}`, familia: "feitico", nome: f.nome || "Feitiço Sem Nome", grupo: "Feitiços Auxiliares", escolhas: escolhasDoRitual(f, c),
+    resolver: (e) => resolverFeitico(f, c, e),
   }));
 }
 
 /* ============================================================ */
 /* INVOCAÇÕES: auxílios para Aliados e Auras                     */
 /* ============================================================ */
-/* A Quimera também entrega auxílio: a mesma cópia leve do `efeitosDeInvocacao` (id `quimera:<id>`, Ações próprias ou as da principal). */
-function invocacoesDoEmissor(ficha) {
+/* A Quimera também entrega auxílio: a mesma cópia leve do `efeitosDeInvocacao`. */
+function invocacoesDoEmissor(ficha, derived) {
   const invs = lista(ficha?.invocacoes);
-  /* A MESMA regra do `efeitosDeInvocacao`: só a Quimera com principal e ao menos uma fundida que exista. */
-  const quimeras = lista(ficha?.quimeras).flatMap((q) => {
-    const principal = invs.find((x) => x.id === q?.principalId);
-    const fundidas = lista(q?.fundidasIds).filter((id) => id !== principal?.id && invs.some((x) => x.id === id));
-    if (!principal || !fundidas.length) return [];
-    return [{ ...principal, id: `quimera:${q.id}`, nome: q.nome || principal.nome, acoes: Array.isArray(q.acoes) ? q.acoes : principal.acoes }];
-  });
+  const quimeras = quimerasLeves(ficha?.quimeras, invs, derived?.invocacoes?.nivelControladorReal);
   return [...invs, ...quimeras].filter((i) => i?.id);
 }
 function fontesDeInvocacao(c) {
   const out = [];
   const donoBase = { nd: inteiro(c.ctx.nd ?? c.derived?.nd), bt: c.bt, nivelControlador: inteiro(c.ctx.nivel_controlador) };
-  for (const inv of invocacoesDoEmissor(c.ficha)) {
+  for (const inv of invocacoesDoEmissor(c.ficha, c.derived)) {
     const nomeInv = inv.nome || "Invocação";
     for (const a of lista(inv.acoes)) {
       if (!ehAuxilioSustentavel(a)) continue;

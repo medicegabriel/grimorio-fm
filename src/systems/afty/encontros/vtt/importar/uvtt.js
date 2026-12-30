@@ -216,7 +216,8 @@ function converterLuzes(fontes, ponto, avisos) {
     }
     const intensidade = Number.isFinite(fonte.intensity) ? Math.min(1, Math.max(0, fonte.intensity)) : 1;
     luzes.push({
-      id: novoId("luz-"), x, y, cor: cor?.cor, intensidade: intensidade * (cor?.alfa ?? 1),
+      // Cor de transparência zero não apaga a luz, como no Foundry (autor, 2026-12-24). `intensity` zero continua apagando.
+      id: novoId("luz-"), x, y, cor: cor?.cor, intensidade: intensidade * (cor?.alfa || 1),
       raioClaroM: raioValido ? raio : 0, raioPenumbraM: raioValido ? raio : 0, bloqueadaPorParede: fonte.shadows,
     });
   }

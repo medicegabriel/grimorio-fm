@@ -49,7 +49,7 @@ const { useGestos, textoDaDica } = await import(new URL("usar-gestos.js", TELAS)
 const { criarCamera } = await import(new URL("camera.js", TELAS).href);
 
 /* Uma mesa nova: câmera no meio (tela 200,200 é o mundo 0,0), token `a` no meio e `b` 200 px à direita. */
-function mesa({ zoom = 1, ferramenta = null, somando = false, comPing = true } = {}) {
+function mesa({ zoom = 1, ferramenta = null, somando = false, comPing = true, alfinetes = [] } = {}) {
   const chamadas = [];
   const anotar = (nome) => (...args) => { chamadas.push([nome, ...args]); };
   const camera = criarCamera();
@@ -67,6 +67,8 @@ function mesa({ zoom = 1, ferramenta = null, somando = false, comPing = true } =
     abrirFicha: anotar("ficha"),
     pedirMenu: (id) => chamadas.push(["menu", id]),
     centralizarNaVez: anotar("centralizar"),
+    alfineteEm: (p, alcance) => alfinetes.find((n) => Math.hypot(n.x - p.x, n.y - p.y) <= alcance)?.id ?? null,
+    abrirNota: anotar("nota"),
     ping: comPing ? (m) => chamadas.push(["ping", Math.round(m.x), Math.round(m.y)]) : null,
   };
 
@@ -86,10 +88,11 @@ function mesa({ zoom = 1, ferramenta = null, somando = false, comPing = true } =
 
   let relogio = 1000;
   let cancelados = 0;
+  const prevenidos = [];
   const mandar = (nome, dados) => {
     const e = {
       button: 0, pointerType: "touch", pointerId: 1, timeStamp: relogio, cancelable: true,
-      preventDefault: () => { if (nome === "touchend") cancelados += 1; }, ...dados,
+      preventDefault: () => { if (nome === "touchend") cancelados += 1; prevenidos.push(nome); }, ...dados,
     };
     for (const f of ouvintes[nome] ?? []) f(e);
   };
@@ -101,7 +104,7 @@ function mesa({ zoom = 1, ferramenta = null, somando = false, comPing = true } =
     if ((extra.pointerType ?? "touch") === "touch") mandar("touchend", {});
   };
   return {
-    chamadas, camera, mandar, em, descer, mover, subir,
+    chamadas, camera, prevenidos, mandar, em, descer, mover, subir,
     tocar: (x, y, extra) => { descer(x, y, extra); subir(x, y, extra); },
     passar: (ms) => { relogio += ms; },
     cancelados: () => cancelados,
@@ -273,6 +276,52 @@ const ferramentaDeMentira = (aceita = true) => {
   t("o segundo dedo cancela o arrasto do token", m.nomes(), ["arrastar", "cancelar"]);
 }
 
+/* ---- o clique do scroll ---- */
+{
+  const meio = { pointerType: "mouse", button: 1 };
+  const m = mesa();
+  m.tocar(100, 300, meio); m.tocar(200, 200, meio);
+  t("o clique do scroll faz o ping no chão e em cima do token, sem mexer na seleção", m.chamadas, [["ping", -100, 100], ["ping", 0, 0]]);
+  const f = ferramentaDeMentira();
+  const comFerramenta = mesa({ ferramenta: f });
+  comFerramenta.tocar(100, 300, meio);
+  t("com uma ferramenta em uso também, e ela não recebe nada", [comFerramenta.chamadas, f.passos], [[["ping", -100, 100]], []]);
+  const arrasto = mesa();
+  arrasto.descer(200, 200, meio); arrasto.mover(230, 220, meio); arrasto.subir(230, 220, meio);
+  t("arrastar com o scroll move o mapa, mesmo saindo de um token, e não faz ping", [arrasto.camera.estado.x, arrasto.camera.estado.y, arrasto.chamadas], [-30, -20, []]);
+  const sem = mesa({ comPing: false });
+  sem.tocar(100, 300, meio);
+  t("sem quem receba, nada acontece", sem.chamadas, []);
+  const nav = mesa();
+  for (const nome of ["mousedown", "mouseup", "auxclick"]) nav.mandar(nome, { button: 1, pointerType: "mouse" });
+  t("a rolagem automática e o colar do navegador são cancelados", nav.prevenidos, ["mousedown", "mouseup", "auxclick"]);
+  for (const button of [0, 2]) nav.mandar("mousedown", { button, pointerType: "mouse" });
+  t("e só os desse botão", nav.prevenidos.length, 3);
+}
+
+/* ---- o alfinete da nota ---- */
+{
+  const alfinetes = [{ id: "n", x: 0, y: 0 }, { id: "vazio", x: -100, y: 100 }];
+  const rato = { pointerType: "mouse" };
+  const m = mesa({ alfinetes });
+  m.tocar(203, 200, rato); m.mandar("dblclick", m.em(203, 200, rato));
+  t("o clique no alfinete abre a nota, mesmo em cima de um token, e o duplo clique não abre a Ficha", m.chamadas, [["nota", "n"]]);
+  const lado = mesa({ alfinetes });
+  lado.tocar(225, 200, rato);
+  t("ao lado do alfinete, o clique é do token", lado.chamadas, [["selecionar", "a", false]]);
+  const dedo = mesa({ alfinetes });
+  dedo.tocar(120, 300);
+  t("no dedo o alfinete sozinho tem 44 px", [dedo.chamadas, dedo.cancelados()], [[["nota", "vazio"]], 1]);
+  dedo.tocar(220, 200);
+  t("e perto do token o dedo é do token", dedo.chamadas.at(-1), ["selecionar", "a", false]);
+  const arrasto = mesa({ alfinetes });
+  arrasto.descer(200, 200, rato); arrasto.mover(200, 260, rato); arrasto.subir(200, 260, rato);
+  t("arrastar por cima do alfinete move o token", arrasto.nomes(), ["arrastar", "soltar"]);
+  const varios = mesa({ alfinetes, somando: true });
+  varios.tocar(200, 200);
+  t("somando à seleção, o toque é do token", varios.chamadas, [["selecionar", "a", true]]);
+}
+
 /* ---- 6. o texto do toque longo num controle ---- */
 const controle = (title, textContent, { scrollWidth = 0, clientWidth = 0 } = {}) => (
   { getAttribute: () => title, textContent, scrollWidth, clientWidth });
@@ -281,6 +330,21 @@ t("o que já está escrito não se repete", textoDaDica(controle("Mover", "Mover
 t("o texto cortado aparece inteiro", textoDaDica(controle("Capitão Goblin", "Capitão Goblin", { scrollWidth: 120, clientWidth: 80 })), "Capitão Goblin");
 t("Indisponível mostra o motivo", textoDaDica(controle("Sem Iniciativa", "Próximo Turno")), "Sem Iniciativa");
 t("sem title não há dica", [textoDaDica(controle(null, "x")), textoDaDica(null)], [null, null]);
+
+/* ---- 7. o celular da moldura flutuante (etapa 16): o toque longo abre o menu na folha ---- */
+{
+  const [arranjo, moldura] = await Promise.all([
+    import("../src/systems/afty/encontros/vtt/telas/arranjo.js"),
+    import("node:fs").then((fs) => fs.readFileSync(new URL("../src/systems/afty/encontros/vtt/telas/MolduraDoMapa.jsx", import.meta.url), "utf8").replaceAll("\r", "")),
+  ]);
+  t("o corte do celular é o mesmo no dedo e no mouse, em 639, 640, 559 e 560", [true, false].map((dedo) => [[639, 900], [640, 900], [900, 559], [900, 560]].map(([largura, altura]) => arranjo.arranjar({ largura, altura, dedo }).leiaute)),
+    [["celular", "ilhas", "celular", "ilhas"], ["celular", "ilhas", "celular", "ilhas"]]);
+  t("no dedo não há item que só funciona no computador, nem na barra nem no Mais",
+    JSON.stringify(arranjo.itensDoCelular?.({ ferramentas: [{ id: "medir" }, { id: "paredes", soNoComputador: true }], abas: [{ id: "nevoa", soNoComputador: true }, { id: "config" }], dedo: true })?.grupos.map((g) => g.itens.map((i) => i.id))), '[["config"]]');
+  t("no celular o menu do token toma a folha, e a câmera que anda por baixo não o fecha", [
+    moldura.includes('if (noCelular) soNaFolha("menu");'), moldura.includes("if (!noCelular) setMenu(null);"), moldura.includes("const menuFlutuante = !abreEmFolha && Boolean(menu);"),
+  ], [true, true, true]);
+}
 
 if (bad.length) {
   console.log(`FALHAS (${bad.length}):`);

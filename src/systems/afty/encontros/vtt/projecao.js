@@ -61,7 +61,8 @@
        viu (`elementosAnteriores`), ou Fechada sem ele;
      - luzes: a acesa cuja área (até a penumbra) toca A. O id local da vista não identifica a fonte canônica nem o portador;
      - regiões: as que não são só do Mestre e tocam A ∪ M;
-     - notas da cena: do piso, com o participante no público e o ponto em A ∪ M.
+     - notas da cena: só com o participante no público. A presa, no piso dela e com o ponto em A ∪ M. A solta não tem lugar,
+       e chega em todo piso que ele recebe;
    Desenhos e notas de jogador não passam por aqui: o público deles é a política de `sala_desenhos` (seção 4.9).
 
    A MEMÓRIA PRÓPRIA (A11, 2026-12-22). `projetarLote` com `proprias` devolve também, ao lado da vista e nunca dentro dela, o que
@@ -151,6 +152,7 @@ function tokensDoPiso(brutos, cena, pisoId, primeiro) {
       pvMax: Number.isInteger(t.pvMax) ? t.pvMax : null,
       retrato: t.retrato ?? null,
       sentidos: sentidosDe(t.sentidos),
+      vitaisOcultos: t.vitaisOcultos === true,
     });
   }
   return out.sort(porId);
@@ -440,14 +442,23 @@ function paredesDaVista(piso, zona) {
   return out.sort((x, y) => x.a[0] - y.a[0] || x.a[1] - y.a[1] || x.b[0] - y.b[0] || x.b[1] - y.b[1] || (x.visao < y.visao ? -1 : x.visao > y.visao ? 1 : 0));
 }
 
+/* A porta fechada que cai inteira numa aresta reta de A é colinear a ela, e o teste de contato não a acha do lado de fora do par e
+   ímpar (a direita e o pé). Com meio px para cada lado ela a cruza, e a porta rente, a 1 px, não. Sem isto, a porta à vista saía com o estado de antes. */
+function portaTocaA({ a, b }, zona) {
+  if (zona.tocaA([anelDoSegmento(a, b)])) return true;
+  const longo = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (!longo) return false;
+  const [nx, ny] = [(a[1] - b[1]) / longo / 2, (b[0] - a[0]) / longo / 2];
+  return zona.tocaA([[[a[0] - nx, a[1] - ny], [b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny], [a[0] + nx, a[1] + ny]]]);
+}
+
 function portasDaVista(piso, zona, anteriores) {
   const out = [];
   const vistas = new Map((Array.isArray(anteriores?.portas) ? anteriores.portas : []).filter((p) => idOuNull(p?.id)).map((p) => [p.id, p.estado]));
   for (const d of piso.portas ?? []) {
     if (d.secreta === true) continue;
-    const anel = [anelDoSegmento(d.a, d.b)];
-    if (zona.tocaA(anel)) out.push({ id: d.id, a: d.a, b: d.b, estado: d.estado });
-    else if (zona.toca(anel)) out.push({ id: d.id, a: d.a, b: d.b, estado: vistas.get(d.id) ?? "fechada" });
+    if (portaTocaA(d, zona)) out.push({ id: d.id, a: d.a, b: d.b, estado: d.estado });
+    else if (zona.toca([anelDoSegmento(d.a, d.b)])) out.push({ id: d.id, a: d.a, b: d.b, estado: vistas.get(d.id) ?? "fechada" });
   }
   return out.sort(porId);
 }
@@ -472,10 +483,12 @@ function regioesDaVista(piso, zona) {
     .sort(porId);
 }
 
+const semLugar = (n) => (n.x ?? null) === null && (n.y ?? null) === null;
+
 function notasDaVista(cena, pisoId, primeiro, zona, conta) {
   const noPublico = (p) => p === "todos" || (Array.isArray(p) && p.includes(conta));
   return (cena.notas ?? [])
-    .filter((n) => (idOuNull(n?.piso) ?? primeiro) === pisoId && noPublico(n.publico) && zona.pontoNaZona(n.x, n.y))
+    .filter((n) => noPublico(n.publico) && (semLugar(n) || ((idOuNull(n?.piso) ?? primeiro) === pisoId && zona.pontoNaZona(n.x, n.y))))
     .map((n) => ({ id: n.id, x: n.x, y: n.y, titulo: n.titulo, texto: n.texto }))
     .sort(porId);
 }
@@ -660,7 +673,8 @@ function projetar(canonico, participanteBruto, opcoesBrutas, cache, desenho = nu
       y: t.y,
       elevacao: t.elevacao,
       nome: t.nome,
-      barra: barraDe(t, efetivo),
+      // O personagem que escondeu a Vida (2026-12-23): a barra só vai a quem é dono ou age por ele, como no banco.
+      barra: t.vitaisOcultos && !proprios.has(t.id) && !agir.has(t.id) ? null : barraDe(t, efetivo),
       retrato: t.retrato,
     });
   }

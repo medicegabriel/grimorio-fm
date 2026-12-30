@@ -339,8 +339,9 @@ A **Sala** (`src/nuvem/`) é um Encontro com várias contas: o Mestre abre pelo 
 ver é feito NO BANCO (RLS e RPCs em `supabase/salas.sql`, espelho puro em `sala-projecao.js`), nunca só na tela. Toda escrita é RPC. Nunca rode o SQL no banco: o autor cola.
 Guia de banco, cliente, telas e manutenção em `docs/nuvem-supabase.md`. ⚠ Com um `.env.local` o `npm run dev` fala com o Supabase de PRODUÇÃO (confira se o arquivo existe antes de rodar).
 
-O **mapa (VTT)** mora em `src/systems/afty/encontros/vtt/` e a Sala **modelo 2** em `src/nuvem/sala-*.js`. A chave de aparelho
-`dev_vtt` liga o mapa e decide o modelo da Sala nova (numa Sala que já é modelo 2 o Encontro funciona sem ela), e o banco tem
+O **mapa (VTT)** mora em `src/systems/afty/encontros/vtt/` e a Sala **modelo 2** em `src/nuvem/sala-*.js`. O mapa vale
+por padrão só no grupo `afty` (`vttLigado(armazem, grupo)`, `rota-encontros.js`), e nos outros só com a chave de aparelho
+`dev_vtt`. O grupo decide também o modelo da Sala nova (numa Sala que já é modelo 2 o Encontro funciona sem o mapa), e o banco tem
 os seus interruptores. O alcance exato está nos dois guias ("O mapa (VTT)" em
 `docs/afty-encontros.md`, "O banco no modelo 2" em `docs/nuvem-supabase.md`). As chaves `afty_vtt_v1:` e `afty_cena_v1:` só
 vão para a nuvem pelas RPCs próprias.
@@ -360,7 +361,7 @@ A interface do Afty está em alguns lugares, e saber qual poupa uma busca:
 | `criador-celular/` (no afty) | o criador no celular (etapa E6): o cabeçalho de uma linha, a faixa de resumo, a folha das seções e a camada de CSS presa a `[data-criador]`. A origem por toque longo do criador mora em `ui/fontes-toque.js` |
 | `src/systems/eradeouro/app/` | a casca da Guilda no celular (etapa E8): a barra de baixo, a lista de fichas do celular, a aba Sala e o Mais. Só `/EraDeOuro` e só no telefone (`cascaNoCelular` no `App.jsx`) |
 | `encontros/telas/` | as telas do Encontro (lista, planejamento, luta do Mestre, painel da criatura 2.5.2) e `encontro-g2.css` |
-| `encontros/vtt/telas/`, `vtt/ferramentas/` | o mapa: moldura, desenhistas, painéis e ferramentas (`dev_vtt`) |
+| `encontros/vtt/telas/`, `vtt/ferramentas/` | o mapa: moldura, desenhistas, painéis e ferramentas (só no grupo `afty`) |
 | `src/nuvem/sala-ui/` | as telas da Sala (Abrir Sala, Controles, entrada, tela do jogador, painel) e `sala-ui.css` |
 
 A Ficha G2 também é renderizada dentro do Encontro (modo embutido, props `sessao` e `onSessao`, e `naSala` na Sala), então ela tem dois donos e mede por

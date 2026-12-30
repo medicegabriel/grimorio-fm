@@ -113,6 +113,9 @@ t("avisos em Title Case", Object.values(R.AVISOS_RECUPERACAO), ["Encontro Recupe
   const local = { ...encontroPreparado(), id: "enc-local", sala: { id: SALA, codigo: "ZZZZ", modelo: 2 } };
   t("o Encontro local dá o id e o código", [R.finalizadoRecuperado({ rec, salaId: SALA, local }).encontro.id, R.finalizadoRecuperado({ rec, salaId: SALA, local }).encontro.sala.codigo], ["enc-local", "ZZZZ"]);
   t("documento ilegível volta null", R.finalizadoRecuperado({ rec: { documento: null }, salaId: SALA }), null);
+  const comNota = { ...rec, fichas: [...rec.fichas, { combatente: "lobo", parte: "mestre", dados: { narratorNotes: "Segredo" } }] };
+  t("o Finalizado recuperado leva as notas do Mestre",
+    R.finalizadoRecuperado({ rec: comNota, salaId: SALA }).encontro.combatentes.find((x) => x.id === "lobo").ficha.narratorNotes, "Segredo");
 
   // Reabrir o Finalizado recuperado volta à luta na mesma rodada e na mesma Vez.
   const reaberto = redutorDoEncontro(mundoDe(a.encontro, a.sessoes), { tipo: "REABRIR" }).encontro;
@@ -173,13 +176,13 @@ function aparelho({ cota = 1e9, usado = 0 } = {}) {
   return { deposito, lojaDeCenas: () => cenas };
 }
 
-function bancoFalso({ rec, recusa = null }) {
+function bancoFalso({ rec, recusa = null, grupo = "site" }) {
   const chamadas = [];
   return {
     chamadas,
     sessao: async () => ({ conta: "dono", token: "tk" }),
     minhasSalas: async () => { chamadas.push("minhas"); return []; },
-    salasParaRecuperar: async () => { chamadas.push("lista"); return [{ id: SALA, grupo: "site", nome: "Mesa", codigo: "ABCD" }]; },
+    salasParaRecuperar: async () => { chamadas.push("lista"); return [{ id: SALA, grupo, nome: "Mesa", codigo: "ABCD" }]; },
     recuperar: async () => { chamadas.push("recuperar"); if (recusa) throw new ErroDaSala(recusa); return clone(rec); },
     confirmar: async () => { chamadas.push("confirmar"); return { recuperadaEm: "agora" }; },
     segredo: async () => "",
@@ -349,10 +352,10 @@ const roda = (banco, ap, extra = {}) => R.recuperarEncontrosDoCriador({ rede: ba
   R.esquecerParaTeste();
   const ap = aparelho();
   mem.delete("dev_vtt");
-  const banco = bancoFalso({ rec: recBase() });
-  const l = lista();
+  const banco = bancoFalso({ rec: recBase(), grupo: "eradeouro" });
+  const l = { ...lista(), grupo: "eradeouro" };
   const feitas = await roda(banco, ap, { lista: () => l, lojaDeCenas: () => { throw Error("Cenas sem chave"); } });
-  t("sem dev_vtt recupera só o Finalizado", [feitas[0]?.soFinalizado, l.encontros.length, banco.chamadas.includes("confirmar")], [true, 1, false]);
+  t("no grupo sem mapa recupera só o Finalizado", [feitas[0]?.soFinalizado, l.encontros.length, banco.chamadas.includes("confirmar")], [true, 1, false]);
   mem.set("dev_vtt", "1");
   const [comMapa] = await roda(banco, ap, { lista: () => l });
   t("com chave completa sem duplicar", [comMapa.ok, l.encontros.length, banco.chamadas.at(-1)], [true, 1, "confirmar"]);

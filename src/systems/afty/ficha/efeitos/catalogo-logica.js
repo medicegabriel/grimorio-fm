@@ -5,7 +5,7 @@
    que liga direto. Serve ao catálogo (`CatalogoG2.jsx`) e aos Favoritos da
    tela dos Ativos (`VisaoG2.jsx`). Sem JSX.
    ============================================================ */
-import { custoAntes, verificacoes } from "./efeitos-dados";
+import { custoAntes, ehVagaSustentacao, verificacoes } from "./efeitos-dados";
 import { ehGolpe, ehPiloto, ehRecebidoDePacote, ehSustentacao, simples, temPreparo } from "./g2-dados";
 import { opcaoAtivavel } from "../pacotes-aliados";
 import { rascunhoDoCatalogo } from "./g2-preparo";
@@ -15,7 +15,7 @@ import { bloqueioOperacaoLutador } from "../../../eclesiastes/lutador/operacoes"
 
 export const porNome = (a, b) => a.nome.localeCompare(b.nome, "pt-BR");
 /* A Sustentação é um grupo de vagas: com uma vaga ocupada e outra livre, ainda se ativa (outro Feitiço numa vaga livre). */
-export const comVagaLivre = (o, m) => ehSustentacao(o) && o.grupo.estados.some((e) => !m.sessao.combate?.[e.id]);
+export const comVagaLivre = (o, m) => ehSustentacao(o) && o.grupo.estados.some((e) => ehVagaSustentacao(e) && !m.sessao.combate?.[e.id]);
 
 /* "ativo" leva ao cartão, "ativar" liga (direto ou pela Preparação), "usar" e "abrir" abrem o detalhe, que tem o custo, os usos ou os
    controles. Sem ação não quer dizer passivo. É também o que ordena a lista: quem tem ação sobe (autor, 2026-11-09). */

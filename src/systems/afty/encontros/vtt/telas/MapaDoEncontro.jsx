@@ -7,7 +7,7 @@ import { vttLigado } from "./preferencia.js";
 /* VTT dos Encontros, a PORTA do mapa: é este componente que a tela do Encontro monta (T-19).
    Tarefa T-11, 2026-12-08.
 
-   Sem a chave de aparelho `dev_vtt` ele não desenha nada (até a liberação, T-52). T-19 o importa por
+   Com o mapa desligado no grupo da página (`vttLigado`) ele não desenha nada. T-19 o importa por
    `import()`, para o mapa não entrar no pedaço da luta.
 
    Ele cria a fonte de blocos a partir de quem sabe ler os bytes (`lerBloco(midia, nome) => Blob | null`, o

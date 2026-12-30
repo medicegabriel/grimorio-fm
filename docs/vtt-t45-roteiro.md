@@ -26,7 +26,8 @@ Contas: **A** (Mestre, cria a Sala), **B** e **C** (jogadores). B num computador
 
 ## 2. Nota do Mestre
 
-Em A: painel **Lista de Notas**, **Nova Nota**, tocar no mapa, **Editar**. Fazer quatro:
+Em A: painel **Notas**, **Nova Nota**, **Salvar**, **Prender no Mapa** e tocar no mapa. Fazer quatro (a solta, sem prender, chega ao
+público sem depender do lugar):
 
 | Nota | Onde | Público |
 |---|---|---|
@@ -78,7 +79,7 @@ pedido. Pare o roteiro e avise.
 
 ## 7. No celular (C)
 
-1. Botão de ferramentas, **Lista de Notas**: os botões têm altura de dedo e nada passa da largura da tela.
+1. Botão de ferramentas, **Notas**: os botões têm altura de dedo e nada passa da largura da tela.
 2. **Nova Nota** fecha a folha, o toque no mapa põe o alfinete, e a folha reaberta deixa editar.
 3. Com a folha aberta, o botão Materiais não fica por cima dela.
 4. Com a janela do material aberta, o Voltar do aparelho fecha só a janela.

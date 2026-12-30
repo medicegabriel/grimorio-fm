@@ -6,7 +6,7 @@
      3. o banco recusando (o Mestre aceitou na mesma hora) deixa a Vida como estava;
      4. o Desfazer de uma mudança que outra pessoa fez no personagem: a Vida volta e a operação vai para o Registro;
      5. a iniciativa e o Encerrar Meu Turno saem como linha de rolagem do combatente certo, e o chat sai cortado;
-     6. a rolagem escondida do Mestre só vai marcada como escondida. */
+     6. a rolagem escondida só vai marcada como escondida, e os dados à mão vão abertos, com a fórmula no rótulo. */
 import { register } from "node:module";
 register(
   "data:text/javascript,export async function resolve(s,c,n){try{return await n(s,c)}catch(e){if(s.startsWith(\".\")&&!s.endsWith(\".js\"))return n(s+\".js\",c);throw e}}",
@@ -138,6 +138,13 @@ const pedidoDoRui = (tipo, valor) => {
   t("a rolagem escondida vai marcada e sem combatente", [ultima.especie, ultima.opcoes.escondida, ultima.dados.combatente, esc.ok], ["rolagem", true, undefined, true]);
   const ruim = await J.rolarEscondido(c, "dois");
   t("fórmula ruim não grava nada", [ruim.ok, c.chamadas.registrar.length], [false, 5]);
+  const aberta = await J.rolarNaSala(c, "2d6+1");
+  const daAberta = c.chamadas.registrar.at(-1);
+  t("os dados à mão vão abertos, com a fórmula no rótulo", [daAberta.especie, daAberta.opcoes.escondida, daAberta.dados.rolagem.rotulo, aberta.ok],
+    ["rolagem", false, "Dados (2d6+1)", true]);
+  const pub = { 1: { id: "p1", seq: 1, especie: "rolagem", publica: { autor: { conta: "conta-lia", papel: "jogador" }, tipo: "dano", rotulo: "Dados (2d6+1)", total: 9 } } };
+  t("o Registro diz quem rolou e a fórmula", T.linhasDoRegistro({ membros: { "conta-lia": { conta: "conta-lia", nome: "Lia" } }, publicas: pub })[0].texto,
+    "Lia: Dados (2d6+1) 9.");
 }
 
 if (bad.length) {

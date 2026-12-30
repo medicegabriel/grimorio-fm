@@ -32,7 +32,7 @@ import { Sessao } from "./ponte";
 import { energiaDisponivel } from "./mesa-verbos";
 import { saldoParaUso } from "../ficha-modo-mesa";
 import { mesmoValor } from "./operacoes";
-import { beneficiosPvTemp, compararTudo, derivarCom, detalhesDoAtivo, estaLigado, maxDe, padraoDe, partesDoCusto, pvDoAtivo, verificacoes } from "./efeitos-dados";
+import { beneficiosPvTemp, compararTudo, derivarCom, detalhesDoAtivo, ehVagaSustentacao, estaLigado, maxDe, padraoDe, partesDoCusto, pvDoAtivo, verificacoes } from "./efeitos-dados";
 import { custoDe, preparoDe } from "./g2-dados";
 import { posturasPropriasConteudo } from "../ficha-conteudo-posturas";
 
@@ -113,7 +113,7 @@ export function rascunhoDoCatalogo(o, m) {
 export function rascunhoDeReativarSustentacao(o, m, restaurar) {
   const gr = o.grupo;
   const atuais = Object.fromEntries(gr.estados.map((e) => [e.id, m.sessao.combate?.[e.id] ?? null]));
-  const vaga = !atuais[restaurar.estadoId] ? restaurar.estadoId : gr.estados.find((e) => !atuais[e.id])?.id ?? restaurar.estadoId;
+  const vaga = !atuais[restaurar.estadoId] ? restaurar.estadoId : gr.estados.find((e) => ehVagaSustentacao(e) && !atuais[e.id])?.id ?? restaurar.estadoId;
   return rascunhoInicial(gr, m.derived, { ...atuais, [vaga]: restaurar.valor });
 }
 
@@ -189,14 +189,14 @@ export function planoDoPreparo({ o, valores, m, modo = "ativar", encerrado = nul
   const ficha = sim.erro || !lista.length ? 0 : Math.max(0, disponivel - energiaDisponivel(sim.mesa.sessao));
 
   const bloqueios = [...verificacoes(o, m).nao];
-  const ativo = gr.estados.some((e) => estaLigado(e, combate[e.id]));
+  const ativo = gr.estados.some((e) => !e.soComPai && estaLigado(e, combate[e.id]));
   /* As vagas de Sustentação são várias: o grupo já ter uma vaga ocupada não impede ocupar outra. */
   if (modo === "ativar" && ativo && !desc.vagas) bloqueios.push("Já Ativo");
   /* SUSTENTAÇÃO: o que fica, o que sai e o que entra, vaga a vaga, ANTES de confirmar. */
   const trocas = !desc.vagas ? null : (() => {
     const nomeDe = (e, id) => opcoesDe(e).find((x) => x.id === id)?.label ?? null;
     const saem = []; const entram = []; const ficam = [];
-    for (const e of gr.estados) {
+    for (const e of gr.estados.filter(ehVagaSustentacao)) {
       const antes = partida[e.id] ?? null;
       const depois = alvo[e.id] ?? null;
       const vaga = e.label.replace("Sustentação", "Vaga");
@@ -213,10 +213,10 @@ export function planoDoPreparo({ o, valores, m, modo = "ativar", encerrado = nul
       const trava = typeof opcao?.bloqueio === "function" ? opcao.bloqueio(m.derived, false) : null;
       if (trava) bloqueios.push(trava);
     }
-    const ids = gr.estados.map((e) => alvo[e.id]).filter(Boolean);
+    const ids = gr.estados.filter(ehVagaSustentacao).map((e) => alvo[e.id]).filter(Boolean);
     if (new Set(ids).size !== ids.length) bloqueios.push("Já Sustentado");
     /* Escolher só tira Feitiço de uma vaga: encerrar é no cartão. A Preparação existe para colocar um Feitiço numa vaga. */
-    if (!trocas.entram.length) bloqueios.push("Nenhuma Escolha");
+    if (!trocas.entram.length && !lista.some((x) => x.estado.soComPai)) bloqueios.push("Nenhuma Escolha");
   }
   /* Usar novamente pede o efeito ativo: se acabou entre abrir e confirmar, é uma ativação, e a tela diz isso. */
   if (reuso && !ativo) bloqueios.push("Não Está Ativo");

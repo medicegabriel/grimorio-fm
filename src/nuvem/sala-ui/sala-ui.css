@@ -67,11 +67,21 @@
   .sl-corpo[data-painel="aberto"] .sl-painel { position: sticky; inset: auto; top: var(--ec-faixa-h, 0px); height: calc(100dvh - var(--ec-faixa-h, 0px)); width: auto; z-index: 3; box-shadow: none; }
 }
 
-.sl-painel-topo { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--ec-linha); }
+.sl-painel-topo { container-type: inline-size; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--ec-linha); }
 .sl-abas { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
 .sl-abas .ec-aba-mini { flex: none; padding: 0 8px; }
+/* O nome da aba aberta com três números de dois dígitos pede 378 px. Abaixo disso, todas iguais e só com o ícone. */
+@container (max-width: 380px) {
+  .sl-abas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .sl-abas .ec-aba-mini { justify-content: center; gap: 4px; padding: 0 2px; }
+  .sl-abas .ec-aba-mini > span { display: none; }
+}
+@media (pointer: coarse) {
+  .sl-painel-topo .afty-passo, .sl-abas .ec-aba-mini { min-width: 44px; min-height: 44px; justify-content: center; }
+}
 .sl-abas small[data-alerta] { color: var(--afty-destaque-texto); }
 .sl-painel-corpo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px; display: grid; gap: 10px; align-content: start; scrollbar-width: thin; scrollbar-color: var(--afty-borda-forte) transparent; }
+.sl-painel-pe { flex: none; padding: 8px 10px; border-top: 1px solid var(--ec-linha); }
 .sl-painel-corpo[data-aba="registro"] { padding: 0; align-content: stretch; }
 
 /* ---------- cartões de colega e de criatura ---------- */
@@ -109,10 +119,29 @@
 .sl-estado { display: inline-flex; align-items: center; gap: 4px; font: 600 12px var(--ec-display); color: var(--ec-t2); }
 .sl-estado[data-estado="aceito"] { color: var(--afty-cura); }
 .sl-estado[data-estado="recusado"] { color: var(--afty-aviso); }
+/* O pedido de esconder Vida, PE e Alma. No estreito o texto fica com a linha inteira, e Aceitar e Negar dividem a de baixo. */
+.sl-pedido-quem { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+.sl-vitais { align-items: center; }
+.sl-vitais-jogador { display: contents; }
+@media (max-width: 720px) {
+  .ec-aviso:has(> .sl-decisao) { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .sl-decisao { grid-column: 1 / -1; flex: 1 0 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .sl-decisao .afty-botao { justify-content: center; min-height: 44px; }
+  .sl-membro > .sl-vitais { flex: 1 0 100%; }
+  .sl-membro > .sl-vitais > .sl-estado, .sl-vitais-estado { flex: 1 0 100%; }
+  /* No cartão da ficha ele desce para a própria linha, depois do botão de tirar da Sala. */
+  .sl-vitais-jogador { order: 1; flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+}
 
 /* ---------- o Registro e o chat ---------- */
 .sl-registro { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+/* Na coluna do Mestre só a lista rola: os dados e o chat ficam sempre à vista, sem passar pelo histórico. */
+.ec-registro-corpo:has(> .sl-registro) { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+.ec-registro-corpo > .sl-registro { flex: 1; height: auto; min-height: 16rem; }
+.ec-registro-corpo > .ec-secao:not(:last-child) { flex: none; max-height: 40%; overflow-y: auto; }
 .sl-feed { flex: 1; min-height: 12rem; overflow-y: auto; overscroll-behavior: contain; padding: 6px 10px; list-style: none; margin: 0; scrollbar-width: thin; scrollbar-color: var(--afty-borda-forte) transparent; }
+/* O .ec-linhas zera o respiro com a mesma força, e quem vence seria a ordem dos arquivos. */
+.sl-feed.ec-linhas { padding: 6px 10px; }
 .sl-chat { display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--ec-linha); background: var(--ec-painel); }
 .sl-chat .ec-campo { flex: 1; min-width: 0; }
 .sl-escondida { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--ec-linha); }
@@ -142,15 +171,18 @@
 .sl-presentes-aviso { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; font-size: 12.5px; color: var(--afty-aviso); }
 .sl-presentes-aviso svg { width: 14px; height: 14px; flex: none; }
 /* Na faixa do jogador no telefone, o botão dos rostos daria uma linha a mais à faixa grudada. Ele sobe para a ponta direita
-   da linha da Rodada (que sobra), só com o ponto e a contagem, e a lista segue no toque. A margem negativa mantém o toque de
-   44 px sem engordar a linha. */
+   da linha da Rodada (que sobra), só com o ponto e a contagem, e a lista segue no toque. O botão tem 28 px à vista, dentro da
+   faixa, e a área invisível leva o toque a 44 px. */
 @media (max-width: 720px) {
   .ec-faixa > :not(.ec-faixa-rodada, .ec-faixa-vez, .sl-presentes) { order: 1; }
-  .ec-faixa > .sl-presentes { margin-left: auto; margin-block: -8px -12px; }
+  .ec-faixa > .sl-presentes { margin-left: auto; }
+  .ec-faixa > .ec-faixa-ordem { flex-basis: 100%; }
   /* O topo do Mestre no telefone também: o ponto e a contagem, e o código sai do botão Sala (ele segue nos Controles). */
   :is(.ec-faixa, .ec-topo) .sl-rostos { display: none; }
   :is(.ec-faixa, .ec-topo) .sl-presentes[data-conectado] .sl-presentes-botao::before { content: ""; width: 8px; height: 8px; border-radius: 9999px; background: var(--afty-cura); }
   :is(.ec-faixa, .ec-topo) .sl-presentes-botao { min-height: 44px; min-width: 44px; padding-inline: 8px; gap: 5px; justify-content: center; }
+  .ec-faixa > .sl-presentes > .sl-presentes-botao { position: relative; min-height: 28px; height: 28px; padding-block: 0; }
+  .ec-faixa > .sl-presentes > .sl-presentes-botao::after { content: ""; position: absolute; inset: -8px 0; }
   .ec-topo .sl-botao-sala b { display: none; }
 }
 

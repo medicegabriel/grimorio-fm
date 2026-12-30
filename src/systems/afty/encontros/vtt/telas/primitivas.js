@@ -2,8 +2,11 @@
    Tarefa T-11, 2026-12-08. Plano: PLANO-VTT-GRIMORIO-v1.2, seções 3.3 (camadas) e 3.5.
 
    FOLHA, zero imports. Uma FORMA é
-   `{ tipo: "linha" | "poligono" | "retangulo" | "circulo" | "texto", pontos, cor, preenchimento, largura,
-      tracejado, texto }`, em px da cena. `preenchimento` é a opacidade (0 não pinta) e `largura` é a do traço.
+   `{ tipo: "linha" | "poligono" | "retangulo" | "circulo" | "texto" | "etiqueta", pontos, cor, preenchimento, largura,
+      tracejado, texto }`, em px da cena. `preenchimento` é a opacidade (0 não pinta) e `largura` é a do traço. Com
+   `larguraNaTela` o traço, e com `raioNaTela` o círculo, têm o mesmo tamanho em qualquer zoom.
+   A "etiqueta" é um texto numa caixa escura junto do ponto, também do tamanho da tela, e só existe na interface: `{ pontos: [p],
+   texto, lugar: { dx, dy, alinha: "esquerda" | "centro" | "direita" } }`.
    As ferramentas usam a mesma forma em `desenharInterface({ formas })`.
 
    O CORTE AQUI É SÓ DE EXIBIÇÃO. Na Sala quem corta o que cada um recebe é o banco (seção 4.9). Isto evita que
@@ -30,6 +33,15 @@ const publicoPermite = (publico, mestre, conta) => mestre
   || (Array.isArray(publico) && conta != null && publico.includes(conta));
 
 const doPiso = (elemento, piso, primeiro) => (elemento.piso ?? primeiro) === piso?.id;
+const primeiroPisoDe = (cena) => [...(cena?.pisos ?? [])].sort((a, b) => a.ordem - b.ordem)[0]?.id ?? null;
+
+/** Os alfinetes que o papel vê no piso. A nota solta não tem lugar no mapa, só na lista do painel Notas. */
+export function alfinetesDaCena(cena, piso, { papel = "mestre", conta = null } = {}) {
+  const primeiro = primeiroPisoDe(cena);
+  return (cena?.notas ?? [])
+    .filter((n) => Number.isFinite(n.x) && Number.isFinite(n.y) && doPiso(n, piso, primeiro) && publicoPermite(n.publico, papel === "mestre", conta))
+    .map((n) => ({ id: n.id, x: n.x, y: n.y, titulo: n.titulo }));
+}
 
 /**
  * `{ paredes, regioes, desenhos, desenhosDoMestre, notas }`. `paredes` vem agrupada por cor, só para o
@@ -37,7 +49,7 @@ const doPiso = (elemento, piso, primeiro) => (elemento.piso ?? primeiro) === pis
  */
 export function primitivasDaCena(cena, piso, { papel = "mestre", conta = null, celula = 100 } = {}) {
   const mestre = papel === "mestre";
-  const primeiro = [...(cena?.pisos ?? [])].sort((a, b) => a.ordem - b.ordem)[0]?.id ?? null;
+  const primeiro = primeiroPisoDe(cena);
   const traco = Math.max(2, celula * 0.05);
 
   const grupos = new Map();
@@ -78,9 +90,5 @@ export function primitivasDaCena(cena, piso, { papel = "mestre", conta = null, c
     (doMestre ? desenhosDoMestre : desenhos).push(forma);
   }
 
-  const notas = (cena?.notas ?? [])
-    .filter((n) => doPiso(n, piso, primeiro) && publicoPermite(n.publico, mestre, conta))
-    .map((n) => ({ id: n.id, x: n.x, y: n.y, titulo: n.titulo }));
-
-  return { paredes: [...grupos], regioes, desenhos, desenhosDoMestre, notas };
+  return { paredes: [...grupos], regioes, desenhos, desenhosDoMestre, notas: alfinetesDaCena(cena, piso, { papel, conta }) };
 }

@@ -121,7 +121,7 @@ const doGancho = GANCHO.slice(GANCHO.lastIndexOf("  return {\n") + 11, GANCHO.la
 t("a lista de espera tem as mesmas chaves do gancho, mais o pronto", Object.keys(listaDeEspera("eradeouro")).filter((k) => k !== "pronto").sort(), doGancho);
 t("a lista de espera não grava nada", [listaDeEspera("x").pronto, listaDeEspera("x").criar(), listaDeEspera("x").encontros], [false, null, []]);
 t("as telas de Encontro esperam a lista", [APP.includes("if (!listaPronta) return <Carregando />;"), APP.includes("encounters: () => (!listaPronta ? <Carregando /> :")], [true, true]);
-t("o fechamento da Sala espera a lista de verdade", APP.includes("if (rotaSala || !listaPronta) return undefined;"), true);
+t("o fechamento da Sala espera a lista de verdade", [APP.includes("if (rotaSala || !listaViva) return undefined;"), APP.includes("const listaPronta = listaViva && mapaPronto;")], [true, true]);
 t("um Encontro guardado no histórico reabre antes de a lista chegar", APP.includes('if (t.name === "encounter") return !listaEncontros.pronto ||'), true);
 
 /* ---------- 2026-11-21: POR QUAL MÓDULO CADA PORTA SOB DEMANDA ENTRA NO CICLO ----------

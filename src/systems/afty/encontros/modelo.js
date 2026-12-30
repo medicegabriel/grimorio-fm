@@ -200,22 +200,38 @@ export function criarCriatura(ficha, {
     : { ...base, ficha: copia, sessao: adaptador.estadoInicial(copia, derived) };
 }
 
+const SHA_DA_ARTE = /^[0-9a-f]{64}$/;
+/**
+ * A ARTE DO TOKEN, `{ midia?, forma? }`, em qualquer tipo de combatente (2026-12-29). `midia` é só o SHA-256 da imagem no depósito
+ * deste aparelho (vtt/midia.js), nunca os bytes. Sem ela vale o retrato da ficha. `forma` só é gravada quando é "livre" (a imagem
+ * inteira, sem o recorte redondo): a redonda é a ausência. Uma pode existir sem a outra, e sem nenhuma das duas não há arte.
+ */
+export const FORMA_LIVRE = "livre";
+export function normalizarArte(arte) {
+  const midia = typeof arte?.midia === "string" && SHA_DA_ARTE.test(arte.midia) ? arte.midia : null;
+  const livre = arte?.forma === FORMA_LIVRE;
+  return midia || livre ? { ...(midia ? { midia } : {}), ...(livre ? { forma: FORMA_LIVRE } : {}) } : null;
+}
+
 /**
  * O marcador: só nome e iniciativa, com o cabeçalho de todo combatente (Abatido, Fora da Ordem). Com `pvMax` (rework,
  * etapa 2, "Sem Ficha com Vida") ele nasce com a Vida cheia em `vida`, e o adaptador de `motores/marcador.js` cuida dela.
+ * Com `arte` (a gaveta do mapa, 2026-12-28) ele leva a imagem do token, e com `foraDaOrdem` nasce sem Entrar na Ordem.
  */
-export function criarMarcador({ nome, mod = 0, lado = LADO.JOGADOR, pvMax = null, dono, id, gerarId = idNovo } = {}) {
+export function criarMarcador({ nome, mod = 0, lado = LADO.JOGADOR, pvMax = null, dono, id, gerarId = idNovo, arte = null, foraDaOrdem = false } = {}) {
   const vida = normalizarVidaDoMarcador({ pvMax });
+  const imagem = normalizarArte(arte);
   return {
     id: id ?? gerarId("cmb"),
     motor: null,
     tipo: TIPO.MARCADOR,
     nome: nome || "Jogador",
     iniciativa: iniciativaDe(mod),
-    flags: flagsDe(lado),
+    flags: { ...flagsDe(lado), foraDaOrdem: !!foraDaOrdem },
     visao: visaoPadrao(TIPO.MARCADOR, lado),
     dono: normalizarDono(dono, TIPO.MARCADOR),
     ...(vida ? { vida } : {}),
+    ...(imagem ? { arte: imagem } : {}),
   };
 }
 
@@ -300,10 +316,12 @@ export function normalizarCombatente(bruto) {
     visao: normalizarVisao(bruto.visao, tipo, lado),
     dono: normalizarDono(bruto.dono, tipo),
   };
+  const arte = normalizarArte(bruto.arte);
+  const comArte = arte ? { arte } : {};
   if (tipo === TIPO.MARCADOR) {
     // Só o marcador gravado como marcador guarda a Vida. O que DESCEU para marcador (perdeu a ficha) não ganha uma.
     const vida = bruto.tipo === TIPO.MARCADOR ? normalizarVidaDoMarcador(bruto.vida) : null;
-    return vida ? { ...base, vida } : base;
+    return { ...base, ...(vida ? { vida } : {}), ...comArte };
   }
   const origem = ehObjeto(bruto.origem) ? { chave: textoOuNull(bruto.origem.chave), id: textoOuNull(bruto.origem.id) } : null;
   if (tipo === TIPO.PERSONAGEM && ref) {
@@ -315,6 +333,7 @@ export function normalizarCombatente(bruto) {
       ...(ehObjeto(bruto.copiaAntiga) ? { copiaAntiga: bruto.copiaAntiga } : {}),
       // O personagem de um jogador na Sala (etapa 7b): a sessão de quando a Sala fechou, só para consulta no Encontro Finalizado.
       ...(ehObjeto(bruto.sessaoFinal) ? { sessaoFinal: bruto.sessaoFinal } : {}),
+      ...comArte,
     };
   }
   if (motor === MOTOR.M252) {
@@ -325,6 +344,7 @@ export function normalizarCombatente(bruto) {
       snapshot: bruto.snapshot,
       // A forma do `combatState` é da 2.5.2 e é do motor dela (`motores/m252.js`, etapa 4): ele passa como está.
       combatState: ehObjeto(bruto.combatState) ? MOTORES[MOTOR.M252].normalizarEstado(bruto.combatState) : null,
+      ...comArte,
     };
   }
   return {
@@ -334,6 +354,7 @@ export function normalizarCombatente(bruto) {
     origem,
     ficha: bruto.ficha,
     sessao: MOTORES.afty.normalizarEstado(bruto.sessao),
+    ...comArte,
   };
 }
 

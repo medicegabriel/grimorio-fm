@@ -219,9 +219,9 @@ const m1 = M.criarMarcador({ nome: "Ana", id: "m1" });
 const m2 = M.criarMarcador({ nome: "Bia", id: "m2", lado: "inimigo" });
 const encontroBase = () => ({ ...M.criarEncontro({ nome: "Ponte", grupo: "site", id: ID, agora: () => 500 }), combatentes: [m1, m2] });
 
-function montar(armazem, opcoes = {}) {
+function montar(armazem, { grupo = "site", ...opcoes } = {}) {
   return componente(() => {
-    const lista = useListaDeEncontros("site", { armazem });
+    const lista = useListaDeEncontros(grupo, { armazem });
     const e = useEncontro(ID, lista, { armazem, ...opcoes });
     return { lista, e };
   });
@@ -400,11 +400,11 @@ const CHAVE_PRONTA = JSON.stringify(C.normalizarChaveVtt({ encontroId: ID, cenaA
 }
 
 /* ============================================================ */
-/* 4. O BUILD SEM VTT                                            */
+/* 4. O GRUPO SEM VTT (a Era de Ouro)                            */
 /* ============================================================ */
 {
-  const arm = new Armazem({ [LISTA]: JSON.stringify([encontroBase()]), [KEY]: CHAVE_PRONTA });
-  const A = montar(arm);
+  const arm = new Armazem({ [CHAVE_LISTA.eradeouro]: JSON.stringify([{ ...encontroBase(), grupo: "eradeouro" }]), [KEY]: CHAVE_PRONTA });
+  const A = montar(arm, { grupo: "eradeouro" });
   let s = A.render();
   t("sem dev_vtt: VTT desligado, sem ler a chave", [s.e.vtt.ativo, s.e.vtt.chave], [false, null]);
   const r = s.e.acoes.vtt(colocar("m1"));
@@ -415,8 +415,8 @@ const CHAVE_PRONTA = JSON.stringify(C.normalizarChaveVtt({ encontroId: ID, cenaA
   }
   s.lista.duplicar(ID);
   t("sem dev_vtt: ações, Remover e Duplicar deixam a chave", arm.getItem(KEY), CHAVE_PRONTA);
-  t("sem dev_vtt: gravarVttDoEncontro recusa", [gravarVttDoEncontro(ID, colocar("m1"), { armazem: arm }).erro, arm.getItem(KEY)], [AV.DESLIGADO, CHAVE_PRONTA]);
-  t("sem dev_vtt: apagar não apaga", [apagarVttDoEncontro(ID, { armazem: arm }), arm.getItem(KEY)], [false, CHAVE_PRONTA]);
+  t("sem dev_vtt: gravarVttDoEncontro recusa", [gravarVttDoEncontro(ID, colocar("m1"), { armazem: arm, grupo: "eradeouro" }).erro, arm.getItem(KEY)], [AV.DESLIGADO, CHAVE_PRONTA]);
+  t("sem dev_vtt: apagar não apaga", [apagarVttDoEncontro(ID, { armazem: arm, grupo: "eradeouro" }), arm.getItem(KEY)], [false, CHAVE_PRONTA]);
   t("sem dev_vtt: nenhuma escrita na chave", arm.escritas.filter(([, k]) => k === KEY), []);
 }
 {

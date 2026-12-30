@@ -50,7 +50,8 @@
 --       select count(*) from sala_interno.fila_apagar_midia where feito_em is null;  -- a fila aberta
 --       select pg_get_function_identity_arguments(oid) from pg_proc where proname = 'midia_pode_enviar';
 --         -- 1 linha só, terminando em p_segredo text
---  4. Publicar o Worker (npx wrangler deploy): o anterior à mudança não manda o segredo e é recusado.
+--  4. Publicar o Worker (npx wrangler deploy): o anterior à mudança não manda o segredo e é recusado. Com o mapa ligado, a
+--     ordem é outra: ponte, Worker e só então este arquivo (docs/nuvem-supabase.md, "Aplicar o segredo no envio").
 -- ============================================================================
 begin;
 

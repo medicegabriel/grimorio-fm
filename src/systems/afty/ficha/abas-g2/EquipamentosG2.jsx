@@ -15,7 +15,7 @@ import { AlertTriangle, ChevronDown, Search, Star, X } from "lucide-react";
 import { NumeroComFontes } from "../../ui/fontes";
 import { numeroBr } from "../../ui/formato";
 import { filtraConteudo } from "../ficha-conteudo";
-import { Secao, Vazio } from "./pecas-mesa";
+import { PropriedadesDaArma, Secao, Vazio } from "./pecas-mesa";
 import { useDestaqueG2 } from "./usar-destaque-g2";
 
 /** O detalhe de um item: marcas, texto e encantamentos. Leitura pura. */
@@ -35,7 +35,13 @@ export function DetalheDoItem({ item, favorito, onFavorito, onFechar = null }) {
         </p>
       )}
       {item.aviso && <p className="m-aviso-chip"><AlertTriangle aria-hidden="true" />{item.aviso}</p>}
-      {item.texto ? <p className="m-texto">{item.texto}</p> : <p className="m-sem-detalhe">Sem Descrição</p>}
+      {item.texto ? <p className="m-texto">{item.texto}</p> : !item.propriedades?.length && <p className="m-sem-detalhe">Sem Descrição</p>}
+      {item.propriedades?.length > 0 && (
+        <div className="m-bloco">
+          <h4 className="m-bloco-titulo">Propriedades</h4>
+          <PropriedadesDaArma lista={item.propriedades} />
+        </div>
+      )}
       {item.opcoes.length > 0 && (
         <div className="m-bloco">
           <h4 className="m-bloco-titulo">{item.opcoes.length === 1 ? "Encantamento" : "Encantamentos"} <small>{item.opcoes.length}</small></h4>

@@ -11,12 +11,13 @@ import "./ferramentas.css";
 
 const metros = (m) => `${String(m).replace(".", ",")} m`;
 
+/* `valores` são pares na ordem da tela. Num objeto, a chave inteira (3, 6) passaria na frente de 0.75. */
 function Grupo({ rotulo, valores, valor, aoEscolher, desligado }) {
   return (
     <div className="vtt-fer-secao" role="group" aria-label={rotulo}>
       <span className="vtt-fer-campo">{rotulo}</span>
       <div className="vtt-fer-grade">
-        {Object.entries(valores).map(([id, texto]) => (
+        {valores.map(([id, texto]) => (
           <button key={id} type="button" className="vtt-botao" aria-pressed={valor === id} disabled={desligado}
             onClick={() => aoEscolher(id)}>{texto}</button>
         ))}
@@ -25,7 +26,7 @@ function Grupo({ rotulo, valores, valor, aoEscolher, desligado }) {
   );
 }
 
-export default function PainelDaNevoa({ cena, piso, papel, camera, contexto, formas }) {
+export default function PainelDaNevoa({ cena, piso, papel, camera, contexto, formas, cartao = false }) {
   const estado = estadoDaNevoa(camera);
   const dados = useSyncExternalStore(estado.assinar, estado.ler, estado.ler);
   const [salvando, setSalvando] = useState(false);
@@ -53,24 +54,31 @@ export default function PainelDaNevoa({ cena, piso, papel, camera, contexto, for
   }
   const alvo = { cenaId: cena.id, pisoId: piso.id };
 
+  const tudo = (
+    <div className="vtt-fer-grade">
+      <button type="button" className="vtt-botao" disabled={salvando}
+        onClick={() => void salvar(passoDeTudo({ ...alvo, modo: MODO_NEVOA.REVELAR }))}>Revelar Tudo</button>
+      <button type="button" className="vtt-botao" disabled={salvando}
+        onClick={() => void salvar(passoDeTudo({ ...alvo, modo: MODO_NEVOA.COBRIR }))}>Cobrir Tudo</button>
+    </div>
+  );
+
   return (
     <div className="vtt-fer">
       <label className="vtt-opcao">
-        <input type="checkbox" checked={ligada} disabled={salvando}
-          onChange={(e) => void salvar(passoDeLigarNevoa({ ...alvo, ligada: e.target.checked }))} />Névoa Ligada
+        <span className="ec-caixa">
+          <input type="checkbox" checked={ligada} disabled={salvando}
+            onChange={(e) => void salvar(passoDeLigarNevoa({ ...alvo, ligada: e.target.checked }))} />
+        </span>
+        Névoa Ligada
       </label>
-      <Grupo rotulo="Modo" valores={MODOS_DA_NEVOA} valor={dados.modo} aoEscolher={(modo) => estado.mudar({ modo, aviso: null })} />
-      <Grupo rotulo="Forma" valores={FORMAS_DA_NEVOA} valor={dados.forma} aoEscolher={(forma) => estado.mudar({ forma, aviso: null })} />
+      <Grupo rotulo="Modo" valores={Object.entries(MODOS_DA_NEVOA)} valor={dados.modo} aoEscolher={(modo) => estado.mudar({ modo, aviso: null })} />
+      <Grupo rotulo="Forma" valores={Object.entries(FORMAS_DA_NEVOA)} valor={dados.forma} aoEscolher={(forma) => estado.mudar({ forma, aviso: null })} />
       {dados.forma === "pincel" && (
-        <Grupo rotulo="Raio do Pincel" valores={Object.fromEntries(RAIOS_DO_PINCEL.map((r) => [String(r), metros(r)]))}
+        <Grupo rotulo="Raio do Pincel" valores={RAIOS_DO_PINCEL.map((r) => [String(r), metros(r)])}
           valor={String(dados.raioM)} aoEscolher={(r) => estado.mudar({ raioM: Number(r) })} />
       )}
-      <div className="vtt-fer-grade">
-        <button type="button" className="vtt-botao" disabled={salvando}
-          onClick={() => void salvar(passoDeTudo({ ...alvo, modo: MODO_NEVOA.REVELAR }))}>Revelar Tudo</button>
-        <button type="button" className="vtt-botao" disabled={salvando}
-          onClick={() => void salvar(passoDeTudo({ ...alvo, modo: MODO_NEVOA.COBRIR }))}>Cobrir Tudo</button>
-      </div>
+      {cartao ? <div className="vtt-fer-secao" role="group" aria-label="Mapa Inteiro"><span className="vtt-fer-campo">Mapa Inteiro</span>{tudo}</div> : tudo}
       {dados.aviso && <div className="vtt-aviso" role="status"><AlertTriangle size={16} aria-hidden="true" />{dados.aviso}</div>}
     </div>
   );

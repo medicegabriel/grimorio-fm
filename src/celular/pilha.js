@@ -99,8 +99,11 @@ export function planoDaCamada(state, id, telaPadrao = TELA_LISTA) {
   return { metodo: "push", estado: estadoDaEntrada({ n: (atual?.n ?? 0) + 1, tela: atual?.tela ?? telaPadrao, camada: id }) };
 }
 
-/** Depois de um Voltar: o painel `id` saiu do topo? Então ele fecha. */
-export const camadaSaiu = (stateNovo, id) => lerEntrada(stateNovo)?.camada !== id;
+/** Depois de um Voltar: o painel `id`, na posição `n`, saiu da pilha? Então ele fecha. Com outro painel ainda por cima, ele fica. */
+export function camadaSaiu(stateNovo, id, n = Infinity) {
+  const e = lerEntrada(stateNovo);
+  return e?.camada !== id && !(e?.camada && e.n > n);
+}
 
 /** O painel `id` ainda é a entrada de cima? Só então fechar pelo X desfaz a entrada dele. */
 export const camadaNoTopo = (state, id) => lerEntrada(state)?.camada === id;

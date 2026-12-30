@@ -2,6 +2,51 @@
 
 Arquivo ÚNICO de coisas a fazer. Vale para o Grimório 2.5.2, para o Afty e para o que for geral.
 
+## Aba Encontros e Salas: o que falta provar (2026-12-30)
+
+**Falta:** com contas de verdade, a volta do login Google e do Discord com o diálogo Criar Sala aberto.
+
+## VTT, gaveta de baixo: o que ficou de fora (2026-12-28)
+
+- **Segundo Mestre sem a imagem:** a arte do token só sobe do aparelho que a tem. O outro Mestre vê o token com as iniciais.
+- **Pacote exportado:** a arte do marcador não vai no arquivo (`marcadorDe`, `vtt/pacote.js`).
+- **Aba com o build anterior:** se ela gravar o Encontro, a `arte` do marcador se perde, porque o saneamento de lá não conhece o campo.
+- **A Ordem** ainda mostra as iniciais do marcador com arte.
+- **Imagem trocada com o jogador fora do ar:** quem estava sem conexão na hora do aviso só vê a imagem nova ao reabrir a Sala.
+- **Mapa pelo celular:** a galeria é só para token, então quem só tem o celular começa de Cena em Branco ou de um mapa salvo nele.
+
+## Salas permanentes: o que falta (2026-12-29)
+
+**Situação:** o banco está pronto e provado em PGlite (`docs/nuvem-supabase.md`, "A Sala permanente"). O SQL foi aplicado em 2026-12-29.
+
+- **Liberar espaço de uma Sala aberta.** As imagens param em 40 MB por Sala e só voltam fechando a Sala. Falta apagar a imagem que nenhuma cena, token ou material usa: uma RPC que ponha o arquivo em `fila_apagar_midia` (o tipo `arquivo` já existe), a faxina aceitar arquivo de Sala aberta e o botão na tela.
+- **Apagar uma cena da Sala.** Não há RPC nem botão, e o teto é de 30. Até lá: `update sala_interno.tetos set cenas_por_sala = 60;` (os 30 MB seguem valendo).
+- **Salas nas faixas de apoio** (autor, 2026-12-29): 5 de graça, 10 na faixa de R$ 5, 20 na de R$ 10 e sem limite na de R$ 20. A `.apoio-api` troca só `sala_interno.limite_de_salas(p_conta uuid)` (nulo é sem limite), numa migração colada depois da `20261229120000`, e de novo depois de todo `salas.sql`.
+- **"Sem limite" ainda esbarra** em `salas_guardadas` (30, abertas mais fechadas dos últimos 14 dias), em `salas_por_dia` (10) e, se o número for posto em `salas_por_mestre`, no check de 1 a 20 (`tetos_faixas`). Os dois primeiros precisam virar por conta também. Decidir ainda o que acontece com as Salas a mais quando o apoio vence (hoje elas ficam abertas, e só criar outra é recusado).
+- **`.apoio-api` desatualizada.** O `salas.sql` de lá volta a fechar as paradas. Juntar esta mudança nele antes de colar.
+- **Decisão do autor: Sala abandonada.** Nada mais libera espaço sozinho, e o teto do site é 50 GB para todos. Decidir se a Sala parada há muito tempo (por exemplo, 6 meses) recebe um aviso e depois fecha. A consulta para achá-las está no guia.
+
+## VTT no /Afty: o que falta provar com contas reais (2026-12-26)
+
+**Situação:** o mapa saiu no `/Afty` e as três migrações `20261225*` estão aplicadas no projeto. O autor escolheu testar ele mesmo.
+**Falta provar no Realtime de verdade:** a Régua e a Área ao vivo, com duas contas, medindo numa tela e vendo na outra. A aba do Mestre
+escondida por mais de cinco minutos: o cliente do Realtime bate o ponto num relógio da página, que o navegador atrasa para um minuto,
+e se a conexão cair quem joga vê Vista Pausada Sem Mestre até ela voltar. Se acontecer, `realtime: { worker: true }` no `createClient`
+(`src/nuvem/nuvem-sync.js`) resolve.
+**Falta medir:** a CPU do Worker `sala-midia` com um envio real de 2 MB (o plano grátis da Cloudflare dá 10 ms).
+
+## VTT no site: o que provar depois de publicar (2026-12-30)
+
+**Situação:** publicado em 2026-12-30 (0.21.0), com o SQL das Salas permanentes e o segredo do envio de imagens aplicados em 2026-12-29.
+**Falta provar com contas reais em `/Criatura`:** criar a Sala, enviar uma imagem perto de 2 MB, quem joga ver o mapa e atacar.
+**Fica:** contas que mandam arquivos de verdade ainda gastam o limite do dia. O teto separado do gratuito vem com o Apoia.se.
+Sala aberta antes da publicação segue sem mapa até fechar.
+
+## VTT, Área colocada: os outros da Sala veem? (2026-12-25)
+
+**O que falta:** decisão do autor. A mira aparece ao vivo, e a Área colocada continua só na tela de quem a fez, como antes.
+**Como:** o caminho está pronto (`transmitir.js`, `sala-medidas.js`): é continuar enviando depois de confirmar, até apagar, sem o corte de um minuto parada.
+
 ## Apoiadores: o que falta para anunciar (2026-12-24)
 
 As faixas de espaço e o vínculo automático com a APOIA.se estão feitos e provados localmente (`docs/nuvem-supabase.md`, "Armazenamento dos apoiadores"). Nada foi aplicado em produção, e a consulta nunca foi feita contra a APOIA.se de verdade.
@@ -37,11 +82,6 @@ A API da APOIA.se só responde sobre o mês corrente. Prazo decidido pelo autor:
 
 - [ ] Quatro contas grátis gastam os envios do dia de todos os grátis. Um teto diário menor para Sala de quem não apoia (por exemplo 1.000, não testado) passaria a exigir umas vinte.
 
-## Envio de imagens das Salas: aplicar a correção antes de ligar o mapa (2026-12-24)
-
-Os dois abusos do teste de segurança (limite do dia e espaço gastos sem enviar arquivo) estão corrigidos no código e provados no PGlite. Nada foi aplicado em produção.
-
-- [ ] **Autor:** colar o `sala-midia.sql` e publicar o Worker, depois de conferir o segredo (passos em `docs/nuvem-supabase.md`, "Aplicar o segredo no envio"). Antes de ligar o `vtt_mapa`.
 
 ## VTT, T-01: decisões do autor para incorporar ao plano (2026-12-08)
 
@@ -60,7 +100,7 @@ Os dois abusos do teste de segurança (limite do dia e espaço gastos sem enviar
 - **DR-10, Colossal (2026-12-09, na T-13):** o Colossal ocupa 6 por 6 quadrados, pelos 9 m do livro (p.297), no tamanho automático e no Tamanho Manual.
 - **DR-17:** Cobertura Total em área segue resolvida manualmente na estreia. O Mestre acompanha o dano à estrutura em mesa.
 - **DR-18:** usar tabela explícita de equivalências de tipos de dano entre motores. Quando não houver par, exibir Tipo Sem Equivalente e deixar o dano manual.
-- **D-15 e D-16:** jogador pode criar as próprias notas, visíveis ao público autorizado que tem área no piso. Blocos do mapa com 512 px.
+- **D-15 e D-16:** jogador pode criar as próprias notas, visíveis ao público autorizado que tem área no piso (a solta, só pela cena, desde 2026-12-25). Blocos do mapa com 512 px.
 - **D-17:** cada jogador tem visão individual por padrão. O Mestre pode ligar Visão Compartilhada e criar objetos de visão compartilhados entre todos os jogadores, como fontes de iluminação. Na C-04, `visaoCompartilhada` e `escondida` nascem desligadas. Uma luz percebida chega mesmo com o portador oculto, sem identificá-lo. Esconder a própria luz interrompe iluminação, visão e entrega.
 - **D-18:** delegação nasce em Mover e Agir, até o fim do Encontro, só para jogador ativo.
 - **T-03:** Limitar ao Deslocamento nasce Desligado. Campos desconhecidos são preservados nos dados pessoais e filtrados pelo contrato nas fronteiras ou em dados de terceiros. `__proto__` é descartado sempre.
@@ -171,12 +211,6 @@ A migração `supabase/migrations/20261208190132_guarda_chaves_vtt.sql` (prova `
 **Onde:** `lerAvisosVtt()` e `estado.avisosVtt` em `nuvem-sync.js`
 **Situação:** o caminho guarda os últimos 20 avisos com a chave (Mudou em Outro Aparelho, Apagada em Outro Aparelho) e nada os mostra.
 **Precisa:** T-10, T-19 ou T-58 mostrarem o aviso com o ícone AlertTriangle junto do Encontro ou da Cena.
-**Anotado:** 2026-12-08, T-63
-
-### Tirar a chave de aparelho do caminho da nuvem
-**Onde:** `vttNaNuvemLigada` em `nuvem-sync.js`
-**Situação:** sem `localStorage.dev_vtt` as chaves do VTT ficam só no aparelho, porque a sincronia genérica deste build já as deixa de fora em qualquer caso.
-**Precisa:** T-52 trocar a leitura de `dev_vtt` pela liberação, com a chave sob o T-51.
 **Anotado:** 2026-12-08, T-63
 
 ### Recriar por cima da lápide
@@ -470,7 +504,7 @@ formato das chaves. Nenhuma tela o usa ainda.
 
 ### Ninguém chama o recolhimento
 **Onde:** `recolher` e `PREFIXOS_DE_USO` em `midia.js`
-**Situação:** nada é apagado sozinho. Usada é a mídia citada em qualquer `afty_cena_v1:` ou `afty_vtt_v1:`. A carência é de 1 hora e o aviso de pouco espaço começa em 80% da cota, dois números que o plano não dava.
+**Situação:** nada é apagado sozinho. Usada é a mídia citada em qualquer `afty_cena_v1:`, `afty_vtt_v1:` ou lista de Encontros, e a que está na gaveta do mapa. A carência é de 1 hora e o aviso de pouco espaço começa em 80% da cota, dois números que o plano não dava.
 **Precisa:** T-10 chamar depois de `armazemPronto` e da leitura da nuvem, como a limpeza de órfãos. T-33, T-45 e T-66 somarem a `PREFIXOS_DE_USO` a chave de quem guardar mídia fora desses dois prefixos, senão ela é recolhida.
 **Anotado:** 2026-12-08, T-09
 
@@ -500,12 +534,6 @@ aprovados pelo autor em 2026-12-09. O roteiro do projeto real está em `docs/vtt
 **Situação:** o `supabase/sala-midia.sql` foi aplicado no projeto em 2026-12-21. Em 2026-12-22 o Worker não está publicado e o segredo da faxina não foi configurado.
 **Precisa:** o autor criar o bucket privado, publicar o Worker, gravar o SHA-256 do segredo, criar `VITE_SALA_MIDIA_URL` na Vercel e rodar `docs/vtt-t33-roteiro.md`. Feito isso, esta entrada e a "Fila de mídia sem quem a esvazie" da T-28 podem sair.
 **Anotado:** 2026-12-09, T-33. Revisto em 2026-12-22 (T-50)
-
-### Aplicar as travas de custo e de volume no projeto (2026-12-23)
-**Onde:** `supabase/migrations/20261223120000_cota_da_nuvem.sql`, `supabase/balanceamento.sql`, `supabase/salas.sql` e `supabase/sala-midia.sql`, nesta ordem, com `vtt_mapa` desligado
-**Situação:** prontas e provadas no PGlite, nada aplicado. O Worker só pode ser publicado depois do SQL, porque pergunta `midia_pode_comecar`.
-**Precisa:** colar os quatro arquivos inteiros (o `sala-midia.sql` na versão com o segredo no envio, de 2026-12-24), publicar o Worker e o site, e só então ligar `vtt_mapa`. Antes do `balanceamento.sql`, conferir se a tabela tem menos de 20.000 linhas. Opcional na Cloudflare: alerta de cobrança em US$ 5.
-**Anotado:** 2026-12-23
 
 ### Travas de custo: o que ficou de fora
 **Situação:**
@@ -3127,6 +3155,15 @@ CD e Acerto não têm essa dúvida: os dois lados somam, e soma não tem ordem.
 **Precisa:** o autor confirmar a ordem ou inverter. É uma linha em cada calculador.
 **Anotado:** 2026-08-10, no merge com a Conjuração em Ritual
 
+### Auxiliar em Ritual: o que a Potencialização de Efeito ainda não alcança
+**Onde:** `src/systems/afty/afty-rituais.js` (`POTENCIALIZACAO_EFEITOS`) e `afty-feiticos.js` (`ritualDoAuxiliar`)
+**Situação:** o Auxiliar aceita Ritual (p. 322). A Potencialização soma o nível na Imediata, ou metade dele para baixo nas outras
+durações, só nos efeitos que o livro cita (Defesa, RD, TR, Rolagem e Ataque) e depois da divisão entre alvos, como o Estímulo de Saída.
+**Precisa:** o autor dizer (1) o que é "aumentar o nível dos dados adicionais em 6 ou 3", (2) em Múltiplos Efeitos, se o efeito que
+recebe é escolhido a cada Ritual ou fica preso ao Feitiço, (3) se Atributo, CD, Movimento, Alcance, Margem, Negação de RD, Prejuízo,
+Dano Fixo e Níveis de Dano entram no "etc.", (4) se o benefício da Expansão no ar passa a somar sozinho no Auxiliar.
+**Anotado:** 2026-12-23, pedido de jogador
+
 ### ASSUNÇÃO: Estímulo de Saída num Auxiliar de vários alvos
 **Onde:** `src/systems/afty/afty-feiticos.js` (`calcularEfeitoAux`)
 **Situação:** o valor de um efeito auxiliar se DIVIDE entre os alvos. O Estímulo de Saída foi
@@ -3888,12 +3925,6 @@ Esconder a Luz e Névoa é só de exibição no aparelho do Mestre: o corte do q
 **Precisa:** a próxima revisão do plano acrescentar `autor` à C-06 (texto curto, a conta de quem criou, ausente na nota do Mestre) e o dono do contrato decidir se `normalizarNota` passa a tratá-lo como campo próprio.
 **Anotado:** 2026-12-09, T-15
 
-### O espaço de origem do gabarito sai de uma lista, não do token
-**Onde:** `ferramentas/estado.js` (`ESPACOS_DE_ORIGEM`), `ferramentas/area.js`, `ferramentas/gabaritos.js` (`origemDoPonto`)
-**Situação:** o painel Área escolhe o espaço de origem (Médio, Grande, Enorme) por uma lista, e o gabarito parte do ponto em que o gesto começa. O plano pensa a origem como o token de quem conjura. A T-15 não tem acesso ao token e ao tamanho dele (`menu/` e `tokens.js` são da T-13).
-**Precisa:** a T-39, ao ligar o alvo em área, trocar a lista pelo tamanho do token escolhido (`LADO_POR_TAMANHO` de `gabaritos.js` já traduz Médio, Grande e Enorme em lado) e começar o gesto no centro dele.
-**Anotado:** 2026-12-09, T-15
-
 ## VTT, T-13: o que os tokens e o redutor do VTT deixaram para as tarefas vizinhas (2026-12-09)
 
 As ações do VTT moram no fim de `src/systems/afty/encontros/redutor.js` (`redutorDoVtt`, `aplicarAcaoDoVtt`,
@@ -3940,15 +3971,35 @@ T-18 concluída tecnicamente na mesa local em 19/12, com configuração persiste
 
 ### Defeitos e faltas da moldura do mapa
 **Onde:** `encontros/vtt/telas/MolduraDoMapa.jsx` e `vtt.css` (T-11 e T-43)
-**Situação:** (2) Não há como abrir ou trocar o painel de fora, então Abrir Ficha, Ações, Dano e Cura e Condições levam à Lista, e só durante a luta. (3) A ficha embutida precisa de uns 530 px e o painel tem 340: a tela do Encontro o alarga para 560 com uma regra `:has([data-ficha-do-mapa])`, que fica melhor no `vtt.css`. (4) O botão flutuante dos Livros cobria os controles da câmera: a tela do Encontro põe o mapa por cima dele (`z-index: 41`), e no mapa o botão some. (5) A câmera não é entregue à bandeja: não dá para arrastar dela até o mapa, o toque coloca na primeira célula livre.
-**Precisa:** o dono da moldura decidir os quatro itens restantes.
+**Situação:** a câmera não é entregue à bandeja: não dá para arrastar dela até o mapa, o toque coloca na primeira célula livre. Na moldura Fixa, a largura do painel com a Ficha ainda sai de uma regra `:has([data-ficha-do-mapa])` da tela do Encontro. Na flutuante ela está no `vtt.css`.
+**Precisa:** o autor decidir se o arrasto da bandeja entra. A regra da Fixa sai junto com ela.
 **Anotado:** 2026-12-13, T-19
 
-### O que o mapa do Mestre ainda não liga
-**Onde:** `EncontroTela.jsx`, `MapaNoEncontro`, e o `MenuDoToken`
-**Situação:** a tela não passa `opcoesDeDono` nem `aoMarcarAlvo`, então os itens Dono e Marcar Como Alvo do menu do token ficam indisponíveis. O espelho `luz.presaA` com `luzId` (pedido por T-16) não foi conferido. O resto da lista da T-19 (área, regras de movimento, piso, cena e Sala) foi ligado.
-**Precisa:** passar as duas opções ao menu e conferir a luz presa ao token.
-**Anotado:** 2026-12-13, T-19. Revisto em 2026-12-22 (T-50)
+### O espelho `luzId` do token não é usado
+**Onde:** `contrato-chave.js`, `redutor.js` e `ferramentas/paredes-e-luzes.js`
+**Situação:** a luz presa ao token segue por `luz.presaA`, e nenhuma tela grava o `luzId` do token. Ele só é aceito, levado no pacote e na Sala.
+**Precisa:** decidir se o campo é ligado ao prender e soltar a luz, ou se sai do contrato.
+**Anotado:** 2026-12-13, T-19. Revisto em 2026-12-25
+
+## VTT, revisão visual: o que ficou aberto (2026-12-25)
+
+### Tirar a moldura Fixa
+**Onde:** `vtt/telas/preferencia.js`, `MolduraDoMapa.jsx`, `vtt.css` e Configurações, Avançadas
+**Situação:** ela fica como volta de emergência.
+**Precisa:** sair num commit separado, uma versão depois da T-52, com a chave e a opção.
+**Anotado:** 2026-12-25, etapa 17
+
+### Porta que encosta na parede pelo lado de lá
+**Onde:** `portasDaVista` em `vtt/projecao.js`
+**Situação:** a porta do outro lado, com uma ponta na parede ou na porta que limita a visão, encosta na área à vista. O estado atual dela chega a quem joga, no desenho, mesmo sem ser vista. O Botão na Porta não aparece nela. Já era assim antes de 2026-12-25.
+**Precisa:** contar como vista só a porta com um trecho na área, e não só a ponta.
+**Anotado:** 2026-12-25
+
+### PixiJS acima do alvo no zoom
+**Onde:** `vtt/telas/desenhista-pixi.js`
+**Situação:** com 40 tokens e o mapa inteiro, o custo do quadro no zoom fica perto de 3 ms (p95, de 3,0 a 3,4), contra o alvo de 2 ms e 0,7 ms antes da revisão visual. No Canvas 2D fica em 1,3 ms, contra 0,5 ms. Com a CPU reduzida 4 vezes, o PixiJS chega a 11 a 18 ms. Medido em 2026-12-25, no computador.
+**Precisa:** medir num celular de verdade antes de mexer mais.
+**Anotado:** 2026-12-25, etapa 17
 
 ## VTT, T-25: o que o pacote nativo deixou para as tarefas vizinhas (2026-12-13)
 
@@ -4218,22 +4269,10 @@ Entradas antigas que esta entrega fecha: Ligar a mídia na Sala (T-33), Cena aci
 **Precisa:** ver na etapa V4 se incomoda.
 **Anotado:** 2026-12-22, T-32
 
-### Faixa mais clara embaixo do mapa quando a barra some
-**Onde:** o desenhista em `encontros/vtt/telas/desenhista-pixi.js` e `desenho-comum.js`
-**Situação:** quando a barra de cima desaparece (o jogador se afasta da porta), o mapa cresce uns 45 px e a camada escura não cobre a parte nova até o próximo desenho. Só aparência.
-**Precisa:** redesenhar a camada quando a medida muda.
-**Anotado:** 2026-12-22, T-32
-
 ### Reações na tela do mapa em contas reais
 **Onde:** `ReacoesDoJogador.jsx` e o mapa do jogador
 **Situação:** os pedidos de reação continuam na Tela do Jogador, fora da área do mapa. A bancada desta entrega não disparou nenhum.
 **Precisa:** conferir na etapa V4, com o roteiro.
-**Anotado:** 2026-12-22, T-32
-
-### Botão dos Livros por cima dos controles do mapa no celular
-**Onde:** o mapa do jogador em 390 px, `MapaDoJogador.jsx` e o botão flutuante dos Livros (2.5.2, não se edita)
-**Situação:** o botão roxo cobre os dois últimos botões da coluna de zoom.
-**Precisa:** a coluna subir no celular quando o mapa está por cima da Tela do Jogador, sem mexer no botão.
 **Anotado:** 2026-12-22, T-32
 
 ## VTT, T-49: política de privacidade do mapa (2026-12-22)

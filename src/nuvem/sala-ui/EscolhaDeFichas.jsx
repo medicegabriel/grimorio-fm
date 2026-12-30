@@ -6,6 +6,7 @@ import { FASE } from "../sala-cliente";
 import { idDoPersonagem } from "../sala-oculto";
 import { enviarIniciativa, rolarIniciativaDe } from "../sala-jogador";
 import { PontoOnline } from "./PecasSala";
+import { EsconderVitais } from "./VitaisNaSala";
 import { argumentosDeTrazer, comRede, opNovo, redeDaSala } from "../sala-lance";
 import { MODELO_SALA } from "../../systems/afty/encontros/vtt/contrato-sala";
 
@@ -167,6 +168,7 @@ export default function EscolhaDeFichas({ retrato, cliente, personagens, meus, o
                     <button type="button" className="afty-botao" onClick={() => onAbrirFicha(String(f.id))}><FileText aria-hidden="true" />Abrir Ficha</button>
                     <button type="button" className="afty-botao" onClick={() => setCompartilhando({ combatente: comb.combatente, nome })}><Share2 aria-hidden="true" />Compartilhar</button>
                     <button type="button" className="afty-botao" disabled={!planejando && !pronta} onClick={() => enviarIniciativa(cliente, { combatente: comb.combatente, ficha: f }).catch((e) => onErro?.(e?.codigo ?? "Falha na Sala"))}><Dices aria-hidden="true" />Rolar Iniciativa</button>
+                    <EsconderVitais retrato={retrato} cliente={cliente} combatente={comb.combatente} />
                     {doBanco ? (
                       <button type="button" className="afty-botao ec-icone" disabled={!pronta} aria-label={`Retirar ${nome} da Sala`} title={`Retirar ${nome} da Sala`} onClick={() => retirar(comb.combatente).catch((e) => onErro?.(e?.codigo ?? "Falha na Sala"))}><Trash2 aria-hidden="true" /></button>
                     ) : (

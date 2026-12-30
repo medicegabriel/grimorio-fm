@@ -44,6 +44,19 @@ export function useFaixaDeLargura(ref, limiares) {
   return faixa;
 }
 
+/**
+ * O lugar que o maior PV e o maior PE de uma lista pedem, como variáveis de CSS (`--ec-num-pv` e `--ec-num-pe`): com ele as barras
+ * de todas as linhas têm o mesmo tamanho. O máximo é escrito menor que o resto, com 0,85 da letra.
+ */
+export function larguraDosNumeros(resumos) {
+  const maior = (campo) => Math.max(0, ...resumos.map((r) => (r?.[campo] ? String(r[campo]).length : 0)));
+  const de = (r) => {
+    const temp = maior(`${r}Temp`);
+    return `calc(${(Math.max(1, maior(r)) + (maior(`${r}Max`) + 1) * 0.85 + 0.1).toFixed(2)}ch${temp ? ` + ${temp + 1}ch + 4px` : ""})`;
+  };
+  return { "--ec-num-pv": de("pv"), "--ec-num-pe": de("pe") };
+}
+
 /* ---------- a faixa da luta do jogador: dados de EXEMPLO até a etapa 7c ---------- */
 
 /** Uma luta de exemplo: Lia é a ficha aberta, Rui é colega, um Goblin está em Barra de Vida e um outro está Oculto (não aparece). */

@@ -144,6 +144,7 @@ const cenaA = {
   ],
   notas: [
     { id: "n-todos", x: 1, y: 1, titulo: "Placa", publico: "todos" },
+    { id: "n-solta", titulo: "Aviso da Guilda", texto: "Sem lugar", publico: "todos" },
     { id: "n-mestre", x: 2, y: 2, titulo: "O Vilão é o Prefeito", publico: "mestre" },
     { id: "n-lista", x: 3, y: 3, titulo: "Só Para Um", publico: ["conta-do-jogador"] },
   ],
@@ -227,7 +228,7 @@ t("a luta não vai", [pacoteMestre.encontro.estrutura.status, pacoteMestre.encon
 t("token sem versão, chave sem trilha", [Object.values(pacoteMestre.encontro.vtt.tokens).map((k) => k.versao), pacoteMestre.encontro.vtt.trilha], [[0, 0, 0], []]);
 t("o Conteúdo do Mestre vai por padrão",
   [pacoteMestre.cenas[0].notas.length, pacoteMestre.cenas[0].desenhos.length, pacoteMestre.cenas[0].pisos[0].portas.length, pacoteMestre.cenas[0].pisos[0].regioes.length, pacoteMestre.cenas[0].extraDoFuturo],
-  [3, 2, 2, 2, { segredo: "campo-novo" }]);
+  [4, 2, 2, 2, { segredo: "campo-novo" }]);
 
 /* ============================================================ */
 /* 2. IDA E VOLTA                                                */
@@ -499,7 +500,8 @@ t("ficha, referência, luta e combatente só daqui ficam",
   t("nada do Mestre aparece no arquivo",
     ["O Vilão é o Prefeito", "Só Para Um", "conta-do-mestre", "conta-do-jogador", "d-mestre", "armadilha", "porta-secreta", "campo-novo", "extraParede",
       "covil-secreto", "Chefe Oculto", "cmb-criatura", "Heroína", "cmb-pj", "aura"].filter((s) => escrito.includes(s)), []);
-  t("notas e desenhos para todos", [arena.notas.map((n) => n.id), arena.desenhos.map((d) => [d.id, d.autor]), pj.conteudoDoMestre], [["n-todos"], [["d-todos", null]], false]);
+  t("notas e desenhos para todos", [arena.notas.map((n) => n.id), arena.desenhos.map((d) => [d.id, d.autor]), pj.conteudoDoMestre], [["n-todos", "n-solta"], [["d-todos", null]], false]);
+  t("a nota solta vai sem lugar", [arena.notas[1].x, arena.notas[1].y, arena.notas[1].texto], [null, null, "Sem lugar"]);
   t("a porta secreta vira parede no mesmo lugar", [p0.portas.map((p) => p.id), p0.paredes.filter((p) => p.a[0] === 170).map((p) => [p.tipo, p.a, p.b, p.bloqueia])],
     [["porta-normal"], [["parede", [170, 0], [240, 0], { movimento: true, visao: "sim", luz: "sim" }]]]);
   t("luz presa a quem eles não veem sai", [p0.luzes.map((l) => l.id), p0.regioes.map((r) => r.id)], [["tocha", "lanterna"], ["escada"]]);

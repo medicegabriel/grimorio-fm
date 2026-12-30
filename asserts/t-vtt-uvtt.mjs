@@ -90,6 +90,12 @@ t("posição, raios, AARRGGBB, intensidade e sombra", { ...pdd.luzes[0], id: nul
 });
 t("hexadecimal de seis dígitos", pdd.luzes[1].cor, "#ffaa00");
 t("ffRGBA normalizado converte cor e alfa", [pda.luzes[0].cor, pda.luzes[0].intensidade, pda.luzes[0].y], ["#4080bf", 0.4, 39.5]);
+{
+  const luz = (extra) => ({ ...dd.lights[0], intensity: 0.6, ...extra });
+  const zero = await lerLoteUvtt([arquivo({ ...dd, lights: [luz({ color: "00a1b2c3" }), luz({ color: "80a1b2c3" }), luz({ color: "00a1b2c3", intensity: 0 })] })]);
+  t("cor de transparência zero entra acesa, e intensity zero continua apagada", zero.cenas[0].pisos[0].luzes.map((l) => [l.cor, l.intensidade]),
+    [["#a1b2c3", 0.6], ["#a1b2c3", 0.3], ["#a1b2c3", 0]]);
+}
 t("nível ambiente e sugestão para luz pintada", [cdd.ambiente, cda.ambiente, vda.avisos.includes(U.LUZ_PINTADA)], [
   { luz: "penumbra", cor: "#808080" }, { luz: "plena", cor: "#ffffff" }, true,
 ]);

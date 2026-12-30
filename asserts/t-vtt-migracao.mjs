@@ -792,13 +792,13 @@ function montar(armazem, gancho = useEncontro, opcoes = {}) {
   await sincronizar(A, nuvem);
   await sincronizar(B, nuvem);
   t("Finalizado: o outro aparelho do criador recebe as posições finais pela nuvem", [lido(B.arm).tokens.m1.x, lido(B.arm).tokens.m2.y], [50, 80]);
-  // Sem `dev_vtt` a chave não é gravada (até a liberação).
+  // No grupo sem o mapa, e sem `dev_vtt`, a chave não é gravada.
   const C2 = new Armazem({});
   const guardado2 = globalThis.localStorage;
   globalThis.localStorage = C2;
   let semDev;
-  try { semDev = await SE.finalizarDoCriador({ salaId: sala, lista: { ...lista, encontros: [{ ...e0 }], atualizar: () => {}, importar: () => {} }, retrato, rede, armazem: C2 }); } finally { globalThis.localStorage = guardado2; }
-  t("Finalizado: sem dev_vtt não grava a chave", [semDev.vtt.ok, C2.getItem(KEY)], [false, null]);
+  try { semDev = await SE.finalizarDoCriador({ salaId: sala, lista: { ...lista, grupo: "eradeouro", encontros: [{ ...e0 }], atualizar: () => {}, importar: () => {} }, retrato, rede, armazem: C2 }); } finally { globalThis.localStorage = guardado2; }
+  t("Finalizado: no grupo sem mapa não grava a chave", [semDev.vtt.ok, C2.getItem(KEY)], [false, null]);
 }
 
 /* ============================================================ */

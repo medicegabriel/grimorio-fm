@@ -6,9 +6,12 @@
 
    ONDE CADA COISA MORA.
      Nota do Mestre        `cena.notas`, na cena canônica (só Mestres). Ao jogador ela chega pela vista projetada
-                           (`projecao.js`, `notasDaVista`), só a quem está no público e tem o ponto na área. Nunca vai a
-                           `sala_desenhos`.
+                           (`projecao.js`, `notasDaVista`), só a quem está no público. A presa pede também o ponto na área dele,
+                           e a solta não. Nunca vai a `sala_desenhos`.
      Nota de jogador       linha de `sala_desenhos` (`dados.tipo = "nota"`), pelas RPCs `gravar_desenho` e `apagar_desenho`.
+                           A solta sobe sem lugar (`x` e `y` nulos), e o banco não pede área para ela: chega a todo o público
+                           que está na cena, em qualquer piso. O piso da linha dela não quer dizer nada: o banco grava sempre o
+                           primeiro da cena, para não contar onde o autor está. Presa, ela volta a pedir área no piso.
      Desenho do jogador    linha de `sala_desenhos`.
      Desenho do Mestre     na cena canônica. O da camada pública ganha também uma linha, senão o jogador nunca o veria: a
                            cena é o que sobrevive à Sala fechada, porque nada lê `sala_desenhos` na recuperação.
@@ -21,9 +24,9 @@
    `{ sinal: "notas" }`, o único que o banco deixa o jogador emitir, e que o mapa ignora por não ter ponto). O Mestre que ouve
    um jogador repassa para `todos`. Sem Mestre ligado, a releitura periódica e a volta para a aba resolvem.
 
-   Fica atrás de `dev_vtt` até a T-52: quem importa este módulo confere a chave antes. */
+   Quem importa este módulo confere `vttLigado` antes. */
 
-import { normalizarMaterial, PUBLICO, TIPO_MATERIAL, CAMADA_DESENHO } from "../systems/afty/encontros/vtt/contrato-cena.js";
+import { normalizarMaterial, notaSolta, PUBLICO, TIPO_MATERIAL, CAMADA_DESENHO } from "../systems/afty/encontros/vtt/contrato-cena.js";
 import { LIMITES_DE_EDICAO, montarDesenho, montarNota } from "../systems/afty/encontros/vtt/ferramentas/edicao.js";
 import { AVISOS_MIDIA_SALA, caminhoDoMaterial, paraWebp, sha256Hex, TETO_MATERIAL_BYTES } from "./sala-midia.js";
 import { criarAcoesDaSala, opDoMapa, registrarAcaoDaSala } from "./sala-vtt.js";
@@ -298,12 +301,13 @@ export function criarNotasDaSala({
   const deMestre = (autor) => autor === conta || membros()?.[autor]?.papel === "mestre";
   const alheia = (id, l) => daCanonica.has(id) && !(l.tipo === "desenho" && deMestre(l.el.autor));
 
+  const soltaEm = (l) => l.tipo === "nota" && notaSolta(l.el);
   const daCena = (cena) => {
     const pisos = new Set((cena?.pisos ?? []).map((p) => p.id));
     const notas = [];
     const desenhos = [];
     for (const [id, l] of efetivas()) {
-      if (l.cenaId !== cena.id || !pisos.has(l.el.piso) || alheia(id, l)) continue;
+      if (l.cenaId !== cena.id || !(pisos.has(l.el.piso) || soltaEm(l)) || alheia(id, l)) continue;
       (l.tipo === "nota" ? notas : desenhos).push(l.el);
     }
     return { notas, desenhos };
@@ -393,7 +397,11 @@ export function criarNotasDaSala({
   }
 
   const primeiroPisoDe = (cena) => [...(cena.pisos ?? [])].sort((x, y) => x.ordem - y.ordem)[0]?.id ?? null;
-  const alvoDe = (cena, tipo, el) => ({ tipo, cenaId: cena.id, el: { ...el, piso: el.piso ?? primeiroPisoDe(cena) } });
+  /* A cena de quem joga só tem o piso em que ele está. A nota solta de outro piso é mandada com este, e o banco grava o primeiro. */
+  const alvoDe = (cena, tipo, el) => {
+    const outro = tipo === "nota" && notaSolta(el) && !(cena.pisos ?? []).some((p) => p.id === el.piso);
+    return { tipo, cenaId: cena.id, el: { ...el, piso: (outro ? null : el.piso) ?? primeiroPisoDe(cena) } };
+  };
   const autorDaLinha = (tipo, el, atual) => ({ ...el, autor: atual?.el?.autor ?? conta, ...(tipo === "nota" ? { publico: publicoDaLinha(el.publico, atual?.el?.autor ?? conta) } : {}) });
 
   function aplicar(cena, { novos = [], mudados = [], apagados = [] }) {

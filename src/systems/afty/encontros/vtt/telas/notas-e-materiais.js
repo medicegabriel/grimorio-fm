@@ -1,10 +1,10 @@
-/* VTT dos Encontros, o REGISTRO dos painéis Lista de Notas e Materiais. Tarefa T-45, 2026-12-22.
+/* VTT dos Encontros, o REGISTRO dos painéis Notas e Materiais. Tarefa T-45, 2026-12-22.
    Plano: PLANO-VTT-GRIMORIO-v1.2, seções 3.10 e 4.9, decisões D-15 e T-01.
 
    O QUE OS PAINÉIS LEEM DO `contexto` da moldura, tudo opcional e só na Sala (`src/nuvem/sala-notas.js` monta):
      contexto.notas       `{ ler, ouvir, reler, jogadores(), nomeDe(conta), limparAviso }`
      contexto.materiais   `{ ler, ouvir, reler, jogadores(), mostrar, publicar, imagem, temImagem(), limparAviso }`
-   Sem `contexto.notas` a Lista de Notas é o do Mestre no próprio aparelho. Sem `contexto.materiais` o painel Materiais fica
+   Sem `contexto.notas` o painel Notas é o do Mestre no próprio aparelho. Sem `contexto.materiais` o painel Materiais fica
    Indisponível, porque material só existe na Sala. Os dois só chegam quando alguém abre a aba. */
 
 import { ImageIcon, NotebookPen } from "lucide-react";
@@ -14,7 +14,7 @@ const TODOS_OS_PAPEIS = ["mestre", "jogador", "espectador"];
 
 registrarPainel({
   id: "notas-do-mapa",
-  titulo: "Lista de Notas",
+  titulo: "Notas",
   icone: NotebookPen,
   lado: "direito",
   ordem: 45,

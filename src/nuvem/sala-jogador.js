@@ -235,11 +235,16 @@ export async function enviarChat(cliente, texto) {
   return dados;
 }
 
-/** O Mestre rola de fórmula e o resultado só ele lê. */
-export async function rolarEscondido(cliente, texto) {
-  const r = rolarFormula(texto, { rotulo: "Rolagem Escondida" });
+/** Dados à mão, de fórmula. Todos leem a linha, e com `escondida` só quem rolou e o Mestre. */
+export async function rolarNaSala(cliente, texto, { escondida = false } = {}) {
+  const r = rolarFormula(texto, escondida ? { rotulo: "Rolagem Escondida" } : {});
   if (!r.ok) return r;
-  await cliente.registrar("rolagem", { id: idNovo("rol"), rolagem: r.rolagem }, { escondida: true });
-  return r;
+  // O rótulo leva a fórmula, para o Registro separar os dados à mão das rolagens da Ficha.
+  const rolagem = escondida ? r.rolagem : { ...r.rolagem, rotulo: `Dados (${r.rolagem.formula})` };
+  await cliente.registrar("rolagem", { id: idNovo("rol"), rolagem }, { escondida });
+  return { ...r, rolagem };
 }
+
+/** A rolagem de fórmula cujo resultado só quem rolou e o Mestre leem. */
+export const rolarEscondido = (cliente, texto) => rolarNaSala(cliente, texto, { escondida: true });
 

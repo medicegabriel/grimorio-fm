@@ -14,6 +14,7 @@ import { preparaAtivacaoComCustoVida } from "../../afty-feiticos";
 import { preparaRolagemCura } from "../../afty-cura";
 import { preparaRolagemArma } from "../../afty-propriedades-armas";
 import { preparaCustoServo } from "../ficha-servos";
+import { rolarDano } from "../ficha-rolagem";
 
 /**
  * A preparação inteira, na ordem do `rolar`.
@@ -33,6 +34,13 @@ export function prepararRolagem(pedido, { sessao, derived, modo = "normal" }) {
   if (!pronta) return { ok: false, etapa: "cura" };
   return { ok: true, desc, pronta, custoVida };
 }
+
+/**
+ * O total de um golpe que sai no máximo (Precisão Forçada), para a linha de Dano mostrar antes do clique. É a mesma conta da
+ * rolagem: com `maximizado` nenhum dado é sorteado. `null` quando o golpe rola normalmente ou está indisponível.
+ */
+export const danoMaximizado = (prova) => (prova?.ok && prova.pronta.tipo === "dano" && prova.pronta.maximizado
+  ? rolarDano(prova.pronta).total : null);
 
 /* Os dois bloqueios da arma, com as palavras da tela (Title Case). O texto cru vem de `aplicarPropriedadesNoDano`. */
 const BLOQUEIO_DA_ARMA = { "Arma emperrada": "Arma Emperrada", "Recarregue a arma": "Recarregue a Arma" };

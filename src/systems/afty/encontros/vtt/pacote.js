@@ -517,7 +517,7 @@ export async function prepararImportacao(item, {
   loja, deposito, encontros = null, decisoes = {}, grupo = null, armazem = globalThis.localStorage,
   gerarIdDeCena = novoIdDeCena, modelo = () => import("../modelo.js"),
 } = {}) {
-  if (!vttLigado(armazem)) return recusa(P.DESLIGADO);
+  if (!vttLigado(armazem, grupo ?? undefined)) return recusa(P.DESLIGADO);
   for (const m of item.midias) {
     const imagem = abrirImagemBase64(m.trecho);
     if (!imagem.ok) return imagem;
@@ -705,7 +705,7 @@ export async function gravarImportacao(plano, { loja, deposito, encontros = null
 
 /** Os três passos para um arquivo só. */
 export async function importarPacote(arquivo, opcoes = {}) {
-  if (!vttLigado(opcoes.armazem ?? globalThis.localStorage)) return recusa(P.DESLIGADO);
+  if (!vttLigado(opcoes.armazem, opcoes.grupo ?? undefined)) return recusa(P.DESLIGADO);
   const lote = await conferirLote([arquivo], inspecionarPacote);
   if (!lote.ok) return lote;
   const preparo = await prepararImportacao(lote.itens[0], opcoes);

@@ -17,6 +17,7 @@ const {
 } = await import(R + "afty-votos.js");
 const { createBlankAfty, mesclaFichaAfty } = await import(R + "afty-schema.js");
 const { deriveAfty } = await import(R + "afty-derive.js");
+const { estadoDaTecnica } = await import(R + "afty-estilo-sombras.js");
 
 let ok = 0;
 const bad = [];
@@ -146,6 +147,73 @@ criatura.votos.mecanicos[0].beneficio.efeitos[0].quando = "0";
 const condicaoFalsa = deriveAfty(criatura);
 t("condição falsa desliga o efeito no motor", condicaoFalsa.rdGeral - semVoto.rdGeral, 0);
 t("condição falsa aparece inativa no editor", condicaoFalsa.votosEfeitos.motor.beneficio[0].ativo, false);
+
+/* A PRÉVIA DO EDITOR LÊ O MESMO ATRIBUTO QUE O MOTOR (2026-12-23). O canal `atributo`
+   é avaliado com o atributo de antes dele, e a prévia usava o final. */
+{
+  const linhaAttr = (expr, extra = {}) => ({ canal: "atributo", alvo: "constituicao", expr, ...extra });
+  const base = () => {
+    const c = createBlankAfty();
+    c.core.nd = 10;
+    c.attributes = { ...c.attributes, constituicao: 8 };
+    return c;
+  };
+  const voto = (...efeitos) => [{ id: "v", nome: "V", narrativa: "", beneficio: { texto: "", efeitos }, maleficio: { texto: "", efeitos: [] } }];
+  const con = (d) => d.attrEff.constituicao;
+  const partida = con(deriveAfty(base()));
+
+  const c1 = base();
+  c1.votos.mecanicos = voto(linhaAttr("constituicao + 3"), { canal: "hp", expr: "constituicao" });
+  const d1 = deriveAfty(c1);
+  t("Voto de constituicao + 3 sobre CON 8: a prévia dá 11 e a ficha 19", [partida, d1.votosEfeitos.v.beneficio[0].valor, con(d1)], [8, 11, 19]);
+  t("canal que não é de atributo segue lendo o atributo final na prévia", d1.votosEfeitos.v.beneficio[1].valor, 19);
+
+  // A condição também é lida com o atributo de antes.
+  const c2 = base();
+  c2.votos.mecanicos = voto(linhaAttr("4", { quando: "constituicao < 10" }));
+  const d2 = deriveAfty(c2);
+  t("a condição sobre o próprio atributo segue o Motor", [d2.votosEfeitos.v.beneficio[0].ativo, con(d2)], [true, 12]);
+
+  // O temporário do Voto fica no montante (lê a base); o que lê a bancada desce (lê o permanente).
+  for (const [nome, quando, combate, esperado] of [["sem bancada", undefined, false, 4], ["com bancada", "em_combate", true, 5]]) {
+    const c = base();
+    c.votos.mecanicos = voto(linhaAttr("2"), linhaAttr("constituicao / 2", { duracao: "temporaria", ...(quando ? { quando } : {}) }));
+    c.combate = { ...c.combate, ativo: combate };
+    const d = deriveAfty(c);
+    t(`Voto temporário ${nome}: a prévia é a parcela da ficha`, [d.votosEfeitos.v.beneficio[1].valor, con(d) - 10], [esperado, esperado]);
+  }
+
+  // Funcionamento Básico (principal e adicional), Passivo e Catarse: a prévia de cada um, contra o Motor.
+  const fontes = {
+    "Funcionamento Básico": [(c, ef) => { c.core.tecnicaEfeitos = ef; }, (d) => d.tecnicaEfeitos],
+    "Funcionamento adicional": [(c, ef) => { c.core.funcionamentosAdicionais = [{ id: "fb2", nome: "Outro", efeitos: ef }]; }, (d) => d.funcionamentoEfeitos.fb2],
+    "Feitiço Passivo": [(c, ef) => { c.feiticos = [{ id: "p1", nome: "P", tipo: "passivo", efeitosPassivo: ef }]; }, (d) => d.passivosEfeitos.p1],
+    Catarse: [(c, ef) => { c.catarse = { ...c.catarse, compras: [{ id: "k1", familia: "texto", nome: "K", custo: 0, quantidade: 1, efeitos: ef }] }; }, (d) => d.catarseEfeitos.k1],
+  };
+  for (const [nome, [escreve, le]] of Object.entries(fontes)) {
+    const p = base();
+    escreve(p, [linhaAttr("constituicao + 3")]);
+    const dp = deriveAfty(p);
+    t(`${nome} permanente: a prévia lê a base`, [le(dp)[0].valor, con(dp)], [11, 19]);
+    // O +2 permanente vem do Voto: o temporário desta fonte já o enxerga.
+    const q = base();
+    q.votos.mecanicos = voto(linhaAttr("2"));
+    escreve(q, [linhaAttr("constituicao / 2", { duracao: "temporaria" })]);
+    const dq = deriveAfty(q);
+    t(`${nome} temporário: a prévia lê o permanente`, [le(dq)[0].valor, con(dq)], [5, 15]);
+  }
+
+  // Técnica de Estilo Especial: sempre temporária no Motor, mesmo sem a linha dizer.
+  const e = base();
+  e.core.origem = { id: "sem_tecnica" };
+  e.aptidoes = { ...e.aptidoes, dom: 4 };
+  const semEstilo = con(deriveAfty(e));
+  e.estilosSombra = [{ id: "est1", tipo: "especial", nome: "E", descricao: "", efeitos: [linhaAttr("constituicao / 2")] }];
+  e.votos.mecanicos = voto(linhaAttr("2"));
+  e.combate = { ...e.combate, ativo: true, estilo_ativo: true, [estadoDaTecnica("est1")]: 1 };
+  const de = deriveAfty(e);
+  t("Estilo Especial: a prévia lê o permanente", [de.estiloEfeitos.est1[0].valor, con(de) - semEstilo - 2], [5, 5]);
+}
 
 console.log(bad.length ? `FALHAS (${bad.length}):\n` + bad.join("\n") : `TODOS OS ${ok} ASSERTS PASSARAM`);
 process.exitCode = bad.length ? 1 : 0;

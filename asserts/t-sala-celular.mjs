@@ -106,6 +106,12 @@ t("na Sala, o Editar troca de página no celular e no app", [JOG.includes("(celu
 t("o campo do código tem 16 px e o botão 44", [BOT.includes("text-base"), (BOT.match(/h-11/g) ?? []).length], [true, 2]);
 t("o painel ocupa a tela no celular", /\.sl-corpo\[data-painel="aberto"\] \.sl-painel \{ inset: var\(--ec-faixa-h, 0px\) 0 0 0; width: 100%/.test(CSS), true);
 t("os botões do painel e do chat com 44 px", [/\.sl-abas \.ec-aba-mini \{ min-height: 44px; min-width: 44px/.test(CSS), CSS.includes(".sl-painel-topo .afty-passo, .sl-chat .ec-icone { min-height: 44px; min-width: 44px")], [true, true]);
+t("no painel estreito as abas da Sala são iguais e só com o ícone, com 44 px no toque", [
+  /container-type: inline-size/.test(CSS.match(/^\.sl-painel-topo \{[^}]*/m)?.[0] ?? ""),
+  /@container \(max-width: 380px\) \{\s*\.sl-abas \{[^}]*grid-auto-columns: minmax\(0, 1fr\)[^}]*\}[\s\S]*?\.ec-aba-mini > span \{ display: none; \}/.test(CSS),
+  /@media \(pointer: coarse\) \{\s*\.sl-painel-topo \.afty-passo, \.sl-abas \.ec-aba-mini \{ min-width: 44px; min-height: 44px/.test(CSS),
+  lê("../src/nuvem/sala-ui/PainelDaSala.jsx").includes("{atual === id && <span>{d.rotulo}</span>}"),
+], [true, true, true, true]);
 t("os campos com 16 px só no iPhone", /@supports \(-webkit-touch-callout: none\)[\s\S]*:is\(\.sl-pagina, \.sl-jogador\)[\s\S]*font-size: 16px/.test(CSS), true);
 t("a lista do jogador não estica os cartões", CSS.includes("display: grid; gap: 12px; align-content: start; }"), true);
 t("sem travessão", [BOT, lê("../src/celular/editar-pela-sala.js"), lê("../src/celular/inicio-da-sala.js")].some((s) => new RegExp("\\u2014").test(s)), false);

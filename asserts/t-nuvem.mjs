@@ -41,6 +41,10 @@ t("sem env a nuvem dorme", C.nuvemAtiva, false);
 
 // 2026-11-19, app do celular: preferência do aparelho termina em `_aparelho_vN` e não viaja (S-37).
 t("convite do app fica no aparelho", C.chaveDaPessoa("fm_app_convite_aparelho_v1"), false);
+{
+  const { CHAVE_DA_MOLDURA } = await import("../src/systems/afty/encontros/vtt/telas/preferencia.js");
+  t("a moldura do mapa fica no aparelho", [CHAVE_DA_MOLDURA, C.chaveDaPessoa(CHAVE_DA_MOLDURA ?? "afty_x_v1")], ["afty_mapa_moldura_aparelho_v1", false]);
+}
 t("qualquer _aparelho_ fica", C.chaveDaPessoa("afty_densidade_aparelho_v2"), false);
 t("o inventario da Guilda segue viajando", C.chaveDaPessoa("fm_creatures_eradeouro_v1"), true);
 t("aparelho no meio do nome nao conta", C.chaveDaPessoa("fm_aparelho_lista_v1"), true);

@@ -13,10 +13,17 @@
    - a ferramenta só recebe o gesto quando ele se decide (andou, soltou ou segurou). Sem isso o primeiro dedo de
      uma pinça deixava nota, desenho, vértice ou ping para trás.
 
+   O BOTÃO DO MEIO (autor, 2026-12-25): clicar faz o ping no ponto, em cima de token ou do chão e com qualquer ferramenta, e
+   arrastar move o mapa. Ele nunca seleciona, move token nem chega à ferramenta. A rolagem automática e o colar que o
+   navegador dá a esse botão são cancelados aqui.
+
    `ler()` devolve o estado do momento:
    { camera, tokens, celula, podeMover(token), encaixar(ponto, token), ferramenta, somando, selecionar(id, somar),
      limpar(), arrastar(token, ponto), soltar(token, ponto), cancelarArrasto(), abrirFicha(id), pedirMenu(id, tela),
-     centralizarNaVez(), ping(mundo) ou null } */
+     centralizarNaVez(), ping(mundo) ou null, apontar(id ou null), alfineteEm(mundo, alcance) => id ou null, abrirNota(id) }
+
+   `apontar` diz qual token está sob o mouse, para o mapa afastado mostrar o nome dele. No dedo não há hover: tocar no
+   token já o seleciona, e o selecionado mostra o nome. */
 
 import { useEffect, useRef, useState } from "react";
 import { fatorDaRoda, pinca } from "./camera.js";
@@ -24,10 +31,12 @@ import { tokenNoPonto, tokenNoToque } from "./geometria.js";
 
 const FOLGA_DO_MOUSE = 4; // px antes de um clique virar arrasto
 const FOLGA_DO_TOQUE = 9;
+const BOTAO_DO_MEIO = 1;
 const TOQUE_LONGO = 450; // norma D-105
 const TOQUE_DUPLO_MS = 300;
 const TOQUE_DUPLO_PX = 30;
 const RAIO_DO_ALVO = 22; // px de tela: o alvo de 44 px da seção 2.10
+const RAIO_DO_ALFINETE = 11; // px de tela: o desenho do alfinete, que fica por cima do token
 
 export function useGestos(palco, ler) {
   const leitor = useRef(ler);
@@ -126,7 +135,10 @@ export function useGestos(palco, ler) {
       const s = leitor.current();
       const tela = local(e);
       if (!dedos.has(e.pointerId)) {
-        if (!gesto && s.ferramenta?.aoMover) s.ferramenta.aoMover(evento(e, tela));
+        if (gesto) return;
+        const visto = evento(e, tela);
+        if (e.pointerType !== "touch") s.apontar?.(visto.tokenId);
+        s.ferramenta?.aoMover?.(visto);
         return;
       }
       const antes = dedos.get(e.pointerId);
@@ -185,7 +197,23 @@ export function useGestos(palco, ler) {
     /* O toque ou o clique que não andou. */
     function tocar(e) {
       const s = leitor.current();
-      const { token, somar } = gesto;
+      const { token, somar, mundo } = gesto;
+      // Com uma peça da gaveta na mão, o toque diz onde ela vai. No dedo espera o clique cancelado, como o toque duplo.
+      if (s.porAqui) {
+        toqueAnterior = null;
+        if (e.pointerType === "touch") depoisDoToque = () => s.porAqui(mundo);
+        else s.porAqui(mundo);
+        return;
+      }
+      // O alfinete fica por cima do token, e o clique em cima dele é da nota. Em volta dele, no dedo, o token vem primeiro.
+      const alcance = !token && e.pointerType === "touch" ? RAIO_DO_ALVO : RAIO_DO_ALFINETE;
+      const nota = somar || s.somando ? null : s.alfineteEm?.(mundo, alcance / s.camera.estado.z) ?? null;
+      if (nota) {
+        toqueAnterior = null;
+        if (e.pointerType === "touch") depoisDoToque = () => leitor.current().abrirNota(nota);
+        else s.abrirNota(nota);
+        return;
+      }
       // Somando à seleção, dois toques no mesmo token são pôr e tirar, e não abrir a Ficha.
       if (e.pointerType === "touch" && !s.ferramenta?.aoApertar && !(s.somando && token) && segundoToque(e)) {
         depoisDoToque = token ? () => leitor.current().abrirFicha(token.id) : () => leitor.current().centralizarNaVez();
@@ -208,6 +236,8 @@ export function useGestos(palco, ler) {
       if (gesto?.tipo === "pendente" && gesto.botao === 0) {
         if (ferramentaToma()) s.ferramenta?.aoSoltar?.(evento(e, local(e)));
         else tocar(e);
+      } else if (gesto?.tipo === "pendente" && gesto.botao === BOTAO_DO_MEIO) {
+        s.ping?.(gesto.mundo);
       } else if (gesto?.tipo === "token") {
         s.soltar(gesto.token, gesto.atual);
       } else if (gesto?.tipo === "ferramenta") {
@@ -224,6 +254,16 @@ export function useGestos(palco, ler) {
       const fazer = depoisDoToque;
       depoisDoToque = null;
       fazer?.();
+    }
+
+    function semRolagemNemColar(e) {
+      if (e.button === BOTAO_DO_MEIO) e.preventDefault();
+    }
+
+    function saiu() {
+      if (gesto) return;
+      leitor.current().apontar?.(null);
+      leitor.current().ferramenta?.aoSair?.();
     }
 
     function perdido(e) {
@@ -251,14 +291,16 @@ export function useGestos(palco, ler) {
       if (el.dataset.toque === "sim") return; // no dedo o toque duplo é contado em `tocar`
       const s = leitor.current();
       if (s.ferramenta?.aoApertar) return;
-      const { tokenId } = naMesa(local(e));
+      const { mundo, tokenId } = naMesa(local(e));
+      if (s.alfineteEm?.(mundo, RAIO_DO_ALFINETE / s.camera.estado.z)) return; // o primeiro clique já abriu a nota
       if (tokenId) s.abrirFicha(tokenId);
       else s.centralizarNaVez();
     }
 
     const ouvintes = [
       ["pointerdown", apertar], ["pointermove", mover], ["pointerup", soltar], ["pointercancel", perdido],
-      ["contextmenu", menu], ["dblclick", duplo],
+      ["pointerleave", saiu], ["contextmenu", menu], ["dblclick", duplo],
+      ["mousedown", semRolagemNemColar], ["mouseup", semRolagemNemColar], ["auxclick", semRolagemNemColar],
     ];
     for (const [nome, f] of ouvintes) el.addEventListener(nome, f);
     el.addEventListener("wheel", roda, { passive: false });

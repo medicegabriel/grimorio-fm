@@ -1069,7 +1069,7 @@ await vencer();
 /* ================================================================ 12. o SQL do roteiro do cabeçalho */
 
 {
-  const cabecalho = readFileSync(new URL(import.meta.url), "utf8").split("*/")[0];
+  const cabecalho = readFileSync(new URL(import.meta.url), "utf8").replaceAll("\r\n", "\n").split("*/")[0];
   const bloco = (nome) => {
     const [, sql] = new RegExp("\\[SQL " + nome + "\\]\\n([\\s\\S]*?)\\[fim\\]").exec(cabecalho) ?? [];
     return sql.replaceAll("CODIGO", nova.codigo).replaceAll("NOME_J", "Lia").replaceAll("NOME_K", "Rui");

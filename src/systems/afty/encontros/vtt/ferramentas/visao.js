@@ -14,7 +14,7 @@
    a gravação que passaria dele é recusada com Memória no Limite, e a memória anterior fica como estava.
    Na Sala a memória é do projetor (T-54 e T-55, `sala_vista_area`), e este módulo não grava nada.
 
-   Tudo atrás da chave de aparelho `dev_vtt` (`vttLigado`): sem ela, nada é lido nem gravado. */
+   Tudo atrás de `vttLigado` (rota-encontros.js): com o mapa desligado no grupo da página, nada é lido nem gravado. */
 
 import { useEffect, useRef, useState } from "react";
 import { chaveDaExploracao } from "../cena-loja.js";

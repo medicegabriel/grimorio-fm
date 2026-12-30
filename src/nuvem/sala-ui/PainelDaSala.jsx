@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  Activity, Check, Clock, Dices, EyeOff, FileText, Heart, History, Inbox, MessageSquare, ScrollText, Send, SkipForward, Swords,
+  Activity, Check, Clock, Dices, EyeOff, FileText, Heart, History, Inbox, LogOut, MessageSquare, ScrollText, Send, SkipForward, Swords,
   Undo2, Users, X,
 } from "lucide-react";
 
@@ -8,13 +8,15 @@ import { mensagemDaOperacao, historicoDe } from "../../systems/afty/encontros/op
 import { ler as lerDaLoja, ouvir as ouvirDaLoja } from "../../systems/afty/ficha/sessao-loja";
 import { Aviso, BarraCurta, MarcaDeVisao, Retrato, RotuloLado, Vazio } from "../../systems/afty/encontros/telas/pecas-encontro";
 import LinhasDoRegistro from "../../systems/afty/encontros/telas/LinhasDoRegistro";
+import { meusCombatentes } from "../sala-cliente";
 import {
-  colegasDaSala, criaturasDaSala, linhasDoRegistro, nomesDosMembros, pedidosDoJogador,
+  colegasDaSala, criaturasDaSala, estadoDosVitais, linhasDoRegistro, nomesDosMembros, pedidosDoJogador, vitaisDoMestre,
 } from "../sala-telas";
 import {
-  aceitarPedidoRecebido, desfazerNoMeuPersonagem, enviarChat, pedirNoAlvo, recusarPedidoRecebido, rolarEscondido,
+  aceitarPedidoRecebido, desfazerNoMeuPersonagem, enviarChat, pedirNoAlvo, recusarPedidoRecebido, rolarNaSala,
 } from "../sala-jogador";
 import { PontoOnline } from "./PecasSala";
+import { EsconderVitais, VitaisDoPersonagem } from "./VitaisNaSala";
 import { horaDe, ROTULO_PAPEL } from "./sala-ui-dados";
 
 /**
@@ -23,7 +25,7 @@ import { horaDe, ROTULO_PAPEL } from "./sala-ui-dados";
  * ============================================================
  * Tudo o que o jogador e o espectador veem da Sala fora da própria Ficha, em abas: Colegas (resumo e Ficha compartilhada),
  * Criaturas (pelo nível de visão que o Mestre deu), Pedidos, Histórico (com Desfazer) e Registro (com o chat). O Mestre usa só
- * o Registro, com a rolagem escondida.
+ * o Registro. A rolagem escondida do jogador só ele e o Mestre leem.
  *
  * ⚠ SÓ O QUE A RLS DEIXOU LER. Nenhuma aba deriva nada de criatura: o que aparece vem do resumo cortado pelo banco
  * (`sala_resumos.publico`) e das linhas do Registro. A criatura Oculta nem chega aqui.
@@ -37,6 +39,7 @@ const MOTIVO_ROTULO = { mudou: "Mudou Depois", foraDoLimite: "Passa do Limite", 
 /* A sessão de uma ficha do aparelho, pela loja (a mesma que a Ficha lê). */
 const useSessaoDoAparelho = (fichaId) => useSyncExternalStore(
   (fn) => ouvirDaLoja(String(fichaId), fn),
+  () => lerDaLoja(String(fichaId)),
   () => lerDaLoja(String(fichaId)),
 );
 
@@ -124,7 +127,11 @@ function AbaColegas({ retrato, cliente, meuCombatente, podePedir, onAbrirColega 
               </span>
               {c.naVez && <span className="afty-chip" data-afty-tom="destaque">Vez</span>}
             </div>
-            {c.resumo.temNumeros ? <BarrasDoResumo r={c.resumo} /> : <p className="sl-cartao-extra">Sem Resumo Ainda</p>}
+            {c.resumo.temNumeros ? <BarrasDoResumo r={c.resumo} />
+              : c.resumo.vitaisOcultos ? <span className="sl-estado"><EyeOff aria-hidden="true" />Vida, PE e Alma Escondidos</span>
+                : <p className="sl-cartao-extra">Sem Resumo Ainda</p>}
+            {/* O pedido pendente já está no aviso do topo. */}
+            {vitaisDoMestre(retrato).some((v) => v.id === c.id && v.estado === "oculto") && <VitaisDoPersonagem retrato={retrato} cliente={cliente} combatente={c.id} />}
             <Listas resumo={c.resumo} />
             <div className="sl-cartao-acoes">
               {c.compartilhada && <button type="button" className="afty-botao" onClick={() => onAbrirColega(c.id)}><FileText aria-hidden="true" />Abrir Ficha</button>}
@@ -213,9 +220,24 @@ function PedidoRecebido({ p, cliente, meus }) {
 
 function AbaPedidos({ retrato, cliente, meus }) {
   const { feitos, recebidos } = pedidosDoJogador(retrato);
-  if (!feitos.length && !recebidos.length) return <Vazio icone={Inbox} titulo="Nenhum Pedido" />;
+  // Também o personagem cuja ficha está noutro aparelho.
+  const comVitais = meusCombatentes(retrato).filter((r) => r.tipo === "personagem" && estadoDosVitais(retrato, r.combatente));
+  if (!feitos.length && !recebidos.length && !comVitais.length) return <Vazio icone={Inbox} titulo="Nenhum Pedido" />;
   return (
     <>
+      {comVitais.length > 0 && (
+        <>
+          <h3 className="sl-secao-titulo"><EyeOff aria-hidden="true" />Vida, PE e Alma</h3>
+          <ul className="sl-cartoes">
+            {comVitais.map((r) => (
+              <li key={r.combatente} className="sl-item">
+                <p className="sl-item-texto"><b>{r.nome}</b></p>
+                <span className="sl-item-botoes"><EsconderVitais retrato={retrato} cliente={cliente} combatente={r.combatente} /></span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <h3 className="sl-secao-titulo"><Inbox aria-hidden="true" />Recebidos<small>{recebidos.length}</small></h3>
       {recebidos.length ? (
         <ul className="sl-cartoes">{recebidos.map((p) => <PedidoRecebido key={p.id} p={p} cliente={cliente} meus={meus} />)}</ul>
@@ -237,15 +259,16 @@ function AbaPedidos({ retrato, cliente, meus }) {
 
 /* ---------- histórico com Desfazer ---------- */
 
-function HistoricoDaFicha({ meu, retrato, cliente }) {
+export function HistoricoDaFicha({ meu, retrato, cliente }) {
   const sessao = useSessaoDoAparelho(meu.ficha.id);
   const membros = nomesDosMembros(retrato);
   const [falhas, setFalhas] = useState({});
   const lista = historicoDe(sessao);
-  if (!lista.length) return null;
+  const titulo = <h3 className="sl-secao-titulo"><History aria-hidden="true" />{meu.resumo.nome}<small>{lista.length}</small></h3>;
+  if (!lista.length) return <>{titulo}<Vazio icone={History} titulo="Nenhuma Operação" /></>;
   return (
     <>
-      <h3 className="sl-secao-titulo"><History aria-hidden="true" />{meu.resumo.nome}<small>{lista.length}</small></h3>
+      {titulo}
       <ul className="sl-cartoes">
         {lista.map((op) => {
           const falha = falhas[op.id];
@@ -287,6 +310,7 @@ function AbaHistorico({ retrato, cliente, meus }) {
 /* ---------- o Registro e o chat ---------- */
 
 export function RegistroDaSala({ retrato, cliente, podeEscrever = true, comEscondida = false }) {
+  const podeRolar = podeEscrever && retrato.eu?.papel !== "espectador"; // o banco também recusa a rolagem do Espectador
   const linhas = useMemo(() => linhasDoRegistro(retrato), [retrato.operacoes, retrato.publicas, retrato.membros, retrato.resumos]); // eslint-disable-line react-hooks/exhaustive-deps
   const feed = useRef(null);
   const [texto, setTexto] = useState("");
@@ -303,11 +327,10 @@ export function RegistroDaSala({ retrato, cliente, podeEscrever = true, comEscon
     setErro(null);
     try { await enviarChat(cliente, t); } catch (e) { setTexto(t); setErro(e?.codigo ?? "Falha ao Enviar"); }
   };
-  const rolar = async (ev) => {
-    ev.preventDefault();
+  const rolar = async (escondida) => {
     setErro(null);
     try {
-      const r = await rolarEscondido(cliente, formula);
+      const r = await rolarNaSala(cliente, formula, { escondida });
       if (!r.ok) { setResultado(null); setErro(r.erro); return; }
       setResultado(`${r.rolagem.formula}: ${r.rolagem.total}`);
       setFormula("");
@@ -322,10 +345,11 @@ export function RegistroDaSala({ retrato, cliente, podeEscrever = true, comEscon
         <LinhasDoRegistro linhas={linhas} refLista={feed} className="sl-feed" />
       )}
       {erro && <div className="sl-aviso-pad"><Aviso onFechar={() => setErro(null)}>{erro}</Aviso></div>}
-      {comEscondida && (
-        <form className="sl-escondida" onSubmit={rolar}>
-          <input className="ec-campo" value={formula} onChange={(e) => setFormula(e.target.value)} placeholder="d20+5" aria-label="Fórmula da Rolagem Escondida" maxLength={20} />
-          <button type="submit" className="afty-botao" disabled={!formula.trim()}><EyeOff aria-hidden="true" />Rolar Escondido</button>
+      {podeRolar && (
+        <form className="sl-escondida" onSubmit={(ev) => { ev.preventDefault(); rolar(false); }}>
+          <input className="ec-campo" value={formula} onChange={(e) => setFormula(e.target.value)} placeholder="d20+5" aria-label="Fórmula dos Dados" maxLength={20} />
+          <button type="submit" className="afty-botao" disabled={!formula.trim()}><Dices aria-hidden="true" />Rolar</button>
+          {comEscondida && <button type="button" className="afty-botao" disabled={!formula.trim()} onClick={() => rolar(true)}><EyeOff aria-hidden="true" />Rolar Escondido</button>}
           {resultado && <span className="sl-resultado" role="status">{resultado}</span>}
         </form>
       )}
@@ -344,11 +368,11 @@ export function RegistroDaSala({ retrato, cliente, podeEscrever = true, comEscon
 /**
  * `meus`: `[{ resumo, ficha }]` dos personagens desta conta na Sala (do aparelho). `meuCombatente`: o que age nos pedidos (o da
  * Ficha aberta, ou o primeiro). `abas`: quais mostrar, na ordem. `podePedir`: só quem é jogador. `onFechar`: o painel que se fecha
- * (a gaveta do celular).
+ * (a gaveta do celular). `onSair`: o Sair da Sala, só no cartão por cima do mapa inteiro, onde o voltar da barra fecha o mapa.
  */
 export default function PainelDaSala({
   retrato, cliente, meus = [], meuCombatente = null, podePedir = false, abas = ["colegas", "criaturas", "pedidos", "historico", "registro"],
-  abaInicial = null, onAbrirColega = () => {}, onFechar = null,
+  abaInicial = null, onAbrirColega = () => {}, onFechar = null, onSair = null,
 }) {
   const [aba, setAba] = useState(abaInicial ?? abas[0]);
   const { recebidos } = pedidosDoJogador(retrato);
@@ -370,7 +394,7 @@ export default function PainelDaSala({
             const Icone = d.icone;
             return (
               <button key={id} type="button" role="tab" aria-selected={atual === id} aria-label={d.rotulo} title={d.rotulo} className="ec-aba-mini" onClick={() => setAba(id)}>
-                <Icone aria-hidden="true" />{atual === id && d.rotulo}{d.n > 0 && <small data-alerta={d.alerta ? "sim" : undefined}>{d.n}</small>}
+                <Icone aria-hidden="true" />{atual === id && <span>{d.rotulo}</span>}{d.n > 0 && <small data-alerta={d.alerta ? "sim" : undefined}>{d.n}</small>}
               </button>
             );
           })}
@@ -382,8 +406,9 @@ export default function PainelDaSala({
         {atual === "criaturas" && <AbaCriaturas {...props} />}
         {atual === "pedidos" && <AbaPedidos retrato={retrato} cliente={cliente} meus={meus} />}
         {atual === "historico" && <AbaHistorico retrato={retrato} cliente={cliente} meus={meus} />}
-        {atual === "registro" && <RegistroDaSala retrato={retrato} cliente={cliente} podeEscrever comEscondida={retrato.eu?.papel === "mestre"} />}
+        {atual === "registro" && <RegistroDaSala retrato={retrato} cliente={cliente} podeEscrever comEscondida />}
       </div>
+      {onSair && <div className="sl-painel-pe"><button type="button" className="afty-botao" onClick={onSair}><LogOut aria-hidden="true" />Sair da Sala</button></div>}
     </aside>
   );
 }

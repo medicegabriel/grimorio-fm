@@ -220,9 +220,10 @@ const tabelas = [...sql.matchAll(/create table if not exists ([a-z_]+\.[a-z0-9_]
 t("toda tabela é if not exists", (sql.match(/create table /g) ?? []).length, tabelas.length);
 t("nenhuma tabela criada duas vezes", unicos(tabelas).length, tabelas.length);
 // 13 do modelo 1 (as nove do plano e as quatro internas) e 27 do modelo 2 (25 da T-28, a vez da delegação, da T-32, e a memória explorada, de 2026-12-22).
-// As quatro das travas de custo e de volume (2026-12-23): registro_uso, midia_no_r2, midia_uso e midia_envios.
-// As seis dos apoiadores (2026-12-24): apoio_faixas, apoiadores, sala_apoio, apoio_vinculos, apoio_pagamentos e apoio_consultas.
-t("as 13 do modelo 1, as 27 do modelo 2, as 4 das travas e as 6 dos apoiadores", tabelas.length, 50);
+// Mais sala_vitais, a Vida, o PE e a Alma escondidos (2026-12-23), que serve aos dois modelos, as quatro das travas de custo
+// e de volume (2026-12-23): registro_uso, midia_no_r2, midia_uso e midia_envios, e as seis dos apoiadores (2026-12-24):
+// apoio_faixas, apoiadores, sala_apoio, apoio_vinculos, apoio_pagamentos e apoio_consultas.
+t("as 13 do modelo 1, as 27 do modelo 2, sala_vitais, as 4 das travas e as 6 dos apoiadores", tabelas.length, 51);
 t("RLS em toda tabela", tabelas.filter((x) => !sql.includes(`alter table ${x} enable row level security;`)), []);
 
 const politicas = [...sql.matchAll(/create policy ("[^"]+") on ([a-z_.]+)/g)];
@@ -270,8 +271,8 @@ t("não toca em fichas nem em chaves", /public\.(fichas|chaves)\b/.test(sql), fa
 t("pgcrypto no esquema extensions", sql.includes("create extension if not exists pgcrypto with schema extensions;"), true);
 t("bcrypt qualificado", sql.includes("extensions.crypt(") && sql.includes("extensions.gen_salt('bf', 8)"), true);
 t("crypt sem esquema não existe", /(?<!extensions\.)\bcrypt\(/.test(sql), false);
-t("tetos do autor", sql.includes("values (true, 8, 2, 6, 14, 60, 10000, 10)"), true);
-t("tetos preservados ao rodar de novo", /values \(true, 8, 2, 6, 14, 60, 10000, 10\)\s+on conflict \(id\) do nothing;/.test(sql), true);
+t("tetos do autor", sql.includes("values (true, 8, 5, 6, 14, 60, 10000, 10)"), true);
+t("tetos preservados ao rodar de novo", /values \(true, 8, 5, 6, 14, 60, 10000, 10\)\s+on conflict \(id\) do nothing;/.test(sql), true);
 t("código sem ambíguos", sql.includes("'ABCDEFGHJKMNPQRSTUVWXYZ23456789'") && sql.includes("^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$"), true);
 t("código sem I, L, O, 0 e 1", /[ILO01]/.test("ABCDEFGHJKMNPQRSTUVWXYZ23456789"), false);
 t("pg_cron protegido", sql.includes("create extension if not exists pg_cron with schema pg_catalog;")

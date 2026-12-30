@@ -28,7 +28,7 @@ export default function EscolhaDePublico({ valor, aoMudar, jogadores = [], rotul
         <div className="vtt-notas-contas" role="group" aria-label="Jogadores Escolhidos">
           {jogadores.map((j) => (
             <label key={j.id} className="vtt-notas-opcao">
-              <input type="checkbox" checked={valor.contas.includes(j.id)} onChange={() => alternar(j.id)} />
+              <span className="ec-caixa"><input type="checkbox" checked={valor.contas.includes(j.id)} onChange={() => alternar(j.id)} /></span>
               {j.nome}
             </label>
           ))}

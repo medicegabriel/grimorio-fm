@@ -2,7 +2,7 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "reac
 import { ArrowLeft, Check, Copy, WifiOff } from "lucide-react";
 
 import { presencaNaSala } from "../sala-telas";
-import { ROTULO_PAPEL } from "./sala-ui-dados";
+import { ROTULO_PAPEL, copiarTexto } from "./sala-ui-dados";
 
 import "../../systems/afty/ficha/ficha.css";
 import "../../systems/afty/encontros/encontro-g2.css";
@@ -37,19 +37,7 @@ export function BotaoCopiar({ texto, rotulo = "Copiar" }) {
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
   const copiar = async () => {
-    try {
-      await navigator.clipboard.writeText(texto);
-    } catch {
-      // Sem permissão da área de transferência (página sem https, por exemplo): seleciona o texto numa caixa de apoio.
-      const t = document.createElement("textarea");
-      t.value = texto;
-      t.style.position = "fixed";
-      t.style.opacity = "0";
-      document.body.appendChild(t);
-      t.select();
-      try { document.execCommand("copy"); } catch { /* sem como copiar */ }
-      t.remove();
-    }
+    await copiarTexto(texto);
     setCopiado(true);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopiado(false), 1500);

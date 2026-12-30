@@ -186,7 +186,7 @@ function gravarSessoes(antes, depois, fonte = null) {
  *
  * Recusas, sem gravar nada: a chave de versão mais nova (`versaoFutura`, Mapa de Versão Mais Nova), o
  * texto que não é chave (Mapa Ilegível, como a lista ilegível) e a chave acima de 200.000 caracteres
- * (Mapa no Limite). Até a liberação (T-52), tudo fica atrás da chave de aparelho `dev_vtt`.
+ * (Mapa no Limite). Fora do grupo com o mapa ligado (`vttLigado`, rota-encontros.js), nada é lido nem gravado.
  * ============================================================
  */
 
@@ -324,14 +324,15 @@ export function aplicarNoVtt(texto, passo, { encontroId, idsDosCombatentes = nul
 
 /**
  * O ÚNICO caminho que grava a chave do VTT de um Encontro no armazém. Também serve a quem traz a chave
- * pronta (o Finalizado da Sala, T-31 e T-66): `passo` devolve a chave inteira. Sem `dev_vtt`, não grava.
+ * pronta (o Finalizado da Sala, T-31 e T-66): `passo` devolve a chave inteira. `grupo` é o da lista do Encontro (sem ele, o da
+ * página), e com o mapa desligado nele não grava.
  */
 export function gravarVttDoEncontro(encontroId, passo, {
-  armazem = globalThis.localStorage, idsDosCombatentes = null, contexto = {}, agora = Date.now,
+  armazem = globalThis.localStorage, idsDosCombatentes = null, contexto = {}, agora = Date.now, grupo,
 } = {}) {
   const chave = chaveDoVtt(encontroId);
   if (!chave) return { ok: false, erro: AVISOS_VTT_DO_ENCONTRO.INDISPONIVEL };
-  if (!vttLigado(armazem)) return { ok: false, erro: AVISOS_VTT_DO_ENCONTRO.DESLIGADO };
+  if (!vttLigado(armazem, grupo)) return { ok: false, erro: AVISOS_VTT_DO_ENCONTRO.DESLIGADO };
   if (armazemFaltandoNoMigrado(armazem)) return { ok: false, erro: AVISOS_VTT_DO_ENCONTRO.ARMAZEM };
   const r = aplicarNoVtt(lerTextoDoVtt(armazem, chave), passo, { encontroId, idsDosCombatentes, contexto, agora });
   if (!r.ok || !r.mudou) return r;
@@ -347,11 +348,11 @@ export function gravarVttDoEncontro(encontroId, passo, {
 /**
  * Apaga a chave do VTT de um Encontro, por ação explícita (Apagar Encontro). Vai pela ponte da nuvem
  * pessoal (`apagar_chave_vtt` com lápide, C-22) e, sem ela, só tira a chave do aparelho. A cena fica na
- * biblioteca. Sem `dev_vtt`, não apaga.
+ * biblioteca. Com o mapa desligado no grupo, não apaga: a chave fica para quando ele ligar.
  */
-export function apagarVttDoEncontro(encontroId, { armazem = globalThis.localStorage } = {}) {
+export function apagarVttDoEncontro(encontroId, { armazem = globalThis.localStorage, grupo } = {}) {
   const chave = chaveDoVtt(encontroId);
-  if (!chave || !vttLigado(armazem) || armazemFaltandoNoMigrado(armazem)) return false;
+  if (!chave || !vttLigado(armazem, grupo) || armazemFaltandoNoMigrado(armazem)) return false;
   const ponte = globalThis.__fmNuvemVtt;
   let ok = true;
   try {
@@ -456,15 +457,15 @@ export default function useEncontro(encontroId, lista, {
   const limparAviso = useCallback(() => setAviso(null), []);
 
   /* A chave do VTT, lida do armazém pelo TEXTO (a fotografia é a string, estável por valor) e relida quando outra aba
-     ou esta grava. Só com `dev_vtt`, ou pela `fonteVtt`. Na Sala sem `fonteVtt` fica desligada. */
+     ou esta grava. Só com o mapa ligado no grupo da lista, ou pela `fonteVtt`. Na Sala sem `fonteVtt` fica desligada. */
   const comFonteVtt = !!fonteVtt;
-  const vttDoAparelho = useMemo(() => !fonte && vttLigado(armazem), [fonte, armazem]);
+  const vttDoAparelho = useMemo(() => !fonte && vttLigado(armazem, grupo), [fonte, armazem, grupo]);
   const vttAtivo = comFonteVtt || vttDoAparelho;
   /* As macros (T-46) chegam por `import()`, só com o VTT ligado ou num Encontro que já tem macros: o gancho não puxa o
      intérprete, a automação e o mapa para quem não usa (t-vtt-preserva). O painel que chama as ações também chega assim, então
      o módulo já está aqui quando o Mestre clica. */
   const macrosRef = useRef(null);
-  const precisaDasMacros = fonte ? vttLigado(armazem) : vttAtivo || !!encontro?.macros;
+  const precisaDasMacros = fonte ? vttLigado(armazem, grupo) : vttAtivo || !!encontro?.macros;
   useEffect(() => {
     if (!precisaDasMacros || macrosRef.current) return;
     import("./vtt/macros-execucoes").then((m) => { macrosRef.current = m; }).catch((e) => console.warn("[encontro] macros", e));
@@ -579,39 +580,55 @@ export default function useEncontro(encontroId, lista, {
     try {
       r = comFonteVtt
         ? fonteVttRef.current?.gravar?.(passo, contexto) ?? { ok: false, erro: AVISOS_VTT_DO_ENCONTRO.INDISPONIVEL }
-        : gravarVttDoEncontro(encontroId, passo, { armazem, idsDosCombatentes: agora.combatentes.map((c) => c.id), contexto });
+        : gravarVttDoEncontro(encontroId, passo, { armazem, grupo, idsDosCombatentes: agora.combatentes.map((c) => c.id), contexto });
     } catch (e) {
       r = { ok: false, erro: e?.message ?? String(e) };
     }
     if (!r?.ok && r?.erro) setAviso({ texto: r.erro });
     return r;
-  }, [vttAtivo, comFonteVtt, lista, encontroId, armazem]);
+  }, [vttAtivo, comFonteVtt, lista, encontroId, armazem, grupo]);
 
   const acoes = useMemo(() => {
     const comMacros = (fn) => (macrosRef.current ? fn(macrosRef.current) : { ok: false, erro: "Macros Carregando" });
-    const novoCombatente = (entrada, { lado } = {}) => {
+    const novoCombatente = (entrada, { lado, id } = {}) => {
       const { ficha, chave, motor, tipo } = entrada;
       let derived = null;
       // Os addons da ficha antes do derive (2026-11-21): é ele que fixa os máximos do combatente novo e da sessão dele.
       if (motor === MOTOR.AFTY) { try { aplicarAddons(unirAddons([ficha]).pacotes); derived = deriveAfty(ficha); } catch { derived = null; } }
       if (tipo === TIPO.PERSONAGEM) {
-        const c = criarPersonagem(ficha, { chave, derived, lado: lado ?? LADO.JOGADOR });
+        const c = criarPersonagem(ficha, { chave, derived, lado: lado ?? LADO.JOGADOR, id });
         return { combatente: c, sessao: lerDaLoja(String(ficha.id), () => derived) };
       }
-      return { combatente: criarCriatura(ficha, { chave, motor, derived, lado: lado ?? LADO.INIMIGO }) };
+      return { combatente: criarCriatura(ficha, { chave, motor, derived, lado: lado ?? LADO.INIMIGO, id }) };
     };
     return {
       despachar,
       renomear: (nome) => despachar({ tipo: "RENOMEAR", nome }),
-      /* Uma ficha do inventário, `quantidade` vezes (criatura). O personagem entra uma vez só. */
-      adicionarFicha: (entrada, { quantidade = 1, lado, iniciativa = null } = {}) => executar((m) => {
+      /* Uma ficha do inventário, `quantidade` vezes (criatura). O personagem entra uma vez só. Quem vai pôr o token em seguida dá o
+         `id` de antes, e vale para um só. */
+      adicionarFicha: (entrada, { quantidade = 1, lado, iniciativa = null, id } = {}) => executar((m) => {
         let mm = m;
         const n = entrada.tipo === TIPO.PERSONAGEM ? 1 : Math.max(1, Math.min(20, Math.trunc(Number(quantidade) || 1)));
-        for (let i = 0; i < n; i += 1) mm = redutorDoEncontro(mm, { tipo: "ADICIONAR", ...novoCombatente(entrada, { lado }), iniciativa });
+        for (let i = 0; i < n; i += 1) mm = redutorDoEncontro(mm, { tipo: "ADICIONAR", ...novoCombatente(entrada, { lado, id: n === 1 ? id : undefined }), iniciativa });
         return { mundo: mm, ok: true };
       }),
-      adicionarMarcador: ({ nome, mod = 0, lado = LADO.JOGADOR, iniciativa = null }) =>
-        despachar({ tipo: "ADICIONAR", combatente: criarMarcador({ nome, mod, lado }), iniciativa }),
+      adicionarMarcador: ({ nome, mod = 0, lado = LADO.JOGADOR, iniciativa = null, id, arte = null, foraDaOrdem = false }) =>
+        despachar({ tipo: "ADICIONAR", combatente: criarMarcador({ nome, mod, lado, id, arte, foraDaOrdem }), iniciativa }),
+      /* A arte inteira do token (`{ midia?, forma? }`, null tira), em qualquer combatente. */
+      definirArte: (id, arte) => despachar({ tipo: "DEFINIR_ARTE", id, arte }),
+      /* Ligar a ficha a um token (2026-12-29): o marcador vira a ficha do inventário, no lugar. Com mapa, a tela chama estas duas pelo
+         `acoesComMapa` de vtt/tokens.js, que cuida do token antes. */
+      ligarFicha: (id, entrada) => executar((m) => {
+        if (combatenteDe(m.encontro, id)?.tipo !== TIPO.MARCADOR) return { mundo: m, ok: false, erro: "Combatente Ausente" };
+        const mundo = redutorDoEncontro(m, { tipo: "LIGAR_FICHA", id, ...novoCombatente(entrada, { id }) });
+        return mundo === m ? { mundo, ok: false, erro: "Ficha Já no Encontro" } : { mundo, ok: true };
+      }),
+      /* O personagem que já está no Encontro fica com a arte do marcador, e o marcador sai. */
+      ligarPersonagem: (id, personagemId) => executar((m) => {
+        const derivados = m.encontro.ativoId === id ? derivarMundo(m).mapa : {};
+        const mundo = redutorDoEncontro(m, { tipo: "LIGAR_PERSONAGEM", id, personagemId, derivados });
+        return mundo === m ? { mundo, ok: false, erro: "Combatente Ausente" } : { mundo, ok: true };
+      }),
       remover: (id) => despachar({ tipo: "REMOVER", id }),
       ajustarCombate: (id, ajustes) => despachar({ tipo: "AJUSTAR_COMBATE", id, ajustes }),
       /* O Atualizar da Ficha (6b): traz a ficha do inventário para a cópia, no estado de agora. */

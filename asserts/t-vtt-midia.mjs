@@ -81,7 +81,8 @@ t("só importa folhas e a guarda de T-59", [...fonte.matchAll(/^import .* from "
 t("não escreve no localStorage", /(setItem|removeItem)\(/.test(fonte), false);
 t("o banco e as três lojas do plano", [M.NOME_BANCO_MIDIA, M.VERSAO_BANCO_MIDIA, Object.values(M.LOJAS)],
   ["grimorio_midia_v1", 1, ["blobs", "indice", "exploracao"]]);
-t("o uso é lido das cenas e das chaves do VTT", [...M.PREFIXOS_DE_USO], ["afty_cena_v1:", "afty_vtt_v1:"]);
+const CHAVES_DE_LISTA = [.../CHAVE_LISTA = \{([^}]*)\}/.exec(readFileSync(new URL("../listas.js", PASTA), "utf8"))[1].matchAll(/"(afty_[^"]+)"/g)].map((x) => x[1]);
+t("o uso é lido das cenas, das chaves do VTT e de toda lista de Encontros, onde mora a arte dos marcadores", [...M.PREFIXOS_DE_USO].sort(), ["afty_cena_v1:", "afty_vtt_v1:", ...CHAVES_DE_LISTA].sort());
 const armazemFonte = readFileSync(new URL("../src/armazem/armazem.js", import.meta.url), "utf8");
 const marca = /const MARCA_MIGRADO = "(.*)";/.exec(armazemFonte)?.[1];
 t("a marca de aparelho migrado é a do armazém", [marca, fonte.includes(`"${marca}"`)], ["armazem_migrado_aparelho_v1", true]);

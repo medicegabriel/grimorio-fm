@@ -13,9 +13,11 @@ import {
 } from "pixi.js";
 import {
   COR_MEMORIA, COR_VISAO_NO_ESCURO, DURACAO_DO_PING, FONTE_DO_MAPA, OPACIDADE_GRADE, OPACIDADE_MEMORIA,
-  TEXTO_IMAGEM_AUSENTE, blocosDoQuadro, corDoAmbiente, criarCacheDeSprites, criarDesenhista, degrausDaLuz, faseDoPing,
-  spriteDoToken,
+  NOMES_DE_RESERVA, TEXTO_IMAGEM_AUSENTE, blocosDoQuadro, corDoAmbiente, criarCacheDeNomes, criarCacheDeSprites,
+  criarDesenhista, criarFaixas, degrausDaLuz, faseDoPing, formasDaRegua, imagemDoNome, porCimaDaNevoa, inicioDoTexto, TEXTO_DA_REGUA, spriteDoToken,
 } from "./desenho-comum.js";
+import { BORDA_DA_BARRA, CLARO_DA_MARCA, CONTORNO, marcasDoToken } from "./medidas-do-token.js";
+import { arteDoRetrato } from "./retrato-do-token.js";
 import { ladoDoToken, linhasDaGrade, pontosDaForma, raioDoCirculo, tracejar } from "./geometria.js";
 
 const LADO_DO_GRADIENTE = 256;
@@ -101,8 +103,15 @@ function criarPintorPixi(aoPerder) {
   const grade = new Graphics();
   const parte = { regioes: new Container(), desenhos: new Container(), areas: new Container() };
   const camadaTokens = new Container();
+  const barras = new Graphics();
+  const camadaNomes = new Container();
 
+  /* A arte, a Vida e o nome do token de quem olha que a névoa cobriria. */
   const cima = new Container();
+  const tokensDeCima = new Container();
+  const barrasDeCima = new Graphics();
+  const nomesDeCima = new Container();
+  let deCima = new Set();
   const camadaNotas = new Container();
   const paredes = new Graphics();
   const desenhosDoMestre = new Container();
@@ -139,12 +148,28 @@ function criarPintorPixi(aoPerder) {
   let larguraDasParedes = 0;
   let fonteDosBlocos = null;
 
+  /* O WebGL recusa imagem de outro site que não deixa ler, e o quadro inteiro parava. Esse token fica com a inicial. */
+  function imagemDoToken(t) {
+    const pintar = (token) => spriteDoToken(token, s.modelo.celula, s.cores, s.camera.estado.z);
+    const feito = pintar(t);
+    if (!t.retrato || arteDoRetrato(t.retrato).legivel) return feito;
+    try {
+      feito.canvas.getContext("2d").getImageData(0, 0, 1, 1);
+      return feito;
+    } catch {
+      return pintar({ ...t, retrato: null });
+    }
+  }
+
+  let zoomDosSprites = null;
+  let faltamSprites = false;
   const spritesDeToken = criarCacheDeSprites(
     (t) => {
-      const feito = spriteDoToken(t, s.modelo.celula, s.cores);
-      const textura = new Texture({ source: new CanvasSource({ resource: feito.canvas }) });
+      const feito = imagemDoToken(t);
+      const textura = new Texture({ source: new CanvasSource({ resource: feito.canvas, autoGenerateMipmaps: true }) });
       const sprite = new Sprite(textura);
-      sprite.setSize(feito.largura, feito.altura);
+      sprite.anchor.set(0.5);
+      sprite.setSize(feito.tamanho);
       camadaTokens.addChild(sprite);
       return { sprite, textura };
     },
@@ -153,6 +178,55 @@ function criarPintorPixi(aoPerder) {
       largar(textura);
     },
   );
+
+  const nomes = criarCacheDeNomes(
+    (escrito, px, dpr) => {
+      const { canvas, largura } = imagemDoNome(escrito, px, dpr);
+      return { largura, dpr, textura: new Texture({ source: new CanvasSource({ resource: canvas }) }) };
+    },
+    ({ textura }) => largar(textura),
+  );
+  const faixasDoQuadro = criarFaixas();
+  let faixas = new Map();
+  let imagensDosNomes = []; // a imagem de cada um de `spritesDosNomes`, na ordem de pintar
+  let spritesDosNomes = [];
+
+  /* A barra de Vida e o nome, do mesmo tamanho na tela em qualquer zoom. Moram no mundo, embaixo da luz e da névoa. */
+  function nomesEVidas(z) {
+    const novas = faixasDoQuadro(s);
+    if (novas === faixas) return;
+    faixas = novas;
+    barras.clear();
+    barrasDeCima.clear();
+    for (const { t, barra: b } of faixas.values()) {
+      if (!b) continue;
+      const e = BORDA_DA_BARRA;
+      const onde = deCima.has(t.id) ? barrasDeCima : barras;
+      onde.roundRect(t.x + (b.x - e) / z, t.y + (b.y - e) / z, (b.largura + e * 2) / z, (b.altura + e * 2) / z, (b.altura / 2 + e) / z)
+        .fill(CONTORNO).stroke({ color: CLARO_DA_MARCA, alpha: 0.75, width: 0.9 / z });
+      if (b.cheio > 0) onde.roundRect(t.x + b.x / z, t.y + b.y / z, b.cheio / z, b.altura / z, b.altura / 2 / z).fill(s.cores.pv);
+    }
+    const comNome = [...faixas.values()].filter((f) => f.nome);
+    const imagens = comNome.map(({ nome }) => nomes.de(nome.texto, nome.px, s.dpr));
+    // Dar zoom ou mover um token só muda o lugar dos nomes: os sprites são os mesmos.
+    if (imagens.length !== imagensDosNomes.length || imagens.some((imagem, i) => imagem !== imagensDosNomes[i])) {
+      esvaziar(camadaNomes);
+      esvaziar(nomesDeCima);
+      spritesDosNomes = imagens.map((imagem) => {
+        const sprite = new Sprite(imagem.textura);
+        sprite.roundPixels = true; // no ponto exato da tela, senão a letra pequena sai borrada
+        return sprite;
+      });
+      imagensDosNomes = imagens;
+      nomes.reter(new Set(imagens), NOMES_DE_RESERVA);
+    }
+    comNome.forEach(({ t, nome }, i) => {
+      const sprite = spritesDosNomes[i];
+      (deCima.has(t.id) ? nomesDeCima : camadaNomes).addChild(sprite); // na ordem de pintar
+      sprite.scale.set(1 / (z * imagens[i].dpr));
+      sprite.position.set(t.x - imagens[i].largura / 2 / z, t.y + nome.y / z);
+    });
+  }
 
   const posicionar = (container, escala) => {
     const { x, y, z } = s.camera.estado;
@@ -256,11 +330,15 @@ function criarPintorPixi(aoPerder) {
       destino.addChild(rotulo(f.texto ?? "", f.pontos[0][0], f.pontos[0][1], f.tamanho ?? 14 / z, f.cor));
       return;
     }
+    if (f.tipo === "etiqueta") {
+      textoDaRegua(f.texto, f.pontos[0][0], f.pontos[0][1], z, f.lugar);
+      return;
+    }
     const g = new Graphics();
     const fechado = f.tipo !== "linha";
     const circulo = f.tipo === "circulo";
     const pontos = circulo
-      ? circuloEmPontos(f.pontos[0][0], f.pontos[0][1], raioDoCirculo(f.pontos))
+      ? circuloEmPontos(f.pontos[0][0], f.pontos[0][1], f.raioNaTela ? f.raioNaTela / z : raioDoCirculo(f.pontos))
       : pontosDaForma(f);
     if (f.preenchimento > 0) g.poly(pontos.flat(), true).fill({ color: f.cor, alpha: f.preenchimento });
     if (largura > 0 && pontos.length > 1) {
@@ -363,32 +441,62 @@ function criarPintorPixi(aoPerder) {
     }
   }
 
-  function anelDoToken(id, folga, cor, z, tracejado) {
+  /* A vez, a seleção e o alvo num token, em px da tela. */
+  function marcas(id, z) {
     const t = s.tokens.find((x) => x.id === id);
     if (!t) return;
-    const r = ladoDoToken(t, s.modelo.celula) / 2 + folga / z;
-    if (tracejado) {
-      for (const [a, b] of tracejar(circuloEmPontos(t.x, t.y, r), true, 10 / z, 6 / z)) traco.moveTo(a[0], a[1]).lineTo(b[0], b[1]);
-      traco.stroke({ color: cor, width: 3 / z });
-    } else {
-      traco.circle(t.x, t.y, r).stroke({ color: cor, width: 3 / z });
+    const d = ladoDoToken(t, s.modelo.celula) * z;
+    const { arcos, tracos = [], ponta } = marcasDoToken({
+      d, vez: id === s.interface.vez, selecionado: s.interface.selecao.includes(id), alvo: id === s.interface.alvo,
+      barra: faixas.get(id)?.barra, quadro: t.quadro,
+    });
+    for (const a of arcos) {
+      const r = a.r / z;
+      traco.moveTo(t.x + Math.cos(a.de) * r, t.y + Math.sin(a.de) * r).arc(t.x, t.y, r, a.de, a.ate)
+        .stroke({ color: a.contorno ? CONTORNO : a.claro ? CLARO_DA_MARCA : s.cores.destaqueTexto, width: a.largura / z });
     }
+    for (const l of tracos) {
+      traco.poly(l.pontos.flatMap(([x, y]) => [t.x + x / z, t.y + y / z]), l.fechado)
+        .stroke({ color: l.contorno ? CONTORNO : l.claro ? CLARO_DA_MARCA : s.cores.destaqueTexto, width: l.largura / z, join: "miter" });
+    }
+    if (!ponta) return;
+    traco.poly(ponta.flatMap(([x, y]) => [t.x + x / z, t.y + y / z]), true)
+      .stroke({ color: CONTORNO, width: 2.4 / z, join: "round" }).fill(s.cores.destaqueTexto);
   }
 
+  function textoDaRegua(conteudo, x, y, z, lugar) {
+    const { tamanho, margemX, margemY, cor, fundo, opacidade } = TEXTO_DA_REGUA;
+    const t = new Text({ text: conteudo, style: { fill: cor, fontSize: tamanho, fontWeight: "600", fontFamily: FONTE_DO_MAPA } });
+    t.anchor.set(0, 0.5);
+    const inicio = inicioDoTexto(t.width, lugar);
+    t.position.set(inicio.x, inicio.y);
+    const caixa = new Graphics()
+      .roundRect(inicio.x - margemX, inicio.y - tamanho / 2 - margemY, t.width + margemX * 2, tamanho + margemY * 2, 4).fill({ color: fundo, alpha: opacidade });
+    const junto = new Container();
+    junto.addChild(caixa, t);
+    junto.position.set(x, y);
+    junto.scale.set(1 / z);
+    textosDaInterface.addChild(junto);
+  }
+
+  let interfacePintada = {};
   function interfaceDoMapa(agora, z) {
-    const { regua, selecao, vez, pings, formas } = s.interface;
+    const { regua, selecao, vez, alvo, pings, formas } = s.interface;
+    // Arrastar o mapa não muda nada aqui. O ping pulsa, e pede o quadro mesmo assim.
+    const p = interfacePintada;
+    if (!s.sujo.cena && !s.sujo.tokens && p.dados === s.interface && p.z === z && p.faixas === faixas && !p.comPing) return;
+    interfacePintada = { dados: s.interface, z, faixas, comPing: pings.length > 0 };
     esvaziar(parte.areas);
     for (const f of formas) if (f.camada === "areas") grafico(parte.areas, f, z);
     traco.clear();
     esvaziar(textosDaInterface);
-    if (vez) anelDoToken(vez, 8, s.cores.aviso, z, true);
-    for (const id of selecao) anelDoToken(id, 3, s.cores.destaqueTexto, z, false);
+    for (const id of new Set([...selecao, vez, alvo].filter(Boolean))) marcas(id, z);
     for (const f of formas) if (f.camada !== "areas") grafico(textosDaInterface, f, z);
     if (regua) {
       const pontos = regua.pontos ?? [regua.de, regua.ate];
-      traco.poly(pontos.flat(), false).stroke({ color: s.cores.texto, width: 3 / z, cap: "round" });
-      const [x, y] = pontos[pontos.length - 1];
-      if (regua.texto) textosDaInterface.addChild(rotulo(regua.texto, x + 10 / z, y, 14 / z, s.cores.texto));
+      for (const f of formasDaRegua({ ...regua, pontos }, s.cores.texto)) grafico(textosDaInterface, f, z);
+      const [x, y] = regua.rotulo ?? pontos[pontos.length - 1];
+      if (regua.texto) textoDaRegua(regua.texto, x, y, z, regua.lugar);
     }
     for (const p of pings) {
       const idade = agora - p.inicio;
@@ -434,15 +542,16 @@ function criarPintorPixi(aoPerder) {
       };
       app.canvas.addEventListener("webglcontextlost", aoPerderContexto);
 
-      texturaDeLuz = RenderTexture.create({ width: 1, height: 1 });
-      texturaDeNevoa = RenderTexture.create({ width: 1, height: 1 });
+      // `dynamic`: sem ele o sprite não ouve a textura mudar de tamanho, e ao girar o aparelho a máscara ficava no tamanho velho.
+      texturaDeLuz = RenderTexture.create({ width: 1, height: 1, dynamic: true });
+      texturaDeNevoa = RenderTexture.create({ width: 1, height: 1, dynamic: true });
       spriteDeLuz = new Sprite(texturaDeLuz);
       spriteDeLuz.blendMode = "multiply";
       spriteDeNevoa = new Sprite(texturaDeNevoa);
 
       camadaMapas.sortableChildren = true;
-      mundo.addChild(camadaMapas, grade, parte.regioes, parte.desenhos, parte.areas, camadaTokens);
-      cima.addChild(camadaNotas, paredes, desenhosDoMestre, traco, textosDaInterface);
+      mundo.addChild(camadaMapas, grade, parte.regioes, parte.desenhos, parte.areas, camadaTokens, barras, camadaNomes);
+      cima.addChild(tokensDeCima, barrasDeCima, nomesDeCima, camadaNotas, paredes, desenhosDoMestre, traco, textosDaInterface);
       app.stage.addChild(mundo, spriteDeLuz, spriteDeNevoa, cima);
       app.stage.eventMode = "none";
 
@@ -472,22 +581,26 @@ function criarPintorPixi(aoPerder) {
       if (!s.modelo) {
         spriteDeLuz.visible = spriteDeNevoa.visible = false;
         app.renderer.render({ container: app.stage });
-        return;
+        return false;
       }
       const z = s.camera.estado.z;
       if (s.sujo.cena) refazerCena();
       if (s.sujo.visao) refazerVisao();
-      if (s.sujo.tokens) {
-        spritesDeToken.atualizar(s.tokens, s.modelo.celula);
+      if (s.sujo.tokens || s.sujo.visao || s.sujo.cena) deCima = new Set(s.tokens.filter((t) => porCimaDaNevoa(t, s.modelo.celula, s.visao)).map((t) => t.id));
+      if (s.sujo.tokens || s.sujo.visao || faltamSprites || z !== zoomDosSprites) {
+        zoomDosSprites = z;
+        faltamSprites = spritesDeToken.atualizar(s.tokens, s.modelo.celula, z);
         s.tokens.forEach((t, i) => {
           const { sprite } = spritesDeToken.de(t.id);
-          const lado = ladoDoToken(t, s.modelo.celula);
-          sprite.position.set(t.x - lado / 2, t.y - lado / 2);
-          sprite.alpha = t.escondido ? 0.55 : 1;
+          sprite.position.set(t.x, t.y);
           sprite.zIndex = i;
+          const camada = deCima.has(t.id) ? tokensDeCima : camadaTokens;
+          if (sprite.parent !== camada) camada.addChild(sprite);
         });
-        camadaTokens.sortableChildren = true;
-        camadaTokens.sortChildren();
+        for (const camada of [camadaTokens, tokensDeCima]) {
+          camada.sortableChildren = true;
+          camada.sortChildren();
+        }
       }
       atualizarMapas();
       atualizarGrade(z);
@@ -495,6 +608,7 @@ function criarPintorPixi(aoPerder) {
       posicionar(mundo, 1);
       posicionar(cima, 1);
       tamanhoFixo(z);
+      nomesEVidas(z);
       interfaceDoMapa(agora, z);
 
       const ambiente = corDoAmbiente(s.modelo.cena.ambiente, s.visao.comVisao);
@@ -513,12 +627,13 @@ function criarPintorPixi(aoPerder) {
         app.renderer.render({ container: cenaDeNevoa, target: texturaDeNevoa, clear: true });
       }
       app.renderer.render({ container: app.stage });
+      return faltamSprites;
     },
     descartar,
     bytes() {
       let total = app ? app.canvas.width * app.canvas.height * 4 : 0;
       for (const t of [texturaDeLuz, texturaDeNevoa]) if (t) total += t.width * t.height * 4;
-      for (const { textura } of spritesDeToken.valores()) total += textura.width * textura.height * 4;
+      for (const { textura } of [...spritesDeToken.valores(), ...nomes.valores()]) total += textura.width * textura.height * 4;
       return total;
     },
     desmontar() {
@@ -526,6 +641,9 @@ function criarPintorPixi(aoPerder) {
       app.canvas.removeEventListener("webglcontextlost", aoPerderContexto);
       limparMapas();
       spritesDeToken.limpar();
+      esvaziar(camadaNomes);
+      esvaziar(nomesDeCima);
+      nomes.limpar();
       for (const textura of [...gradientesDeLuz.values(), gradienteNoEscuro]) largar(textura);
       gradientesDeLuz.clear();
       gradienteNoEscuro = null;

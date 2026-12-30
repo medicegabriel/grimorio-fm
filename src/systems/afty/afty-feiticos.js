@@ -50,7 +50,7 @@ import { grauMeta } from "./afty-invocacoes";
 import {
   detalhesDoCanalEscopos, resolverEfeitosDanoFinal, valorCanalEscopos, detalhesDeCustoPe, CUSTO_PE_FEITICO_DE_CURA,
 } from "./afty-efeitos";
-import { bonusRitual, resolveRitual, RITUAL_MELHORIA_BY_ID } from "./afty-rituais";
+import { bonusRitual, potencializacaoEfeito, resolveRitual, RITUAL_MELHORIA_BY_ID } from "./afty-rituais";
 // Só a leitura de QUEM tem direito a marcar Feitiço para redução de custo por
 // Treino (afty-treinamentos.js não importa nada daqui, então a seta é segura
 // — ver t-ordem-modulos.mjs). A escolha em si mora na ficha (`creature.
@@ -1163,6 +1163,8 @@ export function calcularFeiticoDano(feitico, ctx = {}) {
   let [dados, tipoDado] = linha;
   const habilidades = Array.isArray(ctx.habilidades) ? ctx.habilidades : [];
   const explosiva = habilidades.includes("cnj_explosao_encadeada");
+  /* Explosão Máxima (ND 12): +4 por dado que a Explosão Encadeada gerar. */
+  const explosaoFixo = explosiva && habilidades.includes("cnj_explosao_maxima") ? 4 : 0;
   /* `feitico:resolucao:<ataque|tr>` (2026-10-07): diz se o Feitiço tem JOGADA DE
      ATAQUE. Quem só vale em ataque (Atroz e Penetrante do Golpe Especial) mira
      `feitico:resolucao:ataque` e deixa de cair no Feitiço resolvido por TR. */
@@ -1716,6 +1718,7 @@ export function calcularFeiticoDano(feitico, ctx = {}) {
     dano: danoTexto,
     bonusDano,
     explosiva,
+    explosaoFixo,
     // ⚠ Os três valores EFETIVOS (2026-08-09). O Destrutivo e o Cataclísmico
     // ignoram o que o jogador marcou: os dois são SEMPRE área, SEMPRE Ritual
     // Estendido e SEMPRE teste de resistência. Sem estes campos a Ficha lia o
@@ -3972,6 +3975,11 @@ export function calcularEfeitoAux(e, ctx = {}) {
     valor = negativo ? valor - bumpLib : valor + bumpLib;
     notas.push(`Liberação Máxima: ${negativo ? "−" : "+"}${bumpLib} no valor.`);
   }
+  // A Potencialização de Efeito (Ritual), no mesmo ponto e pelo mesmo motivo.
+  if (e.bonusRitual) {
+    valor += e.bonusRitual;
+    notas.push(`Potencialização de Efeito: +${e.bonusRitual} no valor.`);
+  }
   out.alvos = alvosBase;
   // A Permuta, por último e com taxa fixa. `valorSemPermuta` é o que disputa o
   // pool na Ficha, e o ganho soma por fora dele (autor, 2026-10-02).
@@ -4004,6 +4012,33 @@ export function calcularEfeitoAux(e, ctx = {}) {
     }
   }
   return out;
+}
+
+/* A CONJURAÇÃO EM RITUAL DO AUXILIAR (p. 322): qualquer Feitiço que não use a Reação. Só entram as melhorias
+   que têm onde cair, e sem nenhuma o controle nem aparece. O benefício da Expansão no ar segue como regra de
+   mesa na linha (`propriedadeRitualDoDominio`). A Técnica Marcial não tem Ritual. */
+function ritualDoAuxiliar(f, ctx, { nivel, acaoBase, sustentada, potencializavel }) {
+  if (f.marcial) return null;
+  const ritual = resolveRitual({
+    nivel, acaoBase, configuracao: ctx.ritual,
+    extraRitualista: !!ctx.ritualistaExtra, dispensaTeste: !!ctx.dispensaTesteRitual,
+  });
+  const melhoriasDisponiveis = [
+    ...(sustentada ? ["conversaoSustento"] : []),
+    ...(potencializavel ? ["potencializacaoEfeito"] : []),
+  ];
+  if (!melhoriasDisponiveis.length && !ritual.ativo) return null;
+  const bonus = bonusRitual(ritual, nivel);
+  return {
+    ritual: { ...ritual, melhoriasDisponiveis },
+    potencializa: potencializavel && bonus.potencializaEfeito,
+    converteSustento: sustentada && bonus.converteSustento,
+    avisos: [
+      ...(ritual.excedeu ? [`Ritual excede o limite: ${ritual.quantidade} melhorias para ${ritual.limite} vagas.`] : []),
+      ...(bonus.converteSustento && !sustentada ? ["Conversão de Sustento exige um Feitiço sustentado."] : []),
+      ...(bonus.potencializaEfeito && !potencializavel ? ["Potencialização de Efeito Indisponível para Este Efeito"] : []),
+    ],
+  };
 }
 
 // Wrapper de Feitiço: efeito único (Fase A/B) OU Múltiplos Efeitos (Fase C).
@@ -4044,21 +4079,30 @@ export function calcularFeiticoAuxiliar(feitico, ctx = {}) {
       // A Técnica Máxima oficial na escala 5 (DA-03). Ver `calcularEfeitoAux`.
       identidadeTecnicaMaxima: !!ctx.tecnicaMaxima?.identidade,
     };
-    const r = somarRodadas(calcularEfeitoAux(e, ctx));
+    let r = calcularEfeitoAux(e, ctx);
+    const potencia = r.disponivel && !r.especial ? potencializacaoEfeito(nivel, e.efeito, e.duracao) : 0;
+    const rit = ritualDoAuxiliar(f, ctx, {
+      nivel, acaoBase: resolverAcaoAux(e.efeito, e.duracao, e.acao),
+      sustentada: e.duracao === "sustentada", potencializavel: potencia > 0,
+    });
+    if (rit?.potencializa) r = calcularEfeitoAux({ ...e, bonusRitual: potencia }, ctx);
+    somarRodadas(r);
     r.multiplos = false;
+    r.ritual = rit?.ritual ?? null;
+    r.sustentoConvertido = !!rit?.converteSustento;
     /* ⚠ `nivel`, e NÃO `nBase` (conserto de 2026-09-07). O `nBase` colapsa a
        Técnica Máxima em 5 para ler as tabelas que param no nível 5, e usá-lo no
        custo cobrava 20 PE por uma Técnica Máxima que a tabela `FEITICO_CUSTO_PE`
        precifica em 25. Dano e Curativo já cobravam os 25 certos, então o
        Auxiliar era o único fora da linha. */
     r.custoPE = custoPadrao(nivel);
-    r.upkeepPE = e.duracao === "sustentada" ? upkeepSustentar(nivel) : 0;
+    r.upkeepPE = e.duracao === "sustentada" && !r.sustentoConvertido ? upkeepSustentar(nivel) : 0;
     // ---- Liberação Máxima ----
     r.liberacao = lib;
     r.rodadasSemUpkeep = e.duracao === "sustentada" ? (rodadasSemUpkeep(lib, nBase) || null) : null;
     r.alvosExtras = alvosExtras(lib, nBase) || null;
     r.regrasLiberacao = regrasDaLiberacao(lib, f);
-    r.avisos = [...r.avisos, ...(lib?.avisos ?? [])];
+    r.avisos = [...r.avisos, ...(rit?.avisos ?? []), ...(lib?.avisos ?? [])];
     return r;
   }
 
@@ -4153,12 +4197,18 @@ export function calcularFeiticoAuxiliar(feitico, ctx = {}) {
   const concExtraAlvos = (usoConcentracaoAux(f) === "alvos" && !eventoUnico) ? Math.floor(nBase / 2) : 0;
   if (concExtraAlvos > 0) notas.push(`Concentração: +${concExtraAlvos} alvo(s) (metade do nível).`);
 
+  // Qual dos efeitos a Potencialização aumenta é pergunta aberta (docs/a-fazer.md), então aqui só a Conversão.
+  const rit = ritualDoAuxiliar(f, ctx, {
+    nivel, acaoBase: acaoResultante, sustentada: duracaoSpell === "sustentada", potencializavel: false,
+  });
+
   return {
+    ritual: rit?.ritual ?? null, sustentoConvertido: !!rit?.converteSustento,
     multiplos: true, efeitos, orcamento: orc, gasto, restante, excedeu,
     acaoResultante, acaoPiso, acaoDefault, duracao: duracaoSpell,
     alvos: alvosSpell + concExtraAlvos, propria, alvosTravados,
     umGolpe: eventoUnico, grupoEvento: grupoEventoAux(entries),
-    upkeepPE: duracaoSpell === "sustentada" ? upkeepSustentar(nivel) : 0,
+    upkeepPE: duracaoSpell === "sustentada" && !rit?.converteSustento ? upkeepSustentar(nivel) : 0,
     /* ⚠ `nivel`, e NÃO `nBase` (2026-10-08), pelo mesmo motivo do efeito único
        lá em cima (conserto de 2026-09-07, que pegou só aquele caminho): o
        `nBase` colapsa a Técnica Máxima em 5, e o Múltiplos Efeitos cobrava 20 PE
@@ -4169,7 +4219,7 @@ export function calcularFeiticoAuxiliar(feitico, ctx = {}) {
     rodadasSemUpkeep: duracaoSpell === "sustentada" ? (rodadasSemUpkeep(lib, nBase) || null) : null,
     alvosExtras: alvosExtras(lib, nBase) || null,
     regrasLiberacao: regrasDaLiberacao(lib, f),
-    avisos: [...avisos, ...(lib?.avisos ?? [])],
+    avisos: [...avisos, ...(rit?.avisos ?? []), ...(lib?.avisos ?? [])],
     notas,
   };
 }
@@ -4277,12 +4327,15 @@ function ajusteAcaoAux(efeitoKey, valor, { acao, nivel, duracao, umGolpe, notas 
 //      Básico e o Motor de Automação já fazem em todo canal de dano).
 // ---------------------------------------------------------------
 
-/** "Metade de uma Sustentada" (arredondado). `null` quando a tabela não tem
- *  Sustentada naquele nível (ex.: Defesa e TR não têm nos níveis 0-1). */
+/** "Metade de uma Sustentada" (arredondado para baixo). `null` quando a tabela não
+ *  tem Sustentada naquele nível (ex.: Defesa e TR não têm nos níveis 0-1).
+ *  Movimento arredonda na grade de 1,5 m (15 m vira 7,5 m), o resto no inteiro. */
 function metadeSustentada(efeitoAux, nivel) {
   const nNum = nivel === "max" ? 5 : Math.max(0, Math.min(5, Math.trunc(Number(nivel) || 0)));
   const bruto = AUX_TABELAS[efeitoAux]?.[nNum]?.sustentada;
-  return typeof bruto === "number" ? Math.floor(bruto / 2) : null;
+  if (typeof bruto !== "number") return null;
+  const passo = efeitoAux === "movimento" ? 1.5 : 1;
+  return Math.floor(bruto / 2 / passo + 1e-9) * passo;
 }
 
 // Tabelas próprias de Passivo, verbatim do livro. Dano em MÉDIA.
@@ -5001,9 +5054,13 @@ export function rolagensDoFeitico(f, calc) {
     // ⚠ "Somente Condição" não rola dano nenhum: o Feitiço trocou o dano inteiro
     // pela condição, e oferecer o botão seria mentir sobre o que ele faz.
     if (f.focoCondicao) return [];
+    /* A Explosão Encadeada rola o dado a mais (autor, 2026-12-25, feedback do Lucky). O `explosiva` escreve o "!" na
+       fórmula e o `explosao` é o que o `rolarDano` lê, o mesmo caminho do Feitiço do Eclesiastes. */
+    const marca = { explosiva: !!calc.explosiva,
+      ...(calc.explosiva ? { explosao: { fixoPorDado: calc.explosaoFixo || 0 } } : {}) };
     if (calc.disparos) {
       const d = calc.disparos;
-      if (d.linhas) return d.linhas.map((l, i) => ({ ...l, faces, tom: "dano", vezes: 1, explosiva: !!calc.explosiva,
+      if (d.linhas) return d.linhas.map((l, i) => ({ ...l, faces, tom: "dano", vezes: 1, ...marca,
         partes: [...(calc.partesDano || []).filter((p) => i === 0 || p.label !== "Aumento de Dano"),
           ...(l.foco ? [linhaDeDados({ label: "Foco no Poder", dados: 1 }, faces)] : [])],
       }));
@@ -5013,32 +5070,32 @@ export function rolagensDoFeitico(f, calc) {
           {
             rotulo: "Primeiro Disparo", dados: d.porDisparo, faces,
             fixo: (d.bonusPorDisparo || 0) + d.bonusRitualDano,
-            partes: calc.partesDano || [], tom: "dano", vezes: 1, explosiva: !!calc.explosiva,
+            partes: calc.partesDano || [], tom: "dano", vezes: 1, ...marca,
           },
           {
             rotulo: "Disparos Restantes", dados: d.porDisparo, faces,
             fixo: d.bonusPorDisparo || 0, partes: partesSemRitual,
-            tom: "dano", vezes: d.disparos - 1, explosiva: !!calc.explosiva,
+            tom: "dano", vezes: d.disparos - 1, ...marca,
           },
         ];
       }
       return [{
         rotulo: "Disparo", dados: d.porDisparo, faces, fixo: calc.bonusDano || 0,
-        partes: calc.partesDano || [], tom: "dano", vezes: d.disparos, explosiva: !!calc.explosiva,
+        partes: calc.partesDano || [], tom: "dano", vezes: d.disparos, ...marca,
       }];
     }
     if (calc.contDadosPorRodada > 0) {
       return [
         {
           rotulo: "Golpe Inicial", dados, faces, fixo: calc.bonusDano || 0,
-          partes: calc.partesDano || [], tom: "dano", vezes: 1, explosiva: !!calc.explosiva,
+          partes: calc.partesDano || [], tom: "dano", vezes: 1, ...marca,
         },
-        { rotulo: "Por Rodada", continuacao: true, dados: calc.contDadosPorRodada, faces, fixo: 0, partes: [], tom: "dano", vezes: 1, explosiva: !!calc.explosiva },
+        { rotulo: "Por Rodada", continuacao: true, dados: calc.contDadosPorRodada, faces, fixo: 0, partes: [], tom: "dano", vezes: 1, ...marca },
       ];
     }
     return [{
       rotulo: "Dano", dados, faces, fixo: calc.bonusDano || 0,
-      partes: calc.partesDano || [], tom: "dano", vezes: 1, explosiva: !!calc.explosiva,
+      partes: calc.partesDano || [], tom: "dano", vezes: 1, ...marca,
     }];
   }
 
@@ -5118,6 +5175,7 @@ const fontesDoBonus = (calc, campo) => [...new Set((calc?.partesBonus ?? [])
 function duracaoResumoFeitico(f, calc) {
   const continuo = calc?.detalhes?.continuo;
   if (continuo) return DURACAO_RESUMO_LABEL[continuo.modo] ?? continuo.modo;
+  if (calc?.sustentoConvertido) return DURACAO_RESUMO_LABEL.concentrado;
 
   const duracao = calc?.duracao
     ?? (f.tipo === "auxiliar" ? (f.multiplosAtivo ? f.duracaoMult : f.duracaoAux) : null);

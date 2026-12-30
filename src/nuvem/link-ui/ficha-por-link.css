@@ -17,6 +17,9 @@
 .fl-pagina .fl-sair { margin-left: auto; text-decoration: none; }
 
 .fl-pagina .fl-ficha { min-width: 0; }
+/* O papel de parede do dono aparece no link. A G2 embutida o esconde por causa do Encontro (`encontro-g2.css`). */
+.fl-ficha .e-ficha-g2[data-afty-embutida] .afty-ficha-corpo::before,
+.fl-ficha .e-ficha-g2[data-afty-embutida] .afty-ficha-corpo::after { display: block; }
 
 .fl-pagina .fl-estado { flex: 1; display: grid; place-items: center; padding: 24px 16px; }
 .fl-pagina .fl-aviso { display: grid; justify-items: center; gap: 14px; max-width: 28rem; text-align: center; }

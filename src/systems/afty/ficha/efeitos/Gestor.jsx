@@ -27,7 +27,7 @@ import { Sessao, condicoesPorForca } from "./ponte";
 import { SANGRAMENTO_FAIXAS } from "../../afty-condicoes";
 import { uid } from "./util";
 import { Controle, Flutuante } from "./pecas";
-import { estaLigado, compararTudo, ordenarConsequencias } from "./efeitos-dados";
+import { estaLigado, filhoCabe, compararTudo, ordenarConsequencias } from "./efeitos-dados";
 import { prepararCalculo, fraseDoBeneficio, CANAIS_EXTERNOS, TIPOS_FONTE, buscarOrigem } from "./recebidos";
 
 import { energia, semPvTemp } from "./gestor-logica";
@@ -197,7 +197,7 @@ export function ControlesDoGrupo({ gr, m }) {
           <div key={c.id} className="g-controle">
             <span className="g-controle-nome">{nome === gr.nome ? "Estado" : nome}{c.dono && c.dono.chave !== gr.chave ? <small> · De {c.dono.nome}</small> : null}</span>
             <Controle c={c} m={m} />
-            {filhos.filter(() => c.estados.some((p) => estaLigado(p, combate[p.id]))).map((f) => (
+            {filhos.filter((f) => c.estados.some((p) => estaLigado(p, combate[p.id])) && filhoCabe(f, combate)).map((f) => (
               <div key={f.id} className="g-controle g-controle-filho">
                 <span className="g-controle-nome">{f.label}</span>
                 <Controle c={{ id: f.id, rotulo: f.label, estados: [f] }} m={m} />

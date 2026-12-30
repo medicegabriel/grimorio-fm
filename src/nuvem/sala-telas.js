@@ -35,6 +35,29 @@ export const nomesDosCombatentes = (retrato) =>
 export const idsMeus = (retrato) => new Set(arr(retrato?.resumos)
   .filter((r) => r.dono && r.dono === retrato?.eu?.conta).map((r) => r.combatente));
 
+/* ---------- a Vida, o PE e a Alma escondidos (2026-12-23) ---------- */
+
+/** O estado do pedido de um personagem: "visivel", "pedido", "oculto", "negado", ou null quando o banco ainda não tem o recurso. */
+export const estadoDosVitais = (retrato, combatente) => (retrato?.vitais ? retrato.vitais[combatente]?.estado ?? "visivel" : null);
+
+/** Os personagens com pedido pendente ou já escondidos, para o Mestre: `[{ id, nome, jogador, estado }]`, com os pendentes primeiro. */
+export function vitaisDoMestre(retrato) {
+  if (retrato?.eu?.papel !== "mestre") return [];
+  const membros = nomesDosMembros(retrato);
+  return arr(retrato.vitais).filter((v) => ["pedido", "oculto"].includes(v.estado) && retrato.resumos?.[v.combatente])
+    .map((v) => {
+      const r = retrato.resumos[v.combatente];
+      return { id: v.combatente, nome: r.nome, jogador: membros[r.dono] ?? null, estado: v.estado };
+    })
+    .sort((a, b) => Number(b.estado === "pedido") - Number(a.estado === "pedido") || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+}
+
+/* O resumo com o que esta conta pode ver: o escondido volta inteiro para o dono e para os Mestres, pela linha de `sala_vitais`. */
+function comVitais(retrato, r) {
+  const v = retrato?.vitais?.[r?.combatente];
+  return v?.estado === "oculto" && ehObjeto(v.resumo) ? { ...r, publico: v.resumo } : r;
+}
+
 /* ---------- a barra de Vida pelo nível de visão ---------- */
 
 /**
@@ -48,7 +71,45 @@ export function barraDoResumo(resumo) {
   return null;
 }
 
+/* ---------- os números no canto do mapa (revisão visual do VTT, etapa 15, 2026-12-24) ---------- */
+
+const pontos = (p, nome) => (Number(p[`${nome}Max`]) > 0
+  ? { atual: inteiro(p[nome]), max: inteiro(p[`${nome}Max`]), temp: Math.max(0, inteiro(p[`${nome}Temp`])) } : null);
+
+/* O cartão de um resumo: PV e PE com número, ou só a Vida em faixa, ou null quando não há o que mostrar. */
+function cartaoDeNumeros(r) {
+  const pv = barraDoResumo(r);
+  return pv && { id: r.combatente, nome: r.nome, pv, pe: pv.faixa ? null : pontos(r.publico, "pe") };
+}
+
+/* O delegado sai do resumo público e da Visão, e de mais nada: a linha de `sala_vitais` não é dele, nem se chegasse aqui. */
+function cartaoDoDelegado(r) {
+  const comNumero = r.tipo === "personagem" || r.visao === "aberta";
+  if (!comNumero && r.visao !== "barra") return null;
+  const c = cartaoDeNumeros(r);
+  return c && Boolean(c.pv.faixa) === !comNumero ? c : null;
+}
+
+/**
+ * Os números do canto do mapa: `{ id, nome, pv, pe, comNome }`, ou null. Aparece o selecionado, se for desta conta ou delegado a
+ * ela (`delegado(id)`), e senão o primeiro personagem da conta. `comNome` diz que há mais de um possível, e a tela põe o nome.
+ * ⚠ Quem escondeu a Vida segue com os próprios números, e quem recebeu o personagem dele por delegação, não.
+ */
+export function meusNumeros(retrato, { selecao = [], delegado = () => false } = {}) {
+  const { conta, papel } = retrato?.eu ?? {};
+  if (papel !== "jogador" || !conta) return null;
+  const possiveis = arr(retrato.resumos)
+    .sort((a, b) => (Number(a.posicao) || 1e9) - (Number(b.posicao) || 1e9) || String(a.nome).localeCompare(String(b.nome), "pt-BR"))
+    .map((r) => (r.dono === conta ? cartaoDeNumeros(comVitais(retrato, r)) : delegado(r.combatente) ? cartaoDoDelegado(r) : null))
+    .filter(Boolean);
+  const escolhido = selecao.map((id) => possiveis.find((c) => c.id === id)).find(Boolean)
+    ?? possiveis.find((c) => retrato.resumos[c.id]?.dono === conta && retrato.resumos[c.id].tipo === "personagem");
+  return escolhido ? { ...escolhido, comNome: possiveis.length > 1 } : null;
+}
+
 /* ---------- a faixa da luta ---------- */
+
+const ESTADOS_DA_FAIXA = ["planejando", "ativo", "finalizado"]; // os do Encontro (afty-encontro.js), que esta folha não importa
 
 /**
  * Os dados da `FaixaDaLuta` de quem está na Sala: a rodada, de quem é a vez e a ordem que esta conta pode ler. A criatura
@@ -65,11 +126,12 @@ export function faixaDoJogador(retrato) {
       nome: r.nome,
       posicao: Number(r.posicao),
       tipo: minhas.has(r.combatente) ? "minha" : r.tipo === "personagem" ? "colega" : "criatura",
-      barra: barraDoResumo(r),
+      barra: barraDoResumo(comVitais(retrato, r)),
     }));
   const vez = resumos.find((r) => r.na_vez && r.posicao != null) ?? null;
   return {
     rodada: Math.max(1, inteiro(retrato?.estado?.rodada) || 1),
+    estado: ESTADOS_DA_FAIXA.includes(retrato?.estado?.status) ? retrato.estado.status : "planejando",
     ativa: retrato?.estado?.status === "ativo",
     vezId: vez?.combatente ?? null,
     minhas: [...minhas],
@@ -116,7 +178,7 @@ const valorDoResumo = (r) => {
     alma: inteiro(p.alma), almaMax: inteiro(p.almaMax),
     condicoes: Array.isArray(p.condicoes) ? p.condicoes : [], efeitos: Array.isArray(p.efeitos) ? p.efeitos : [],
     caido: p.caido === true, morto: p.morto === true,
-    temNumeros: Number(p.pvMax) > 0,
+    temNumeros: Number(p.pvMax) > 0, vitaisOcultos: p.vitaisOcultos === true,
   };
 };
 
@@ -136,7 +198,7 @@ export function colegasDaSala(retrato) {
     .map((r) => ({
       id: r.combatente, nome: r.nome, lado: r.lado, dono: r.dono, donoNome: nomes[r.dono] ?? null,
       online: !!r.dono && online.has(r.dono), compartilhada: comigo.has(r.combatente),
-      naVez: !!r.na_vez, resumo: valorDoResumo(r),
+      naVez: !!r.na_vez, resumo: valorDoResumo(comVitais(retrato, r)),
     }));
 }
 

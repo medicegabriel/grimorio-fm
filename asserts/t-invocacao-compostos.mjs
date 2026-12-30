@@ -27,6 +27,7 @@ const S = await import(R + "afty-schema.js");
 const I = await import(R + "afty-invocacoes.js");
 const TIPOS = await import(R + "afty-invocacoes-tipos.js");
 const SES = await import(R + "ficha/ficha-sessao.js");
+const FAM = await import(R + "ficha/pacotes-familias.js");
 
 let ok = 0;
 const bad = [];
@@ -244,6 +245,56 @@ t("exorcizada, as componentes ficam bloqueadas ate o fim da cena",
 const cenaNova = SES.iniciaCombate(sQe, dQ);
 t("a cena nova libera as componentes, a Quimera e a marca da cena",
   [linha(cenaNova, "P").bloqueadaAteFimDaCena, linha(cenaNova, "quimera:q").estado, cenaNova.quimeraDaCena], [false, "fora", null]);
+
+/* O maior atributo de cada componente não é compra de pontos (2026-12-23): duas fichas
+   dentro dos 15 pontos fundidas davam "Atributos: 30 de 15 pontos (excedeu)". */
+{
+  const a = inv("P", "Lobo", "shikigami", "terceiro", { atributos: { ...ATR, forca: 16, destreza: 15, constituicao: 8, sabedoria: 8 } });
+  const b = inv("Q", "Coruja", "shikigami", "terceiro", { atributos: { ...ATR, forca: 8, destreza: 8, constituicao: 15, sabedoria: 16 } });
+  const deAtributo = (r) => r.warnings.filter((w) => w.startsWith("Atributos:"));
+  t("as componentes estão dentro da compra de pontos",
+    I.resolveInvocacoesList([a, b], donoQ).lista.map((r) => deAtributo(r).length), [0, 0]);
+  for (const regra of ["mecanicas", "addon"]) {
+    const r = I.resolveQuimera({ ...qm, regra, nivel: 2 }, [a, b], donoQ).resolvida;
+    t(`Quimera (${regra}): herda o maior atributo sem aviso de pontos`,
+      [r.atributos.valores.forca, r.atributos.valores.sabedoria, deAtributo(r)], [16, 16, []]);
+  }
+  t("a invocação comum acima dos pontos segue avisando",
+    deAtributo(I.resolveInvocacao({ ...a, atributos: { ...a.atributos, constituicao: 16, sabedoria: 16 } }, donoQ)).length, 1);
+}
+
+/* O AUXÍLIO DA QUIMERA DO MECÂNICAS CHEGA AO DONO (2026-12-23): as Ações dela são as da
+   principal mais as `escolhas`, no maior grau, e o Motor lia a lista própria, vazia. */
+{
+  const auxDef = (id) => ({ ...I.createBlankAcao(), id, nome: id, familia: "auxilio", auxilioSub: "defesa", alvoAuxilio: "aliados", classe: "simples" });
+  const base = inv("P", "Lobo", "shikigami", "terceiro", { atributos: ATR, acoes: [auxDef("ax")] });
+  const outra = inv("Q", "Coruja", "shikigami", "segundo", {
+    atributos: ATR, acoes: [auxDef("ay"), auxDef("az")], caracteristicas: [carac("auraDefesa", { id: "au" })],
+  });
+  const quimera = { ...qm, escolhas: { Q: [{ tipo: "acao", id: "ay" }, { tipo: "caracteristica", id: "au" }, { tipo: "acao", id: "az" }] } };
+  const c = controlador(5, [base, outra], { quimeras: [quimera] });
+  const com = (l) => D.deriveAfty(c, { invocacoes: { "quimera:q": { emCampo: true, ...l } } });
+  const parado = com({});
+  const valorDe = (d, id) => d.quimeras.lista[0].resolvida.auxilios.find((x) => x.id === id)?.valor;
+  for (const id of ["ax", "Q:ay"]) {
+    const d = com({ auxilios: { [id]: true } });
+    t(`o auxílio ${id} da Quimera sobe a Defesa do dono pelo valor da ficha dela`,
+      [valorDe(d, id) > 0, d.defesa - parado.defesa], [true, valorDe(d, id)]);
+  }
+  t("a Quimera usa o maior grau, e não o da principal", valorDe(parado, "ax")
+    > I.resolveInvocacao(base, donoQ).auxilios[0].valor, true);
+  t("a terceira escolha fica de fora também no Motor", com({ auxilios: { "Q:az": true } }).defesa, parado.defesa);
+  t("a Aura escolhida de uma componente chega ao dono", com({ auras: { "Q:au": true } }).defesa - parado.defesa > 0, true);
+  t("fora de campo o auxílio não vale",
+    D.deriveAfty(c, { invocacoes: { "quimera:q": { emCampo: false, auxilios: { ax: true } } } }).defesa, parado.defesa);
+
+  const { porChave } = FAM.fontesParaAliados(c, parado, { emissorId: "e" });
+  t("Pacote para Aliados: as mesmas fontes, com o mesmo valor",
+    ["ax", "Q:ay"].map((id) => porChave.get(`invAux|quimera:q|${id}`)?.resolver({}).beneficios[0]),
+    ["ax", "Q:ay"].map((id) => ({ canal: "defesa", valor: valorDe(parado, id) })));
+  t("Pacote para Aliados: a terceira escolha fica de fora, e a Aura entra",
+    [porChave.has("invAux|quimera:q|Q:az"), porChave.has("invAura|quimera:q|Q:au")], [false, true]);
+}
 
 /* ============================================================ */
 /* 3. CORPO DE MÚLTIPLOS NÚCLEOS                                 */

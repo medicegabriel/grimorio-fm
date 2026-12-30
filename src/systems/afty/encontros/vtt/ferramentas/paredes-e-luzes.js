@@ -1,4 +1,4 @@
-import { LampDesk, PanelsTopLeft, SlidersHorizontal } from "lucide-react";
+import { LampDesk, PanelsTopLeft } from "lucide-react";
 import { lojaDeCenasDoAparelho, novoId } from "../cena-loja.js";
 import { METROS_POR_CELULA_PADRAO } from "../contrato-cena.js";
 import { posicaoDaLuz } from "../paredes.js";
@@ -14,6 +14,7 @@ const estados = new WeakMap();
 export function estadoDaGeometria(camera) {
   if (!estados.has(camera)) estados.set(camera, criarEstado({
     ferramenta: null, tipo: "parede", selecionado: null, vincular: false, aviso: null, painelAberto: false,
+    escolhas: 0, // sobe a cada clique em algo do mapa, mesmo no que já estava escolhido
   }));
   return estados.get(camera);
 }
@@ -25,6 +26,12 @@ export function selecaoDaGeometria(api, dados) {
   if (!alvo || !mesmoPiso(api, alvo)) return null;
   const elemento = api.piso[alvo.grupo].find((item) => item.id === alvo.id);
   return elemento ? { ...alvo, elemento } : null;
+}
+
+/** Larga a escolha, e o Vincular armado, quando são de outro piso ou de outra cena. */
+export function largarDeOutroPiso(estado, api) {
+  const { selecionado } = estado.ler();
+  if (selecionado && !mesmoPiso(api, selecionado)) estado.mudar({ selecionado: null, vincular: false });
 }
 
 /** Na Sala `editarCena` é o caminho autorizado pelo banco. A loja só recebe a cena local que ela entregou. */
@@ -173,7 +180,7 @@ function criarFerramenta(api, ferramenta) {
         const luz = api.piso.luzes.find((l) => l.id === inicio.alvo.id);
         if (luz && !luz.presaA) { void salvar(inicio.alvo, { x: ponto[0], y: ponto[1] }); return; }
       }
-      estado.mudar({ selecionado: inicio.alvo, aviso: null });
+      estado.mudar({ selecionado: inicio.alvo, aviso: null, escolhas: estado.ler().escolhas + (inicio.alvo ? 1 : 0) });
       pintar();
     },
     aoCancelar() { gesto = null; pintar(); },
@@ -191,6 +198,18 @@ function criarFerramenta(api, ferramenta) {
   };
 }
 
+/** Chama `avisar` quando o Mestre clica em uma parede, uma porta ou uma luz do mapa. Devolve o cancelamento. */
+export function assinarEscolha(camera, avisar) {
+  const estado = estadoDaGeometria(camera);
+  let antes = estado.ler().escolhas;
+  return estado.assinar(() => {
+    const agora = estado.ler().escolhas;
+    if (agora === antes) return;
+    antes = agora;
+    avisar();
+  });
+}
+
 registrarFerramenta({
   id: "paredes", rotulo: "Paredes", icone: PanelsTopLeft, ordem: 65, soNoComputador: true,
   criar: (api) => criarFerramenta(api, "paredes"),
@@ -200,6 +219,7 @@ registrarFerramenta({
   criar: (api) => criarFerramenta(api, "luzes"),
 });
 registrarPainel({
-  id: "paredes-e-luzes", titulo: "Paredes e Luzes", icone: SlidersHorizontal, ordem: 65, soNoComputador: true,
+  id: "paredes-e-luzes", titulo: "Paredes e Luzes", icone: PanelsTopLeft, ordem: 65, soNoComputador: true,
+  ferramentas: ["paredes", "luzes"], aoEscolher: assinarEscolha,
   carregar: () => import("./PainelDeParedesELuzes.jsx"),
 });

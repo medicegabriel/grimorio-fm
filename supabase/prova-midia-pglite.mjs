@@ -383,6 +383,7 @@ const S5 = s5.sala_id;
 const A5 = webp(800, 13);
 const c5 = M.caminhoDoBloco(S5, "c9", "p", 0);
 t("sobe na Sala que vai ser abandonada", (await M.enviarMidia({ rpc: rpcComo(U.M), enviar, base: BASE, token: U.M, sala: S5, opId: "a1", caminho: c5, bytes: A5 })).ok, true);
+await su("update sala_interno.tetos set salas_permanentes = false");
 await su("update public.salas set ultima_atividade = now() - interval '7 hours' where id = $1", [S5]);
 await su("select sala_interno.varrer(true)");
 t("parada há 6 horas, a varredura fecha", (await su("select status, fechada_por from public.salas where id = $1", [S5]))[0], { status: "fechada", fechada_por: "parada" });

@@ -40,6 +40,10 @@ const TABELAS_DO_CANAL = [
   "sala_membros", "sala_estado", "sala_ordem_mestre", "sala_resumos", "sala_fichas",
   "sala_compartilhamentos", "sala_operacoes", "sala_operacoes_publicas",
 ];
+/* A Vida, o PE e a Alma escondidos (2026-12-23). O site sobe antes do SQL: a tabela só entra no canal depois de lida, porque um
+   canal com tabela que não existe não recebe evento de NENHUMA. */
+const TABELA_DOS_VITAIS = "sala_vitais";
+const TABELA_AUSENTE = ["PGRST205", "42P01"]; // o PostgREST e o Postgres dizendo que a tabela não existe
 export const CHAVE_CACHE = (salaId) => `sala_cache_v1:${salaId}`;
 const TENTATIVAS_DE_VERSAO = 6;
 /* Quanto esperar a cada falha de rede numa escrita, antes de desistir (uns 2 minutos no total). */
@@ -116,6 +120,29 @@ export function estavel(v) {
 export const contasDoPresence = (estado) =>
   Object.entries(estado ?? {}).filter(([, metas]) => Array.isArray(metas) && metas.length > 0).map(([conta]) => conta).sort();
 
+/* As Notas do Narrador da criatura 2.5.2 chegam numa linha à parte (`parte` = "mestre"), que o banco separa da ficha e
+   que só Mestre lê (supabase/salas.sql). Aqui elas voltam para dentro da ficha. */
+export function comNotasDoMestre(partes) {
+  const notas = partes?.mestre?.dados?.narratorNotes;
+  const dados = partes?.ficha?.dados;
+  if (typeof notas !== "string" || !dados || (dados.narratorNotes ?? "") === notas) return partes;
+  return { ...partes, ficha: { ...partes.ficha, dados: { ...dados, narratorNotes: notas } } };
+}
+
+/** As linhas de `recuperar_encontro` por combatente, com as notas já dentro da ficha: `{ fichas, sessoes }`, só os `dados`. */
+export function partesRecuperadas(linhas) {
+  const porComb = {};
+  for (const f of Array.isArray(linhas) ? linhas : []) if (f?.combatente) (porComb[f.combatente] ??= {})[f.parte] = f;
+  const fichas = {};
+  const sessoes = {};
+  for (const [id, partes] of Object.entries(porComb)) {
+    const { ficha, sessao } = comNotasDoMestre(partes);
+    if (ficha) fichas[id] = ficha.dados;
+    if (sessao) sessoes[id] = sessao.dados;
+  }
+  return { fichas, sessoes };
+}
+
 const porChave = (linhas, chave) => Object.fromEntries(linhas.map((l) => [l[chave], l]));
 /* Quem está na Sala, mais a própria linha, que diz se esta conta foi removida. */
 const membrosDaSala = (linhas, conta) => porChave(linhas.filter((m) => !m.removido_em || m.conta === conta), "conta");
@@ -135,6 +162,7 @@ function retratoVazio(salaId) {
     estado: null,        // a linha de `sala_estado`
     ordem: null,         // a linha de `sala_ordem_mestre` (só Mestre)
     resumos: {},         // combatente -> linha
+    vitais: null,        // combatente -> linha de `sala_vitais` (só do dono e dos Mestres), ou null: o banco ainda não a tem
     fichas: {},          // combatente -> { ficha?: linha, sessao?: linha }
     compartilhamentos: [],
     operacoes: {},       // seq -> linha completa (o que esta conta lê)
@@ -210,6 +238,8 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
   let timerCanal = null;
   let avisouFechada = false;
   const filas = new Map();
+  let temVitais = false;        // o banco já respondeu a tabela dos vitais
+  let canalComVitais = false;   // e o canal de agora a escuta
 
   function definir(proximo) {
     r = proximo;
@@ -280,6 +310,21 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
 
   /* ---------- a leitura inteira ---------- */
 
+  /* null: o banco ainda não tem a tabela, e a Sala segue sem o controle (toda releitura pergunta de novo, porque o SQL pode chegar com a
+     aba aberta). undefined: a leitura falhou por outro motivo, e fica o que já se sabia. A falta de rede sobe, como nas outras tabelas. */
+  async function lerVitais() {
+    try {
+      const linhas = await rede.lerTabela(TABELA_DOS_VITAIS, salaId);
+      temVitais = true;
+      return porChave(linhas, "combatente");
+    } catch (e) {
+      if (e?.rede) throw e;
+      if (TABELA_AUSENTE.includes(String(e?.original?.code ?? ""))) { temVitais = false; return null; }
+      console.warn("[sala] vitais", e?.codigo ?? e);
+      return undefined;
+    }
+  }
+
   async function relerTudo() {
     if (acabou) return undefined;
     if (relendo) { releituraPedida = true; return relendo; }
@@ -287,7 +332,7 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
       do {
         releituraPedida = false;
         const leuOrdem = r.eu?.papel === "mestre";
-        const [salas, membros, estados, ordens, resumos, fichas, comps, ops, pubs] = await Promise.all([
+        const [salas, membros, estados, ordens, resumos, fichas, comps, ops, pubs, vitais] = await Promise.all([
           rede.lerTabela("salas", salaId),
           rede.lerTabela("sala_membros", salaId),
           rede.lerTabela("sala_estado", salaId),
@@ -299,6 +344,7 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
           // em que foi escrita, e reler o registro inteiro a cada troca de visão custaria até 10 mil linhas por membro).
           rede.lerTabela("sala_operacoes", salaId, { ordem: "seq", filtro: (q) => q.gt("seq", maiorSeq(r.operacoes)) }),
           rede.lerTabela("sala_operacoes_publicas", salaId, { ordem: "seq", filtro: (q) => q.gt("seq", maiorSeq(r.publicas)) }),
+          lerVitais(),
         ]);
         if (!await leuEstaConta()) return; // saiu da Sala, ou outra conta entrou, enquanto lia: o que chegou não vale
         const eu = membros.find((m) => m.conta === r.eu?.conta) ?? null;
@@ -306,7 +352,11 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
         const rebaixado = leuOrdem && !!eu && eu.papel !== "mestre";
         const porComb = {};
         for (const f of fichas) (porComb[f.combatente] ??= {})[f.parte] = f;
+        for (const id of Object.keys(porComb)) porComb[id] = comNotasDoMestre(porComb[id]);
         const sala = salas[0] ?? null;
+        // Quem saiu da Sala volta sem os números: esquece o último resumo dele, para publicar de novo mesmo sem nada ter mudado.
+        const comResumo = new Set(resumos.map((x) => x.combatente));
+        for (const c of ultimosResumos.keys()) if (!comResumo.has(c)) ultimosResumos.delete(c);
         mudar((x) => ({
           ...x,
           sala,
@@ -315,6 +365,7 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
           estado: estados[0] ?? null,
           ordem: rebaixado ? null : ordens[0] ?? null,
           resumos: porChave(resumos, "combatente"),
+          vitais: vitais !== undefined ? vitais : rebaixado ? null : x.vitais,
           fichas: porComb,
           compartilhamentos: comps,
           operacoes: rebaixado ? {} : ops.length ? { ...x.operacoes, ...porChave(ops, "seq") } : x.operacoes,
@@ -326,6 +377,8 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
         if (rebaixado || (eu?.papel === "mestre" && !leuOrdem)) releituraPedida = true;
       } while (releituraPedida);
       atualizarFase();
+      // A tabela dos vitais apareceu com o canal já aberto: ele abre de novo, agora com ela.
+      if (canal && temVitais && !canalComVitais && !fechado && !acabou) inscrever().catch(falhaDeRede);
     })().finally(() => { relendo = null; });
     return relendo;
   }
@@ -366,6 +419,7 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
         break;
       }
       case "sala_resumos": mudar((x) => ({ ...x, resumos: { ...x.resumos, [n.combatente]: n } })); break;
+      case TABELA_DOS_VITAIS: mudar((x) => ({ ...x, vitais: { ...x.vitais, [n.combatente]: n } })); break;
       case "sala_fichas": {
         const atual = r.fichas[n.combatente]?.[n.parte];
         // O eco da própria gravação (ou um evento atrasado) não volta a versão.
@@ -393,7 +447,12 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
     mudar((x) => {
       const atual = x.fichas[linha.combatente]?.[linha.parte];
       if (atual && Number(atual.versao) > Number(linha.versao)) return x;
-      return { ...x, fichas: { ...x.fichas, [linha.combatente]: { ...(x.fichas[linha.combatente] ?? {}), [linha.parte]: linha } } };
+      const partes = { ...(x.fichas[linha.combatente] ?? {}), [linha.parte]: linha };
+      // A ficha gravada daqui ainda traz as notas: elas valem mais que a linha do Mestre que está na memória.
+      if (linha.parte === "ficha" && partes.mestre && typeof linha.dados?.narratorNotes === "string") {
+        partes.mestre = { ...partes.mestre, dados: { narratorNotes: linha.dados.narratorNotes } };
+      }
+      return { ...x, fichas: { ...x.fichas, [linha.combatente]: comNotasDoMestre(partes) } };
     });
   }
 
@@ -422,7 +481,8 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
     await sb.realtime.setAuth();
     if (fechado || acabou) return;
     const c = sb.channel(`sala:${salaId}`, { config: { private: true, presence: { key: r.eu.conta } } });
-    for (const t of TABELAS_DO_CANAL) {
+    canalComVitais = temVitais;
+    for (const t of temVitais ? [...TABELAS_DO_CANAL, TABELA_DOS_VITAIS] : TABELAS_DO_CANAL) {
       c.on("postgres_changes", { event: "*", schema: "public", table: t, filter: `sala_id=eq.${salaId}` }, (p) => aoEvento(t, p));
     }
     c.on("presence", { event: "sync" }, () => {
@@ -589,6 +649,7 @@ export function abrirCliente(salaId, { armazem = globalThis.localStorage, aoFech
     adicionarCombatente: (dados) => rede.adicionarCombatente(salaId, dados),
     removerCombatente: (combatente) => rede.removerCombatente(salaId, combatente),
     definirVisao: (combatente, visao) => rede.definirVisao(salaId, combatente, visao),
+    ocultarVitais: async (combatente, acao) => { const estado = await rede.ocultarVitais(salaId, combatente, acao); await relerTudo(); return estado; },
     definirDono: (combatente, dono) => rede.definirDono(salaId, combatente, dono),
     compartilhar: (combatente, para, ligado = true) => rede.compartilharFicha(salaId, combatente, para, ligado),
     responderPedido: (pedido, aceitar, operacao = null) => rede.responderPedido(salaId, pedido, aceitar, operacao),

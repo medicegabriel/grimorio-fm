@@ -4,8 +4,8 @@
    QUEM GRAVA. A cena só é gravada aqui, e só pelo `localStorage` do navegador (o armazém o intercepta, e o gancho da
    nuvem pessoal vê o `setItem` e leva a chave pelo caminho do VTT, `gravar_chave_vtt`, C-22). A sincronia genérica
    deixa o prefixo de fora. Este módulo não importa `src/nuvem/`: apagar vai pela ponte `globalThis.__fmNuvemVtt` e, sem
-   ela, só tira a chave do aparelho. Até a liberação (T-52), nada é lido para edição nem gravado sem a chave de aparelho
-   `dev_vtt` (`vttLigado`).
+   ela, só tira a chave do aparelho. Nada é lido para edição nem gravado com o mapa desligado no grupo da página
+   (`vttLigado`, rota-encontros.js).
 
    O QUE MORA NA CENA E O QUE MORA NO ÍNDICE. Nome, etiquetas, pasta, miniatura e `atualizadoEm` moram na própria cena.
    O índice da biblioteca é CACHE no IndexedDB `grimorio_midia_v1`, loja `indice` (T-09), uma entrada por chave de cena.
@@ -29,7 +29,8 @@
    uma lista vazia, e o índice não é tocado. Também não se poda o índice quando o armazém tem chave desconhecida.
 
    `deposito` de `gravarLote` (T-59): `lerCena`, `gravarCena` e `apagarCena` desta loja são os três que ele espera.
-   `gravarCena(cena)` troca a cena inteira e mantém o `atualizadoEm` que ela traz (só a edição o renova).
+   `gravarCena(cena)` troca a cena inteira e mantém o `atualizadoEm` que ela traz (só a edição o renova). `{ grupo }` é para a
+   recuperação da Sala (T-66), que grava a cena de um grupo com a página em outro.
 
    Não é FOLHA: importa as folhas do contrato e o depósito de mídia. Nada abre banco ao importar. */
 
@@ -221,7 +222,7 @@ export function criarLojaDeCenas({
 
   /* ---------- o que o aparelho deixa fazer ---------- */
 
-  const ligado = () => vttLigado(armazem);
+  const ligado = (grupo) => vttLigado(armazem, grupo); // sem grupo, vale o da página
 
   /** Aparelho migrado com o armazém desligado: as cenas estão fora da vista e nada pode ser lido, gravado ou podado. */
   function armazemIndisponivel() {
@@ -236,8 +237,8 @@ export function criarLojaDeCenas({
   function armazemComDesconhecidas() {
     try { return (estadoDoArmazem()?.desconhecidas?.().size ?? 0) > 0; } catch { return true; }
   }
-  const porta = () => {
-    if (!ligado()) return A.DESLIGADO;
+  const porta = (grupo) => {
+    if (!ligado(grupo)) return A.DESLIGADO;
     if (armazemIndisponivel()) return A.INDISPONIVEL;
     return null;
   };
@@ -554,8 +555,8 @@ export function criarLojaDeCenas({
    * Troca a cena inteira, já. Cria quando não existe e substitui quando existe, mantendo o `atualizadoEm` que ela traz.
    * Recusa trocar uma cena de versão mais nova ou ilegível (o texto dela pode valer mais que a troca).
    */
-  async function gravarCena(cena) {
-    const fechada = porta();
+  async function gravarCena(cena, { grupo } = {}) {
+    const fechada = porta(grupo);
     if (fechada) return { ok: false, erro: fechada, aviso: fechada };
     const id = cena?.id;
     const chave = chaveDaCena(id);
@@ -683,7 +684,7 @@ export function criarLojaDeCenas({
 
   /**
    * Recolhe a mídia que nenhuma cena nem Encontro usa (T-09). Chamar depois de `armazemPronto` e da leitura da nuvem, no
-   * mesmo ponto da limpeza de órfãos. As edições esperando são gravadas antes, e sem a chave `dev_vtt` nada é feito.
+   * mesmo ponto da limpeza de órfãos. As edições esperando são gravadas antes, e com o mapa desligado na página nada é feito.
    */
   async function recolherMidiaSemUso(opcoes = {}) {
     if (!ligado() || armazemIndisponivel()) return { ok: false, motivo: "indisponivel", apagadas: [] };

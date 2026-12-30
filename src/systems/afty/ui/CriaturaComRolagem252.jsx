@@ -3,6 +3,7 @@ import React, { useMemo, useState } from "react";
 import CombatTracker from "../../../components/CombatTracker";
 import { getOriginDefenseItems } from "../../../components/fm-origens";
 import BandejaDeRolagens252 from "./BandejaDeRolagens252";
+import { comExplosaoEmCadeia } from "./rolagem-252";
 import { useRolagens252 } from "./usar-rolagens-252";
 
 const imunidadeEspiritual = (item) => item?.source === "origin" && item.originKey === "imunidades_espirituais";
@@ -44,7 +45,7 @@ export default function CriaturaComRolagem252({ creature, onUpdate, ...props }) 
   };
   return (
     <>
-      <CombatTracker {...props} creature={exibida} onUpdate={atualizar} onRolar={rolar} />
+      <CombatTracker {...props} creature={exibida} onUpdate={atualizar} onRolar={(pedido) => rolar(comExplosaoEmCadeia(pedido, exibida))} />
       <BandejaDeRolagens252 rolagens={rolagens} modo={modo} onModo={setModo} onLimpar={limpar} />
     </>
   );

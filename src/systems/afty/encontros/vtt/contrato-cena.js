@@ -376,15 +376,23 @@ export function normalizarDesenho(bruto) {
   };
 }
 
+/** A nota sem alfinete: nenhuma das duas coordenadas foi dada. */
+export const notaSolta = (n) => (n?.x ?? null) === null && (n?.y ?? null) === null;
+
 const CAMPOS_NOTA = ["id", "x", "y", "titulo", "texto", "publico", "piso"];
 
-/** Nota no mapa. O texto é marcação do site, nunca HTML. Sem público válido ela fica só do Mestre. */
+/**
+ * Nota da cena. O texto é marcação do site, nunca HTML. Sem público válido ela fica só do Mestre.
+ * `x` e `y` são o alfinete, e nulos juntos a nota é SOLTA: mora só na lista, e vale em qualquer piso (autor, 2026-12-25).
+ * Uma coordenada só, ou uma que não é número, continua recusada.
+ */
 export function normalizarNota(bruto) {
   if (!ehObjeto(bruto)) return null;
   const id = idOuNull(bruto.id);
-  const x = coordOuNull(bruto.x);
-  const y = coordOuNull(bruto.y);
-  if (!id || x === null || y === null) return null;
+  const solta = notaSolta(bruto);
+  const x = solta ? null : coordOuNull(bruto.x);
+  const y = solta ? null : coordOuNull(bruto.y);
+  if (!id || (!solta && (x === null || y === null))) return null;
   return {
     id,
     x,
@@ -540,6 +548,15 @@ export function normalizarCena(bruto) {
     atualizadoEm: instanteOuNull(bruto.atualizadoEm),
     ...extrasDe(bruto, CAMPOS_CENA),
   };
+}
+
+/** O lado da Cena em Branco, em casas. A borda do mundo é dela: sem tamanho a visão não teria onde acabar. */
+export const CASAS_DA_CENA_EM_BRANCO = 30;
+
+/** A Cena em Branco que o Mestre cria sem imagem (2026-12-29): um piso, a grade e um tamanho, como a de qualquer mapa. */
+export function cenaEmBranco({ nome, grupo, celulaPx }) {
+  const lado = Math.round(CASAS_DA_CENA_EM_BRANCO * celulaPx);
+  return { nome, grupo, largura: lado, altura: lado, grade: { celulaPx }, pisos: [{ id: "terreo", nome: "Térreo" }] };
 }
 
 /** Quantos elementos a cena tem, somados em todos os pisos (os tetos de importação de C-20 contam assim). */

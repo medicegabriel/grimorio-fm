@@ -1,5 +1,6 @@
 import { vttLigado } from "../../systems/afty/encontros/vtt/telas/preferencia";
 import React, { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { ArrowLeft, Crown, FileText, Swords, Users, X } from "lucide-react";
 
 import { aplicarAddons, unirAddons } from "../../systems/afty/afty-addons";
@@ -13,11 +14,12 @@ import { FASE, meusCombatentes } from "../sala-cliente";
 import { ligarEspelho } from "../sala-espelho";
 import { acoesDa252, avisoDaPerda, controladasPorDelegacao, criarSessaoDelegada, motorDaFicha } from "../sala-ficha-delegada";
 import { enviarFimDeTurno, prepararUsoEmAliados, turnoDoAliado } from "../sala-jogador";
-import { alvosAliadosDaSala, colegasDaSala, criaturasDaSala, faixaDoJogador, nomesDosMembros, pedidosDoJogador } from "../sala-telas";
+import { alvosAliadosDaSala, colegasDaSala, criaturasDaSala, faixaDoJogador, nomesDosMembros, pedidosDoJogador, vitaisDoMestre } from "../sala-telas";
 import EscolhaDeFichas from "./EscolhaDeFichas";
 import PainelDaSala from "./PainelDaSala";
 import { Avatar, PontoOnline, Presentes } from "./PecasSala";
 import { ARMAZEM_DO_GRUPO, ROTULO_PAPEL, rotaDoGrupo } from "./sala-ui-dados";
+import { PedidosDeVitais } from "./VitaisNaSala";
 import { inventarioDoGrupo } from "../../systems/afty/encontros/listas";
 import { useCamadaDeVoltar } from "../../celular/camadas";
 import { useCelular } from "../../celular/usar-celular";
@@ -40,7 +42,7 @@ import { pedirEdicao } from "../../celular/editar-pela-sala";
  *
  * ⚠ A FICHA DELEGADA (A6, 2026-12-22) é a de quem recebeu Mover e Agir. Usável, e grava pelas escritas da delegação
  * (`sala-ficha-delegada.js`), nunca pela loja da sessão. Perdido o controle, ela vira a leitura do colega ou some. `delegacao` é a
- * loja de `sala-delegacao.js`, e só vem na Sala modelo 2 com `dev_vtt`.
+ * loja de `sala-delegacao.js`, e só vem na Sala modelo 2 com o mapa ligado no grupo.
  * ============================================================
  */
 
@@ -71,7 +73,7 @@ function FichaDoColega({ retrato, combatente, minhas, onFechar }) {
       {ficha && sessao ? (
         <div ref={ref} className="ec-g2" data-largura={largura}>
           <Suspense fallback={null}>
-            <AftyFichaG2 key={combatente} creature={ficha} sessao={sessao} onSessao={naoGrava} onVoltar={naoGrava} onEditar={naoGrava} />
+            <AftyFichaG2 key={combatente} creature={ficha} sessao={sessao} onSessao={naoGrava} onVoltar={naoGrava} onEditar={naoGrava} semEfeito />
           </Suspense>
         </div>
       ) : (
@@ -139,7 +141,7 @@ function FichaDelegada({ cliente, retrato, delegacao, controle, minhas, vezId, o
 
 const ReacoesDoJogador = lazy(() => import("./ReacoesDoJogador"));
 
-export default function TelaDoJogador({ modelo2, cliente, retrato, grupo, personagens, onVoltar, avisoEncontroDoMestre = null, delegacao = null }) {
+export default function TelaDoJogador({ modelo2, cliente, retrato, grupo, personagens, onVoltar, avisoEncontroDoMestre = null, delegacao = null, barra = null }) {
   const papel = retrato.eu?.papel;
   const epoca = retrato.membros?.[retrato.eu?.conta]?.epoca_vista;
   const ehJogador = papel === "jogador";
@@ -148,6 +150,12 @@ export default function TelaDoJogador({ modelo2, cliente, retrato, grupo, person
   const [aberta, setAberta] = useState(null);
   const [colega, setColega] = useState(null);
   const [painelAberto, setPainelAberto] = useState(larga);
+  /* Na moldura flutuante o mapa cobre a página inteira: a faixa, os avisos e o painel passam a morar por cima dele. O painel de lá
+     abre à parte, e começa fechado. */
+  const noMapa = barra?.barra ? barra : null;
+  const painelAVista = noMapa ? noMapa.painelAberto : painelAberto;
+  if (noMapa && painelAberto && !larga()) setPainelAberto(false); // estreita, ele reabriria por cima da Ficha ao fechar o mapa
+  const mudarPainel = noMapa ? noMapa.setPainelAberto : setPainelAberto;
   const [enviando, setEnviando] = useState(false);
   const [emPreparacao, setEmPreparacao] = useState(null);
   const [reenvio, setReenvio] = useState(null);
@@ -185,7 +193,7 @@ export default function TelaDoJogador({ modelo2, cliente, retrato, grupo, person
      uma coluna), a ficha do colega e a minha ficha aberta, antes de sair da Sala. */
   useCamadaDeVoltar(!!aberta, () => setAberta(null));
   useCamadaDeVoltar(!!colega, () => setColega(null));
-  useCamadaDeVoltar(painelAberto && !larga(), () => setPainelAberto(false));
+  useCamadaDeVoltar(painelAberto && !noMapa && !larga(), () => setPainelAberto(false));
 
   /* O espelho lê as fichas do aparelho NA HORA, direto do inventário (revisão final, 2026-11-18): pela referência da lista do React,
      o evento `storage` chegava ao espelho antes de a lista ser relida, e a ficha editada noutra aba não subia. A ligação não precisa
@@ -260,11 +268,11 @@ export default function TelaDoJogador({ modelo2, cliente, retrato, grupo, person
 
   const botaoPainel = (
     <>
-      {!fichaAberta && !colega && (
+      {!fichaAberta && !colega && !noMapa && (
         <button type="button" className="afty-botao ec-icone" onClick={onVoltar} aria-label="Voltar ao Grimório" title="Voltar ao Grimório"><ArrowLeft aria-hidden="true" /></button>
       )}
       <Presentes retrato={retrato} />
-      <button type="button" className="afty-botao sl-botao-sala" aria-pressed={painelAberto} onClick={() => setPainelAberto((v) => !v)} aria-controls="painel-da-sala">
+      <button type="button" className="afty-botao sl-botao-sala" aria-pressed={painelAVista} onClick={() => mudarPainel((v) => !v)} aria-controls="painel-da-sala">
         <Users aria-hidden="true" />Sala{pedidos > 0 && <small title="Pedidos Pendentes">{pedidos}</small>}
       </button>
     </>
@@ -359,36 +367,51 @@ export default function TelaDoJogador({ modelo2, cliente, retrato, grupo, person
     );
   })();
 
+  const avisos = (avisoEncontroDoMestre || erro || reenvio || retrato.fase === FASE.SEM_CONEXAO || vitaisDoMestre(retrato).some((v) => v.estado === "pedido")) && (
+    <>
+      {avisoEncontroDoMestre}
+      <PedidosDeVitais retrato={retrato} cliente={cliente} />
+      {retrato.fase === FASE.SEM_CONEXAO && <Aviso>Sem Conexão com a Sala</Aviso>}
+      {reenvio ? (
+        <Aviso acao={<button type="button" className="afty-botao" onClick={() => enviarPedidosAliados(reenvio)}>Tentar de Novo</button>}>
+          {erro ?? "Pedido Pendente"}
+        </Aviso>
+      ) : erro && <Aviso onFechar={() => setErro(null)}>{erro}</Aviso>}
+    </>
+  );
+  // A ficha do colega abre na coluna principal, embaixo do mapa: ele fecha antes.
+  const abrirColega = (id) => {
+    if (noMapa) noMapa.fecharMapa(() => setColega(id));
+    else {
+      setColega(id);
+      if (!larga()) setPainelAberto(false);
+    }
+  };
+  const painelDaSala = painelAVista && (
+    <PainelDaSala
+      retrato={retrato} cliente={escritor} meus={meus} meuCombatente={controle?.combatente ?? meuCombatente} podePedir={ehJogador}
+      abas={ehJogador ? ["colegas", "criaturas", "pedidos", "historico", "registro"] : ["colegas", "criaturas", "registro"]}
+      onAbrirColega={abrirColega} onFechar={() => mudarPainel(false)} onSair={noMapa ? onVoltar : null}
+    />
+  );
+  // O que a tela desenha dentro do mapa sobe até aqui pelo React, e não pela moldura dele.
+  const teclar = (e) => {
+    if (e.key === "Escape" && noMapa?.painelAberto && !e.target.closest("form")) noMapa.setPainelAberto(false);
+  };
+
   return (
-    <div className="ec-com-faixa sl-jogador">
-      {modelo2 && papel === "jogador" && epoca && vttLigado() && <Suspense fallback={null}>
+    <div className="ec-com-faixa sl-jogador" onKeyDown={teclar}>
+      {modelo2 && papel === "jogador" && epoca && vttLigado(undefined, grupo) && <Suspense fallback={null}>
         <ReacoesDoJogador key={JSON.stringify([retrato.eu.conta, epoca, faixa.rodada, meus.map((m) => m.resumo.combatente)])}
-          cliente={cliente} retrato={retrato} meus={meus} epoca={epoca} conta={retrato.eu.conta} />
+          cliente={cliente} retrato={retrato} meus={meus} epoca={epoca} conta={retrato.eu.conta} lugar={noMapa?.avisos} />
       </Suspense>}
-      <FaixaDaLuta dados={avisoEncontroDoMestre ? { ...faixa, minhas: [] } : { ...faixa, minhas: [...faixa.minhas, ...controladas.map((d) => d.combatente)] }} onEncerrar={encerrar} enviando={enviando} acoes={botaoPainel} />
-      {(avisoEncontroDoMestre || erro || reenvio || retrato.fase === FASE.SEM_CONEXAO) && (
-        <div className="afty-ficha ec-raiz sl-avisos">
-          {avisoEncontroDoMestre}
-          {retrato.fase === FASE.SEM_CONEXAO && <Aviso>Sem Conexão com a Sala</Aviso>}
-          {reenvio ? (
-            <Aviso acao={<button type="button" className="afty-botao" onClick={() => enviarPedidosAliados(reenvio)}>Tentar de Novo</button>}>
-              {erro ?? "Pedido Pendente"}
-            </Aviso>
-          ) : erro && <Aviso onFechar={() => setErro(null)}>{erro}</Aviso>}
-        </div>
-      )}
-      <div className="sl-corpo" data-painel={painelAberto ? "aberto" : "fechado"}>
+      <FaixaDaLuta dados={avisoEncontroDoMestre ? { ...faixa, minhas: [] } : { ...faixa, minhas: [...faixa.minhas, ...controladas.map((d) => d.combatente)] }} onEncerrar={encerrar} enviando={enviando} semTurno={!ehJogador} acoes={botaoPainel} lugar={noMapa?.barra} />
+      {avisos && (noMapa?.avisos ? createPortal(<div className="ec-avisos">{avisos}</div>, noMapa.avisos) : <div className="afty-ficha ec-raiz sl-avisos">{avisos}</div>)}
+      {noMapa?.painel && painelDaSala && createPortal(painelDaSala, noMapa.painel)}
+      {/* Embaixo do mapa inteiro a página não recebe foco. */}
+      <div className="sl-corpo" data-painel={painelAberto ? "aberto" : "fechado"} inert={noMapa ? "" : undefined}>
         <div className="sl-principal" data-ficha={fichaAberta || colega ? "sim" : undefined}>{principal}</div>
-        {painelAberto && (
-          <div className="afty-ficha ec-raiz sl-painel-raiz" id="painel-da-sala">
-            <PainelDaSala
-              retrato={retrato} cliente={escritor} meus={meus} meuCombatente={controle?.combatente ?? meuCombatente} podePedir={ehJogador}
-              abas={ehJogador ? ["colegas", "criaturas", "pedidos", "historico", "registro"] : ["colegas", "criaturas", "registro"]}
-              onAbrirColega={(id) => { setColega(id); if (!larga()) setPainelAberto(false); }}
-              onFechar={() => setPainelAberto(false)}
-            />
-          </div>
-        )}
+        {!noMapa && painelDaSala && <div className="afty-ficha ec-raiz sl-painel-raiz" id="painel-da-sala">{painelDaSala}</div>}
       </div>
     </div>
   );

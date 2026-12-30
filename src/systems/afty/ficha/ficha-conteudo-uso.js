@@ -33,7 +33,8 @@ const FLUXO_INICIO = "fluxo:inicioTurno";
 const FLUXO_REACAO = "fluxo:reacao";
 const CURAS_CONDICIONAIS = ["cura_insistencia", "cura_descarga_reanimadora", "cura_criar_medicina", "cura_invocacao_as"];
 
-export const curaAceitaAliado = (linha) => linha.alcance !== "Você" && linha.id !== "cura_ainda_de_pe" && !CURAS_CONDICIONAIS.includes(linha.id);
+export const curaExecutavel = (linha) => linha.id !== "cura_ainda_de_pe" && !CURAS_CONDICIONAIS.includes(linha.id);
+export const curaAceitaAliado = (linha) => linha.alcance !== "Você" && curaExecutavel(linha);
 
 function erroFluxo(sessao, derived, entrada) {
   const inicio = entrada.inicioTurno === true, dano = entrada.reduziuVida === true;

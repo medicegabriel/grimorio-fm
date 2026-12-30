@@ -4,6 +4,7 @@ import { AlertTriangle, ChevronRight, EyeOff, X } from "lucide-react";
 
 import { VISAO_ORDEM, VISAO_ROTULO } from "../modelo";
 import { LADO_PECA, VISAO_ICONE } from "./pecas-dados";
+import { pctNegativo } from "../../ficha/ficha-vital";
 import { useCamadaDeVoltar } from "../../../../celular/camadas";
 
 /**
@@ -67,12 +68,14 @@ export function BarraCurta({ tipo, atual, max, temp = 0, rotulo, semNumero = fal
   const teto = Math.max(1, max);
   const pct = Math.min(100, (Math.max(0, atual) / teto) * 100);
   const pctTemp = Math.min(100, (Math.max(0, temp) / teto) * 100);
+  const pctNeg = pctNegativo(atual, max);
   const nivel = max > 0 && tipo === "pv" ? ((atual / max) * 100 <= 25 ? "critico" : (atual / max) * 100 <= 50 ? "baixo" : "normal") : "normal";
   return (
     <span className="ec-barra" data-tipo={tipo} data-nivel={nivel}>
       <span className="ec-barra-rotulo">{rotulo}</span>
       <span className="ec-barra-trilho" aria-hidden="true">
         <span className="ec-barra-cheio" style={{ width: `${pct}%` }} />
+        {pctNeg > 0 && <span className="ec-barra-cheio ec-barra-negativa" style={{ width: `${pctNeg}%` }} />}
         {pctTemp > 0 && <span className="ec-barra-casca" style={{ width: `${pctTemp}%` }} />}
       </span>
       {!semNumero && (
@@ -86,10 +89,11 @@ export function BarraCurta({ tipo, atual, max, temp = 0, rotulo, semNumero = fal
 
 /* ---------- aviso ---------- */
 
-export function Aviso({ children, tom = "aviso", acao = null, onFechar = null, papel = "status" }) {
+/* `tom="neutro"` é o que não é problema (D-33), com o ícone do assunto no lugar do triângulo. */
+export function Aviso({ children, tom = "aviso", icone: Icone = AlertTriangle, acao = null, onFechar = null, papel = "status" }) {
   return (
     <div className="ec-aviso" data-tom={tom} role={papel}>
-      <AlertTriangle aria-hidden="true" />
+      <Icone aria-hidden="true" />
       <span className="ec-aviso-texto">{children}</span>
       {acao}
       {onFechar && (
@@ -227,7 +231,8 @@ export function Dialogo({ titulo, onFechar, children, rodape = null, largura = "
       if (antes && typeof antes.focus === "function" && document.contains(antes)) antes.focus();
     };
   }, []);
-  const destino = (typeof document !== "undefined" && document.querySelector(".ec-raiz")) || document.body;
+  // Quem joga com o mapa aberto tem uma raiz inerte embaixo dele (TelaDoJogador): a janela ali não recebe clique nem toque.
+  const destino = (typeof document !== "undefined" && [...document.querySelectorAll(".ec-raiz")].find((x) => !x.closest("[inert]"))) || document.body;
   return createPortal(
     <div className="ec-veu" onMouseDown={(e) => { if (e.target === e.currentTarget) onFechar(); }}>
       <div ref={caixa} className="ec-dialogo afty-card" role="dialog" aria-modal="true" aria-label={titulo} style={{ maxWidth: largura }}>
@@ -236,7 +241,7 @@ export function Dialogo({ titulo, onFechar, children, rodape = null, largura = "
           <h2 className="ec-dialogo-titulo">{titulo}</h2>
           <button type="button" className="afty-passo" onClick={onFechar} aria-label="Fechar" title="Fechar"><X aria-hidden="true" /></button>
         </div>
-        <div className="ec-dialogo-corpo">{children}</div>
+        {React.Children.toArray(children).length > 0 && <div className="ec-dialogo-corpo">{children}</div>}
         {rodape && <div className="ec-dialogo-rodape">{rodape}</div>}
       </div>
     </div>,

@@ -16,7 +16,7 @@ import { estaLigado, GRUPOS } from "./ponte";
 import { useRolagemPorChave, mapaDe } from "./rolagem-g2";
 import { Controle, Deltas, TextoRegra, Flutuante } from "./pecas";
 import { deltasDoControle, nomeDoControle, valorDoControle } from "./pecas-logica";
-import { CHAVE_GOLPE, exemploDoItem as descricaoDe, propriedadesDoGolpe } from "./efeitos-dados";
+import { CHAVE_GOLPE, exemploDoItem as descricaoDe, filhoCabe, propriedadesDoGolpe } from "./efeitos-dados";
 import { DescontarPainel } from "./Gestor";
 import { ativaPorPreparacao } from "./g2-dados";
 import { EntradaDoPreparo } from "./HabilidadesG2";
@@ -56,7 +56,7 @@ function Controles({ m, e, g, onAbrirPainel }) {
           <div key={c.id} className="e-controle">
             <span className="e-controle-nome">{nomeDoControle(c)}{!m.doItem.includes(c) && <small className="e-controle-de">De {c.dono?.nome}</small>}</span>
             <Controle c={c} m={m} />
-            {filhos(c).filter(() => estaLigado(c.estados[0], m.sessao.combate?.[c.estados[0].id])).map((s) => {
+            {filhos(c).filter((s) => estaLigado(c.estados[0], m.sessao.combate?.[c.estados[0].id]) && filhoCabe(s, m.sessao.combate)).map((s) => {
               const filho = { id: s.id, rotulo: s.label, estados: [s] };
               return (
                 <div key={s.id} className="e-controle e-controle-filho">

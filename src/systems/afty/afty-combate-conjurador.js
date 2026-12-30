@@ -295,8 +295,89 @@ const comTrava = (f, ctx, alvo) => {
     : alvo;
 };
 
-export function estadosCombateConjurador({ habilidades, tecnicas, armas = [], feiticos = [], nd, bonusFeitico = null } = {}) {
+/* ============================================================
+   O AUXILIAR NAS INVOCAÇÕES (2026-12-23)
+   ============================================================
+   Cada Auxiliar ligado ganha um filho com o Alvo dele: a própria ficha e as
+   invocações, até o número de alvos do Feitiço. Sem escolha vale na própria
+   ficha, como sempre valeu. Ficam de fora o Próprio, o Permutativo (a trava dele
+   lê os números da ficha) e o preso a uma arma. */
+export const ALVO_PROPRIO = "proprio";
+/* Na vaga de Sustentação o filho é de cada Feitiço que cabe nela (`feiticoId`), porque o tipo e o limite são dele. */
+export const estadoAlvoDoFeitico = (estadoId, feiticoId = null) => `alvoFeitico_${estadoId}${feiticoId ? `_${feiticoId}` : ""}`;
+
+/* Cada canal do Auxiliar no canal da invocação. O que ela não calcula (Margem de
+   Crítico, Alcance e Negação de RD) não tem par, e não cai nela. O Atributo passa
+   do máximo do grau, até 30 (Livro, p.219: "pode ultrapassar o seu limite natural,
+   mas nunca passar de 30"), e a marca `passaDoLimite` diz isso ao motor dela. */
+const CANAL_NA_INVOCACAO = {
+  defesa: "defesa", rdGeral: "rd", atributo: "atributo", bonusTR: "bonusTR", bonusPericia: "bonusPericia",
+  bonusAcerto: "acerto", movimento: "deslocamento", cd: "cd", danoBonus: "danoBonus", nivelDano: "danoNivel",
+};
+
+/** As linhas de UM efeito já resolvido, no espaço de canais da invocação. */
+function linhasNaInvocacao({ efeitos, dados }, nome) {
+  // Toda Rolagem sai em três canais na ficha, e na invocação é um só: Em Testes.
+  const todaRolagem = efeitos.find((e) => e.canal === "bonusPericia" && !e.alvo);
+  const linhas = todaRolagem
+    ? [{ ...todaRolagem, canal: "bonusTeste" }]
+    : efeitos.filter((e) => CANAL_NA_INVOCACAO[e.canal]).map((e) => ({
+      ...e, canal: CANAL_NA_INVOCACAO[e.canal], ...(e.canal === "atributo" ? { passaDoLimite: true } : {}),
+    }));
+  // O Dado Extra da invocação viaja como o máximo do dado (`dadoDoMaximo`).
+  for (const d of dados) {
+    if (d.momento !== "durante") continue;
+    linhas.push({ canal: "ataqueDanoAdicional", expr: String(d.dados * d.faces), origem: `feiticoAuxiliar:${nome}`, nome });
+  }
+  return linhas;
+}
+
+/** Quantos alvos o Feitiço tem quando pode cair numa invocação, ou 0. */
+function alvosNaInvocacao(f, ctx) {
+  if (f?.tipo !== "auxiliar" || f.liturgia || f.armaAuxId || f.alcancePropria) return 0;
+  if (trocasDoFeitico(f, ctx).length) return 0;
+  const { calc, subs, configDe } = efeitosDoFeiticoLigado(f, ctx);
+  // O prejuízo é para inimigo.
+  const cai = subs.some((s) => s.efeito !== "prejuizoRolagem" && linhasNaInvocacao(efeitosDeAuxiliarResolvido(s, configDe(s), ""), "").length);
+  return cai ? Math.max(1, Math.trunc(Number(calc.alvos) || 1)) : 0;
+}
+
+/* Feitiços não somam entre si, e na invocação também não: por alvo e canal fica o
+   maior. O prejuízo e o dado extra passam inteiros, como na ficha. */
+function semSomaEntreFeiticos(linhas) {
+  const maior = new Map();
+  const chave = (e) => [e.invocacaoAlvo, e.exclusivo, e.canal, e.alvo ?? ""].join("|");
+  for (const e of linhas) {
+    if (!e.exclusivo || !(Number(e.expr) > 0)) continue;
+    const atual = maior.get(chave(e));
+    if (!atual || Number(e.expr) > Number(atual.expr)) maior.set(chave(e), e);
+  }
+  return linhas.filter((e) => !e.exclusivo || !(Number(e.expr) > 0) || maior.get(chave(e)) === e);
+}
+
+export function estadosCombateConjurador({ habilidades, tecnicas, armas = [], feiticos = [], nd, bonusFeitico = null, invocacoes = [] } = {}) {
   const estados = [];
+  /* O filho com o Alvo de UM Feitiço. Na vaga (`naVaga`) ele só vale com aquele Feitiço nela. */
+  const comAlvo = (pai, f, naVaga = false) => {
+    const alvos = lista(invocacoes).length ? alvosNaInvocacao(f, ctxBase) : 0;
+    if (!alvos) return;
+    estados.push({
+      id: estadoAlvoDoFeitico(pai.id, naVaga ? f.id : null),
+      label: alvos > 1 ? "Alvos" : "Alvo",
+      tipo: alvos > 1 ? "multi" : "opcao",
+      // Sem escolha o alvo é a própria ficha, e o controle mostra isso em vez de "Nenhuma".
+      ...(alvos > 1 ? { maxSelecionados: alvos, cheioTitulo: "Todos os Alvos Escolhidos" } : { opcaoPadrao: ALVO_PROPRIO }),
+      opcoes: [
+        { id: ALVO_PROPRIO, label: "Você" },
+        ...lista(invocacoes).map((i) => ({ id: i.id, label: i.nome || "Invocação Sem Nome" })),
+      ],
+      requerEstado: pai.id,
+      ...(naVaga ? { requerOpcao: f.id } : {}),
+      // O alvo escolhido fica guardado com o Feitiço desligado, e sozinho não é um efeito ligado.
+      soComPai: true,
+      dono: pai.dono,
+    });
+  };
   // O bônus por Feitiço (`nivelFeitico`) entra também aqui: o efeito que só existe
   // no nível de cima não pode esconder o Feitiço da escolha.
   const ctxBase = { nd, habilidades, bonusFeitico };
@@ -337,14 +418,17 @@ export function estadosCombateConjurador({ habilidades, tecnicas, armas = [], fe
     ? 3
     : temAlguma(habilidades, SUSTENTACAO_AVANCADA_IDS) ? 2 : 1;
   if (opcoesSustentadas.length > 0) {
+    const sustentaveis = lista(feiticos).filter((f) => opcoesSustentadas.some((o) => o.id === f.id));
     for (let i = 1; i <= maxSustentados; i += 1) {
-      estados.push({
+      const vaga = {
         id: `sustentacaoFeitico${i}`,
         label: `Sustentação ${i}`,
         tipo: "opcao",
         opcoes: opcoesSustentadas,
         dono: DONO_FEITICOS,
-      });
+      };
+      estados.push(vaga);
+      for (const f of sustentaveis) comAlvo(vaga, f, true);
     }
   }
 
@@ -353,13 +437,15 @@ export function estadosCombateConjurador({ habilidades, tecnicas, armas = [], fe
     const ligavel = (f?.tipo === "auxiliar" && !auxiliarSustentado(f))
       || (ehTransformacao(f) && !transformacaoSustentada(f));
     if (!ligavel || !f.id || !utilizavel(f) || f.liturgia) continue;
-    estados.push(comTrava(f, ctxBase, {
+    const liga = comTrava(f, ctxBase, {
       id: estadoLigadoDoFeitico(f.id),
       label: f.nome || "Feitiço Sem Nome",
       tipo: "bool",
       feiticoId: f.id,
       dono: DONO_FEITICOS,
-    }));
+    });
+    estados.push(liga);
+    comAlvo(liga, f);
   }
   return estados;
 }
@@ -586,6 +672,19 @@ function comOrigemMarcial(efeitos, f) {
   }));
 }
 
+/* Onde o Feitiço ligado cai: `{ proprio, invocacoes }`. Lê o filho do estado que o ligou. */
+function alvosDoLigado(f, combate, estados, ctx) {
+  const soVoce = { proprio: true, invocacoes: [] };
+  const pai = estados.find((e) => (e.feiticoId ? e.feiticoId === f.id && combate[e.id] : e.id !== ESTADO_ESGRIMISTA && combate[e.id] === f.id));
+  const filho = pai && estados.find((e) => e.id === estadoAlvoDoFeitico(pai.id, pai.feiticoId ? null : f.id));
+  const limite = filho ? alvosNaInvocacao(f, ctx) : 0;
+  if (!limite) return soVoce;
+  const validos = new Set(filho.opcoes.map((o) => o.id));
+  const ids = [combate[filho.id]].flat().filter((id) => validos.has(id)).slice(0, limite);
+  if (!ids.length) return soVoce;
+  return { proprio: ids.includes(ALVO_PROPRIO), invocacoes: ids.filter((id) => id !== ALVO_PROPRIO) };
+}
+
 export function resolveAuxiliaresAtivos(creature, combate, estados, ctx = {}) {
   const feiticos = lista(creature?.feiticos);
   const ids = idsAuxiliaresAtivos(combate, estados, feiticos);
@@ -595,12 +694,14 @@ export function resolveAuxiliaresAtivos(creature, combate, estados, ctx = {}) {
   // A troca do Bônus em Ataque que perde Margem, que o `resolveDano` aplica arma a
   // arma. O id do Feitiço vai junto para a trava saber se ele pegou em alguma.
   const permutasDeMargem = [];
+  const efeitosInvocacao = [];
   for (const id of ids) {
     const f = feiticos.find((x) => x.id === id);
     if (!f || f.liturgia) continue;
     // Auxiliar ou Transformação: o resolvedor devolve os efeitos no mesmo formato.
-    const { calc, subs, configDe } = efeitosDoFeiticoLigado(f, ctx);
+    const { calc, subs, configDe } = efeitosDoFeiticoLigado(f, { ...ctx, ritual: ctx.rituais?.[id] });
     const nome = f.nome || "Feitiço Sem Nome";
+    const alvos = alvosDoLigado(f, combate, estados, ctx);
     for (const sub of subs) {
       if (f.armaAuxId && !ctx.armasEquipadas?.includes(f.armaAuxId)) continue;
       const resolvido = efeitosDeAuxiliarResolvido(sub, configDe(sub), nome);
@@ -609,6 +710,10 @@ export function resolveAuxiliaresAtivos(creature, combate, estados, ctx = {}) {
           canal: e.canal === "bonusAcerto" ? "acertoArma" : e.canal, alvo: f.armaAuxId }));
         resolvido.dados = resolvido.dados.map((d) => ({ ...d, armaAuxId: f.armaAuxId }));
       }
+      for (const invocacaoAlvo of alvos.invocacoes) {
+        efeitosInvocacao.push(...comOrigemMarcial(linhasNaInvocacao(resolvido, nome), f).map((e) => ({ ...e, invocacaoAlvo })));
+      }
+      if (!alvos.proprio) continue;
       efeitos.push(...comOrigemMarcial(resolvido.efeitos, f));
       dados.push(...resolvido.dados);
       for (const m of lista(resolvido.margem)) permutasDeMargem.push({ ...m, feiticoId: id });
@@ -624,7 +729,7 @@ export function resolveAuxiliaresAtivos(creature, combate, estados, ctx = {}) {
         : 0,
     });
   }
-  return { ativos, efeitos, dados, permutasDeMargem };
+  return { ativos, efeitos, dados, permutasDeMargem, efeitosInvocacao: semSomaEntreFeiticos(efeitosInvocacao) };
 }
 
 /**

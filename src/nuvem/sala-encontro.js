@@ -31,7 +31,7 @@ import { derivarMundo, gravarVttDoEncontro, lerVttDoEncontro, reaplicarSobre } f
 import { CHAVES_INVENTARIO, inventarioDoGrupo } from "../systems/afty/encontros/listas";
 import { aplicarRemoto, ler as lerDaLoja } from "../systems/afty/ficha/sessao-loja";
 import { deriveAfty } from "../systems/afty/afty-derive";
-import { estavel, FASE } from "./sala-cliente";
+import { estavel, FASE, partesRecuperadas } from "./sala-cliente";
 import { sessaoParaODono, sessaoDoMestre } from "./sala-oculto";
 import { sinaisDoJogador, guardarSinais, rolagensNovas, rolagemParaASala, nomesDosMembros,
   pedidoComEfeito, sinaisDeAliados } from "./sala-telas";
@@ -238,6 +238,7 @@ export function useSalaDoEncontro({ cliente, lista, encontroId, loja = null, ler
   const encontroRef = useRef(encontro);
   const estadoRef = useRef(null);
   const listaRef = useRef(lista);
+  const { grupo } = lista;
   useLayoutEffect(() => { encontroRef.current = encontro; listaRef.current = lista; });
 
   const autor = useMemo(() => ({ conta, papel: "mestre", combatente: null }), [conta]);
@@ -534,13 +535,13 @@ export function useSalaDoEncontro({ cliente, lista, encontroId, loja = null, ler
   }, [cliente, registrarFalha]);
 
   useEffect(() => {
-    if (!loja || !vttLigado()) return;
+    if (!loja || !vttLigado(undefined, grupo)) return;
     let vivo = true;
     import("./sala-macros").then(({ receberMacros }) => {
       if (vivo) loja.receberMacros(receberMacros(retrato.operacoes, encontroRef.current?.macros));
     }).catch((e) => registrarFalha("macros", e));
     return () => { vivo = false; };
-  }, [loja, retrato.operacoes, registrarFalha]);
+  }, [loja, grupo, retrato.operacoes, registrarFalha]);
 
   const aoExecutar = useCallback((saida, antes) => {
     // Modelo 2: o Registro conta só o que o banco aceitou, então tudo daqui espera o lance da ação. Os eventos de sistema vão
@@ -549,7 +550,7 @@ export function useSalaDoEncontro({ cliente, lista, encontroId, loja = null, ler
       loja.depoisDoLance((lance) => {
         registrarDaAcao(saida, antes, { comSistema: false });
         const depois = saida.mundo?.encontro;
-        if (!vttLigado() || (!depois?.macros && !antes.encontro.macros)) return;
+        if (!vttLigado(undefined, grupo) || (!depois?.macros && !antes.encontro.macros)) return;
         import("./sala-macros").then(async ({ publicarMacros, eventosDaSala }) => {
           await publicarMacros(cliente, antes, saida, () => idNovo("mx"));
           if (!saida.idExecucao) eventosDaSala(lance, depois, autor, estadoRef.current?.acoes);
@@ -558,7 +559,7 @@ export function useSalaDoEncontro({ cliente, lista, encontroId, loja = null, ler
       return;
     }
     registrarDaAcao(saida, antes, { comSistema: true });
-  }, [m2, loja, registrarDaAcao, cliente, registrarFalha, autor]);
+  }, [m2, loja, grupo, registrarDaAcao, cliente, registrarFalha, autor]);
 
   /* ---------- a sincronização, a cada mudança do Encontro ou da Sala ---------- */
 
@@ -641,7 +642,7 @@ export function useSalaDoEncontro({ cliente, lista, encontroId, loja = null, ler
     const fichasDoMundo = est?.fichas ?? {};
     const sessoesDoMundo = est?.sessoes ?? {};
     for (const c of e.combatentes) {
-      if (ehDaSala(c) || c.tipo === TIPO.MARCADOR || !r.resumos?.[c.id]) continue;
+      if (ehDaSala(c) || c.tipo === TIPO.MARCADOR || !r.resumos?.[c.id] || aindaMarcadorNaSala(c, r.resumos[c.id])) continue;
       if (m2) {
         // Modelo 2: só a ficha sobe daqui (a sessão vai no lance). A ficha do banco já está lá, e o marcador de lugar
         // (a ficha que ainda não chegou) não sobe.
@@ -688,7 +689,7 @@ export function useSalaDoEncontro({ cliente, lista, encontroId, loja = null, ler
 
     /* 4. O resumo de quem o Mestre deriva (o do jogador também: assim o resumo fica em dia com o dono fora). */
     for (const c of e.combatentes) {
-      if (c.tipo === TIPO.MARCADOR || !r.resumos?.[c.id]) continue;
+      if (c.tipo === TIPO.MARCADOR || !r.resumos?.[c.id] || aindaMarcadorNaSala(c, r.resumos[c.id])) continue;
       const resumo = est?.derivado?.resumos?.[c.id];
       if (resumo) cliente.publicarResumo(c.id, resumo).catch(falha("resumo"));
     }
@@ -878,10 +879,10 @@ export function comRegrasDoVtt(encontro, armazem = globalThis.localStorage) {
 
 /**
  * O gancho do mapa (T-32): sobe as cenas e os blocos do Encontro ANTES da publicação e devolve o Encontro com a mesa do mapa em
- * `regras`. Tudo chega por `import()`, só com `dev_vtt` e com cena na chave. Qualquer falha devolve o Encontro como veio.
+ * `regras`. Tudo chega por `import()`, só com o mapa ligado no `grupo` da Sala e com cena na chave. Qualquer falha devolve o Encontro como veio.
  */
-export async function prepararMapaNaSala({ salaId, encontro, armazem = globalThis.localStorage }) {
-  const chave = vttLigado(armazem) ? lerVttDoEncontro(encontro.id, armazem).chave : null;
+export async function prepararMapaNaSala({ salaId, encontro, grupo, armazem = globalThis.localStorage }) {
+  const chave = vttLigado(armazem, grupo) ? lerVttDoEncontro(encontro.id, armazem).chave : null;
   if (!chave) return encontro;
   try {
     const [vtt, cenas, midia, { baseDaMidia }] = await Promise.all([
@@ -924,6 +925,12 @@ export function fichaParaSubir(ficha, doBanco) {
   return !doBanco || estavel(ficha) !== estavel(doBanco);
 }
 
+/**
+ * O Ligar Ficha (2026-12-29) já trocou o marcador aqui, e o banco ainda não. A ficha e o resumo esperam o lance: antes dele o banco os
+ * recusa ("Combatente sem Ficha"), e a ficha ficaria marcada como enviada. A linha nova do resumo chama a sincronização de novo.
+ */
+export const aindaMarcadorNaSala = (c, resumo) => c.tipo !== TIPO.MARCADOR && resumo?.tipo === TIPO.MARCADOR;
+
 /* A ficha de cada personagem do Mestre, pelo inventário do aparelho (a lista não guarda a ficha do ligado). */
 function fichasDosLigados(encontro, lerFicha) {
   const out = {};
@@ -950,7 +957,7 @@ function marcarAbrindo(encontroId, sim) {
  * Cria a Sala para um Encontro do Mestre e marca o Encontro com ela. `criarSala` é a RPC (sala-rede.js). A tela da 7c
  * chama isto pelo botão Abrir Sala. Devolve `{ salaId, codigo }`.
  *
- * Com `dev_vtt` (T-31) a Sala nasce no modelo 2, se o interruptor do servidor deixar (`criar_sala` devolve o modelo que
+ * Com o mapa ligado no grupo da lista (T-31, T-52) a Sala nasce no modelo 2, se o interruptor do servidor deixar (`criar_sala` devolve o modelo que
  * valeu, lido de volta em `salas.modelo`): o Encontro preparado é publicado pelo primeiro lance ANTES de qualquer jogador
  * entrar, e o Encontro do aparelho guarda só `{ id, codigo, modelo }` (o segredo é do servidor).
  */
@@ -960,7 +967,7 @@ export async function abrirSalaDoEncontro({ lista, encontroId, senha, criarSala,
   if (!e) throw new Error("Encontro Ausente");
   // A Sala que o Encontro guarda só é reaproveitada se ainda está aberta (ela pode ter fechado sozinha, parada).
   if (e.sala?.id && !e.sala.fechadaEm && (!verSala || await verSala(e.sala.codigo))) return { salaId: e.sala.id, codigo: e.sala.codigo };
-  if (vttLigado(armazem)) {
+  if (vttLigado(armazem, lista.grupo)) {
     marcarAbrindo(encontroId, true);
     try {
       const rede = redeVtt ?? redeDaSala();
@@ -976,7 +983,7 @@ export async function abrirSalaDoEncontro({ lista, encontroId, senha, criarSala,
         const comRegras = comRegrasDoVtt({ ...e, sala: { id: nova.sala_id, codigo: nova.codigo, modelo: MODELO_SALA.VTT } }, armazem);
         await publicarEncontro({
           salaId: nova.sala_id, rede,
-          encontro: prepararMapa ? await prepararMapa({ salaId: nova.sala_id, encontro: comRegras, armazem }) : comRegras,
+          encontro: prepararMapa ? await prepararMapa({ salaId: nova.sala_id, encontro: comRegras, grupo: lista.grupo, armazem }) : comRegras,
           segredo, lerSessaoLocal, fichasLocais: fichasDosLigados(e, lerFicha),
         });
         return { salaId: nova.sala_id, codigo: nova.codigo, modelo: MODELO_SALA.VTT };
@@ -995,18 +1002,13 @@ export async function abrirSalaDoEncontro({ lista, encontroId, senha, criarSala,
 /**
  * O Finalizado do Mestre que criou uma Sala do modelo 2 (T-31): o Encontro vem do banco (`recuperar_encontro`) com as fichas e
  * as sessões das criaturas, o Registro vem do retrato, e a chave do VTT do aparelho recebe o movimento e as fichas no mapa
- * do servidor (por `gravarVttDoEncontro`, o único caminho, que só grava com `dev_vtt`). A confirmação da recuperação (que
+ * do servidor (por `gravarVttDoEncontro`, o único caminho, que só grava com o mapa ligado no grupo da lista). A confirmação da recuperação (que
  * apaga a mídia) é de T-66 e não sai daqui.
  */
 export async function finalizarDoCriador({ salaId, lista, retrato, rede = redeDaSala(), armazem = globalThis.localStorage }) {
   const rec = await rede.recuperarEncontro(salaId);
   if (!rec?.documento) return null;
-  const fichas = {};
-  const sessoes = {};
-  for (const f of rec.fichas ?? []) {
-    if (f?.parte === "ficha") fichas[f.combatente] = f.dados;
-    else if (f?.parte === "sessao") sessoes[f.combatente] = f.dados;
-  }
+  const { fichas, sessoes } = partesRecuperadas(rec.fichas);
   let segredo = "";
   try { segredo = await rede.segredoDaSala(salaId); } catch { segredo = ""; }
   const local = lista.encontros.find((x) => x.sala?.id === salaId) ?? null;
@@ -1037,7 +1039,7 @@ export async function finalizarDoCriador({ salaId, lista, retrato, rede = redeDa
     ...base,
     ...(chave?.movimento ? { movimento: { ...(base.movimento ?? {}), ...chave.movimento } } : {}),
     ...(tokens ? { tokens } : {}),
-  }), { armazem, idsDosCombatentes: final.combatentes.map((c) => c.id) });
+  }), { armazem, grupo: lista.grupo, idsDosCombatentes: final.combatentes.map((c) => c.id) });
   marcarRecebida(salaId);
   return { encontroId: id, vtt };
 }

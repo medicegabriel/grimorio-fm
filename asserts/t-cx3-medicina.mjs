@@ -7,7 +7,7 @@ const { aplicarAddons } = await import(R + "afty-addons.js");
 const { rolarDano } = await import(R + "ficha/ficha-rolagem.js");
 const { criarEncontro, criarCombatente, definirIniciativa } = await import(R+"encontros/afty-encontro.js");
 const { redutorDeEncontro } = await import(R+"encontros/usar-encontro-afty.js");
-const { usaCuraConteudo, conteudoComAlvo, curasParaSintonizar, usaSintonizacaoVital } = await import(R + "ficha/ficha-conteudo-uso.js");
+const { usaCuraConteudo, conteudoComAlvo, curasParaSintonizar, usaSintonizacaoVital, curaExecutavel, curaAceitaAliado } = await import(R + "ficha/ficha-conteudo-uso.js");
 const M = await import(R + "ficha/ficha-conteudo-medicina.js");
 const S = await import(R + "ficha/ficha-sessao.js");
 let ok = 0, seq = 0;
@@ -134,6 +134,10 @@ for (const sistema of ["player","afty"]) {
 
 const mistos = rolarDano({rotulo:"Cura",tom:"cura",grupos:[{dados:1,faces:6},{dados:2,faces:10}],detalharDados:true},()=>0);
 t("rolador informa faces de cada grupo",[...M.dadosParaMedicina(mistos).map(x=>x.faces)],[6,10,10]);
+
+// A linha de Cura da aba Ações oferece a Medicina nas curas executáveis, inclusive nas só em você.
+t("cura só em você é executável e não aceita aliado",[curaExecutavel({id:"cura_revigorar",alcance:"Você"}),curaAceitaAliado({id:"cura_revigorar",alcance:"Você"})],[true,false]);
+t("Ainda de Pé não é executável",curaExecutavel({id:"cura_ainda_de_pe"}),false);
 
 if (erros.length) { console.error(erros.join("\n")); process.exitCode = 1; }
 else console.log("TODOS OS "+ok+" ASSERTS PASSARAM");

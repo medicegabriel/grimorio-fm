@@ -4,7 +4,7 @@ Guia do Encontro novo, que junta a 2.5.2 e o Afty num modelo só e serve de base
 O plano aprovado está em `C:/Projetos/Grimorio/PLANO-APROVADO-ENCONTRO-UNIFICADO-SALA.md`, fora do
 repositório, e o andamento por etapa em `PROGRESSO-ENCONTRO-UNIFICADO-SALA.md`, ao lado dele.
 
-O **mapa dos Encontros (VTT)**, feito em dezembro de 2026, fica atrás da chave de aparelho `dev_vtt` e tem seção própria:
+O **mapa dos Encontros (VTT)**, feito em dezembro de 2026, vale por padrão no grupo `afty` desde 2026-12-26 e no `site` a partir de 2026-12-30 (`GRUPOS_DO_VTT`), e tem seção própria:
 "O mapa (VTT)".
 
 Estado em 2026-11-18: as etapas 1 a 7c estão prontas e esta documentação foi conferida contra o código na 8a. **As telas novas estão ligadas**
@@ -447,7 +447,7 @@ Links antigos de `/`, `/Encontros` e `/Player` abrem os endereços públicos atu
 `/Eclesiastes/Encontros` e um Encontro em `/Eclesiastes/Encontros/<id>`. A pilha de navegação também grava o endereço dessas
 telas. Na Era de Ouro a navegação dentro do app conserva o endereço de instalação.
 
-A lista e o detalhe públicos usam o menu lateral da Central de Jogo. Início abre a Home, Criatura e Jogador abrem as bibliotecas correspondentes, e Encontros leva à lista no contexto da biblioteca atual. Dentro de um encontro, a trilha da biblioteca abre diretamente a biblioteca e a trilha de Encontros volta à lista, inclusive quando o detalhe foi aberto por link. Em desktop de largura média, a lateral usa ícones enquanto a luta está ativa para reservar espaço à mesa.
+A lista e o detalhe públicos usam o menu lateral da Central de Jogo. Início abre a Home, Criatura e Jogador abrem as bibliotecas correspondentes, e Encontros e Salas leva à aba única no contexto da biblioteca atual. Dentro de um encontro, a trilha da biblioteca abre diretamente a biblioteca e a trilha de Encontros volta à lista, inclusive quando o detalhe foi aberto por link. Em desktop de largura média, a lateral usa ícones enquanto a luta está ativa para reservar espaço à mesa.
 
 ⚠ **A fronteira é a chave do inventário**, não o `mesa` da ficha (o import da Guilda não carimba
 `mesa`). `classificarNaChave(ficha, chave)`:
@@ -485,7 +485,7 @@ com o VTT. Ao contrário das listas, esta chave não vai para a nuvem pessoal pe
   na leitura, e só uma recolocação, que nasce com a versão seguinte, restaura o token.
 - **Recusas sem gravar:** chave de versão mais nova (Mapa de Versão Mais Nova), texto que não é chave (Mapa Ilegível) e chave acima
   de 200.000 caracteres (Mapa no Limite). O aviso vai para o `aviso` da tela.
-- **Atrás de `dev_vtt`:** sem a chave de aparelho, nada lê, grava ou apaga. Na Sala, a opção `fonteVtt` (`ler`, `ouvir`,
+- **Atrás de `vttLigado`:** com o mapa desligado no grupo, nada lê, grava ou apaga. Na Sala, a opção `fonteVtt` (`ler`, `ouvir`,
   `gravar(passo, { encontro })`) troca o armazém pelo servidor, e sem ela o VTT fica desligado.
 - **Apagar:** `apagarVttDoEncontro(id)` vai pela ponte `globalThis.__fmNuvemVtt` (lápide na nuvem) e, sem ela, só tira a chave do
   aparelho. O Finalizado e a recuperação da Sala gravam a chave pronta por `gravarVttDoEncontro(id, () => chave)`, sem podar órfão.
@@ -494,7 +494,7 @@ O que ficou em aberto está em `docs/a-fazer.md`, "VTT, T-04".
 
 ### O ataque no mapa (VTT, T-38, T-41 e T-42, 2026-12-21)
 
-Atrás de `dev_vtt`, o Mestre ataca pelo item Atacar do menu do token (`vtt/menu/item-atacar.js`), que abre
+Com o mapa ligado, o Mestre ataca pelo item Atacar do menu do token (`vtt/menu/item-atacar.js`), que abre
 `vtt/telas/AtaqueNoMapa.jsx`. A tela só desenha: as contas são dos itens de `vtt/automacao/`, juntados pela ponte
 `ataque-no-mapa.js` (as telas do VTT não importam o modelo nem os motores, assert `t-vtt-telas`).
 
@@ -509,21 +509,24 @@ Atrás de `dev_vtt`, o Mestre ataca pelo item Atacar do menu do token (`vtt/menu
   ficam numa fila da tela (não em `encontro.pedidos`): Sugerir mostra Enviar e Dispensar, depois Aceitar e Dispensar. O aceite
   gasta a reação na Ficha do Afty e abre o golpe medido do ponto de saída, só com usos corpo a corpo. Na Sala modelo 2 o
   pedido vai ao controlador (`src/nuvem/sala-reacoes.js`) e o jogador responde pela tela
-  `sala-ui/ReacoesDoJogador.jsx`, com `dev_vtt`.
+  `sala-ui/ReacoesDoJogador.jsx`, com o mapa ligado.
 - **O jogador** (2026-12-22, `src/nuvem/sala-ataque.js`): ataca pelo menu do alvo, rola na própria ficha e manda o pedido de Dano. Para
   ele Fora de Alcance, Sem Linha de Visão e Cobertura Total só avisam (seção 2.9 e DR-06 do plano), e o aviso vai no pedido
   (`avisosDoPedido`) para o Mestre confirmar. Com alvo de outro jogador o pedido vai sem o aviso, que contaria a posição do atacante.
 
 ## O mapa (VTT)
 
-Mapa com tokens dentro do Encontro, em `src/systems/afty/encontros/vtt/`. Tudo atrás da chave de aparelho
-`localStorage.dev_vtt` (`vttLigado`, `rota-encontros.js`) até a liberação (T-52). O sistema continua vindo da ficha, e nada do
+Mapa com tokens dentro do Encontro, em `src/systems/afty/encontros/vtt/`. Tudo atrás de
+`vttLigado(armazem, grupo)` (`rota-encontros.js`, T-52): os grupos `afty` e `site` ligam sozinhos, e os outros só com a chave de aparelho
+`localStorage.dev_vtt`. O grupo é o da lista ou o da Sala, e sem ele vale o da página (na Sala, `definirGrupoDaPagina`). Um
+Encontro com mapa aberto em outro grupo não toca na chave nem na cena. Uso novo de `vttLigado` precisa entrar na contagem do
+assert `t-vtt-liberacao`. O sistema continua vindo da ficha, e nada do
 mapa entra em `config` nem no combatente. Os contratos entre as partes são os `contrato-*.js`.
 
 | Pasta ou arquivo | O que tem |
 |---|---|
-| `telas/` | a porta (`MapaDoEncontro.jsx`), a moldura, os dois desenhistas (Canvas 2D e PixiJS), gestos, câmera e os painéis |
-| `ferramentas/` | Medir, Área (gabaritos), Desenhar, Notas, Ping, Paredes, Luzes, Névoa, camadas, a visão e o Revelar ao Ser Visto |
+| `telas/` | a porta (`MapaDoEncontro.jsx`), a moldura (`MolduraDoMapa.jsx`, com `ilhas.jsx`, `arranjo.js` e `usar-ilhas.js`), os dois desenhistas (Canvas 2D e PixiJS), gestos, câmera e os painéis |
+| `ferramentas/` | Medir, Área (gabaritos), Desenhar, Ping, o Prender no Mapa das notas, Paredes, Luzes, Névoa, camadas, a visão e o Revelar ao Ser Visto |
 | `automacao/` | alcance e linha de visão, área em vários alvos, ataque, cobertura e flanco, reações, com o catálogo e os modos |
 | `menu/` | o menu do token e os itens de fora (Atacar, delegação) |
 | `importar/`, `exportar/`, `pacote.js` | UVTT, Foundry do Dungeon Alchemist, imagem com calibração manual, os tetos (`limites.js`), a volta para UVTT e o pacote `.grimorio-cena` |
@@ -533,13 +536,14 @@ mapa entra em `config` nem no combatente. Os contratos entre as partes são os `
 
 - **Cena e chave.** A posição dos tokens mora na chave do VTT do Encontro (acima). A cena (paredes, portas, luzes, regiões,
   névoa, desenhos, notas e os pisos) mora em `afty_cena_v1:<id>` e várias lutas podem abrir a mesma. No cabeçalho, o Mestre
-  tem Criar Cena, Importar Mapa (desligado no toque), Mapa e Cenas Salvas, onde fica o Exportar UVTT.
+  tem Criar Cena, Importar Mapa (desligado no toque), Mapa e Cenas Salvas, onde fica o Exportar UVTT. Com o mapa aberto,
+  Importar Mapa e Cenas Salvas ficam no trilho.
 - **Ações e movimento.** `ACOES_DO_VTT` (`redutor.js`) mexe só na chave: `acoes.vtt(passoDoVtt(acao))`. O movimento tem Desfazer
   próprio pela trilha. Voltar Turno e Desfazer do Encontro não movem token.
 - **Visão.** O polígono de visão, a luz, a névoa manual e a memória explorada são calculados num Worker (`visao-worker.js`). A
   Prévia de Jogador roda a mesma projeção que a Sala usa.
 - **O que ainda não faz.** Esconder uma camada no painel Ferramentas só guarda a escolha, o desenho não muda. O pacote
-  `.grimorio-cena` tem tela para importar, não para exportar. Ordem, Ficha e Registro não são painéis do mapa.
+  `.grimorio-cena` tem tela para importar, não para exportar.
 - **Automação.** Os itens têm o modo da mesa (Automático, Sugerir ou Desligado). No ataque com arma de Afty para Afty o dano é
   sempre confirmado pela Ficha (decisão do autor). O tipo do dano entre as edições é traduzido sempre e não é item. A condição
   que entra pela falha no TR leva quem atacou, e a duração desce no fim do turno dele. Os itens não são chamados um a um: a tela
@@ -550,6 +554,167 @@ mapa entra em `config` nem no combatente. Os contratos entre as partes são os `
   extensões, macros e reações. O banco, o cliente, a mídia e os interruptores estão em `docs/nuvem-supabase.md`.
 - **O que não passou.** O orçamento de tempo real (T-36) reprovou, e o Worker da mídia ainda não foi publicado (os dois no
   guia da nuvem). O que ficou aberto está em `docs/a-fazer.md`, nas seções "VTT".
+
+### A moldura do mapa (revisão visual, 2026-12-24 e 2026-12-25)
+
+O mapa ocupa a área toda e a interface fica em ilhas por cima dele (norma D-109). É o padrão desde 2026-12-25, com o mapa ainda
+atrás de `dev_vtt`. A chave de aparelho `afty_mapa_moldura_aparelho_v1` em `fixa` traz de volta as barras em volta do mapa, por
+Configurações, Avançadas, Moldura. Sem a chave, ou com valor estranho, vale a `flutuante`. `dev_moldura_encontros` é outra
+coisa: repinta as telas dos Encontros e não muda o mapa.
+
+O tamanho que conta é o da moldura, e as contas são todas de `telas/arranjo.js`:
+
+| Tamanho | O que muda |
+|---|---|
+| ilhas | 640 de largura por 560 de altura, ou mais |
+| celular | abaixo de um dos dois: barra fixa e uma folha só. Com pouca altura e mais largo do que alto, é o deitado |
+| painel | ao lado a partir de 900 de largura, embaixo antes disso |
+| turno e trilho inteiros | 1360 de largura e 660 de altura. Antes disso, o que é raro vai para o Mais |
+
+- **Mestre, em ilhas.** Cena e Sala em cima, ferramentas no trilho à esquerda, turno embaixo no meio, câmera embaixo à direita
+  e os painéis (Ordem, Ficha, Registro, Prévia de Jogador, Notas, Materiais, Ferramentas e Configurações) numa
+  coluna de ícones à direita. As opções de Desenhar, Área, Névoa, Paredes e Luzes abrem num cartão ao lado da ferramenta, sem
+  fechar o painel. O painel Ferramentas ficou só com as Camadas.
+- **Opções da ferramenta** (autor, 2026-12-25). `OpcoesDaFerramenta.jsx`, declarado em `painel.js` com `ferramentas` e
+  `soNoCartao`: cartão nas ilhas, folha no celular (abre ao escolher a ferramenta e volta pelo botão Opções) e, na moldura fixa,
+  dentro do painel Ferramentas. Os avisos da ferramenta aparecem junto dos outros avisos do mapa.
+- **Desenhar** (autor, 2026-12-25). Selecionar é um modo ao lado das formas, para todos os papéis que desenham. Clicar seleciona,
+  com folga de 12 px no mouse e 22 no toque, Shift ou Ctrl soma, arrastar move, uma cor troca a do selecionado, e Delete,
+  Backspace ou o botão Apagar tiram. O contorno do selecionado é claro (D-107). Quem joga só alcança o que é dele, e o Mestre
+  alcança tudo. Desfazer e Ctrl+Z voltam o que foi feito desde que a ferramenta ligou, até 50 passos. Na Sala, o desenho de outra
+  pessoa que o Mestre apaga e desfaz volta em nome do Mestre, porque o banco grava o autor pela conta. As peças de seleção
+  (`marcas.js`) são as mesmas da Área.
+- **Medir** (autor, 2026-12-25). Apertar, arrastar e soltar: linha clara com base escura do centro do token ou da casa até o
+  centro da casa do cursor, bolinha em cada ponta, e a distância junto do cursor ou acima do dedo, do mesmo tamanho em qualquer
+  zoom. Soltar apaga. Soltar com Shift guarda um ponto de passagem. A do arrasto de token é só da tela de
+  quem arrasta.
+- **Área** (autor, 2026-12-25). Cone, Linha, Esfera, Cilindro e Quadrado são botões iguais, com o tamanho em metros ao lado. O
+  tamanho manda, e a mira só escolhe a direção ou o lugar. Cone e Linha saem do token selecionado ou, sem ele, do token ou da casa
+  do primeiro clique, e giram com o eixo no cursor até o clique que confirma. Shift trava em passos de 15 graus. Os outros tipos
+  seguem o cursor e um clique coloca. Apertar, arrastar e soltar faz tudo de uma vez, e é o jeito do dedo. A colocada fica
+  selecionada: arrastar move, a alça da ponta gira, e Delete, Esc ou Apagar tiram. É uma por vez, só na tela de quem a fez, e
+  some ao trocar de ferramenta. Os alvos são recalculados ao confirmar e ao soltar um ajuste, e a janela Alvos do Gabarito só
+  abre com algum alvo dentro. O Quadrado mede pelo lado, por decisão do autor: 9 m são 6 por 6 quadrados. O Livro não diz como medir.
+- **Régua e Área ao vivo na Sala** (autor, 2026-12-25). Enquanto alguém mede ou mira, os outros veem em azul ou na cor da Área, com o nome
+  de quem mede (`sala-medidas.js`, `transmitir.js`, `ao-vivo.js`). Vai do aparelho de quem mede aos Mestres, e o do Mestre que calcula a
+  visão repassa a cada conta só o que ela vê por inteiro: todos os trechos da régua, ou todos os quadrados da Área. Saindo ou apontando
+  para um token que a conta não recebe, a medida se cala para ela até o gesto acabar. A do Mestre fica escondida até ele ligar
+  **Mostrar à Sala**, no cartão da ferramenta e, na Régua do celular, embaixo do mapa. O botão desliga ao largar a ferramenta. São até 5
+  envios por segundo, sem gravar no banco, e quem cai some da tela dos outros em 4 s. A Área já colocada continua só de quem a fez.
+- **Jogador e espectador.** Uma barra só em cima, com o mapa na página inteira. Quem joga vê o próprio PV e PE no canto, a
+  ilha de Piso e o botão nas portas ao alcance que o personagem vê (`BotoesDasPortas.jsx`, `lugar-das-portas.js`). O espectador não tem os números nem as portas.
+  Dois avisos dizem por que a visão não anda: **Vista Pausada Sem Mestre**, pela presença, e **Visão Parada**, com Mestre na Sala e nenhum
+  aparelho calculando (`sala-visao.js`). O segundo vem de `vista_em_dia`, que só responde sim ou não: o mandato do projetor vencido há mais de
+  20 s, em duas perguntas seguidas. Aba de Mestre escondida renova o mandato e não avisa. Banco sem a função fica como antes. Se o mandato
+  segue vivo e só a conta falha, quem vê o aviso é o Mestre.
+- **Celular.** Barra fixa com quatro itens: Mover, Medir, Ordem (no Mestre) ou Ping, e Mais. O resto fica na folha do Mais, em
+  Ferramentas, Luta e Painéis. O turno do Mestre fica logo acima da barra. Paredes, Luzes, Névoa e Importar Mapa não aparecem
+  no toque, também no tablet.
+- **Câmera.** Só anda se o token da vez não estiver à vista, e desconta o que as ilhas cobrem (`folgaDasIlhas`).
+- **Token** (autor, 2026-12-25). Sem aro e sem cor de lado. A vez é só a seta em cima e o nome embaixo, um pouco maior, e o
+  selecionado leva um contorno claro e fino (D-107 e D-108). Escondido e Oculto têm meia opacidade e um tracejado claro na beira,
+  Abatido fica cinza com um X, e Delegado e Intervenção aparecem no nome. Nome e Vida têm o mesmo tamanho na tela em qualquer zoom
+  (`medidas-do-token.js`), e a arte com moldura própria aparece inteira (`retrato-do-token.js`). O token que a pessoa controla
+  (`proprio`) passa por cima da névoa que o cobriria, na tela dela e na Prévia de Jogador. O dos outros nunca passa.
+- **Teclado** (autor, 2026-12-25). Setinhas e WASD (pelo lugar da tecla) movem o token selecionado, uma casa por vez, com o
+  foco no mapa ou na lista de tokens dele, e clicar no token já põe o foco. É o arrasto feito pela tecla
+  (`andar-no-teclado.js`): segurar anda na prévia e grava um trecho reto ao soltar, com um pedido e um Desfazer. Gravar a cada
+  casa gastaria os envios de imagem do dia da conta do Mestre. O que não foi gravado é só desenho: se o token muda de lugar,
+  de piso ou de mão no meio, ou a vez dele passa, ele volta ao último lugar gravado. O trecho para na borda do mapa e na
+  parede ou porta fechada que a vista de quem joga tem, e quem recusa é o banco. O Mestre atravessa parede, como no arrasto.
+  Com vários selecionados anda um só, o último que a pessoa pode mover, porque o arrasto também é de um. Sem nenhum, as teclas
+  movem a câmera. Diagonal não há.
+- **Ping** (autor, 2026-12-25). Além da ferramenta e do toque longo no vazio, o clique do scroll do mouse faz o ping no ponto, em
+  cima de token ou do chão e com qualquer ferramenta, para o Mestre, quem joga e quem assiste. Arrastar com o scroll move o mapa.
+- **Notas** (autor, 2026-12-25). Uma entrada só, o painel Notas. A nota nasce solta, escrita na lista, com título, texto e público.
+  Prender no Mapa pede um toque e a transforma em alfinete no piso à vista, e Soltar do Mapa a devolve à lista. Mudar o alfinete de
+  lugar é soltar e prender de novo. Clicar no alfinete abre a nota, e Ver no Mapa leva a câmera até ele. Solta é a nota sem `x` e
+  sem `y` (`notaSolta`, `contrato-cena.js`): vale em todo piso e não vira alfinete. As antigas continuam presas, sem migração. A
+  solta do Mestre chega a quem está no público dela em qualquer piso que ele receba, sem depender de visão, e a Só o Mestre não sai
+  da cena dele. As soltas compartilhadas somam até 64 KB (`bytesDasSoltas`), para não estourar o teto da área de uma conta. A de
+  jogador chega ao público dela na mesma cena, em qualquer piso (`na_cena`, no banco), e a linha guarda sempre o primeiro piso da
+  cena, para não contar onde o autor está. Presa, ela volta a pedir área no piso, para gravar e para ler.
+- **Alvo do Mestre** (autor, 2026-12-25). Marcar Como Alvo no menu do token marca e desmarca, na Sala e fora dela, em quatro riscos
+  em volta do token (D-110) e num aviso com Atacar, neutro e com o ícone de mira, igual ao de quem joga. O ataque aberto pelo menu ou pelo aviso começa nesse alvo, e pelo aviso ataca
+  quem está na vez, ou o outro selecionado. A marca é só da tela do Mestre, como a de quem joga: não é gravada nem vai à Sala, e
+  outro Mestre não a vê. Some na Prévia de Jogador, no Finalizado e com o token fora do piso à vista. Marcador não é alvo. Dono
+  continua fora do menu do Mestre, por decisão do autor. A marca do Mestre fica depois do ataque, até ele desmarcar (autor,
+  2026-12-25). A de quem joga sai ao enviar o ataque.
+- **Livros.** O botão flutuante some com o mapa aberto (`data-mapa-aberto`), e os livros abrem pelo trilho ou pelo Mais.
+- **Só a porta que ele vê** (autor, 2026-12-25). O botão pede a porta a até uma casa do token, um pedaço dela na área à vista e o
+  caminho até o token sem parede nem porta fechada (`olharDasPortas`, `src/nuvem/sala-vtt.js`). Com vários olhos na mesma conta
+  (delegado, Visão Compartilhada) vale o do token que vai abrir. No escuro, sem luz nem sentido, a porta não tem botão. Quem fecha
+  a porta por onde vinha a luz, ou com o token em cima dela, fica com o botão enquanto não sai do lugar, e ele segue a resposta do
+  banco (`comMinhasPortas`). É regra de tela: `abrir_porta` confere só a distância.
+- **Porta depois da luta.** Com o Encontro Finalizado o Botão na Porta continua (autor, 2026-12-25).
+
+### A gaveta de baixo e o soltar arquivo (2026-12-28)
+
+Só do Mestre. No computador é uma faixa acima da ilha do turno (o autor escolheu esse lugar), e no celular uma ilha que abre a folha
+Mapas e Tokens. A conta pura é `vtt/gaveta.js`, o que ela faz no Encontro é `telas/usar-gaveta.jsx`, e as peças são
+`vtt/telas/GavetaDoMapa.jsx`, `pecas-da-gaveta.jsx`, `CalibrarMapa.jsx` e `soltar.js`. Assert `t-vtt-gaveta`.
+
+- **Onde a imagem mora:** só neste aparelho (decisão do autor). É o campo `gaveta: { tipo, nome, em }` do registro no depósito
+  (`vtt/midia.js`), sem chave nova no armazém e sem nada na nuvem. Mapa não entra nela: cada mapa já é uma Cena Salva. Tirar da
+  gaveta não apaga a imagem, e `recolher` preserva a que está nela.
+- **Soltar arquivo:** imagem com cena aberta pergunta Mapa ou Token no ponto. Mapa abre a calibração (marcar uma casa, ou Usar Sem
+  Grade) e depois Cena Nova ou Trocar a Imagem Deste Piso. Várias imagens vão para a gaveta. Arquivo de mapa vai para o Importar Mapa.
+  A janela inteira segura o arquivo solto, senão o navegador abriria a imagem no lugar do site.
+- **A primeira marca** (2026-12-29, `marcaInicial`): o tamanho em casas do nome do arquivo, senão a célula comum que divide os dois
+  lados e dá de 15 a 40 casas, senão 30 casas no lado maior. Com a tela aberta, as linhas desenhadas na imagem vencem o palpite
+  (`marcaPelasLinhas`). A tela mostra Casas e Tamanho do Mapa antes de confirmar. Toda imagem comum passa por ela, inclusive a do
+  Importar Mapa. Pixels por Célula ficou só para o UVTT e o Foundry sem escala.
+- **Ajustar Grade:** reabre a calibração do mapa do piso, pela aba Mapas da gaveta ou pelo trilho. Grava SÓ `cena.grade`
+  (`passoDaGrade`): imagem, paredes, luzes, névoa, tamanho da cena e posição dos tokens ficam, e o token acompanha a casa. Na Sala
+  nenhuma imagem sobe de novo. O que é medido em metros (luz e visão) acompanha a casa nova. Sem o original no aparelho (co-Mestre),
+  valem os campos. Assert `t-vtt-grade`.
+- **A mesa não troca de cena sozinha:** Cena Nova nasce com Abrir para a Mesa desmarcado. Com Levar os Tokens, eles ficam em Fora do
+  Mapa da cena nova.
+- **Trocar a imagem** mantém paredes, luzes e tokens. O endereço dos blocos na Sala é o mesmo, então, depois de subir, o aparelho do
+  Mestre manda a cada jogador o evento `mascara` com `{ imagens: true }`, e a vista baixa os blocos de novo.
+- **Token com arte:** nasce como marcador com `arte: { midia, forma? }`, o SHA-256 no depósito, inteira e com o maior lado em até 512 px (o recorte
+  redondo é só do desenho, e as guardadas antes de 2026-12-29 continuam quadradas). Na Sala ela sobe
+  pelo caminho dos retratos (`criarRetratosDaSala`, endereço `midia:<sha>`): o jogador recebe só a cópia de 256 px, depois de Revelar, e
+  nunca o SHA-256 do aparelho. Não precisou de SQL. Inimigo nasce Oculto, com o Revelar ao lado do token.
+- **O token espera o Encontro:** o combatente novo sobe pelo documento e o token por outra fila. `colocar_token` que volta Combatente
+  Ausente tenta de novo a cada 500 ms, até 20 vezes, enquanto ele estiver no Encontro.
+- **No dedo não há arrasto:** tocar na peça a deixa na mão, e o toque no mapa a põe. A galeria do celular é só para token.
+- **O uso da Sala** é a soma de `sala_midia.bytes` contra os 40 MB. Todo envio passa por `criarMidiaDaSala`.
+
+### Formato e imagem do token (2026-12-29)
+
+- **Formato:** Redondo (a falta de `forma`) ou Original (`"livre"`), a imagem inteira cabendo no quadrado do token. Fica no Novo Token, em
+  Trocar Imagem e no menu do token (`vtt/menu/item-imagem.js`), só para quem tem imagem, da arte ou do retrato da ficha.
+- **A forma no desenho:** a moldura calcula `quadro: { x, y }`, a parte do lado que a imagem ocupa (`comQuadros`, `retrato-do-token.js`).
+  Sprite, tracejado, seleção, alvo, vez, Vida, nome e clique medem por ele, nos dois desenhistas. Sem `quadro` é o círculo de sempre.
+- **O recorte redondo de foto alta sai do topo**, no mapa do Mestre e no do jogador. Contorno próprio segue aparecendo inteiro.
+- **Trocar Imagem:** no menu do token, com as guardadas, um arquivo novo e Tirar Imagem (volta ao retrato da ficha ou à inicial).
+  Arrastar da gaveta ou do computador e soltar em cima de um token acrescenta Usar em Nome às opções. No dedo vale o menu.
+- **Token sem Imagem:** botão da aba Tokens da gaveta, abre o Novo Token só com o nome.
+- **Na Sala, sem SQL:** o retrato Original sobe na proporção dele e nunca quadrado (a fonte quadrada perde 1 px de altura), e
+  `tokensDaVista` lê retrato não quadrado como Original. O redondo sobe sempre quadrado. O prefixo `livre:` no endereço faz a troca de
+  formato reenviar a imagem. Um jogador com o site de antes vê o Original recortado em círculo.
+- Asserts `t-vtt-forma` e `t-vtt-tokens`.
+
+### Ligar Ficha a um token (2026-12-29)
+
+O caminho inverso: primeiro o token no mapa, depois a ficha. Sai do menu do token sem ficha (`vtt/menu/item-ligar-ficha.js`) e do painel
+Combatente sem Ficha. A escolha é o `DialogoLigarFicha` (`LutaDoMestre.jsx`), sobre a lista do `AdicionarCombatentes`.
+
+- **A arte vale para qualquer combatente:** `arte: { midia?, forma? }`. Sem `midia` vale o retrato da ficha. `forma` só é gravada como
+  `"livre"`, a redonda é a ausência. A ação é `definirArte(id, arte)`, que troca a arte inteira.
+- **Do inventário** (`ligarFicha`, `LIGAR_FICHA`): o marcador vira a ficha com o MESMO id, então token, ordem e Vez ficam. Ficam dele a
+  iniciativa, o lado, as flags, a visão e a arte. Vêm da ficha o nome, a Vida, a sessão e o dono. O combate dela não começa sozinho, como
+  no reforço. A pilha do Mestre perde os deltas daquele id: eles mediam a Vida do marcador.
+- **Personagem que já está no Encontro** (`ligarPersonagem`, `LIGAR_PERSONAGEM`): ele assume a posição e a arte do token, com o id e o
+  dono dele, e o marcador sai. Na luta, sem iniciativa ele herda a do token, com a Vez. Com iniciativa própria, a Vez do token passa adiante.
+- **Oculto:** a criatura herda a visão do token. O personagem não tem visão, então a ficha do inventário ligada a um marcador Oculto deixa
+  o token Escondido no Mapa ANTES da troca. O personagem ainda aparece na lista da Sala, com o token fora da vista dos outros.
+- **Quem já tinha token no mapa mantém a visibilidade dele** (regra do autor, 2026-12-29): ligar nunca esconde quem os outros viam, nem
+  mostra quem estava Escondido. Só o personagem que estava fora do mapa herda o Escondido do token.
+- **O mapa e o Encontro juntos** são das `acoesComMapa` de `vtt/tokens.js`. Se o mapa recusa, o Encontro não muda.
+- **Na Sala:** o banco aceita a troca de tipo no lance, sem SQL novo. A ficha e o resumo esperam a linha mudar de tipo
+  (`aindaMarcadorNaSala`), senão voltariam Combatente sem Ficha. O modelo 1 não troca o tipo, e ali o botão não aparece.
 
 ## Migração
 
@@ -588,17 +753,49 @@ espaço deixa a lista e devolve `registroGravado: false`, e a rodada seguinte ac
 Limite conhecido: sem o registro (aparelho limpo e sem nuvem), o Encontro migrado que a pessoa
 apagou volta na próxima rodada, porque a chave antiga ainda o tem.
 
+## A aba Encontros e Salas (2026-12-28)
+
+Uma aba só no lugar de Encontros e de Salas, na composição B aprovada pelo autor (Salas em cima, Encontros embaixo). Vale em `/Criatura`, `/Jogador` e
+`/Afty` (`comAbaUnica` no `App.jsx`). `/EraDeOuro` e `/Eclesiastes` seguem na `ListaDeEncontros.jsx`, sem mudança. No `/Afty` a aba ganhou a barra lateral do
+site, com o item Grimório para voltar à biblioteca, e o Encontro aberto segue de tela cheia. Os endereços antigos continuam: `#salas`, `/Encontros`,
+`/<rota>/Encontros/<id>`, `/Sala/<código>` e `/Sala/Nova`.
+
+Mora em `src/home/encontros-salas/`, fora de `encontros/` porque lê a nuvem:
+
+| Arquivo | O que é |
+|---|---|
+| `EncontrosESalas.jsx`, `encontros-salas.css` | a página. Raiz `.ec-raiz .es-raiz`, porque os diálogos do Encontro entram por portal na `.ec-raiz` |
+| `minhas-salas.js` | puro: junta `minhas_salas`, a tabela `salas` e `uso_das_salas` com os Encontros do aparelho, e escreve os textos de MB e de prazo |
+| `usar-minhas-salas.js` | a leitura, com nova leitura quando a aba do navegador volta a aparecer |
+| `SecaoDeSalas.jsx`, `SecaoDeEncontros.jsx`, `pecas.jsx` | as duas metades e as peças |
+| `CriarSala.jsx`, `criar-sala.js` | Criar Sala em um passo |
+| `fechar-sala.js` | Fechar Sala e Recuperar pela aba |
+
+- **Criar Sala:** nome, senha e um Encontro opcional. Sem Encontro escolhido, um nasce por trás com o nome da Sala, e a pessoa cai dentro da Sala.
+  Recusa do banco tira esse Encontro da lista. Queda da rede o guarda, e a nova tentativa usa o mesmo. Sala criada e não publicada é fechada.
+- **Login no meio:** o nome e o Encontro ficam em `sessionStorage` (`fm_criar_sala_v1`) por 15 minutos, nunca a senha, e o diálogo volta aberto.
+- **A luta do cartão vem do banco na Sala com mapa** (`lutasDasSalas`, 2026-12-29): a cópia do aparelho para no dia em que a Sala abriu, e o cartão ficava em Planejando.
+- **Nenhum limite mora na tela.** Vagas, MB por Sala e MB da conta vêm de `uso_das_salas`. Sem a função no banco os números somem, sem aviso de erro, e
+  quem recusa a Sala a mais é o `criar_sala`.
+- **Minha é a Sala que a conta CRIOU.** O co-Mestre a vê em Salas em que Jogo.
+- **Cada Encontro aparece uma vez:** no cartão da Sala aberta dele ou em Encontros sem Sala. Sem conta ou sem rede todos ficam embaixo.
+- **Recuperar** vale para a Sala com mapa (modelo 2), fechada, ainda não recuperada. A sem mapa só aparece em Salas Fechadas enquanto pesa.
+- **Organizar** mostra a alça de arrastar, a caixa de marcar, a barra de grupo e as pastas. A lógica é a da lista antiga, em `telas/lista-na-tela.js`.
+
+**A Sala criada aqui já tem mapa**, em `/Criatura`, `/Jogador` e `/Afty`. Quem decide o grupo é `GRUPOS_DO_VTT`, lido pelo `vttLigado` (`rota-encontros.js`).
+
 ## As telas (etapa 6a, 2026-11-17)
 
 Tudo em `encontros/telas/`, com o CSS em `encontros/encontro-g2.css`. A raiz de cada tela é `.afty-ficha` sem tema (os tokens do padrão)
 mais `.ec-raiz`, que é onde os diálogos entram por portal. Cor só por token `--afty-*`, e os derivados `--ec-*` seguem as fórmulas dos `--e-*`
 do G2. O fim do CSS tem a camada do celular (etapa E10 do app, 2026-11-20, `docs/app-celular.md`): alvos de 44 px com dedo,
-a barra de grupo da luta em grade até 720 px, o Adicionar em duas linhas até 480 px e o botão dos Livros como aba na borda até 640 px.
+a barra de grupo da luta em grade até 720 px, a lista de adicionar em uma linha por ficha quando a coluna tem até 460 px (`@container ec-adicionar`: ícone no botão, seletor na quantidade) e o botão dos Livros como aba na borda até 640 px (no Planejamento, também no toque e até 1180 px). Em tela de toque com até 700 px de altura o topo do Planejamento rola com a página.
 No App a lista de Encontros chega por uma ponte sob demanda (`src/celular/usar-lista-adiada.js`), com `pronto` em false até chegar.
 
 | Arquivo | O que é |
 |---|---|
-| `ListaDeEncontros.jsx` | a lista: pastas próprias, busca, status, cartões que se arrastam (dnd-kit), seleção de vários com Mover e Apagar |
+| `lista-na-tela.js` | a busca, os filtros, a ordem e a seleção, da lista abaixo e da aba Encontros e Salas |
+| `ListaDeEncontros.jsx` | a lista de `/EraDeOuro` e `/Eclesiastes`: pastas próprias, busca, status, cartões que se arrastam (dnd-kit), seleção de vários com Mover e Apagar |
 | `Planejamento.jsx` | à esquerda `AdicionarCombatentes.jsx` (Personagens, Criaturas com quantidade, Sem Ficha), à direita a escalação por lado |
 | `LutaDoMestre.jsx` | a luta em três colunas: Ordem, escolhido (Ficha G2 embutida ou `PainelCriatura252.jsx`) e Registro (Pedidos, Histórico com Desfazer) |
 | `EncontroTela.jsx` | o roteador por status, as Configurações (Aceitar Sozinho, Automação "Em Breve"), o Finalizado e os avisos de topo |
@@ -737,7 +934,7 @@ mudança de modelo destrava sozinha (o Começar sem trava de iniciativa e o Reab
 - Rework visual e de usabilidade: "Rework visual e de usabilidade" (etapas 1 e 2 feitas, etapas 3 a 8 no plano).
 - Sala: "O Encontro na Sala" e "As telas da Sala". O banco e o cliente têm guia próprio em `docs/nuvem-supabase.md`.
 - A operação é o formato que a Sala grava no banco: a RPC confere a pré-condição do delta, e a `visao` decide o que a versão pública mostra.
-- Mapa: "O mapa (VTT)", atrás de `dev_vtt`.
+- Mapa: "O mapa (VTT)", nos grupos `afty` e `site`.
 - **Ainda não existe** (`docs/a-fazer.md`): o pedido com vários alvos e o modo de leitura de verdade na G2. O co-Mestre
   conduz a luta só na Sala modelo 2, que ainda está desligada.
 
@@ -919,11 +1116,11 @@ já foi tratado fica em `encontro.sala.sinais` (os últimos 200), e o sinal de u
 
 **O Registro** junta as linhas completas que a conta lê e as públicas que não têm completa (`linhasDoRegistro`). Rolagem nova na Ficha do jogador (e do Mestre numa
 criatura) vira linha (autor, "Só as Rolagens"): o espelho publica o que o `log` ganhou desde a última base, e a primeira subida da sessão não republica as antigas. A
-rolagem escondida é só do Mestre e não toca sessão nenhuma.
+rolagem escondida (Mestre e jogador) só quem rolou e os Mestres leem, e não toca sessão nenhuma.
 
 **Pedir, aceitar, Desfazer (Dano e Cura do Painel).** O pedido do jogador leva a intenção sem delta. Quem aceita é o dono do alvo, no aparelho dele: o motor mede contra a sessão de agora, o
 banco responde primeiro (`responder_pedido`) e só com o aceite a operação entra na sessão (o Mestre pode ter aceitado na mesma hora). O Desfazer da Ficha segue a regra
-relativa nos números da etapa 3 e grava a operação `desfazer` no Registro. A Ficha de colega abre só leitura, pela G2 embutida com uma função que não grava.
+relativa nos números da etapa 3 e grava a operação `desfazer` no Registro. Pedir Dano e Pedir Cura continuam disponíveis com o Encontro Finalizado (autor, 2026-12-25). A Ficha de colega abre só leitura, pela G2 embutida com uma função que não grava.
 
 **Usos em aliados da Ficha G2 (P5).** A ficha na Sala oferece os aliados visíveis do mesmo time. Um uso serializável vira pedido `sessao` com o resultado da rolagem.
 O dono pode aceitar ou recusar no painel. Com o aceite do dono, o Mestre confirma e grava o efeito e o custo. O Mestre também pode aceitar diretamente ou ligar

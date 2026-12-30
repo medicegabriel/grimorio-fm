@@ -39,6 +39,7 @@ import { registraRolagemArma, configuraArmaNaSessao, marcaErroDaArma, danoDaAmpl
    A etapa da rolagem sem sorteio (`prepararRolagem`) vale para todo o G2: o `rolar` passa por ela, e as abas novas perguntam a ela a
    disponibilidade de cada operação. Ver docs/afty-ficha-final.md. */
 import { prepararRolagem } from "./abas-g2/rolagem-g2";
+import PainelDeMorte from "./PainelDeMorte";
 import AcoesG2 from "./abas-g2/AcoesG2";
 import PericiasG2 from "./abas-g2/PericiasG2";
 import FuriaLutador from "../../eclesiastes/lutador/FuriaLutador";
@@ -179,6 +180,8 @@ export default function AftyFicha({
      o painel Efeitos trocam só em memória (as duas chaves são do aparelho de quem abriu e valem para as fichas dele, e a
      densidade sobe na nuvem dele), e o Cofre não é oferecido. */
   soLeitura = false,
+  /* Ficha de colega na Sala: nada grava, mas o tema segue o da ficha embutida (ao contrário de `soLeitura`). */
+  semEfeito = false,
 }) {
   const alvoId = creature?.id ?? null;
   const embutida = sessaoDeFora != null;
@@ -361,7 +364,7 @@ export default function AftyFicha({
     onSalvarPacotesAliados(novo);
     return novo;
   } : null), [onSalvarPacotesAliados]);
-  const modelo = useModeloG2({ alvoId, ficha, sessao, derived, calculo, atualiza, gravarRecebidos, gravarPacotesAliados });
+  const modelo = useModeloG2({ alvoId, ficha, sessao, derived, calculo, atualiza, gravarRecebidos, gravarPacotesAliados, soLeitura: soLeitura || semEfeito });
   const g = useGestor(modelo);
   const ui = useEfeitosG2({ tab, setTab, m: modelo, g, raiz: raizRef, lembrarPainel: !soLeitura });
   /* Toda troca de aba (clique, teclas 1 a 6) passa por `ui.irPara`: ele guarda a posição de leitura de quem sai e lembra de onde se veio. A aba Efeitos
@@ -819,6 +822,7 @@ export default function AftyFicha({
         controleExpansao={(d) => <ControleExpansao d={d} sessao={sessao} onSessao={atualiza} rolar={rolar} feiticaria={derived.testes?.pericias?.find((p) => p.id === "feiticaria")?.bonus ?? null} />}
         exaustaoTecnica={<PainelExaustaoTecnica sessao={sessao} onSessao={atualiza} />}
         derived={derived}
+        prova={prova}
         onAtaqueBasico={(ataqueBasicoId) => atualiza((s) => ({ ...s, ataqueBasicoId }))}
         adaptacao={<PainelDeAdaptacao derived={derived} sessao={sessao} onSessao={atualiza} onGuardar={onGuardarAdaptacao} feiticos={ficha.feiticosEcl} rolar={rolar} />}
         vislumbre={<PainelDoVislumbre derived={derived} sessao={sessao} onSessao={atualiza} />}
@@ -1314,6 +1318,8 @@ export default function AftyFicha({
                   ))}
                 </div>
               )}
+              <PainelDeMorte sessao={sessao} derived={derived} onSessao={atualiza} modo={modo} alvos={alvosAliados}
+                onOperacaoAlvo={onOperacaoAlvo} soLeitura={soLeitura || semEfeito} className="mb-4" />
               {previaAbasG2 ? (
                 <>
                   {/* Ações, Perícias e Equipamentos da prévia: montadas depois da primeira visita, ocultas e congeladas fora dela. */}
