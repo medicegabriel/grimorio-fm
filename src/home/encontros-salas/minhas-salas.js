@@ -134,6 +134,23 @@ export function encontrosSemSala(encontros, abertas) {
   return encontros.filter((e) => !nosCartoes.has(e.id));
 }
 
+/**
+ * A frase da confirmação de apagar UM Encontro. `sala` só vem do cartão da Sala aberta.
+ * Na Sala com mapa o Encontro de verdade é o do banco: apagar tira a cópia do aparelho, e a contagem dela, parada e muitas vezes
+ * vazia, não diz nada. A frase só promete que os combatentes ficam quando o banco os mostrou (`sala.luta`).
+ */
+export function textoDeApagar(encontro, sala = null) {
+  const doEncontro = encontro.sala?.modelo === MODELO_COM_MAPA;
+  const comMapa = sala ? doEncontro || sala.modelo === MODELO_COM_MAPA : doEncontro && !encontro.sala.fechadaEm;
+  const aberta = sala ? " A Sala continua aberta." : "";
+  if (!comMapa) {
+    const n = encontro.combatentes.length;
+    return `${n} ${n === 1 ? "Combatente" : "Combatentes"} e o Registro somem.${aberta}`;
+  }
+  if (sala?.luta?.combatentes?.length) return "O Encontro some da sua lista. A Sala continua aberta, com os Combatentes e o Registro.";
+  return `O Encontro some da sua lista.${aberta}`;
+}
+
 /** Quantos combatentes de cada lado, na ordem da tela: `[["jogador", 4], ["inimigo", 3]]`. */
 export function ladosDoEncontro(encontro) {
   const n = {};

@@ -107,5 +107,23 @@ t("a aba única vale nas rotas públicas e no /Afty", /const comAbaUnica = rotaP
 t("um item só no menu do site, e a Era de Ouro com os dois", [/guilda \? "Encontros" : "Encontros e Salas"/.test(BARRA), /\.\.\.\(guilda \? \[\{ id: "salas"/.test(BARRA)], [true, true]);
 t("o #salas da página inicial segue", /id="salas"/.test(lê("../src/home/CentralDeJogo.jsx")));
 
+/* ---------- 8. o que a confirmação de apagar diz ---------- */
+/* Na Sala com mapa o Encontro de verdade é o do banco, e a cópia do aparelho fica parada: ela dizia "0 Combatentes" com três na Sala. */
+const tres = [{ id: "1" }, { id: "2" }, { id: "3" }];
+const noAparelho = (sala, combatentes = []) => ({ id: "e", combatentes, ...(sala ? { sala } : {}) });
+const cartao = (modelo, luta = null) => ({ id: "a", modelo, fechadaEm: null, luta });
+const comTres = { status: "ativo", rodada: 1, combatentes: tres };
+const FICA = "O Encontro some da sua lista. A Sala continua aberta, com os Combatentes e o Registro.";
+const diz = (e, sala) => M.textoDeApagar?.(e, sala) ?? null;
+t("com mapa, o banco tem combatentes: eles ficam na Sala", diz(noAparelho({ id: "a", modelo: 2 }), cartao(2, comTres)), FICA);
+t("com mapa, sem a resposta do banco: nem número nem promessa", diz(noAparelho({ id: "a", modelo: 2 }), cartao(2)), "O Encontro some da sua lista. A Sala continua aberta.");
+t("com mapa, o banco sem combatente: também sem promessa", diz(noAparelho({ id: "a", modelo: 2 }, tres), cartao(2, { ...comTres, combatentes: [] })), "O Encontro some da sua lista. A Sala continua aberta.");
+t("o cartão sem os detalhes ainda sabe do mapa pelo Encontro", diz(noAparelho({ id: "a", modelo: 2 }), cartao(1)), "O Encontro some da sua lista. A Sala continua aberta.");
+t("sem mapa, a conta é a do aparelho", diz(noAparelho({ id: "a" }, tres), cartao(1)), "3 Combatentes e o Registro somem. A Sala continua aberta.");
+t("sem Sala, como era", [diz(noAparelho(null, [tres[0]])), diz(noAparelho(null))], ["1 Combatente e o Registro somem.", "0 Combatentes e o Registro somem."]);
+t("Sala com mapa que a tela ainda não leu: sem número e sem falar da Sala", diz(noAparelho({ id: "a", modelo: 2 })), "O Encontro some da sua lista.");
+t("Sala com mapa já fechada: o Encontro voltou ao aparelho", diz(noAparelho({ id: "a", modelo: 2, fechadaEm: em(0) }, tres)), "3 Combatentes e o Registro somem.");
+t("a janela usa essa frase", /textoDeApagar\(aApagar\.encontro, aApagar\.sala\)/.test(lê("../src/home/encontros-salas/EncontrosESalas.jsx")));
+
 if (bad.length) { console.log(`FALHAS (${bad.length}):`); for (const b of bad) console.log("  " + b); process.exit(1); }
 console.log(`TODOS OS ${ok} ASSERTS PASSARAM`);

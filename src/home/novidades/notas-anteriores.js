@@ -2,6 +2,13 @@
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
   {
+    versao: "0.21.1",
+    titulo: "Salas Fechadas",
+    notas: [
+      { data: "2026-12-30", texto: "Fechar uma Sala com imagem em algum token ou com imagem em Materiais voltou a trazer o mapa e as imagens para o seu aparelho. Antes isso parava com um aviso errado de falta de espaço. Se uma Sala sua ficou assim, abra Encontros e Salas antes da data que aparece nela." },
+    ],
+  },
+  {
     versao: "0.21.0",
     titulo: "Mapa nas Salas",
     notas: [

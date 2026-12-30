@@ -16,7 +16,7 @@ import { MinhasSalas, SalasSemConta } from "./SecaoDeSalas";
 import SecaoDeEncontros, { MoverParaPasta } from "./SecaoDeEncontros";
 import { lerRascunho } from "./criar-sala";
 import { fecharPelaAba, recuperarPelaAba } from "./fechar-sala";
-import { emMb, encontroDaSala, encontrosSemSala, montarSalas } from "./minhas-salas";
+import { emMb, encontroDaSala, encontrosSemSala, montarSalas, textoDeApagar } from "./minhas-salas";
 import { Uso } from "./pecas";
 import { useMinhasSalas } from "./usar-minhas-salas";
 
@@ -188,8 +188,7 @@ export default function EncontrosESalas({ lista, onAbrir }) {
           }}
         >
           <p className="ec-texto">
-            {aApagar.varios ? "Os Encontros somem com o Registro deles." : `${contagem(aApagar.encontro.combatentes.length, "Combatente", "Combatentes")} e o Registro somem.`}
-            {aApagar.sala && " A Sala continua aberta."}
+            {aApagar.varios ? "Os Encontros somem com o Registro deles." : textoDeApagar(aApagar.encontro, aApagar.sala)}
           </p>
         </Confirmar>
       )}

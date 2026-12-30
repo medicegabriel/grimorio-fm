@@ -36,9 +36,9 @@ e se a conexão cair quem joga vê Vista Pausada Sem Mestre até ela voltar. Se 
 ## VTT no site: o que provar depois de publicar (2026-12-30)
 
 **Situação:** publicado em 2026-12-30 (0.21.0), com o SQL das Salas permanentes e o segredo do envio de imagens aplicados em 2026-12-29.
-**Provado em 2026-12-30 com duas contas:** criar a Sala, imagem de 1,92 MB, quem joga ver o mapa e atacar, e a Régua nos dois sentidos.
-**Falta provar:** o login com Discord, a volta do login no próprio fichafm.com.br e, depois de publicar o conserto da Sala fechada,
-uma Sala com imagem voltar para o aparelho.
+**Provado em 2026-12-30 com duas contas:** criar a Sala, imagem de 1,92 MB, quem joga ver o mapa e atacar, e a Régua nos dois sentidos, e, já com a 0.21.1, a Sala fechada com imagem
+voltar para o aparelho.
+**Falta provar:** o login com Discord e a volta do login no próprio fichafm.com.br.
 **Fica:** contas que mandam arquivos de verdade ainda gastam o limite do dia. O teto separado do gratuito vem com o Apoia.se.
 Sala aberta antes da publicação segue sem mapa até fechar.
 
