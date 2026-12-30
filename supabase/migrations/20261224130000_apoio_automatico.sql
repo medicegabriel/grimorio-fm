@@ -2,8 +2,8 @@
 -- rodar de novo: tudo é idempotente. Quem chama as três RPCs daqui é só o servidor do site (api/apoiadores), com a chave secreta.
 -- Prova: supabase/prova-apoio-automatico-pglite.mjs. Guia: docs/nuvem-supabase.md, "Vínculo automático com a APOIA.se".
 --
--- Regra: um mês pago vale até o fim do mês seguinte, no horário de Brasília. Vale a maior faixa entre a liberação à mão e os
--- pagamentos do mês atual e do anterior. A rotina automática nunca mexe na liberação à mão.
+-- Regra: um mês pago vale do dia 1 ao último dia dele, no horário de Brasília (dezembro de 2026 vale até 31/01/2027). Vale a maior faixa entre a liberação à mão e os
+-- pagamentos que ainda valem. A rotina automática nunca mexe na liberação à mão.
 --
 -- ⚠ Colou a 20261224120000 de novo? Cole esta logo depois, senão o bloqueio e o vínculo automático param sem aviso.
 -- Parar as consultas na hora:  update sala_interno.tetos set apoio_consultas_mes = 0, apoio_consultas_botao = 0;
@@ -69,11 +69,13 @@ create or replace function sala_interno.apoio_vigente(p_conta uuid,
 returns table (faixa integer, valido_ate date) language sql stable security definer set search_path = '' as $$
   select x.faixa, x.valido_ate from (
     select a.faixa, a.valido_ate from sala_interno.apoiadores a
-    where a.conta = p_conta and a.valido_ate >= (now() at time zone 'utc')::date
+    where a.conta = p_conta and a.valido_ate >= (now() at time zone 'America/Sao_Paulo')::date
     union all
-    select p.faixa, (p.mes + interval '2 months' - interval '1 day')::date from sala_interno.apoio_pagamentos p
-    where p.conta = p_conta
-      and p.mes between (date_trunc('month', p_hoje) - interval '1 month')::date and date_trunc('month', p_hoje)::date
+    select p.faixa, p.ate from (
+      select faixa, mes, conta, case when mes = date '2026-12-01' then date '2027-01-31' -- estreia: dezembro vale janeiro
+        else (mes + interval '1 month' - interval '1 day')::date end as ate
+      from sala_interno.apoio_pagamentos) p
+    where p.conta = p_conta and p.mes <= p_hoje and p.ate >= p_hoje
       and not exists (select 1 from sala_interno.apoio_vinculos v where v.conta = p_conta and v.bloqueado)
   ) x order by x.faixa desc, x.valido_ate desc limit 1
 $$;
@@ -100,7 +102,7 @@ create or replace function sala_interno.dar_apoio(p_conta text, p_faixa integer,
 returns text language plpgsql security definer set search_path = '' as $$
 declare v_conta uuid := sala_interno.conta_do_apoio(p_conta);
 begin
-  if p_ate is null or p_ate < (now() at time zone 'utc')::date then raise exception 'Data no Passado'; end if;
+  if p_ate is null or p_ate < (now() at time zone 'America/Sao_Paulo')::date then raise exception 'Data no Passado'; end if;
   insert into sala_interno.apoiadores as a (conta, faixa, valido_ate) values (v_conta, p_faixa, p_ate)
   on conflict (conta) do update set faixa = excluded.faixa, valido_ate = excluded.valido_ate, mudado_em = now();
   update sala_interno.apoio_vinculos v set bloqueado = false where v.conta = v_conta;
@@ -203,7 +205,7 @@ begin
   v_hash := encode(sha256(convert_to(v_email, 'UTF8')), 'hex');
   perform pg_advisory_xact_lock(hashtextextended('apoio_email:' || v_hash, 0));
   if exists (select 1 from sala_interno.apoio_pagamentos p where p.email_hash = v_hash and p.conta <> p_conta
-      and (p.mes >= (p_mes - interval '1 month')::date
+      and (p.mes = p_mes or (p.mes = date '2026-12-01' and p_mes = date '2027-01-01') -- só enquanto o pagamento vale
         or exists (select 1 from sala_interno.apoio_vinculos b where b.conta = p.conta and b.bloqueado))) then
     return 'outra_conta';
   end if;

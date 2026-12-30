@@ -407,6 +407,8 @@ ${IDENTIDADES}    create function auth.jwt() returns jsonb language sql stable a
   await db.exec(readFileSync(new URL("../supabase/salas.sql", import.meta.url), "utf8"));
   await db.exec(readFileSync(new URL("../supabase/sala-midia.sql", import.meta.url), "utf8"));
   await db.exec("update sala_interno.tetos set modelo_maximo_salas_novas = 2, vtt_mapa = true, salas_por_mestre = 20");
+  const SEGREDO = "f".repeat(64); // o segredo do Worker, que o midia_pode_enviar pede
+  await db.query("update sala_interno.faxina_midia set segredo_sha256 = encode(sha256(convert_to($1, 'UTF8')), 'hex')", [SEGREDO]);
 
   async function como(conta, sql, params = []) {
     try {
@@ -496,7 +498,7 @@ ${IDENTIDADES}    create function auth.jwt() returns jsonb language sql stable a
     for (const b of [0, 1]) {
       await trDe(U.C).rpc("registrar_midia", { p_sala: S, p_op: `m${b}-${nome}`, p_sha256: SHA_BLOCO, p_tipo: "image/webp", p_bytes: BLOCO.length,
         p_caminho: `${S}/c1/p1/${b}.webp`, p_largura: 512, p_altura: 512 });
-      await trDe(U.C).rpc("midia_pode_enviar", { p_caminho: `${S}/c1/p1/${b}.webp`, p_sha256: SHA_BLOCO, p_bytes: BLOCO.length }); // o envio que o Worker faria
+      await trDe(U.C).rpc("midia_pode_enviar", { p_caminho: `${S}/c1/p1/${b}.webp`, p_sha256: SHA_BLOCO, p_bytes: BLOCO.length, p_segredo: SEGREDO }); // o envio que o Worker faria
     }
     return { S, LC, id, preparado, RM };
   }

@@ -599,9 +599,10 @@ Todo corte continua no banco. O que o jogador não pode ver não sai dele.
 Os mapas e tokens da Sala não ficam no Supabase: vão para o bucket R2 privado `sala-midia`, servido pelo Worker de
 `cloudflare/sala-midia/` (lógica em `src/nuvem/sala-midia.js`). O SQL é `supabase/sala-midia.sql`, aditivo, depois do `salas.sql`,
 aplicado no projeto em 2026-12-21. O R2 não tem RLS: a cada leitura o Worker pergunta `midia_pode_ler` com o JWT de quem
-pediu, e a cada envio `midia_pode_enviar`, que exige o registro feito por `registrar_midia` (WebP, mesmo SHA-256) e cobra os tetos da seção seguinte.
-A cada 15 minutos o gatilho do Worker esvazia a fila (`midia_fila_pegar`, `midia_fila_concluir`) com um segredo próprio da
-faxina, de que o banco guarda só o SHA-256. O Worker usa o vínculo do bucket, sem chave do R2, e a chave anon do Supabase;
+pediu, e a cada envio `midia_pode_enviar`, que exige o segredo do Worker e o registro feito por `registrar_midia` (WebP, mesmo SHA-256), e cobra os tetos da seção seguinte.
+A cada 15 minutos o gatilho do Worker esvazia a fila (`midia_fila_pegar`, `midia_fila_concluir`). O Worker tem um segredo
+só, `SEGREDO_FAXINA`, de que o banco guarda só o SHA-256: ele vale para a fila e para confirmar cada envio (2026-12-24), e
+sem ele configurado nada sobe. O Worker usa o vínculo do bucket, sem chave do R2, e a chave anon do Supabase;
 `SUPABASE_ANON_KEY` e `SEGREDO_FAXINA` entram por `npx wrangler secret put`. O site acha o Worker por `VITE_SALA_MIDIA_URL`.
 
 **Situação em 2026-12-22: o Worker ainda não foi publicado.** Sem ele a imagem não sobe nem desce pela Sala, e a fila de
@@ -618,11 +619,13 @@ O autor aprovou no máximo US$ 10 por mês na Cloudflare, mesmo sob ataque. Os t
 | `midia_conta_bytes` (da conta dona, com as Salas fechadas e a fila) | 200 MB |
 | `salas_por_dia` (24 h corridas) e `salas_guardadas` | 10 e 30 |
 | `midia_envios_conta_dia` e `midia_envios_global_dia` (dia em UTC) | 5.000 e 30.000 |
+| `midia_envios_gratuito_dia` (o total do dia em que o gratuito para) | 20.000 |
 | `midia_global_bytes` | 50 GB |
 
 - **Parar tudo:** `update sala_interno.tetos set midia_global_bytes = 0;`. O valor de volta é `50000000000`.
 - **O livro.** `sala_interno.midia_no_r2` tem uma linha por caminho com o MAIOR tamanho já autorizado nele, e só `midia_fila_concluir` a apaga, depois de o Worker conferir. Trocar um arquivo por outro menor não devolve espaço. `sala_interno.midia_uso` é a linha única com a soma e os envios do dia: todo envio a trava antes de conferir.
 - **Quem cobra** é `midia_pode_enviar`, um envio por sim, mesmo que o Worker não chegue a gravar. `registrar_midia` faz as mesmas perguntas (`midia_recusa`) só para o Mestre ler o motivo.
+- **Só o Worker cobra** (2026-12-24). `midia_pode_enviar` pede o segredo dele além do JWT de quem envia. Sem isso, a conta logada chamava a RPC direto e gastava o espaço e os envios do dia sem enviar arquivo nenhum.
 - **O Worker** pergunta `midia_pode_comecar` antes de ler o corpo, corta no tamanho máximo e responde 201 sem regravar o que já está lá. Os 512 KB e 2 MB também estão em `sala-midia.js`: subir o teto pede os dois lugares e um `wrangler deploy`.
 - **A faxina** espera 10 minutos por entrada, para o envio autorizado logo antes do fechamento. A fila leva uma entrada por Sala, só das que tiveram envio.
 - **O pior mês (31 dias):** 40 GB pagos (US$ 0,74), 930.000 gravações e 595.200 listagens (1.525.200 de Classe A, menos 1 milhão grátis, cobrado por milhão inteiro: US$ 4,50). A Classe B cabe no grátis e o Worker fica no plano Free, que para em vez de cobrar. **Total: US$ 5,24.** O `t-sala-midia` refaz a conta e reprova se passar de 10.
@@ -630,7 +633,22 @@ O autor aprovou no máximo US$ 10 por mês na Cloudflare, mesmo sob ataque. Os t
 
 Os 40 MB, 2.000 arquivos e 200 MB são os do gratuito: ver "Armazenamento dos apoiadores", abaixo.
 
-Muitas contas juntas podem gastar os tetos globais. Aí a imagem para de subir para todos até o dia virar ou a faxina passar, e a conta não cresce.
+O limite de envios por conta (`midia_envios_conta_dia`) conta no **dono da Sala**: o que um co-Mestre envia sai do limite do dono. A trava do sala-midia.sql e a do `midia_recusa` andam juntas, então aplique as duas.
+
+Poucas contas grátis juntas ainda podem gastar a parte **gratuita**, enviando arquivos de verdade: quatro bastam para os 20.000 envios do dia, regravando um arquivo pequeno em cerca de um minuto. Encher os 25 GB pede mais. Aí a imagem para de subir para o gratuito até o dia virar ou a faxina passar, quem apoia segue, e a conta não cresce. Os tetos globais param todos. Mudar o do gratuito: `update sala_interno.tetos set midia_envios_gratuito_dia = 25000;`.
+
+**Aplicar o segredo no envio (o autor).** O segredo vale sozinho, com ou sem os apoiadores. O limite de envios no dono da Sala só vale com o `sala-midia.sql` **e** a migração `20261224140000` aplicados: aplique os dois antes de ligar o mapa.
+
+1. Conferir que o segredo do Worker existe dos dois lados: `select segredo_sha256 is not null from sala_interno.faxina_midia;` e `npx wrangler secret list` em `cloudflare/sala-midia/` (tem de aparecer `SEGREDO_FAXINA`). Faltando um dos dois, gerar um segredo novo pelo cabeçalho do `sala-midia.sql` e gravar nos dois.
+2. Colar o `supabase/sala-midia.sql` inteiro no SQL Editor.
+3. `npx wrangler deploy` em `cloudflare/sala-midia/`, de uma cópia que já tenha a mudança. Entre o passo 2 e este, nenhuma imagem sobe (com o mapa desligado ninguém percebe).
+4. Conferir: `select pg_get_function_identity_arguments(oid) from pg_proc where proname = 'midia_pode_enviar';` devolve **uma** linha, terminando em `p_segredo text`.
+
+⚠ Um `sala-midia.sql` anterior a 2026-12-24, colado depois, recria a cobrança sem segredo ao lado da nova. O Worker continua funcionando, então nada avisa. Cole o novo de novo e repita a conferência do passo 4. Depois de recolar qualquer SQL da mídia, confira também o teto do gratuito: `select midia_envios_gratuito_dia from sala_interno.tetos;` e `select position('midia_envios_gratuito_dia' in prosrc) > 0 from pg_proc where proname = 'midia_recusa';` (tem de dar `true`).
+
+O teto do gratuito é da migração `20261224140000_teto_de_envios.sql` e vai junto com as dos apoiadores (abaixo).
+
+Provas: `supabase/prova-abuso-midia-pglite.mjs` (os dois abusos) e `supabase/prova-midia-pglite.mjs`.
 
 ### Armazenamento dos apoiadores (2026-12-24)
 
@@ -645,12 +663,12 @@ Quem apoia o site na APOIA.se guarda mais imagens de Sala. Há o vínculo autom�
 
 - **Vale a faixa do dono da Sala.** Um co-Mestre apoiador não aumenta a Sala de outra pessoa.
 - **A Sala guarda o limite** (`sala_interno.sala_apoio`, só para quem apoia), com o último dia do apoio que o deu. Se o apoio desce de faixa com a Sala aberta, ela segue no limite maior até esse dia. **Vencido, imagem nova é recusada** pela regra de quem não apoia, e regravar o que já existe continua passando. A Sala nova usa o de agora. Subir de faixa vale na hora. Nada é apagado antes do prazo de sempre. Efeito colateral: numa Sala vencida acima de 40 MB, o modo Estrito não recebe máscara nova.
-- **Regravar sem crescer passa** por cima dos tetos de Sala, conta e corte do gratuito, para o bloco mascarado nunca ficar velho. Não passa por cima de `midia_global_bytes` nem do limite de envios do dia.
-- **Corte do gratuito:** quando o site chega a `midia_gratuito_bytes` (25 GB), o gratuito para de subir arquivo novo (`Site Sem Espaço`) e quem apoia segue até os 50 GB.
+- **Regravar sem crescer passa** por cima dos tetos de Sala, conta e corte do gratuito, para o bloco mascarado nunca ficar velho. Não passa por cima de `midia_global_bytes` nem dos limites de envios do dia, o do gratuito inclusive.
+- **Corte do gratuito:** quando o site chega a `midia_gratuito_bytes` (25 GB), o gratuito para de subir arquivo novo (`Site Sem Espaço`) e quem apoia segue até os 50 GB. Nos envios do dia é igual: o gratuito para quando o total chega a `midia_envios_gratuito_dia` (20.000, `Limite de Envios do Dia`) e quem apoia segue até os 30.000.
 - **Custo:** o pior mês continua o das travas acima (US$ 5,24), porque os 50 GB do site não mudaram. As faixas só dividem esse espaço.
 - **Na tela:** o menu Conta mostra a faixa, o prazo e o uso (`public.meu_armazenamento()`). Sem o SQL, ou para conta gratuita sem imagem, não mostra nada.
 
-**Aplicar (o autor):** primeiro o SQL do pacote do dia 25, depois, no SQL Editor, `20261224120000_apoio_armazenamento.sql` e `20261224130000_apoio_automatico.sql`, **sempre as duas, nesta ordem**. Não precisa recolar o `salas.sql` nem publicar o Worker, e pode ser antes ou depois do deploy. ⚠ Recolar um `salas.sql` anterior a esta mudança volta os limites de todos ao gratuito, e colar só a primeira migração desliga o vínculo automático sem aviso nenhum: recole as duas.
+**Aplicar (o autor):** primeiro o SQL do pacote do dia 25, depois, no SQL Editor, `20261224120000_apoio_armazenamento.sql`, `20261224130000_apoio_automatico.sql` e `20261224140000_teto_de_envios.sql`, **sempre as três, nesta ordem**. Não precisa recolar o `salas.sql`, e pode ser antes ou depois do deploy do site. ⚠ Recolar um `salas.sql` anterior a estas mudanças volta os limites de todos ao gratuito, e recolar só a primeira migração desliga o vínculo automático e o teto de envios do gratuito sem aviso nenhum: recole as três.
 
 **No SQL Editor:**
 
@@ -663,7 +681,7 @@ update sala_interno.apoio_faixas set conta_bytes = 3221225472 where faixa = 20; 
 update sala_interno.tetos set midia_gratuito_bytes = 35000000000;                     -- mudar o corte do gratuito
 ```
 
-O e-mail é o do login no site (Google ou Discord), que pode não ser o da APOIA.se. A data é o último dia que vale, em UTC.
+O e-mail é o do login no site (Google ou Discord), que pode não ser o da APOIA.se. A data é o último dia que vale, no horário de Brasília.
 
 Prova local: `node supabase/prova-apoiadores-pglite.mjs <pasta>/node_modules/@electric-sql/pglite/dist`.
 
@@ -671,7 +689,7 @@ Prova local: `node supabase/prova-apoiadores-pglite.mjs <pasta>/node_modules/@el
 
 A conta aperta **Ativar Meu Apoio** no menu Conta. O servidor (`server/apoiadores.js`, rotas em `api/apoiadores/`) pede ao banco os e-mails que o Google ou o Discord confirmaram, pergunta à APOIA.se (`GET https://api.apoia.se/backers/charges/<email>`) e grava o mês pago. A API só responde se há apoio, se o mês está pago e quanto. Não há aviso automático (webhook) na documentação.
 
-- **Regra:** um mês pago vale até o fim do mês seguinte, no horário de Brasília. Vale a maior faixa entre os pagamentos do mês atual e do anterior e a liberação à mão. A rotina nunca mexe na liberação à mão.
+- **Regra:** um mês pago vale do dia 1 ao último dia dele, no horário de Brasília. A exceção é a estreia: dezembro de 2026 vale até 31/01/2027 (decisão do autor, 2026-12-24). No começo de cada mês o espaço extra só volta quando a APOIA.se confirma a cobrança, que no boleto pode ser só no dia 25. Vale a maior faixa entre os pagamentos que ainda valem e a liberação à mão. A rotina nunca mexe na liberação à mão.
 - **Um apoio, uma conta:** o mesmo e-mail (código SHA-256) não vale em outra conta enquanto o pagamento anterior ainda vale, e nunca vale em outra se a conta foi bloqueada. Quem troca de conta de verdade pode ficar preso enquanto a antiga seguir sendo renovada: apague o vínculo e os pagamentos da antiga (abaixo).
 - **Rotina diária** (cron da Vercel às 01:00 UTC, 22h de Brasília, `/api/apoiadores/renovar`: a API só mostra o mês atual, e rodar no fim do dia não perde o pagamento do último dia): só quem ainda não consta pago no mês e apertou o botão nos últimos 10 dias, ou pagou no mês passado. Quem pagou vai na frente da fila.
 - **Cota:** a APOIA.se aceita 5.000 consultas por mês. O banco conta até `apoio_consultas_mes` (4.800) e tem três tetos: a renovação de quem pagou no mês passado vai até o fim, o botão para `apoio_consultas_renovacao` (800) antes, e a rotina de quem ainda não pagou para `apoio_consultas_botao` (1.000) antes disso. Cada conta aperta o botão no máximo a cada 10 minutos, 6 vezes por dia e 12 por mês.
@@ -686,7 +704,7 @@ A conta aperta **Ativar Meu Apoio** no menu Conta. O servidor (`server/apoiadore
 **Ligar (o autor):**
 
 1. Pedir a chave e o segredo à APOIA.se.
-2. Colar no SQL Editor, nesta ordem, `20261224120000_apoio_armazenamento.sql` e `20261224130000_apoio_automatico.sql`. Antes, conferir que o login marca o e-mail como confirmado (a consulta não mostra e-mail nenhum): `select provider, identity_data ->> 'email_verified' as confirmado, count(*) from auth.identities group by 1, 2 order by 1, 2;`. As linhas de `google` e `discord` têm de aparecer com `true`.
+2. Colar no SQL Editor, nesta ordem, `20261224120000_apoio_armazenamento.sql`, `20261224130000_apoio_automatico.sql` e `20261224140000_teto_de_envios.sql`. Antes, conferir que o login marca o e-mail como confirmado (a consulta não mostra e-mail nenhum): `select provider, identity_data ->> 'email_verified' as confirmado, count(*) from auth.identities group by 1, 2 order by 1, 2;`. As linhas de `google` e `discord` têm de aparecer com `true`.
 3. Criar na Vercel, só servidor, `APOIASE_API_KEY`, `APOIASE_API_SECRET` e `CRON_SECRET` (uma senha longa e aleatória). `SUPABASE_URL` e `SUPABASE_SECRET_KEY` são as mesmas do balanceamento.
 4. Criar `VITE_APOIASE_ATIVO=1`, que mostra o botão, e publicar de novo.
 

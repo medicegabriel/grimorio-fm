@@ -111,7 +111,8 @@ ${IDENTIDADES}    create function auth.jwt() returns jsonb language sql stable a
   const MES = (await su("select sala_interno.apoio_mes()::text as m"))[0].m;
   const [anterior, doisAtras, fimDoProximo] = await su(`select (sala_interno.apoio_mes() - interval '1 month')::date::text as a,
     (sala_interno.apoio_mes() - interval '2 months')::date::text as b,
-    (sala_interno.apoio_mes() + interval '2 months' - interval '1 day')::date::text as c`)
+    case when sala_interno.apoio_mes() = date '2026-12-01' then '2027-01-31'
+      else (sala_interno.apoio_mes() + interval '1 month' - interval '1 day')::date::text end as c`)
     .then((r) => [r[0].a, r[0].b, r[0].c]);
 
   let numero = 0;
@@ -160,16 +161,28 @@ ${IDENTIDADES}    create function auth.jwt() returns jsonb language sql stable a
   t("o mesmo e-mail não libera duas contas", await registrar(gemea, "ana@exemplo.com", 20), "outra_conta");
   t("e a segunda conta fica sem faixa", (await meu(gemea)).faixa, null);
 
-  /* Revezar os meses: a conta 1 paga o mês passado, a 2 tenta este com o mesmo e-mail enquanto a 1 ainda vale. */
+  /* Um e-mail, uma conta enquanto o pagamento vale. O mês é trocado aqui para a prova não depender do dia em que roda. */
   const um1 = await nova("rev1", { identidade: "rev@exemplo.com" });
   const um2 = await nova("rev2", { identidade: "rev@exemplo.com", provedor: "discord" });
   await reservar(um1);
   await reservar(um2);
   await registrar(um1, "rev@exemplo.com", 20);
-  await su("update sala_interno.apoio_pagamentos set mes = $2 where conta = $1", [um1, anterior]);
-  t("revezar os meses não dá duas contas", await registrar(um2, "rev@exemplo.com", 20), "outra_conta");
+  const [{ def: mesDeVerdade }] = await su("select pg_get_functiondef('sala_interno.apoio_mes()'::regprocedure) as def");
+  const noMes = async (mes, pagoPelaPrimeira) => {
+    await su(`create or replace function sala_interno.apoio_mes() returns date language sql stable as 'select date ''${mes}'''`);
+    await su("delete from sala_interno.apoio_pagamentos where conta = $1", [um2]);
+    await su("update sala_interno.apoio_pagamentos set mes = $2 where conta = $1", [um1, pagoPelaPrimeira]);
+    return registrar(um2, "rev@exemplo.com", 20, mes);
+  };
+  t("o dezembro da estreia ainda vale em janeiro: não vale em outra conta", await noMes("2027-01-01", "2026-12-01"), "outra_conta");
+  t("vencido o mês, a outra conta pode no mês seguinte", await noMes("2027-02-01", "2027-01-01"), "ativo");
+  t("o mesmo mês não vale em duas", await noMes("2027-03-01", "2027-03-01"), "outra_conta");
+  await su(mesDeVerdade);
+  await su("delete from sala_interno.apoio_pagamentos where conta = $1", [um2]);
   await su("update sala_interno.apoio_pagamentos set mes = $2 where conta = $1", [um1, doisAtras]);
-  t("vencido o da primeira, a segunda pode", await registrar(um2, "rev@exemplo.com", 20), "ativo");
+  t("de volta ao mês de hoje, vencido o da primeira a segunda pode", await registrar(um2, "rev@exemplo.com", 20), "ativo");
+  t("o dia de hoje da faixa é o de Brasília", /America\/Sao_Paulo/.test((await su(
+    "select pg_get_function_arguments('sala_interno.apoio_vigente(uuid,date)'::regprocedure) as a"))[0].a), true);
   await su("update sala_interno.apoio_vinculos set bloqueado = true where conta = $1", [um2]);
   await su("delete from sala_interno.apoio_pagamentos where conta = $1", [um1]);
   await su("update sala_interno.apoio_pagamentos set mes = $2 where conta = $1", [um2, doisAtras]);
@@ -178,11 +191,17 @@ ${IDENTIDADES}    create function auth.jwt() returns jsonb language sql stable a
   /* ---------------------------------------------------------------- a folga e a virada do mês */
   const B = await nova("bia");
   await su("insert into sala_interno.apoio_pagamentos (conta, mes, faixa, valor, email_hash) values ($1,'2026-11-01',20,20,'h1'), ($1,'2026-12-01',5,5,'h1')", [B]);
-  t("R$ 20 e depois R$ 5: fica 20 no mês seguinte ao de 20", await vigente(B, "2026-12-31"), { faixa: 20, ate: "2026-12-31" });
-  t("e depois vale o de 5, até o fim do mês seguinte, virando o ano", await vigente(B, "2027-01-01"), { faixa: 5, ate: "2027-01-31" });
-  t("dois meses depois acabou", await vigente(B, "2027-02-01"), null);
+  t("novembro vale até o último dia dele", await vigente(B, "2026-11-30"), { faixa: 20, ate: "2026-11-30" });
+  t("no dia 1 só conta o mês novo, e dezembro vai até 31/01", await vigente(B, "2026-12-01"), { faixa: 5, ate: "2027-01-31" });
+  t("o último dia da estreia ainda vale", await vigente(B, "2027-01-31"), { faixa: 5, ate: "2027-01-31" });
+  await su("insert into sala_interno.apoio_pagamentos (conta, mes, faixa, valor, email_hash) values ($1,'2027-01-01',10,10,'h1')", [B]);
+  t("quem pagou dezembro e janeiro vai até 31/01", await vigente(B, "2027-01-15"), { faixa: 10, ate: "2027-01-31" });
+  t("e não além", await vigente(B, "2027-02-01"), null);
+  await su("insert into sala_interno.apoio_pagamentos (conta, mes, faixa, valor, email_hash) values ($1,'2027-02-01',5,5,'h1')", [B]);
+  t("depois da estreia, do dia 1 ao último dia", await vigente(B, "2027-02-28"), { faixa: 5, ate: "2027-02-28" });
+  t("virou o mês, acabou", await vigente(B, "2027-03-01"), null);
   await su("insert into sala_interno.apoio_pagamentos (conta, mes, faixa, valor, email_hash) values ($1,$2,10,10,'h2')", [disc, anterior]);
-  t("pago no mês passado ainda vale", (await meu(disc)).faixa, 10);
+  t("pago no mês passado só vale se foi o dezembro da estreia", (await meu(disc)).faixa, MES === "2027-01-01" ? 10 : null);
   await su("update sala_interno.apoio_pagamentos set mes = $2 where conta = $1", [disc, doisAtras]);
   t("pago há dois meses não vale", (await meu(disc)).faixa, null);
 

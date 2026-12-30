@@ -2367,7 +2367,7 @@ begin
   update sala_interno.midia_uso u set bytes = (select coalesce(sum(r.bytes), 0) from sala_interno.midia_no_r2 r) where u.id;
 end $$;
 
--- Os envios de cada conta no dia. O primeiro envio de um dia novo apaga os dias de antes.
+-- Os envios no dia das Salas de cada dono (co-Mestre conta no dono). O primeiro envio de um dia novo apaga os dias de antes.
 create table if not exists sala_interno.midia_envios (
   dia    date    not null,
   conta  uuid    not null,
@@ -2396,6 +2396,14 @@ alter table sala_interno.tetos
 alter table sala_interno.tetos
   drop constraint if exists tetos_apoio,
   add constraint tetos_apoio check (midia_gratuito_bytes >= 0);
+
+-- O mesmo para os envios do dia (2026-12-24): o gratuito para quando o total do dia chega a midia_envios_gratuito_dia, e o
+-- que sobra até midia_envios_global_dia fica para quem apoia. Sem isto, poucas contas grátis barravam até quem apoia.
+alter table sala_interno.tetos
+  add column if not exists midia_envios_gratuito_dia integer not null default 20000;
+alter table sala_interno.tetos
+  drop constraint if exists tetos_envios_gratuito,
+  add constraint tetos_envios_gratuito check (midia_envios_gratuito_dia >= 0);
 
 -- Os arquivos param em 3000: é o que a faxina confirma por Sala numa passada (VOLTAS_POR_PREFIXO, em sala-midia.js).
 create table if not exists sala_interno.apoio_faixas (
@@ -2490,11 +2498,13 @@ create or replace function sala_interno.apoio_vigente(p_conta uuid,
 returns table (faixa integer, valido_ate date) language sql stable security definer set search_path = '' as $$
   select x.faixa, x.valido_ate from (
     select a.faixa, a.valido_ate from sala_interno.apoiadores a
-    where a.conta = p_conta and a.valido_ate >= (now() at time zone 'utc')::date
+    where a.conta = p_conta and a.valido_ate >= (now() at time zone 'America/Sao_Paulo')::date
     union all
-    select p.faixa, (p.mes + interval '2 months' - interval '1 day')::date from sala_interno.apoio_pagamentos p
-    where p.conta = p_conta
-      and p.mes between (date_trunc('month', p_hoje) - interval '1 month')::date and date_trunc('month', p_hoje)::date
+    select p.faixa, p.ate from (
+      select faixa, mes, conta, case when mes = date '2026-12-01' then date '2027-01-31' -- estreia: dezembro vale janeiro
+        else (mes + interval '1 month' - interval '1 day')::date end as ate
+      from sala_interno.apoio_pagamentos) p
+    where p.conta = p_conta and p.mes <= p_hoje and p.ate >= p_hoje
       and not exists (select 1 from sala_interno.apoio_vinculos v where v.conta = p_conta and v.bloqueado)
   ) x order by x.faixa desc, x.valido_ate desc limit 1
 $$;
@@ -2546,7 +2556,7 @@ create or replace function sala_interno.dar_apoio(p_conta text, p_faixa integer,
 returns text language plpgsql security definer set search_path = '' as $$
 declare v_conta uuid := sala_interno.conta_do_apoio(p_conta);
 begin
-  if p_ate is null or p_ate < (now() at time zone 'utc')::date then raise exception 'Data no Passado'; end if;
+  if p_ate is null or p_ate < (now() at time zone 'America/Sao_Paulo')::date then raise exception 'Data no Passado'; end if;
   insert into sala_interno.apoiadores as a (conta, faixa, valido_ate) values (v_conta, p_faixa, p_ate)
   on conflict (conta) do update set faixa = excluded.faixa, valido_ate = excluded.valido_ate, mudado_em = now();
   update sala_interno.apoio_vinculos v set bloqueado = false where v.conta = v_conta;
@@ -2675,7 +2685,7 @@ begin
   v_hash := encode(sha256(convert_to(v_email, 'UTF8')), 'hex');
   perform pg_advisory_xact_lock(hashtextextended('apoio_email:' || v_hash, 0));
   if exists (select 1 from sala_interno.apoio_pagamentos p where p.email_hash = v_hash and p.conta <> p_conta
-      and (p.mes >= (p_mes - interval '1 month')::date
+      and (p.mes = p_mes or (p.mes = date '2026-12-01' and p_mes = date '2027-01-01') -- só enquanto o pagamento vale
         or exists (select 1 from sala_interno.apoio_vinculos b where b.conta = p.conta and b.bloqueado))) then
     return 'outra_conta';
   end if;
@@ -3501,8 +3511,10 @@ declare
   v_soma   bigint;
   v_n      bigint;
   v_hoje   date;
+  v_envios bigint;
   v_f      sala_interno.apoio_faixas;
   v_g      sala_interno.sala_apoio;
+  v_gratis boolean;
 begin
   select * into v_t from sala_interno.tetos t where t.id;
   select * into v_u from sala_interno.midia_uso u where u.id;
@@ -3518,13 +3530,14 @@ begin
   end if;
   -- A faixa do apoio é a do dono da Sala, e a Sala guarda o limite (sala_apoio) para quem vencer no meio dela.
   perform sala_interno.guardar_apoio(p_sala, v_dono);
+  select * into v_f from sala_interno.faixa_da_conta(v_dono);
+  select * into v_g from sala_interno.sala_apoio g where g.sala_id = p_sala and g.ate >= (now() at time zone 'America/Sao_Paulo')::date;
+  v_gratis := v_f.faixa is null and v_g.sala_id is null;
   -- Regravar no mesmo caminho um arquivo que não passa do já autorizado não ocupa nada: não pergunta por Sala, conta nem
   -- pelo corte do gratuito. Compara só com midia_no_r2, nunca com o registro. Sem isto, a Sala acima de um teto não
   -- atualiza mais o bloco mascarado, e o jogador fica com o que já devia ter perdido.
   if v_tem = 0 or p_bytes > v_tem then
-    select * into v_f from sala_interno.faixa_da_conta(v_dono);
-    select * into v_g from sala_interno.sala_apoio g where g.sala_id = p_sala and g.ate >= (now() at time zone 'America/Sao_Paulo')::date;
-    if v_f.faixa is null and v_g.sala_id is null and v_u.bytes - v_tem + v_fica > v_t.midia_gratuito_bytes then
+    if v_gratis and v_u.bytes - v_tem + v_fica > v_t.midia_gratuito_bytes then
       return 'Site Sem Espaço';
     end if;
     select coalesce(sum(greatest(coalesce(r.bytes, 0), coalesce(m.bytes, 0))), 0), count(*) into v_soma, v_n
@@ -3540,9 +3553,12 @@ begin
       return 'Conta Sem Espaço';
     end if;
   end if;
+  -- Os envios do dia contam também a regravação: cada um é uma pergunta paga ao Worker.
   v_hoje := greatest(v_u.dia, (clock_timestamp() at time zone 'utc')::date);
-  if (case when v_u.dia = v_hoje then v_u.envios else 0 end) + 1 > v_t.midia_envios_global_dia
-     or coalesce((select e.envios from sala_interno.midia_envios e where e.dia = v_hoje and e.conta = p_conta), 0) + 1
+  v_envios := case when v_u.dia = v_hoje then v_u.envios else 0 end;
+  if v_envios + 1 > v_t.midia_envios_global_dia
+     or (v_gratis and v_envios + 1 > v_t.midia_envios_gratuito_dia)
+     or coalesce((select e.envios from sala_interno.midia_envios e where e.dia = v_hoje and e.conta = v_dono), 0) + 1
        > v_t.midia_envios_conta_dia then
     return 'Limite de Envios do Dia';
   end if;

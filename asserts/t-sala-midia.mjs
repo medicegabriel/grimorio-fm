@@ -235,18 +235,28 @@ for (const [arquivos, esperado] of [[3000, [1, 0, 0]], [3001, [0, 1, 0]]]) {
   const r = await M.esvaziarFila({ r2: grande, fila: filaDe([{ id: 1, sala_id: S, caminho: `${S}/`, tipo: "prefixo" }]) });
   t(`prefixo com ${arquivos} arquivos`, [r.feitos.length, r.falhas.length, objetos.size > 0 ? 1 : 0], esperado);
 }
+/* O teto diário do gratuito: o salas.sql e a migração que o autor cola têm a mesma midia_recusa, e a cobrança pede o segredo. */
+const recusaDe = (arquivo) => /create or replace function sala_interno\.midia_recusa\([\s\S]*?\nend \$\$;/.exec(ler(arquivo).replace(/\r\n/g, "\n"))?.[0];
+const naMigracao = recusaDe("../supabase/migrations/20261224140000_teto_de_envios.sql");
+t("a midia_recusa do salas.sql é a da migração do teto", [!!naMigracao, recusaDe("../supabase/salas.sql") === naMigracao], [true, true]);
+t("o gratuito para antes do limite do dia do site", Number(/midia_envios_gratuito_dia integer not null default (\d+)/.exec(sql)?.[1]) < tetoDoSql("midia_envios_global_dia"), true);
+const sqlMidia = ler("../supabase/sala-midia.sql");
+t("a cobrança sem segredo sai do banco", [/drop function if exists public\.midia_pode_enviar\(text, text, bigint\);/.test(sqlMidia),
+  /perform sala_interno\.faxina_confere\(p_segredo\);/.test(sqlMidia)], [true, true]);
 t("as faixas de apoio não passam do que uma rodada apaga", /sala_arquivos between 0 and 3000/.test(sql), true);
 
 /* ---------------------------------------------------------------- a ponte com o PostgREST */
 
 const chamadas = [];
 const buscarCom = (status, corpo) => async (url, init) => { chamadas.push({ url, init }); return new Response(JSON.stringify(corpo), { status }); };
-const az = M.autorizarPeloSupabase({ url: "https://proj.supabase.co/", chaveAnon: "anon-chave", buscar: buscarCom(200, true) });
+const az = M.autorizarPeloSupabase({ url: "https://proj.supabase.co/", chaveAnon: "anon-chave", segredo: "so-do-envio", buscar: buscarCom(200, true) });
 t("leitura pelo PostgREST: true", await az.podeLer(CAM, "jwt.do.usuario"), true);
 t("a pergunta vai à RPC com o JWT de quem pediu", [chamadas.at(-1).url, chamadas.at(-1).init.headers.Authorization, chamadas.at(-1).init.headers.apikey, JSON.parse(chamadas.at(-1).init.body)],
   ["https://proj.supabase.co/rest/v1/rpc/midia_pode_ler", "Bearer jwt.do.usuario", "anon-chave", { p_caminho: CAM }]);
-await M.autorizarPeloSupabase({ url: "https://p", chaveAnon: "k", buscar: buscarCom(200, true) }).podeEnviar(CAM, SHA_B, 300, "j");
-t("o envio pergunta com sha e tamanho", JSON.parse(chamadas.at(-1).init.body), { p_caminho: CAM, p_sha256: SHA_B, p_bytes: 300 });
+await M.autorizarPeloSupabase({ url: "https://p", chaveAnon: "k", segredo: "s3gr3do", buscar: buscarCom(200, true) }).podeEnviar(CAM, SHA_B, 300, "j");
+t("o envio pergunta com sha, tamanho e o segredo do Worker", JSON.parse(chamadas.at(-1).init.body), { p_caminho: CAM, p_sha256: SHA_B, p_bytes: 300, p_segredo: "s3gr3do" });
+await az.podeComecar(CAM, "jwt.do.usuario");
+t("o segredo não vai nas outras perguntas", chamadas.filter((c) => !c.url.endsWith("/midia_pode_enviar")).some((c) => "p_segredo" in JSON.parse(c.init.body)), false);
 t("JWT vencido (401) é não", await M.autorizarPeloSupabase({ url: "https://p", chaveAnon: "k", buscar: buscarCom(401, {}) }).podeLer(CAM, "j"), false);
 t("resposta false é não", await M.autorizarPeloSupabase({ url: "https://p", chaveAnon: "k", buscar: buscarCom(200, false) }).podeLer(CAM, "j"), false);
 t("erro do servidor propaga (vira 503)", await erroDe(M.autorizarPeloSupabase({ url: "https://p", chaveAnon: "k", buscar: buscarCom(500, {}) }).podeLer(CAM, "j")), "Supabase 500");
@@ -266,6 +276,12 @@ let esperado = null;
 w.scheduled({}, { MIDIA: r2EmMemoria(), SUPABASE_URL: "https://p", SUPABASE_ANON_KEY: "k", SEGREDO_FAXINA: "s" }, { waitUntil: (p) => { esperado = p; } });
 t("o gatilho de horário entrega a rodada ao waitUntil", typeof esperado?.then, "function");
 await esperado.catch(() => {});
+const fetchDeAntes = globalThis.fetch;
+globalThis.fetch = buscarCom(200, true);
+chamadas.length = 0;
+await w.fetch(pedido("PUT", { corpo: B }), { MIDIA: r2EmMemoria(), SUPABASE_URL: "https://p", SUPABASE_ANON_KEY: "k", SEGREDO_FAXINA: "do-env" });
+globalThis.fetch = fetchDeAntes;
+t("o Worker tira o segredo do envio do próprio ambiente", chamadas.filter((c) => c.url.endsWith("/midia_pode_enviar")).map((c) => JSON.parse(c.init.body).p_segredo), ["do-env"]);
 t("o Worker recusa origem que não está em ORIGENS", (await w.fetch(pedido("GET", { origem: "https://mal.exemplo" }), { ORIGENS: "https://site.exemplo, https://outro.exemplo" })).status, 403);
 
 const pedidos = [];

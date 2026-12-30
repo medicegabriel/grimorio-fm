@@ -65,7 +65,7 @@ revoke all on table sala_interno.apoio_faixas, sala_interno.apoiadores, sala_int
 create or replace function sala_interno.faixa_da_conta(p_conta uuid)
 returns sala_interno.apoio_faixas language sql stable security definer set search_path = '' as $$
   select f.* from sala_interno.apoiadores a join sala_interno.apoio_faixas f on f.faixa = a.faixa
-  where a.conta = p_conta and a.valido_ate >= (now() at time zone 'utc')::date
+  where a.conta = p_conta and a.valido_ate >= (now() at time zone 'America/Sao_Paulo')::date
 $$;
 
 -- A Sala guarda o limite do apoio até o último dia dele. Descer de faixa vale nas Salas novas; vencido, nada é guardado.
@@ -74,7 +74,7 @@ returns void language sql security definer set search_path = '' as $$
   insert into sala_interno.sala_apoio as s (sala_id, conta_bytes, sala_bytes, sala_arquivos, ate)
   select p_sala, f.conta_bytes, f.sala_bytes, f.sala_arquivos, v.valido_ate
   from sala_interno.apoiadores v join sala_interno.apoio_faixas f on f.faixa = v.faixa
-  where v.conta = p_dono and v.valido_ate >= (now() at time zone 'utc')::date
+  where v.conta = p_dono and v.valido_ate >= (now() at time zone 'America/Sao_Paulo')::date
   on conflict (sala_id) do update set conta_bytes = excluded.conta_bytes, sala_bytes = excluded.sala_bytes,
     sala_arquivos = excluded.sala_arquivos, ate = excluded.ate
   where s.ate is null or s.ate < (now() at time zone 'America/Sao_Paulo')::date
@@ -111,7 +111,7 @@ create or replace function sala_interno.dar_apoio(p_conta text, p_faixa integer,
 returns text language plpgsql security definer set search_path = '' as $$
 declare v_conta uuid := sala_interno.conta_do_apoio(p_conta);
 begin
-  if p_ate is null or p_ate < (now() at time zone 'utc')::date then raise exception 'Data no Passado'; end if;
+  if p_ate is null or p_ate < (now() at time zone 'America/Sao_Paulo')::date then raise exception 'Data no Passado'; end if;
   insert into sala_interno.apoiadores as a (conta, faixa, valido_ate) values (v_conta, p_faixa, p_ate)
   on conflict (conta) do update set faixa = excluded.faixa, valido_ate = excluded.valido_ate, mudado_em = now();
   return format('Apoio de R$ %s até %s', p_faixa, p_ate);

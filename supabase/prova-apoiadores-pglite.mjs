@@ -3,6 +3,8 @@
 
      node supabase/prova-apoiadores-pglite.mjs <pasta>/node_modules/@electric-sql/pglite/dist
 
+   SALAS_BASE (o salas.sql de antes do apoio) prova o caminho de produção, com as três migrações por cima.
+
    Os tetos e as faixas ficam minúsculos (bytes em vez de MB) para a conta caber no olho:
    gratuito 1000 por Sala, 1500 por conta, 3 arquivos. Faixa 5: 2000, 3000, 5. Faixa 10: 4000, 5000, 6. */
 
@@ -73,7 +75,7 @@ const BASE = process.env.SALAS_BASE ? readFileSync(process.env.SALAS_BASE, "utf8
 await db.exec(BASE ?? SQL);
 await db.exec(BASE ?? SQL);
 await db.exec(SQL_MIDIA);
-if (BASE) for (const m of ["20261224120000_apoio_armazenamento", "20261224130000_apoio_automatico"])
+if (BASE) for (const m of ["20261224120000_apoio_armazenamento", "20261224130000_apoio_automatico", "20261224140000_teto_de_envios"])
   await db.exec(readFileSync(new URL(`./migrations/${m}.sql`, import.meta.url), "utf8"));
 ok++;
 
@@ -110,7 +112,7 @@ async function novaConta(nome) {
   contas.set(nome, id);
   return id;
 }
-const dia = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+const dia = (n) => new Date(Date.now() - 3 * 3600000 + n * 86400000).toISOString().slice(0, 10); // o dia de Brasília
 const dar = (nome, faixa) => tentar("select sala_interno.dar_apoio($1,$2,$3) as r", [`${nome}@exemplo.com`, faixa, dia(30)]);
 /* Vencer é o tempo passar: a liberação e o que as Salas guardaram ficam os dois no passado. */
 const vencer = async (conta) => {
@@ -125,6 +127,8 @@ async function novaSala(dono) {
 }
 let op = 0;
 const sha = (n) => createHash("sha256").update(String(n)).digest("hex");
+const SEGREDO = "f".repeat(64); // o segredo do Worker, que o midia_pode_enviar pede
+await su("update sala_interno.faxina_midia set segredo_sha256 = $1", [createHash("sha256").update(SEGREDO).digest("hex")]);
 const bloco = (sala, n) => `${sala}/c1/p1/${n}.webp`;
 async function registrar(conta, sala, n, bytes) {
   const s = sha(++op);
@@ -135,7 +139,7 @@ async function registrar(conta, sala, n, bytes) {
 async function subir(conta, sala, n, bytes) {
   const { resposta, s } = await registrar(conta, sala, n, bytes);
   if (resposta !== "ok") return resposta;
-  const x = await como(conta, "select public.midia_pode_enviar($1,$2,$3) as r", [bloco(sala, n), s, bytes]);
+  const x = await como(conta, "select public.midia_pode_enviar($1,$2,$3,$4) as r", [bloco(sala, n), s, bytes, SEGREDO]);
   return x.erro ?? (x.rows[0].r ? "ok" : "envio recusado");
 }
 const meu = async (conta) => (await um(conta, "select public.meu_armazenamento() as r")).r;

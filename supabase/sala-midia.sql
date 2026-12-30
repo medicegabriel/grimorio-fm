@@ -16,11 +16,13 @@
 --                       Cada pedido vai ao banco, então a revogação vale no pedido seguinte.
 --   PUT  /m/<caminho>   o Worker pergunta public.midia_pode_comecar antes de ler o corpo, corta no
 --                       tamanho máximo, confere a assinatura WebP, calcula o SHA-256 e pergunta
---                       public.midia_pode_enviar, que exige a linha de sala_midia
+--                       public.midia_pode_enviar, que exige o segredo do Worker e a linha de sala_midia
 --                       (registrar_midia) com o MESMO sha, o MESMO tamanho e o tipo image/webp.
 --                       Sem registro, nada sobe. É ela que COBRA (2026-12-23): com a linha de
 --                       midia_uso travada, confere os tetos (midia_recusa), soma o arquivo em
---                       midia_no_r2 e conta o envio do dia. Cada sim vale no máximo um PUT.
+--                       midia_no_r2 e conta o envio do dia. Cada sim vale no máximo um PUT. O segredo
+--                       (2026-12-24) é o que impede a conta logada de chamá-la direto, sem arquivo
+--                       nenhum, e gastar o espaço e os envios do dia dos outros.
 --   a cada 15 min       o gatilho de horário do Worker pega a fila (midia_fila_pegar), apaga
 --                       no R2 pelo vínculo do bucket, confere que sumiu e conclui
 --                       (midia_fila_concluir), e só aí o espaço volta. Não depende do criador
@@ -29,21 +31,26 @@
 -- PARAR TODO ENVIO, sem deploy:
 --   update sala_interno.tetos set midia_global_bytes = 0;
 -- Chave do R2 não existe em lugar nenhum (o Worker usa o vínculo do bucket). Do lado do
--- banco, o Worker usa a chave anon e um segredo próprio da faxina, de que o banco guarda só
--- o SHA-256: com ele se lê a fila e se marca feito, e nada mais.
+-- banco, o Worker tem um segredo só (SEGREDO_FAXINA, o nome é o da primeira função dele), de
+-- que o banco guarda só o SHA-256. Ele faz três coisas e nada mais: ler a fila, marcar feito e
+-- confirmar um envio (junto do JWT de quem envia). Sem ele configurado, nada sobe.
 --
 -- ROTEIRO DO AUTOR, no SQL Editor do Supabase, depois do salas.sql (o roteiro inteiro, com o bucket, o Worker,
 -- as duas contas e a aba Rede, está em docs/vtt-t33-roteiro.md):
 --  1. Colar e rodar este arquivo inteiro duas vezes. As duas terminam sem erro.
---  2. Gerar o segredo da faxina FORA do repositório, no terminal:
+--  2. Gerar o segredo do Worker FORA do repositório, no terminal:
 --       node -e "const c=require('crypto');const s=c.randomBytes(32).toString('hex');console.log(s);console.log(c.createHash('sha256').update(s).digest('hex'))"
 --     A primeira linha é o segredo: guardar no Worker com `npx wrangler secret put SEGREDO_FAXINA`.
 --     A segunda é o SHA-256: só ela vem para o banco.
 --       update sala_interno.faxina_midia set segredo_sha256 = '<a segunda linha>', trocado_em = now();
+--     Quem já tem o segredo gravado não gera outro.
 --  3. Conferir:
 --       select segredo_sha256 is not null from sala_interno.faxina_midia;          -- true
 --       select tgname from pg_trigger where tgname = 'salas_midia_antes_de_apagar'; -- 1 linha
 --       select count(*) from sala_interno.fila_apagar_midia where feito_em is null;  -- a fila aberta
+--       select pg_get_function_identity_arguments(oid) from pg_proc where proname = 'midia_pode_enviar';
+--         -- 1 linha só, terminando em p_segredo text
+--  4. Publicar o Worker (npx wrangler deploy): o anterior à mudança não manda o segredo e é recusado.
 -- ============================================================================
 begin;
 
@@ -113,7 +120,9 @@ end $$;
 -- mesmo que o Worker não chegue a gravar: contar a mais é seguro. VOLÁTIL, porque grava.
 -- As travas, sempre nesta ordem: a Sala (fechar espera, e a fila enxerga o que foi cobrado) e
 -- a linha única de midia_uso (dois envios ao mesmo tempo não passam juntos por um teto).
-create or replace function public.midia_pode_enviar(p_caminho text, p_sha256 text, p_bytes bigint)
+-- A assinatura sem o segredo sai do banco: deixá-la ao lado da nova manteria o caminho aberto.
+drop function if exists public.midia_pode_enviar(text, text, bigint);
+create or replace function public.midia_pode_enviar(p_caminho text, p_sha256 text, p_bytes bigint, p_segredo text)
 returns boolean language plpgsql volatile security definer set search_path = '' as $$
 declare
   v      jsonb := sala_interno.ler_caminho(p_caminho);
@@ -124,6 +133,8 @@ declare
   v_tem  bigint;
   v_hoje date;
 begin
+  -- Antes de tudo: só o Worker, com o arquivo já na mão, confirma um envio.
+  perform sala_interno.faxina_confere(p_segredo);
   if v_eu is null or v is null or p_sha256 is null or p_sha256 !~ '^[0-9a-f]{64}$' or p_bytes is null or p_bytes < 1 then
     return false;
   end if;
@@ -147,7 +158,8 @@ begin
   update sala_interno.midia_uso u set bytes = u.bytes + greatest(p_bytes - coalesce(v_tem, 0), 0), dia = v_hoje,
     envios = case when u.dia = v_hoje then u.envios else 0 end + 1
   where u.id;
-  insert into sala_interno.midia_envios as e (dia, conta, envios) values (v_hoje, v_eu, 1)
+  -- Na conta do DONO da Sala: contado em quem envia, cada co-Mestre grátis somava outro limite inteiro.
+  insert into sala_interno.midia_envios as e (dia, conta, envios) values (v_hoje, v_dono, 1)
   on conflict (dia, conta) do update set envios = e.envios + 1;
   return true;
 end $$;
@@ -244,10 +256,10 @@ revoke all on function sala_interno.faxina_confere(text) from public, anon, auth
 revoke all on function sala_interno.salas_midia_antes_de_apagar() from public, anon, authenticated;
 revoke all on function public.midia_pode_ler(text) from public, anon;
 revoke all on function public.midia_pode_comecar(text) from public, anon;
-revoke all on function public.midia_pode_enviar(text, text, bigint) from public, anon;
+revoke all on function public.midia_pode_enviar(text, text, bigint, text) from public, anon;
 grant execute on function public.midia_pode_ler(text) to authenticated;
 grant execute on function public.midia_pode_comecar(text) to authenticated;
-grant execute on function public.midia_pode_enviar(text, text, bigint) to authenticated;
+grant execute on function public.midia_pode_enviar(text, text, bigint, text) to authenticated;
 -- A faxina chega com a chave anon e sem conta: o segredo é a autorização.
 revoke all on function public.midia_fila_pegar(text, integer) from public, authenticated;
 revoke all on function public.midia_fila_concluir(text, bigint[], jsonb) from public, authenticated;

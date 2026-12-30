@@ -1,5 +1,9 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-24 · ENVIO DE MÍDIA: DOIS ABUSOS FECHADOS
+
+Do teste de segurança, anteriores aos apoiadores e só com o mapa ligado. (1) `midia_pode_enviar` agora pede o segredo do Worker (o mesmo `SEGREDO_FAXINA`), então a conta logada não cobra espaço nem envio sem mandar o arquivo. (2) Envios do dia ganharam teto do gratuito, `midia_envios_gratuito_dia` (20.000 de 30.000), na migração `20261224140000_teto_de_envios.sql` e no `salas.sql`, porque o envio repetido de um arquivo de verdade passa pelo segredo. Contas grátis ainda podem esgotar a parte gratuita, nunca a de quem apoia. Prova nova: `prova-abuso-midia-pglite.mjs` (25). Nada aplicado nem publicado, passos em `docs/nuvem-supabase.md`.
+
 ## SESSÃO DE 2026-12-23 · TRAVAS DE CUSTO E DE VOLUME (R2 E SUPABASE)
 
 O autor aprovou no máximo US$ 10 por mês na Cloudflare, mesmo sob ataque. Das duas auditorias da véspera saíram: o livro `sala_interno.midia_no_r2` com o maior tamanho já autorizado por caminho, os tetos por arquivo, Sala, conta, dia e site em `sala_interno.tetos` (zero em `midia_global_bytes` para tudo), a fila com uma entrada por Sala e 10 minutos de espera, e o Worker que corta o corpo e não regrava o igual. O pior mês ficou em US$ 5,24. No Supabase: cota por conta em `fichas` e `chaves` com o aviso Nuvem Cheia, Salas por dia e guardadas, bytes de fichas e cenas por Sala, chat só com id, texto e autor, orçamento do Registro separado para os Mestres, nome e avatar de `auth.identities`, teto do balanceamento e TRUNCATE revogado. O tamanho mínimo da senha da Sala não mudou. Nada foi aplicado no projeto nem publicado: a ordem está em `docs/a-fazer.md`, "Aplicar as travas de custo e de volume no projeto".

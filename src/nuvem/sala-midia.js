@@ -16,7 +16,8 @@
    - Envio (PUT /m/<caminho>): só WebP (pela assinatura e pelos blocos, sem EXIF nem XMP), e só com a linha de `sala_midia` gravada por
      `registrar_midia` com o MESMO SHA-256, o MESMO tamanho e o tipo image/webp. Sem registro nada sobe.
    - A TRAVA DE CUSTO (2026-12-23): `midia_pode_enviar` COBRA cada envio (os tetos por arquivo, Sala, conta e site, em
-     `sala_interno.tetos`), então ela é a ÚLTIMA pergunta, com o corpo já lido. Depois dela só vêm o `head` e o `put`: nada que
+     `sala_interno.tetos`), então ela é a ÚLTIMA pergunta, com o corpo já lido. Só o Worker a faz: ela pede o segredo dele
+     (`SEGREDO_FAXINA`, 2026-12-24), senão a conta logada cobrava sem enviar arquivo. Depois dela só vêm o `head` e o `put`: nada que
      dependa de quem pediu pode ficar no meio, senão um envio segurado cairia no R2 depois da faxina. O Worker corta o corpo no
      tamanho máximo enquanto lê, e o arquivo igual ao que já está lá não é regravado.
    - Apagamento: o gatilho de horário do Worker pega `sala_interno.fila_apagar_midia` (sem chave estrangeira
@@ -486,8 +487,9 @@ const chamarRpc = ({ url, chaveAnon, buscar }, funcao, argumentos, token) =>
     headers: { apikey: chaveAnon, Authorization: `Bearer ${token ?? chaveAnon}`, "Content-Type": "application/json" },
     body: JSON.stringify(argumentos) });
 
-/** A pergunta de autorização pelo PostgREST, com o JWT de quem pediu. JWT recusado (401 ou 403) é "não". */
-export function autorizarPeloSupabase({ url, chaveAnon, buscar = globalThis.fetch }) {
+/** A pergunta de autorização pelo PostgREST, com o JWT de quem pediu. JWT recusado (401 ou 403) é "não". O `segredo` do
+ *  Worker vai só na que cobra o envio: sem ele, ou com o errado, o banco recusa e o pedido vira 503. */
+export function autorizarPeloSupabase({ url, chaveAnon, segredo, buscar = globalThis.fetch }) {
   const perguntar = async (funcao, argumentos, token) => {
     const r = await chamarRpc({ url, chaveAnon, buscar }, funcao, argumentos, token);
     if (r.status === 401 || r.status === 403) return false;
@@ -497,7 +499,8 @@ export function autorizarPeloSupabase({ url, chaveAnon, buscar = globalThis.fetc
   return {
     podeLer: (caminho, token) => perguntar("midia_pode_ler", { p_caminho: caminho }, token),
     podeComecar: (caminho, token) => perguntar("midia_pode_comecar", { p_caminho: caminho }, token),
-    podeEnviar: (caminho, sha, bytes, token) => perguntar("midia_pode_enviar", { p_caminho: caminho, p_sha256: sha, p_bytes: bytes }, token),
+    podeEnviar: (caminho, sha, bytes, token) =>
+      perguntar("midia_pode_enviar", { p_caminho: caminho, p_sha256: sha, p_bytes: bytes, p_segredo: segredo }, token),
   };
 }
 
@@ -520,7 +523,7 @@ export function criarWorker() {
   const origensDe = (env) => String(env.ORIGENS ?? "").split(",").map((o) => o.trim()).filter(Boolean);
   return {
     fetch: (pedido, env) => atenderPedido(pedido, { r2: env.MIDIA, origens: origensDe(env),
-      autorizar: autorizarPeloSupabase({ url: env.SUPABASE_URL, chaveAnon: env.SUPABASE_ANON_KEY }) }),
+      autorizar: autorizarPeloSupabase({ url: env.SUPABASE_URL, chaveAnon: env.SUPABASE_ANON_KEY, segredo: env.SEGREDO_FAXINA }) }),
     scheduled: (_evento, env, ctx) => ctx.waitUntil(rodadaDaFaxina({ r2: env.MIDIA,
       fila: filaPeloSupabase({ url: env.SUPABASE_URL, chaveAnon: env.SUPABASE_ANON_KEY, segredo: env.SEGREDO_FAXINA }) })),
   };

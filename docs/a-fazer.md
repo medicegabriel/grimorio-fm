@@ -7,7 +7,7 @@ Arquivo ÚNICO de coisas a fazer. Vale para o Grimório 2.5.2, para o Afty e par
 As faixas de espaço e o vínculo automático com a APOIA.se estão feitos e provados localmente (`docs/nuvem-supabase.md`, "Armazenamento dos apoiadores"). Nada foi aplicado em produção, e a consulta nunca foi feita contra a APOIA.se de verdade.
 
 - [ ] **Autor:** pedir a chave e o segredo da API na Central de Suporte da APOIA.se.
-- [ ] **Autor:** colar no Supabase `20261224120000_apoio_armazenamento.sql` e depois `20261224130000_apoio_automatico.sql`, e criar as variáveis na Vercel (passos no guia).
+- [ ] **Autor:** colar no Supabase `20261224120000_apoio_armazenamento.sql`, `20261224130000_apoio_automatico.sql` e `20261224140000_teto_de_envios.sql`, nesta ordem, e criar as variáveis na Vercel (passos no guia).
 - [ ] **Autor:** escrever na campanha "disponível no lançamento do mapa" e só divulgar com o mapa ligado.
 - [ ] **Autor:** conferir o plano da Vercel. O Hobby é limitado a uso pessoal ou não comercial pelos termos.
 - [ ] **Autor:** confirmar a autorização dos autores do F&M e pôr na campanha um aviso de projeto de fã. As diretrizes da APOIA.se proíbem conteúdo de terceiros sem autorização.
@@ -20,16 +20,28 @@ As faixas de espaço e o vínculo automático com a APOIA.se estão feitos e pro
 
 ## Quem apoiou antes do site reconhecer (2026-12-24)
 
-A API da APOIA.se só responde sobre o mês corrente, e o espaço extra só serve com o mapa ligado. O autor decide o prazo.
+A API da APOIA.se só responde sobre o mês corrente. Prazo decidido pelo autor: até 31/01/2027.
 
-- [ ] Liberar à mão, depois das duas migrações: `select sala_interno.dar_apoio('email-do-login', 5, date '2027-01-31');` (faixa 5, 10 ou 20). Se o mapa abrir depois, contar o mês a partir da abertura.
+- [ ] Liberar à mão, depois das duas migrações: `select sala_interno.dar_apoio('email-do-login', 5, date '2027-01-31');` (faixa 5, 10 ou 20).
 
-## Envio de imagens das Salas: dá para atrapalhar os outros (achado no teste de segurança, 2026-12-24)
+## Quatro provas do banco já falham na main (2026-12-25)
 
-Anterior aos apoiadores, e só vale com o mapa ligado (`vtt_mapa`). Nenhum dos dois dá espaço de graça. Reproduzido no PGlite.
+- [ ] `prova-salas`, `prova-acesso`, `prova-delegacao` e `prova-projetor` (`supabase/`) falham igual em `bc99746`, antes do apoio. Consertar antes de confiar nelas.
 
-- [ ] **Limite de envios do dia do site:** 6 contas grátis fizeram 30.000 chamadas de `midia_pode_enviar` sem enviar arquivo nenhum, e depois um apoiador recebeu "Limite de Envios do Dia". Saída proposta: um teto diário para quem não apoia, abaixo de `midia_envios_global_dia`, como o `midia_gratuito_bytes`.
-- [ ] **Bytes fantasmas:** `midia_pode_enviar` conta o espaço sem o arquivo chegar. Cerca de 120 contas enchem os 25 GB do gratuito. Saída proposta: a RPC pedir um segredo que só o Worker tem, como as da faxina (pede `wrangler deploy`).
+## Apoio: o que só o uso responde (2026-12-24)
+
+- [ ] **Autor:** confirmar com a APOIA.se que a API vira o mês no horário de Brasília (os termos fecham o mês nele). A resposta não traz o mês: virando depois, um pagamento de um mês contaria também no seguinte.
+- [ ] Passando de uns 100 apoiadores, a rotina da noite (estimativa de 40 a 70 contas por vez, com a demora da API suposta) demora dias para achar todos os pagamentos no começo do mês. Saídas: mais tempo em `maxDuration` e `PRAZO_DO_LOTE`, ou uma segunda rodada por dia, conforme o plano da Vercel. O botão Ativar Meu Apoio resolve na hora.
+
+## Envio de imagens: teto por conta grátis (decisão do autor, antes de ligar o mapa)
+
+- [ ] Quatro contas grátis gastam os envios do dia de todos os grátis. Um teto diário menor para Sala de quem não apoia (por exemplo 1.000, não testado) passaria a exigir umas vinte.
+
+## Envio de imagens das Salas: aplicar a correção antes de ligar o mapa (2026-12-24)
+
+Os dois abusos do teste de segurança (limite do dia e espaço gastos sem enviar arquivo) estão corrigidos no código e provados no PGlite. Nada foi aplicado em produção.
+
+- [ ] **Autor:** colar o `sala-midia.sql` e publicar o Worker, depois de conferir o segredo (passos em `docs/nuvem-supabase.md`, "Aplicar o segredo no envio"). Antes de ligar o `vtt_mapa`.
 
 ## VTT, T-01: decisões do autor para incorporar ao plano (2026-12-08)
 
@@ -480,7 +492,7 @@ A lógica mora em `src/nuvem/sala-midia.js` (FOLHA, assert `t-sala-midia`): o ap
 pela `registrar_midia` e sobe ao Worker. O Worker da Cloudflare confere a assinatura WebP e o SHA-256 e pergunta ao
 banco em toda leitura e todo envio. O gatilho de horário dele apaga a fila no R2, confere e conclui. O SQL que liga isso
 (perguntas do Worker, faxina com segredo e gatilho de apagamento em `salas`) mora em `supabase/sala-midia.sql`, a prova no
-PGlite (142 casos) em `supabase/prova-midia-pglite.mjs` e a casca do Worker em `cloudflare/sala-midia/`, caminhos novos
+PGlite (143 casos) em `supabase/prova-midia-pglite.mjs` e a casca do Worker em `cloudflare/sala-midia/`, caminhos novos
 aprovados pelo autor em 2026-12-09. O roteiro do projeto real está em `docs/vtt-t33-roteiro.md`.
 
 ### Aplicar o SQL, publicar o Worker e rodar o roteiro
@@ -492,7 +504,7 @@ aprovados pelo autor em 2026-12-09. O roteiro do projeto real está em `docs/vtt
 ### Aplicar as travas de custo e de volume no projeto (2026-12-23)
 **Onde:** `supabase/migrations/20261223120000_cota_da_nuvem.sql`, `supabase/balanceamento.sql`, `supabase/salas.sql` e `supabase/sala-midia.sql`, nesta ordem, com `vtt_mapa` desligado
 **Situação:** prontas e provadas no PGlite, nada aplicado. O Worker só pode ser publicado depois do SQL, porque pergunta `midia_pode_comecar`.
-**Precisa:** colar os quatro arquivos inteiros, publicar o Worker e o site, e só então ligar `vtt_mapa`. Antes do `balanceamento.sql`, conferir se a tabela tem menos de 20.000 linhas. Opcional na Cloudflare: alerta de cobrança em US$ 5.
+**Precisa:** colar os quatro arquivos inteiros (o `sala-midia.sql` na versão com o segredo no envio, de 2026-12-24), publicar o Worker e o site, e só então ligar `vtt_mapa`. Antes do `balanceamento.sql`, conferir se a tabela tem menos de 20.000 linhas. Opcional na Cloudflare: alerta de cobrança em US$ 5.
 **Anotado:** 2026-12-23
 
 ### Travas de custo: o que ficou de fora
