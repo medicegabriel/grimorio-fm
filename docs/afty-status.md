@@ -1,5 +1,13 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-30 · A SALA FECHADA COM IMAGEM NÃO VOLTAVA
+
+Achado na prova com contas reais da 0.21.0: recuperar uma Sala fechada parava em "Sem Espaço no Aparelho". O material e o retrato
+subiam sem largura e altura na linha de `sala_midia`, e o depósito de mídia recusa imagem sem elas. A recuperação agora mede os bytes
+baixados (vale para as linhas já gravadas), o envio manda o tamanho (`criarMidiaDaSala().enviar`), e só a cota cheia diz Sem Espaço:
+o resto é Mídia Indisponível. Sem SQL e sem Worker. Assert `t-sala-recuperacao`. Falta, depois de publicar, ver uma Sala fechada de
+verdade voltar.
+
 ## SESSÃO DE 2026-12-30 · APOIO JUNTADO AO MAIN E SALAS POR FAIXA (branch `apoio-automatico`)
 
 O main 0.21.0 entrou na branch do apoio. Salas abertas por faixa: 5 de graça, 10, 20 e 50 (migração `20261230120000_apoio_salas.sql`, prova em `prova-apoiadores-pglite.mjs`). A nota do apoio virou 0.22.0. Nada publicado nem aplicado. O que falta está em `a-fazer.md`, "Apoiadores".

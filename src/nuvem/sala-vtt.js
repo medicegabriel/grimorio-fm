@@ -33,6 +33,7 @@ import { normalizarChaveVtt, TRILHA_MAX } from "../systems/afty/encontros/vtt/co
 import { normalizarRegrasDeMovimento } from "../systems/afty/encontros/vtt/contrato-vista.js";
 import { bloqueioNoPiso } from "../systems/afty/encontros/vtt/paredes.js";
 import { MODO, arteDoRetrato } from "../systems/afty/encontros/vtt/telas/retrato-do-token.js";
+import { lerCabecalho } from "../systems/afty/encontros/vtt/importar/limites.js";
 import { LADO_DO_BLOCO as LADO_LOCAL, manifestoDaImagem, nomeDoBloco, pisoDaCena } from "../systems/afty/encontros/vtt/telas/mapas.js";
 import { caminhoMascarado, EVENTO_DA_MASCARA } from "./sala-arte.js";
 import { EVENTO_DA_MEDIDA } from "./sala-medidas.js";
@@ -302,6 +303,10 @@ export function criarMidiaDaSala({ salaId, rpc, base, token, enviar = enviarMidi
     },
     async enviar(caminho, bytes, largura = null, altura = null) {
       if (!base) return { ok: false, aviso: A.SEM_IMAGENS };
+      // O material e o retrato chegam sem tamanho. A linha do banco precisa dele: a recuperação da Sala fechada não guarda imagem sem.
+      const lido = largura && altura ? null : lerCabecalho(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
+      largura ??= lido?.largura ?? null;
+      altura ??= lido?.altura ?? null;
       return enviar({
         base, token: await token(), sala: salaId, opId: opDoMapa("midia"), caminho, bytes, largura, altura,
         rpc: async (nome, args) => {

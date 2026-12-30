@@ -1259,6 +1259,8 @@ As telas moram em `src/nuvem/sala-ui/` (guia delas em `docs/afty-encontros.md`, 
 
 A lista procura Salas fechadas do criador em qualquer rota, e quem decide é o grupo da Sala. "A chave" abaixo é o mapa ligado nesse grupo. A RPC do dono devolve o documento de recuperação. Sem a chave, o cliente grava o Finalizado e recupera a sessão própria mais recente. Não grava cenas, posição ou nevoeiro, não baixa mídia e não confirma a recuperação no servidor. Com a chave, completa a mesma entrada antes de confirmar. Vale a janela normal de recuperação da Sala.
 
+O tamanho da imagem avulsa (material e retrato) sai dos bytes baixados, porque as linhas gravadas antes da 0.21.1 vieram sem largura e altura em `sala_midia`. Só a cota cheia do aparelho diz Sem Espaço no Aparelho. Imagem que o depósito recusa por outro motivo é Mídia Indisponível.
+
 ### Modelo 2: fila sem rede, versão do cliente, reações e blocos (Onda 7, T-56, 2026-12-21)
 
 - **A fila do lance** (`criarListaDaSala`, `src/nuvem/sala-lance.js`). Sem rede depois da primeira tentativa e das três esperas
