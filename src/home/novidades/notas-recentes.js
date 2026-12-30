@@ -25,3 +25,4 @@ export const NOVIDADES_RECENTES = [
       { data: "2026-12-30", texto: "Quem joga ataca direto no mapa, com o botão direito no alvo. O pedido de dano aparece por cima do mapa do Mestre, que aceita ou recusa ali mesmo." },
     ],
   },
+];
