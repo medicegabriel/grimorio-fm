@@ -50,6 +50,7 @@ import { aplicarRemoto } from "../systems/afty/ficha/sessao-loja";
 import { MODELO_SALA } from "../systems/afty/encontros/vtt/contrato-sala";
 import { chaveDaCena, normalizarCena, normalizarNevoa, versaoFutura } from "../systems/afty/encontros/vtt/contrato-cena";
 import { vttLigado } from "../systems/afty/encontros/vtt/telas/preferencia";
+import { lerCabecalho } from "../systems/afty/encontros/vtt/importar/limites";
 import { partesRecuperadas } from "./sala-cliente";
 import { sessaoDoMestre } from "./sala-oculto";
 import { nomesDosMembros } from "./sala-telas";
@@ -210,6 +211,13 @@ export async function planoDaMidia({ cenas, midia, tem }) {
     }
   }
   return { pisos, avulsas };
+}
+
+/** O tamanho da imagem avulsa baixada. Vale o dos bytes: a linha do material e do retrato enviados antes da 0.21.1 veio
+ *  sem largura e altura, e o depósito recusa imagem sem elas. A linha só responde quando o cabeçalho não se lê. */
+async function medidasDaAvulsa(blob, linha) {
+  const lido = lerCabecalho(new Uint8Array(await blob.arrayBuffer()));
+  return { largura: lido?.largura ?? linha.largura ?? null, altura: lido?.altura ?? linha.altura ?? null };
 }
 
 /** O piso passa a mostrar a imagem remontada, do tamanho da cena. Puro. */
@@ -406,14 +414,14 @@ export async function recuperarUma({
       }
       const img = await remontar(baixados);
       const g = await deposito.guardar(img.blob, { largura: img.largura, altura: img.altura, nomeOriginal: `${piso.cenaId}-${piso.pisoId}.webp` });
-      pararSe(g, MOTIVOS.SEM_ESPACO);
+      pararSe(g, MOTIVOS.SEM_MIDIA); // a cota cheia o `pararSe` já chama de Sem Espaço
       finais.set(piso.cenaId, comMapaRemontado(finais.get(piso.cenaId), piso.pisoId, g.sha256));
     }
     for (const a of plano.avulsas) {
       const r = await baixar({ base, token, caminho: a.caminho });
       if (!r?.ok) throw new Parada(MOTIVOS.SEM_MIDIA, a.caminho);
-      const g = await deposito.guardar(r.blob, { largura: a.largura, altura: a.altura, esperado: a.sha });
-      pararSe(g, MOTIVOS.SEM_ESPACO);
+      const g = await deposito.guardar(r.blob, { ...(await medidasDaAvulsa(r.blob, a)), esperado: a.sha });
+      pararSe(g, MOTIVOS.SEM_MIDIA);
     }
     for (const cena of finais.values()) {
       const r = await lojaCenas.gravarCena(cena, { grupo });

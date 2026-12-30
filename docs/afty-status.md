@@ -1,5 +1,13 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-30 · A SALA FECHADA COM IMAGEM NÃO VOLTAVA
+
+Achado na prova com contas reais da 0.21.0: recuperar uma Sala fechada parava em "Sem Espaço no Aparelho". O material e o retrato
+subiam sem largura e altura na linha de `sala_midia`, e o depósito de mídia recusa imagem sem elas. A recuperação agora mede os bytes
+baixados (vale para as linhas já gravadas), o envio manda o tamanho (`criarMidiaDaSala().enviar`), e só a cota cheia diz Sem Espaço:
+o resto é Mídia Indisponível. Sem SQL e sem Worker. Assert `t-sala-recuperacao`. Falta, depois de publicar, ver uma Sala fechada de
+verdade voltar.
+
 ## SESSÃO DE 2026-12-30 · PUBLICAÇÃO DA 0.21.0 (MAPA NAS SALAS)
 
 Tudo o que as sessões de 28 e 29/12 abaixo chamam de branch sem commit foi junto na branch `vtt-juncao` e publicado no `main` em

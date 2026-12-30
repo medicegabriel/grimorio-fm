@@ -289,6 +289,64 @@ const roda = (banco, ap, extra = {}) => R.recuperarEncontrosDoCriador({ rede: ba
   t("Recuperar de novo: passa e o aviso muda", [r3.ok, R.estadoDaRecuperacao().aRecuperar.length, R.estadoDaRecuperacao().recuperados.length], [true, 0, 1]);
 }
 
+/* A imagem avulsa (material e retrato) sobe sem largura e altura na linha do banco: a medida vem dos bytes (2026-12-30). */
+function webpMedido(largura, altura, semente) {
+  const b = webp(64, semente);
+  b[20] = 0x2f;
+  new DataView(b.buffer).setUint32(21, (largura - 1) | ((altura - 1) << 14), true);
+  return b;
+}
+{
+  const material = webpMedido(1600, 1200, 11);
+  const retrato = webpMedido(256, 255, 12);
+  const [shaM, shaR] = [await sha256(material), await sha256(retrato)];
+  const recAvulsas = (bytesM = material, sha = shaM) => {
+    const rec = recBase();
+    rec.midia.push(
+      { caminho: `${SALA}/materiais/${sha}.webp`, sha256: sha, largura: null, altura: null, bytes: bytesM.byteLength },
+      { caminho: `${SALA}/retratos/${shaR}.webp`, sha256: shaR, largura: null, altura: null, bytes: retrato.byteLength },
+    );
+    return rec;
+  };
+  const baixarCada = (bytesM) => async ({ caminho }) => ({ ok: true, blob: new Blob([caminho.includes("/materiais/") ? bytesM : caminho.includes("/retratos/") ? retrato : BLOCO]) });
+  const medida = async (ap, sha) => { const r = await ap.deposito.registroDe(sha); return r ? [r.largura, r.altura] : null; };
+
+  R.esquecerParaTeste();
+  const ap = aparelho();
+  const banco = bancoFalso({ rec: recAvulsas() });
+  const [r] = await roda(banco, ap, { lista: () => lista(), baixar: baixarCada(material) });
+  t("material e retrato sem medidas no banco: recupera e confirma", [r.ok, r.motivo ?? null, banco.chamadas.includes("confirmar")], [true, null, true]);
+  t("guardados com o tamanho lido dos bytes", [await medida(ap, shaM), await medida(ap, shaR)], [[1600, 1200], [256, 255]]);
+
+  // Imagem que não se lê não é falta de espaço.
+  const ruim = webp(64, 13);
+  const shaRuim = await sha256(ruim);
+  R.esquecerParaTeste();
+  const ap2 = aparelho();
+  const banco2 = bancoFalso({ rec: recAvulsas(ruim, shaRuim) });
+  const [r2] = await roda(banco2, ap2, { lista: () => lista(), baixar: baixarCada(ruim) });
+  t("imagem ilegível: Mídia Indisponível, sem confirmar", [r2.ok, r2.motivo, banco2.chamadas.includes("confirmar")], [false, R.MOTIVOS.SEM_MIDIA, false]);
+
+  // Cota cheia na imagem avulsa continua sendo falta de espaço.
+  R.esquecerParaTeste();
+  const ap3 = aparelho({ cota: 1000, usado: 999 });
+  const rec3 = recAvulsas();
+  rec3.cenas = [];
+  const [r3] = await roda(bancoFalso({ rec: rec3 }), ap3, { lista: () => lista(), baixar: baixarCada(material) });
+  t("cota cheia na avulsa: Sem Espaço no Aparelho", [r3.ok, r3.motivo], [false, R.MOTIVOS.SEM_ESPACO]);
+}
+
+{
+  // Quem envia sem dizer o tamanho (material e retrato) manda o lido dos bytes, para a linha do banco não nascer vazia.
+  const V = await import(N + "sala-vtt.js");
+  const enviados = [];
+  const midia = V.criarMidiaDaSala({ salaId: SALA, rpc: async () => ({}), base: "https://midia.teste", token: async () => "tk", enviar: async (a) => { enviados.push([a.largura, a.altura]); return { ok: true }; } });
+  await midia.enviar("a", webpMedido(640, 360, 14));
+  await midia.enviar("b", webpMedido(640, 360, 15), 512, 26);
+  await midia.enviar("c", webp(64, 16));
+  t("envio: lê dos bytes, respeita o que veio e não trava no ilegível", enviados, [[640, 360], [512, 26], [null, null]]);
+}
+
 {
   // A Sala que o banco ainda não fechou (a varredura não rodou) espera, sem aviso.
   R.esquecerParaTeste();

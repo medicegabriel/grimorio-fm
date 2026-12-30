@@ -2,6 +2,13 @@
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
   {
+    versao: "0.20.2",
+    titulo: "Política de Privacidade",
+    notas: [
+      { data: "2026-12-26", texto: "A Política de Privacidade agora explica em detalhe o que uma Sala com mapa guarda, quem vê cada coisa e por quanto tempo." },
+    ],
+  },
+  {
     versao: "0.20.1",
     titulo: "Explosão Encadeada",
     notas: [

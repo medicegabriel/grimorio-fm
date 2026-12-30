@@ -4,6 +4,13 @@
    nova para a mais antiga. */
 export const NOVIDADES_RECENTES = [
   {
+    versao: "0.21.1",
+    titulo: "Salas Fechadas",
+    notas: [
+      { data: "2026-12-30", texto: "Fechar uma Sala com imagem em algum token ou com imagem em Materiais voltou a trazer o mapa e as imagens para o seu aparelho. Antes isso parava com um aviso errado de falta de espaço. Se uma Sala sua ficou assim, abra Encontros e Salas antes da data que aparece nela." },
+    ],
+  },
+  {
     versao: "0.21.0",
     titulo: "Mapa nas Salas",
     notas: [
@@ -15,13 +22,6 @@ export const NOVIDADES_RECENTES = [
       { data: "2026-12-30", texto: "No menu do token você troca a imagem e escolhe entre Redondo e Original, que mostra a imagem inteira." },
       { data: "2026-12-30", texto: "Se o mapa ficou com as casas do tamanho errado, use Ajustar Grade. Não precisa importar de novo, e os tokens, as paredes e a névoa continuam lá." },
       { data: "2026-12-30", texto: "Quem joga ataca direto no mapa, com o botão direito no alvo. O pedido de dano aparece por cima do mapa do Mestre, que aceita ou recusa ali mesmo." },
-    ],
-  },
-  {
-    versao: "0.20.2",
-    titulo: "Política de Privacidade",
-    notas: [
-      { data: "2026-12-26", texto: "A Política de Privacidade agora explica em detalhe o que uma Sala com mapa guarda, quem vê cada coisa e por quanto tempo." },
     ],
   },
 ];
