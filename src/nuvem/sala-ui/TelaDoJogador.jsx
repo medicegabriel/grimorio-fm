@@ -73,7 +73,7 @@ function FichaDoColega({ retrato, combatente, minhas, onFechar }) {
       {ficha && sessao ? (
         <div ref={ref} className="ec-g2" data-largura={largura}>
           <Suspense fallback={null}>
-            <AftyFichaG2 key={combatente} creature={ficha} sessao={sessao} onSessao={naoGrava} onVoltar={naoGrava} onEditar={naoGrava} semEfeito />
+            <AftyFichaG2 key={combatente} creature={ficha} sessao={sessao} onSessao={naoGrava} onVoltar={naoGrava} onEditar={naoGrava} semEfeito comTema />
           </Suspense>
         </div>
       ) : (
@@ -131,7 +131,7 @@ function FichaDelegada({ cliente, retrato, delegacao, controle, minhas, vezId, o
       ) : (
         <div ref={ref} className="ec-g2" data-largura={largura}>
           <Suspense fallback={null}>
-            <AftyFichaG2 creature={ficha} sessao={vista.estado} onSessao={sessao.atualizar} onVoltar={naoGrava} onEditar={naoGrava} />
+            <AftyFichaG2 creature={ficha} sessao={vista.estado} onSessao={sessao.atualizar} onVoltar={naoGrava} onEditar={naoGrava} comTema />
           </Suspense>
         </div>
       )}

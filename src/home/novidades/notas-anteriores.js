@@ -2,6 +2,13 @@
    Anteriores" (S-23), para não pesar a abertura da página inicial. */
 export const NOVIDADES_ANTERIORES = [
   {
+    versao: "0.21.2",
+    titulo: "Apagar Encontro",
+    notas: [
+      { data: "2026-12-30", texto: "Ao apagar um Encontro que está em uma Sala com mapa, a confirmação mostrava uma contagem errada, como 0 Combatentes. Agora ela avisa que o Encontro sai da sua lista e que a Sala continua aberta." },
+    ],
+  },
+  {
     versao: "0.21.1",
     titulo: "Salas Fechadas",
     notas: [

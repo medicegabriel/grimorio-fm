@@ -176,12 +176,15 @@ export default function AftyFicha({
   /* Fichas por Link (2026-12-02): abre o diálogo de compartilhar. Quem decide se a ficha pode é o App. */
   onCompartilhar,
   /* A FICHA DE OUTRA PESSOA, POR LINK (2026-12-02, etapa 4, docs/fichas-por-link.md). Só com o modo embutido, na página
-     `/Ficha/<token>`. Três coisas mudam: o tema do dono aparece (D3, o embutido do Encontro sai no padrão), a densidade e
+     `/Ficha/<token>`. Três coisas mudam: o tema do dono aparece (D3, o embutido sem `comTema` sai no padrão), a densidade e
      o painel Efeitos trocam só em memória (as duas chaves são do aparelho de quem abriu e valem para as fichas dele, e a
      densidade sobe na nuvem dele), e o Cofre não é oferecido. */
   soLeitura = false,
-  /* Ficha de colega na Sala: nada grava, mas o tema segue o da ficha embutida (ao contrário de `soLeitura`). */
+  /* Ficha de colega na Sala: nada grava. */
   semEfeito = false,
+  /* NO MAPA E NA SALA, O TEMA DO DONO APARECE (autor, 2026-12-30). Só vale embutida: o tema é o gravado na ficha (nunca o guardado no
+     aparelho de quem abre), acompanha o que o dono salvar, e nada do que se mexe nele aqui é gravado. */
+  comTema = false,
 }) {
   const alvoId = creature?.id ?? null;
   const embutida = sessaoDeFora != null;
@@ -243,7 +246,14 @@ export default function AftyFicha({
   // reabrir a ficha amanhã com trinta parágrafos abertos não ajuda ninguém.
   const [abertos, setAbertos] = useState(() => new Set());
   const [destaque, setDestaque] = useState(null);
-  const [tema, setTema] = useState(() => carregarTema(ficha, alvoId));
+  const temaDeVisita = embutida && comTema;
+  const [tema, setTema] = useState(() => (temaDeVisita ? normalizaTema(ficha.aparencia) : carregarTema(ficha, alvoId)));
+  const aparenciaDeVisita = useMemo(() => (temaDeVisita ? JSON.stringify(ficha.aparencia ?? null) : null), [temaDeVisita, ficha.aparencia]);
+  const [aparenciaVista, setAparenciaVista] = useState(aparenciaDeVisita);
+  if (aparenciaDeVisita !== aparenciaVista) {
+    setAparenciaVista(aparenciaDeVisita);
+    setTema(normalizaTema(ficha.aparencia));
+  }
   /* O ESPINHO VIVO (Addon, 2026-09-30). Almas Totais e Outros mudam durante a
      sessão e são FICHA, e não sessão (decisão do autor): gravam na criatura, com
      o mesmo atraso de 600 ms do tema. O card lê daqui, e não do `creature`, para
@@ -910,6 +920,7 @@ export default function AftyFicha({
         acoes={acoesDeInvocacao}
         aoTemar={setTemandoInvocacao}
         temaEmEdicao={rascunhoInv}
+        deVisita={embutida && !soLeitura}
       />
     ),
     /* ⚠ EFEITOS É O G2 (completa). A apresentação anterior (a antiga aba Buffs) continua acessível pelo menu do cabeçalho como comparação, e nenhuma
@@ -1064,13 +1075,14 @@ export default function AftyFicha({
   /* Memoizados porque só dependem do tema, e o tema quase nunca muda: sem isto
      as duas folhas eram remontadas em string a cada render da Ficha, inclusive
      ao abrir um card ou cruzar o limiar da rolagem. */
-  /* EMBUTIDA, A FICHA SAI NO TEMA PADRÃO (autor, 2026-11-17, "Padrão para Todos"): na tela do Mestre a cara não troca a cada clique na
-     iniciativa. Tema, CSS livre e fontes da internet ficam desligados. A ficha sozinha segue com o tema dela. */
-  const semTema = SEM_CSS || (embutida && !soLeitura);
+  /* EMBUTIDA, A FICHA SAI NO TEMA PADRÃO (autor, 2026-11-17, "Padrão para Todos"): na lista do Encontro a cara não troca a cada clique
+     na iniciativa. Tema, CSS livre e fontes da internet ficam desligados. No mapa e nas fichas abertas pela Sala o tema aparece
+     (`comTema`, autor, 2026-12-30). A ficha sozinha segue com o tema dela. */
+  const semTema = SEM_CSS || (embutida && !soLeitura && !comTema);
   const varsCss = useMemo(() => (semTema ? "" : cssDasVars(tema)), [tema, semTema]);
   /* A família da lista fechada que o tema pede, baixada por um `<link>` no `<head>` (2026-11-10). O `?semcss=1` desliga junto. */
   useFontesWeb(tema, semTema);
-  const usuarioCss = useMemo(() => (semTema ? "" : cssDoUsuario(tema)), [tema, semTema]);
+  const usuarioCss = useMemo(() => (semTema ? "" : cssDoUsuario(tema, undefined, temaDeVisita)), [tema, semTema, temaDeVisita]);
 
   /* AS DUAS FACES (autor, 2026-11-16). O tema declara a segunda face citando `[data-afty-face` no CSS livre, e só então o botão e o atributo
      existem. A face mora no tema (`aparencia.face`) e grava com ele. A virada dura o que o token `--afty-face-virada` disser: na primeira metade
@@ -1180,7 +1192,7 @@ export default function AftyFicha({
     <PrimitivasDeAddon primitivas={derived.primitivas}>
     <>
     <HistoricoCtx.Provider value={ctxHistorico}>
-    <div ref={raizRef} className="afty-ficha e-ficha-g2" id="afty-ficha" data-afty-estrutura="g2" data-afty-embutida={embutida ? "sim" : undefined} data-afty-fonte={tema.fonte ? "personalizada" : undefined} data-afty-densidade={densidade} data-g2-painel={ui.compacta ? "aberto" : undefined}
+    <div ref={raizRef} className="afty-ficha e-ficha-g2" id="afty-ficha" data-afty-estrutura="g2" data-afty-embutida={embutida ? "sim" : undefined} data-afty-com-tema={temaDeVisita && !semTema ? "sim" : undefined} data-afty-fonte={tema.fonte ? "personalizada" : undefined} data-afty-densidade={densidade} data-g2-painel={ui.compacta ? "aberto" : undefined}
       data-afty-face={duasFaces ? tema.face : undefined} data-afty-virando={duasFaces && virando ? virando : undefined}
       data-afty-medidor-faixa={medidorAtivo ? faixaDoMedidor(valorMedidor) : undefined} data-afty-interruptor={ligadosInterruptor ?? undefined}
       {...estadoTema?.atributos} style={estiloRaiz}>
@@ -1447,7 +1459,9 @@ export default function AftyFicha({
         aria-label="Desligar o CSS personalizado"
         style={{
           // 44 px de toque (app Era de Ouro, 2026-11-20) com o mesmo círculo de 28 px à vista, no mesmo lugar.
-          position: "fixed", left: 0, bottom: 0, zIndex: 2147483647,
+          // De visita o botão fica no pé do painel da Ficha, e não no canto da tela, que é do mapa.
+          ...(temaDeVisita ? { position: "sticky", marginTop: -44 } : { position: "fixed" }),
+          left: 0, bottom: 0, zIndex: 2147483647,
           width: 44, height: 44, display: "flex", padding: 0,
           alignItems: "center", justifyContent: "center",
           border: 0, background: "transparent", cursor: "pointer",

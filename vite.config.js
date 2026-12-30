@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { pluginDoServiceWorker } from './src/celular/sw-plugin.js'
 import { pluginDasPortas } from './src/celular/portas-plugin.js'
+import { pluginDaImagem } from './server/imagem-vite.js'
 
 // A Vercel builda com NODE_ENV=development no ambiente, o que faz o
 // `vite build` gerar um bundle de desenvolvimento (React sem otimizacao e
@@ -35,6 +36,8 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    // `/api/imagem` no dev e no preview (na Vercel quem responde é `api/imagem.js`).
+    pluginDaImagem(),
     // O service worker do app (etapa E9, `src/celular/sw-plugin.js`). `VITE_SW_DESLIGADO=1` grava o que se desliga sozinho.
     pluginDoServiceWorker({ versao: VERSAO, desligado: process.env.VITE_SW_DESLIGADO === '1' }),
     // As portas de pré-carga (`src/celular/portas-plugin.js`): grava no index.html do build os arquivos do App e da Ficha.

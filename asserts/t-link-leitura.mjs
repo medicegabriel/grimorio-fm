@@ -261,7 +261,7 @@ t("textos sem ponto e vírgula nem travessão", proprios.filter((x) => x.include
    dele), o botão Efeitos gravava `fm_ficha_painel_efeitos_v1`, e o menu ainda oferecia o Cofre. */
 t("a página pede a G2 só leitura", /<AftyFichaG2 [^>]*\bsoLeitura\b[^>]*\/>/.test(TELA), true);
 const G2 = semComentario(ler("../src/systems/afty/ficha/AftyFichaG2.jsx"));
-t("só leitura: o tema do dono aparece no embutido", G2.includes("const semTema = SEM_CSS || (embutida && !soLeitura);"), true);
+t("só leitura: o tema do dono aparece no embutido", G2.includes("const semTema = SEM_CSS || (embutida && !soLeitura && !comTema);"), true);
 t("só leitura: a densidade não grava", G2.includes("if (!soLeitura) salvarDensidade(proxima);"), true);
 t("só leitura: o painel Efeitos não grava", G2.includes("lembrarPainel: !soLeitura"), true);
 t("só leitura: o Cofre não é oferecido", G2.includes("cofre: !soLeitura && cofreTrancado(ficha)"), true);

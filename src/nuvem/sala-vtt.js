@@ -29,6 +29,7 @@
    Quem liga o mapa confere `vttLigado` antes (só o `esquecerMapa` roda sempre). Só importa folhas. */
 
 import { chaveDaCena, normalizarCena, versaoFutura } from "../systems/afty/encontros/vtt/contrato-cena.js";
+import { buscarImagem } from "../systems/afty/encontros/vtt/imagem-de-fora.js";
 import { normalizarChaveVtt, TRILHA_MAX } from "../systems/afty/encontros/vtt/contrato-chave.js";
 import { normalizarRegrasDeMovimento } from "../systems/afty/encontros/vtt/contrato-vista.js";
 import { bloqueioNoPiso } from "../systems/afty/encontros/vtt/paredes.js";
@@ -1364,7 +1365,7 @@ export function medidaDoRetrato({ largura: l, altura: a, livre = false, contorno
 
 /** O retrato pequeno do token, em WebP limpo. `url` é o endereço da imagem, ou ela mesma, e `livre` a manda inteira. */
 export async function retratoNoNavegador(url, { livre = false } = {}) {
-  const blob = typeof url === "string" ? await (await fetch(url)).blob() : url;
+  const blob = typeof url === "string" ? await buscarImagem(url) : url;
   const imagem = await createImageBitmap(blob);
   try {
     const contorno = !livre && imagem.width !== imagem.height && arteDoRetrato(imagem).modo === MODO.INTEIRA;

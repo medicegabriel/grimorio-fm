@@ -24,6 +24,7 @@ import { celulaDe, ladoDoToken, notaNoPonto, tokenNoPonto } from "./geometria.js
 import { limitesDaCena, pisoDaCena } from "./mapas.js";
 import { CLARO_DA_MARCA, faixaDoToken, marcasDoToken } from "./medidas-do-token.js";
 import { comQuadros } from "./retrato-do-token.js";
+import AlcaDaFicha from "./AlcaDaFicha.jsx";
 import { alfinetesDaCena } from "./primitivas.js";
 import { comBase } from "../ferramentas/marcas.js";
 import { itensDoCelular, itensDoTrilho, itensDoTurno, marcasDoArranjo } from "./arranjo.js";
@@ -1536,6 +1537,7 @@ export default function MolduraDoMapa({
         {emIlhas && abas(true)}
         {!abreEmFolha && idDireito && (
           <aside className="vtt-painel" data-por-cima={painelPorCima ? "sim" : "nao"} aria-label={flutuante ? abaAtiva.titulo : "Painel"}>
+            {flutuante && emIlhas && <AlcaDaFicha />}
             <div className="vtt-painel-topo">
               {flutuante ? <strong>{abaAtiva.titulo}</strong> : abas(false)}
               {flutuante && <div ref={setTopoDoPainel} className="vtt-painel-resumo" />}

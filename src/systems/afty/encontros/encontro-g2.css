@@ -354,13 +354,23 @@
   --ec-painel: color-mix(in oklab, var(--afty-card) 82%, var(--afty-fundo));
 }
 .e-ficha-g2[data-afty-embutida] { min-height: 0; border: 1px solid var(--afty-borda); border-radius: calc(var(--afty-raio, 12px) * 14 / 12); --e-borda-pagina: 0px; }
-.e-ficha-g2[data-afty-embutida]::before { display: none; }
+.e-ficha-g2[data-afty-embutida]:not([data-afty-com-tema])::before { display: none; }
 .e-ficha-g2[data-afty-embutida] .afty-ficha-corpo { min-height: 0; }
 /* A gaveta de habilidade fica dentro da camada do corpo. Eleva essa camada
    enquanto a gaveta está aberta para a faixa de rolagens não cobrir os controles. */
 .ec-g2 .e-ficha-g2[data-afty-embutida] .afty-ficha-corpo:has(.e-consulta) { z-index: 41; }
-.e-ficha-g2[data-afty-embutida] .afty-ficha-corpo::before,
-.e-ficha-g2[data-afty-embutida] .afty-ficha-corpo::after { display: none; }
+.e-ficha-g2[data-afty-embutida]:not([data-afty-com-tema]) .afty-ficha-corpo::before,
+.e-ficha-g2[data-afty-embutida]:not([data-afty-com-tema]) .afty-ficha-corpo::after { display: none; }
+/* DE VISITA COM O TEMA DO DONO (2026-12-30): o que na ficha sozinha é camada de tela cheia fica preso à ficha, senão cobria o mapa
+   inteiro. O `!important` é porque o tema do dono escreve essas camadas com peso de dois ids. */
+.e-ficha-g2[data-afty-com-tema] { overflow: clip; }
+.e-ficha-g2[data-afty-com-tema]::before,
+.e-ficha-g2[data-afty-com-tema]::after,
+.e-ficha-g2[data-afty-com-tema] .afty-ficha-corpo::before,
+.e-ficha-g2[data-afty-com-tema] .afty-ficha-corpo::after,
+.e-ficha-g2[data-afty-com-tema] > :is(.afty-camada-efeito, .afty-virada),
+.e-ficha-g2[data-afty-com-tema] > :is(.afty-camada-efeito, .afty-virada)::before,
+.e-ficha-g2[data-afty-com-tema] > :is(.afty-camada-efeito, .afty-virada)::after { position: absolute !important; }
 .e-ficha-g2[data-afty-embutida] .e-layout { --e-trilho: 0px; }
 .e-ficha-g2[data-afty-embutida] .e-fina { display: none; }
 .e-ficha-g2[data-afty-embutida] .afty-respiro { height: 1rem; }

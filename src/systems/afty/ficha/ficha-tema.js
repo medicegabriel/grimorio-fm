@@ -657,13 +657,33 @@ export function saneiaCss(css) {
     .replace(/<\/style/gi, "");
 }
 
-/** O bloco final, já escopado quando o navegador sabe escopar. */
-export function cssDoUsuario(tema, seletor = ESCOPO_FICHA) {
+/**
+ * CSS DE OUTRA PESSOA (a Ficha aberta no mapa e na Sala, autor, 2026-12-30) roda na página de quem olha, então não sai da Ficha:
+ *
+ *   • `position: fixed` mede pela janela e cobriria o mapa. Vira `absolute`.
+ *   • Um `}` sobrando fecharia o `@scope` e pintaria o site inteiro. Quem confere é o analisador do próprio navegador, que tem
+ *     de enxergar uma regra só no bloco. Se enxergar mais, o CSS livre não entra (as variáveis do tema entram).
+ */
+export function presoNaFicha(bloco, Folha = globalThis.CSSStyleSheet) {
+  const preso = String(bloco ?? "").replace(/(position\s*:\s*)fixed\b/gi, "$1absolute");
+  try {
+    const folha = new Folha();
+    folha.replaceSync(preso);
+    return folha.cssRules.length <= 1 ? preso : "";
+  } catch {
+    return "";
+  }
+}
+
+/** O bloco final, já escopado quando o navegador sabe escopar. `deVisita` é o CSS que pode ser de outra pessoa. */
+export function cssDoUsuario(tema, seletor = ESCOPO_FICHA, deVisita = false) {
   const t = normalizaTema(tema);
   if (!t.ligado) return "";
   const limpo = saneiaCss(t.css).trim();
   if (!limpo) return "";
-  return escopoSuportado() ? `@scope (${seletor}) {\n${limpo}\n}` : limpo;
+  if (!escopoSuportado()) return deVisita ? "" : limpo;
+  const bloco = `@scope (${seletor}) {\n${limpo}\n}`;
+  return deVisita ? presoNaFicha(bloco) : bloco;
 }
 
 /**
@@ -671,10 +691,12 @@ export function cssDoUsuario(tema, seletor = ESCOPO_FICHA) {
  * para quem não tem tema próprio, que é o caso normal: sem tema, ela herda o da
  * ficha do dono, e emitir um bloco com o preset padrão a arrancaria de lá.
  */
-export function cssDaInvocacao(inv) {
+export function cssDaInvocacao(inv, deVisita = false) {
   if (!inv?.aparencia) return "";
+  // O id entra cru no seletor, fora do `@scope`: de visita, só o que não escreve regra.
+  if (deVisita && !/^[\w-]+$/.test(String(inv.id))) return "";
   const seletor = escopoDaInvocacao(inv.id);
-  return [cssDasVarsDaInvocacao(inv.aparencia, seletor), cssDoUsuario(inv.aparencia, seletor)]
+  return [cssDasVarsDaInvocacao(inv.aparencia, seletor), cssDoUsuario(inv.aparencia, seletor, deVisita)]
     .filter(Boolean)
     .join("\n");
 }

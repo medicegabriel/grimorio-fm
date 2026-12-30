@@ -1,5 +1,22 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-30 · VTT: RETRATO NO TOKEN, LARGURA DA FICHA E CSS NO MAPA
+
+Branch `vtt-ficha-usabilidade` (pasta `.vtt-ficha`), publicado como 0.22.1. Três pedidos do autor:
+
+1. **Token com a inicial no lugar do retrato.** A causa é o i.pinimg.com não mandar a permissão de CORS, e o mapa precisa dos pixels. Agora o
+   endereço tenta direto e, falhando, vem por `/api/imagem` (`server/imagem.js`, só os sites da lista de `vtt/imagem-de-fora.js`). Vale para
+   o token, a prévia da gaveta e o retrato que sobe para a Sala. De quebra, a Ordem e o cartão do escolhido mostravam a inicial para todo
+   personagem ligado à ficha (liam `c.ficha`, que ele não tem).
+2. **Largura da Ficha.** Alça na borda esquerda do painel do mapa (`vtt/telas/AlcaDaFicha.jsx`), guardada no aparelho. Dois cliques voltam ao
+   padrão, e as setas do teclado ajustam.
+3. **CSS Personalizado.** A Ficha do mapa e as da Sala (colega e delegada) passam a vestir o tema de `creature.aparencia`, preso dentro do
+   painel, com o botão de desligar o CSS. A Visão em Lista do Encontro segue no padrão. Isto muda o "Padrão para Todos" de 2026-11-17 só nesses
+   lugares.
+
+Visto no navegador no mapa do Mestre, a 1920x1080 e 1024x768, com a ficha do autor e o tema Ressonância Celeste. A Sala com contas reais não
+foi testada. A ficha de colega foi vista numa bancada temporária, sem banco.
+
 ## SESSÃO DE 2026-12-30 · TETO DAS CENAS DA SALA
 
 Branch `teto-cenas`, levada ao `main`, **SQL por aplicar**. Achado num teste de segurança local: o teto de 30 MB por Sala somava só a cena. Os
@@ -31,6 +48,7 @@ a Sala de teste fechada com duas imagens em Materiais voltou sozinha ao abrir En
 ## SESSÃO DE 2026-12-30 · APOIO JUNTADO AO MAIN E SALAS POR FAIXA (branch `apoio-automatico`)
 
 O main 0.21.0 entrou na branch do apoio. Salas abertas por faixa: 5 de graça, 10, 20 e 50 (migração `20261230120000_apoio_salas.sql`, prova em `prova-apoiadores-pglite.mjs`). A nota do apoio virou 0.22.0. Nada publicado nem aplicado. O que falta está em `a-fazer.md`, "Apoiadores".
+
 
 ## SESSÃO DE 2026-12-30 · PUBLICAÇÃO DA 0.21.0 (MAPA NAS SALAS)
 

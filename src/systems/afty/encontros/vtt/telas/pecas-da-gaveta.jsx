@@ -6,6 +6,7 @@ import {
 import { Aviso, Dialogo, Retrato } from "../../telas/pecas-encontro.jsx";
 import { LADO_PECA } from "../../telas/pecas-dados.js";
 import { IMAGENS_ACEITAS, nomeDoArquivo } from "../gaveta.js";
+import { apontarImagem } from "../imagem-de-fora.js";
 import { comImagemDecodificada } from "../importar/limites.js";
 import { UsoDaSala } from "./GavetaDoMapa.jsx";
 import { spriteDoToken } from "./desenho-comum.js";
@@ -199,9 +200,8 @@ function PreviaDoToken({ url, nome, livre }) {
     if (!url) return undefined;
     let vivo = true;
     const imagem = new Image();
-    if (/^https?:/i.test(url)) imagem.crossOrigin = "anonymous";
     imagem.onload = () => { if (vivo) setLida({ url, imagem }); };
-    imagem.src = url;
+    apontarImagem(imagem, url);
     return () => { vivo = false; };
   }, [url]);
   const imagem = url && lida.url === url ? lida.imagem : null;

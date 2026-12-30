@@ -38,6 +38,7 @@ import LinhasDoRegistro from "./LinhasDoRegistro";
 import { aplicarRespostasDaSala, controladorAtual, enviarAoControlador } from "../../../../nuvem/sala-reacoes";
 import { linhasDoFinalizado, pedidoComEfeito } from "../../../../nuvem/sala-telas";
 import { mostrarParte } from "./parte-da-ficha";
+import { apontarImagem } from "../vtt/imagem-de-fora";
 import BotaoDeDescanso from "../../ficha/BotaoDeDescanso";
 import Planejamento from "./Planejamento";
 import LutaDoMestre, {
@@ -292,11 +293,10 @@ function useRetratos(combatentes, fichas) {
       if (!url || pedidas.current.has(url)) continue;
       pedidas.current.add(url);
       const img = new Image();
-      if (/^https?:/i.test(url)) img.crossOrigin = "anonymous";
       img.onload = () => setImagens((m) => ({ ...m, [url]: img }));
       if (url.startsWith(DO_DEPOSITO)) {
         doMapa.midia.depositoDoAparelho().original(url.slice(DO_DEPOSITO.length)).then((blob) => { if (blob) img.src = URL.createObjectURL(blob); });
-      } else img.src = url;
+      } else apontarImagem(img, url);
     }
   }, [assinatura]);
   return useMemo(
@@ -395,7 +395,7 @@ function PainelDaOrdem({ contexto, lugarDoTopo = null }) {
   return (
     <ColunaOrdem
       encontro={m.encontro} derivado={m.derivado} focoId={m.focoId} selecionados={new Set(m.selecao)}
-      outroPiso={m.outroPiso} lugarDoTopo={lugarDoTopo} onFocar={m.focar} onSelecionar={m.alternarSelecao} onSelecionarTodos={m.selecionarTodos}
+      outroPiso={m.outroPiso} lugarDoTopo={lugarDoTopo} fichas={m.mundo.fichas} onFocar={m.focar} onSelecionar={m.alternarSelecao} onSelecionarTodos={m.selecionarTodos}
     />
   );
 }
@@ -432,7 +432,7 @@ function PainelDaFicha({ contexto }) {
           {m.armas.map((arma) => <option key={arma.id} value={arma.id}>{arma.rotulo} · {arma.alcance.curto} m</option>)}
         </select>
       </label>}
-      <PainelDoEscolhido c={m.escolhido} encontro={m.encontro} derivado={m.derivado} mundo={m.mundo} acoes={m.acoes} onRemover={() => m.remover(m.escolhido)} aoLigarFicha={m.ligarFicha} />
+      <PainelDoEscolhido comTema c={m.escolhido} encontro={m.encontro} derivado={m.derivado} mundo={m.mundo} acoes={m.acoes} onRemover={() => m.remover(m.escolhido)} aoLigarFicha={m.ligarFicha} />
     </section>
   );
 }

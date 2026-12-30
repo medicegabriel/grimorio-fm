@@ -599,9 +599,20 @@
 /* A margem entra na altura da linha: sem ela, o painel com pouca coisa dentro perdia o que a ilha de baixo toma. */
 .vtt[data-arranjo~="painel-baixo"][data-moldura] .vtt-painel { width: 100%; margin-bottom: var(--vtt-acima); }
 .vtt[data-arranjo~="duas-colunas"] .vtt-painel .ec-fila-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-/* A Ficha alarga o painel (o `PAINEL_COM_FICHA` do EncontroTela), até onde o mapa deixa. */
-.vtt[data-arranjo~="painel-lado"][data-moldura] .vtt-painel:has([data-ficha-do-mapa]) { width: 560px; }
-.vtt[data-arranjo~="painel-lado"][data-arranjo~="painel-acima"] .vtt-painel:has([data-ficha-do-mapa]) { width: 430px; }
+/* A Ficha alarga o painel (o `PAINEL_COM_FICHA` do EncontroTela), até onde o mapa deixa. `--vtt-ficha` é a largura que a alça
+   (AlcaDaFicha.jsx) deu neste aparelho. */
+.vtt[data-arranjo~="painel-lado"][data-moldura] .vtt-painel:has([data-ficha-do-mapa]) { width: var(--vtt-ficha, 560px); max-width: max(430px, calc(100vw - 420px)); }
+.vtt[data-arranjo~="painel-lado"][data-arranjo~="painel-acima"] .vtt-painel:has([data-ficha-do-mapa]) { width: var(--vtt-ficha, 430px); }
+.vtt-alca { display: none; }
+.vtt[data-arranjo~="painel-lado"] .vtt-painel:has([data-ficha-do-mapa]) > .vtt-alca {
+  display: block; position: absolute; top: 0; bottom: 0; left: 0; width: 10px; z-index: 4; cursor: ew-resize; touch-action: none;
+}
+.vtt-alca::after {
+  content: ""; position: absolute; top: 50%; left: 3px; width: 4px; height: 56px; margin-top: -28px; border-radius: 2px;
+  background: var(--afty-borda-forte);
+}
+.vtt-alca:is(:hover, :focus-visible, :active)::after { background: var(--afty-destaque); }
+.vtt-alca:focus-visible { outline: 2px solid var(--afty-destaque); outline-offset: -2px; }
 /* Sem isto, um nome ou uma lista longa alarga os cartões da criatura da 2.5.2 além do painel. */
 .vtt[data-moldura="flutuante"] :is(.ec-p252, .ec-p252 .ec-secao) { grid-template-columns: minmax(0, 1fr); }
 .vtt[data-moldura="flutuante"] .ec-p252 .ec-campo { max-width: 100%; }

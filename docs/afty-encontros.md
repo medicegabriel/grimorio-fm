@@ -696,6 +696,22 @@ Mapas e Tokens. A conta pura é `vtt/gaveta.js`, o que ela faz no Encontro é `t
   formato reenviar a imagem. Um jogador com o site de antes vê o Original recortado em círculo.
 - Asserts `t-vtt-forma` e `t-vtt-tokens`.
 
+### Retrato de outro site (2026-12-30)
+
+O mapa desenha em canvas e a Sala sobe o retrato, e os dois precisam dos pixels. Site sem CORS (o i.pinimg.com) deixava o token com a inicial.
+
+- `vtt/imagem-de-fora.js` (FOLHA): `apontarImagem` e `buscarImagem` tentam o endereço direto e, falhando, pedem `/api/imagem?url=`. A lista
+  de sites aceitos (`SITES`) mora aqui. Site fora dela segue com a inicial, e Trocar Imagem resolve.
+- `server/imagem.js` é a função (`api/imagem.js` na Vercel, `server/imagem-vite.js` no `dev` e no `preview`). Só GET do próprio site, só
+  hosts da lista (cada redirecionamento é conferido), só jpeg, png, webp, gif e avif, até 4 MB.
+- Assert `t-imagem-de-fora`.
+
+### Largura da Ficha no painel (2026-12-30)
+
+`vtt/telas/AlcaDaFicha.jsx`, na borda esquerda do painel flutuante com a Ficha aberta: arrastar, setas do teclado (40 px) e dois cliques para
+o padrão. A largura é deste aparelho (`afty_mapa_ficha_largura_aparelho_v1`), entra na variável `--vtt-ficha` e vai de 430 px até a janela
+menos 420 px.
+
 ### Ligar Ficha a um token (2026-12-29)
 
 O caminho inverso: primeiro o token no mapa, depois a ficha. Sai do menu do token sem ficha (`vtt/menu/item-ligar-ficha.js`) e do painel
@@ -820,10 +836,16 @@ e o Registro por cima. Acima, três colunas. A coluna da G2 mede a si mesma (`Fi
 a Ficha sozinha usa abaixo de 1120 px de janela. Lista e Planejamento usam `@container` de verdade, numa caixa própria (`.ec-lista-caixa`,
 `.ec-plano-caixa`), porque um contêiner não consulta a si mesmo.
 
-**A Ficha G2 embutida** (`sessao` e `onSessao`, etapa 2): sem tema (autor, "Padrão para Todos"), sem Voltar, Editar, Aparência e o Encerrar
+**A Ficha G2 embutida** (`sessao` e `onSessao`, etapa 2): sem tema na Visão em Lista (autor, "Padrão para Todos"), sem Voltar, Editar, Aparência e o Encerrar
 Meu Turno da Ficha (autor, "Só a Busca Fica"), com o Em Combate desabilitado, o teclado preso à raiz da Ficha e a posição de rolagem lida da
 coluna `[data-afty-rolagem]`. Cada mudança dela vira uma operação `sessao`. O CSS dela mora sob `data-afty-embutida`. Nenhum gravador da ficha
 (tema, preferências, pacotes, recurso próprio) é passado.
+
+**Com tema** (prop `comTema`, 2026-12-30): a Ficha do painel do mapa e as da Sala (colega e delegada) vestem o `creature.aparencia` da própria
+ficha, nunca o tema de quem olha, com o botão de desligar o CSS. A raiz leva `data-afty-com-tema`, que corta o que passa do painel e troca as
+camadas fixas do app (`::before`, `::after`, `.afty-camada-efeito`, `.afty-virada`) por posição absoluta. O CSS livre passa por `presoNaFicha`
+(`ficha-tema.js`), o da ficha e o dos Shikigamis: `position: fixed` vira `absolute`, e um `}` sobrando, que fecharia o `@scope` e pintaria o mapa,
+tira o CSS livre inteiro (ficam as cores). Quem confere é o analisador do navegador. Assert `t-tema-de-visita`.
 
 **Sem Dano Rápido por linha** (autor, 2026-11-17, "fica efetivamente bem feia"): o dano vai pela seleção com a barra de ações em grupo, ou por
 "-12" e "+5" na Vida da Ficha e do painel da 2.5.2 (os verbos tipados, com RD e Guarda na 2.5.2).

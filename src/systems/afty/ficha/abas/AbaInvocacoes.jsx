@@ -1516,7 +1516,7 @@ function Horda({ h, rolar, estado = null, entrada = null, acoes = null }) {
 /* `modo` (2026-10-14, primitiva `abaQuimeras`): "tudo" é a aba de sempre,
    "semQuimeras" é a aba Invocações quando as Quimeras têm aba própria, e
    "quimeras" é essa aba, só com as Quimeras e o roster do Controlador. */
-export default function AbaInvocacoes({ derived, rolar, destaque, estadoDe, entradaDe, mechaDe = null, emCombate = false, reserva = null, acoes, aoTemar, temaEmEdicao, modo = "tudo" }) {
+export default function AbaInvocacoes({ derived, rolar, destaque, estadoDe, entradaDe, mechaDe = null, emCombate = false, reserva = null, acoes, aoTemar, temaEmEdicao, modo = "tudo", deVisita = false }) {
   const soQuimeras = modo === "quimeras";
   const invocacoes = derived.invocacoes?.lista ?? [];
   const hordas = soQuimeras ? [] : (derived.hordas?.lista ?? []);
@@ -1576,8 +1576,8 @@ export default function AbaInvocacoes({ derived, rolar, destaque, estadoDe, entr
      um CSS que escondia o próprio shikigami ficava sem saída de emergência. */
   const cssDosShikigamis = SEM_CSS ? "" : invocacoes
     .map((inv) => (temaEmEdicao?.id === inv.id
-      ? cssDaInvocacao({ ...inv, aparencia: temaEmEdicao.tema })
-      : cssDaInvocacao(inv)))
+      ? cssDaInvocacao({ ...inv, aparencia: temaEmEdicao.tema }, deVisita)
+      : cssDaInvocacao(inv, deVisita)))
     .filter(Boolean)
     .join("\n");
 

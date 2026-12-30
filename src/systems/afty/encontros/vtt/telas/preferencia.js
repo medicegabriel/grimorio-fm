@@ -30,6 +30,27 @@ export function gravarPreferencia(preferencia, armazem) {
   }
 }
 
+/* A largura que o Mestre deu ao painel com a Ficha (2026-12-30), em px. Sem a chave vale o tamanho de sempre, do vtt.css. */
+export const CHAVE_DA_LARGURA_DA_FICHA = "afty_mapa_ficha_largura_aparelho_v1";
+
+export function lerLarguraDaFicha(armazem) {
+  try {
+    const v = Number((armazem ?? doNavegador())?.getItem(CHAVE_DA_LARGURA_DA_FICHA));
+    return Number.isFinite(v) && v > 0 ? Math.round(v) : null;
+  } catch {
+    return null;
+  }
+}
+export function gravarLarguraDaFicha(largura, armazem) {
+  try {
+    const alvo = armazem ?? doNavegador();
+    if (largura > 0) alvo?.setItem(CHAVE_DA_LARGURA_DA_FICHA, String(Math.round(largura)));
+    else alvo?.removeItem(CHAVE_DA_LARGURA_DA_FICHA);
+  } catch {
+    /* armazenamento bloqueado: a largura vale até fechar o painel */
+  }
+}
+
 /* A moldura do mapa (revisão visual, etapas 11 e 17): `flutuante` são as ilhas por cima do mapa, o padrão desde 2026-12-25, e
    `fixa` são as barras em volta dele, que ficam como volta de emergência. Também é do aparelho. Não é a
    `dev_moldura_encontros`, que repinta as telas dos Encontros. */

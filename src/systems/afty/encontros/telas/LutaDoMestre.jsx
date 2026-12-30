@@ -155,11 +155,11 @@ function TopoDaLuta({ encontro, ativo, faixa, onVoltar, acoes, onReforcos, onCon
 /* A ORDEM                                                       */
 /* ============================================================ */
 
-function LinhaDaOrdem({ c, resumo, erro, vez, foco, selecionado, piso = null, onFocar, onSelecionar }) {
+function LinhaDaOrdem({ c, fichas, resumo, erro, vez, foco, selecionado, piso = null, onFocar, onSelecionar }) {
   // Sem cálculo, o resumo degrada (máximos 0) e a barra mentiria: a linha mostra o aviso no lugar dela.
   const temNumero = !!resumo && c.tipo !== TIPO.MARCADOR && !erro;
   const fora = c.flags.abatido ? "abatido" : c.flags.foraDaOrdem ? "ordem" : undefined;
-  const ficha = c.motor === MOTOR.M252 ? c.snapshot : c.ficha;
+  const ficha = c.motor === MOTOR.M252 ? c.snapshot : fichaDoCombatente(c, fichas); // o personagem é ligado: a ficha vem de fora
   return (
     <li className="ec-fila" data-vez={vez ? "sim" : undefined} data-foco={foco ? "sim" : undefined} data-selecionado={selecionado ? "sim" : undefined} data-fora={fora}>
       <label className="ec-caixa" title={selecionado ? "Tirar da Seleção" : "Selecionar"}>
@@ -194,7 +194,7 @@ function LinhaDaOrdem({ c, resumo, erro, vez, foco, selecionado, piso = null, on
 
 /* `outroPiso` (só o mapa do Mestre passa): o nome do piso de quem não está no piso aberto, por id. `lugarDoTopo` é o cabeçalho
    do cartão flutuante do mapa, que já tem o nome: a contagem e a caixa de todos vão para ele, e a lista rola até quem está na vez. */
-export function ColunaOrdem({ encontro, derivado, focoId, selecionados, outroPiso = null, lugarDoTopo = null, onFocar, onSelecionar, onSelecionarTodos }) {
+export function ColunaOrdem({ encontro, derivado, focoId, selecionados, outroPiso = null, lugarDoTopo = null, fichas, onFocar, onSelecionar, onSelecionarTodos }) {
   const todos = derivado.ordem.filter((c) => c.tipo !== TIPO.MARCADOR);
   const todosMarcados = todos.length > 0 && todos.every((c) => selecionados.has(c.id));
   const lista = useRef(null);
@@ -223,7 +223,7 @@ export function ColunaOrdem({ encontro, derivado, focoId, selecionados, outroPis
         <ol ref={lista} className="ec-fila-lista" style={lugarDoTopo ? larguraDosNumeros(Object.values(derivado.resumos)) : undefined}>
           {derivado.ordem.map((c) => (
             <LinhaDaOrdem
-              key={c.id} c={c}
+              key={c.id} c={c} fichas={fichas}
               resumo={derivado.resumos[c.id]} erro={derivado.erros[c.id]}
               vez={c.id === encontro.ativoId} foco={c.id === focoId} selecionado={selecionados.has(c.id)} piso={outroPiso?.[c.id]}
               onFocar={onFocar} onSelecionar={onSelecionar}
@@ -370,8 +370,7 @@ export function GrupoDoEncontro({ ids, escolhido, encontro, derivado, mundo, aco
 /* O ESCOLHIDO                                                   */
 /* ============================================================ */
 
-function CabecaDoEscolhido({ c, vez, acoes, onRemover }) {
-  const ficha = c.motor === MOTOR.M252 ? c.snapshot : c.ficha;
+function CabecaDoEscolhido({ c, ficha, vez, acoes, onRemover }) {
   return (
     <div className="ec-escolhido">
       <Retrato url={ficha?.portraitUrl} foco={ficha?.portraitFocus} nome={c.nome} tamanho="md" />
@@ -412,7 +411,8 @@ function FichaEmbutida({ children }) {
   return <div ref={ref} className="ec-g2" data-largura={largura}>{children}</div>;
 }
 
-export function PainelDoEscolhido({ c, encontro, derivado, mundo, acoes, onRemover, aoLigarFicha = null }) {
+/* `comTema`: no mapa, a Ficha abre com o tema do dono. Na lista do Encontro fica no padrão. */
+export function PainelDoEscolhido({ c, encontro, derivado, mundo, acoes, onRemover, aoLigarFicha = null, comTema = false }) {
   if (!c) return <Vazio icone={FileText} titulo="Escolha um Combatente na Ordem" />;
   const estado = estadoDoCombatente(c, mundo.sessoes);
   const ficha = fichaDoCombatente(c, mundo.fichas);
@@ -450,6 +450,7 @@ export function PainelDoEscolhido({ c, encontro, derivado, mundo, acoes, onRemov
         <AftyFichaG2
           key={c.id}
           creature={ficha}
+          comTema={comTema}
           sessao={estado}
           onSessao={(passo) => acoes.sessao(c.id, passo)}
           alvos={alvos}
@@ -466,7 +467,7 @@ export function PainelDoEscolhido({ c, encontro, derivado, mundo, acoes, onRemov
   }
   return (
     <>
-      <CabecaDoEscolhido c={c} vez={c.id === encontro.ativoId} acoes={acoes} onRemover={onRemover} />
+      <CabecaDoEscolhido c={c} ficha={c.motor === MOTOR.M252 ? c.snapshot : ficha} vez={c.id === encontro.ativoId} acoes={acoes} onRemover={onRemover} />
       {derivado.desatualizados?.[c.id] && (
         <Aviso acao={(
           <button type="button" className="afty-botao" onClick={() => acoes.atualizarFicha(c.id)} title={`Trazer a ficha nova de ${c.nome} para a luta`}>
@@ -780,7 +781,7 @@ export default function LutaDoMestre({ estado, onVoltar, onConfig, onEncerrar, a
   const ordem = (
     <ColunaOrdem
       encontro={encontro} derivado={derivado} focoId={focoEfetivo} selecionados={new Set(selecionadosVivos)}
-      onFocar={focar} onSelecionar={selecionar} onSelecionarTodos={selecionarTodos}
+      fichas={mundo.fichas} onFocar={focar} onSelecionar={selecionar} onSelecionarTodos={selecionarTodos}
     />
   );
   const meio = (
