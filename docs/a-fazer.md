@@ -58,10 +58,9 @@ Sala aberta antes da publicação segue sem mapa até fechar.
 
 ## Apoiadores: o que falta para anunciar (2026-12-30)
 
-Faixas de espaço e de Salas e o vínculo automático com a APOIA.se estão feitos e provados localmente (`docs/nuvem-supabase.md`, "Armazenamento dos apoiadores"). Publicados em 2026-12-30 (0.22.0), com os cinco SQL aplicados e conferidos no projeto. O botão Ativar Meu Apoio fica desligado até as variáveis existirem na Vercel. A chave e o segredo da API chegaram em 2026-12-30 (o valor não fica no repositório).
+Faixas de espaço e de Salas e o vínculo automático com a APOIA.se estão feitos e provados localmente (`docs/nuvem-supabase.md`, "Armazenamento dos apoiadores"). Publicados em 2026-12-30 (0.22.0), com os cinco SQL aplicados e conferidos no projeto. O botão Ativar Meu Apoio foi ligado em 2026-12-30 (0.22.2): as quatro variáveis estão na Vercel e a APOIA.se respondeu a uma consulta real. A chave e o segredo da API chegaram em 2026-12-30 (o valor não fica no repositório).
 
-- [ ] **Autor, até 31/12:** consultar quem já apoiou direto na APOIA.se e conferir se `thisMonthPaidValue` vem em reais (um apoio de R$ 10 aparece como 10). Em centavos, todos cairiam na faixa de R$ 20.
-- [ ] **Autor:** criar na Vercel `APOIASE_API_KEY`, `APOIASE_API_SECRET`, `CRON_SECRET` e `VITE_APOIASE_ATIVO=1`, e fazer Redeploy (variável nova não alcança o que já está no ar). Ligar o botão só depois de conferir a unidade do valor, no item acima, e publicar uma nota nas Novidades avisando.
+- [ ] **Autor, no primeiro apoio ativado:** conferir se a faixa no site bate com o valor no painel da APOIA.se. A API não documenta a unidade de `thisMonthPaidValue` (um relato público mostra reais). Se vier em centavos, todos cairiam na faixa de R$ 20.
 - [ ] **Autor:** decidir o que acontece depois do apoio vencido. Hoje nada fecha e nada enviado é apagado: quem paga uma vez mantém as Salas e as imagens enquanto não fechar as Salas. Por isso a faixa de R$ 20 ficou em 50 Salas (sem limite, o teste de 30/12 chegou a 335 com um pagamento). Voltar ao sem limite: `update sala_interno.apoio_faixas set salas = null where faixa = 20;`. O teto do site para imagens é 50 GB para todos.
 - [ ] **Autor:** conferir o plano da Vercel. O Hobby é limitado a uso pessoal ou não comercial pelos termos.
 - [ ] **Autor:** confirmar a autorização dos autores do F&M e pôr na campanha um aviso de projeto de fã. As diretrizes da APOIA.se proíbem conteúdo de terceiros sem autorização.

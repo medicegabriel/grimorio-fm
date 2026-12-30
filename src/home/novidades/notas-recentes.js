@@ -4,6 +4,13 @@
    nova para a mais antiga. */
 export const NOVIDADES_RECENTES = [
   {
+    versao: "0.22.2",
+    titulo: "Ativação do Apoio",
+    notas: [
+      { data: "2026-12-30", texto: "Quem apoia o projeto no APOIA.se já pode ativar o apoio: abra o menu Conta e toque em Ativar Meu Apoio. A sua conta do site precisa usar o mesmo e-mail do APOIA.se." },
+    ],
+  },
+  {
     versao: "0.22.1",
     titulo: "Tokens e Fichas no Mapa",
     notas: [
@@ -12,14 +19,6 @@ export const NOVIDADES_RECENTES = [
       { data: "2026-12-30", texto: "A Ficha aberta no mapa e a de um colega na Sala agora aparecem com o tema e o CSS Personalizado de quem a criou. O botão × no canto desliga o CSS." },
       { data: "2026-12-30", texto: "A lista da Ordem voltou a mostrar o retrato dos personagens." },
       { data: "2026-12-30", texto: "A Política de Privacidade agora explica como o mapa busca um retrato guardado em outro site." },
-    ],
-  },
-  {
-    versao: "0.22.0",
-    titulo: "Apoie o Projeto",
-    notas: [
-      { data: "2026-12-30", texto: "O menu ganhou o botão Apoie no APOIA.se, que abre a campanha do projeto." },
-      { data: "2026-12-30", texto: "Quem apoia o projeto ganha mais espaço para as imagens das Salas e pode ter mais Salas abertas. A ativação pelo menu Conta chega em breve." },
     ],
   },
 ];

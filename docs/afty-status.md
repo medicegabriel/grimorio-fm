@@ -26,6 +26,10 @@ paredes e portas têm 50 MB próprios, a cena tem até 30 pisos e um pedido leva
 `20261230130000_teto_das_cenas.sql`, o mesmo no `salas.sql`, prova `supabase/prova-teto-das-cenas-pglite.mjs`. Sem mudança no site, então
 sem nota nas Novidades. Guia em `docs/nuvem-supabase.md`, "O teto das cenas".
 
+## SESSÃO DE 2026-12-30 · ATIVAÇÃO DO APOIO LIGADA (0.22.2)
+
+`APOIASE_API_KEY`, `APOIASE_API_SECRET`, `CRON_SECRET` e `VITE_APOIASE_ATIVO=1` criadas na Vercel (as três primeiras pelo autor) e Redeploy feito. No ar: as rotas recusam pedido sem credencial (401, 403 e 405) e o botão Ativar Meu Apoio, numa conta sem apoio, respondeu "Nenhum Apoio neste E-mail". Falta conferir a faixa no primeiro apoio real (`a-fazer.md`, "Apoiadores").
+
 ## SESSÃO DE 2026-12-30 · APOIO APLICADO E PUBLICADO (0.22.0)
 
 Os cinco SQL do apoio foram aplicados no projeto e o site foi publicado com o botão da APOIA.se no menu. A ativação automática fica desligada até as quatro variáveis existirem na Vercel (`a-fazer.md`, "Apoiadores"). Salas por faixa: 10, 20 e 50, e 5 para quem não apoia.
