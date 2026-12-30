@@ -845,7 +845,7 @@ Quem apoia o site na APOIA.se guarda mais imagens de Sala. Há o vínculo autom�
 - **Custo:** o pior mês continua o das travas acima (US$ 5,24), porque os 50 GB do site não mudaram. As faixas só dividem esse espaço.
 - **Na tela:** o menu Conta mostra a faixa, o prazo e o uso (`public.meu_armazenamento()`). Sem o SQL, ou para conta gratuita sem imagem, não mostra nada.
 
-**Aplicados em 2026-12-30** no projeto e conferidos (as 23 funções iguais às do repositório, visitante sem execução). Para refazer ou montar outro projeto, no SQL Editor, cada arquivo inteiro e **nesta ordem**:
+**Aplicados em 2026-12-30** no projeto e conferidos (as 23 funções iguais às do repositório, e o visitante só executa as duas da faxina de imagens, que pedem o segredo do Worker). Para refazer ou montar outro projeto, no SQL Editor, cada arquivo inteiro e **nesta ordem**:
 
 1. `supabase/migrations/20261224120000_apoio_armazenamento.sql`
 2. `supabase/migrations/20261224130000_apoio_automatico.sql`
