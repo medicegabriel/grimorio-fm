@@ -682,8 +682,7 @@ reprodução e decidir com o autor o que o armazém faz com a cópia nativa que 
 
 ## Slime híbrido 2.0: validação visual e inventário
 
-**Precisa:** reconciliar os novos módulos e addon no inventário sem incorporar
-pendências alheias. Conferir a Coleção Biológica no navegador.
+**Precisa:** conferir a Coleção Biológica no navegador. O inventário entrou em 2026-12-30 (lote AD-76, sem revisão de regra).
 Integração funcional e limites manuais descritos em docs/afty-slime.md.
 Não há autorização para publicar ou mudar a 2.5.2. Registro: 19/11/2026.
 
@@ -782,18 +781,9 @@ toca em Compartilhar de novo. É a pergunta 2 da seção 13 do guia: deixar assi
 - **PERGUNTA AO AUTOR: leituras do P4.** Proficiência Corporal (CJ037) e Proficiência Bastionária (CJ049) usam a marca do editor
   como filtro de desconto. Confirmar se a marca basta ou se o criador deve validar alvo próprio e efeitos positivos para
   terceiros, respectivamente. Confirmar também se Dano Fixo comprado pode entrar no impacto independentemente do alvo do efeito.
-- **`t-especialista-estilo` vermelho.** Conta as Habilidades com `especializacaoId` conjurador e espera 65. Com o rework são 178. A
-  herança não mudou (65 clones). Falta o autor dizer se o assert passa a contar só as sem `edicao`.
-- **G00, etapa 2 da reconciliação.** A proposta `G00/rechecagem/proposta-conjurador-eclesiastes-20261129.json` tem 653 decisões
-  (CNJ-01 e API-02). A classificação de `ficha/ficha-conteudo-conjurador-ecl.js` entrou no P5. Falta confirmar o dono das quatro
-  chaves de `PE_TEMP_CONJURADOR_ECL`, regerar a proposta com a árvore final e aplicar. As fontes CNJ-01 são DA CASA, com
-  `decisaoAutor` apontando ao plano aprovado e ao hash do Rework.
 
 ## Conjurador do Eclesiastes: o que o P6 deixou na fila (2026-11-29)
 
-- **G00, regerar a proposta antes de aplicar.** A do P1 ficou velha: o CJ076 tem o texto escrito pelo autor no chat
-  (2026-11-29), o CJ080 perdeu a frase do limite, o CJ022, CJ044, CJ045, CJ047, CJ076, CJ077 e CJ080 ganharam efeitos ou campo,
-  e há dois canais novos. A fonte DA CASA aponta o hash do rework: nas chaves do CJ076 e do CJ080, registrar a decisão do autor.
 - **Sem automação:** os dados da Soberania Icariana (CJ046) e os pontos da Liberação por uso não entram sozinhos na rolagem. O
   "uma vez por rodada" da Destruição Focada (CJ078) e do Arcano de Batalha (CJ001) segue sem contagem, como o P4 deixou.
 - **RD ignorada por Feitiço Destrutivo ou Cataclísmico:** "Ignorar Resistências" ignora toda a RD redutível, e o recibo da
@@ -2044,22 +2034,6 @@ aprovada com esses limites, o teste real do autor continua pendente.
 ---
 
 ## Pendências da sessão de 2026-11-08
-
-### Reconciliar inventário após os trabalhos paralelos de addons
-**Nota de 2026-11-11:** main atualizada para 373e242 e trabalho local reaplicado.
-A suíte combinada aprova 319 de 321 arquivos. As falhas t-reconciliacao-g00 e
-t-revisao-g00 também ocorrem na main remota limpa: módulos novos sem proprietário
-de controle ou classificação. Não houve aprovação nem reconciliação geral.
-Logs e evidências na sessão de 2026-11-11 em docs/afty-status.md.
-
-**Onde:** `docs/revisao-automacao/` e `asserts/t-reconciliacao-g00.mjs`.
-**Situação:** coleta sem erro de classificação. O teste ainda compara 14.121
-fontes registradas com 14.638 itens vivos. A proposta local encontrou 517
-adições, sendo 164 da Liturgia e do guia de Fundamentos e 353 de Oda Nobunaga
-e Slime, além de uma atualização. Não foi aplicada uma reconciliação conjunta.
-**Precisa:** reconciliar os conteúdos com seus responsáveis, preservar estados
-anteriores e registrar itens novos sem considerá-los automaticamente revisados.
-**Anotado:** 2026-11-08, suíte completa após confirmação das regras do guia.
 
 ### Completar execução das opções narrativas do guia de Fundamentos
 **Onde:** `src/systems/afty/afty-fundamentos-guia.js` e `FundamentoGuiaEditor.jsx`.

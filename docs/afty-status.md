@@ -13,6 +13,24 @@ conta e falharam numa máquina sobrecarregada de propósito, então rodam sozinh
 
 A saída completa de quem falha agora vem junta, no fim. Os seis arquivos vermelhos daquela base são os da entrada abaixo.
 
+## SESSÃO DE 2026-12-30 · OS SEIS ASSERTS VERMELHOS DO MAIN
+
+Branch `asserts-verdes`, publicada no `main` em 2026-12-31. Nenhum dos seis era defeito do site: `src/` não mudou.
+
+- `t-guarda`: a Ficha G2 passou a mandar `{ manual: true }` ao `defineCondicoes` (Usando em Mesa, `2efe08a`). O assert aceita a forma nova e
+  mede que a condição marcada à mão derruba a Guarda.
+- `t-morte-mesa`: a ficha de colega ganhou `comTema` (`97730b5`) e o texto procurado terminava em `semEfeito />`.
+- `t-sistema`: `ndMaximo` (`0f9cb62`) é o teto de `tetoDeNivel`, sem teto na criatura e 30 no jogador. Entrou na lista, com assert do valor.
+- `t-revisao-g00`: nove módulos classificados como INTERFACE no `escopo.json`, e `afty-slime.js` no lote novo AD-76 (Addon: Slime).
+- `t-especialista-estilo`: conta só as 65 Habilidades do Conjurador do livro, sem as 113 do Eclesiastes (`!h.edicao`), e mede que nenhum clone
+  da herança vem do Eclesiastes. Autor, 2026-12-30.
+- `t-reconciliacao-g00`: são 65 heranças, sem as 53 da Fórmula Entrópica (autor, 2026-11-14). O inventário recebeu as 1.047 chaves vivas que
+  faltavam e 97 que tinham mudado no código, com os donos confirmados pelo autor em 2026-12-30: Conjurador do Eclesiastes em CNJ-01 (728, com
+  `PE_TEMP_CONJURADOR_ECL`), Slime em AD-76 (99), Liturgia da Ressonância no lote novo AD-77 (78) e as outras 142 com o dono do pai ou do
+  módulo. Nenhuma remoção, nenhum lote invalidado. Proposta: `G00/rechecagem/proposta-inventario-20261230.json`, que substitui a do Conjurador
+  de 2026-11-29. As fontes de CNJ-01 são DA CASA, no molde das de SUP-01, com CJ076 e CJ080 apontando a decisão do autor. As outras 319 entram
+  como NÃO LOCALIZADA. **Registro de identidade: nada foi aprovado como regra.**
+
 ## SESSÃO DE 2026-12-30 · A PASTA .audit SAI DO GIT
 
 Branch `tirar-audit`. A pasta tinha 4.851 arquivos e 753 MB rastreados, quase tudo captura, build e relatório. Só três eram lidos pela suíte:

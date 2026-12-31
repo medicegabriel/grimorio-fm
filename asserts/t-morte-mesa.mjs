@@ -93,7 +93,7 @@ for (const sistema of ["afty", "player"]) {
 {
   const { readFileSync } = await import("node:fs");
   const ler = (c) => readFileSync(new URL(`../src/${c}`, import.meta.url), "utf8");
-  t("a ficha do colega não oferece Rolar nem Estabilizar", [ler("nuvem/sala-ui/TelaDoJogador.jsx").includes("onEditar={naoGrava} semEfeito />"),
+  t("a ficha do colega não oferece Rolar nem Estabilizar", [/<AftyFichaG2 [^>]*onSessao=\{naoGrava\}[^>]*\ssemEfeito\s/.test(ler("nuvem/sala-ui/TelaDoJogador.jsx")),
     ler("systems/afty/ficha/AftyFichaG2.jsx").includes("soLeitura={soLeitura || semEfeito}")], [true, true]);
 }
 if (bad.length) { console.log(`FALHAS (${bad.length}):`); for (const b of bad) console.log("  " + b); process.exit(1); }

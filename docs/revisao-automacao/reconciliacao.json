@@ -59657,7 +59657,7 @@
     {
       "chave": "afty-feiticos.js::PASSIVO_EFEITOS::regeneracao",
       "antes": "Regeneração por Rodada (referência - sem canal)",
-      "depois": "Regeneração por Rodada (referência — sem canal)"
+      "depois": "Regeneração por Rodada (referência \u2014 sem canal)"
     }
   ],
   "criterio": "Chaves e nomes do snapshot são comparáveis. Ele não guarda hashes completos das regras, portanto não prova identidade de comportamento. Novos componentes são desdobramentos e tabelas explicitados, não habilidades novas.",
@@ -60520,6 +60520,34 @@
       "alterados": 7,
       "lotesAtingidos": [
         "AD-75"
+      ],
+      "lotesInvalidados": []
+    },
+    {
+      "data": "2026-12-31T02:29:16.515Z",
+      "proposta": "docs/revisao-automacao/G00/rechecagem/proposta-inventario-20261230.json",
+      "assinatura": "f853d1807698124dc5fac813aea56375b9dcb7a7c79b086d31000fd9ac85abbc",
+      "justificativa": "Inventário em dia com o main de 2026-12-30 (43323f9). Donos confirmados pelo autor em 2026-12-30: Conjurador do Eclesiastes em CNJ-01, inclusive PE_TEMP_CONJURADOR_ECL, Slime em AD-76, Liturgia da Ressonância em AD-77 e as demais chaves com o dono do pai ou do módulo. As 97 atualizações registram dado que já tinha mudado no código desde a reconciliação anterior: 11 escolhas do Suporte do Eclesiastes do nível 1 para o 2, 3 nomes (o Addon do Mahoraga virou Lia, e o canal ignoraPrimeiroDano) e 83 só de conteúdo. Registra identidade, sem aprovar regra. Substitui a proposta de 2026-11-29 do Conjurador.",
+      "adicionados": 1047,
+      "removidos": 0,
+      "alterados": 97,
+      "lotesAtingidos": [
+        "AD-09",
+        "AD-24",
+        "AD-76",
+        "AD-77",
+        "ALT-01",
+        "API-02",
+        "CNJ-01",
+        "FEI-01",
+        "LEN-03",
+        "M01",
+        "M03",
+        "M05",
+        "P01",
+        "SUP-01",
+        "SUP-04",
+        "TEC-02"
       ],
       "lotesInvalidados": []
     }

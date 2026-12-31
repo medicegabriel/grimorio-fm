@@ -129,9 +129,12 @@ t("mas o NOME e proprio", esp.nome !== mae.nome, true);
 /* ============================================================ */
 
 const clones = HAB.AFTY_HABILIDADES.filter((h) => h.especializacaoId === ID);
-const doConjurador = HAB.AFTY_HABILIDADES.filter((h) => h.especializacaoId === "conjurador");
+/* Só as do livro (autor, 2026-12-30): as 113 do Eclesiastes têm `edicao`, moram no
+   mesmo catálogo e são do `t-eclesiastes-conjurador`. */
+const doConjurador = HAB.AFTY_HABILIDADES.filter((h) => h.especializacaoId === "conjurador" && !h.edicao);
 t("clonou as 65 do Conjurador", clones.length, 65);
 t("e o Conjurador continua com as dele", doConjurador.length, 65);
+t("nenhum clone vem do Eclesiastes", clones.filter((h) => h.edicao).length, 0);
 t("o id do clone", clones[0].id, `${ID}__${doConjurador[0].id}`);
 t("cada clone sabe de onde veio", clones.every((h) => h.herdadaDe && h.herdadaPor === ID), true);
 t("o resolvedor de origem responde",
@@ -344,7 +347,7 @@ t("a Especializacao sumiu", ESP.getEspecializacao(ID), null);
 t("os 65 clones sumiram", HAB.AFTY_HABILIDADES.filter((h) => h.herdadaDe).length, 0);
 t("o resolvedor de origem esqueceu", HAB.habilidadeHerdadaDe(`${ID}__cnj_o_honrado`), null);
 t("o Conjurador segue inteiro",
-  HAB.AFTY_HABILIDADES.filter((h) => h.especializacaoId === "conjurador").length, 65);
+  HAB.AFTY_HABILIDADES.filter((h) => h.especializacaoId === "conjurador" && !h.edicao).length, 65);
 t("e com o texto do livro",
   HAB.getHabilidade("cnj_conjuracao_aprimorada").descricao.includes("Feitiços em todo nível"), true);
 t("o Sem Tecnica volta as 4", ESP.especializacoesDisponiveis("sem_tecnica").map((e) => e.id),

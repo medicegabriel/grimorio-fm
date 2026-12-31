@@ -98,7 +98,8 @@ t("cada remendo vincula alvo e dono original",()=>assert.ok(patches.every(i=>i.r
 t("alvos nativos apontam de volta ao remendo",()=>assert.ok(patches.every(i=>live.itens.find(x=>x.chave===i.regraOriginal)?.remendadoPor?.includes(i.chave))));
 t("liberações soPorAddon vinculam a regra nativa",()=>assert.ok(live.itens.filter(i=>i.chave.includes("::LIBERACOES::soPorAddon:")&&!i.pai).every(i=>i.regraOriginal&&i.proprietarioOriginal)));
 t("Roubo conserva 127 referências",()=>assert.equal(live.itens.filter(i=>i.export==="HABILIDADES_ROUBAVEIS"&&i.id!=="@catalogo").length,127));
-t("herança conserva 118 integrações",()=>assert.equal(live.itens.filter(i=>i.tipo==="integração herdada").length,118));
+// Eram 118. As 53 da Fórmula de Combate Entrópica saíram com a Especialização herdeira dela (autor, 2026-11-14) e estão REMOVIDO no inventário.
+t("herança conserva 65 integrações",()=>assert.equal(live.itens.filter(i=>i.tipo==="integração herdada").length,65));
 t("fontes individuais cobrem cada chave viva sem herdar páginas",()=>assert.ok(live.itens.every(i=>Object.hasOwn(mapa.itens,i.chave))));
 const inventarioFontes=lerJson(resolve(CONTROLE,"inventario.json"));
 const chavesVivas=new Set(live.itens.map(i=>i.chave));

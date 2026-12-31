@@ -3846,6 +3846,35 @@
       ],
       "registro": "AD-75/registro.json",
       "proprietario": "executor do lote AD-75"
+    },
+    {
+      "lote": "AD-76",
+      "nome": "Addon: Slime",
+      "fase": "Addons",
+      "estado": "NÃO REVISADO",
+      "auditoria": "NÃO EXECUTADA",
+      "dependencias": [
+        "M05",
+        "M04",
+        "M02"
+      ],
+      "registro": "AD-76/registro.json",
+      "proprietario": "executor do lote AD-76"
+    },
+    {
+      "lote": "AD-77",
+      "nome": "Addon: Liturgia da Ressonância",
+      "fase": "Addons",
+      "estado": "NÃO REVISADO",
+      "auditoria": "NÃO EXECUTADA",
+      "dependencias": [
+        "M05",
+        "M04",
+        "M02",
+        "FEI-01"
+      ],
+      "registro": "AD-77/registro.json",
+      "proprietario": "executor do lote AD-77"
     }
   ]
 }

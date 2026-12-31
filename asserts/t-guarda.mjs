@@ -369,8 +369,11 @@ for (const tela of ["ficha/AftyFichaClassica.jsx", "ficha/AftyFichaG2.jsx", "enc
   t(`${tela} importa a Guarda compartilhada`, src.includes('from "../ui/guarda"'), true);
   t(`${tela} nao declara uma Guarda propria`, src.includes("function Guarda({"), false);
   /* ⚠ E as duas escrevem condição pelo `defineCondicoes`. Escrever o campo cru
-     deixaria o chefe com a Guarda de pé debaixo de um Atordoado, naquela tela. */
-  t(`${tela} grava condicao pelo defineCondicoes`, src.includes("defineCondicoes(s, condicoes)"), true);
+     deixaria o chefe com a Guarda de pé debaixo de um Atordoado, naquela tela.
+     O G2 manda também `{ manual: true }` desde o Usando em Mesa (2026-11-29),
+     e a queda da Guarda com ele é medida logo abaixo do laço. */
+  t(`${tela} grava condicao pelo defineCondicoes`,
+    /onCondicoes=\{\(condicoes\) => \w+\(\(s\) => defineCondicoes\(s, condicoes[,)]/.test(src), true);
   /* A casca da Guarda tem de aparecer na barra de PV: ela é o mesmo pote. O Encontro desenha o Vital; a Ficha, desde a integração do G2, o Medidor do
      cabeçalho, que lê o mesmo total em `recursos(m)`. */
   t(`${tela} soma as fontes na barra de PV`, tela === "ficha/AftyFichaG2.jsx"
@@ -380,6 +383,9 @@ for (const tela of ["ficha/AftyFichaClassica.jsx", "ficha/AftyFichaG2.jsx", "enc
      quebra no terceiro golpe e a casca fica de pé, naquela tela só. */
   t(`${tela} manda o derived no golpe`, src.includes("sofreGolpeNaGuarda(s, derived)"), true);
 }
+t("a condição marcada à mão também derruba a Guarda",
+  SES.defineCondicoes({ ...s, pvTempFontes: { [SES.FONTE_GUARDA]: 60 } },
+    [{ id: "c1", nome: "Atordoado", forca: "extrema", rodadas: null }], { manual: true }).pvTempFontes[SES.FONTE_GUARDA], undefined);
 /* E as duas mandam a Guarda corrente para o derive, senão o bônus não chega na
    Defesa daquela tela. */
 /* A lista de opções do derive mora em `ficha-opcoes-derive.js` desde a integração do G2 (uma lista só, lida pela Ficha e pelo delta dos estados). */

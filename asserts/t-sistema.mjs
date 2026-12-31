@@ -304,6 +304,9 @@ const DIFERENCAS_ESPERADAS = {
   habilidades: "basesAutomaticas e vagasPorNivelDeClasse",
   totalAptidoesAmaldicoadas: "vagasPorNivelDeClasse",
   altoNivel: "altoNivelSemGeral",
+  /* O teto que a ficha publica desde 2026-12-05 (a Roda da Lia sobe o Nível na
+     sessão e para nele): nenhum na criatura, 30 no jogador. */
+  ndMaximo: "tetoDeNivel",
   focosTotais: "focosLivres",
   /* ⚠ O `patamar` derivado ENTRA NA LISTA, e é a divergência em pessoa: a ficha
      de teste é Calamidade dos dois lados, e o jogador deriva "comum" porque
@@ -351,6 +354,9 @@ const diferem = Object.keys(dAfty)
 
 t("os dois derives diferem EXATAMENTE nos campos previstos",
   diferem, Object.keys(DIFERENCAS_ESPERADAS).sort());
+
+t("o teto de Nível publicado: sem teto na criatura, 30 no jogador",
+  [dAfty.ndMaximo, dPlayer.ndMaximo], [null, 30]);
 
 t("e expoem exatamente as mesmas chaves",
   Object.keys(dAfty).sort(), Object.keys(dPlayer).sort());
