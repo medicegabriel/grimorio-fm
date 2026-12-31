@@ -306,6 +306,8 @@ assunto. As decisões que elas medem estão no topo de `docs/afty-invocacoes.md`
 
 Os roteiros de navegador de T-18 e T-22 ficam em `asserts/playwright/vtt-passagens.mjs` e `asserts/playwright/vtt-importacao.mjs`. Recebem a pasta do build isolado e o caminho do módulo Playwright. Para a matriz real de RP-1 no segundo roteiro, informe `VTT_UVTT_RP1_A`, `VTT_UVTT_RP1_B_00`, `VTT_UVTT_RP1_B_01`, `VTT_FOUNDRY_DA_JSON` e `VTT_FOUNDRY_DA_IMAGEM` para o Legacy e `VTT_FOUNDRY_RP1_A_V14_JSON` para V14. Os mapas reais são externos ao repositório.
 
+Vieram de `.audit/` em 2026-12-30: `link-pagina.mjs`, `link-dono.mjs` e `link-ponta-a-ponta.mjs` (Fichas por Link, com `PW_PATH` para o Playwright), `addons-lista-browser.mjs` (a aba de Addons) e `smoke.mjs` (carrega a raiz e junta erro de console). A ficha grande que o `t-balanceamento` lê é `fixtures/fichas-fechamento-g2.json`.
+
 O roteiro da T-48 é `asserts/playwright/vtt-estados.mjs`, com os mesmos dois argumentos: os estados Vazio, Cheio, Erro e Indisponível da moldura do mapa, teclado (menu do token por Shift+F10 e pela tecla de menu, foco devolvido, token focado à vista), abas do painel sem corte, alvo de 44 px no toque, o Canvas 2D com movimento reduzido e o mapa só de leitura do Encontro Finalizado.
 
 ⚠ O `t-exemplo` é o mais importante de manter: ele garante que o JSON que está escrito no doc

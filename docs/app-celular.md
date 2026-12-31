@@ -43,9 +43,9 @@ nenhuma exceção nova em `src/components/`.
 
 ## A linha de base (2026-11-19, site no ar em `0889ed5`)
 
-Medida com `.audit/app-celular/medir.mjs` contra `https://fichafm.com.br`, com agente de Android e toque emulados,
+Medida com `scripts/app-celular/medir.mjs` contra `https://fichafm.com.br`, com agente de Android e toque emulados,
 e duas fichas reais do repositório (Ciel Lucielus e a prévia do Satoru Gojo). O JSON está em
-`.audit/app-celular/medicoes/e1-base-producao.json`. Os números foram iguais em 360, 375, 390 e 412 px, salvo onde
+`scripts/app-celular/medicoes/e1-base-producao.json`. Os números foram iguais em 360, 375, 390 e 412 px, salvo onde
 indicado.
 
 | Métrica | Linha de base | Meta do plano |
@@ -69,17 +69,17 @@ Build local de `0889ed5`: 7.425 KB de JS ao todo, com o `index` em 4.131 KB e o 
 
 ## Ferramentas
 
-As duas usam o Edge do Windows em modo invisível, pelo protocolo de depuração (`.audit/app-celular/cdp-edge.mjs`),
+As duas usam o Edge do Windows em modo invisível, pelo protocolo de depuração (`scripts/app-celular/cdp-edge.mjs`),
 porque o Playwright não está nesta máquina e o projeto evita biblioteca nova. O perfil do Edge é temporário e
 apagado no fim: nada do navegador da pessoa é lido nem gravado.
 
 ```bash
 # as métricas, em 4 larguras de celular
-node .audit/app-celular/medir.mjs --url https://fichafm.com.br --rotulo e1-base-producao
-node .audit/app-celular/medir.mjs --url http://localhost:4173 --rotulo e3-preview --capturas <pasta>
+node scripts/app-celular/medir.mjs --url https://fichafm.com.br --rotulo e1-base-producao
+node scripts/app-celular/medir.mjs --url http://localhost:4173 --rotulo e3-preview --capturas <pasta>
 
 # os ícones (a prancha de aprovação com --previa)
-node .audit/app-celular/gerar-icones.mjs --saida <pasta> --previa
+node scripts/app-celular/gerar-icones.mjs --saida <pasta> --previa
 ```
 
 ## O que a E1 mudou
@@ -119,7 +119,7 @@ node .audit/app-celular/gerar-icones.mjs --saida <pasta> --previa
   Voltar antes dos 600 ms da espera perdia a última edição. E o rascunho que acabou de passar pelo Salvar nunca é
   regravado: com o Voltar pelo histórico o criador ainda renderiza depois do Salvar, e sem essa marca o rascunho da
   ficha nova ficava vivo por cima da ficha salva (achado no teste desta etapa).
-- **Medido** no build local (`.audit/app-celular/medicoes/e2-preview.json`): o Voltar da Ficha fica no site. No
+- **Medido** no build local (`scripts/app-celular/medicoes/e2-preview.json`): o Voltar da Ficha fica no site. No
   navegador: diálogo, criador, Salvar, Ficha, painel de Vida, recarregar e Encontro com diálogo, cada Voltar descendo
   um nível.
 
@@ -142,7 +142,7 @@ node .audit/app-celular/gerar-icones.mjs --saida <pasta> --previa
   Encontros. O `t-app-entradas.mjs` importa cada porta sozinha, em processo próprio, e todas as telas sob demanda
   foram abertas a frio no build local sem erro: a raiz com as 165 Criaturas Base, o rastreador, o criador da 2.5.2, os
   Modelos, a lista de Encontros, um Encontro, o criador do Afty, a Ficha G2 e a Ficha clássica.
-- **Medido** (`.audit/app-celular/medicoes/e3-preview.json`, 375 px): a lista da Guilda caiu de 6.579 KB para 2.089 KB
+- **Medido** (`scripts/app-celular/medicoes/e3-preview.json`, 375 px): a lista da Guilda caiu de 6.579 KB para 2.089 KB
   de JavaScript. O `index` do build caiu de 4,1 MB para 90 KB.
 - **O que ainda pesa na lista:** o motor (cerca de 1,5 MB), que entra pela lista de Encontros no começo do `App.jsx`.
   Tirar isso é a fase B (E10), feita em 2026-11-20.
@@ -151,7 +151,7 @@ node .audit/app-celular/gerar-icones.mjs --saida <pasta> --previa
 
 - **Manifesto** (`public/manifest.webmanifest`): "Era de Ouro", início e identidade em `/EraDeOuro`, escopo `/` (a Sala e
   os links do WhatsApp ficam dentro do app), tela cheia, cor `#060910`. Os ícones em `public/icons/` saem do selo aprovado
-  pelo autor (`docs/app-celular/selo-era-de-ouro.svg`, gerados por `.audit/app-celular/gerar-icones.mjs`): 192 e 512,
+  pelo autor (`docs/app-celular/selo-era-de-ouro.svg`, gerados por `scripts/app-celular/gerar-icones.mjs`): 192 e 512,
   normal e mascarável, o SVG e o de 180 da Apple. O `vercel.json` serve o manifesto como `application/manifest+json`.
 - **O segundo script do `index.html`** (o primeiro segue sendo o do título, que o `t-app-rotas` lê): guarda o pedido de
   instalação do Chrome em `window.__fmPedidoInstalar` em toda rota, porque ele chega uma vez só e às vezes antes do React,
@@ -167,7 +167,7 @@ node .audit/app-celular/gerar-icones.mjs --saida <pasta> --previa
 - **Sempre à mão:** "Instalar o App" no menu da Conta, em `/EraDeOuro`, quando há pedido (vai para o Mais na E8).
 - **Ficou para a E5:** `viewport-fit=cover` e `interactive-widget=resizes-content` no viewport, que mudam o leiaute de
   todas as telas e pedem a medição da Ficha junto.
-- **Medido** (`.audit/app-celular/medicoes/e4-preview.json`, 375 px): zero erro de instalação em `/EraDeOuro`
+- **Medido** (`scripts/app-celular/medicoes/e4-preview.json`, 375 px): zero erro de instalação em `/EraDeOuro`
   (`Page.getInstallabilityErrors`), nenhum manifesto em `/`, `/Player` e `/Afty`. No navegador, em 375 px: o cartão
   aparece com o pedido, os dois botões têm 44 px, nenhuma rolagem lateral, o "Agora Não" grava e o cartão não volta com
   um pedido novo.
@@ -188,7 +188,7 @@ node .audit/app-celular/gerar-icones.mjs --saida <pasta> --previa
   atalhos −1 −5 −10 +1 +5 (`atalhosDoRecurso`, em `pecas-logica.js`), que usam os verbos do próprio painel (Dano e Cura, Gastar e
   Recuperar). O foco vai para a folha, nunca para o campo, então o teclado não sobe sozinho (D-88). O campo tem 16 px. O Voltar
   fecha a folha. No computador continua o painel flutuante.
-- **Medido** (`.audit/app-celular/medicoes/e5-preview.json`): o cabeçalho parado caiu de 463 px (57%) para **271 px (33%)** em
+- **Medido** (`scripts/app-celular/medicoes/e5-preview.json`): o cabeçalho parado caiu de 463 px (57%) para **271 px (33%)** em
   360, 375, 390 e 412 px, sem rolagem lateral. Rolado, só a linha das abas fica (47 px). A Vida −5 leva 2 toques, sem teclado.
   Uma ficha com Guarda, Titã ou Voo soma o painel próprio (o Ciel, com a Guarda, fica em 356 px), e ele também recolhe ao rolar.
 - A parte 2 está na seção seguinte.
@@ -210,7 +210,7 @@ node .audit/app-celular/gerar-icones.mjs --saida <pasta> --previa
 - **O viewport do app** (`index.html`, só em `/EraDeOuro`): `viewport-fit=cover` e `interactive-widget=resizes-content`, para o
   teclado encolher a página e a folha subir junto com ele. A raiz ganha `data-fm-app`, e com ela as laterais recuam pela área
   segura no celular deitado (`celular.css`, D-89).
-- **Medido** (`.audit/app-celular/medicoes/e5b-preview.json`): o cabeçalho continua em 271 px nas quatro larguras, sem rolagem
+- **Medido** (`scripts/app-celular/medicoes/e5b-preview.json`): o cabeçalho continua em 271 px nas quatro larguras, sem rolagem
   lateral, instalável. No navegador em 375 px: o palco de 47 a 804 px com a busca à vista, a aba do Livro com 28 px à mostra, a
   faixa fina com botões de 44 px, a Vida de 194 para 189 com −5, o Voltar fechando a folha, e o mesmo recurso reabrindo. Em
   1280 px nada mudou (palco, Livro redondo, sem faixa fina).
@@ -243,7 +243,7 @@ node .audit/app-celular/gerar-icones.mjs --saida <pasta> --previa
 - **No `AftyCreatureBuilder.jsx`, só ligação:** três imports, `data-criador` na raiz, `max-[720px]:hidden` na linha de cima, na
   faixa de abas e na prévia, o título num `const` (o mesmo texto), e a lista de seções com o `irParaSecao` (troca a aba e volta
   ao topo).
-- **Medido** (`.audit/app-celular/medicoes/e6-preview.json`, a tela de abertura do criador de personagem, nas quatro larguras):
+- **Medido** (`scripts/app-celular/medicoes/e6-preview.json`, a tela de abertura do criador de personagem, nas quatro larguras):
   o campo Nome de 1.225 para **206 px** do topo, o cabeçalho fixo de 150 para **105 px**, alvos abaixo de 36 px de 37 de 70 para
   **0 de 68**, rótulos abaixo de 11 px de 48 para **0**, frases abaixo de 12 px de 6 para 1 (o "Distribuir · Máx 2/Atributo",
   rótulo em caixa alta de 11 px). Sem rolagem lateral. A métrica "abas inteiras" do script ficou sem sentido no celular, porque
@@ -278,7 +278,7 @@ node .audit/app-celular/gerar-icones.mjs --saida <pasta> --previa
   e o resto da Sala ficava abaixo dela, em qualquer largura. O `ficha.css` voltou a entrar na abertura (`AftyFicha.jsx`, como
   era antes da E3), e o `t-app-entradas.mjs` trava a ordem.
 - **Como foi verificado:** a nuvem fica desligada no computador de desenvolvimento, então as telas da Sala foram medidas numa
-  página só de desenvolvimento, `.audit/app-celular/sala-simulada/` (o retrato do `t-sala-telas.mjs` e um cliente que não grava
+  página só de desenvolvimento, `scripts/app-celular/sala-simulada/` (o retrato do `t-sala-telas.mjs` e um cliente que não grava
   nada), em 360 e 375 px: faixa de 128 px grudada, lista logo abaixo, painel de 0 a 375 px que fecha no Voltar, nenhum alvo do
   painel, da entrada e do login abaixo de 44 px, sem rolagem lateral. O pedido de editar foi testado no build de produção:
   o criador abre na ficha, Cancelar volta para `/Sala/<código>`, e Salvar grava a ficha e volta. Login, senha, tempo real,
@@ -307,7 +307,7 @@ node .audit/app-celular/gerar-icones.mjs --saida <pasta> --previa
 - **Com a barra à vista** o botão redondo dos Livros sai (os Livros estão no Mais) e o convite de instalar sobe acima dela.
 - **As telas da casca chegam sob demanda** (`telaSobDemanda`): o computador não as baixa. A lista do celular custou 18 KB de JS
   na abertura (2.094 para 2.112 KB), da barra e da casca.
-- **Medido** (`.audit/app-celular/medicoes/e8-preview.json`, nas quatro larguras): alvos abaixo de 36 px de 4 de 18 para **0 de
+- **Medido** (`scripts/app-celular/medicoes/e8-preview.json`, nas quatro larguras): alvos abaixo de 36 px de 4 de 18 para **0 de
   11**, rótulos abaixo de 11 px de 7 para **0**, título cortado de sim para **não**, sem rolagem lateral, instalável. No navegador
   em 375 px: as três abas (sem a Sala, com a nuvem desligada), o Voltar de Mais caindo na lista, o "⋯", o Duplicar, a seleção
   por toque longo, o Excluir com confirmação, a Nova Ficha, a Ficha aberta sem a barra, os Livros no leitor e o espaço em uso.
@@ -356,7 +356,7 @@ Feita em parte em 2026-11-20. O convite do iPhone (`IOS_LIBERADO`) continua desl
   o `telaPodeReabrir` aceita o Encontro enquanto a lista não chegou, e a própria tela diz se ele sumiu.
 - **O medidor de armazenamento** do Dashboard recebe os Encontros só para saber quando recalcular (ele lê o `localStorage` inteiro),
   então a lista vazia até a ponte chegar não muda o número.
-- **Medido** (`.audit/app-celular/medicoes/e10-preview.json`, nas quatro larguras): a lista da Guilda caiu de 2.112 KB para
+- **Medido** (`scripts/app-celular/medicoes/e10-preview.json`, nas quatro larguras): a lista da Guilda caiu de 2.112 KB para
   **389 KB** de JavaScript (a meta era 1,5 MB), e abrir uma Ficha, de 2.951 KB para 2.767 KB. O resto igual à E8. O grafo estático
   a partir do `main.jsx` não alcança mais o motor, e o `t-app-entradas` reprova se voltar a alcançar.
 - **O Encontro no celular** (o bloco "O ENCONTRO NO CELULAR" no fim de `encontro-g2.css`). Medido em 375 px com dedo, antes e

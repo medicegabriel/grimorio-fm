@@ -1,5 +1,14 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-30 · A PASTA .audit SAI DO GIT
+
+Branch `tirar-audit`. A pasta tinha 4.851 arquivos e 753 MB rastreados, quase tudo captura, build e relatório. Só três eram lidos pela suíte:
+a ficha do `t-balanceamento` foi para `asserts/fixtures/fichas-fechamento-g2.json`, e os roteiros que o `t-link-projecao` confere foram para
+`asserts/playwright/`, junto do `link-ponta-a-ponta`, do `addons-lista-browser` e do `smoke`. As ferramentas do app de celular foram para
+`scripts/app-celular/`. `.audit/` entrou no `.gitignore` e virou oficina local. O histórico não foi reescrito, então toda evidência citada
+neste arquivo segue em `git show 43323f98:.audit/<caminho>`, e o clone completo continua pesado (o raso, `--depth 1`, fica leve). Sem
+mudança no site, então sem nota nas Novidades.
+
 ## SESSÃO DE 2026-12-30 · VTT: RETRATO NO TOKEN, LARGURA DA FICHA E CSS NO MAPA
 
 Branch `vtt-ficha-usabilidade` (pasta `.vtt-ficha`), publicado como 0.22.1. Três pedidos do autor:
@@ -1390,7 +1399,7 @@ sobre as ações do Estrategista e da Inspirar Glória esperarem o P7.
 - **Fora do escopo de edição.** Na ficha embutida, o nome Energia Reversa pode quebrar letra por letra na aba Ações. O cartão com a cura e o seletor é montado em `ficha/abas-g2/AcoesG2.jsx`. A aplicação com alvo e o Desfazer passaram nessa tela.
 - **Limite da checagem de inimigos.** A Análise Profunda foi o uso contra inimigos exercitado em cada rota. Os demais usos contra inimigos ficaram fora do roteiro de navegador.
 - **Verificações.** `npm run asserts` inicial e final com 370 de 371 arquivos aprovados. A única falha foi `t-reconciliacao-g00` (65 heranças contra 118), a mesma linha de base registrada em P1 e P3. `t-revisao-g00`, vermelho na linha de base, passou. `t-requisitos-ficha`, verde na linha de base e vermelho durante P3, também passou. O recorte Encontro e Sala passou com 18 arquivos e 1.219 asserts. `npm run build` com saída isolada e ESLint de `encontros/operacoes.js` passaram.
-- **Capturas e resultados.** [Raiz](../.audit/p8-20261128/raiz-grupo-desfeito.png), [Jogador](../.audit/p8-20261128/jogador-grupo-desfeito.png), [Afty](../.audit/p8-20261128/afty-grupo-desfeito.png) e [Era de Ouro](../.audit/p8-20261128/era-grupo-desfeito.png). A pasta `.audit/p8-20261128/` contém também os seletores, o antes do Desfazer, a Análise Profunda sem alvo e o [resultado dos 24 cenários](../.audit/p8-20261128/conferencia.json).
+- **Capturas e resultados.** [Raiz](https://github.com/medicegabriel/grimorio-fm/blob/43323f98d5e422f6a6d6df18a418dabbd77c125e/.audit/p8-20261128/raiz-grupo-desfeito.png), [Jogador](https://github.com/medicegabriel/grimorio-fm/blob/43323f98d5e422f6a6d6df18a418dabbd77c125e/.audit/p8-20261128/jogador-grupo-desfeito.png), [Afty](https://github.com/medicegabriel/grimorio-fm/blob/43323f98d5e422f6a6d6df18a418dabbd77c125e/.audit/p8-20261128/afty-grupo-desfeito.png) e [Era de Ouro](https://github.com/medicegabriel/grimorio-fm/blob/43323f98d5e422f6a6d6df18a418dabbd77c125e/.audit/p8-20261128/era-grupo-desfeito.png). A pasta `.audit/p8-20261128/` contém também os seletores, o antes do Desfazer, a Análise Profunda sem alvo e o [resultado dos 24 cenários](https://github.com/medicegabriel/grimorio-fm/blob/43323f98d5e422f6a6d6df18a418dabbd77c125e/.audit/p8-20261128/conferencia.json).
 
 ### P9
 
@@ -1842,8 +1851,8 @@ arquivos estáticos transferidos. Nos casos quentes, todos os recursos de `/asse
 
 O tempo é até o conteúdo da Central, as listas ou a Ficha. O TBT soma o tempo acima de 50 ms em cada tarefa longa na janela
 da bancada. Na Ficha ele conta a partir do toque, feito seis segundos depois da lista. Supabase simulado, Analytics e service
-worker bloqueados na bancada. Dados brutos [do pedaço único](../.audit/carregamento/medicoes/lucide-h2-unico-20261126.json) e
-[da divisão automática](../.audit/carregamento/medicoes/lucide-h2-automatico-20261126.json).
+worker bloqueados na bancada. Dados brutos [do pedaço único](https://github.com/medicegabriel/grimorio-fm/blob/43323f98d5e422f6a6d6df18a418dabbd77c125e/.audit/carregamento/medicoes/lucide-h2-unico-20261126.json) e
+[da divisão automática](https://github.com/medicegabriel/grimorio-fm/blob/43323f98d5e422f6a6d6df18a418dabbd77c125e/.audit/carregamento/medicoes/lucide-h2-automatico-20261126.json).
 
 O build isolado da árvore com divisão automática confirmou o HTML minificado e o bloco do P1. Passaram os asserts de ordem,
 entradas e pré-carga. Na prévia com divisão automática abriram também Afty, Eclesiastes, Era de Ouro no desktop e no celular, Comunidade,
@@ -1922,7 +1931,7 @@ Pedidos são as entradas de recursos da janela medida, incluindo pré-carga e le
 | `jogadorFrioEscuro` celular | 2.969 | 2.001 | -968 | 69 → 53 |
 
 No `criaturaFalha`, a linha de base ainda mostrava Carregando aos 10 s. No final, Tentar de Novo apareceu nas três corridas e
-fez um novo pedido do compêndio em cada uma. Os dados brutos estão em [`.audit/carregamento/medicoes`](../.audit/carregamento/medicoes/).
+fez um novo pedido do compêndio em cada uma. Os dados brutos estão em [`.audit/carregamento/medicoes`](https://github.com/medicegabriel/grimorio-fm/tree/43323f98d5e422f6a6d6df18a418dabbd77c125e/.audit/carregamento/medicoes).
 
 ### Antes e depois do pacote e comparação com o P2
 
@@ -2106,7 +2115,7 @@ Diagnóstico e recomendações, **sem mudança de código**. Pedido do autor: en
   8. medir usuários reais (`@vercel/speed-insights` ou `web-vitals`).
 - **Skeleton:** estático, sem brilho (D-90 a D-92), com `aria-busy` e `role="status"` só para leitor de tela. A barra do site, o título da rota, os botões e a barra de busca podem aparecer já. Os cards (335x86 px no celular, 248x97 px em 3 colunas no computador), a contagem, as pastas e a Ficha depois do toque levam skeleton. A Central não leva: só precisa aparecer antes.
 - **Ficou como hipótese:** o ganho de agrupar pedaços em HTTP/2, onde vão os cerca de 900 ms de CPU ao abrir a Ficha, a abertura da Ficha em produção (medida só no build local) e a recarga da "leitura tardia" da nuvem (`nuvem-sync.js`, lida no código e não reproduzida).
-- **Bancada de carregamento:** roteiros e [guia](../.audit/carregamento/LEIA.md) em `.audit/carregamento/`, com 72 corridas locais em `medicoes/base-20261126.json` e 15 de produção em `medicoes/base-20261126-prod.json`. A matriz inclui a volta com conta e cache frio a 150 ms e a 2 s por pedido simulado.
+- **Bancada de carregamento:** roteiros e [guia](https://github.com/medicegabriel/grimorio-fm/blob/43323f98d5e422f6a6d6df18a418dabbd77c125e/.audit/carregamento/LEIA.md) em `.audit/carregamento/`, com 72 corridas locais em `medicoes/base-20261126.json` e 15 de produção em `medicoes/base-20261126-prod.json`. A matriz inclui a volta com conta e cache frio a 150 ms e a 2 s por pedido simulado.
 - **Fila:** as propostas viraram entradas em `docs/a-fazer.md`, na seção "Carregamento: Minhas Fichas e a abertura da Ficha", e as duas decisões do autor (o compêndio no `/Criatura` e as exceções em `src/components/`) viraram uma pergunta em PERGUNTAS AO AUTOR.
 
 ## SESSÃO DE 2026-11-25 · CENTRAL DE JOGO

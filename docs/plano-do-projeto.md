@@ -72,8 +72,8 @@ fantasma, o lint demora, uma edição pequena pede a leitura de milhares de linh
 mexer nele ao mesmo tempo sem conflito.
 
 ### 3.5 O repositório carrega a oficina
-- `.audit/` tem 3.201 arquivos versionados (477 MB): capturas, cópias de segurança, saídas de teste e até
-  dependências do Vite. Isso é o que faz o `npm run lint` acusar 748 problemas que não são do código.
+- `.audit/` tinha 3.201 arquivos versionados (477 MB): capturas, cópias de segurança, saídas de teste e até
+  dependências do Vite. **Resolvido em 2026-12-30:** saiu do git com 4.851 arquivos e virou oficina local.
 - `themes/` tem 36 capturas de tela ao lado de 5 arquivos de tema.
 - `docs/afty-status.md` passou de 14 mil linhas e não dá para ler inteiro.
 - Há arquivos soltos na raiz (enciclopédias 0.2 a 0.4 duplicadas de `src/data/`).
@@ -128,7 +128,8 @@ seguinte. A ordem é a recomendada.
 - Medidor de uso do armazenamento também nas rotas do Afty (a 2.5.2 já tem).
 
 ### Etapa 4: Arrumar a casa (média, sem mudança para o usuário)
-- Tirar `.audit/` do versionamento, deixando só os scripts que ainda rodam, numa pasta `ferramentas/`.
+- Tirar `.audit/` do versionamento, deixando só os scripts que ainda rodam (**feito em 2026-12-30**: foram para
+  `asserts/playwright/` e `scripts/app-celular/`).
 - Mover as capturas de `themes/` para fora do repositório ou para `docs/imagens/`.
 - Partir o `afty-status.md` por mês (`docs/historico/2026-11.md`), com o arquivo principal virando índice.
 - Zerar os dois vermelhos: classificar os módulos novos no inventário de revisão.
@@ -228,5 +229,4 @@ diferença valem os três.
    cada um aponta?
 3. **A arte:** aprovar ou trocar o selo, as cores por porta e a fonte de título da seção 5.1.
 4. **A lista da 2.5.2:** pode receber o visual novo (exceção em `src/components/`) ou fica como está?
-5. **`.audit/`:** pode sair do versionamento? Há colaborador que dependa dela?
-6. **O rumo da seção 4:** parar em "mesa como molde" ou mirar a troca de estado entre mestre e jogador?
+5. **O rumo da seção 4:** parar em "mesa como molde" ou mirar a troca de estado entre mestre e jogador?

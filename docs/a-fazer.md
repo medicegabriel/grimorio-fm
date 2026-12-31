@@ -985,7 +985,7 @@ pede mudar o desenho da peça, e não só a medida:
 - os alvos estreitos que sobraram, medidos em 375 px: Perícias (37: a pontuação de Ofício e os rótulos de atributo entre
   parênteses, 27 a 31 px de largura), Aptidões (31: os botões de nível de 21 px de largura, numa linha de cinco) e Equipamentos
   (17: o − e o + da quantidade, 20 px);
-- a métrica "abas inteiras" do `.audit/app-celular/medir.mjs` não serve mais ao criador no celular e pode virar "seções na folha".
+- a métrica "abas inteiras" do `scripts/app-celular/medir.mjs` não serve mais ao criador no celular e pode virar "seções na folha".
 
 ## Lançamento público: domínio, nuvem e Encontros (2026-11-16)
 
@@ -1088,7 +1088,8 @@ no mesmo dia. Plano em `C:\Projetos\Grimorio\PLANO-APROVADO-ENCONTRO-UNIFICADO-S
 - **Registro da migração perdido.** Sem `afty_encontros_site_migracao_v1` (aparelho limpo e sem nuvem), o Encontro migrado que a pessoa
   apagou volta, porque a chave antiga ainda o tem. Decidir depois da 8b se vale apagar a chave antiga depois de um tempo.
 - **Playwright fora do `package.json` e agora fora do `node_modules`.** Só os navegadores continuam instalados. A 6a instalou o módulo no
-  scratchpad da sessão. Os roteiros de `.audit/` que importam `playwright` não rodam até alguém decidir onde ele mora.
+  scratchpad da sessão. Os roteiros `smoke.mjs` e `addons-lista-browser.mjs` de `asserts/playwright/` importam `playwright` direto e não rodam até alguém
+  decidir onde ele mora.
 
 ## Recurso próprio e tema de duas faces: o que ficou aberto (2026-11-16)
 

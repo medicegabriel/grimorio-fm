@@ -438,10 +438,10 @@ Os três extras de tela (os dois botões de provedor, "Enviar Link" e o estado `
 |---|---|
 | E0 | `docs/fichas-por-link.md`, `src/nuvem/link-contrato.js`, `src/nuvem/link-projecao.js`, `asserts/link-projecao-casos.json`, `asserts/t-link-projecao.mjs`, `asserts/t-ordem-modulos.mjs` (só a lista de folhas), `asserts/LEIA.md` (só a sua linha) |
 | E1 | `supabase/migrations/<AAAAMMDDHHMMSS>_fichas_por_link.sql`, `supabase/prova-links-pglite.mjs` |
-| E2 | `src/main.jsx`, `vercel.json`, `src/nuvem/link-leitura.js`, `src/nuvem/link-ui/FichaPorLink.jsx`, `src/nuvem/link-ui/ficha-por-link.css`, `asserts/t-link-leitura.mjs`, `.audit/link-pagina.mjs` |
-| E3 | `src/App.jsx`, `src/systems/afty/ficha/AftyFichaG2.jsx`, `src/systems/afty/ficha/efeitos/CabecalhoG2.jsx`, `src/nuvem/link-dono.js`, `src/nuvem/link-ui/CompartilharFicha.jsx`, `src/nuvem/link-ui/compartilhar.css`, `asserts/t-link-dono.mjs`, `.audit/link-dono.mjs` |
+| E2 | `src/main.jsx`, `vercel.json`, `src/nuvem/link-leitura.js`, `src/nuvem/link-ui/FichaPorLink.jsx`, `src/nuvem/link-ui/ficha-por-link.css`, `asserts/t-link-leitura.mjs`, `asserts/playwright/link-pagina.mjs` |
+| E3 | `src/App.jsx`, `src/systems/afty/ficha/AftyFichaG2.jsx`, `src/systems/afty/ficha/efeitos/CabecalhoG2.jsx`, `src/nuvem/link-dono.js`, `src/nuvem/link-ui/CompartilharFicha.jsx`, `src/nuvem/link-ui/compartilhar.css`, `asserts/t-link-dono.mjs`, `asserts/playwright/link-dono.mjs` |
 | E4 | todos os anteriores, depois que E1 a E3 terminarem, mais `asserts/t-app-entradas.mjs` (E2 e E3 só informam a entrada que o `import()` novo de cada uma pede) e as linhas de E2 e E3 no `asserts/LEIA.md`. De passagem, a pedido do autor ("resolver em `ficha/`"): `src/systems/afty/ficha/efeitos/useEfeitosG2.js` (só o `lembrarPainel`) |
-| E5 | `docs/afty-status.md`, `docs/a-fazer.md`, `.audit/link-ponta-a-ponta.mjs` |
+| E5 | `docs/afty-status.md`, `docs/a-fazer.md`, `asserts/playwright/link-ponta-a-ponta.mjs` |
 | E6 | `docs/nuvem-supabase.md`, `public/privacidade.html`, `src/home/novidades/notas-recentes.js`, `src/home/novidades/notas-anteriores.js`, `CLAUDE.md` |
 
 Na Onda 1, E1, E2 e E3 trabalham na mesma pasta ao mesmo tempo. Vermelho que vem de arquivo de etapa irmã não é de quem

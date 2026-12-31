@@ -339,7 +339,7 @@ const arquivos = [
   "../src/nuvem/link-ui/compartilhar.css", "../src/main.jsx", "../vercel.json", "../src/systems/afty/ficha/efeitos/CabecalhoG2.jsx",
   "../src/systems/afty/ficha/efeitos/useEfeitosG2.js", `../supabase/migrations/${migracoes[0]}`, "../supabase/prova-links-pglite.mjs",
   "./link-projecao-casos.json", "./t-link-projecao.mjs", "./t-link-leitura.mjs", "./t-link-dono.mjs", "./t-app-entradas.mjs",
-  "../docs/fichas-por-link.md", "../.audit/link-pagina.mjs", "../.audit/link-dono.mjs",
+  "../docs/fichas-por-link.md", "./playwright/link-pagina.mjs", "./playwright/link-dono.mjs",
 ];
 t("nenhum U+2014 nos arquivos da frente", arquivos.filter((a) => ler(a).includes(TRAVESSAO)), []);
 

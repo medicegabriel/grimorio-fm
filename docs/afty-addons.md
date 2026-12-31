@@ -73,7 +73,7 @@ Com dezenas de pacotes a aba virou uma lista plana de nomes, e só o título nã
 por pergunta: lista lateral com painel de detalhe (a `ListaLateral` de Feitiços e Invocações), dois campos novos em cada
 pacote (`resumo` e `categoria`, rascunhados nos 88) e nenhum campo de mesa. Lógica sem tela em `afty-addons-lista.js`,
 tela em `AftyTabAddons.jsx`, regressões em `asserts/t-addons-lista.mjs` (77) e conferência de navegador em
-`.audit/addons-lista-browser.mjs` (1440 e 390 px).
+`asserts/playwright/addons-lista-browser.mjs` (1440 e 390 px).
 
 **Uma lista só.** Os embutidos, a biblioteca desta máquina e o que a ficha carrega entram juntos, cada id uma vez (o embutido
 vence a biblioteca, que vence a cópia da ficha). Os ligados nesta ficha sobem para o primeiro grupo. ⚠ **A linha da lista mostra só o
@@ -115,14 +115,14 @@ várias carregam regra de livro e nota de motor, e trocar o texto delas mudaria 
 Um pacote COMPOSTO serve ao Player e à criatura com o mesmo JSON, e as fichas de quem o instalou se atualizam
 sozinhas. Código em `src/systems/afty/afty-addons-compostos.js`, instalação em `afty-addons-biblioteca.js`, regressões em
 `asserts/t-addons-compostos.mjs` (132, com a fonte neutra de `asserts/fonte-composta-exemplo.mjs`) e conferência de
-navegador em `.audit/addons-lista-browser.mjs`.
+navegador em `asserts/playwright/addons-lista-browser.mjs`.
 
 **Nada viaja no app publicado.** A fonte composta é instalada pela aba Addons, em "Instalar Addon", colando o JSON,
 e mora SÓ no navegador de quem a instalou (chave própria `fm_addons_compostos_afty_v1`, fora da lista da biblioteca
 porque o `normalizarPacote` apagaria os campos de composição). Quem não tem o JSON não vê o pacote, e uma ficha que
 chega com a cópia dele segue funcionando com ela, sem atualizar. Por isso um pacote composto pode ser privado: o
 build não o lê, e dá para provar procurando nos arquivos finais um texto que só ele tem. Os arquivos privados ficam
-fora do git (`addons/privado/`, `asserts/*.private.mjs`, `.audit/*.private.*`, `docs/*.private.md`). A subpasta
+fora do git (`addons/privado/`, `asserts/*.private.mjs`, a pasta `.audit/` inteira, `docs/*.private.md`). A subpasta
 `addons/privado/` é de propósito: os varredores do projeto (`inventario.mjs`, `t-reconciliacao-g00`) leem
 `addons/*.json` e gravariam o conteúdo em arquivos rastreados.
 

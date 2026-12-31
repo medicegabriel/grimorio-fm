@@ -110,12 +110,9 @@ node asserts/t-addons.mjs       # um só, o caminho mais rápido enquanto se mex
 
 ### Lint
 
-`npm run lint` não está limpo. Na entrada do G00 em 2026-10-05 foram 748 problemas
-(736 erros, 12 avisos), incluindo dependências Vite versionadas em
-  .audit/lote02-vite-*/deps, componentes legados e configuração.
-  Excluindo .audit/**, são 22 problemas (10 erros e 12 avisos), reproduzidos na rechecagem.
-  Essa medição não altera o lint padrão nem remove arquivos versionados.
-Use 748 como linha de base do comando padrão e 22 somente quando .audit/** for excluída explicitamente. A área Afty passou sem erros:
+`npm run lint` não está limpo: são 20 problemas (8 erros e 12 avisos) em 2026-12-30, todos em `src/components/` e no
+`src/useEncounter.js`. O ESLint não lê o `.gitignore`, então quem tem a pasta local `.audit/` cheia vê centenas a mais e demora
+minutos. Nesse caso, rode `npx eslint . --ignore-pattern ".audit/**"`. A área Afty passou sem erros:
 
 ```bash
 npx eslint src/systems/afty
@@ -144,13 +141,17 @@ mudança são S-87 e S-88 em `docs/normas-site.md`.
 perfil aponta para o Motor (`reavaliarUnica`, `aplicarEfeitos`) sem que ele seja o problema. Meça
 com `npm run build` seguido de `npm run preview`.
 
-Para conferência automática de tela existe `.audit/`, um punhado de scripts Playwright soltos
-(o Playwright está instalado mas não consta do `package.json`). Com o `dev` de pé em outro
-terminal:
+Para conferência automática de tela existe `asserts/playwright/`, com os roteiros que ainda servem (o Playwright não consta do
+`package.json` nem está no `node_modules`). As ferramentas do app de celular ficam em `scripts/app-celular/`. Com o `dev` de pé
+em outro terminal:
 
 ```bash
-node .audit/smoke.mjs   # carrega a raiz, junta erro de console, tira print em .audit/shots/
+node asserts/playwright/smoke.mjs   # carrega a raiz, junta erro de console, tira print em .audit/shots/
 ```
+
+**`.audit/` é a oficina local e fica fora do git desde 2026-12-30.** Captura, build, cópia e relatório de conferência vão para lá.
+O que a suíte ou um guia usa mora em `asserts/` ou `scripts/`, nunca em `.audit/`. A evidência antiga que os guias citam por
+`.audit/<caminho>` continua no histórico: `git show 43323f98:.audit/<caminho>`.
 
 ⚠ Script de `.audit/` ou de `design.local/` roda FORA do app: se ele deriva uma ficha, precisa
 chamar `aplicarAddons` antes, ou o número sai mentindo.

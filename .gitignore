@@ -16,7 +16,6 @@ addons/*.private.json
 # Pacotes, testes, roteiros e notas privados da mesa: ficam so no disco de quem os tem.
 addons/privado/
 asserts/*.private.mjs
-.audit/*.private.*
 docs/*.private.md
 
 # Editor directories and files
@@ -29,6 +28,10 @@ docs/*.private.md
 *.njsproj
 *.sln
 *.sw?
+
+# Oficina local: capturas, builds e relatorios de conferencia. O que a suite
+# e os guias usam mora em asserts/ e scripts/.
+.audit/
 
 # Arquivos locais e de IA
 .claude/

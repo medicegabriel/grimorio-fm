@@ -95,7 +95,7 @@ t(JSON.stringify(derivado).includes("Nome Privado"), false);
 /* ---------- As fichas grandes versionadas no repositório ---------- */
 const ler = (caminho) => JSON.parse(readFileSync(new URL(`../${caminho}`, import.meta.url), "utf8"));
 const lerExport = (caminho) => ler(caminho).creatures[0];
-const doFechamento = (nome) => Object.values(ler(".audit/fechamento-funcional-g2-20261020/fichas.json").fichas)
+const doFechamento = (nome) => Object.values(ler("asserts/fixtures/fichas-fechamento-g2.json").fichas)
   .find((c) => c.name === nome);
 const textosLivres = (x) => {
   const saida = [];
