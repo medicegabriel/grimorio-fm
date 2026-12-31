@@ -43,10 +43,29 @@ O lançador roda cada arquivo em **processo próprio**, e não importando tudo j
 motivos: eles mexem no mundo global dos Addons (`aplicarAddons` reescreve os catálogos no lugar, e
 um arquivo sujaria o outro), e a ordem de importação importa (ver o ciclo abaixo).
 
-Ele só conta como sucesso quem sai com código **zero** E imprime a linha de aprovação. Arquivo que
-nem compila aparece com a stack inteira. Falhou algum, o `npm run asserts` sai diferente de zero.
+Desde 2026-12-31 os processos rodam **vários ao mesmo tempo**: os núcleos da máquina menos um sexto
+(10 numa de 12). Para trocar, use o argumento abaixo ou a variável de ambiente `ASSERTS_PROCESSOS`. Com
+1, roda um por vez:
 
-Nenhum assert escreve no repositório: são de leitura, com um `localStorage` de mentira onde precisa. A exceção conhecida é o `t-fontes-revisao`, que cria e apaga arquivos TEMPORÁRIOS fora do repositório (`mkdtempSync`) para provar o verificador de fonte (achado da auditoria do G00, corrigido no texto em 2026-10-07).
+```
+npm run asserts -- --processos=4
+```
+
+Duas listas no topo do `rodar.mjs` guardam quem não pode rodar com qualquer um, com o motivo:
+
+- `FILA_DO_VITE`: os quatro que sobem um Vite. Rodam um por vez entre si, junto com os demais, porque
+  gravam no mesmo cache (`node_modules/.vite`), e o `t-olhinhos-lu-ui` abre a porta fixa 24678.
+- `FILA_DO_RELOGIO`: os que reprovam por tempo de conta. Rodam sozinhos, no fim.
+
+Assert novo só entra numa delas se dividir porta, pasta ou arquivo fixo com outro, ou se reprovar por
+milissegundos com pouca folga. Esperar com `setTimeout` não é motivo.
+
+Ele só conta como sucesso quem sai com código **zero** E imprime a linha de aprovação. As linhas `ok` e
+`FALHOU` saem na ordem em que cada arquivo termina, e a saída completa de quem falhou vem junta no fim,
+antes do resumo. Arquivo que nem compila aparece com a stack inteira. Falhou algum, o `npm run asserts`
+sai diferente de zero.
+
+Nenhum assert escreve no repositório: são de leitura, com um `localStorage` de mentira onde precisa. A exceção conhecida é o `t-fontes-revisao`, que cria e apaga arquivos TEMPORÁRIOS fora do repositório (`mkdtempSync`) para provar o verificador de fonte (achado da auditoria do G00, corrigido no texto em 2026-10-07). Os quatro do Vite também gravam, mas só o cache dele em `node_modules`, fora do Git.
 
 ## Fora do build
 

@@ -1,5 +1,18 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2026-12-31 · ASSERTS EM PARALELO
+
+Branch `asserts-paralelo`, publicada no `main` em 2026-12-31 junto com a `asserts-verdes`. O `npm run asserts` roda vários arquivos ao mesmo tempo, cada um no seu
+processo: os núcleos da máquina menos um sexto, ou o número de `--processos=N` ou `ASSERTS_PROCESSOS`. Num Ryzen 5 5600X (12 núcleos
+lógicos, 10 processos), os 466 arquivos foram de 9 min 8 s para 1 min 40 s, com o mesmo resultado arquivo por arquivo.
+
+Um rastreador anotou o que cada assert grava e que porta abre. Só os quatro que sobem um Vite usam algo fixo (o cache em
+`node_modules/.vite`, e num deles a porta 24678), e rodam um por vez entre si. O `t-balanceamento-painel` e o `t-g2-desempenho` reprovam por tempo de
+conta e falharam numa máquina sobrecarregada de propósito, então rodam sozinhos, no fim. As duas listas e os motivos estão no topo do
+`asserts/rodar.mjs`, e o modo de usar em `asserts/LEIA.md`.
+
+A saída completa de quem falha agora vem junta, no fim. Os seis arquivos vermelhos daquela base são os da entrada abaixo.
+
 ## SESSÃO DE 2026-12-30 · A PASTA .audit SAI DO GIT
 
 Branch `tirar-audit`. A pasta tinha 4.851 arquivos e 753 MB rastreados, quase tudo captura, build e relatório. Só três eram lidos pela suíte:
