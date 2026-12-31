@@ -55,7 +55,7 @@ O que um tracker genérico de RPG não poderia copiar com verdade:
 
 - Livro de regras: `F&M 2.5.2 - Livro de Regras.md` e o PDF `F&M 2.5.2 - Grimório das Maldições.pdf`, na pasta acima do repositório (`C:\Projetos\Grimorio`).
 - Documentação do repositório: `README.md`, `AGENTS.md`, `CLAUDE.md`, `docs/afty-status.md`, `docs/a-fazer.md`, `docs/automacao-dsl.md`, `docs/afty-formulas-base.md` e os guias de Player, Addons, Ficha Final e Carteira.
-- Catálogos de criaturas: `A Incrível Enciclopédia Digital 0.1` a `0.4` (JSON, na raiz do repositório).
+- Catálogos de criaturas: `A Incrível Enciclopédia Digital 0.1` a `0.4` (JSON, em `docs/enciclopedia/`).
 - Suíte de lógica em `asserts/`, rodada por `npm run asserts`.
 - Ausências a não fabricar: não há depoimentos, métricas de uso, números de usuários nem estudo de acessibilidade registrados.
 
