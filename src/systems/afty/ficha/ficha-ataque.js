@@ -38,7 +38,7 @@ const tem = (v) => v !== undefined && v !== null && v !== "" && Number.isFinite(
 /** O resultado de um ataque contra um alvo declarado. Ver o cabeçalho para as regras. */
 export function resolveAtaque({
   rolagem, alvo = {}, categoria = null, margem = null, camuflagemD10 = null, informado = null, criticoSeAcertar = false, ajusteDefesa = 0,
-  atacante = null,
+  atacante = null, criticoPorDefesa = false,
 }) {
   if (!rolagem || !tem(rolagem.natural) || !tem(rolagem.total)) return { ok: false, erro: "Falta a Rolagem do Ataque", codigo: "sem-rolagem" };
   if (categoria && !CATEGORIAS_DE_ATAQUE.includes(categoria)) return { ok: false, erro: "Categoria de Ataque Desconhecida", codigo: "categoria-desconhecida" };
@@ -47,8 +47,9 @@ export function resolveAtaque({
   if (alvo.cobertura && !COBERTURA[alvo.cobertura]) return { ok: false, erro: "Cobertura Desconhecida", codigo: "cobertura-desconhecida" };
 
   const natural = inteiro(rolagem.natural);
-  const total = inteiro(rolagem.total);
   const limiteCritico = Math.max(2, inteiro(margem ?? rolagem.margem, 20));
+  const bonusMargem = criticoPorDefesa && inteiro(rolagem.naturalOriginal ?? natural) >= limiteCritico ? 10 : 0;
+  const total = inteiro(rolagem.total) + bonusMargem - (criticoPorDefesa ? inteiro(rolagem.bonusMargem) : 0);
   const ajustes = [];
   let defesa = tem(alvo.defesa) ? inteiro(alvo.defesa) : null;
   if (defesa != null) {
@@ -60,8 +61,10 @@ export function resolveAtaque({
   const desastre = natural === 1;
   const oportunidades = desastre ? [{ tipo: "ataque-de-reacao", contra: atacante?.id ?? null, nome: atacante?.nome ?? null }] : [];
   const fecha = (acertou, motivo, extra = {}) => {
-    const critico = acertou === true && (natural >= limiteCritico || criticoSeAcertar === true);
-    return { ok: true, acertou, critico, desastre, motivo, defesa, ajustes, oportunidades, categoria, ...extra };
+    const critica = criticoPorDefesa ? defesa != null && total >= defesa + 10 : natural >= limiteCritico;
+    const critico = acertou === true && (critica || criticoSeAcertar === true);
+    return { ok: true, acertou, critico, desastre, motivo, defesa, ajustes, oportunidades, categoria,
+      ...(criticoPorDefesa ? { total, bonusMargem } : {}), ...extra };
   };
 
   // A camuflagem derruba até o 20 natural: o d10 vem da mesa, junto do d20.

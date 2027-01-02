@@ -12,6 +12,16 @@ export const ID_TREINO_TR_ECLESIASTES = `${guerra.id}:tr`;
 const ATAQUE_EXTRA = "tal_ataque_extra_ecl";
 export const ID_TALENTO_ATAQUE_EXTRA_ECL = `${guerra.id}:${ATAQUE_EXTRA}`;
 export const CUSTO_ATAQUE_EXTRA_ECL = 3;
+export const ID_TALENTO_SURTO_ECL = `${guerra.id}:tal_surto_acao_ecl`;
+export const CHAVE_SURTO_ECL = `tal:${ID_TALENTO_SURTO_ECL}`;
+export const CHAVE_FIO_DO_VAZIO = "acaoAddon:ciel-lucielus:maxima";
+
+const TALENTO_SURTO = {
+  id: "tal_surto_acao_ecl",
+  nome: "Surto de Ação",
+  grupo: "geral",
+  descricao: "Uma vez por rodada, você pode gastar 12 PE para realizar uma Ação Comum adicional. Você possui uma quantidade de usos igual à metade do seu Bônus de Treinamento, arredondada para baixo, e recupera os usos após um Descanso Longo.",
+};
 
 const TALENTO_ATAQUE_EXTRA = {
   id: ATAQUE_EXTRA,
@@ -62,7 +72,7 @@ export const GUERRA_NATIVA = {
   ajustes: guerra.ajustes.map((ajuste) => ({ ...ajuste, ...ajustesDaEdicao[ajuste.id] })),
   acrescenta: {
     ...guerra.acrescenta,
-    talentos: [...guerra.acrescenta.talentos, TALENTO_FEITICO_RAPIDO, TALENTO_SENTIDOS_AGUCADOS, TALENTO_ATAQUE_EXTRA],
+    talentos: [...guerra.acrescenta.talentos, TALENTO_FEITICO_RAPIDO, TALENTO_SENTIDOS_AGUCADOS, TALENTO_ATAQUE_EXTRA, TALENTO_SURTO],
     treinamentos: guerra.acrescenta.treinamentos.map((treino) => treino.id === "tr" ? {
       ...treino,
       etapas: treino.etapas.map((etapa) => etapa.n === 4 ? { ...etapa, beneficio: treino.completo.beneficio } : etapa),

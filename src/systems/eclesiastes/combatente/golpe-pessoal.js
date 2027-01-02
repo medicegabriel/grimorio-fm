@@ -2,6 +2,7 @@ import { alteraPreparo, aplicaPerdaDeVida, emCombateNaSessao, fontesPeElegiveis,
   preparoDe, preparoTempDe, registraConjuracaoEcl } from "../../afty/ficha/ficha-sessao";
 import { gastaAcao } from "../../afty/ficha/ficha-acoes";
 import { saldoParaUso } from "../../afty/ficha/ficha-modo-mesa";
+import { pedidoAcerto } from "../../afty/ficha/abas-g2/rolagens-acoes";
 import { combateCombatente, temPoderCombatente } from "./combate";
 
 export const PROPRIEDADES_PESSOAIS = [
@@ -29,13 +30,14 @@ export const alcanceExtraGolpePessoal = (arma) => aDistancia(arma) ? 9 : 1.5;
 export const ajusteAcertoGolpePessoal = (config) =>
   PROPRIEDADES_PESSOAIS.reduce((total, prop) => total + (prop.acerto ? prop.acerto * copias(config, prop) : 0), 0);
 
-export function custoGolpePessoal(config, arma) {
+export function custoGolpePessoal(config, arma, derived) {
   const custo = PROPRIEDADES_PESSOAIS.reduce((total, prop) => {
-    const unitario = prop.distancia != null && aDistancia(arma) ? prop.distancia : prop.custo;
+    const unitario = prop.id === "conjurador" && temPoderCombatente(derived, "c192") ? 4
+      : prop.distancia != null && aDistancia(arma) ? prop.distancia : prop.custo;
     return total + unitario * copias(config, prop);
   }, 0);
   const elementos = Object.keys(ELEMENTOS_PESSOAIS).reduce((total, id) => total + quantidade(config?.elementos?.[id]), 0);
-  return Math.max(1, custo + 2 * elementos);
+  return Math.max(1, custo + 3 * elementos);
 }
 
 export function feiticosDoGolpePessoal(derived) {
@@ -55,7 +57,18 @@ export function salvaGolpePessoal(sessao, derived, config, { interludio = false 
   return { ...sessao, combatenteEcl: { ...estado, golpePessoal: { ...config, nivel: derived.nd } } };
 }
 
-export function desferirGolpePessoal(sessao, derived, arma, { reforcar = false } = {}) {
+export function pedidoAcertoGolpePessoal(arma, config) {
+  const pedido = pedidoAcerto(arma);
+  const { letal, preciso, amplo, longo } = config.propriedades;
+  return {
+    ...pedido, rotulo: `${arma.nome} · Golpe Pessoal`, bonus: pedido.bonus + ajusteAcertoGolpePessoal(config),
+    ...(letal ? { margem: Math.max(2, (pedido.margem ?? 20) - 1) } : {}),
+    ...(preciso ? { modo: "vantagem" } : {}),
+    detalhe: [amplo && "+1 alvo", longo && `+${alcanceExtraGolpePessoal(arma)} m`].filter(Boolean).join(" · "),
+  };
+}
+
+export function desferirGolpePessoal(sessao, derived, arma, { reforcar = false, acaoPaga = false } = {}) {
   const estado = combateCombatente(sessao);
   const config = estado.golpePessoal;
   if (!emCombateNaSessao(sessao) || !temPoderCombatente(derived, "c007") || !config || !arma
@@ -64,9 +77,9 @@ export function desferirGolpePessoal(sessao, derived, arma, { reforcar = false }
   const autossuficiente = temPoderCombatente(derived, "c190");
   const usouReforco = Boolean(autossuficiente && reforcar && !estado.autossuficienteUsado);
   const reserva = autossuficiente ? (usouReforco ? 12 : 6) : 0;
-  const custo = Math.max(0, custoGolpePessoal(config, arma) - reserva);
+  const custo = Math.max(0, custoGolpePessoal(config, arma, derived) - reserva);
   if (preparoDe(sessao, derived.pontosPreparo) + preparoTempDe(sessao) < custo) return sessao;
-  const acao = config.propriedades.lento ? gastaAcao(sessao, derived, "completa") : { sessao };
+  const acao = config.propriedades.lento && !acaoPaga ? gastaAcao(sessao, derived, "completa") : { sessao };
   if (acao.erro) return sessao;
   let proxima = alteraPreparo(acao.sessao, -custo, derived.pontosPreparo);
   if (config.propriedades.sacrificio) proxima = aplicaPerdaDeVida(proxima, 10);

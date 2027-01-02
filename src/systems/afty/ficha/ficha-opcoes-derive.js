@@ -19,7 +19,7 @@
  * `afty-derive.js`), então não mexe na ordem de módulos.
  * ============================================================
  */
-import { entradaDaGuarda, ritualEmAndamento, usosRitualista } from "./ficha-sessao";
+import { emCombateNaSessao, entradaDaGuarda, ritualEmAndamento, usosRitualista } from "./ficha-sessao";
 
 export function opcoesSlimeDaSessao(sessao) {
   return { slimeModo: sessao.slime?.modo, slimeAparenciaAlterada: sessao.slimeAparenciaAlterada };
@@ -51,7 +51,7 @@ export function opcoesDeriveDaSessao(sessao) {
     estagiosMahoraga: sessao.estagiosMahoraga,
     dharma: sessao.dharma,
     ...(sessao.lutadorEcl ? { lutadorEcl: sessao.lutadorEcl } : {}),
-    ...(sessao.combatenteEcl ? { combatenteEcl: sessao.combatenteEcl } : {}),
+    ...(sessao.combatenteEcl ? { combatenteEcl: sessao.combatenteEcl, combateCombatenteEcl: emCombateNaSessao(sessao) } : {}),
     treinosAtivos: sessao.treinosAtivos,
     /* A Guarda Inabalável CORRENTE: o bônus soma na Defesa e nos cinco TRs, e
        resolver a Guarda fora do derive obrigaria a derivar duas vezes. */

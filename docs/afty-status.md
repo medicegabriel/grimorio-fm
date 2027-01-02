@@ -1,5 +1,45 @@
 # Status do Grimório Afty (handoff para chat novo)
 
+## SESSÃO DE 2027-01-02 · RECONCILIAÇÃO DO COMBATENTE COM A V16
+
+Na branch `codex/combatente-v16`, `/Eclesiastes` tem 248 escolhas, quatro bases e um fundamento. Os renomes preservam IDs e reconhecem nomes históricos. Escolhas que mudaram de nível ou requisito continuam gravadas e são sinalizadas pela validação da ficha. Armadilhas usa o mesmo ID de fundamento e a primeira escolha de modelo o concede sem vaga extra.
+
+Entraram os fluxos de arma de fogo, percurso e testes do Bucaneiro e do Explorador, troca de Arsenal, integridade de armadilhas, empréstimo de Planejamento e ações de Discurso e Retirada no Encontro. Posturas e o crítico de armas receberam correções no Motor. O autor manteve Recuo Impune e Desvio de Lâmina no N17, Bater e Correr com +1,5 m × B, Investigador em qualquer ambiente e Mira Destrutiva com −5. As sete escolhas ainda em discussão e os trabalhos de Investidas ficam na [matriz V16](eclesiastes-combatente-v16.md) e na [fila](a-fazer.md#combatente-de-eclesiastes-pendências-da-v16-2027-01-02).
+
+Validação local com 2.619 asserts em 19 arquivos, ESLint nos módulos modificados e build Vite. O navegador em 1280 e 390 px abriu a ficha de teste e conferiu instalação da Garra de Contenção, Carga, Mira e disparo com sobrecarga de Emperrar.
+
+## SESSÃO DE 2027-01-02 · CATÁLOGO DE PODERES DO COMBATENTE
+
+O [catálogo de Combatente](eclesiastes-combatente-poderes.md) agora reproduz as descrições das 197 entradas de `/Eclesiastes` no commit `d7438c2`. Cada entrada indica se o efeito é automatizado, parcial ou manual. O levantamento inclui as propriedades do Golpe Pessoal e distingue recursos cadastrados de efeitos executados pela ficha.
+
+A `main` no GitHub apontava para esse commit e o Vercel registrava deploy bem-sucedido. O domínio de produção não respondeu às ferramentas desta sessão. As descrições e os níveis foram conferidos pelo catálogo exportado, e os 142 asserts direcionados passaram em uma cópia desse commit.
+
+## SESSÃO DE 2027-01-01 · CINCO PARCELAS NO FIO DO VAZIO
+
+Em `/Eclesiastes`, o Fio reúne cinco parcelas de dano-base da Sniper, incluindo o disparo principal. O efeito de disparo único dobra as três parcelas de dano da Máxima, para +2d4 durante, +134d12 após e +130 fixos. O Acerto usa a linha da Sniper e resolve uma vez. A preparação conserva 37 PE, uma Ação Completa, um uso de Surto e recarga de duas rodadas. O Ataque Concentrado comum continua com as opções `1×`, `2×` e `3×`.
+
+A cópia local de Ciel mostrou a prévia da nova fórmula, cobrou os 37 PE na preparação e resolveu o dano crítico em uma rolagem. A descrição padrão das fichas já importadas é atualizada ao carregar, e o JSON importável traz o novo texto.
+
+## SESSÃO DE 2027-01-01 · AJUSTE DO DISPARO DE CIEL
+
+O autor confirmou Fio do Vazio como Feitiço de preparação da Sniper, com ND 29, custo 37 PE, orçamento nativo e maximalização da média com as três parcelas presentes. A compra de um Nível de Dano aplica a escada só ao bônus do Fio. A distribuição fecha 70 pontos e entrega +1d4 durante, +67d12 após e +65 fixos. O Fio não se soma ao Ataque Concentrado.
+
+Os botões `1×`, `2×` e `3×` substituem a lista de combinações do Ataque Concentrado. A legenda mostra o custo e as fontes selecionadas automaticamente. A ficha importável e a hidratação do Ciel anterior foram atualizadas.
+
+## SESSÃO DE 2027-01-01 · CIEL LUCIELUS EM ECLESIASTES
+
+Ciel foi migrado do JSON anexado como Criatura de Calamidade ND 29, Combatente 20 e Conjurador 9. A ficha importável repassa Sniper, addons, passivas e Feitiços ao sistema nativo. O autor confirmou Fio do Vazio com as três parcelas juntas, Ataque Concentrado V15 em fluxo separado, a frequência de Surto, 13/15/17/19 para Sincronia, Mira Destrutiva nativa e adaptação de Disparo Destrutivo com 20 PE e 9d12.
+
+A execução especial na linha da arma registra custo, ataque pendente e consumo de dano. A importação e as duas rolagens foram verificadas em desktop e celular. O teste de regressão cobre crítico pela Defesa, grupos de dano, acerto e erro, recarga e descanso. Detalhes e adaptações em [Ciel Lucielus](ciel-lucielus.md).
+
+## SESSÃO DE 2027-01-01 · TRIAGEM DO COMBATENTE V15
+
+Os dois anexos do planejamento unificado V15 são idênticos. A comparação foi feita com o catálogo efetivo, o motor e os painéis de `/Eclesiastes` no checkout baseado em `d7438c2`. O catálogo exporta 197 entradas (193 escolhas e quatro bases). A V15 conta 251 escolhas planejadas com Pistoleiro, e discrimina o fundamento de Armadilhas à parte.
+
+O autor confirmou a rota existente, a inclusão dos três poderes gerais de Concentração, a penetração automática de duas vezes o bônus de treinamento com a progressão específica de Devastação, o deslocamento de Bater e Correr, o desarme de Investigador em qualquer ambiente, +2 passos iniciais de Sequência Blindada, −5 em Mira Destrutiva e os dois poderes vigentes de N17. A [fila V15](a-fazer.md#combatente-de-eclesiastes-fila-da-v15-2027-01-01) detalha o trabalho pendente.
+
+O levantamento e as decisões foram registrados em documentação. Os três arquivos de teste direcionados passaram, com 335 asserts da implementação existente.
+
 ## SESSÃO DE 2026-12-31 · ASSERTS EM PARALELO
 
 Branch `asserts-paralelo`, publicada no `main` em 2026-12-31 junto com a `asserts-verdes`. O `npm run asserts` roda vários arquivos ao mesmo tempo, cada um no seu

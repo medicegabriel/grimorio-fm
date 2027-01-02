@@ -58,7 +58,8 @@ import { prepararRolagem } from "./abas-g2/rolagem-g2";
 import PainelDeMorte from "./PainelDeMorte";
 import DadosDeVida from "./DadosDeVida";
 import { rolarTeste, rolarDano } from "./ficha-rolagem";
-import { preparaRolagemArma, registraRolagemArma, configuraArmaNaSessao, marcaErroDaArma, danoDaAmpla, usaAmpla } from "../afty-propriedades-armas";
+import { preparaRolagemArma, registraRolagemArma, marcaErroDaArma, danoDaAmpla, usaAmpla } from "../afty-propriedades-armas";
+import { configuraArmaEcl } from "../../eclesiastes/combatente/pistoleiro";
 import PrimitivasDeAddon from "../ui/PrimitivasDeAddon";
 import { conteudoDaFicha, equipamentosDaFicha, alvosDeBusca, funcionamentosParaFicha } from "./ficha-conteudo";
 import {
@@ -83,7 +84,6 @@ import PainelLutador from "../../eclesiastes/lutador/PainelLutador";
 import FuriaLutador from "../../eclesiastes/lutador/FuriaLutador";
 import { FURIA_LUTADOR_CHAVE } from "../../eclesiastes/lutador/combate";
 import PainelCombatente from "../../eclesiastes/combatente/PainelCombatente";
-import PainelAtaquesEcl from "../../eclesiastes/PainelAtaquesEcl";
 import PainelGolpePessoal from "../../eclesiastes/combatente/PainelGolpePessoal";
 import PainelContadoresSessao from "./PainelContadoresSessao";
 import PainelOrigens from "./PainelOrigens";
@@ -611,7 +611,7 @@ export default function AftyFicha({
       : rolarTeste(descResolvida);
     atualiza((s) => {
       if (typeof transicao === "function") {
-        const proxima = transicao(s);
+        const proxima = transicao(s, r);
         if (proxima === s) return s;
         s = proxima;
       }
@@ -751,7 +751,7 @@ export default function AftyFicha({
       <AbaAcoes
         bloodfeast={<PainelBloodfeast derived={derived} sessao={sessao} onSessao={atualiza} />}
         conjuracaoBloodfeast={(f) => <ConjuracaoBloodfeast f={f} derived={derived} sessao={sessao} onSessao={atualiza} />}
-        controleTecnicaMaxima={(f) => <ControleTecnicaMaxima f={f} sessao={sessao} onSessao={atualiza} />}
+        controleTecnicaMaxima={(f) => <ControleTecnicaMaxima f={f} sessao={sessao} derived={derived} onSessao={atualiza} />}
         controleExpansao={(d) => <ControleExpansao d={d} sessao={sessao} onSessao={atualiza} rolar={rolar} feiticaria={derived.testes?.pericias?.find((p) => p.id === "feiticaria")?.bonus ?? null} />}
         exaustaoTecnica={<PainelExaustaoTecnica sessao={sessao} onSessao={atualiza} />}
         derived={derived}
@@ -769,19 +769,21 @@ export default function AftyFicha({
           <PainelConteudo derived={derived} sessao={sessao} onSessao={atualiza} />
           <PainelAcoesAddon derived={derived} sessao={sessao} onSessao={atualiza} />
           <PainelLutador derived={derived} sessao={sessao} onSessao={atualiza} rolar={rolar} />
-          <PainelCombatente derived={derived} sessao={sessao} onSessao={atualiza} rolar={rolar} />
-          <PainelAtaquesEcl derived={derived} sessao={sessao} rolar={rolar} />
-          <PainelGolpePessoal derived={derived} sessao={sessao} onSessao={atualiza} rolar={rolar} />
           <PainelServos derived={derived} sessao={sessao} onSessao={atualiza} />
           <PainelContadoresSessao derived={derived} sessao={sessao} onSessao={atualiza} /></>}
         olhosAgulha={<PainelOlhosAgulha derived={derived} sessao={sessao} onSessao={atualiza} />}
         manipulacaoCeu={<PainelManipulacaoCeu derived={derived} onEstado={alteraEstado} />}
         armasTransformaveis={<ArmasTransformaveis derived={derived} sessao={sessao} onSessao={atualiza} />}
         golpeEspecial={<PainelDoGolpeEspecial derived={derived} sessao={sessao} onSessao={atualiza} />}
+        combateEclesiastes={derived.eclesiastes ? { derived, sessao, onSessao: atualiza } : null}
+        apoioEclesiastes={derived.eclesiastes ? <>
+          <PainelCombatente derived={derived} sessao={sessao} onSessao={atualiza} rolar={rolar} />
+          <PainelGolpePessoal derived={derived} sessao={sessao} onSessao={atualiza} />
+        </> : null}
         rolar={rolar}
         turnoArmas={sessao.propriedadesArmas?.turno ?? 0}
         onArma={(linha, campo, valor) => atualiza((s) => campo === "errou"
-          ? marcaErroDaArma(s, linha, valor) : configuraArmaNaSessao(s, linha, campo, valor))}
+          ? marcaErroDaArma(s, linha, valor) : configuraArmaEcl(s, derived, linha, campo, valor))}
         onAmpla={(linha) => atualiza((s) => {
           const dano = danoDaAmpla(linha, s.rodada);
           if (dano == null) return s;

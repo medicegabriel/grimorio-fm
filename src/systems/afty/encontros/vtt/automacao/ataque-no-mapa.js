@@ -93,6 +93,7 @@ export function usoDaLinhaAfty(linha, derivado = null) {
       id: typeof linha.id === "string" ? linha.id : null,
       bonus: linha.acerto,
       margem: ehNumero(linha.margemCritico) ? linha.margemCritico : 20,
+      ...(derivado?.eclesiastes ? { criticoPorDefesa: true } : {}),
       categoria: categoriaDaLinha(linha),
       dados: Array.isArray(linha.acertoDados) ? linha.acertoDados : null,
       // A vantagem e a desvantagem da própria linha, como a Ficha junta no modo (\`vantagemAtaque\`, \`armaPropriedades\`).

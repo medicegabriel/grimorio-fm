@@ -48,6 +48,7 @@ import { sistemaDaFicha } from "./afty-sistema";
 import { GUERRA_NATIVA, guerraNativaNaFicha } from "../eclesiastes/pacotes-nativos";
 import { migrarLutadorEcl } from "../eclesiastes/lutador/catalogo";
 import { migrarCombatenteEcl } from "../eclesiastes/combatente/catalogo";
+import { migraFioDoVazioEcl } from "../eclesiastes/feiticos/fio-do-vazio";
 import { ajustarLiaLegada } from "../eclesiastes/mahoraga";
 
 /* ============================================================ */
@@ -400,7 +401,7 @@ export function hidratarNativos(ficha) {
     if (visto?.nativos === GUERRA_NATIVA && visto.addons === ficha.addons && visto.ajustes === ficha.addonAjustes) {
       return visto.saida;
     }
-    const saida = migrarCombatenteEcl(migrarLutadorEcl(hidratarUm(ficha, GUERRA_NATIVA, sistemaDaFicha(ficha), true)));
+    const saida = migraFioDoVazioEcl(migrarCombatenteEcl(migrarLutadorEcl(hidratarUm(ficha, GUERRA_NATIVA, sistemaDaFicha(ficha), true))));
     cacheNativos.set(ficha, { addons: ficha.addons, ajustes: ficha.addonAjustes, nativos: GUERRA_NATIVA, saida });
     return saida;
   }

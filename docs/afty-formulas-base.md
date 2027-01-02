@@ -22,6 +22,14 @@ Na 2.5.2, a Perda de Vida usa primeiro os PV temporários sem consumir Guarda, R
 
 ## Escala de Nível e ND em Eclesiastes
 
+### Ataque Concentrado e Fio do Vazio
+
+Ataque Concentrado N5 paga o custo integral da combinação escolhida. Para cada ataque legal sacrificado, soma uma parcela dos dados-base concentráveis da arma e do seu fixo recorrente. Os dados exclusivos de crítico e os efeitos adicionais de um único ataque continuam na parcela original. Os dados-base concentrados mantêm a face de crítico da arma. Duelo soma o fixo recorrente de sua presa à parcela quando escolhido para o ataque.
+
+Nos dois modos, um resultado natural na margem dá +10 de Acerto uma vez. A diferença final de pelo menos 10 em relação à Defesa determina o crítico.
+
+Fio do Vazio prepara a Sniper com Técnica Máxima de ND 29, Bônus de Treinamento 8, custo de 37 PE e recarga de duas rodadas. O disparo reúne quatro cópias da base concentrável da arma com o disparo principal. O efeito de disparo único dobra os três bônus da Máxima uma vez. Um Nível de Dano sobe `1d12` para `1d12 + 1d4` na escada da arma e a diferença dobrada dá `+2d4` durante o disparo. Os 67 dados pós-ataque viram `+134d12`. O fixo de +3 comprado e +62 de Conjuração Aprimorada vira `+130`. Os dados durante o ataque critam. O fixo e o pós-ataque somam uma vez, fora do multiplicador de crítico. O resultado de Acerto da Sniper vale para as cinco parcelas.
+
 ### Lutador unificado
 
 As fontes de Lutador leem o nível real da classe, limitado a 26, e o BT do
@@ -69,15 +77,39 @@ repetível. O saldo de escolhas de Lutador usa as vagas comuns.
 
 ### Combatente unificado
 
-Preparo máximo é `max(0, N + mod_sabedoria)`, com N igual ao nível real
-de Combatente. Em Acerto e Defesa, T abre em N9 e vale metade do
-modificador de Técnica. B abre em N13 e vale metade de BT. As metades
-arredondam para baixo com mínimo zero.
-E, M e A valem +2 e abrem em N17, N21 e N26. Cada aprimoramento acrescenta
-uma parcela com o valor da sua faixa enquanto a fonte T ou B escolhida
-estiver ativa e válida. A parcela segue o destino da fonte e leva o nome
-do aprimoramento no hover. Ver `docs/eclesiastes-combatente.md` para aquisição
-e operações da ficha.
+Preparo máximo é o nível real de Combatente mais o BT. T usa metade do
+modificador de Técnica e B usa metade do BT, arredondadas para baixo, com
+mínimo zero para essas faixas. B vale desde a aquisição do poder, inclusive
+em En Garde a partir de N5. A lista de aprimoramentos genéricos de faixa
+está vazia.
+
+Devastação acumula até BT acertos no próprio alvo. Cada acúmulo vale +1 de
+Acerto e 2 de RD ignorada no ataque seguinte. Arremessos Potentes cobra
+`k + 1` PP para k armas escolhidas, até B, e ignora `5 + 2 × piso((N − 2) / 4)`
+de RD por arma registrada até o fim do turno. Sequência Blindada acrescenta
+2 passos ao dano desarmado no N13 e mais 2 por quatro níveis com armadura
+pesada, junto da opção de ataque adicional na ação Atacar.
+
+Pistoleiro usa o grupo Tiro da arma, com +6 de dano e proficiência. A22
+mantém dados adicionais separados dos passos de dano-base. Depois de 1d12,
+cada cinco passos adicionais formam outro d12 e o resto forma d4/d6/d8/d10.
+No ataque concentrado, Carga e Emperrar pertencem ao disparo principal.
+O crítico confirmado exige Acerto final pelo menos 10 acima da Defesa.
+O +10 da margem entra uma vez nesse total. Impacto Perfeito
+e Apoteose acrescentam 1 ou 2 fixos por dado que sai no máximo depois de
+aplicar o multiplicador do crítico.
+
+Fuga Formidável acrescenta 6 m e +2 ao teste de Correr. Passada Incansável
+eleva essas parcelas a 15 m e +4. Bater e Correr acrescenta `1,5 m × B` à
+Investida. Discurso Motivador concede PV temporários iguais ao nível total
+mais duas vezes o atributo Presença, mantendo o maior valor dessa fonte.
+
+Em Armadilhas, A é a soma das compras por mecanismo. O custo é
+`3 + BT + 2 × A`. A dificuldade bruta por categoria tem pesos 1/3/2/3/2.
+Se M é a maior contribuição e S é a soma das contribuições, a CD de
+instalação é `20 + BT + M + teto((S − M) / 2) + adicionais`. O Motor mantém
+separados o bônus do teste de instalação e a CD de resistência. Veja a
+[matriz da V16](eclesiastes-combatente-v16.md) para critérios e pendências.
 
 ### Soma de bônus de especialização (2026-11-29)
 
@@ -85,7 +117,7 @@ Em Eclesiastes, os bônus de especialização somam em Acerto, Defesa, Dano
 e perícias, inclusive entre classes e entre fontes da mesma faixa do
 Combatente. A soma não tem teto de perfil do Lutador nem limite de +13 de
 perícia. As penalidades e as exceções de acúmulo expressas no próprio poder
-seguem na conta. As faixas T, B, E, M e A determinam o valor de cada fonte.
+seguem na conta. T e B determinam o valor das fontes que usam essas faixas.
 
 Em fichas com `edicaoDeRegras: "eclesiastes"`, Defesa, CD, Acerto, TRs e Perícias omitem a parcela de nível. Atenção, Manobras, Concentração, testes de Conjuração em Ritual e CD de Feitiços recebem as bases já calculadas pela edição.
 

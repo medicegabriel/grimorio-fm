@@ -4,13 +4,23 @@ Fonte: `Combatente_Unificado_1-26_Final.md`, recebido em 2026-11-28,
 SHA-256 `20f12ab42df1badad1b6c27e2ec23299880020d49f52f75ab495dda980fc6a23`.
 Os identificadores C004 a C200 do documento foram mantidos no catálogo.
 
-[Catálogo completo de poderes do Combatente](eclesiastes-combatente-poderes.md)
+[Levantamento do catálogo publicado em d7438c2](eclesiastes-combatente-poderes.md) · [Reconciliação local com a V16](eclesiastes-combatente-v16.md)
+
+## Estado local na V16
+
+O catálogo local tem 248 escolhas, quatro bases e Armadilhas como fundamento automático pelo primeiro modelo. A matriz da V16 registra os IDs, os efeitos assistidos e as decisões pendentes. As fichas salvas mantêm o identificador de sua escolha, inclusive quando a mudança de nível ou de antecedente passa a exigir revisão da ficha.
+
+As linhas de ataque em combate pedem a Defesa do alvo. A margem natural soma +10 uma vez. O crítico exige que o total supere a Defesa em pelo menos 10. Carga Amaldiçoada pertence à arma e é consumida mesmo no erro. As parcelas sacrificadas do Ataque Concentrado não repetem as cargas. En Garde usa metade do BT desde N5. A entrada em postura consome Ação Bônus, ou Ação Livre com Preparação Rápida, além dos PP indicados.
+
+Armadilhas calcula custos, CDs e integridade por mecanismo e registra as ativações após a confirmação da mesa. O Motor registra Carga e Mira por arma de fogo, aplica as alterações de Emperrar e os disparos. Golpe Pessoal cobra 3 PP por dado Elemental e cobra 4 PP por Conjurador quando a ficha possui Ataque Amaldiçoado. A conjuração após acerto conserva o custo normal em PE do Feitiço. As cinco Artes antigas saíram do painel independente.
+
+O Encontro aplica Discurso Motivador e registra reações de Retirada para os aliados confirmados. Planejamento usa poderes gerais temporários. A ficha registra percurso de Escaramuça, troca de grupos de armas e pistas. A matriz de implementação identifica as confirmações de mesa e as pendências de design por rota.
 
 Revisão aplicada em 2026-12-10: `Eclesiastes_Combatente_Planejamento_Unificado_09-12-2026_V2_Posturas.md`,
 Parte A (seções A1 a A12). A seção "Revisão de 09/12/2026" abaixo lista o que entrou e as
 decisões tomadas onde o documento deixava pendência.
 
-## Aquisição
+## Aquisição antes da reconciliação V16
 
 - Há 193 poderes regulares escolhíveis. Fluxo Perfeito volta na faixa 13
   como avanço de Fluxo e Autossuficiente passa de escolha a base. A revisão
@@ -37,7 +47,13 @@ decisões tomadas onde o documento deixava pendência.
   mesmo vale para a Postura do Dragão e os aprimoramentos retirados
   (`migrarCombatenteEcl`), com o nome legível no aviso.
 
-## Cálculo e sessão
+## Histórico de cálculo e sessão anterior à V16
+
+### Ataque Concentrado e Surto de Ação (2027-01-01)
+
+Em **Ações → Dano**, o Ataque Concentrado oferece `1×`, `2×` e `3×` parcelas em um único ataque. A combinação disponível de menor custo entra na legenda. Um Ataque Extra usa 3 PE. O Surto usa 12 PE, ou 10 com Aventureiro Ávido, e admite um uso por rodada e metade do Bônus de Treinamento por Descanso Longo, arredondada para baixo. Um Ataque Extra da ação sacrificada pelo Surto exige o próprio custo e uso elegível.
+
+Informe a Defesa do Alvo nos modos de Ataque Concentrado e Fio do Vazio. A margem natural acrescenta +10 ao Acerto desses modos. O crítico usa a diferença de pelo menos 10 sobre a Defesa. A rolagem de dano usa esse resultado e consome o ataque pendente. O Fio é preparado em Feitiços e reúne cinco parcelas de dano-base no disparo da Sniper. Seus três bônus de dano dobram uma vez. A ficha de Ciel registra a distribuição de pontos e a recarga. [Ciel Lucielus](ciel-lucielus.md)
 
 Acerto e Defesa somam as fontes ativas, inclusive as da mesma faixa ou de
 classes diferentes. T usa metade do modificador da Técnica a partir do nível
@@ -54,14 +70,22 @@ temporários expiram no fim do turno e pagam custos antes da reserva.
 Renovação pelo Sangue recupera 1 PP após registro de crítico ou abate
 hostil, uma vez por rodada.
 
-Na aba Ações, Duelo ocupa uma ação comum, começa em 2 PE e dá +15 de
-dano contra o alvo. As compras de +2 de dano por 1 PE adicional entram
-quatro níveis após a aquisição e a cada quatro níveis seguintes. A
-confirmação de acerto no alvo recupera 1 PP e de ataque contra outro
-alvo gasta 1 PP. Há um alvo registrado por vez.
+Em **Ações → Dano**, cada arma tem o mesmo fluxo de **Atacar** e **Dano**.
+O seletor da linha também oferece Ataque Extra e Golpe Relâmpago conforme
+os poderes da ficha. As configurações ficam nos cartões recolhíveis abaixo.
 
-Golpe Pessoal configura uma arma e propriedades com custo mínimo de 1 PP,
-uma vez por rodada. Autossuficiente fornece 6 PP para aquele golpe ou 12
+Em **Combatente → Duelo**, escolha um alvo. A preparação ocupa uma ação
+comum, começa em 2 PE e dá +15 de dano contra ele. A cada quatro níveis
+após a aquisição, fica disponível mais uma compra de +2 de dano por 1 PE.
+Escolha o alvo de Duelo na linha da arma antes de atacar. Rolar **Dano**
+confirma o acerto, soma o bônus e recupera 1 PP. Use **Errou** para encerrar
+a tentativa. A opção **Outro Alvo** gasta 1 PP ao atacar.
+
+Configure a arma e as propriedades em **Golpe Pessoal**. Marque **Golpe Pessoal**
+na linha da arma escolhida antes de **Atacar**. O custo em PP é aplicado nessa
+rolagem. As propriedades de dano entram no mesmo botão **Dano**, junto do bônus
+de Duelo quando os dois foram selecionados. A configuração tem custo mínimo de
+1 PP, com um uso por rodada. Autossuficiente fornece 6 PP para aquele golpe ou 12
 uma vez por cena. Conjurador cobra 6 PP na preparação e o PE do Feitiço
 por pontos após o acerto, com ND até BT e ação comum, de movimento,
 bônus ou livre. Elemental oferece rolagens separadas após o dano do

@@ -33,6 +33,8 @@ import { curasMedicinaPendentes, usosMedicinaInfalivel } from "../ficha-conteudo
 import { novaOperacao } from "../ficha-uso";
 import { CuraDoItem } from "../PainelConteudo";
 import { ControlesRitual } from "../abas/AbaAcoes";
+import PainelAtaquesEcl from "../../../eclesiastes/PainelAtaquesEcl";
+import { useAtaqueDaLinhaEcl } from "../../../eclesiastes/usar-ataque-ecl";
 import MesaG2 from "./MesaG2";
 import { celulasDaMesa } from "./mesa-celulas";
 import { Motivo, PropriedadesDaArma, Rolar, Secao } from "./pecas-mesa";
@@ -178,19 +180,26 @@ function EmCombate({ e, onArma, onAmpla, rodada, modoDano, onImbuir }) {
   );
 }
 
-function LinhaDano({ e, rolar, prova, avisar, critico, onCritico, modoDano, aberto, onAberto, destaque, onAtaqueBasico, onArma, onAmpla, rodada, onImbuir }) {
+function LinhaDano({ e, rolar, prova, avisar, critico, onCritico, modoDano, aberto, onAberto, destaque, onAtaqueBasico, onArma, onAmpla, rodada, onImbuir, combate }) {
   const chave = `dano:${e.id}`;
   const raiz = useDestaqueG2(destaque?.chave === chave, destaque?.seq);
   const nome = useRef(null);
-  const modoVisual = modoDano !== "normal" ? modoDano : critico ? "critico" : "normal";
-  const danoExibido = modoVisual === "critico" ? e.formulaCritico : modoVisual === "raio_negro" ? e.formulaRaioNegro : (e.formulaNormal ?? e.texto);
-  const pedA = e.acerto != null ? pedidoAcerto(e) : null;
-  const motA = pedA ? motivoDaRecusa(prova(pedA), pedA) : null;
-  const pedD = pedidoDano(e, modoVisual);
+  const ataque = useAtaqueDaLinhaEcl(combate, e);
+  const modoVisual = ataque?.pendente.especial ? (ataque.pendente.especial.critico ? "critico" : "normal")
+    : modoDano !== "normal" ? modoDano : critico || ataque?.pendente.golpe?.critico ? "critico" : "normal";
+  const danoBase = modoVisual === "critico" ? e.formulaCritico : modoVisual === "raio_negro" ? e.formulaRaioNegro : (e.formulaNormal ?? e.texto);
+  const previa = ataque?.previaDeDano(modoVisual);
+  const danoExibido = previa?.formula ?? `${danoBase}${ataque?.danoExtraTexto(modoVisual) ?? ""}`;
+  const pedA = e.acerto != null ? (ataque?.acerto ?? pedidoAcerto(e)) : null;
+  const acertoTexto = ataque?.acertoTexto ?? e.acertoTexto ?? sinalDe(e.acerto);
+  const recusaA = pedA ? motivoDaRecusa(prova(pedA), pedA) : null;
+  const motA = recusaA ?? ataque?.motivo;
+  const pedD = previa?.pedido ?? ataque?.dano(modoVisual) ?? pedidoDano(e, modoVisual);
   const provaD = prova(pedD);
-  const motD = motivoDaRecusa(provaD, pedD);
+  const recusaD = motivoDaRecusa(provaD, pedD);
+  const motD = recusaD ?? (ataque?.aguardaAtaque ? "Role Atacar Primeiro" : null);
   const maximo = danoMaximizado(provaD);
-  const { idDe, nos: motivos } = useMotivos([{ quem: "Acerto", texto: motA }, { quem: "Dano", texto: motD }]);
+  const { idDe, nos: motivos } = useMotivos([{ quem: ataque ? "Atacar" : "Acerto", texto: recusaA }, { quem: "Dano", texto: recusaD }]);
   const info = e.armaPropriedades;
   const feiticoImbuido = e.imbuir?.escolhido ?? null;
   const condicoesImbuidas = feiticoImbuido?.propriedades?.find((p) => p.id === "condicoes")?.valor;
@@ -240,17 +249,22 @@ function LinhaDano({ e, rolar, prova, avisar, critico, onCritico, modoDano, aber
         </span>
         <span className="m-acoes">
           {pedA && (
-            <Rolar rotulo="Acerto" valor={e.acertoTexto ?? sinalDe(e.acerto)} partes={e.partesAcerto} total={e.acertoTexto ?? sinalDe(e.acerto)}
+            <Rolar rotulo={ataque ? null : "Acerto"} valor={ataque ? `Atacar ${acertoTexto}` : acertoTexto}
+              className={ataque ? "ecl-rolar" : ""} partes={ataque?.partesAcerto ?? e.partesAcerto} total={acertoTexto}
               titulo={e.acertoAtaque} motivo={motA} idMotivo={idDe(motA)} avisar={avisar}
-              onRolar={() => { const r = rolar(pedA); if (r) onCritico(r.critico); }} />
+              onRolar={() => {
+                const r = rolar(pedA, ataque?.efetuar);
+                if (r) { onCritico(r.critico); ataque?.aposRolar(); }
+              }} />
           )}
-          <Rolar rotulo="Dano" valor={danoExibido} partes={e.hoverDano?.partes ?? e.partes}
-            total={modoVisual === "normal" ? (e.hoverDano?.total ?? e.totalFontes ?? e.total) : danoExibido}
-            motivo={motD} idMotivo={idDe(motD)} avisar={avisar} className="m-rolar-dano"
-            onRolar={() => { const r = rolar(pedD); if (r && critico) onCritico(false); }} />
+          <Rolar rotulo={ataque ? null : "Dano"} valor={ataque ? `Dano ${danoExibido}` : danoExibido} partes={previa?.partes ?? e.hoverDano?.partes ?? e.partes}
+            total={modoVisual === "normal" && !ataque?.temPendente && !previa ? (e.hoverDano?.total ?? e.totalFontes ?? e.total) : danoExibido}
+            motivo={motD} idMotivo={idDe(motD)} avisar={avisar} className={ataque ? "m-rolar-dano ecl-rolar" : "m-rolar-dano"}
+            onRolar={() => { const r = rolar(pedD, ataque?.resolver(modoVisual)); if (r && critico) onCritico(false); }} />
         </span>
       </div>
       {motivos}
+      <PainelAtaquesEcl ataque={ataque} arma={e} rolar={rolar} combate={combate} aoErrar={() => onCritico(false)} />
       <div id={idDetalhe} className="m-detalhe" hidden={!aberto}>
         {aberto && (
           <>
@@ -524,6 +538,7 @@ function LinhaFeitico({ modoServo = "normal",
   const acerto = f.acertoFeitico;
   const propriedadesFixas = propriedades.filter((p) => p.id !== "valor" && !(acerto && p.id === "acerto"));
   const tm = f.tecnicaMaxima ? situacaoDaTecnicaMaxima(sessao, f) : null;
+  const tmPreparada = tm && sessao.combatenteEcl?.fioDoVazio?.feiticoId === f.id;
   const etapa = etapaDoRitual(f.ritual);
   const travas = rolagens.map((r, i) => travaDoFeitico(f, base, i));
   const pedidos = rolagens.map((r, i) => pedidoFeitico(f, r, i, rolagens.length, modoServo));
@@ -552,7 +567,9 @@ function LinhaFeitico({ modoServo = "normal",
           {f.variacao && <span className="m-meta" title="Variação de liberação">Var.</span>}
           {custoTexto && <span className="m-meta m-custo" title={f.custoPETexto ? "Custo definido pela regra do Feitiço" : tituloCustoFeitico(f)}>{custoTexto}</span>}
           {f.custoVidaAtivacao && <span className="m-meta m-custo-vida">{f.custoVidaAtual} PV</span>}
-          {tm && <span className="m-chip" data-tom={tm.disponivel ? undefined : "aviso"} data-m-tm-usar="">Usar: {tm.disponivel ? "Disponível" : tm.motivo}</span>}
+          {tm && <span className="m-chip" data-tom={tmPreparada ? "destaque" : tm.disponivel ? undefined : "aviso"} data-m-tm-usar="">
+            {tmPreparada ? "Preparado na Sniper" : `Usar: ${tm.disponivel ? "Disponível" : tm.motivo}`}
+          </span>}
           {etapa && <span className="m-chip" data-m-ritual="">Ritual {etapa}</span>}
           {validas.length > 0 && <span className="m-chip" data-tom="destaque">Liberação {validas.length}/{menu.max}</span>}
           {liberacaoPerdida && <span className="m-chip" data-tom="aviso">Liberação Indisponível</span>}
@@ -775,7 +792,7 @@ export default function AcoesG2({
   onSessao, onEstado, onGatilhoTreino, onAtaqueBasico, onImbuir, onArma, onAmpla,
   ritual, controleTecnicaMaxima, conjuracaoBloodfeast, controleExpansao, exaustaoTecnica = null,
   nosDaMesa, golpe = null, rapido = [], abertos, onAberto, destaque = null, painelConteudo = null, painelPular = null,
-  mesaAliada = null,
+  mesaAliada = null, apoioEclesiastes = null,
   /* Grava a marca do primeiro Kokusen na ficha. Sem o gravador (o Encontro embutido) o controle não aparece. */
   onPrimeiroKokusen = null,
 }) {
@@ -823,13 +840,59 @@ export default function AcoesG2({
     painelPular && sessao.combate?.ativo && { id: "pular", rotulo: "Pular" },
   ].filter(Boolean);
   /* Sem Outros, a segunda coluna é só Feitiços e Domínio: uma ficha só de armas fica numa coluna, com o Dano na largura toda. */
-  const colunaA = dano.length > 0 || cura.length > 0;
+  const colunaA = (!derived.eclesiastes && dano.length > 0) || cura.length > 0;
   const colunaB = feiticos.length > 0 || tecnicas.length > 0 || !!exaustaoTecnica || temDominio;
+
+  const secaoDano = dano.length > 0 && (
+    <Secao id="dano" titulo="Dano" className="m-secao-dano" controles={(
+      <>
+        {onPrimeiroKokusen && derived.primeiroKokusen?.disponivel && (
+          <span className="m-seg">
+            <button type="button" role="switch" className="m-seg-op" aria-checked={derived.primeiroKokusen.marcado}
+              onClick={() => onPrimeiroKokusen(!derived.primeiroKokusen.marcado)}>
+              {derived.primeiroKokusen.marcado && <Check aria-hidden="true" className="inline w-3.5 h-3.5 mr-1 align-[-2px]" />}
+              Primeiro Kokusen
+            </button>
+          </span>
+        )}
+        <span className="m-seg" role="radiogroup" aria-label="Modo do Dano">
+          <span className="m-seg-rotulo" aria-hidden="true">Dano</span>
+          {MODOS_DANO.filter((m) => m.id !== "raio_negro" || temRaioNegro).map((m) => (
+            <button key={m.id} type="button" role="radio" className="m-seg-op" aria-checked={modoDanoAtivo === m.id} onClick={() => setModoDano(m.id)}>{m.rotulo}</button>
+          ))}
+        </span>
+        {modo !== "normal" && <span className="m-chip" data-m-d20="" title="Modo do d20, escolhido no painel de dados do cabeçalho">d20 {modo === "vantagem" ? "Vantagem" : "Desvantagem"}</span>}
+      </>
+    )}>
+      {dano.map((e) => {
+        const k = `${e.chaveArma ?? e.id}:${turnoArmas}`;
+        return (
+          <LinhaDano key={k} e={e} rolar={rolar} prova={prova} avisar={avisar} critico={!!criticos[k]}
+            onCritico={(v) => setCriticos((c) => ({ ...c, [k]: v }))} modoDano={modoDanoAtivo}
+            aberto={abertos.has(`dano:${e.id}`)} onAberto={onAberto} destaque={destaque}
+            onAtaqueBasico={onAtaqueBasico} onArma={onArma} onAmpla={onAmpla} rodada={rodadaArmas} onImbuir={onImbuir}
+            combate={derived.eclesiastes && onSessao ? { derived, sessao, onSessao } : null} />
+        );
+      })}
+    </Secao>
+  );
+  const painelServos = <PainelServos derived={derived} sessao={sessao} onSessao={onSessao} />;
 
   return (
     <div ref={raiz} className="e-g2 m-aba m-acoes-aba" data-m-aba="acoes">
-      <PainelServos derived={derived} sessao={sessao} onSessao={onSessao} />
-      {painelConteudo}
+      {derived.eclesiastes ? <>
+        {secaoDano}
+        <div className="ecl-apoios grid gap-2">
+          {apoioEclesiastes}
+          {painelConteudo && <details className="afty-card ecl-apoio" aria-label="Efeitos de Combate">
+            <summary className="ecl-apoio-resumo"><ChevronDown aria-hidden="true" size={16} />
+              <span className="afty-card-titulo">Efeitos de Combate</span>
+            </summary>
+            <div className="ecl-apoio-corpo">{painelConteudo}</div>
+          </details>}
+        </div>
+        {painelServos}
+      </> : <>{painelServos}{painelConteudo}</>}
 
       {/* O índice só ajuda quando a aba é longa: com três seções ou menos elas já estão todas à vista. */}
       {indice.length > 3 && (
@@ -855,38 +918,7 @@ export default function AcoesG2({
       <div className="m-colunas" data-duas={colunaA && colunaB ? "sim" : undefined}>
         {colunaA && (
           <div className="m-coluna">
-            {dano.length > 0 && (
-              <Secao id="dano" titulo="Dano" className="m-secao-dano" controles={(
-                <>
-                  {onPrimeiroKokusen && derived.primeiroKokusen?.disponivel && (
-                    <span className="m-seg">
-                      <button type="button" role="switch" className="m-seg-op" aria-checked={derived.primeiroKokusen.marcado}
-                        onClick={() => onPrimeiroKokusen(!derived.primeiroKokusen.marcado)}>
-                        {derived.primeiroKokusen.marcado && <Check aria-hidden="true" className="inline w-3.5 h-3.5 mr-1 align-[-2px]" />}
-                        Primeiro Kokusen
-                      </button>
-                    </span>
-                  )}
-                  <span className="m-seg" role="radiogroup" aria-label="Modo do Dano">
-                    <span className="m-seg-rotulo" aria-hidden="true">Dano</span>
-                    {MODOS_DANO.filter((m) => m.id !== "raio_negro" || temRaioNegro).map((m) => (
-                      <button key={m.id} type="button" role="radio" className="m-seg-op" aria-checked={modoDanoAtivo === m.id} onClick={() => setModoDano(m.id)}>{m.rotulo}</button>
-                    ))}
-                  </span>
-                  {modo !== "normal" && <span className="m-chip" data-m-d20="" title="Modo do d20, escolhido no painel de dados do cabeçalho">d20 {modo === "vantagem" ? "Vantagem" : "Desvantagem"}</span>}
-                </>
-              )}>
-                {dano.map((e) => {
-                  const k = `${e.chaveArma ?? e.id}:${turnoArmas}`;
-                  return (
-                    <LinhaDano key={k} e={e} rolar={rolar} prova={prova} avisar={avisar} critico={!!criticos[k]}
-                      onCritico={(v) => setCriticos((c) => ({ ...c, [k]: v }))} modoDano={modoDanoAtivo}
-                      aberto={abertos.has(`dano:${e.id}`)} onAberto={onAberto} destaque={destaque}
-                      onAtaqueBasico={onAtaqueBasico} onArma={onArma} onAmpla={onAmpla} rodada={rodadaArmas} onImbuir={onImbuir} />
-                  );
-                })}
-              </Secao>
-            )}
+            {!derived.eclesiastes && secaoDano}
             {cura.length > 0 && (
               <Secao id="cura" titulo="Cura" className="m-secao-colunas m-secao-cura"
                 controles={medicina && <PassosDeUsos nome="Medicina Infalível" rotulo="Medicina Infalível" usos={medicina} sessao={sessao} onSessao={onSessao} />}>

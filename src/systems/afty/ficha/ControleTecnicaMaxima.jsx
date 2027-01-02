@@ -13,19 +13,22 @@
  */
 import { Minus, Plus } from "lucide-react";
 import { NumeroComFontes } from "../ui/fontes";
+import { preparaFioDoVazioEcl, situacaoFioDoVazioEcl } from "../../eclesiastes/concentracao";
 import {
   situacaoDaTecnicaMaxima, usaTecnicaMaxima, ajustaRecarga, iniciaRecargaPendente,
 } from "./ficha-sessao";
 
 const ROTULO_ESCALA = { 5: "Escala Nível 5", max: "Escala Técnica Máxima" };
 
-export default function ControleTecnicaMaxima({ f, sessao, onSessao }) {
+export default function ControleTecnicaMaxima({ f, sessao, derived, onSessao }) {
   const s = situacaoDaTecnicaMaxima(sessao, f);
   if (!s) return null;
   const tm = f.tecnicaMaxima;
+  const fio = tm.viaArma ? situacaoFioDoVazioEcl(sessao, derived, f) : null;
+  const disponivel = fio ? !fio.motivo : s.disponivel;
   const r = s.recarga;
   // UM chip de estado: a recarga, se houver, senão o motivo de não poder usar.
-  const estado = r?.aguardando ? "Aguarda Dissipar"
+  const estado = fio?.preparado ? "Preparado na Sniper" : r?.aguardando ? "Aguarda Dissipar"
     : r?.restantes > 0 ? `Faltam ${r.restantes} ${r.restantes === 1 ? "Rodada" : "Rodadas"}`
       : s.disponivel ? "Disponível" : s.motivo;
   return (
@@ -44,7 +47,9 @@ export default function ControleTecnicaMaxima({ f, sessao, onSessao }) {
           titulo="Recarga da Técnica Máxima"
         />
       </span>
-      <span className="afty-chip" data-afty-tom={s.disponivel ? undefined : "aviso"}>{estado}</span>
+      <span className="afty-chip" data-afty-tom={fio?.preparado ? "destaque" : disponivel ? undefined : "aviso"}>
+        {fio?.preparado ? estado : fio?.motivo ?? estado}
+      </span>
       {r?.restantes > 0 && (
         <span className="flex items-center gap-1">
           <button type="button" className="afty-botao" aria-label="Uma rodada a menos"
@@ -63,15 +68,15 @@ export default function ControleTecnicaMaxima({ f, sessao, onSessao }) {
         </button>
       )}
       <span className="flex-1" />
-      <button
+      {(!tm.viaArma || (fio && !fio.preparado)) && <button
         type="button"
         className="afty-botao"
-        data-afty-tom={s.disponivel ? "destaque" : undefined}
-        disabled={!s.disponivel}
-        onClick={() => onSessao((x) => usaTecnicaMaxima(x, f))}
+        data-afty-tom={disponivel ? "destaque" : undefined}
+        disabled={!disponivel}
+        onClick={() => onSessao((x) => fio ? preparaFioDoVazioEcl(x, derived, f) : usaTecnicaMaxima(x, f))}
       >
-        Usar {s.custo} PE
-      </button>
+        {fio ? "Preparar" : "Usar"} {s.custo} PE
+      </button>}
     </div>
   );
 }

@@ -1,11 +1,13 @@
 import React from "react";
 import { definirAcaoAddon } from "../afty-acoes-addon";
 import { usarAcaoAddon, sustentarAcaoAddon, bloqueioAcaoAddon } from "./ficha-sessao";
+import { CHAVE_FIO_DO_VAZIO } from "../../eclesiastes/pacotes-nativos";
 import PainelGungnir from "./PainelGungnir";
 import PainelSlime from "./PainelSlime";
 
 export default function PainelAcoesAddon({ derived, sessao, onSessao }) {
-  const acoes = (derived.acoesAddon ?? []).filter((a) => a.tipo !== "passivo");
+  const acoes = (derived.acoesAddon ?? []).filter((a) => a.tipo !== "passivo"
+    && !(derived.eclesiastes && a.estado === CHAVE_FIO_DO_VAZIO));
   if (!acoes.length && !derived.gungnir?.ativo && !derived.slime) return null;
   const botao = "afty-botao px-2 py-1 text-xs disabled:opacity-40";
   return <><PainelSlime derived={derived} sessao={sessao} onSessao={onSessao} /><PainelGungnir derived={derived} sessao={sessao} onSessao={onSessao} />

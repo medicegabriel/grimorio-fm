@@ -1,913 +1,1185 @@
-# Poderes do Combatente no Eclesiastes
+# Poderes do Combatente em Eclesiastes
 
-Catálogo local em 04/12/2026. São **197 entradas**, com 4 bases automáticas, 187 poderes regulares e 6 aprimoramentos. Personagem e Criatura usam a mesma lista.
+Catálogo de **Especializações → Combatente** em **/Eclesiastes**, consultado em **02/01/2027**. São **197 entradas**, com **4 bases automáticas** e **193 escolhas**. As descrições vêm do catálogo do commit `d7438c2`, que coincide com a `main` no GitHub e tem status bem-sucedido no Vercel. O domínio de produção estava inacessível para conferência direta nesta sessão. [Commit no GitHub](https://github.com/medicegabriel/grimorio-fm/commit/d7438c257fdea9149ec3bc87ba40fad10961b675) · [Deploy no Vercel](https://vercel.com/medicegabriels-projects/grimorio-fm/HH4zR1x8Bsg2wE3SWVSSFsuUcxch)
 
-O documento traz a descrição exibida no catálogo e os requisitos registrados no criador. A faixa é a aba em que o poder aparece. Quando o requisito real é diferente, o nível de aquisição aparece na própria entrada.
+A ficha registra a aquisição dos poderes e verifica os pré-requisitos que consegue ler. Os estados abaixo se referem ao **efeito do poder**.
 
-**Motor** indica se o catálogo declara pelo menos um efeito para o Motor de Automação, inclusive em escolhas internas. Há 30 entradas com esse tipo de efeito. A ficha e o Encontro também podem executar efeitos por rotinas próprias. Duelo, Durão, Fluxo e Golpe Pessoal são exemplos. O texto do poder pode incluir gatilhos que a mesa ainda resolve.
+- **Automatizado.** A ficha calcula ou executa o efeito após a escolha ou ativação indicada.
+- **Parcial.** A ficha resolve parte do poder. Cada entrada indica o que conferir na mesa.
+- **Manual.** A mesa aplica o efeito descrito.
+
+**Faixas usadas nas descrições.** T vale metade do modificador da Técnica a partir do nível 9 de Combatente. B vale metade do Bônus de Treinamento a partir do nível 13. As duas arredondam para baixo, com mínimo zero. PP são Pontos de Preparo.
 
 | Faixa | Entradas |
 | --- | ---: |
 | [Bases automáticas](#bases-automáticas) | 4 |
-| [Nível 2](#nível-2) | 45 |
-| [Nível 5](#nível-5) | 47 |
-| [Nível 9](#nível-9) | 43 |
-| [Nível 13](#nível-13) | 41 |
-| [Nível 17](#nível-17) | 17 |
+| [Nível 2](#nível-2) | 41 |
+| [Nível 5](#nível-5) | 55 |
+| [Nível 9](#nível-9) | 37 |
+| [Nível 13](#nível-13) | 47 |
+| [Nível 17](#nível-17) | 13 |
 
-[Propriedades do Golpe Pessoal](#propriedades-do-golpe-pessoal) · [Guia de uso do Combatente](eclesiastes-combatente.md) · [Pendências da V6](a-fazer.md#eclesiastes-v6-decisões-restantes)
+[Propriedades do Golpe Pessoal](#propriedades-do-golpe-pessoal) · [Fontes do levantamento](#fontes-do-levantamento)
 
 ## Bases automáticas
 
 ### Artes do Combate
 
-**ID** `ecl_cmb_c007` · Automática no nível 1 · Mestre de Posturas · Motor com efeito declarado
+Mestre de Posturas · Base no nível 1 · `ecl_cmb_c007`
 
 Seus PP máximos são o nível de Combatente + BT. Recupera 1 PP ao eliminar um inimigo hostil relevante, 2 PP ao analisar o campo com ação comum, metade do máximo em descanso curto e todos em descanso longo. Recuperação não ultrapassa o máximo. Quando faz um ataque, você pode desferir seu Golpe Pessoal, uma técnica única, com efeitos determinados por você. Você constrói seu Golpe Pessoal escolhendo efeitos da lista a seguir. Cada efeito possui um custo, e a soma deles será o custo do Golpe Pessoal (mínimo 1 PP). O Golpe Pessoal só pode ser usado com uma arma específica. Quando sobe de nível, você pode reconstruir seu Golpe Pessoal e alterar a arma que ele usa (ou gastar um interlúdio para isso). Só pode ser usado uma vez por rodada. Conhece as cinco Artes: Arremesso Ágil: ao atacar corpo a corpo, gaste 1 PP para atacar um segundo alvo com arma de arremesso como ação livre, uma vez por rodada. Distração Letal: ao atacar, gaste 1 PP, no 9º nível, se acertar, reduz a Defesa do alvo em até T por uma rodada. Reduções dessa arte não se somam entre si. Execução Silenciosa: ao atacar criatura desprevenida, gaste 1 PP para adicionar 1d6 de dano, +1d6 a cada dois pontos completos de mod. de Sabedoria. Golpe Descendente: gaste 1 PP ao atacar corpo a corpo, no 9º nível, ao acertar, recebe T de Defesa até o início do próximo turno. Investida Imediata: ao usar Atacar, gaste 2 PP para aproximar-se até mod. de Sabedoria × 1,5 m sem provocar ataques de oportunidade e executar a investida. Distração Letal e Golpe Descendente são conhecidas desde a aquisição das Artes, mas seus efeitos mecânicos e custos só ficam disponíveis no 9º nível.
 
+**Parcial.** A ficha calcula o máximo de PP, cobra a ação ao analisar o campo e oferece recuperação por abate e descanso. O Golpe Pessoal vincula uma arma, calcula e cobra PP, controla um uso por rodada e libera suas rolagens após a confirmação do acerto. Todas as Artes cobram PP pelo painel. Arremesso Ágil registra um uso na rodada, Execução Silenciosa acrescenta os dados à rolagem e Golpe Descendente aplica T de Defesa depois que você confirma o acerto. Distração Letal e Investida Imediata mostram os valores calculados.
+
+**Mesa.** Identifique o abate hostil e os gatilhos das Artes. Faça o segundo ataque de Arremesso Ágil, aplique Distração Letal à Defesa do alvo e resolva o movimento, o ataque e as oportunidades de Investida Imediata na mesa. No Golpe Pessoal, confirme acerto, crítico ou erro e declare quando a reconstrução usa um interlúdio.
+
 ### Duelo
 
-**ID** `ecl_cmb_c004` · Automática no nível 5 · Duelista · Motor sem efeito declarado
+Duelista · Base no nível 5 · `ecl_cmb_c004`
 
 A partir do 5º nível, gaste 2 PE para escolher um oponente em alcance curto. Até o fim da cena, recebe +15 nas rolagens de dano contra ele. A cada 4 níveis de Combatente, pode gastar +1 PE na ativação para aumentar o dano em +2. Sempre que acertar um golpe no alvo do duelo recebe 1 PP, se atacar alguém que não está em duelo contra você, perde 1 PP.
 
+**Parcial.** O painel cobra a Ação Comum e os PE, registra o oponente e calcula o dano adicional conforme os PE investidos. A rolagem de dano do Duelo inclui esse bônus. Os botões de resultado recuperam ou debitam 1 PP quando há um ataque registrado.
+
+**Mesa.** Escolha o alvo elegível, declare o resultado do ataque e encerre o Duelo pelo painel quando couber.
+
 ### Durão
 
-**ID** `ecl_cmb_c005` · Automática no nível 13 · Resiliência · Motor sem efeito declarado
+Resiliência · Base no nível 13 · `ecl_cmb_c005`
+
+**Pré-requisitos.** 13º nível.
 
 Ao sofrer dano, pode gastar 6 PE para reduzir à metade o dano integral recebido, antes da aplicação da RD. Não pode aplicar Durão mais de uma vez à mesma instância. Depois de Durão, aplique a Redução de Dano e, em seguida, a Resistência, quando aplicável.
 
+**Automatizado.** Informe o dano bruto e o tipo e selecione Durão. A ficha cobra o custo, reduz o dano à metade, aplica a RD e depois a Resistência, quando cabíveis, e atualiza os Pontos de Vida. Se houver conflito de defesas, você escolhe qual usar.
+
 ### Autossuficiente
 
-**ID** `ecl_cmb_c190` · Automática no nível 20 · Mestre de Armas · Motor com efeito declarado
+Mestre de Armas · Base no nível 20 · `ecl_cmb_c190`
 
 Tornando-se um mestre das técnicas armadas, você consegue ser autossuficiente na energia para usar seu Golpe Pessoal. Sempre que realizar um Golpe Pessoal, recebe 6 PP temporários para serem usados no ataque. Uma vez por cena, você pode escolher transformar esse valor em 12. Além disso, todos seus ataques causam um dado de dano adicional, do mesmo tipo da arma manuseada.
+
+**Automatizado.** O Motor acrescenta um dado ao dano com armas. No Golpe Pessoal, a ficha usa uma reserva de 6 PP para abater o custo e controla o reforço de 12 PP uma vez por cena.
 
 ## Nível 2
 
 ### Armadilha: Cabo de Contenção
 
-**ID** `ecl_cmb_c030` · Requer nível 2 de Combatente · Armadilheiro · Motor sem efeito declarado
+Armadilheiro · Escolha de nível 2 · `ecl_cmb_c030`
 
-**Requisitos** Regra Armadilhas
+**Pré-requisitos.** Regra Armadilhas.
 
 O alvo faz Reflexos (CD Sabedoria). Em sucesso fica caído, em falha fica agarrado. Pode escapar com ação comum e Força ou Acrobacia (CD Sabedoria).
 
+**Parcial.** Com Armadilhas, este tipo aparece no seletor. O painel cobra 3 PE, registra o local e permite marcar a armadilha como acionada.
+
+**Mesa.** Resolva as criaturas atingidas, o teste, o dano ou as condições que a descrição indicar.
+
 ### Armadilha: Estilhaços
 
-**ID** `ecl_cmb_c029` · Requer nível 2 de Combatente · Armadilheiro · Motor sem efeito declarado
+Armadilheiro · Escolha de nível 2 · `ecl_cmb_c029`
 
-**Requisitos** Regra Armadilhas
+**Pré-requisitos.** Regra Armadilhas.
 
 A criatura que ativa a armadilha sofre 6d6 de perfuração, Reflexos (CD Sabedoria) reduz à metade.
 
+**Parcial.** Com Armadilhas, este tipo aparece no seletor. O painel cobra 3 PE, registra o local e permite marcar a armadilha como acionada.
+
+**Mesa.** Resolva as criaturas atingidas, o teste, o dano ou as condições que a descrição indicar.
+
 ### Armadilha: Garra de Contenção
 
-**ID** `ecl_cmb_c028` · Requer nível 2 de Combatente · Armadilheiro · Motor sem efeito declarado
+Armadilheiro · Escolha de nível 2 · `ecl_cmb_c028`
 
-**Requisitos** Regra Armadilhas
+**Pré-requisitos.** Regra Armadilhas.
 
 A criatura que ativa a armadilha sofre 2d6 de perfuração e fica agarrada. Pode escapar com ação comum e teste de Força ou Acrobacia (CD Sabedoria).
 
+**Parcial.** Com Armadilhas, este tipo aparece no seletor. O painel cobra 3 PE, registra o local e permite marcar a armadilha como acionada.
+
+**Mesa.** Resolva as criaturas atingidas, o teste, o dano ou as condições que a descrição indicar.
+
 ### Armadilha: Rede de Contenção
 
-**ID** `ecl_cmb_c031` · Requer nível 2 de Combatente · Armadilheiro · Motor sem efeito declarado
+Armadilheiro · Escolha de nível 2 · `ecl_cmb_c031`
 
-**Requisitos** Regra Armadilhas
+**Pré-requisitos.** Regra Armadilhas.
 
 As criaturas na área ficam enredadas e não podem sair dela, cada uma pode se libertar com ação comum e Força ou Acrobacia (CD 25). A área é terreno difícil. Ao preparar, escolha o número mínimo de criaturas presentes para ativá-la.
 
+**Parcial.** Com Armadilhas, este tipo aparece no seletor. O painel cobra 3 PE, registra o local e permite marcar a armadilha como acionada.
+
+**Mesa.** Resolva as criaturas atingidas, o teste, o dano ou as condições que a descrição indicar.
+
 ### Armadilhas
 
-**ID** `ecl_cmb_c006` · Requer nível 2 de Combatente · Armadilheiro · Motor sem efeito declarado
+Armadilheiro · Escolha de nível 2 · `ecl_cmb_c006`
 
 Para preparar uma armadilha, gaste uma ação completa e 3 PE em ambiente com materiais adequados. A armadilha ocupa uma área de 3 m de lado adjacente a você e é acionada pela primeira criatura que entrar, salvo descrição contrária. Quem testemunhar a montagem sabe onde ela está, outras criaturas podem localizá-la com uma ação comum e Investigação (CD Sabedoria). Pode aplicar uma dose de veneno à armadilha como a uma arma.
 
+**Parcial.** O painel registra o tipo e o local, cobra 3 PE e permite retirar a armadilha da lista ao marcar o acionamento.
+
+**Mesa.** Controle a Ação Completa, os materiais, a área, a descoberta, a primeira criatura que entra e a aplicação de veneno.
+
 ### Arqueiro
 
-**ID** `ecl_cmb_c023` · Requer nível 2 de Combatente · Arqueiro · Motor sem efeito declarado
+Arqueiro · Escolha de nível 2 · `ecl_cmb_c023`
 
-**Requisitos** Sabedoria 12
+**Pré-requisitos.** Sabedoria 12.
 
 Com armas de ataque à distância, adiciona seu mod. de Sabedoria ao dano, limitado a N. Pode usar Sabedoria em lugar do atributo normalmente utilizado no ataque, sem somá-los.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Olhos de Águia
 
-**ID** `ecl_cmb_c024` · Requer nível 2 de Combatente · Arqueiro · Motor sem efeito declarado
+Arqueiro · Escolha de nível 2 · `ecl_cmb_c024`
 
 Uma vez por rodada, pode gastar 1 PE para realizar Mirar como ação livre.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Arremesso Disfarçado
 
-**ID** `ecl_cmb_c053` · Requer nível 2 de Combatente · Arsenal Cíclico · Motor sem efeito declarado
+Arsenal Cíclico · Escolha de nível 2 · `ecl_cmb_c053`
 
-**Requisitos** Treinado em Enganação
+**Pré-requisitos.** Treinado em Enganação.
 
 Uma vez por rodada, gaste ação de movimento para retirar e arremessar item que esteja vestindo contra criatura em alcance curto, como parte da ação, faça ataque com arma de arremesso ou use um preparado alquímico/poção previsto pela campanha.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Arremessos Potentes
 
-**ID** `ecl_cmb_c052` · Requer nível 2 de Combatente · Arsenal Cíclico · Motor sem efeito declarado
+Arsenal Cíclico · Escolha de nível 2 · `ecl_cmb_c052`
 
-**Requisitos** Ambidestria
+**Pré-requisitos.** Ambidestria.
 
 Armas de arremesso causam dano um passo acima. No início do turno, pode gastar 1 PE para ignorar RD com essas armas até o fim do turno em valor igual ao menor entre BT e ⌊N/2⌋.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Arsenal Cíclico
 
-**ID** `ecl_cmb_c034` · Requer nível 2 de Combatente · Arsenal Cíclico · Motor sem efeito declarado
+Arsenal Cíclico · Escolha de nível 2 · `ecl_cmb_c034`
 
 Uma vez por rodada, pode sacar ou trocar um item como ação livre. Após atacar com arma de um grupo e trocar para outro grupo na mesma rodada ou na seguinte, recebe +1 dado de dano com a nova arma até o fim do próximo turno. Trocas não acumulam dados adicionais desse efeito.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Ataque Furtivo
 
-**ID** `ecl_cmb_c018` · Requer nível 2 de Combatente · Assassino · Motor sem efeito declarado
+Assassino · Escolha de nível 2 · `ecl_cmb_c018`
 
 Uma vez por rodada, ao acertar criatura desprevenida em corpo a corpo ou alcance curto, ou criatura que esteja flanqueando, causa +1d6 de dano, mais 1d6 a cada dois níveis completos de Combatente. Criaturas imunes a críticos são imunes a esse dano, salvo exceção expressa.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Disfarce Operacional
 
-**ID** `ecl_cmb_c054` · Requer nível 2 de Combatente · Assassino · Motor sem efeito declarado
+Assassino · Escolha de nível 2 · `ecl_cmb_c054`
 
-**Requisitos** Treinado em Enganação
+**Pré-requisitos.** Treinado em Enganação.
 
 Com uniforme ou traje comum, gaste ação completa e 1 PE para transformá-lo temporariamente em outra vestimenta mundana até o fim da cena. Recebe metade do mod. do atributo principal em Enganação para disfarce e os benefícios do novo vestuário.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Presença Suprimida
 
-**ID** `ecl_cmb_c047` · Requer nível 2 de Combatente · Assassino · Motor com efeito declarado
+Assassino · Escolha de nível 2 · `ecl_cmb_c047`
 
-Recebe +2 em Furtividade, a penalidade por atacar e realizar ações chamativas passa a −5.
+Recebe +2 em Furtividade. A penalidade por atacar e realizar ações chamativas enquanto usa Furtividade passa a −5.
+
+**Parcial.** O Motor soma +2 em Furtividade.
+
+**Mesa.** Aplique a penalidade de −5 para atacar ou realizar ações chamativas enquanto usa Furtividade.
 
 ### Truque de Feitiçaria
 
-**ID** `ecl_cmb_c044` · Requer nível 2 de Combatente · Assassino · Motor sem efeito declarado
+Assassino · Escolha de nível 2 · `ecl_cmb_c044`
 
-**Requisitos** Inteligência 12
+**Pré-requisitos.** Inteligência 12.
 
 Aprende um Feitiço de nível 1 à escolha e pode conjurá-lo pagando seu custo normal em PE. Usa Inteligência como atributo principal do Feitiço. Pode selecionar novamente para aprender outro Feitiço de nível 1, repetições não contam como novos antecedentes.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Audácia
 
-**ID** `ecl_cmb_c045` · Requer nível 2 de Combatente · Bucaneiro · Motor sem efeito declarado
+Bucaneiro · Escolha de nível 2 · `ecl_cmb_c045`
 
 Ao realizar teste de perícia que não seja teste de ataque, pode gastar 2 PE para adicionar metade do mod. de Presença (arredondada para baixo).
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Companheiro de Missão
 
-**ID** `ecl_cmb_c032` · Requer nível 2 de Combatente · Caçador · Motor sem efeito declarado
+Caçador · Escolha de nível 2 · `ecl_cmb_c032`
 
-**Requisitos** Presença 12 · Treinado em Sobrevivência
+**Pré-requisitos.** Presença 12 · treinado em Sobrevivência.
 
 Possui um companheiro animal treinado para missões. Seus benefícios e estatísticas seguem a tabela de companheiros da campanha, ainda não incorporada. Não concede bônus numéricos indefinidos por conta própria.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Marca da Presa
 
-**ID** `ecl_cmb_c026` · Requer nível 2 de Combatente · Caçador · Motor sem efeito declarado
+Caçador · Escolha de nível 2 · `ecl_cmb_c026`
 
 Gaste uma ação de movimento e 1 PE para marcar uma criatura em alcance curto até o fim da cena. Seus ataques contra ela causam +1d4 de dano. A cada quatro níveis completos de Combatente, pode gastar +1 PE na ativação para adicionar +1d4 ao bônus. Uma única marca própria fica ativa por vez.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Ambidestria
 
-**ID** `ecl_cmb_c033` · Requer nível 2 de Combatente · Duas Armas · Motor sem efeito declarado
+Duas Armas · Escolha de nível 2 · `ecl_cmb_c033`
 
-**Requisitos** Destreza 14
+**Pré-requisitos.** Destreza 14.
 
 Se empunhar duas armas e pelo menos uma for leve, pode realizar dois ataques, um com cada arma, ao usar Atacar. Se fizer isso, sofre −2 em todos os testes de ataque até o início do próximo turno.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Bloqueio Desconcertante
 
-**ID** `ecl_cmb_c022` · Requer nível 2 de Combatente · Esgrimista · Motor sem efeito declarado
+Esgrimista · Escolha de nível 2 · `ecl_cmb_c022`
 
-**Requisitos** Esgrimista
+**Pré-requisitos.** Esgrimista.
 
 Quando uma criatura erra um ataque corpo a corpo contra você ou você bloqueia seu ataque com Aparar, pode gastar 1 PE para deixá-la desprevenida contra seu próximo ataque até o fim do seu próximo turno.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Esgrimista
 
-**ID** `ecl_cmb_c021` · Requer nível 2 de Combatente · Esgrimista · Motor sem efeito declarado
+Esgrimista · Escolha de nível 2 · `ecl_cmb_c021`
 
-**Requisitos** Inteligência 12
+**Pré-requisitos.** Inteligência 12.
 
 Com uma arma corpo a corpo leve ou ágil, adiciona seu mod. de Inteligência ao dano, limitado a N. Pode utilizar Inteligência no lugar do atributo normalmente usado para o ataque com essa arma, sem somá-los.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Análise Tática
 
-**ID** `ecl_cmb_c017` · Requer nível 2 de Combatente · Estrategista · Motor sem efeito declarado
+Estrategista · Escolha de nível 2 · `ecl_cmb_c017`
 
-**Requisitos** Treinado em Guerra (conferência pela mesa)
+**Pré-requisitos.** Treinado em Guerra.
 
 Recebe +2 em Guerra e pode utilizar essa perícia para identificar características de oponentes humanoides.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Flanqueador Superior
 
-**ID** `ecl_cmb_c050` · Requer nível 2 de Combatente · Estrategista · Motor sem efeito declarado
+Estrategista · Escolha de nível 2 · `ecl_cmb_c050`
 
 Enquanto estiver flanqueando uma criatura, ela sofre −2 em testes de resistência. Múltiplas aplicações deste poder não se acumulam.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Golpe Falso
 
-**ID** `ecl_cmb_c049` · Requer nível 2 de Combatente · Estrategista · Motor sem efeito declarado
+Estrategista · Escolha de nível 2 · `ecl_cmb_c049`
 
 Como reação quando um aliado ataca inimigo no seu alcance, faça uma finta de distração. O inimigo faz TR de Astúcia, em falha, o aliado recebe vantagem naquele ataque.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Posicionamento Ameaçador
 
-**ID** `ecl_cmb_c051` · Requer nível 2 de Combatente · Estrategista · Motor sem efeito declarado
+Estrategista · Escolha de nível 2 · `ecl_cmb_c051`
 
 Enquanto não estiver furtivo, pode conceder benefícios de Flanco a aliados mesmo usando arma de disparo ou de fogo, desde que o alvo esteja no primeiro alcance da sua arma e possa vê-lo.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Rastreador
 
-**ID** `ecl_cmb_c027` · Requer nível 2 de Combatente · Explorador · Motor com efeito declarado
+Explorador · Escolha de nível 2 · `ecl_cmb_c027`
 
 Recebe +2 em Sobrevivência e pode rastrear com seu deslocamento normal sem penalidade no teste.
 
+**Parcial.** O Motor soma +2 em Sobrevivência.
+
+**Mesa.** Resolva o rastreio com Deslocamento normal e a dispensa de penalidade.
+
 ### Consumo Rápido
 
-**ID** `ecl_cmb_c048` · Requer nível 2 de Combatente · Gerais · Motor sem efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 2 · `ecl_cmb_c048`
 
 Uma vez por rodada, pode ingerir uma bebida, preparado ou poção que esteja empunhando como ação livre, desde que o consumível exista nas regras da campanha.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Crítico Melhorado
 
-**ID** `ecl_cmb_c019` · Requer nível 2 de Combatente · Gerais · Motor com efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 2 · `ecl_cmb_c019`
 
 Aumenta em 1 sua margem de ameaça de acerto crítico.
 
+**Automatizado.** A ficha acrescenta +1 à Margem de Crítico nas linhas de ataque.
+
 ### Crítico Potente
 
-**ID** `ecl_cmb_c020` · Requer nível 2 de Combatente · Gerais · Motor com efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 2 · `ecl_cmb_c020`
 
 Ao obter um crítico, causa um dado adicional do mesmo tipo de dano da arma. Este dado é adicionado após a multiplicação normal do crítico.
 
+**Automatizado.** A rolagem de Dano Crítico inclui um dado da arma fora da multiplicação do crítico.
+
 ### Escalada Tática
 
-**ID** `ecl_cmb_c015` · Requer nível 2 de Combatente · Gerais · Motor com efeito declarado
+Gerais · Escolha de nível 2 · `ecl_cmb_c015`
 
-**Requisitos** Acesso geral
+Recebe +2 em Atletismo, que aumenta em +1 a cada quatro níveis após o 2º (+3 no 6º, +4 no 10º). Ao escalar, mantém seu deslocamento normal e não fica desprevenido em razão da escalada.
 
-Recebe +2 em Atletismo. Ao escalar, mantém seu deslocamento normal e não fica desprevenido em razão da escalada.
+**Parcial.** O Motor soma e escala o bônus de Atletismo.
+
+**Mesa.** Aplique o Deslocamento normal e a proteção contra ficar Desprevenido ao escalar.
 
 ### Extensão do Corpo
 
-**ID** `ecl_cmb_c010` · Requer nível 2 de Combatente · Gerais · Motor com efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 2 · `ecl_cmb_c010`
 
 O alcance de ataques com armas corpo a corpo aumenta em 1,5 m. Recebe +2 em testes para evitar desarme. O benefício de Acerto foi transferido para Sincronia Perfeita.
 
+**Parcial.** O Motor soma 1,5 metro ao alcance das armas corpo a corpo.
+
+**Mesa.** Aplique o +2 para evitar Desarmar.
+
 ### Fluxo
 
-**ID** `ecl_cmb_c016` · Requer nível 2 de Combatente · Gerais · Motor sem efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 2 · `ecl_cmb_c016`
 
 Se realizar pelo menos um ataque em seu turno, recebe 1 PP temporário no início do próximo turno, a partir de nível 13, recebe 2. Expiram ao fim desse turno.
 
+**Parcial.** A ficha conta ataques registrados. Ao passar o turno, calcula 1 PP temporário, ou 2 a partir do nível 13, e controla a expiração e o gasto.
+
+**Mesa.** Registre pelo painel os ataques feitos fora da ficha.
+
 ### Ímpeto
 
-**ID** `ecl_cmb_c011` · Requer nível 2 de Combatente · Gerais · Motor com efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 2 · `ecl_cmb_c011`
 
 Gaste 1 PE para aumentar seu deslocamento em 5 m por uma rodada.
 
+**Manual.** O Motor tem o incremento de +5 metros preparado, mas a versão publicada não oferece acionamento de Ímpeto. Gaste 1 PE e acompanhe o benefício por uma rodada na mesa.
+
 ### Renovação pelo Sangue
 
-**ID** `ecl_cmb_c046` · Requer nível 2 de Combatente · Gerais · Motor sem efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 2 · `ecl_cmb_c046`
 
 Ao obter crítico contra inimigo hostil ou reduzi-lo a 0 PV, recupera +1 PP, no máximo uma vez por rodada. Não recupera duas vezes pelo mesmo ataque.
 
+**Parcial.** Os botões de crítico hostil e abate aplicam a recuperação de Preparo. A ficha limita a parcela de Renovação pelo Sangue a uma vez por rodada.
+
+**Mesa.** Informe o crítico ou abate e confirme se a criatura é hostil.
+
 ### Arma Amaldiçoada
 
-**ID** `ecl_cmb_c043` · Requer nível 2 de Combatente · Guerreiro Amaldiçoado · Motor sem efeito declarado
+Guerreiro Amaldiçoado · Escolha de nível 2 · `ecl_cmb_c043`
 
-**Requisitos** Acesso geral
+**Pré-requisitos.** Acesso geral.
 
 Ao conjurar Feitiço empunhando arma corpo a corpo, recebe +2 na rolagem de dano do Feitiço e pode usar a mão da arma para executar seus gestos.
 
+**Manual.** A escolha fica registrada e é verificada como pré-requisito dos poderes que a exigem. Os +2 de dano no Feitiço e o uso da mão da arma são resolvidos na mesa.
+
 ### Bater e Correr
 
-**ID** `ecl_cmb_c036` · Requer nível 2 de Combatente · Investidas · Motor sem efeito declarado
+Investidas · Escolha de nível 2 · `ecl_cmb_c036`
 
-Ao investir, pode continuar a se mover após atacar, até o limite do deslocamento da investida. Por 2 PE, pode investir em terreno difícil e sem a penalidade de Defesa da investida.
+Recebe +3 m de deslocamento nas investidas, que aumenta em +1,5 m a cada quatro níveis após o 2º (4,5 m no 6º, 6 m no 10º, 7,5 m no 14º). Continuar o deslocamento depois de atacar pertence a Avanço Contínuo.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Investida Defensiva
 
-**ID** `ecl_cmb_c038` · Requer nível 2 de Combatente · Investidas · Motor sem efeito declarado
+Investidas · Escolha de nível 2 · `ecl_cmb_c038`
 
-Ao investir, não sofre a penalidade de −2 na Defesa e o deslocamento da investida não ativa reações inimigas.
+Ao investir, não sofre a penalidade de −2 na Defesa, ignora terreno difícil durante o deslocamento da investida e esse deslocamento não provoca ataques de oportunidade.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Investida Destruidora
 
-**ID** `ecl_cmb_c037` · Requer nível 2 de Combatente · Investidas · Motor sem efeito declarado
+Investidas · Escolha de nível 2 · `ecl_cmb_c037`
 
 Antes de rolar o ataque de uma investida, pode gastar 2 PE para causar +2d8 de dano se acertar.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Golpes Potentes
 
-**ID** `ecl_cmb_c035` · Requer nível 2 de Combatente · Mestre de Armas · Motor com efeito declarado
+Mestre de Armas · Escolha de nível 2 · `ecl_cmb_c035`
 
 O dano-base de armas com as quais seja proficiente aumenta em um passo e suas rolagens de dano recebem +2. Armas Escolhidas substitui o aumento de passo com o grupo selecionado.
 
+**Parcial.** O Motor acrescenta um passo e +2 de dano às armas marcadas como treinadas.
+
+**Mesa.** A substituição do passo de dano pelo grupo de Armas Escolhidas é manual.
+
 ### Romper Resistências
 
-**ID** `ecl_cmb_c012` · Requer nível 2 de Combatente · Mestre de Armas · Motor sem efeito declarado
+Mestre de Armas · Escolha de nível 2 · `ecl_cmb_c012`
 
 Ao realizar um Golpe Especial, pode gastar 1 PE adicional para ignorar até 10 pontos de RD, limitados a N. Soma-se a Penetrante, respeitando a RD existente.
 
-### Postura de Combate: Aríete Implacável
-
-**ID** `ecl_cmb_c039` · Requer nível 2 de Combatente · Mestre de Posturas · Motor sem efeito declarado
-
-Enquanto mantiver a postura, suas investidas contra objetos e construtos causam +2d8 de dano. Deve deslocar-se em cada turno para mantê-la. A partir de N9, com dois outros poderes de Investidas ou Posturas, pode gastar 2 PP adicionais por +1 de Acerto nas investidas, até T. Aplique a regra geral de posturas.
-
-### Postura de Combate: Castigo de Ferro
-
-**ID** `ecl_cmb_c040` · Requer nível 2 de Combatente · Mestre de Posturas · Motor sem efeito declarado
-
-Quando um aliado adjacente sofrer ataque corpo a corpo, pode gastar 1 PE e sua reação para atacar o agressor, se estiver ao alcance. Aplique a regra geral de posturas.
-
-### Postura de Combate: Foco de Batalha
-
-**ID** `ecl_cmb_c041` · Requer nível 2 de Combatente · Mestre de Posturas · Motor sem efeito declarado
-
-Enquanto mantiver a postura, ao ser alvo de ataque hostil, recebe 1 PE temporário. Pode receber no máximo N PE temporários por cena dessa fonte, expiram no fim da cena.
-
-### Postura de Combate: Muralha Intransponível
-
-**ID** `ecl_cmb_c042` · Requer nível 2 de Combatente · Mestre de Posturas · Motor sem efeito declarado
-
-**Requisitos** Escudo empunhado
-
-Deslocamento reduzido para 3 m. Ao passar em Reflexos contra efeito que reduziria o dano à metade, não sofre dano. No N9 com dois outros poderes de Guardião/Posturas, pode pagar 2 PP adicionais por +1 de Defesa e Reflexos até T, no N13 com três outros, pode pagar 2 PP por ponto adicional até B. A soma máxima é T+B, cada faixa compete separadamente.
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Pistoleiro
 
-**ID** `ecl_cmb_c025` · Requer nível 2 de Combatente · Pistoleiro · Motor sem efeito declarado
+Pistoleiro · Escolha de nível 2 · `ecl_cmb_c025`
 
 Recebe proficiência com armas de fogo e +2 nas rolagens de dano com elas.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Firmeza de Espírito
 
-**ID** `ecl_cmb_c014` · Requer nível 2 de Combatente · Resiliência · Motor sem efeito declarado
+Resiliência · Escolha de nível 2 · `ecl_cmb_c014`
 
 No início da cena, recebe PV temporários iguais a N + mod. de Presença, até o fim da cena.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ## Nível 5
 
 ### Armadilheiro
 
-**ID** `ecl_cmb_c075` · Requer nível 5 de Combatente · Armadilheiro · Motor sem efeito declarado
+Armadilheiro · Escolha de nível 5 · `ecl_cmb_c075`
 
-**Requisitos** Uma armadilha escolhida
+**Pré-requisitos.** Uma armadilha escolhida.
 
 A CD para localizar e resistir às suas armadilhas aumenta em metade do mod. do atributo principal, adiciona mod. de Sabedoria ao dano delas.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Mira Destrutiva
 
-**ID** `ecl_cmb_c070` · Requer nível 5 de Combatente · Arqueiro · Motor sem efeito declarado
+Arqueiro · Escolha de nível 5 · `ecl_cmb_c070`
 
-**Requisitos** Treinado em Percepção · um poder de Arqueiro ou Pistoleiro
+**Pré-requisitos.** Treinado em Percepção · um poder de Arqueiro ou Pistoleiro.
 
-Ao Mirar, pode abdicar da vantagem para escolher Olho, Braço, Perna ou Ferida Interna. O próximo ataque sofre −10 no Acerto e, se acertar, aplica por uma rodada a consequência correspondente na tabela de Ferimentos Complexos da campanha.
+Ao Mirar, pode abdicar da vantagem para escolher Olho, Braço, Perna ou Ferida Interna. O próximo ataque sofre −5 no Acerto e, se acertar, aplica por uma rodada a consequência correspondente na tabela de Ferimentos Complexos da campanha.
+
+**Manual.** Declare a Mira, a perda da vantagem e o −5 de Acerto. Em caso de acerto, use a tabela de Ferimentos Complexos da campanha.
 
 ### Tiro de Supressão
 
-**ID** `ecl_cmb_c094` · Requer nível 5 de Combatente · Arqueiro · Motor sem efeito declarado
+Arqueiro · Escolha de nível 5 · `ecl_cmb_c094`
 
-**Requisitos** Marca da Presa
+**Pré-requisitos.** Marca da Presa.
 
 Quando causar dano com arco ou besta contra criatura marcada, ela sofre −1 cumulativo no dano até o fim da cena, limitado ao PE gasto na Marca da Presa.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Tiro Trespassante
 
-**ID** `ecl_cmb_c069` · Requer nível 5 de Combatente · Arqueiro · Motor sem efeito declarado
+Arqueiro · Escolha de nível 5 · `ecl_cmb_c069`
 
-**Requisitos** Arqueiro
+**Pré-requisitos.** Arqueiro.
 
 Ao reduzir uma criatura a 0 PV com arma de disparo, pode gastar 1 PE para atacar uma segunda criatura adiante na mesma linha com a mesma arma e munição. Uma vez por rodada, esse ataque não reinicia o efeito.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Assassinar
 
-**ID** `ecl_cmb_c065` · Requer nível 5 de Combatente · Assassino · Motor sem efeito declarado
+Assassino · Escolha de nível 5 · `ecl_cmb_c065`
 
-**Requisitos** Ataque Furtivo
+**Pré-requisitos.** Ataque Furtivo.
 
 Gaste ação de movimento e 3 PE para analisar criatura em alcance curto. Até o fim do próximo turno, dobre os dados extras do primeiro Ataque Furtivo que causar dano a ela.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Ataque Furtivo Letal
 
-**ID** `ecl_cmb_c066` · Requer nível 5 de Combatente · Assassino · Motor sem efeito declarado
+Assassino · Escolha de nível 5 · `ecl_cmb_c066`
 
-**Requisitos** Ataque Furtivo
+**Pré-requisitos.** Ataque Furtivo.
 
 Sempre que rolar o resultado máximo de um dado extra de Ataque Furtivo, role um dado adicional do mesmo tipo. Os dados adicionais assim gerados não explodem novamente (decisão de balanceamento).
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Bombardeiro Furtivo
 
-**ID** `ecl_cmb_c099` · Requer nível 5 de Combatente · Assassino · Motor sem efeito declarado
+Assassino · Escolha de nível 5 · `ecl_cmb_c099`
 
-**Requisitos** Ataque Furtivo · Treinado em Alquimista
+**Pré-requisitos.** Ataque Furtivo · treinado em Ofício (alquimista).
 
 Pode aplicar Ataque Furtivo ao usar preparados alquímicos de dano, observando as condições e limites usuais de Ataque Furtivo.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Conhecimento Anatômico
 
-**ID** `ecl_cmb_c067` · Requer nível 5 de Combatente · Assassino · Motor sem efeito declarado
+Assassino · Escolha de nível 5 · `ecl_cmb_c067`
 
-**Requisitos** Treinado em Medicina · Ataque Furtivo
+**Pré-requisitos.** Treinado em Medicina · Ataque Furtivo.
 
 Contra humanoides, os dados do Ataque Furtivo aumentam em um passo.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Emboscar
 
-**ID** `ecl_cmb_c068` · Requer nível 5 de Combatente · Assassino · Motor sem efeito declarado
+Assassino · Escolha de nível 5 · `ecl_cmb_c068`
 
-**Requisitos** Treinado em Furtividade · um poder de Assassino
+**Pré-requisitos.** Treinado em Furtividade · um poder de Assassino.
 
-Na primeira rodada de combate, pode gastar 2 PE para realizar uma ação comum adicional em seu turno, uma vez por combate.
+Durante seu primeiro turno de combate, ao realizar a ação Atacar contra uma criatura desprevenida, pode realizar um ataque adicional contra ela como parte da mesma ação, sem gastar PE. Uma vez por combate.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Infiltração Calculada
 
-**ID** `ecl_cmb_c060` · Requer nível 5 de Combatente · Assassino · Motor com efeito declarado
+Assassino · Escolha de nível 5 · `ecl_cmb_c060`
 
-**Requisitos** Inteligência 12 · um poder de Assassino
+**Pré-requisitos.** Inteligência 12 · um poder de Assassino.
 
 Soma mod. de Inteligência aos testes de Prestidigitação e Furtividade, respeitando o teto de perícias.
 
+**Parcial.** O Motor soma o modificador de Inteligência a Prestidigitação e Furtividade, com mínimo de zero.
+
+**Mesa.** O efeito da ficha soma a parcela diretamente. O teto citado na descrição exige conferência de mesa.
+
 ### Mão na Boca
 
-**ID** `ecl_cmb_c059` · Requer nível 5 de Combatente · Assassino · Motor sem efeito declarado
+Assassino · Escolha de nível 5 · `ecl_cmb_c059`
 
-**Requisitos** Proficiência em Ataques Desarmados · Ataque Furtivo
+**Pré-requisitos.** Treinado em Luta · Ataque Furtivo.
 
 Recebe +2 em testes de agarrar que não sejam testes de ataque contra Defesa. Ao acertar Ataque Furtivo contra criatura desprevenida, pode tentar agarrá-la como ação livre. Se conseguir, ela não pode falar enquanto estiver agarrada por você.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Sombra
 
-**ID** `ecl_cmb_c061` · Requer nível 5 de Combatente · Assassino · Motor com efeito declarado
+Assassino · Escolha de nível 5 · `ecl_cmb_c061`
 
-**Requisitos** Treinado em Furtividade · um poder de Assassino
+**Pré-requisitos.** Presença Suprimida · treinado em Furtividade.
 
-Recebe +2 em Furtividade (não acumula com Presença Suprimida), move-se normalmente sem penalidade de Furtividade e reduz a penalidade por ações chamativas para −10. Se possuir Presença Suprimida, usa a penalidade mais favorável de −5.
+Pode se movimentar normalmente enquanto utiliza Furtividade, sem a penalidade de movimentação furtiva. Recebe +2 em Furtividade, que soma com Presença Suprimida, e o bônus aumenta em +1 a cada quatro níveis após o 5º (+3 no 9º, +4 no 13º, +5 no 17º).
+
+**Parcial.** O Motor soma o bônus escalonado de Furtividade junto das demais fontes.
+
+**Mesa.** Resolva o Deslocamento durante a Furtividade.
 
 ### Insolência
 
-**ID** `ecl_cmb_c057` · Requer nível 5 de Combatente · Bucaneiro · Motor sem efeito declarado
+Bucaneiro · Escolha de nível 5 · `ecl_cmb_c057`
 
 Pode utilizar seu mod. de Presença no lugar do atributo normalmente utilizado para calcular Defesa, não os soma. Não funciona com armadura pesada ou condição imóvel.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Sucesso Atrai Sucesso
 
-**ID** `ecl_cmb_c095` · Requer nível 5 de Combatente · Bucaneiro · Motor sem efeito declarado
+Bucaneiro · Escolha de nível 5 · `ecl_cmb_c095`
 
-**Requisitos** Audácia ou Insolência
+**Pré-requisitos.** Audácia ou Insolência.
 
 Gaste 2 PE para ativar até o fim da cena. Cada crítico contra inimigo concede +2 cumulativo nas rolagens de dano, até seu mod. de Presença.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Espreitar
 
-**ID** `ecl_cmb_c072` · Requer nível 5 de Combatente · Caçador · Motor sem efeito declarado
+Caçador · Escolha de nível 5 · `ecl_cmb_c072`
 
-**Requisitos** Marca da Presa
+**Pré-requisitos.** Marca da Presa.
 
 Ao usar Marca da Presa, recebe +1 em testes de perícia contra a criatura marcada, exceto testes de ataque. O bônus aumenta em +1 por PE adicional gasto na Marca e dobra com Inimigo contra sua categoria, respeitando o teto de perícias.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Imobilização Coordenada
 
-**ID** `ecl_cmb_c077` · Requer nível 5 de Combatente · Caçador · Motor sem efeito declarado
+Caçador · Escolha de nível 5 · `ecl_cmb_c077`
 
-**Requisitos** Companheiro de Missão
+**Pré-requisitos.** Companheiro de Missão.
 
 Gaste ação de movimento e 1 PE para tentar agarrar criatura em alcance curto usando Adestramento no lugar de Luta, com auxílio do companheiro. Se marcada, acrescente os dados de Marca da Presa como bônus no teste de manobra (respeita teto de perícia, não se aplica contra Defesa). Permanece agarrada até vencer teste de manobra contra o companheiro ou até você ordenar que solte, como ação livre.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Destruição Dupla
 
-**ID** `ecl_cmb_c080` · Requer nível 5 de Combatente · Duas Armas · Motor sem efeito declarado
+Duas Armas · Escolha de nível 5 · `ecl_cmb_c080`
 
-**Requisitos** Ambidestria · duas armas de grupos diferentes
+**Pré-requisitos.** Ambidestria · duas armas de grupos diferentes.
 
 O ataque da segunda arma causa +1 dado de dano do mesmo tipo. Ao obter crítico, pode gastar 1 PE para aplicar os Efeitos Críticos de ambos os grupos de armas.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Disparos Sincronizados
 
-**ID** `ecl_cmb_c078` · Requer nível 5 de Combatente · Duas Armas · Motor sem efeito declarado
+Duas Armas · Escolha de nível 5 · `ecl_cmb_c078`
 
-**Requisitos** Ambidestria
+**Pré-requisitos.** Ambidestria.
 
 Com duas armas de disparo ou de fogo, realize os dois ataques correspondentes. Se ambos acertarem, combine seu dano em uma instância e aplique RD e fraquezas uma vez. A propriedade não concede ataques adicionais por si só.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Lâminas Guardiãs
 
-**ID** `ecl_cmb_c079` · Requer nível 5 de Combatente · Duas Armas · Motor sem efeito declarado
+Duas Armas · Escolha de nível 5 · `ecl_cmb_c079`
 
-**Requisitos** Ambidestria
+**Pré-requisitos.** Ambidestria.
 
 Empunhando duas armas corpo a corpo, recebe +2 em testes de resistência contra inimigos no alcance natural. A partir de N13, com três outros poderes de Duas Armas, recebe B de Defesa contra esses inimigos.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Duelo Irrecusável
 
-**ID** `ecl_cmb_c102` · Requer nível 5 de Combatente · Duelista · Motor sem efeito declarado
+Duelista · Escolha de nível 5 · `ecl_cmb_c102`
 
-**Requisitos** Duelo
+**Pré-requisitos.** Duelo.
 
-O alvo de Duelo sofre penalidade no dano contra seus aliados igual ao bônus de dano de Duelo. A partir de N9, sofre também penalidade de Acerto contra eles igual a T. A penalidade de Acerto não escala com o PE adicional da ativação.
+O alvo do seu Duelo sofre −6 de dano contra seus aliados, e a penalidade aumenta em −3 a cada quatro níveis após o 5º (−9 no 9º, −12 no 13º, −15 no 17º).
+
+**Manual.** Duelo tem controle próprio, mas o dano causado pelo alvo aos aliados não recebe esta penalidade pela ficha. Aplique a penalidade escalonada na mesa.
 
 ### Veneno Potente
 
-**ID** `ecl_cmb_c076` · Requer nível 5 de Combatente · Envenenador · Motor sem efeito declarado
+Envenenador · Escolha de nível 5 · `ecl_cmb_c076`
 
-**Requisitos** Treinado em Alquimista
+**Pré-requisitos.** Treinado em Ofício (alquimista).
 
-Aumenta a CD dos venenos que utiliza em metade do mod. do atributo principal. Fundamento excepcional de nível 5.
+Aumenta a CD dos venenos que utiliza em metade do modificador do atributo principal. O aumento cresce em +1 a cada cinco níveis após o 5º (no 10º, 15º, 20º e assim por diante).
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Ataque Acrobático
 
-**ID** `ecl_cmb_c089` · Requer nível 5 de Combatente · Esgrimista · Motor sem efeito declarado
+Esgrimista · Escolha de nível 5 · `ecl_cmb_c089`
 
-**Requisitos** Um poder de Esgrima ou Bucaneiro
+**Pré-requisitos.** Um poder de Esgrima ou Bucaneiro.
 
 Se aproximar-se de inimigo por salto ou pirueta usando Atletismo ou Acrobacia e atacá-lo no mesmo turno, recebe +2 de dano no ataque. No N9, com dois outros poderes de Esgrima/Bucaneiro, recebe T de Acerto.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
+### Corte Ágil
+
+Esgrimista · Escolha de nível 5 · `ecl_cmb_c140`
+
+**Pré-requisitos.** Destreza 12 · um poder de Esgrima ou Bucaneiro.
+
+Uma vez por rodada, ao atacar com arma leve ou ágil, pode gastar 1 PE para se deslocar até metade do seu deslocamento antes ou depois do ataque, sem provocar ataques de oportunidade.
+
+**Manual.** A mesa aplica o efeito descrito acima.
+
+### En Garde
+
+Esgrimista · Escolha de nível 5 · Entrada de 5 PP · `ecl_cmb_c115`
+
+**Pré-requisitos.** Esgrimista · mais um poder de Esgrima.
+
+Exige arma corpo a corpo leve ou ágil. Recebe +2 de Defesa, que aumenta em +1 a cada quatro níveis após o 5º, e +1 de margem de crítico com a arma, que passa a +2 no 13º nível.
+
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Presença Paralisante
 
-**ID** `ecl_cmb_c064` · Requer nível 5 de Combatente · Estrategista · Motor sem efeito declarado
+Estrategista · Escolha de nível 5 · `ecl_cmb_c064`
 
-**Requisitos** Presença 12 · um poder de Estrategista
+**Pré-requisitos.** Presença 12 · um poder de Estrategista.
 
-Soma mod. de Presença à Iniciativa. Se for o primeiro na ordem, recebe uma ação comum adicional na primeira rodada.
+Soma o modificador de Presença à Iniciativa. Se for o primeiro na ordem, no início do seu primeiro turno recebe 3 PP temporários, que expiram no fim desse turno, e pode se deslocar até metade do seu deslocamento gratuitamente, sem provocar ataques de oportunidade. Em empate na Iniciativa, não conta como primeiro.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Experiência de Campo
 
-**ID** `ecl_cmb_c074` · Requer nível 5 de Combatente · Explorador · Motor sem efeito declarado
+Explorador · Escolha de nível 5 · `ecl_cmb_c074`
 
-**Requisitos** Explorador
+**Pré-requisitos.** Explorador.
 
 Escolha dois ambientes adicionais para Explorador. Pode adquirir novamente para outros ambientes, repetições não contam como antecedentes distintos.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Explorador
 
-**ID** `ecl_cmb_c073` · Requer nível 5 de Combatente · Explorador · Motor sem efeito declarado
+Explorador · Escolha de nível 5 · `ecl_cmb_c073`
 
-**Requisitos** Rastreador ou Escalada Tática
+**Pré-requisitos.** Rastreador ou Escalada Tática.
 
 Escolha ambiente aquático, costeiro, desértico, florestal, industrial, montanhoso, rural, subterrâneo ou urbano, a partir de N11 também pode escolher área de alta concentração de energia amaldiçoada. No ambiente, soma mod. de Sabedoria (mínimo +1) a Acrobacia, Atletismo, Furtividade, Percepção e Sobrevivência. A cada quatro níveis de Combatente após adquirir este poder, escolha outro ambiente ou aumente em +2 o bônus de perícia de um ambiente conhecido. No N9, com dois outros poderes de Exploração, recebe T de Defesa no ambiente. Aumentos ambientais de perícia não aumentam Defesa.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Investigador de Áreas Amaldiçoadas
 
-**ID** `ecl_cmb_c098` · Requer nível 5 de Combatente · Explorador · Motor sem efeito declarado
+Explorador · Escolha de nível 5 · `ecl_cmb_c098`
 
-**Requisitos** Um poder de Exploração ou Armadilhas
+**Pré-requisitos.** Um poder de Exploração ou Armadilhas.
 
 Em áreas de manifestação amaldiçoada, soma metade do mod. do atributo principal a Investigação para encontrar armadilhas e a TR contra elas. Desabilita mecanismos com ação comum em vez de 1d4 rodadas.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Ataque Concentrado
 
-**ID** `ecl_cmb_c063` · Requer nível 5 de Combatente · Gerais · Motor sem efeito declarado
+Gerais · Escolha de nível 5 · `ecl_cmb_c063`
 
-**Requisitos** Acesso geral · Ataque Extra
+**Pré-requisitos.** Ataque Extra.
 
 Ao usar Atacar, pode substituir usos disponíveis de Ataque Extra ou Surto de Ação por dano concentrado. Para cada uso substituído, paga metade do custo em PE, arredondada para cima, e adiciona metade dos dados de dano de um ataque (arredondada para baixo, mínimo um dado) ao próximo ataque. Os usos são consumidos e não podem ser repetidos no turno.
 
+**Manual.** O criador verifica o Talento Ataque Extra. No combate, a versão publicada não tem controle para converter usos, cobrar o custo e somar os dados deste poder. Resolva a conversão descrita na mesa.
+
 ### Equilíbrio Sob Pressão
 
-**ID** `ecl_cmb_c091` · Requer nível 5 de Combatente · Gerais · Motor com efeito declarado
+Gerais · Escolha de nível 5 · `ecl_cmb_c091`
 
-**Requisitos** Acesso geral
+Recebe +2 em Acrobacia, que aumenta em +1 a cada quatro níveis após o 5º. Superfícies estreitas ou instáveis não reduzem seu deslocamento nem o deixam desprevenido. Recebe +2 nos testes para resistir às manobras que o deixariam agarrado, caído ou imóvel.
 
-Recebe +2 em Acrobacia e Atletismo. Ao equilibrar-se ou escalar, não fica desprevenido nem reduz seu deslocamento à metade.
+**Parcial.** O Motor soma o bônus escalonado de Acrobacia e +2 para resistir a Agarrar e Derrubar.
+
+**Mesa.** Resolva os efeitos de superfícies estreitas ou instáveis e o benefício contra outras fontes que deixem Imóvel.
 
 ### Escapista
 
-**ID** `ecl_cmb_c058` · Requer nível 5 de Combatente · Gerais · Motor sem efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 5 · `ecl_cmb_c058`
 
 Recebe metade do mod. do atributo principal em Acrobacia para escapar, passar por espaços apertados ou inimigos e em testes de resistência contra efeitos de movimento.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Esquiva Sobrenatural
 
-**ID** `ecl_cmb_c062` · Requer nível 5 de Combatente · Gerais · Motor sem efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 5 · `ecl_cmb_c062`
 
 Nunca fica surpreendido.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Evasão
 
-**ID** `ecl_cmb_c090` · Requer nível 5 de Combatente · Gerais · Motor sem efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 5 · `ecl_cmb_c090`
 
 Ao passar em Reflexos contra efeito que reduziria dano à metade, não sofre dano, em falha, sofre dano normal. Não funciona com armadura pesada ou condição imóvel.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Golpe de Raspão
 
-**ID** `ecl_cmb_c056` · Requer nível 5 de Combatente · Gerais · Motor sem efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 5 · `ecl_cmb_c056`
 
 Uma vez por rodada, ao errar um ataque, pode gastar 2 PE para causar metade do dano que causaria, sem aplicar efeitos que dependam de acerto.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Manobra Dupla
 
-**ID** `ecl_cmb_c093` · Requer nível 5 de Combatente · Gerais · Motor sem efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 5 · `ecl_cmb_c093`
 
 Uma vez por rodada, ao executar manobra de combate com arma versátil, pode pagar 1 PE para executar uma manobra diferente adicional.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Último Sangue
 
-**ID** `ecl_cmb_c097` · Requer nível 5 de Combatente · Gerais · Motor sem efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 5 · `ecl_cmb_c097`
 
 Ataques contra criaturas sangrando causam um dado extra de dano do mesmo tipo.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Estilo de Combate Amaldiçoado
 
-**ID** `ecl_cmb_c088` · Requer nível 5 de Combatente · Guerreiro Amaldiçoado · Motor sem efeito declarado
+Guerreiro Amaldiçoado · Escolha de nível 5 · `ecl_cmb_c088`
 
-**Requisitos** Arma Amaldiçoada · Treinado em Feitiçaria
+**Pré-requisitos.** Arma Amaldiçoada · treinado em Feitiçaria.
 
 Escolha definitivamente Reforço Amaldiçoado ou Dança Marcial. Reforço permite usar técnicas com equipamento de proteção sem teste de Feitiçaria e concede +1 em TR enquanto o veste. Dança concede +1 nas rolagens de dano com armas. Esses bônus aumentam em +1 por outro poder permanente da distinção conhecido. No N9, se possuir dois outros poderes da distinção, Dança concede T de Defesa, sem escalamento adicional por quantidade de poderes.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Arremesso de Investida
 
-**ID** `ecl_cmb_c081` · Requer nível 5 de Combatente · Investidas · Motor sem efeito declarado
+Investidas · Escolha de nível 5 · `ecl_cmb_c081`
 
-**Requisitos** Um poder de Investidas
+**Pré-requisitos.** Um poder de Investidas.
 
 Ao investir, pode gastar 1 PE para atacar adicionalmente o alvo da investida com uma arma de arremesso, uma vez por rodada.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
+### Avanço Contínuo
+
+Investidas · Escolha de nível 5 · `ecl_cmb_n201`
+
+**Pré-requisitos.** Bater e Correr.
+
+Durante uma investida, pode continuar o deslocamento depois de atacar, usando a distância que restar da mesma investida. Não concede outra investida nem um deslocamento novo.
+
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Investida Convicta
 
-**ID** `ecl_cmb_c083` · Requer nível 5 de Combatente · Investidas · Motor sem efeito declarado
+Investidas · Escolha de nível 5 · `ecl_cmb_c083`
 
-**Requisitos** Um poder de Investidas
+**Pré-requisitos.** Um poder de Investidas.
 
 Ao investir, pode gastar 1 PE para somar mod. de Presença ao dano. No N13, com três outros poderes de Investidas, recebe também B de Acerto naquele ataque.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Investida Ricochete
 
-**ID** `ecl_cmb_c082` · Requer nível 5 de Combatente · Investidas · Motor sem efeito declarado
+Investidas · Escolha de nível 5 · `ecl_cmb_c082`
 
-**Requisitos** Bater e Correr
+**Pré-requisitos.** Bater e Correr.
 
-Uma vez por rodada, ao acertar uma investida, pode gastar 2 PE para atacar outra criatura que consiga alcançar como parte da mesma investida.
+Uma vez por rodada, ao acertar uma investida, pode gastar 1 PE para atacar outra criatura que consiga alcançar como parte da mesma investida.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Domínio de Armas Tradicionais
 
-**ID** `ecl_cmb_c101` · Requer nível 5 de Combatente · Mestre de Armas · Motor sem efeito declarado
+Mestre de Armas · Escolha de nível 5 · `ecl_cmb_c101`
 
-**Requisitos** Acesso geral
+**Pré-requisitos.** - · acesso geral.
 
 Recebe +2 de dano com espadas longas e bastardas, escudos leves e pesados, lanças montadas e de justa, maças e alabardas. A partir de N13, recebe B de Acerto com essas armas. Não exige antecedentes de linhagem.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Inércia do Aço
 
-**ID** `ecl_cmb_c103` · Requer nível 5 de Combatente · Mestre de Armas · Motor sem efeito declarado
+Mestre de Armas · Escolha de nível 5 · `ecl_cmb_c103`
 
-**Requisitos** Um poder de Mestre de Armas
+**Pré-requisitos.** Um poder de Mestre de Armas.
 
 Ao acertar criatura com arma de duas mãos, pode gastar 3 PE para causar metade do dano do ataque a cada inimigo adjacente a ela. O dano propagado não é um novo ataque.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Técnica de Lança
 
-**ID** `ecl_cmb_c100` · Requer nível 5 de Combatente · Mestre de Armas · Motor sem efeito declarado
+Mestre de Armas · Escolha de nível 5 · `ecl_cmb_c100`
 
-**Requisitos** Um poder de Mestre de Armas
+**Pré-requisitos.** Um poder de Mestre de Armas.
 
 Recebe +2 de dano com lanças, exceto lanças montadas e de justa. Empunhando uma lança elegível com duas mãos, aumenta seu dano em um passo e ela conta como alongada. No N13, com três outros poderes de Mestre de Armas, recebe B de Acerto com as lanças elegíveis.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
+### Postura da Lua
+
+Mestre de Posturas · Escolha de nível 5 · Entrada de 4 PP · `ecl_cmb_c130`
+
+**Pré-requisitos.** Uma postura conhecida ou poder de Guardião ou Esgrima.
+
+Recebe +2 de Defesa, que aumenta em +1 a cada quatro níveis após o 5º. Uma vez no seu turno pode se deslocar até metade do seu deslocamento ou Desengajar como ação livre. Como reação ao sofrer dano, reduz uma instância em N. Sofre −2 de Acerto, e a penalidade aumenta em 1 a cada quatro níveis após o 5º. Soma o atributo normalmente ao dano.
+
+**Parcial.** O painel cobra a entrada. O Motor aplica o bônus de Defesa e a penalidade de Acerto com a escala por nível.
+
+**Mesa.** Controle o Deslocamento ou Desengajar como Ação Livre e a redução de uma instância de dano usando a Reação.
+
+### Postura de Combate: Alicerce Contra-Técnica
+
+Mestre de Posturas · Escolha de nível 5 · Entrada de 5 PP · `ecl_cmb_n204`
+
+**Pré-requisitos.** Uma postura conhecida ou poder de Guardião.
+
+Enquanto mantiver a postura, recebe RD 10 contra o dano causado diretamente por Feitiços, que aumenta em +4 a cada quatro níveis após o 5º (14 no 9º, 18 no 13º, 22 no 17º). Não vale contra outras fontes de dano.
+
+**Parcial.** O painel ativa a postura e cobra a entrada.
+
+**Mesa.** Identifique danos causados diretamente por Feitiços e aplique a RD específica com a escala por nível.
+
+### Postura de Combate: Aríete Implacável
+
+Mestre de Posturas · Escolha de nível 5 · Entrada de 5 PP · `ecl_cmb_c039`
+
+Recebe +2 de Acerto nos ataques de investida e, ao acertar, causa +2d8 de dano, e mais 1d8 a cada quatro níveis após o 5º. Terminar o turno sem se deslocar encerra a postura.
+
+**Parcial.** A ficha cobra a entrada e encerra a postura na passagem de turno se você não registrou Deslocamento.
+
+**Mesa.** Registre o Deslocamento e aplique o Acerto e o dano adicionais da investida.
+
 ### Postura de Combate: Armamento Pesado
 
-**ID** `ecl_cmb_c086` · Requer nível 5 de Combatente · Mestre de Posturas · Motor sem efeito declarado
+Mestre de Posturas · Escolha de nível 5 · Entrada de 5 PP · `ecl_cmb_c086`
 
-**Requisitos** Uma postura conhecida ou poder de Mestre de Armas · arma corpo a corpo de duas mãos
+**Pré-requisitos.** Uma postura conhecida ou poder de Mestre de Armas.
 
-Recebe +2 em Fortitude e dano com a arma. Para cada PP adicional na entrada, aumenta o bônus em +1, até bônus total igual ao maior entre 2 e metade do mod. do atributo principal. Ao acertar, pode empurrar 1,5 m. Deve atacar em cada turno para manter a postura.
+Exige arma corpo a corpo de duas mãos. Recebe +2 em Fortitude e +3 de dano com a arma, e o dano aumenta em +3 a cada quatro níveis após o 5º. Ao acertar, pode empurrar o alvo 1,5 m, respeitando as regras de movimentação forçada. Terminar o turno sem realizar um ataque encerra a postura.
+
+**Parcial.** O painel cobra a entrada. O Motor soma Fortitude e o dano escalonado enquanto a postura está ativa. A ficha encerra a postura no fim do turno se não registrou ataque.
+
+**Mesa.** Confira a arma de duas mãos e resolva o Empurrar ao acertar. O bônus de dano do Motor não é limitado à arma exigida no texto.
+
+### Postura de Combate: Castigo de Ferro
+
+Mestre de Posturas · Escolha de nível 5 · Entrada de 3 PP · `ecl_cmb_c040`
+
+Quando um aliado adjacente for alvo de ataque corpo a corpo, pode usar sua reação para atacar o agressor, se estiver ao alcance, depois de resolvido o ataque dele, sem gastar PE. A postura se encerra depois da retaliação, acertando ou não, a menos que pague 1 PP na hora para mantê-la.
+
+**Parcial.** O painel cobra a entrada e oferece Retaliar e Encerrar ou Retaliar e Manter. A segunda opção cobra 1 PP.
+
+**Mesa.** Verifique o ataque ao aliado, a adjacência e o alcance. Gaste a Reação e role o contra-ataque. Os botões de retaliação controlam a postura.
+
+### Postura de Combate: Foco de Batalha
+
+Mestre de Posturas · Escolha de nível 5 · Entrada de 3 PP · `ecl_cmb_c041`
+
+A primeira vez em cada rodada em que for alvo de ataque de uma criatura hostil, recebe 1 PP temporário, ou 2 PP a partir do 13º nível. Eles expiram no fim do seu próximo turno.
+
+**Parcial.** O painel ativa a postura e cobra a entrada.
+
+**Mesa.** Identifique o primeiro ataque hostil da rodada contra você e controle o ganho e a expiração dos PP temporários.
+
+### Postura de Combate: Muralha Intransponível
+
+Mestre de Posturas · Escolha de nível 5 · Entrada de 5 PP · `ecl_cmb_c042`
+
+Exige escudo empunhado. Enquanto mantiver a postura, seu deslocamento é reduzido a 3 m, recebe RD Geral 4 e +2 de Defesa, e os aliados adjacentes recebem +2 de Defesa.
+
+**Parcial.** O painel cobra a entrada. O Motor soma +2 de Defesa e RD Geral 4 para o Combatente.
+
+**Mesa.** Confira se ele empunha escudo. Aplique a redução do Deslocamento e a Defesa dos aliados adjacentes.
 
 ### Postura de Combate: Provocação Petulante
 
-**ID** `ecl_cmb_c084` · Requer nível 5 de Combatente · Mestre de Posturas · Motor sem efeito declarado
+Mestre de Posturas · Escolha de nível 5 · Entrada de 5 PP · `ecl_cmb_c084`
 
-**Requisitos** Uma postura conhecida ou poder de Guardião
+**Pré-requisitos.** Uma postura conhecida ou poder de Guardião.
 
-Inimigos que iniciam turno em alcance curto fazem Vontade (CD Presença). Em falha, suas ações hostis devem ter você como alvo durante o turno, demais ações são livres. Efeito mental.
+Criaturas hostis que iniciam o turno em alcance curto fazem Vontade contra sua CD de Técnica. Em falha, suas ações hostis direcionadas devem ter você como alvo, se for válido. Áreas podem atingir outros se também o incluírem. Efeito mental.
 
-### Postura de Combate: Quebra-Técnica
+**Parcial.** O painel ativa a postura e cobra a entrada.
 
-**ID** `ecl_cmb_c087` · Requer nível 5 de Combatente · Mestre de Posturas · Motor sem efeito declarado
-
-**Requisitos** Uma postura conhecida ou poder de Guardião
-
-Recebe resistência a técnicas amaldiçoadas +2, +1 por PP adicional gasto na entrada, até bônus total igual a 2 + ⌊N/2⌋. Uma vez por rodada, quando criatura ao alcance utilizar técnica amaldiçoada, pode gastar 1 PE e reação para atacá-la corpo a corpo. A resistência segue a definição da campanha, não equivale automaticamente a RD.
+**Mesa.** Identifique os alvos ao início do turno, role Vontade contra a CD de Técnica e imponha a restrição de alvo em caso de falha.
 
 ### Postura de Combate: Torre Inabalável
 
-**ID** `ecl_cmb_c085` · Requer nível 5 de Combatente · Mestre de Posturas · Motor com efeito declarado
+Mestre de Posturas · Escolha de nível 5 · Entrada de 4 PP · `ecl_cmb_c085`
 
-**Requisitos** Uma postura conhecida ou poder de Guardião
+**Pré-requisitos.** Uma postura conhecida ou poder de Guardião.
 
-Não pode ser movido à força por meios mundanos ou mágicos e não pode se deslocar voluntariamente. Pode substituir Reflexos e Vontade por Fortitude. A partir de N13, com três outros poderes de Posturas ou Guardião, recebe B de Defesa.
+Fica imune à movimentação forçada e não pode se deslocar voluntariamente. Pode substituir Reflexos por Fortitude. A partir do 13º nível, se possuir três outros poderes de Guardião, recebe B de Defesa.
+
+**Parcial.** A ficha cobra a entrada, zera o Deslocamento voluntário, sinaliza imunidade a movimento forçado e aplica B de Defesa a partir do nível 13 quando conta três outros poderes de Guardião.
+
+**Mesa.** Escolha e resolva a substituição de Reflexos por Fortitude quando aplicável.
 
 ### Cobrir de Pólvora
 
-**ID** `ecl_cmb_c096` · Requer nível 5 de Combatente · Pistoleiro · Motor sem efeito declarado
+Pistoleiro · Escolha de nível 5 · `ecl_cmb_c096`
 
-**Requisitos** Pistoleiro
+**Pré-requisitos.** Pistoleiro.
 
 Gaste ação de movimento, 1 PE e uma bala para cobrir criatura em alcance curto com pólvora. Fica cega por uma rodada (Reflexos contra CD de Especialização evita), até o fim da cena, o próximo ataque contra ela causa +1d6 de fogo e a deixa em chamas.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Pistoleiro Iniciado
 
-**ID** `ecl_cmb_c071` · Requer nível 5 de Combatente · Pistoleiro · Motor sem efeito declarado
+Pistoleiro · Escolha de nível 5 · `ecl_cmb_c071`
 
-**Requisitos** Pistoleiro
+**Pré-requisitos.** Pistoleiro.
 
 Antes do ataque com arma de fogo, pode aumentar Emperrar em 2 para causar um dado adicional de dano se acertar.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ## Nível 9
 
 ### Armadilha com Preparado
 
-**ID** `ecl_cmb_c122` · Requer nível 9 de Combatente · Armadilheiro · Motor sem efeito declarado
+Armadilheiro · Escolha de nível 9 · `ecl_cmb_c122`
 
-**Requisitos** Armadilheiro · uma armadilha escolhida
+**Pré-requisitos.** Armadilheiro · uma armadilha escolhida.
 
 Ao preparar armadilha, pode consumir uma dose de preparado alquímico para aplicar seus efeitos às criaturas afetadas, respeitando as resistências previstas no próprio preparado.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Ciclagem Absoluta
 
-**ID** `ecl_cmb_c125` · Requer nível 9 de Combatente · Arsenal Cíclico · Motor sem efeito declarado
+Arsenal Cíclico · Escolha de nível 9 · `ecl_cmb_c125`
 
-**Requisitos** Arsenal Cíclico · mais um poder de Arsenal Cíclico
+**Pré-requisitos.** Arsenal Cíclico · mais um poder de Arsenal Cíclico.
 
 Durante seu turno, pode trocar a arma empunhada a cada ataque. Ao trocar para uma arma de grupo diferente, recebe T de Acerto no próximo ataque daquele turno.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Precisão Furtiva
 
-**ID** `ecl_cmb_c112` · Requer nível 9 de Combatente · Assassino · Motor sem efeito declarado
+Assassino · Escolha de nível 9 · `ecl_cmb_c112`
 
-**Requisitos** Ataque Furtivo · Treinado em Ataque a Distância · mais um poder de Assassino
+**Pré-requisitos.** Ataque Furtivo · treinado em Pontaria · mais um poder de Assassino.
 
 O alcance de Ataque Furtivo aumenta em uma categoria, de curto para médio ou médio para longo. Contra criatura desprevenida ou que esteja flanqueando, amplia sua margem de ameaça em 2.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Primeiro, Sangue!
 
-**ID** `ecl_cmb_c113` · Requer nível 9 de Combatente · Assassino · Motor sem efeito declarado
+Assassino · Escolha de nível 9 · `ecl_cmb_c113`
 
-**Requisitos** Emboscar · Último Sangue
+**Pré-requisitos.** Emboscar · Último Sangue.
 
 Durante a primeira rodada de combate, recebe T de Acerto e aumenta todos os dados de dano de seus ataques em dois passos.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Roubo de Energia Amaldiçoada
 
-**ID** `ecl_cmb_c136` · Requer nível 9 de Combatente · Assassino · Motor sem efeito declarado
+Assassino · Escolha de nível 9 · `ecl_cmb_c136`
 
-**Requisitos** Truque de Feitiçaria · Ataque Furtivo
+**Pré-requisitos.** Truque de Feitiçaria · Ataque Furtivo.
 
 Ao causar dano com Ataque Furtivo, recebe 1 PE temporário por dado-base de Ataque Furtivo e remove a mesma quantidade de PE do alvo, limitada ao PE que ele possui. A transferência é limitada também a N e ocorre uma vez por cena por criatura, dados dobrados ou explosivos não geram PE adicional. Expiram no fim da cena.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Escaramuça
 
-**ID** `ecl_cmb_c137` · Requer nível 9 de Combatente · Bucaneiro · Motor sem efeito declarado
+Bucaneiro · Escolha de nível 9 · `ecl_cmb_c137`
 
-**Requisitos** Destreza 14 · dois poderes de Bucaneiro ou Esgrima
+**Pré-requisitos.** Destreza 14 · dois poderes de Bucaneiro ou Esgrima.
 
 Ao se deslocar 6 m ou mais, recebe T de Defesa e Reflexos e +1d8 de dano em ataques corpo a corpo ou à distância em alcance curto até o início do próximo turno. Não funciona com armadura pesada.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Batedor Marcial
 
-**ID** `ecl_cmb_c120` · Requer nível 9 de Combatente · Caçador · Motor sem efeito declarado
+Caçador · Escolha de nível 9 · `ecl_cmb_c120`
 
-**Requisitos** Marca da Presa · mais um poder de Caçador
+**Pré-requisitos.** Marca da Presa · mais um poder de Caçador.
 
 Pode usar Sobrevivência no lugar de Guerra. Ao passar em teste para analisar terreno, na próxima ativação de Marca da Presa na cena recupera 1 PE, no máximo uma vez por cena.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Olho do Falcão
 
-**ID** `ecl_cmb_c119` · Requer nível 9 de Combatente · Caçador · Motor sem efeito declarado
+Caçador · Escolha de nível 9 · `ecl_cmb_c119`
 
-**Requisitos** Marca da Presa · mais um poder de Caçador
+**Pré-requisitos.** Marca da Presa · mais um poder de Caçador.
 
 Pode usar Marca da Presa em criaturas em alcance longo.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Sequência do Predador
 
-**ID** `ecl_cmb_c124` · Requer nível 9 de Combatente · Duas Armas · Motor sem efeito declarado
+Duas Armas · Escolha de nível 9 · `ecl_cmb_c124`
 
-**Requisitos** Ambidestria · mais um poder de Duas Armas
+**Pré-requisitos.** Ambidestria · mais um poder de Duas Armas.
 
 Ao usar Ambidestria com armas de tipos de dano diferentes, se acertar ambos os ataques, pode gastar 1 PE para tentar desarmar, derrubar ou quebrar contra o mesmo alvo.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Veneno Persistente
 
-**ID** `ecl_cmb_c123` · Requer nível 9 de Combatente · Envenenador · Motor sem efeito declarado
+Envenenador · Escolha de nível 9 · `ecl_cmb_c123`
 
-**Requisitos** Veneno Potente
+**Pré-requisitos.** Veneno Potente.
 
-Uma dose de veneno aplicada a uma arma dura três ataques em vez de um. Exceção de antecedente por linhagem curta.
+Uma dose de veneno aplicada a uma arma dura três ataques, e mais um ataque a cada quatro níveis após o 9º (4 no 13º, 5 no 17º). Só os ataques que acertam consomem a dose.
 
-### Corte Ágil
-
-**ID** `ecl_cmb_c140` · Requer nível 9 de Combatente · Esgrimista · Motor sem efeito declarado
-
-**Requisitos** Destreza 12 · dois poderes de Esgrima ou Bucaneiro
-
-Uma vez por rodada, ao atacar com arma ágil ou leve, gaste 1 PE para mover-se até metade do deslocamento antes ou depois do ataque. Não provoca reações inimigas.
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Dança de Evasão
 
-**ID** `ecl_cmb_c142` · Requer nível 9 de Combatente · Esgrimista · Motor sem efeito declarado
+Esgrimista · Escolha de nível 9 · `ecl_cmb_c142`
 
-**Requisitos** Ataque Acrobático · mais um poder de Esgrima ou Bucaneiro
+**Pré-requisitos.** Ataque Acrobático · mais um poder de Esgrima ou Bucaneiro.
 
 Se usar Ataque Acrobático e vencer teste oposto para atravessar o espaço do inimigo, o bônus de dano de Ataque Acrobático passa a metade do mod. do atributo principal e tanto ele quanto T de Acerto aplicam-se a todos os ataques contra esse alvo na rodada. Substitui o bônus anterior, não o soma.
 
-### En Garde
-
-**ID** `ecl_cmb_c115` · Requer nível 9 de Combatente · Esgrimista · Motor sem efeito declarado
-
-**Requisitos** Esgrimista · mais um poder de Esgrima
-
-É uma postura. Empunhando arma corpo a corpo leve ou ágil, recebe T de Defesa e amplia em 2 a margem de ameaça com essa arma enquanto mantiver a postura.
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Esgrima de Duas Lâminas
 
-**ID** `ecl_cmb_c116` · Requer nível 9 de Combatente · Esgrimista · Motor sem efeito declarado
+Esgrimista · Escolha de nível 9 · `ecl_cmb_c116`
 
-**Requisitos** Esgrimista · mais um poder de Esgrima ou Duas Armas
+**Pré-requisitos.** Ambidestria · mais um poder de Esgrima ou Duas Armas.
 
-Com duas armas corpo a corpo leves ou ágeis, ao usar Atacar pode gastar 1 PE para realizar dois ataques, um com cada arma. Se possuir Ambidestria ou Estilo de Duas Armas, pode usar esses efeitos sem a penalidade correspondente, sem obter ataques extras duplicados. Se possuir Aparar, pode utilizá-lo pela segunda vez na rodada, respeitando a disponibilidade de reações prevista pelo sistema.
+Ao usar Ambidestria com duas armas corpo a corpo leves ou ágeis, não sofre a penalidade de −2 no Acerto. Enquanto empunhar as duas, recebe +1 de Defesa, que aumenta em +1 a cada quatro níveis após o 9º. Se possuir Aparar, pode utilizá-lo pela segunda vez na rodada, se tiver reação disponível. Não concede reação nova.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Passo Entre Ameaças
 
-**ID** `ecl_cmb_c141` · Requer nível 9 de Combatente · Esgrimista · Motor sem efeito declarado
+Esgrimista · Escolha de nível 9 · `ecl_cmb_c141`
 
-**Requisitos** Treinado em Acrobacia · dois poderes de Esgrima ou Bucaneiro
+**Pré-requisitos.** Treinado em Acrobacia · dois poderes de Esgrima ou Bucaneiro.
 
 Ao usar Acrobacia para atravessar o espaço de inimigo, esse espaço não é terreno difícil e o alvo só pode usar Atletismo no teste oposto. Se vencer, recebe T de Defesa e Reflexos contra ele por uma rodada.
 
-### Passo Fluido
+**Manual.** A mesa aplica o efeito descrito acima.
 
-**ID** `ecl_cmb_c143` · Requer nível 9 de Combatente · Esgrimista · Motor sem efeito declarado
+### Aventureiro Ávido
 
-**Requisitos** Equilíbrio Sob Pressão · mais um poder de Esgrima ou Bucaneiro
+Estrategista · Escolha de nível 9 · `ecl_cmb_c176`
 
-Uma vez por rodada, ao acertar ataque, gaste 2 PE para mover-se até metade do deslocamento, ignorando terreno difícil e sem provocar reações inimigas.
+**Pré-requisitos.** Talento Surto de Ação.
+
+Reduz o custo do Talento Surto de Ação em 2 PE, de 12 para 10 PE. Não concede ação nova nem muda a frequência do Talento.
+
+**Manual.** O pré-requisito de Surto de Ação aparece como nota para conferência. A versão publicada não liga o desconto de 2 PE à execução do Talento.
 
 ### Caminho do Explorador
 
-**ID** `ecl_cmb_c121` · Requer nível 9 de Combatente · Explorador · Motor sem efeito declarado
+Explorador · Escolha de nível 9 · `ecl_cmb_c121`
 
-**Requisitos** Explorador · mais um poder de Exploração
+**Pré-requisitos.** Explorador · mais um poder de Exploração.
 
 Em ambiente escolhido com Explorador, ignora redução de deslocamento por terreno difícil e aumenta a CD para rastreá-lo em metade do mod. do atributo principal.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Camuflagem
 
-**ID** `ecl_cmb_c139` · Requer nível 9 de Combatente · Explorador · Motor sem efeito declarado
+Explorador · Escolha de nível 9 · `ecl_cmb_c139`
 
-**Requisitos** Dois poderes de Exploração ou Assassino
+**Pré-requisitos.** Dois poderes de Exploração ou Assassino.
 
 Pode gastar 2 PE para se esconder mesmo sem cobertura ou camuflagem disponível.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Fuga Formidável
 
-**ID** `ecl_cmb_c108` · Requer nível 9 de Combatente · Explorador · Motor sem efeito declarado
+Explorador · Escolha de nível 9 · `ecl_cmb_c108`
 
-**Requisitos** Inteligência 12 · dois poderes de Exploração
+**Pré-requisitos.** Inteligência 12 · dois poderes de Exploração.
 
 Gaste ação completa e 1 PE para analisar o ambiente. Até o fim da cena, recebe +3 m de deslocamento, metade do mod. do atributo principal em Acrobacia e Atletismo e ignora terreno difícil. Perde os benefícios ao fazer ação não relacionada à fuga, só pode atacar quem a impede e auxiliar aliados que também fogem.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Aptidões de Combate
 
-**ID** `ecl_cmb_c111` · Requer nível 9 de Combatente · Gerais · Motor com efeito declarado
-
-**Requisitos** Acesso geral
-
-**Opções de Aptidão** Aura · Controle e Leitura
+Gerais · Escolha de nível 9 · `ecl_cmb_c111`
 
 Aumente em 1 sua aptidão em Aura ou Controle e Leitura. Pode adquirir duas vezes, uma para cada aptidão. Não acumula na mesma aptidão com o equivalente Aptidões de Luta.
 
+**Automatizado.** Escolha Aura ou Controle e Leitura no criador. O Motor soma +1 à trilha escolhida e evita acúmulo com Aptidões de Luta na mesma trilha.
+
 ### Combate Improvisado
 
-**ID** `ecl_cmb_c194` · Requer nível 9 de Combatente · Gerais · Motor sem efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 9 · `ecl_cmb_c194`
 
 Você pode utilizar objetos mundanos como armas improvisadas sem sofrer as penalidades normalmente associadas à sua utilização.
 
@@ -915,351 +1187,391 @@ O objeto utilizado possui o dano-base de uma arma simples de tamanho, peso e for
 
 Enquanto utilizado dessa maneira, o objeto é considerado uma arma para os efeitos de seus poderes de combate, desde que satisfaça seus demais requisitos.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Crítico Aperfeiçoado
 
-**ID** `ecl_cmb_c114` · Requer nível 9 de Combatente · Gerais · Motor com efeito declarado
+Gerais · Escolha de nível 9 · `ecl_cmb_c114`
 
-**Requisitos** Acesso geral · Crítico Melhorado
+**Pré-requisitos.** Crítico Melhorado.
 
 O aumento de margem de ameaça de Crítico Melhorado passa a 2, substituindo o bônus anterior.
 
+**Automatizado.** A ficha aplica +2 à Margem de Crítico no lugar do +1 de Crítico Melhorado.
+
 ### Esquiva Sagaz
 
-**ID** `ecl_cmb_c092` · Requer nível 9 de Combatente · Gerais · Motor com efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 9 · `ecl_cmb_c092`
 
 Recebe T de Defesa e Reflexos enquanto tiver liberdade de movimento e não vestir armadura pesada. O bônus de Reflexos permanece T (sem escalar independentemente por nível).
 
+**Automatizado.** A faixa T entra na Defesa e em Reflexos quando a ficha não detecta armadura pesada nem imobilidade.
+
 ### Olhos nas Costas
 
-**ID** `ecl_cmb_c138` · Requer nível 9 de Combatente · Gerais · Motor sem efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 9 · `ecl_cmb_c138`
 
 Enquanto puder reagir normalmente, não pode ser flanqueado.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Oportunismo
 
-**ID** `ecl_cmb_c107` · Requer nível 9 de Combatente · Gerais · Motor sem efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 9 · `ecl_cmb_c107`
 
 Uma vez por rodada, quando um inimigo adjacente sofrer dano causado por aliado, pode gastar 2 PE e sua reação para atacá-lo corpo a corpo.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Recuo Calculado
 
-**ID** `ecl_cmb_c193` · Requer nível 9 de Combatente · Gerais · Motor sem efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 9 · `ecl_cmb_c193`
 
 Uma vez por rodada, quando uma criatura errar um ataque corpo a corpo contra você, pode gastar 1 PE e sua Reação para se deslocar até metade de seu deslocamento.
 
 Esse movimento não provoca Reações da criatura que realizou o ataque, mas permanece sujeito às Reações de outras criaturas.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Tornado de Dor
 
-**ID** `ecl_cmb_c106` · Requer nível 9 de Combatente · Gerais · Motor sem efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 9 · `ecl_cmb_c106`
 
 Gaste ação comum e 2 PE para realizar um ataque corpo a corpo comparado à Defesa de cada inimigo no alcance natural. Role dano uma vez, acrescentando +2 por inimigo acertado, e aplique-o aos atingidos.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Valentão
 
-**ID** `ecl_cmb_c013` · Requer nível 9 de Combatente · Gerais · Motor sem efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 9 · `ecl_cmb_c013`
 
 Contra oponentes caídos, desprevenidos, flanqueados ou indefesos, recebe T de Acerto e +2 nas rolagens de dano.
 
+**Manual.** A ficha tem metadados de faixa T para esse poder, sem aplicação ativa. Confira o estado do oponente e aplique T de Acerto e +2 de dano na mesa.
+
 ### Velocidade Ladina
 
-**ID** `ecl_cmb_c109` · Requer nível 9 de Combatente · Gerais · Motor sem efeito declarado
+Gerais · Escolha de nível 9 · `ecl_cmb_c109`
 
-**Requisitos** Acesso geral · Destreza 14 · Treinado em Iniciativa
+**Pré-requisitos.** Destreza 14 · treinado em Iniciativa.
 
 Uma vez por rodada, pode gastar 2 PE para realizar ação de movimento adicional em seu turno.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Bloqueio Brutal
 
-**ID** `ecl_cmb_c110` · Requer nível 9 de Combatente · Guardião · Motor sem efeito declarado
+Guardião · Escolha de nível 9 · `ecl_cmb_c110`
 
-**Requisitos** Força 18 · dois poderes de Guardião ou Resiliência
+**Pré-requisitos.** Força 18 · dois poderes de Guardião ou Resiliência.
 
 Uma vez por rodada, ao ser atingido por ataque, pode gastar 2 PE para rolar o dano de um ataque corpo a corpo e reduzir o dano recebido em valor igual ao resultado. A rolagem não é um ataque e não ativa efeitos de acerto ou crítico.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Duelista Escudado
 
-**ID** `ecl_cmb_c144` · Requer nível 9 de Combatente · Guardião · Motor sem efeito declarado
+Guardião · Escolha de nível 9 · `ecl_cmb_c144`
 
-**Requisitos** Dois poderes de Guardião ou Duelista · Duelo
+**Pré-requisitos.** Dois poderes de Guardião ou Duelista · Duelo.
 
-Enquanto Duelo estiver ativo e empunhar escudo, recebe RD igual ao bônus de dano de Duelo.
+Enquanto Duelo estiver ativo e empunhar escudo, recebe RD Geral 8, que aumenta em +4 a cada quatro níveis após o 9º (12 no 13º, 16 no 17º, 20 no 21º).
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Fogo e Aço
 
-**ID** `ecl_cmb_c135` · Requer nível 9 de Combatente · Guerreiro Amaldiçoado · Motor sem efeito declarado
+Guerreiro Amaldiçoado · Escolha de nível 9 · `ecl_cmb_c135`
 
-**Requisitos** Arma Amaldiçoada · Estilo de Combate Amaldiçoado · Treinado em Feitiçaria
+**Pré-requisitos.** Arma Amaldiçoada · Estilo de Combate Amaldiçoado.
 
 Ao utilizar técnica amaldiçoada, recebe bônus de dano com armas igual ao nível da técnica, até o fim do próximo turno. No mesmo período, recebe bônus de Acerto igual ao nível da técnica limitado a T. Aplicações sucessivas substituem o efeito anterior, não o somam.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
+### Corrida em Zigue-Zague
+
+Investidas · Escolha de nível 9 · `ecl_cmb_n202`
+
+**Pré-requisitos.** Bater e Correr.
+
+Durante uma investida, pode fazer curvas e mudar a direção do deslocamento, sem voltar por onde veio. A trajetória deixa de precisar ser reta. Não concede deslocamento nem ataque a mais.
+
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Investida Rasteira
 
-**ID** `ecl_cmb_c127` · Requer nível 9 de Combatente · Investidas · Motor sem efeito declarado
+Investidas · Escolha de nível 9 · `ecl_cmb_c127`
 
-**Requisitos** Dois poderes de Investidas
+**Pré-requisitos.** Dois poderes de Investidas.
 
 Ao acertar ataque corpo a corpo contra criatura que sofreu uma investida desde a última rodada, deixa-a desprevenida por uma rodada e caída se falhar em Reflexos. A fonte está truncada quanto à CD, provisoriamente, use CD de Especialização, sujeita à confirmação.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Armas Escolhidas
 
-**ID** `ecl_cmb_c126` · Requer nível 9 de Combatente · Mestre de Armas · Motor sem efeito declarado
+Mestre de Armas · Escolha de nível 9 · `ecl_cmb_c126`
 
-**Requisitos** Golpes Potentes · mais um poder de Mestre de Armas
+**Pré-requisitos.** Golpes Potentes · mais um poder de Mestre de Armas.
 
 Escolha permanentemente um grupo de armas. Seu dano-base com esse grupo aumenta em três passos, substituindo o aumento de Golpes Potentes, o bônus fixo de dano de Golpes Potentes permanece.
 
-### Postura da Devastação
+**Manual.** A mesa aplica o efeito descrito acima.
 
-**ID** `ecl_cmb_c133` · Requer nível 9 de Combatente · Mestre de Posturas · Motor sem efeito declarado
+### Estilo Único
 
-**Requisitos** Dois poderes de Posturas ou Mestre de Armas
+Mestre de Posturas · Escolha de nível 9 · `ecl_cmb_n205`
 
-Cada acerto contra o mesmo alvo acumula +1 de Acerto para ataques subsequentes (até T) e 2 de RD ignorada (até duas vezes o menor entre BT e ⌊N/2⌋). Trocar de alvo ou encerrar a postura zera ambos os contadores.
+**Pré-requisitos.** Uma postura conhecida.
 
-### Postura da Lua
+Ao adquirir, escolha uma postura conhecida. A entrada dela custa 2 PP a menos, com mínimo de 0. Durante um interlúdio pode trocar a postura escolhida. Não reduz o PP de manutenção de Castigo de Ferro.
 
-**ID** `ecl_cmb_c130` · Requer nível 9 de Combatente · Mestre de Posturas · Motor com efeito declarado
+**Parcial.** O criador registra a postura escolhida. O painel desconta 2 PP de sua entrada, com mínimo zero, e mantém o custo de Castigo de Ferro após a retaliação.
 
-**Requisitos** Dois poderes de Posturas ou Guardião
-
-Recebe T de Defesa, pode Andar ou Desengajar como ação livre uma vez por turno e, como reação, reduz o dano de uma instância em N. Sofre −4 de Acerto e não adiciona o atributo normalmente utilizado ao dano de seus ataques.
-
-### Postura da Terra
-
-**ID** `ecl_cmb_c131` · Requer nível 9 de Combatente · Mestre de Posturas · Motor com efeito declarado
-
-**Requisitos** Dois poderes de Posturas, Guardião ou Resiliência
-
-Não pode ser movido à força, adiciona BT a Fortitude e, no início de seu turno, recebe N PV temporários. Esses PV não acumulam entre turnos, usa o maior valor temporário disponível.
-
-### Postura de Combate: Sequência Blindada
-
-**ID** `ecl_cmb_c128` · Requer nível 9 de Combatente · Mestre de Posturas · Motor sem efeito declarado
-
-**Requisitos** Duas posturas ou poderes de Guardião · armadura pesada
-
-Ao usar Atacar, pode fazer um ataque desarmado além dos ataques concedidos pela ação, uma vez por ação. Esse ataque não inicia outra ação Atacar.
-
-### Postura do Dragão
-
-**ID** `ecl_cmb_c132` · Requer nível 9 de Combatente · Mestre de Posturas · Motor sem efeito declarado
-
-**Requisitos** Dois poderes de Posturas ou Mestre de Armas
-
-Sempre que realizar ataque que cause dano, cada outro inimigo a até 1,5 m do alvo faz TR de Fortitude, em falha, sofre metade do dano recebido pelo alvo. Dano propagado não é ataque e não reinicia a postura.
-
-### Postura do Sol
-
-**ID** `ecl_cmb_c129` · Requer nível 9 de Combatente · Mestre de Posturas · Motor com efeito declarado
-
-**Requisitos** Dois poderes de Posturas ou Mestre de Armas
-
-Recebe T de Acerto e +1 dado de dano em seus ataques, mas sofre −4 de Defesa enquanto mantiver a postura.
+**Mesa.** Confirme se a postura é conhecida. A lista exibe as posturas do catálogo e não há uma operação dedicada à troca por interlúdio.
 
 ### Preparação Rápida
 
-**ID** `ecl_cmb_c134` · Requer nível 9 de Combatente · Mestre de Posturas · Motor sem efeito declarado
+Mestre de Posturas · Escolha de nível 9 · `ecl_cmb_c134`
 
-**Requisitos** Artes do Combate · ao menos duas posturas conhecidas
+**Pré-requisitos.** Duas posturas conhecidas.
 
-Assumir postura passa a exigir ação livre, mantendo o custo de PP. Ser empurrado não cancela a postura, exceto se alguma condição específica da postura não for mais cumprida. No máximo uma troca voluntária por turno.
+Assumir postura passa a ser ação livre, pagando a entrada normalmente. A movimentação forçada não encerra a postura se as condições dela continuarem cumpridas. No máximo uma troca voluntária por turno.
+
+**Parcial.** Com o poder ativo, o painel limita a ativação voluntária de uma postura a uma por turno.
+
+**Mesa.** Controle o tipo de ação e as condições para manter a postura após movimentação forçada. O painel não debita ações de entrada de posturas.
 
 ### Grudar o Cano
 
-**ID** `ecl_cmb_c117` · Requer nível 9 de Combatente · Pistoleiro · Motor sem efeito declarado
+Pistoleiro · Escolha de nível 9 · `ecl_cmb_c117`
 
-**Requisitos** Pistoleiro · Proficiência em Ataques Desarmados · mais um poder de Pistoleiro
+**Pré-requisitos.** Pistoleiro · treinado em Luta · mais um poder de Pistoleiro.
 
 Quando atacar com arma de fogo oponente adjacente, ignora a penalidade de −5 desse ataque e aumenta o dano em um passo.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Pistoleiro Avançado
 
-**ID** `ecl_cmb_c118` · Requer nível 9 de Combatente · Pistoleiro · Motor sem efeito declarado
+Pistoleiro · Escolha de nível 9 · `ecl_cmb_c118`
 
-**Requisitos** Pistoleiro · Pistoleiro Iniciado
+**Pré-requisitos.** Pistoleiro · Pistoleiro Iniciado.
 
 Pode aumentar Emperrar em até 6, recebendo um dado adicional de dano a cada 2 pontos de aumento, substituindo o limite anterior. Quando criatura no primeiro alcance da arma de fogo tentar se mover, pode usar sua reação para atacá-la, se acertar, reduz em 4,5 m o deslocamento disponível dela até o fim do turno.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ## Nível 13
 
 ### Tiro de Abate
 
-**ID** `ecl_cmb_c159` · Requer nível 13 de Combatente · Arqueiro · Motor sem efeito declarado
+Arqueiro · Escolha de nível 13 · `ecl_cmb_c159`
 
-**Requisitos** Marca da Presa · Espreitar · Sabedoria 16 · mais um poder de Arqueiro ou Caçador
+**Pré-requisitos.** Marca da Presa · Espreitar · Sabedoria 16 · mais um poder de Arqueiro ou Caçador.
 
 Ao Mirar, recebe B de Acerto e amplia a margem de ameaça em 2 nos ataques à distância até o fim do turno. Nesse período, os dados adicionais de Marca da Presa também são multiplicados em caso de crítico.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Sincronia Perfeita
 
-**ID** `ecl_cmb_c104` · Requer nível 13 de Combatente · Arsenal Cíclico · Motor com efeito declarado
+Arsenal Cíclico · Escolha de nível 13 · `ecl_cmb_c104`
 
-**Requisitos** Acesso geral · Extensão do Corpo
+**Pré-requisitos.** Extensão do Corpo · acesso geral.
 
 O alcance adicional de Extensão do Corpo passa de 1,5 m para 3 m. Recebe vantagem em testes para evitar desarme e B de Acerto com armas corpo a corpo.
 
+**Parcial.** O Motor soma mais 1,5 metro ao alcance corpo a corpo e aplica a faixa B ao Acerto com essas armas.
+
+**Mesa.** Aplique a vantagem para evitar Desarmar.
+
 ### Técnicas de Saque
 
-**ID** `ecl_cmb_c168` · Requer nível 13 de Combatente · Arsenal Cíclico · Motor sem efeito declarado
+Arsenal Cíclico · Escolha de nível 13 · `ecl_cmb_c168`
 
-**Requisitos** Arsenal Cíclico ou Arremessos Potentes · mais dois poderes de Arsenal Cíclico ou Mestre de Armas
+**Pré-requisitos.** Arsenal Cíclico ou Arremessos Potentes · mais dois poderes de Arsenal Cíclico ou Mestre de Armas.
 
 Aprende duas Artes. Saque Devastador: ao fim do turno, gaste 2 PP para preparar o saque até o início do próximo turno. Quando for atacado, pode gastar 4 PP e reação para realizar teste de ataque contra o resultado do agressor. Se superar o resultado, anula o ataque adversário e acerta seu contra-ataque com +4d10 de dano da arma, ignorando RD. Se não superar, o ataque inimigo é resolvido normalmente e seu contra-ataque causa o dano comum da arma, sem dados extras, sem ignorar RD e sem ativar efeitos que dependam de um acerto confirmado. Esta interpretação conserva a cláusula original de dano em derrota, pendente de validação. Saque Trovão: gaste ação completa e 6 PP para mover-se até seu deslocamento sem ataques de oportunidade e atacar uma vez cada inimigo que passe a até 3 m durante o movimento.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Assassinato Relâmpago
 
-**ID** `ecl_cmb_c155` · Requer nível 13 de Combatente · Assassino · Motor sem efeito declarado
+Assassino · Escolha de nível 13 · `ecl_cmb_c155`
 
-**Requisitos** Ataque Furtivo · Assassinar · mais um poder de Assassino · Mestre em Furtividade
+**Pré-requisitos.** Ataque Furtivo · Assassinar · mais um poder de Assassino · Mestre em Furtividade.
 
 Na primeira rodada, se atacar criatura desprevenida a partir da furtividade ou surpresa, o primeiro ataque contra ela é um crítico garantido se acertar. Não transforma uma falha em acerto. Uma vez por combate.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Assassino em Série
 
-**ID** `ecl_cmb_c153` · Requer nível 13 de Combatente · Assassino · Motor sem efeito declarado
+Assassino · Escolha de nível 13 · `ecl_cmb_c153`
 
-**Requisitos** Ataque Furtivo · mais dois poderes de Assassino
+**Pré-requisitos.** Ataque Furtivo · mais dois poderes de Assassino.
 
 Uma vez por rodada, pode gastar 2 PE para aplicar Ataque Furtivo uma segunda vez na rodada, observando suas condições habituais.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Ladrão de Feitiços
 
-**ID** `ecl_cmb_c175` · Requer nível 13 de Combatente · Assassino · Motor sem efeito declarado
+Assassino · Escolha de nível 13 · `ecl_cmb_c175`
 
-**Requisitos** Roubo de Energia Amaldiçoada · Truque de Feitiçaria · Ataque Furtivo
+**Pré-requisitos.** Roubo de Energia Amaldiçoada · Truque de Feitiçaria · Ataque Furtivo.
 
 Ao causar dano com Ataque Furtivo a criatura capaz de conjurar, pode gastar 1 PE por nível de um Feitiço que já a viu conjurar, até nível 4. Até o fim da cena, pode conjurar o Feitiço roubado, pagando seu custo normal e usando Inteligência como atributo principal.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Mestre Assassino
 
-**ID** `ecl_cmb_c154` · Requer nível 13 de Combatente · Assassino · Motor sem efeito declarado
+Assassino · Escolha de nível 13 · `ecl_cmb_c154`
 
-**Requisitos** Ataque Furtivo · Assassinar · Ataque Furtivo Letal · Treinado em Medicina · Treinado em Percepção
+**Pré-requisitos.** Ataque Furtivo · Assassinar · Ataque Furtivo Letal · treinado em Medicina e Percepção.
 
-Ao usar Assassinar, pode pagar +2 PE por cada opção escolhida: ativá-lo como ação livre, obter vantagem no ataque contra a criatura analisada, ignorar a imunidade a críticos da criatura para o Ataque Furtivo de Assassinar. Pode combinar as opções pagando o total.
+Pode ativar Assassinar como ação livre sem custo adicional. Ao usá-lo, pode pagar +2 PE para obter vantagem no ataque contra a criatura analisada e +2 PE para ignorar a imunidade a críticos da criatura no Ataque Furtivo de Assassinar. Pode combinar as opções pagando o total.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Escaramuça Superior
 
-**ID** `ecl_cmb_c179` · Requer nível 13 de Combatente · Bucaneiro · Motor sem efeito declarado
+Bucaneiro · Escolha de nível 13 · `ecl_cmb_c179`
 
-**Requisitos** Escaramuça · mais dois poderes de Bucaneiro ou Esgrima
+**Pré-requisitos.** Escaramuça · mais dois poderes de Bucaneiro ou Esgrima.
 
 Ao ativar Escaramuça, adiciona B de Defesa e Reflexos ao T original, o dado adicional de dano passa de 1d8 para 1d12. Os bônus T e B competem separadamente com outras fontes.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Avanço do Predador
 
-**ID** `ecl_cmb_c164` · Requer nível 13 de Combatente · Caçador · Motor sem efeito declarado
+Caçador · Escolha de nível 13 · `ecl_cmb_c164`
 
-**Requisitos** Marca da Presa · Ímpeto · mais um poder de Caçador
+**Pré-requisitos.** Marca da Presa · Ímpeto · mais um poder de Caçador.
 
 Uma vez por rodada, quando uma criatura marcada afastar-se voluntariamente, pode gastar 1 PE e sua reação para mover-se na direção dela até o limite de seu deslocamento.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Inimigo de Maldições ou Feiticeiros
 
-**ID** `ecl_cmb_c163` · Requer nível 13 de Combatente · Caçador · Motor sem efeito declarado
+Caçador · Escolha de nível 13 · `ecl_cmb_c163`
 
-**Requisitos** Marca da Presa · mais dois poderes de Caçador
+**Pré-requisitos.** Marca da Presa · mais dois poderes de Caçador.
 
 Escolha permanentemente Maldições ou Feiticeiros. Ao marcar uma criatura da categoria escolhida, dobre os dados de dano adicionais de Marca da Presa. Só pode adquirir este poder uma vez.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Ponto Fraco
 
-**ID** `ecl_cmb_c162` · Requer nível 13 de Combatente · Caçador · Motor sem efeito declarado
+Caçador · Escolha de nível 13 · `ecl_cmb_c162`
 
-**Requisitos** Marca da Presa · mais dois poderes de Caçador ou Arqueiro
+**Pré-requisitos.** Marca da Presa · mais dois poderes de Caçador ou Arqueiro.
 
 Contra criatura marcada, amplia a margem de ameaça em 2. O bônus dobra contra a categoria escolhida com Inimigo.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Chuva de Lâminas
 
-**ID** `ecl_cmb_c167` · Requer nível 13 de Combatente · Duas Armas · Motor sem efeito declarado
+Duas Armas · Escolha de nível 13 · `ecl_cmb_c167`
 
-**Requisitos** Ambidestria · Destreza 18 · mais dois poderes de Duas Armas
+**Pré-requisitos.** Ambidestria · Destreza 18 · mais dois poderes de Duas Armas.
 
-Uma vez por rodada, ao usar Ambidestria, gaste 2 PE para realizar um terceiro ataque com a arma primária.
+Uma vez por rodada, ao usar Ambidestria, pode realizar um terceiro ataque com a arma primária, sem gastar PE.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Sequência Dilaceradora
 
-**ID** `ecl_cmb_c166` · Requer nível 13 de Combatente · Duas Armas · Motor sem efeito declarado
+Duas Armas · Escolha de nível 13 · `ecl_cmb_c166`
 
-**Requisitos** Ambidestria · Sequência do Predador · mais um poder de Duas Armas
+**Pré-requisitos.** Ambidestria · Sequência do Predador · mais um poder de Duas Armas.
 
-Ao usar Ambidestria, se acertar ambos os ataques, pode gastar 1 PE para causar +2d8 no segundo ataque.
+Ao usar Ambidestria e acertar os dois ataques, pode gastar 1 PE para causar +2d8 de dano no segundo, e mais 1d8 a cada quatro níveis após o 13º (3d8 no 17º, 4d8 no 21º). Em sequências com mais ataques, vale para o segundo acerto da Ambidestria.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Mestre Envenenador
 
-**ID** `ecl_cmb_c165` · Requer nível 13 de Combatente · Envenenador · Motor sem efeito declarado
+Envenenador · Escolha de nível 13 · `ecl_cmb_c165`
 
-**Requisitos** Veneno Potente · Veneno Persistente · Treinado em Medicina
+**Pré-requisitos.** Veneno Potente · Veneno Persistente · treinado em Medicina.
 
-Quando afetar uma criatura com veneno, pode gastar +2 PE por opção: aumentar os efeitos expressos em dados em um dado do mesmo tipo, aumentar a CD em metade do mod. do atributo principal, ignorar a imunidade a venenos. Pode combinar opções. Exceção de antecedente pela linha curta.
+O veneno precisa ser preparado antes de ser utilizado, com o tempo normal de preparo da dose. Na preparação, escolha uma propriedade gratuita. Cada outra propriedade custa 2 PE, pagos na preparação. As propriedades ficam na dose e valem para todos os ataques que ela beneficiar. Concentrado: +1 dado do mesmo tipo em um componente do veneno expresso em dados, e mais um dado a cada quatro níveis após o 13º. Prolongado: +1 rodada na duração de um efeito temporário do veneno. Debilitante: escolha um TR na preparação, a criatura afetada sofre −2 nesse TR enquanto durar o veneno, sem alterar o teste inicial contra ele. Instâncias de Debilitante não acumulam no mesmo alvo.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Estocada no Flanco
 
-**ID** `ecl_cmb_c178` · Requer nível 13 de Combatente · Esgrimista · Motor sem efeito declarado
+Esgrimista · Escolha de nível 13 · `ecl_cmb_c178`
 
-**Requisitos** Passo Entre Ameaças · mais dois poderes de Esgrima ou Bucaneiro
+**Pré-requisitos.** Passo Entre Ameaças · mais dois poderes de Esgrima ou Bucaneiro.
 
-Uma vez por rodada, ao vencer teste oposto para atravessar espaço inimigo, pode gastar 2 PE para atacá-lo.
+Uma vez por rodada, ao vencer o teste oposto de Passo Entre Ameaças para atravessar o espaço de um inimigo, pode atacá-lo sem gastar PE.
+
+**Manual.** A mesa aplica o efeito descrito acima.
+
+### Passo Fluido
+
+Esgrimista · Escolha de nível 13 · `ecl_cmb_c143`
+
+**Pré-requisitos.** Corte Ágil · Equilíbrio Sob Pressão · mais um poder de Esgrima ou Bucaneiro.
+
+Corte Ágil passa a custar 0 PE, permite o deslocamento integral e ignora terreno difícil nesse movimento. A frequência de Corte Ágil continua a mesma, este poder não concede uma segunda ativação.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Pirouette
 
-**ID** `ecl_cmb_c157` · Requer nível 13 de Combatente · Esgrimista · Motor sem efeito declarado
+Esgrimista · Escolha de nível 13 · `ecl_cmb_c157`
 
-**Requisitos** En Garde · mais dois poderes de Esgrima
+**Pré-requisitos.** En Garde · mais dois poderes de Esgrima.
 
 Enquanto estiver em En Garde, gaste uma ação de movimento para receber B de Defesa por uma rodada. Pode acumular com T de En Garde.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Remise
 
-**ID** `ecl_cmb_c158` · Requer nível 13 de Combatente · Esgrimista · Motor sem efeito declarado
+Esgrimista · Escolha de nível 13 · `ecl_cmb_c158`
 
-**Requisitos** En Garde · mais dois poderes de Esgrima
+**Pré-requisitos.** En Garde · mais dois poderes de Esgrima.
 
-Enquanto estiver em En Garde, uma vez por rodada, quando usar Atacar, pode gastar 2 PE para realizar um ataque adicional.
+Enquanto estiver em En Garde, uma vez por rodada, quando usar Atacar, pode realizar um ataque adicional sem gastar PE.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Touché
 
-**ID** `ecl_cmb_c156` · Requer nível 13 de Combatente · Esgrimista · Motor sem efeito declarado
+Esgrimista · Escolha de nível 13 · `ecl_cmb_c156`
 
-**Requisitos** Esgrimista · mais dois poderes de Esgrima
+**Pré-requisitos.** Esgrimista · mais dois poderes de Esgrima.
 
 Ao se aproximar de inimigo e atacá-lo com arma corpo a corpo leve ou ágil no mesmo turno, pode gastar 2 PE para aumentar o dano em um passo e ampliar a margem de ameaça daquele ataque em metade do mod. do atributo principal.
 
-### Aventureiro Ávido
-
-**ID** `ecl_cmb_c176` · Requer nível 13 de Combatente · Estrategista · Motor sem efeito declarado
-
-**Requisitos** Acesso geral
-
-Uma vez por rodada, pode gastar 5 PE para realizar ação comum ou de movimento adicional. Se possuir Surto Heroico, em vez disso o custo desse poder é reduzido em 2 PE, mínimo 1. Não concede duas ações pela mesma ativação.
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Planejamento Marcial
 
-**ID** `ecl_cmb_c152` · Requer nível 13 de Combatente · Estrategista · Motor sem efeito declarado
+Estrategista · Escolha de nível 13 · `ecl_cmb_c152`
 
-**Requisitos** Treinado em Guerra (conferência pela mesa) · três poderes de Estrategista
+**Pré-requisitos.** Treinado em Guerra · três poderes de Estrategista.
 
 Uma vez por dia, gaste uma hora e 3 PE para escolher poder de Combatente ou de combate cujos requisitos satisfaça permanentemente. Recebe os benefícios até o dia seguinte. Não concede acesso a outra distinção, não conta como antecedente e não pode escolher o próprio Planejamento Marcial. Bônus temporários respeitam as faixas.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Arsenal do Improviso
 
-**ID** `ecl_cmb_c195` · Requer nível 13 de Combatente · Gerais · Motor sem efeito declarado
+Gerais · Escolha de nível 13 · `ecl_cmb_c195`
 
-**Requisitos** Acesso geral · Combate Improvisado
+**Pré-requisitos.** Combate Improvisado.
 
 Seu domínio sobre armas improvisadas permite transformar objetos comuns em instrumentos de combate surpreendentemente eficientes.
 
@@ -1277,11 +1589,11 @@ A propriedade deve ser determinada de acordo com as características do objeto e
 
 Este poder não concede propriedades amaldiçoadas, aprimoramentos de equipamento ou efeitos especiais de armas.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Ataque Redirecionado
 
-**ID** `ecl_cmb_c197` · Requer nível 13 de Combatente · Gerais · Motor sem efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 13 · `ecl_cmb_c197`
 
 Uma vez por rodada, imediatamente após errar um ataque com uma arma corpo a corpo, pode gastar 2 PE para redirecioná-lo contra outra criatura dentro do alcance da mesma arma.
 
@@ -1291,19 +1603,23 @@ O ataque redirecionado substitui o ataque original, sendo considerado uma única
 
 Uma falha automática na rolagem original permanece uma falha automática.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Fluxo Perfeito
 
-**ID** `ecl_cmb_fluxo_perfeito` · Requer nível 13 de Combatente · Gerais · Motor sem efeito declarado
+Gerais · Escolha de nível 13 · `ecl_cmb_fluxo_perfeito`
 
-**Requisitos** Acesso geral · Fluxo
+**Pré-requisitos.** Fluxo.
 
 Se acertar todos os ataques realizados em seu turno, recebe 3 PP temporários no início do próximo turno, cumulativos com os PP de Fluxo. Expiram ao fim desse turno.
 
+**Parcial.** A ficha acrescenta 3 PP temporários aos de Fluxo no próximo turno quando todos os ataques registrados foram confirmados como acertos.
+
+**Mesa.** Confira os resultados e use o botão de confirmar todos os acertos quando couber.
+
 ### Golpe de Abertura
 
-**ID** `ecl_cmb_c199` · Requer nível 13 de Combatente · Gerais · Motor sem efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 13 · `ecl_cmb_c199`
 
 Uma vez por rodada, ao acertar um ataque com uma arma, pode optar por reduzir à metade o dano total do ataque, antes da aplicação das reduções de dano do alvo, para expor a guarda da criatura atingida.
 
@@ -1313,11 +1629,11 @@ O próprio usuário não pode usufruir da abertura criada por este poder.
 
 Múltiplas aplicações de Golpe de Abertura não se acumulam, e a abertura é encerrada após beneficiar um ataque.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Retirada Coordenada
 
-**ID** `ecl_cmb_c198` · Requer nível 13 de Combatente · Gerais · Motor sem efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 13 · `ecl_cmb_c198`
 
 Uma vez por rodada, ao utilizar a ação Desengajar, pode gastar 2 PE para orientar um aliado adjacente a realizar uma retirada coordenada.
 
@@ -1327,11 +1643,11 @@ O aliado deve possuir liberdade de movimentos e ser capaz de compreender suas in
 
 Esse deslocamento não é considerado uma ação Desengajar realizada pelo aliado.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Ruptura de Ritmo
 
-**ID** `ecl_cmb_c196` · Requer nível 13 de Combatente · Gerais · Motor sem efeito declarado
-
-**Requisitos** Acesso geral
+Gerais · Escolha de nível 13 · `ecl_cmb_c196`
 
 Uma vez por rodada, ao acertar um ataque com uma arma, pode gastar 3 PE para interromper o ritmo de combate da criatura atingida.
 
@@ -1341,304 +1657,394 @@ Uma criatura submetida a este poder, independentemente do resultado do teste de 
 
 Este poder não remove ações comuns ou de movimento, nem interrompe efeitos que já estejam ativos.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Defensor de Civis
 
-**ID** `ecl_cmb_c180` · Requer nível 13 de Combatente · Guardião · Motor com efeito declarado
+Guardião · Escolha de nível 13 · `ecl_cmb_c180`
 
-**Requisitos** Acesso geral · Presença 16
+**Pré-requisitos.** Presença 16 · acesso geral.
 
 Recebe B de Defesa e +2 em TR. Ao acertar inimigo que ameaça civis, recebe 2 PE temporários, até N por cena, que expiram no fim da cena. A geração exige ameaça real a civis, não alvos encenados.
 
+**Parcial.** O Motor soma a faixa B à Defesa e +2 aos Testes de Resistência.
+
+**Mesa.** Identifique a ameaça real a civis e registre o ganho, o limite e a expiração dos PE temporários.
+
 ### Especialização em Armadura
 
-**ID** `ecl_cmb_c146` · Requer nível 13 de Combatente · Guardião · Motor com efeito declarado
+Guardião · Escolha de nível 13 · `ecl_cmb_c146`
 
-**Requisitos** Três poderes de Guardião, Resiliência ou Posturas
+**Pré-requisitos.** Três poderes de Guardião, Resiliência ou Posturas.
 
-Enquanto vestir armadura pesada, recebe RD 5. Unifica as entradas A41 e A45, não pode ser adquirida duas vezes.
+Somente enquanto vestir armadura pesada, recebe RD Geral 10, que aumenta em +5 a cada quatro níveis após o 13º (15 no 17º, 20 no 21º, 25 no 25º).
+
+**Automatizado.** A ficha soma a RD Geral escalonada quando identifica a armadura pesada equipada.
 
 ### Solidez
 
-**ID** `ecl_cmb_c147` · Requer nível 13 de Combatente · Guardião · Motor sem efeito declarado
+Guardião · Escolha de nível 13 · `ecl_cmb_c147`
 
-**Requisitos** Três poderes de Guardião ou Posturas · escudo
+**Pré-requisitos.** Três poderes de Guardião ou Posturas · escudo.
 
 Enquanto empunhar escudo, soma o bônus de Defesa proveniente do próprio escudo aos testes de resistência. Bônus de poderes marciais não são considerados bônus do escudo.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Torre Armada
 
-**ID** `ecl_cmb_c148` · Requer nível 13 de Combatente · Guardião · Motor sem efeito declarado
+Guardião · Escolha de nível 13 · `ecl_cmb_c148`
 
-**Requisitos** Três poderes de Guardião ou Posturas
+**Pré-requisitos.** Três poderes de Guardião ou Posturas.
 
 Quando inimigo errar ataque contra você, pode gastar 1 PE para receber metade do mod. do atributo principal nas rolagens de dano contra ele até o fim do próximo turno. Aplicações não se acumulam.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Aparar Técnica
 
-**ID** `ecl_cmb_c174` · Requer nível 13 de Combatente · Guerreiro Amaldiçoado · Motor sem efeito declarado
+Guerreiro Amaldiçoado · Escolha de nível 13 · `ecl_cmb_c174`
 
-**Requisitos** Arma Amaldiçoada · Estilo de Combate Amaldiçoado · Treinado em Feitiçaria · Fogo e Aço
+**Pré-requisitos.** Arma Amaldiçoada · Estilo de Combate Amaldiçoado · Fogo e Aço.
 
 Uma vez por rodada, ao falhar em TR contra técnica amaldiçoada, pode gastar 2 PE para fazer teste de ataque e usar o resultado no lugar do TR. Se superar a CD em 10 ou mais, evita completamente o efeito e o reflete contra a fonte, sem alterar outros alvos ou o restante da área. O teste de ataque respeita suas faixas de Acerto.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Preparação Veloz
 
-**ID** `ecl_cmb_c173` · Requer nível 13 de Combatente · Guerreiro Amaldiçoado · Motor sem efeito declarado
+Guerreiro Amaldiçoado · Escolha de nível 13 · `ecl_cmb_c173`
 
-**Requisitos** Arma Amaldiçoada · Estilo de Combate Amaldiçoado · Treinado em Feitiçaria · Fogo e Aço
+**Pré-requisitos.** Arma Amaldiçoada · Estilo de Combate Amaldiçoado · Fogo e Aço.
 
 Na primeira rodada do combate, pode usar uma técnica amaldiçoada de alcance pessoal como ação livre, uma vez por combate, pagando seu custo normal.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Armas Perfeitas
 
-**ID** `ecl_cmb_c169` · Requer nível 13 de Combatente · Mestre de Armas · Motor sem efeito declarado
+Mestre de Armas · Escolha de nível 13 · `ecl_cmb_c169`
 
-**Requisitos** Armas Escolhidas · mais dois poderes de Mestre de Armas
+**Pré-requisitos.** Armas Escolhidas · mais dois poderes de Mestre de Armas.
 
-Ataques com armas do grupo escolhido ignoram até 10 de RD do tipo de dano causado.
+Ataques com armas do grupo escolhido ignoram até 10 de RD do tipo de dano causado, e mais 5 a cada quatro níveis após o 13º (15 no 17º, 20 no 21º).
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Técnicas da Força
 
-**ID** `ecl_cmb_c170` · Requer nível 13 de Combatente · Mestre de Armas · Motor sem efeito declarado
+Mestre de Armas · Escolha de nível 13 · `ecl_cmb_c170`
 
-**Requisitos** Golpes Potentes ou Investida Destruidora · mais dois poderes de Mestre de Armas ou Investidas
+**Pré-requisitos.** Golpes Potentes ou Investida Destruidora · mais dois poderes de Mestre de Armas ou Investidas.
 
 Aprende duas Artes. Nuvens Espirais: com ação completa, faça até três ataques contra inimigo no alcance, pagando 2 PP por ataque. Cada acerto causa +2d6 energético e empurra o alvo 3 m, acompanhando o movimento. Onda do Dragão: ao usar Atacar, gaste 5 PP para obter vantagem no ataque, se acertar, empurra 6 m, causa +3d12 energético e ignora metade da RD do alvo.
 
-### Postura da Tempestade
+**Manual.** A mesa aplica o efeito descrito acima.
 
-**ID** `ecl_cmb_c171` · Requer nível 13 de Combatente · Mestre de Posturas · Motor sem efeito declarado
+### Postura da Devastação
 
-**Requisitos** Três poderes de Posturas ou Investidas
+Mestre de Posturas · Escolha de nível 13 · Entrada de 7 PP · `ecl_cmb_c133`
 
-Ao acertar ataque, alvo faz TR de Fortitude, em falha, fica caído. Se já estiver caído, faz novo teste e, em falha, fica imóvel até o início do próprio turno.
+**Pré-requisitos.** Postura de Combate: Armamento Pesado ou En Garde.
+
+Cada acerto contra a mesma criatura acrescenta +1 de Acerto e 2 de RD ignorada nos ataques seguintes contra ela. Cada bônus acumula até o seu BT. Errar não zera os bônus, trocar de alvo ou encerrar a postura zera os dois.
+
+**Parcial.** O painel ativa a postura e cobra a entrada.
+
+**Mesa.** Controle a sequência de acertos por criatura, os dois bônus cumulativos, seus limites e a limpeza ao trocar de alvo ou encerrar a postura.
+
+### Postura da Terra
+
+Mestre de Posturas · Escolha de nível 13 · Entrada de 7 PP · `ecl_cmb_c131`
+
+**Pré-requisitos.** Postura de Combate: Muralha Intransponível · Postura de Combate: Torre Inabalável.
+
+Recebe RD Geral 6, que aumenta em +2 a cada quatro níveis após o 13º. No início de cada turno recebe PV temporários iguais ao seu nível, sem acumular entre turnos. Recebe resistência a dano cortante e +2 nos testes para resistir à movimentação forçada. Pode se deslocar normalmente.
+
+**Parcial.** O painel cobra a entrada. O Motor aplica a RD Geral escalonada e +2 para resistir à Manobra Empurrar.
+
+**Mesa.** Aplique os Pontos de Vida temporários de início de turno, a Resistência a dano cortante e o bônus contra outras fontes de movimento forçado.
+
+### Postura de Combate: Aríete Sísmico
+
+Mestre de Posturas · Escolha de nível 13 · Entrada de 8 PP · `ecl_cmb_c171`
+
+**Pré-requisitos.** Postura de Combate: Aríete Implacável · Postura de Combate: Armamento Pesado.
+
+Ao acertar um ataque corpo a corpo, o alvo faz TR de Fortitude contra sua CD de Técnica. Em falha, fica caído. Se já estava caído quando foi atingido, a falha o deixa imóvel até o fim do próximo turno dele. Vale a cada acerto.
+
+**Parcial.** O painel ativa a postura e cobra a entrada.
+
+**Mesa.** Após cada acerto corpo a corpo, solicite Fortitude e aplique Caído ou Imóvel conforme o estado anterior do alvo.
+
+### Postura de Combate: Quebra-Técnica
+
+Mestre de Posturas · Escolha de nível 13 · Entrada de 6 PP · `ecl_cmb_c087`
+
+**Pré-requisitos.** Postura de Combate: Alicerce Contra-Técnica.
+
+Uma vez por rodada, quando uma criatura ao alcance do seu ataque corpo a corpo iniciar a conjuração de um Feitiço, pode usar sua reação para atacá-la antes do Feitiço ser resolvido, sem gastar PE. Se acertar, o conjurador faz o teste de Concentração do sistema. Em falha, perde a ação de conjuração e o custo do Feitiço. Em sucesso, resolve o Feitiço normalmente.
+
+**Parcial.** O painel ativa a postura e cobra a entrada.
+
+**Mesa.** Controle frequência e Reação, faça o ataque de interrupção e o teste de Concentração. Aplique a perda de ação e de PE quando houver falha.
+
+### Postura de Combate: Sequência Blindada
+
+Mestre de Posturas · Escolha de nível 13 · Entrada de 8 PP · `ecl_cmb_c128`
+
+**Pré-requisitos.** Postura de Combate: Muralha Intransponível ou Postura de Combate: Castigo de Ferro · Força 20.
+
+Exige armadura pesada. Ao realizar a ação Atacar, pode realizar um ataque desarmado adicional como parte dela, sem gastar PE. Esse ataque não é uma nova ação Atacar. Seus ataques desarmados recebem +1 passo de dano, que aumenta em +2 passos a cada quatro níveis após o 13º.
+
+**Parcial.** O painel ativa a postura e cobra a entrada.
+
+**Mesa.** Confira a armadura pesada, resolva o ataque desarmado adicional e aplique os passos de dano.
 
 ### Postura do Céu
 
-**ID** `ecl_cmb_c172` · Requer nível 13 de Combatente · Mestre de Posturas · Motor com efeito declarado
+Mestre de Posturas · Escolha de nível 13 · Entrada de 9 PP · `ecl_cmb_c172`
 
-**Requisitos** Três poderes de Posturas
+**Pré-requisitos.** Postura de Combate: Foco de Batalha · Postura da Lua.
 
-O alcance de seus ataques dobra e recebe +2 em testes de perícia, exceto testes de ataque. No início de cada turno, recebe 2 PP temporários que expiram no início do turno seguinte e não acumulam entre turnos. PP temporários não podem ser usados para reforços de duração superior à sua expiração (podem pagar entrada).
+O alcance dos seus ataques dobra e recebe +2 em testes de perícia, exceto testes de ataque, que aumenta em +1 a cada quatro níveis após o 13º. No início de cada turno recebe 2 PP temporários, que expiram no fim do mesmo turno.
+
+**Parcial.** A ficha cobra a entrada. O Motor dobra o alcance, aplica o bônus escalonado de perícias e fornece a reserva de 2 PP temporários que a sessão renova na passagem de rodada.
+
+**Mesa.** Na mesa, acompanhe o início do turno quando ele não coincidir com a passagem registrada pela ficha.
+
+### Postura do Sol
+
+Mestre de Posturas · Escolha de nível 13 · Entrada de 6 PP · `ecl_cmb_c129`
+
+**Pré-requisitos.** Postura de Combate: Armamento Pesado ou En Garde.
+
+Recebe +3 de Acerto, que aumenta em +1 a cada quatro níveis após o 13º, e +1 dado de dano do mesmo tipo da arma nos seus ataques. Sofre −4 de Defesa enquanto mantiver a postura.
+
+**Automatizado.** O painel cobra a entrada. O Motor aplica o Acerto escalonado, +1 dado de dano e −4 de Defesa enquanto a postura está ativa.
 
 ### Estampido Ensurdecedor
 
-**ID** `ecl_cmb_c160` · Requer nível 13 de Combatente · Pistoleiro · Motor sem efeito declarado
+Pistoleiro · Escolha de nível 13 · `ecl_cmb_c160`
 
-**Requisitos** Grudar o Cano · mais dois poderes de Pistoleiro
+**Pré-requisitos.** Grudar o Cano · mais dois poderes de Pistoleiro.
 
 Ao atacar à distância com arma de fogo, pode gastar 1 PE para deixar criaturas adjacentes abaladas e surdas. Fortitude (CD Presença) reduz a duração para uma rodada. A duração em falha não consta da fonte, provisoriamente dura até o fim da cena.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Mestre Pistoleiro
 
-**ID** `ecl_cmb_c161` · Requer nível 13 de Combatente · Pistoleiro · Motor sem efeito declarado
+Pistoleiro · Escolha de nível 13 · `ecl_cmb_c161`
 
-**Requisitos** Pistoleiro Avançado · mais dois poderes de Pistoleiro
+**Pré-requisitos.** Pistoleiro Avançado · mais dois poderes de Pistoleiro.
 
 Desemperrar arma de fogo exige ação de movimento. Amplia em 1 a margem de ameaça com armas de fogo.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
+### Bravura Final
+
+Resiliência · Escolha de nível 13 · `ecl_cmb_c182`
+
+**Pré-requisitos.** Durão · dois poderes de Resiliência ou Guardião.
+
+Ao chegar a 0 PV ou menos sem atingir o limiar de morte, pode gastar 3 PE para permanecer consciente e agir até o fim do seu próximo turno. Ao terminar, aplicam-se as consequências dos PV atuais, se não tiver recuperado PV suficientes. Pode ser usado de novo em uma nova queda, pagando outra vez.
+
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Determinação Inabalável
 
-**ID** `ecl_cmb_c151` · Requer nível 13 de Combatente · Resiliência · Motor sem efeito declarado
+Resiliência · Escolha de nível 13 · `ecl_cmb_c151`
 
-**Requisitos** Durão · dois poderes de Resiliência ou Guardião
+**Pré-requisitos.** Durão · dois poderes de Resiliência ou Guardião.
 
-Com metade dos PV máximos ou menos, recebe +2 em TR e o custo de Durão é reduzido em 1 PE (mínimo 1).
+Com metade dos PV máximos ou menos, recebe +2 em TR e o custo de Durão é reduzido em 2 PE (mínimo 1).
+
+**Parcial.** O painel reduz Durão em 2 PE quando os Pontos de Vida estão em metade do máximo ou menos. O custo passa de 6 a 4 PE nessa versão.
+
+**Mesa.** Aplique o +2 aos Testes de Resistência enquanto o gatilho estiver cumprido.
 
 ### Evasão Aprimorada
 
-**ID** `ecl_cmb_c177` · Requer nível 13 de Combatente · Resiliência · Motor sem efeito declarado
+Resiliência · Escolha de nível 13 · `ecl_cmb_c177`
 
-**Requisitos** Evasão · mais dois poderes de Resiliência, Guardião ou Esgrima
+**Pré-requisitos.** Evasão · mais dois poderes de Resiliência, Guardião ou Esgrima.
 
 Ao sofrer efeito cujo Reflexos reduziria dano à metade, não sofre dano em sucesso e sofre metade em falha. Substitui Evasão. Não funciona com armadura pesada ou condição imóvel.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Resoluto
 
-**ID** `ecl_cmb_c150` · Requer nível 13 de Combatente · Resiliência · Motor sem efeito declarado
+Resiliência · Escolha de nível 13 · `ecl_cmb_c150`
 
-**Requisitos** Dois poderes de Resiliência ou Guardião
+**Pré-requisitos.** Dois poderes de Resiliência ou Guardião.
 
 Uma vez por efeito, pode gastar 1 PE para refazer TR contra condição que já o afeta, somando metade do mod. do atributo principal. Em sucesso, encerra o efeito sobre si. Exceção de antecedente pela linha curta.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ## Nível 17
 
 ### Mestre do Disparo
 
-**ID** `ecl_cmb_c186` · Requer nível 17 de Combatente · Arqueiro · Motor sem efeito declarado
+Arqueiro · Escolha de nível 17 · `ecl_cmb_c186`
 
-**Requisitos** Marca da Presa · Arqueiro · Tiro de Abate · mais um poder de Arqueiro ou Caçador
+**Pré-requisitos.** Marca da Presa · Arqueiro · Tiro de Abate · mais um poder de Arqueiro ou Caçador.
 
-Pode ativar Marca da Presa como ação livre. Uma vez por rodada, ao atacar com arco ou besta um alvo marcado, pode fazer um ataque adicional contra ele.
+Uma vez por rodada, ao atacar com arco ou besta uma criatura marcada, pode realizar um ataque adicional contra ela sem gastar PE. Se possuir Olhos de Águia, pode usá-lo gratuitamente para Mirar como ação livre.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Mestre da Infiltração
 
-**ID** `ecl_cmb_c185` · Requer nível 17 de Combatente · Assassino · Motor sem efeito declarado
+Assassino · Escolha de nível 17 · `ecl_cmb_c185`
 
-**Requisitos** Ataque Furtivo · Precisão Furtiva ou Mestre Assassino · mais dois poderes de Assassino
+**Pré-requisitos.** Sombra · Ataque Furtivo · mais dois poderes de Assassino.
 
-Ao realizar Ataque Furtivo ou teste de perícia próprio de operação de infiltração, pode gastar 5 PE para receber E de Acerto se for um teste de ataque, ou metade do mod. do atributo principal se for outra perícia. Não soma os dois bônus no mesmo teste.
+Elimina a penalidade restante de −5 por atacar ou realizar ações chamativas enquanto usa Furtividade. Ao errar um ataque contra uma criatura que ainda não o localizou, o erro não revela automaticamente sua posição, respeitando as demais regras de Furtividade. Não equivale a invisibilidade.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Mestre Caçador
 
-**ID** `ecl_cmb_c188` · Requer nível 17 de Combatente · Caçador · Motor sem efeito declarado
+Caçador · Escolha de nível 17 · `ecl_cmb_c188`
 
-**Requisitos** Marca da Presa · Ponto Fraco ou Inimigo de Maldições ou Feiticeiros · mais dois poderes de Caçador
+**Pré-requisitos.** Marca da Presa · Ponto Fraco ou Inimigo de Maldições ou Feiticeiros · mais dois poderes de Caçador.
 
-Pode usar Marca da Presa como ação livre. Na ativação, pode pagar 5 PE para ampliar em 2 a margem de ameaça contra a criatura. Ao reduzir alvo marcado a 0 PV, recupera 5 PE, no máximo uma vez por rodada.
+Pode ativar Marca da Presa como ação livre. Recebe +2 de margem de crítico contra a presa. Ao eliminar uma criatura marcada, recupera 5 PP, uma vez por rodada, e pode transferir a Marca para outra criatura válida em alcance curto como ação livre, preservando a intensidade sem pagar novamente a ativação.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Sentinela
 
-**ID** `ecl_cmb_c187` · Requer nível 17 de Combatente · Caçador · Motor sem efeito declarado
+Caçador · Escolha de nível 17 · `ecl_cmb_c187`
 
-**Requisitos** Marca da Presa · Avanço do Predador ou Batedor Marcial · mais dois poderes de Caçador
+**Pré-requisitos.** Marca da Presa · Avanço do Predador ou Batedor Marcial · mais dois poderes de Caçador.
 
-Uma vez por rodada, quando criatura marcada acertar ataque contra aliado, pode gastar 1 PE e reação para atacar a criatura, se estiver ao alcance de sua arma.
+Uma vez por rodada, quando a criatura marcada acertar um ataque contra um aliado, pode usar sua reação para se deslocar até metade do seu deslocamento na direção dela e atacá-la, se estiver ao alcance após o movimento, sem gastar PE. Esse deslocamento segue as regras normais de ataques de oportunidade. Se possuir Avanço do Predador, o custo dele é reduzido em 1 PE.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Tempestade de Lâminas
 
-**ID** `ecl_cmb_c189` · Requer nível 17 de Combatente · Duas Armas · Motor sem efeito declarado
+Duas Armas · Escolha de nível 17 · `ecl_cmb_c189`
 
-**Requisitos** Ambidestria · Chuva de Lâminas · Sequência do Predador ou Sequência Dilaceradora · mais um poder de Duas Armas
+**Pré-requisitos.** Ambidestria · Chuva de Lâminas · Sequência do Predador ou Sequência Dilaceradora · mais um poder de Duas Armas.
 
 Ao usar Chuva de Lâminas, pode fazer um quarto ataque com a arma secundária, sem criar uma nova ação Atacar. A sequência própria de Ambidestria totaliza quatro ataques, outros efeitos seguem seus gatilhos e limites.
 
+**Manual.** A mesa aplica o efeito descrito acima.
+
 ### Entrada Triunfal
 
-**ID** `ecl_cmb_c184` · Requer nível 17 de Combatente · Estrategista · Motor sem efeito declarado
+Estrategista · Escolha de nível 17 · `ecl_cmb_c184`
 
-**Requisitos** Presença Paralisante · Análise Tática ou Planejamento Marcial · mais dois poderes de Estrategista
+**Pré-requisitos.** Presença Paralisante · Análise Tática ou Planejamento Marcial · mais dois poderes de Estrategista.
 
-Se for o primeiro na iniciativa ao começar combate, recebe PV temporários iguais à metade dos PV máximos, até o fim da cena.
+Você conhece as palavras capazes de inspirar seus companheiros antes de um confronto. Fora de combate, pode dedicar 10 minutos a um discurso motivador. Você e as criaturas amigáveis em alcance curto que puderem ouvi-lo recebem PV temporários iguais ao seu nível de personagem mais o dobro do seu valor de Presença, que duram até o fim da próxima cena. Uma criatura não pode receber de novo o benefício de um discurso seu até realizar um descanso curto ou longo.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Comando de Retirada
 
-**ID** `ecl_cmb_c200` · Requer nível 17 de Combatente · Gerais · Motor sem efeito declarado
+Gerais · Escolha de nível 17 · `ecl_cmb_c200`
 
-**Requisitos** Acesso geral · Retirada Coordenada
+**Pré-requisitos.** Retirada Coordenada.
 
-Ao utilizar Retirada Coordenada, pode gastar 4 PE, em vez de 2 PE, para orientar até dois aliados dentro de seu alcance curto.
+Ao utilizar Retirada Coordenada, pode orientar até dois aliados dentro do seu alcance curto pagando 2 PE. Cada aliado escolhido usa sua própria reação para se deslocar até a totalidade do seu deslocamento, sem provocar ataques de oportunidade durante esse movimento. Os demais requisitos de Retirada Coordenada permanecem, exceto a adjacência, substituída pelo alcance curto.
 
-Cada aliado escolhido pode utilizar sua própria Reação para se deslocar até a totalidade de seu deslocamento, sem provocar ataques de oportunidade durante esse movimento.
+**Manual.** A mesa aplica o efeito descrito acima.
 
-Os demais requisitos de Retirada Coordenada permanecem aplicáveis, exceto a exigência de adjacência, substituída pelo alcance curto.
+### Desvio de Lâmina
 
-Esta habilidade aprimora Retirada Coordenada, não permitindo que ambas sejam utilizadas separadamente na mesma rodada.
+Gerais · Escolha de nível 17 · `ecl_cmb_n207`
 
-### Domínio Absoluto (Acerto)
+**Pré-requisitos.** Ataque Redirecionado.
 
-**ID** `ecl_cmb_aprimorar_26_acerto` · Requer nível 26 de Combatente · Gerais · Aprimoramento · Motor com efeito declarado
+Ataque Redirecionado passa a custar 1 PE. Ao redirecionar, pode rolar o ataque de novo contra o segundo alvo e usar o novo resultado. Não redireciona uma falha automática original, não cria ataque adicional e uma nova falha não permite outro redirecionamento.
 
-**Requisitos** Fonte T ou B e 6 antecedentes
+**Manual.** A mesa aplica o efeito descrito acima.
 
-Selecione uma fonte já adquirida que forneça a faixa T ou B ao mesmo atributo. O bônus só entra enquanto a fonte estiver ativa.
+### Recuo Impune
 
-A fonte aprimorada fornece a faixa A de acerto enquanto estiver ativa.
+Gerais · Escolha de nível 17 · `ecl_cmb_n206`
 
-### Domínio Absoluto (Defesa)
+**Pré-requisitos.** Recuo Calculado.
 
-**ID** `ecl_cmb_aprimorar_26_defesa` · Requer nível 26 de Combatente · Gerais · Aprimoramento · Motor com efeito declarado
+Recuo Calculado passa a custar 0 PE, permite deslocar até o seu deslocamento integral e esse movimento não provoca ataques de oportunidade de nenhuma criatura. Continua usando a reação e o mesmo gatilho.
 
-**Requisitos** Fonte T ou B e 6 antecedentes
-
-Selecione uma fonte já adquirida que forneça a faixa T ou B ao mesmo atributo. O bônus só entra enquanto a fonte estiver ativa.
-
-A fonte aprimorada fornece a faixa A de defesa enquanto estiver ativa.
-
-### Especialização Avançada (Acerto)
-
-**ID** `ecl_cmb_aprimorar_17_acerto` · Requer nível 17 de Combatente · Gerais · Aprimoramento · Motor com efeito declarado
-
-**Requisitos** Fonte T ou B e 4 antecedentes
-
-Selecione uma fonte já adquirida que forneça a faixa T ou B ao mesmo atributo. O bônus só entra enquanto a fonte estiver ativa.
-
-A fonte aprimorada fornece a faixa E de acerto enquanto estiver ativa.
-
-### Especialização Avançada (Defesa)
-
-**ID** `ecl_cmb_aprimorar_17_defesa` · Requer nível 17 de Combatente · Gerais · Aprimoramento · Motor com efeito declarado
-
-**Requisitos** Fonte T ou B e 4 antecedentes
-
-Selecione uma fonte já adquirida que forneça a faixa T ou B ao mesmo atributo. O bônus só entra enquanto a fonte estiver ativa.
-
-A fonte aprimorada fornece a faixa E de defesa enquanto estiver ativa.
-
-### Maestria Marcial (Acerto)
-
-**ID** `ecl_cmb_aprimorar_21_acerto` · Requer nível 21 de Combatente · Gerais · Aprimoramento · Motor com efeito declarado
-
-**Requisitos** Fonte T ou B e 5 antecedentes
-
-Selecione uma fonte já adquirida que forneça a faixa T ou B ao mesmo atributo. O bônus só entra enquanto a fonte estiver ativa.
-
-A fonte aprimorada fornece a faixa M de acerto enquanto estiver ativa.
-
-### Maestria Marcial (Defesa)
-
-**ID** `ecl_cmb_aprimorar_21_defesa` · Requer nível 21 de Combatente · Gerais · Aprimoramento · Motor com efeito declarado
-
-**Requisitos** Fonte T ou B e 5 antecedentes
-
-Selecione uma fonte já adquirida que forneça a faixa T ou B ao mesmo atributo. O bônus só entra enquanto a fonte estiver ativa.
-
-A fonte aprimorada fornece a faixa M de defesa enquanto estiver ativa.
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Ataque Amaldiçoado
 
-**ID** `ecl_cmb_c192` · Requer nível 17 de Combatente · Guerreiro Amaldiçoado · Motor sem efeito declarado
+Guerreiro Amaldiçoado · Escolha de nível 17 · `ecl_cmb_c192`
 
-**Requisitos** Arma Amaldiçoada · Estilo de Combate Amaldiçoado · Treinado em Feitiçaria · Fogo e Aço · Preparação Veloz ou Aparar Técnica
+**Pré-requisitos.** Arma Amaldiçoada · Estilo de Combate Amaldiçoado · Fogo e Aço · Preparação Veloz ou Aparar Técnica.
 
-Uma vez por rodada, ao realizar ataque corpo a corpo, pode gastar 2 PE para infundi-lo com energia amaldiçoada. Se acertar, pode usar técnica amaldiçoada com execução de ação comum ou de movimento como ação livre, pagando o custo normal e tendo a criatura atingida como alvo ou centro da área. A técnica não reinicia o gatilho deste poder.
+Uma vez por rodada, ao realizar um ataque corpo a corpo, pode gastar 2 PE para infundi-lo com energia amaldiçoada. Se acertar, pode usar técnica amaldiçoada com execução de ação comum ou de movimento como ação livre, pagando o custo normal e tendo a criatura atingida como alvo ou centro da área. A técnica não reinicia o gatilho deste poder e o ataque infundido não pode usar também a propriedade Conjurador. Além disso, a propriedade Conjurador do Golpe Especial custa 4 PP em vez de 6.
+
+**Manual.** A mesa aplica o efeito descrito acima.
+
+### Investida em Cadeia
+
+Investidas · Escolha de nível 17 · `ecl_cmb_n203`
+
+**Pré-requisitos.** Corrida em Zigue-Zague.
+
+Durante uma investida, depois de atacar o primeiro alvo, pode continuar a trajetória e atacar outras criaturas ao alcance no caminho, uma rolagem de ataque para cada uma, pagando 1 PE por criatura além da primeira. Cada criatura só pode ser atacada uma vez por investida. Errar não interrompe o deslocamento, que continua limitado à distância da investida. Os ataques fazem parte da mesma ação.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ### Mestre da Postura
 
-**ID** `ecl_cmb_c191` · Requer nível 17 de Combatente · Mestre de Posturas · Motor sem efeito declarado
+Mestre de Posturas · Escolha de nível 17 · `ecl_cmb_c191`
 
-**Requisitos** Preparação Rápida · três posturas conhecidas
+**Pré-requisitos.** Preparação Rápida · três posturas conhecidas.
 
-Pode manter até duas posturas simultâneas, pagando a entrada e os reforços de cada uma. Benefícios das mesmas faixas não acumulam, todas as restrições e penalidades permanecem. Se duas posturas impuserem condições contraditórias que não possa cumprir simultaneamente, não podem ser mantidas juntas.
+Pode manter duas posturas simultâneas, pagando a entrada de cada uma. Os benefícios acumulam e todos os requisitos, penalidades e restrições permanecem. Posturas com condições que não possa cumprir ao mesmo tempo não podem ser mantidas juntas. Ao assumir uma terceira, escolha qual das anteriores encerrar.
 
-### Bravura Final
+**Parcial.** O painel permite duas posturas simultâneas, cobra cada entrada, combina os efeitos ligados ao Motor e bloqueia Torre Inabalável junto de Aríete Implacável.
 
-**ID** `ecl_cmb_c182` · Requer nível 17 de Combatente · Resiliência · Motor sem efeito declarado
-
-**Requisitos** Durão · Determinação Inabalável · mais dois poderes de Resiliência ou Guardião
-
-Ao ser reduzido a 0 PV ou menos, pode gastar 3 PE para permanecer consciente e de pé até o fim da cena ou atingir o limiar de morte do sistema, o que ocorrer primeiro. Ao terminar, aplica os efeitos dos PV atuais. Não combina com Potência Antes de Cair no mesmo evento de queda. A duração não estava explícita na fonte, esta é uma proposta.
+**Mesa.** Para trocar uma postura quando já tem duas ativas, encerre uma primeiro. Confira as demais incompatibilidades e condições de uso das duas posturas.
 
 ### Potência Antes de Cair
 
-**ID** `ecl_cmb_c183` · Requer nível 17 de Combatente · Resiliência · Motor sem efeito declarado
+Resiliência · Escolha de nível 17 · `ecl_cmb_c183`
 
-**Requisitos** Durão · Determinação Inabalável ou Resoluto · mais dois poderes de Resiliência ou Guardião
+**Pré-requisitos.** Bravura Final · Determinação Inabalável ou Resoluto · mais um poder de Resiliência ou Guardião.
 
-Uma vez por descanso longo, ao ser reduzido a 0 PV, pode interromper o turno em andamento e realizar imediatamente um turno final. Permanece com 0 PV, dano provoca falhas no teste de morte. Ao fim do turno, fica inconsciente e recebe um nível de exaustão. Não pode usar Bravura Final para o mesmo evento.
+Uma vez por descanso longo, ao ativar Bravura Final, pode realizar imediatamente um turno adicional, interrompendo o turno em andamento. Esse turno não consome a duração de Bravura Final e o limiar de morte continua valendo. Ao fim da cena, recebe um nível de exaustão.
+
+**Manual.** A mesa aplica o efeito descrito acima.
 
 ## Propriedades do Golpe Pessoal
 
-Parte de Artes do Combate. O golpe fica vinculado a uma arma e tem custo nominal mínimo de 1 PP. A tabela mostra as opções disponíveis no montador atual.
+Estas opções fazem parte de Artes do Combate. O Golpe Pessoal tem custo nominal mínimo de 1 PP e fica vinculado à arma configurada. O jogador confirma se o ataque acertou, foi crítico ou errou antes da rolagem de dano.
 
-| Propriedade | Custo | Efeito |
-| --- | --- | --- |
-| Amplo | 3 PP | Inclui uma criatura adicional válida. |
-| Atroz | 5 PP | Acrescenta 1d12 do mesmo tipo de dano da arma. |
-| Letal | 3 PP | Aumenta a margem de crítico em 1. |
-| Longo | 1 PP no corpo a corpo ou 3 PP à distância | Aumenta o alcance em 1,5 m no corpo a corpo ou 9 m à distância, inclusive arremesso. |
-| Preciso | 2 PP | Dá vantagem no teste de ataque. |
-| Lento | Crédito de 2 PP | Exige Ação Completa. |
-| Desfocado | Crédito de 2 PP por aplicação | Aplica −4 no Acerto por compra, até três aplicações no mesmo Golpe Pessoal. |
-| Sacrifício | Crédito de 1 PP | Causa perda de 10 PV ao desferir o golpe. |
-| Penetrante | 1 PP por compra | Ignora 2 de RD por compra. |
-| Conjurador | 6 PP | Após acertar, permite conjurar um Feitiço elegível por pontos, de ND até o BT, pagando o custo normal do Feitiço. |
-| Elemental | 2 PP por dado | Acrescenta 1d12 pós-ataque do tipo escolhido. Tipos disponíveis: Ácido, Eletricidade, Fogo, Frio. |
+| Propriedade | Custo | Ficha | Mesa |
+| --- | --- | --- | --- |
+| Amplo | 3 PP | A rolagem indica +1 alvo. | Escolha e resolva o ataque contra o alvo adicional. |
+| Atroz | 5 PP | A rolagem de dano acrescenta 1d12 do tipo da arma. | Aplique a rolagem ao alvo. |
+| Letal | 3 PP | A rolagem de Acerto aumenta a Margem de Crítico em 1. | Confirme o resultado para o painel. |
+| Longo | 1 PP no corpo a corpo ou 3 PP à distância | A rolagem indica +1,5 metro no corpo a corpo ou +9 metros à distância, inclusive para arremesso. | Confira a distância até o alvo. |
+| Preciso | 2 PP | A ficha rola o Acerto com vantagem. | Confirme o resultado para o painel. |
+| Lento | Crédito de 2 PP | A ficha exige e gasta a Ação Completa. | Declare o uso da propriedade na mesa. |
+| Desfocado | Crédito de 2 PP por aplicação | A ficha aplica −4 de Acerto por aplicação e limita a escolha a três. | Confirme o resultado para o painel. |
+| Sacrifício | Crédito de 1 PP | A ficha desconta 10 Pontos de Vida ao desferir o golpe. | Declare o uso da propriedade na mesa. |
+| Penetrante | 1 PP por aplicação | A rolagem leva 2 de RD ignorada por aplicação. | Ao aplicar o dano fora do fluxo vinculado, desconte a RD ignorada. |
+| Conjurador | 6 PP, mais o PE do Feitiço | A ficha filtra os Feitiços comuns por pontos de ND até o Bônus de Treinamento, com ação comum, de movimento, bônus ou livre e entrega a alvo ou por área. Após o acerto, cobra o PE normal e libera a conjuração uma vez. | Escolha os alvos e resolva os efeitos do Feitiço conforme o fluxo usado. |
+| Elemental | 2 PP por dado | Depois do dano principal, cada botão rola os d12 do elemento comprado uma vez. Há Ácido, Eletricidade, Fogo e Frio. | Aplique as parcelas ao alvo se estiver fora do fluxo vinculado. |
 
-Conjurador cobra 6 PP na preparação e o custo do Feitiço após o acerto. São elegíveis Feitiços de ação comum, movimento, bônus ou livre com entrega a um alvo ou por área.
+## Fontes do levantamento
 
-## Fontes do catálogo
+- [Catálogo e regras de aquisição do Combatente](https://github.com/medicegabriel/grimorio-fm/tree/d7438c257fdea9149ec3bc87ba40fad10961b675/src/systems/eclesiastes/combatente)
 
-- [Catálogo ativo do Combatente](../src/systems/eclesiastes/combatente/catalogo.js)
-- [Descrições dos poderes](../src/systems/eclesiastes/combatente/catalogo.json)
-- [Propriedades do Golpe Pessoal](../src/systems/eclesiastes/combatente/golpe-pessoal.js)
+- [Cálculo de dano recebido e Durão](https://github.com/medicegabriel/grimorio-fm/blob/d7438c257fdea9149ec3bc87ba40fad10961b675/src/systems/afty/ficha/ficha-dano-recebido.js)
+
+- [Turnos, descansos e reserva de Preparo](https://github.com/medicegabriel/grimorio-fm/blob/d7438c257fdea9149ec3bc87ba40fad10961b675/src/systems/afty/ficha/ficha-sessao.js)
+
+- [Aplicação das habilidades pelo Motor](https://github.com/medicegabriel/grimorio-fm/blob/d7438c257fdea9149ec3bc87ba40fad10961b675/src/systems/afty/afty-efeitos.js)
+
+- [Ataques de Eclesiastes](https://github.com/medicegabriel/grimorio-fm/blob/d7438c257fdea9149ec3bc87ba40fad10961b675/src/systems/eclesiastes/ataques.js)

@@ -74,8 +74,9 @@ for (const [nivel, vagas] of [[1, 1], [2, 1], [4, 1], [5, 2], [6, 2], [13, 3], [
 const comPoderes = ecl(2, ["briga", "sarado", "lutador_de_chao", "corpo_fechado"].map(id));
 const vagasOcupadas = resolveHabilidades(comPoderes, comPoderes.especializacoes, 0, 0, 1);
 confere([vagasOcupadas.exclusivasLutadorUsadas, vagasOcupadas.gastosNoComum, vagasOcupadas.excedeu], [1, 2, true]);
-const outraClasse = resolveHabilidades(ecl(4, ["ecl_cmb_c006"]), [{ id: "lutador", nivel: 2 }, { id: "combatente", nivel: 2 }]);
+const outraClasse = resolveHabilidades(ecl(4, ["ecl_cmb_c028"]), [{ id: "lutador", nivel: 2 }, { id: "combatente", nivel: 2 }]);
 confere([outraClasse.exclusivasLutadorUsadas, outraClasse.gastosNoComum, outraClasse.excedeu], [0, 1, true]);
+confere(outraClasse.concedidas.includes("ecl_cmb_c006"), true, "O fundamento do modelo não ocupa vaga");
 const umTalento = resolveHabilidades(ecl(2), [{ id: "lutador", nivel: 2 }], 1);
 confere([umTalento.exclusivasLutadorUsadas, umTalento.gastosNoComum, umTalento.excedeu], [0, 1, true]);
 const aptidoesPagas = ecl(9, [id("aptidoes_de_luta")]);

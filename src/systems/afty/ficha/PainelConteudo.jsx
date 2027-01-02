@@ -1328,7 +1328,7 @@ export default function PainelConteudo({ derived, sessao, onSessao, alvos = [], 
     <ConfirmacaoAtaque derived={derived} sessao={sessao} alvos={alvos} onOperacaoAlvo={onOperacaoAlvo} />
     {criticos.length > 0 && <>
       <h2 className="afty-card-titulo">Efeito de Crítico</h2>
-      <div className="flex flex-wrap items-center gap-2 text-xs">
+      <div className={`flex flex-wrap items-center gap-2 text-xs${derived.eclesiastes ? " ecl-critico" : ""}`}>
         <select aria-label="Crítico da Arma" className={campo} value={ataqueId} onChange={(e) => setAtaqueId(e.target.value)}><option value="">Selecione o Crítico</option>{criticos.map((r) => <option key={r.id} value={r.id}>{r.rotulo}: {r.total}</option>)}</select>
         <Alvo alvos={alvos} valor={alvo} onValor={setAlvo} rotulo="Alvo do Crítico" />
         <label><input type="checkbox" checked={acertou} onChange={(e) => setAcertou(e.target.checked)} />Acertou</label>
@@ -1338,11 +1338,12 @@ export default function PainelConteudo({ derived, sessao, onSessao, alvos = [], 
           <label><input type="checkbox" checked={superficie} onChange={(e) => setSuperficie(e.target.checked)} />Adjacente ao Alvo do Crítico</label>
           <select aria-label="Dano do Crítico" className={campo} value={danoId} onChange={(e) => setDanoId(e.target.value)}><option value="">Selecione o Dano</option>{(sessao.log ?? []).filter((r) => r.tipo === "dano" && r.critico && r.armaId === linha.id).map((r) => <option key={r.id} value={r.id}>{r.rotulo}: {r.total}</option>)}</select>
         </>}
-        <button type="button" className={botao} disabled={!onOperacaoAlvo || !alvo || !ataque || !acertou} onClick={() => {
+        <button type="button" className={derived.eclesiastes ? "afty-botao" : botao} aria-label="Aplicar Efeito de Crítico"
+          disabled={!onOperacaoAlvo || !alvo || !ataque || !acertou} onClick={() => {
           const p = pedido(), entrada = { operacao: "critico", ataqueId, danoId, acertou, superficie, adjacente: superficie,
             ...(linha.efeitoCritico.grupo === "bastao" ? { distancia } : {}) };
           const r = onOperacaoAlvo(alvo, (s, d, sa, da) => conteudoComAlvo(s, d, sa, da, entrada, p)); setErro(r?.erro ?? null);
-        }}>Aplicar Efeito de Crítico</button>
+        }}>{derived.eclesiastes ? "Aplicar" : "Aplicar Efeito de Crítico"}</button>
       </div>
     </>}
     {sangramentos.map((c) => <div key={c.id} className="flex flex-wrap items-center gap-2 text-xs"><span>Sangramento {c.sangramento.dados}d{c.sangramento.faces}</span>

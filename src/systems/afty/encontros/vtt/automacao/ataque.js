@@ -358,6 +358,7 @@ function resolverOAtaque(ctx) {
     alvo: { id: alvo.id ?? null, defesa, cobertura: pos.cobertura ?? null, camuflagem: pos.camuflagem ?? null, chanceFalha: pos.chanceFalha, flanqueado: !!pos.flanqueado },
     categoria: uso.ataque.categoria ?? null,
     margem: uso.ataque.margem ?? null,
+    criticoPorDefesa: uso.ataque.criticoPorDefesa === true,
     camuflagemD10: rolagensDe(ctx).camuflagemD10 ?? null,
     ajusteDefesa: pos.ajusteDefesa ?? 0,
     atacante: { id: atacanteDe(ctx).id ?? null },

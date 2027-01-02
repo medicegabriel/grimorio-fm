@@ -13,7 +13,7 @@ const metadePositiva = (valor) => Math.max(0, Math.floor(valor / 2));
 export function faixasCombatente(nivel, bt, modTecnica) {
   return {
     T: nivel >= 9 ? metadePositiva(modTecnica) : 0,
-    B: nivel >= 13 ? metadePositiva(bt) : 0,
+    B: metadePositiva(bt),
     E: nivel >= 17 ? 2 : 0,
     M: nivel >= 21 ? 2 : 0,
     A: nivel >= 26 ? 2 : 0,

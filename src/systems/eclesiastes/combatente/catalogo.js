@@ -6,6 +6,13 @@ import { chaveCombatente, requisitosCombatente } from "./requisitos";
 export const idCombatenteEcl = (ref) => `ecl_cmb_${ref.toLowerCase()}`;
 export const ehHabilidadeCombatenteEcl = (id) => typeof id === "string" && id.startsWith("ecl_cmb_");
 export const ehHabilidadeCombatenteAntiga = (id) => typeof id === "string" && id.startsWith("cmb_");
+export const ID_FUNDAMENTO_ARMADILHAS = idCombatenteEcl("c006");
+export const ehModeloArmadilha = (id) => ["c028", "c029", "c030", "c031"].some((ref) => id === idCombatenteEcl(ref));
+export const AMBIENTES_EXPLORADOR = [
+  ["urbano", "Urbano"], ["deserto", "Deserto"], ["floresta", "Floresta"],
+  ["gelo", "Gelo"], ["montanha", "Montanha"], ["aguas", "Lagos e Mares"],
+].map(([id, nome]) => ({ id: idCombatenteEcl(`ambiente_${id}`), nome }));
+const escolhaAmbiente = { id: idCombatenteEcl("ambiente"), label: "Ambiente", opcoes: AMBIENTES_EXPLORADOR };
 
 const niveisBase = { c004: 5, c005: 13, c007: 1, c190: 20 };
 
@@ -29,36 +36,41 @@ const faixa = (canal, chave, extras = {}) => ({
   canal, expr: `ecl_cmb_faixa_${chave.toLowerCase()}`, faixaCombatente: chave, ...extras,
 });
 const armasCorpo = "atq:corpo";
+const metadeBT = "piso(bt / 2)";
 const semArmaduraPesada = "nao ecl_cmb_armadura_pesada e nao ecl_cmb_imovel";
 /** Degraus de quatro níveis depois do nível de aquisição: 0 até lá, 1 aos +4, 2 aos +8... */
 const aCada4 = (desde) => `piso(max(0, nivel_combatente - ${desde}) / 4)`;
 const naPostura = (ref, efeito) => ({ ...efeito, quando: `ecl_cmb_postura_${ref}`, duracao: "temporaria" });
 
 const efeitos = {
-  c007: [
-    { canal: "pontosPreparo", expr: "nivel_combatente + bt" },
-    faixa("defesa", "T", { quando: "ecl_cmb_descendente", duracao: "temporaria" }),
-    { canal: "dadosNomeados", alvo: "d6", quando: "ecl_cmb_silenciosa", expr: "max(1, 1 + piso(mod_sabedoria / 2))", duracao: "temporaria" },
-  ],
+  c007: [{ canal: "pontosPreparo", expr: "nivel_combatente + bt" }],
   c010: [{ canal: "alcanceArma", alvo: armasCorpo, expr: "1.5" }],
   c011: [{ canal: "movimento", quando: "ecl_cmb_impeto", expr: "5", duracao: "temporaria" }],
-  c015: [pericia("atletismo", `2 + ${aCada4(2)}`)],
+  c015: [pericia("atletismo", metadeBT)],
+  c017: [pericia("guerra", metadeBT)],
+  c064: [{ canal: "iniciativa", expr: "piso(mod_presenca / 2)" }],
+  c074: ["acrobacia", "atletismo", "furtividade", "percepcao", "sobrevivencia"].map((id) =>
+    pericia(id, metadeBT, { quando: "ecl_cmb_ambiente_explorado" })),
   c091: [
-    pericia("acrobacia", `2 + ${aCada4(5)}`),
+    pericia("acrobacia", metadeBT),
     { canal: "resistirManobra", alvo: "agarrar", expr: "2" },
     { canal: "resistirManobra", alvo: "derrubar", expr: "2" },
   ],
+  passos_evasivos: [{ canal: "defesa", quando: "ecl_cmb_escaramuca", expr: metadeBT }],
+  reflexos_acrobaticos: [{ canal: "bonusTR", alvo: "reflexos", quando: "ecl_cmb_escaramuca", expr: `3 + ${aCada4(13)}` }],
+  c095: [{ canal: "nivelDano", quando: "ecl_cmb_sucesso_ativo", expr: `4 + 2 * ${aCada4(9)}` }],
   c019: [{ canal: "margemCritico", expr: "1", grupoNaoAcumula: "ecl_cmb_critico" }],
   c020: [{ canal: "dadosCritico", expr: "1" }],
+  c025: [{ canal: "danoBonus", alvo: "grupo:tiro", expr: "6" }],
   c114: [{ canal: "margemCritico", expr: "2", grupoNaoAcumula: "ecl_cmb_critico" }],
   c047: [pericia("furtividade")],
   c060: [pericia("prestidigitacao", "max(0, mod_inteligencia)"), pericia("furtividade", "max(0, mod_inteligencia)")],
-  c061: [pericia("furtividade", `2 + ${aCada4(5)}`)],
+  c061: [pericia("furtividade")],
   c092: [
     faixa("defesa", "T", { quando: semArmaduraPesada }),
     { canal: "bonusTR", alvo: "reflexos", quando: semArmaduraPesada, expr: "ecl_cmb_faixa_t" },
   ],
-  c027: [pericia("sobrevivencia")],
+  c027: [pericia("sobrevivencia", metadeBT)],
   c035: [
     { canal: "danoBonus", alvo: "treinada", expr: "2" },
     { canal: "nivelDano", alvo: "treinada", expr: "1" },
@@ -80,9 +92,11 @@ const efeitos = {
     naPostura("c086", { canal: "danoBonus", expr: `3 + 3 * ${aCada4(5)}` }),
   ],
   c115: [
-    naPostura("c115", { canal: "defesa", expr: `2 + ${aCada4(5)}` }),
+    naPostura("c115", { canal: "defesa", expr: metadeBT }),
     naPostura("c115", { canal: "margemCritico", expr: "min(2, 1 + piso(nivel_combatente / 13))" }),
   ],
+  c128: [{ canal: "nivelDano", alvo: "basico", expr: `2 + 2 * ${aCada4(13)}`,
+    quando: "ecl_cmb_postura_c128 e ecl_cmb_armadura_pesada", duracao: "temporaria" }],
   c129: [
     naPostura("c129", { canal: "bonusAcerto", expr: `3 + ${aCada4(13)}` }),
     naPostura("c129", { canal: "defesa", expr: "-4" }),
@@ -108,11 +122,11 @@ const efeitos = {
 
 const entradas = dados.filter((p) => p.id !== idCombatenteEcl("c008")).map((p) => {
   const ref = p.id.slice(8);
-  const tipo = ref === "c006" ? "nivel" : p.tipo;
+  const tipo = p.tipo;
   return {
     ...p, tipo,
     nivel: niveisBase[ref] ?? p.nivel ?? 2,
-    especializacaoId: "combatente", automatica: tipo === "base",
+    especializacaoId: "combatente", automatica: tipo === "base" || tipo === "fundamento",
     acessoGeral: p.linhagem === "Gerais" || /acesso geral/i.test(p.requisitosTexto),
     ...(fontes[ref] ? { fontes: fontes[ref] } : {}),
     // A entrada em PP marca a postura (En Garde é postura sem o nome).
@@ -125,6 +139,11 @@ const nomes = new Map(entradas.map((p) => [chaveCombatente(p.nome), p.id]));
 nomes.set("golpe especial", idCombatenteEcl("c007"));
 nomes.set("golpe pessoal", idCombatenteEcl("c007"));
 nomes.set("regra armadilhas", idCombatenteEcl("c006"));
+for (const [antigo, ref] of Object.entries({
+  "Audácia": "c045", "Escaramuça": "c137", "Escaramuça Superior": "c179",
+  "Cobrir de Pólvora": "c096", "Estampido Ensurdecedor": "c160",
+  "Entrada Triunfal": "c184", "Armadilha: Cabo de Contenção": "c030",
+})) nomes.set(chaveCombatente(antigo), idCombatenteEcl(ref));
 const aptidoesId = entradas.find((p) => p.nome === "Aptidões de Combate").id;
 const aptidoes = {
   id: "ecl_cmb_aptidao", label: "Aptidão", repetivel: true,
@@ -165,6 +184,8 @@ export const HABILIDADES_COMBATENTE_ECL = [
     requisitos: requisitosCombatente(p.requisitosTexto, nomes),
     ...(p.id === aptidoesId ? { escolha: aptidoes } : {}),
     ...(p.id === ESTILO_UNICO_ID ? { escolha: estiloUnico } : {}),
+    ...(p.id === idCombatenteEcl("c073") ? { escolha: escolhaAmbiente } : {}),
+    ...(p.id === idCombatenteEcl("c074") ? { escolha: { ...escolhaAmbiente, distintaDe: idCombatenteEcl("c073") } } : {}),
   })),
   ...aprimoramentos,
 ];
@@ -202,7 +223,7 @@ export function migrarCombatenteEcl(ficha) {
   for (const antiga of ficha.habilidades.filter(ehHabilidadeCombatenteAntiga)) {
     const nome = antiga.slice(4).replaceAll("_", " ");
     const nova = COMBATENTE_ECL_POR_ID[nomes.get(chaveCombatente(nome))];
-    if (nova?.tipo === "nivel") habilidades.add(nova.id);
+    if (nova?.tipo === "nivel" || nova?.tipo === "fundamento") habilidades.add(nova.id);
     else if (!nova) anteriores.add(antiga);
     if (nova?.id === aptidoesId && Array.isArray(escolhasHabilidade[antiga])) {
       const opcoes = escolhasHabilidade[antiga].map((id) => id.endsWith("_aura") ? idCombatenteEcl("aptidao_au")

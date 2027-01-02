@@ -3,8 +3,10 @@ import { AlertTriangle, ChevronDown, ChevronRight } from "lucide-react";
 
 import { DicaDeTexto, NumeroComFontes } from "../../ui/fontes";
 import { sinalDe } from "../../ui/formato";
-import { pedidoAcertoDeFeitico, pedidoDano } from "../abas-g2/rolagens-acoes";
+import { pedidoAcerto, pedidoAcertoDeFeitico, pedidoDano } from "../abas-g2/rolagens-acoes";
 import { danoMaximizado, travaDoFeitico } from "../abas-g2/rolagem-g2";
+import PainelAtaquesEcl from "../../../eclesiastes/PainelAtaquesEcl";
+import { useAtaqueDaLinhaEcl } from "../../../eclesiastes/usar-ataque-ecl";
 import { curaNoGasto, rotuloBloco, recursoDeCuraConteudo } from "../../afty-cura";
 import { tituloCustoFeitico, TIPO_FEITICO_LABEL } from "../../afty-feiticos";
 import { textoDaEscada, TM_ACAO_LABEL } from "../../afty-tecnicas-marciais";
@@ -59,25 +61,31 @@ function Secao({ titulo, controles = null, children }) {
  * A marca é CONSUMIDA pelo Dano. Ela some depois de usada, senão o próximo golpe
  * herdaria um crítico que não é dele.
  */
-function LinhaDano({ e, rolar, critico, onCritico, destacado, onImbuir, modoDano, onArma, onAmpla, rodadaArmas, onAtaqueBasico, prova }) {
+function LinhaDano({ e, rolar, critico, onCritico, destacado, onImbuir, modoDano, onArma, onAmpla, rodadaArmas, onAtaqueBasico, combate, prova }) {
   const raiz = useDestaque(destacado);
+  const ataque = useAtaqueDaLinhaEcl(combate, e);
+  const acertoTexto = ataque?.acertoTexto ?? e.acertoTexto;
   const feiticoImbuido = e.imbuir?.escolhido ?? null;
   const condicoesImbuidas = feiticoImbuido?.propriedades?.find((p) => p.id === "condicoes")?.valor;
   const cdImbuida = feiticoImbuido?.propriedades?.find((p) => p.id === "cd")?.valor;
-  const modoVisual = modoDano !== "normal" ? modoDano : critico ? "critico" : "normal";
+  const modoVisual = ataque?.pendente.especial ? (ataque.pendente.especial.critico ? "critico" : "normal")
+    : modoDano !== "normal" ? modoDano : critico || ataque?.pendente.golpe?.critico ? "critico" : "normal";
   /* ⚠ O MODO NORMAL TAMBÉM MOSTRA A FÓRMULA SOMADA (autor, 2026-09-16: "Pq fica o
      +1d8 +1d10 +5d8 ao lado do Dano e não no dano?"). Ele mostrava o `texto` do
      golpe e um chip para cada grupo que chegou depois (Aura Elemental, Canalizar,
      Sintonizada, Auxiliares), enquanto o clique e o total do hover já rolavam
      tudo junto. Os chips ainda duplicaram dado duas vezes (o `1d4` do degrau e o
      `1d6` do Ajuste). De onde cada dado veio é o hover que diz. */
-  const danoExibido = modoVisual === "critico"
+  const danoBase = modoVisual === "critico"
     ? e.formulaCritico
     : modoVisual === "raio_negro" ? e.formulaRaioNegro : (e.formulaNormal ?? e.texto);
-  const maximo = prova ? danoMaximizado(prova(pedidoDano(e, modoVisual))) : null;
+  const previa = ataque?.previaDeDano(modoVisual);
+  const danoExibido = previa?.formula ?? `${danoBase}${ataque?.danoExtraTexto(modoVisual) ?? ""}`;
+  const maximo = prova ? danoMaximizado(prova(previa?.pedido ?? ataque?.dano(modoVisual) ?? pedidoDano(e, modoVisual))) : null;
   const rolarModo = (modoDano) => {
-    const resultado = rolar({ tipo: "dano", rotulo: e.nome, grupos: e.gruposDano, modoDano, rerrola: e.rerrola, linhaArma: e,
-      consomeAcoesAddon: e.consomeAcoesAddon });
+    if (ataque?.aguardaAtaque) return;
+    const normal = pedidoDano(e, modoDano);
+    const resultado = rolar({ ...(ataque?.dano(modoDano) ?? normal), consomeAcoesAddon: e.consomeAcoesAddon }, ataque?.resolver(modoDano));
     if (resultado && critico) onCritico(false);
   };
   return (
@@ -145,39 +153,37 @@ function LinhaDano({ e, rolar, critico, onCritico, destacado, onImbuir, modoDano
         )}
         {e.acerto != null && (
           <span className="afty-rotulo text-[11px] whitespace-nowrap" title={e.acertoAtaque}>
-            Acerto{" "}
+            {!ataque && "Acerto "}
             <NumeroComFontes
               /* Com dado somado à jogada (Manobra de Ajuste), a linha mostra a
                  rolagem inteira: "+56 + 1d6". Ver `dadosAtaque`. */
-              valor={e.acertoTexto ?? e.acerto}
-              formatar={!e.acertoTexto}
-              partes={e.partesAcerto}
-              total={e.acertoTexto ?? sinalDe(e.acerto)}
+              valor={ataque ? `Atacar ${acertoTexto ?? sinalDe(e.acerto)}` : acertoTexto ?? e.acerto}
+              formatar={!ataque && !acertoTexto}
+              partes={ataque?.partesAcerto ?? e.partesAcerto}
+              total={acertoTexto ?? sinalDe(e.acerto)}
               className="afty-valor text-[11px]"
               ancora="direita"
+              indisponivel={!!ataque?.motivo}
+              titulo={ataque?.motivo}
               onRolar={() => {
-                const r = rolar({
-                  tipo: "teste",
-                  rotulo: `${e.nome} · Acerto`,
-                  bonus: e.acerto,
-                  dados: e.acertoDados,
-                  margem: e.margemCritico,
-                  linhaArma: e,
-                });
-                if (r) onCritico(r.critico);
+                if (ataque?.motivo) return;
+                const r = rolar(ataque?.acerto ?? pedidoAcerto(e), ataque?.efetuar);
+                if (r) { onCritico(r.critico); ataque?.aposRolar(); }
               }}
             />
           </span>
         )}
         <NumeroComFontes
-          valor={danoExibido}
+          valor={ataque ? `Dano ${danoExibido}` : danoExibido}
           /* As pilhas Critável, Não Critável e Fixo (autor, 2026-09-15). O rodapé
              é a rolagem inteira do modo que o botão vai rolar. */
-          partes={e.hoverDano?.partes ?? e.partes}
-          total={modoVisual === "normal" ? (e.hoverDano?.total ?? e.totalFontes ?? e.total) : danoExibido}
+          partes={previa?.partes ?? e.hoverDano?.partes ?? e.partes}
+          total={modoVisual === "normal" && !ataque?.temPendente && !previa ? (e.hoverDano?.total ?? e.totalFontes ?? e.total) : danoExibido}
           formatar={false}
           className="afty-valor text-[13px] whitespace-nowrap"
           ancora="direita"
+          indisponivel={!!ataque?.aguardaAtaque}
+          titulo={ataque?.aguardaAtaque ? "Role Atacar Primeiro" : undefined}
           onRolar={() => {
             rolarModo(modoVisual);
           }}
@@ -202,6 +208,7 @@ function LinhaDano({ e, rolar, critico, onCritico, destacado, onImbuir, modoDano
           <span className="afty-chip" title={e.golpeComAura.nome}>TR CD {e.golpeComAura.cd}</span>
         )}
       </div>
+      <PainelAtaquesEcl ataque={ataque} arma={e} rolar={rolar} combate={combate} aoErrar={() => onCritico(false)} />
       {e.imbuir && (
         <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
           <span className="afty-rotulo text-[11px]">Imbuir</span>
@@ -1358,6 +1365,7 @@ export default function AbaAcoes({
   /* ⚠ NÓ PRONTO também: o montador do Golpe Especial (2026-09-24) paga PE e
      cobra o dano do Sacrifício, e isso é sessão. */
   golpeEspecial = null,
+  combateEclesiastes = null, apoioEclesiastes = null,
   gatilhosTreino = [], onGatilhoTreino = null,
   onArma = null, onAmpla = null, turnoArmas = 0, rodadaArmas = 0,
   // O contador de usos das habilidades fixadas no Rápido. Ver `ItemDeFicha`.
@@ -1384,8 +1392,68 @@ export default function AbaAcoes({
   // amanhã com um crítico de hoje engatilhado.
   const [criticos, setCriticos] = useState({});
 
+  const secaoDano = dano.length > 0 && (
+    <Secao
+      titulo="Dano"
+      controles={(
+        <>
+          {onPrimeiroKokusen && derived.primeiroKokusen?.disponivel && (
+            <button
+              type="button"
+              className="afty-botao text-[11px]"
+              data-afty-tom={derived.primeiroKokusen.marcado ? "destaque" : undefined}
+              aria-pressed={derived.primeiroKokusen.marcado}
+              onClick={() => onPrimeiroKokusen(!derived.primeiroKokusen.marcado)}
+            >
+              Primeiro Kokusen
+            </button>
+          )}
+          <button
+            type="button"
+            className="afty-botao text-[11px]"
+            data-afty-tom={modoDanoAtivo === "critico" ? "destaque" : undefined}
+            aria-pressed={modoDanoAtivo === "critico"}
+            onClick={() => setModoDano(modoDanoAtivo === "critico" ? "normal" : "critico")}
+          >
+            Crítico
+          </button>
+          {temRaioNegro && (
+            <button
+              type="button"
+              className="afty-botao text-[11px]"
+              data-afty-tom={modoDanoAtivo === "raio_negro" ? "destaque" : undefined}
+              aria-pressed={modoDanoAtivo === "raio_negro"}
+              onClick={() => setModoDano(modoDanoAtivo === "raio_negro" ? "normal" : "raio_negro")}
+            >
+              Raio Negro
+            </button>
+          )}
+        </>
+      )}
+    >
+      {dano.map((e) => (
+        <LinhaDano
+          key={(e.chaveArma ?? e.id) + ":" + turnoArmas}
+          e={e}
+          rolar={rolar}
+          critico={!!criticos[(e.chaveArma ?? e.id) + ":" + turnoArmas]}
+          onCritico={(v) => setCriticos((c) => ({ ...c, [(e.chaveArma ?? e.id) + ":" + turnoArmas]: v }))}
+          destacado={destaque === `dano:${e.id}`}
+          onImbuir={onImbuir}
+          onAtaqueBasico={onAtaqueBasico}
+          modoDano={modoDanoAtivo}
+          onArma={onArma} onAmpla={onAmpla} rodadaArmas={rodadaArmas}
+          combate={combateEclesiastes}
+          prova={prova}
+        />
+      ))}
+    </Secao>
+  );
+
   return (
     <div className="space-y-3">
+      {derived.eclesiastes && secaoDano}
+      {apoioEclesiastes && <div className="ecl-apoios grid gap-2">{apoioEclesiastes}</div>}
       {adaptacao}
       {/* Antes do Rápido: os olhos mudam o custo em PE de tudo que vem abaixo. */}
       {bloodfeast}
@@ -1435,63 +1503,7 @@ export default function AbaAcoes({
         </Secao>
       )}
 
-      {dano.length > 0 && (
-        <Secao
-          titulo="Dano"
-          controles={(
-            <>
-              {onPrimeiroKokusen && derived.primeiroKokusen?.disponivel && (
-                <button
-                  type="button"
-                  className="afty-botao text-[11px]"
-                  data-afty-tom={derived.primeiroKokusen.marcado ? "destaque" : undefined}
-                  aria-pressed={derived.primeiroKokusen.marcado}
-                  onClick={() => onPrimeiroKokusen(!derived.primeiroKokusen.marcado)}
-                >
-                  Primeiro Kokusen
-                </button>
-              )}
-              <button
-                type="button"
-                className="afty-botao text-[11px]"
-                data-afty-tom={modoDanoAtivo === "critico" ? "destaque" : undefined}
-                aria-pressed={modoDanoAtivo === "critico"}
-                onClick={() => setModoDano(modoDanoAtivo === "critico" ? "normal" : "critico")}
-              >
-                Crítico
-              </button>
-              {temRaioNegro && (
-                <button
-                  type="button"
-                  className="afty-botao text-[11px]"
-                  data-afty-tom={modoDanoAtivo === "raio_negro" ? "destaque" : undefined}
-                  aria-pressed={modoDanoAtivo === "raio_negro"}
-                  onClick={() => setModoDano(modoDanoAtivo === "raio_negro" ? "normal" : "raio_negro")}
-                >
-                  Raio Negro
-                </button>
-              )}
-            </>
-          )}
-        >
-          {dano.map((e) => (
-            <LinhaDano
-              key={(e.chaveArma ?? e.id) + ":" + turnoArmas}
-              e={e}
-              rolar={rolar}
-              critico={!!criticos[(e.chaveArma ?? e.id) + ":" + turnoArmas]}
-              onCritico={(v) => setCriticos((c) => ({ ...c, [(e.chaveArma ?? e.id) + ":" + turnoArmas]: v }))}
-              destacado={destaque === `dano:${e.id}`}
-              onImbuir={onImbuir}
-              onAtaqueBasico={onAtaqueBasico}
-              modoDano={modoDanoAtivo}
-              onArma={onArma} onAmpla={onAmpla} rodadaArmas={rodadaArmas}
-              prova={prova}
-            />
-          ))}
-        </Secao>
-      )}
-
+      {!derived.eclesiastes && secaoDano}
       {cura.length > 0 && (
         <Secao titulo="Cura">
           {cura.map((l) => (

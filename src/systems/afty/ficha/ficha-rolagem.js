@@ -41,21 +41,26 @@ export function rolarDados(quantidade, faces, rng = Math.random) {
 }
 
 // Uma troca de dado recompõe o mesmo resultado, sem sortear bônus ou extras.
-function resultadoD20({ d20, modo, bonus, somaExtras, minimoNatural, margem, cd, tipoTeste }) {
+function resultadoD20({ d20, modo, bonus, somaExtras, minimoNatural, margem, cd, tipoTeste, criticoPorDefesa, limiarEmperrar }) {
   const dupla = d20.length > 1 && (modo === "vantagem" || modo === "desvantagem");
   const escolhido = !dupla ? d20[0] : modo === "vantagem" ? Math.max(...d20) : Math.min(...d20);
   const natural = Math.max(escolhido, Math.trunc(Number(minimoNatural) || 0));
-  const total = natural + bonus + somaExtras;
   const cdFinal = cd == null ? null : Math.trunc(Number(cd));
   const ataque = tipoTeste === "ataque";
+  const regraEcl = ataque && criticoPorDefesa && Number.isFinite(cdFinal);
+  const atingiuMargem = (regraEcl ? escolhido : natural) >= Math.max(2, Math.trunc(margem) || 20);
+  const bonusMargem = regraEcl && atingiuMargem ? 10 : 0;
+  const total = natural + bonus + somaExtras + bonusMargem;
   const sucesso = ataque && natural === 20 ? true : ataque && natural === 1 ? false
     : Number.isFinite(cdFinal) ? total >= cdFinal : null;
   return {
     descartado: dupla ? (d20[0] === escolhido ? 1 : 0) : null,
     natural, ...(natural !== escolhido ? { naturalOriginal: escolhido } : {}), total,
     cd: Number.isFinite(cdFinal) ? cdFinal : null, sucesso,
-    critico: natural >= Math.max(2, Math.trunc(margem) || 20) && (!ataque || sucesso !== false),
+    ...(regraEcl ? { bonusMargem } : {}),
+    critico: regraEcl ? sucesso === true && total >= cdFinal + 10 : atingiuMargem && (!ataque || sucesso !== false),
     pifia: natural === 1,
+    ...(limiarEmperrar ? { emperrou: escolhido <= limiarEmperrar } : {}),
   };
 }
 
@@ -73,7 +78,7 @@ export function recalculaTesteD20(rolagem, d20) {
  * de 2 aplicado). Sem ela, crítico é só no 20 natural.
  */
 export function rolarTeste(
-  { rotulo, detalhe, bonus = 0, dados = [], modo = "normal", margem = 20, cd = null, minimoNatural = 0, tipoTeste = "teste", linhaArma = null, periciaId = null, resistenciaId = null, contextoConteudo = null, contextoTurno = null, fontes = null },
+  { rotulo, detalhe, bonus = 0, dados = [], modo = "normal", margem = 20, cd = null, minimoNatural = 0, tipoTeste = "teste", linhaArma = null, periciaId = null, resistenciaId = null, contextoConteudo = null, contextoTurno = null, fontes = null, criticoPorDefesa = false, limiarEmperrar = 0 },
   rng = Math.random,
 ) {
   const bonusInt = Math.trunc(Number(bonus) || 0);
@@ -88,12 +93,14 @@ export function rolarTeste(
   const textoExtras = extras.map((d) => `${d.qtd}d${d.faces}`).join(" + ");
   const dupla = modo === "vantagem" || modo === "desvantagem";
   const d20 = rolarDados(dupla ? 2 : 1, 20, rng);
-  const resultado = resultadoD20({ d20, modo, bonus: bonusInt, somaExtras, minimoNatural, margem, cd, tipoTeste });
+  const resultado = resultadoD20({ d20, modo, bonus: bonusInt, somaExtras, minimoNatural, margem, cd, tipoTeste, criticoPorDefesa, limiarEmperrar });
   return {
     id: novoId(),
     ts: Date.now(),
     tipo: "teste",
     tipoTeste,
+    ...(criticoPorDefesa ? { criticoPorDefesa } : {}),
+    ...(limiarEmperrar ? { limiarEmperrar } : {}),
     margemCritico: Math.max(2, Math.trunc(margem) || 20),
     minimoNatural: Math.max(0, Math.trunc(minimoNatural) || 0),
     ...(periciaId ? { periciaId } : {}),
@@ -134,7 +141,7 @@ export function rolarDano(
        campo, nada muda. A marca `explosiva` continua só escrevendo o "!" na fórmula. */
     explosao = null,
     /* O que o Encontro e a mesa leem da rolagem de um Feitiço do Eclesiastes (`feiticos/resumo.js`). */
-    feiticoEcl = null, golpePessoal = null,
+    feiticoEcl = null, golpePessoal = null, ataqueEcl = null,
   },
   rng = Math.random,
 ) {
@@ -179,6 +186,7 @@ export function rolarDano(
   const fixoPorExplosao = Math.max(0, Math.trunc(Number(explosao?.fixoPorDado) || 0));
   let total = 0;
   let subtotalRaioNegro = 0;
+  let danoPorMaximos = 0;
   for (const g of lista) {
     const criticoAtivo = ["critico", "raio_negro"].includes(modo);
     const multDados = criticoAtivo && grupoMultiplicavel(g) ? multiplicadorCriticoDoGrupo(g) : 1;
@@ -203,10 +211,14 @@ export function rolarDano(
     rolados.push(...extras);
     explodidos.push(...extras);
     const fixoGerado = extras.length * fixoPorExplosao;
+    const maximos = g.fixoPorMaximo ? dadosGrupo.filter((n) => n === g.faces).length : 0;
+    const fixoPorMaximos = maximos * (g.fixoPorMaximo ?? 0);
+    danoPorMaximos += fixoPorMaximos;
     const somaDados = dadosGrupo.reduce((s, n) => s + n, 0) + extras.reduce((s, n) => s + n, 0);
     const multiplicaNoRaio = modo === "raio_negro" && grupoNoRaioNegro(g);
     gruposRolados.push({ nome: g.nome, tipoDano: g.tipoDano ?? linhaArma?.tipoDano ?? null,
-      momento: g.momento, total: somaDados + g.fixo + fixoGerado,
+      momento: g.momento, total: somaDados + g.fixo + fixoGerado + fixoPorMaximos,
+      ...(maximos ? { maximos, fixoPorMaximos } : {}),
       ...(modo === "raio_negro" ? { subtotalRaioNegro: multiplicaNoRaio ? somaDados : 0 } : {}),
       ...(detalharDados ? { quantidade: dadosGrupo.length, faces: g.faces } : {}) });
     /* ⚠ SÓ OS DADOS CRITÁVEIS vão para o 1,5x do Raio Negro (autor, 2026-09-15).
@@ -214,7 +226,7 @@ export function rolarDano(
        junto até aqui. */
     if (multiplicaNoRaio) subtotalRaioNegro += somaDados;
     else total += somaDados;
-    total += g.fixo + fixoGerado;
+    total += g.fixo + fixoGerado + fixoPorMaximos;
   }
   if (modo === "raio_negro") {
     // "dano adicional igual a metade do total": o total mais a metade, com piso
@@ -224,7 +236,7 @@ export function rolarDano(
   total = Math.floor(total * multiplicadorFinalDosGrupos(lista));
   const soma = rolados.reduce((s, n) => s + n, 0);
   const ajuste = total - soma;
-  const formulaBase = formulaModoDano(lista, modo);
+  const formulaBase = [formulaModoDano(lista, modo), danoPorMaximos].filter(Boolean).join(" + ");
   return {
     id: novoId(),
     ts: Date.now(),
@@ -244,6 +256,8 @@ export function rolarDano(
     ...(explodidos.length ? { explosao: { dados: explodidos, fixo: explodidos.length * fixoPorExplosao } } : {}),
     ...(feiticoEcl ? { feiticoEcl } : {}),
     ...(golpePessoal ? { golpePessoal } : {}),
+    ...(ataqueEcl ? { ataqueEcl } : {}),
+    ...(danoPorMaximos ? { danoPorMaximos } : {}),
     // Recibo dos tipos para o consumidor CL1, com os dados elegíveis ao adicional do Raio Negro.
     gruposRolados,
     rerrolados,

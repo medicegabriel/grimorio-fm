@@ -28,10 +28,12 @@ import { normalizaConcedido, comConcessao, semConcessao } from "../afty-concessa
 import { condicoesSemAplicacaoAutomatica, saldoParaUso, usandoEmMesa } from "./ficha-modo-mesa";
 import { CHAVE_INDOMAVEL, custoManutencaoFuria, encerrarCenaLutador, encerrarFuriaLutador, podeEvitarMorteIndomavel,
   preferenciasLutador, registrarGatilhoFuria, virarRodadaLutador } from "../../eclesiastes/lutador/combate";
-import { encerraPreparoCombatente, iniciaPreparoCombatente, passarTurnoCombatente } from "../../eclesiastes/combatente/combate";
+import { encerraPreparoCombatente, iniciaPreparoCombatente, passarTurnoCombatente, temPoderCombatente } from "../../eclesiastes/combatente/combate";
+import { iniciaDiscursoMotivador } from "../../eclesiastes/combatente/estrategista";
 import { idCj } from "../../eclesiastes/conjurador/catalogo";
 import { camposDaConjuracaoEcl } from "../../eclesiastes/feiticos/classe";
 import { definirAcaoAddon, consumirAcoesAddon, encerrarAcoesAddon } from "../afty-acoes-addon";
+import { CHAVE_SURTO_ECL } from "../../eclesiastes/pacotes-nativos";
 import { maximosRecursosNaSessao } from "../afty-addons";
 import { ajustarAlmaAtual } from "../afty-alma-regime";
 import {
@@ -3076,7 +3078,7 @@ export function iniciaCombate(sessao, derived = null) {
   const sobrou = listaDescida(sessao.buffs, (b) => (b?.rec && b.proximoTurno ? null : b));
   if (sobrou !== sessao.buffs) sessao = { ...sessao, buffs: sobrou };
   sessao = cenaNovaDoGolpe(
-    iniciaTurnoArmas(avancaArmasTransformaveis(aplicaPatchCombate(sessao, { ativo: true }), true), { novaRodada: true }),
+    iniciaTurnoArmas(avancaArmasTransformaveis(aplicaPatchCombate(sessao, { ativo: true }, derived), true), { novaRodada: true }),
   );
   if (!derived) return sessao;
   sessao = semSurpresaDoFamiliar(sessao, derived);
@@ -3159,6 +3161,7 @@ const PREFIXOS_DE_RECARGA_LONGA = [
   "criacao:",  // item consumível criado por Feitiço: "uma vez por descanso longo"
 ];
 const USOS_LONGOS_AVULSOS = new Set([
+  CHAVE_SURTO_ECL,
   "aptidao:anular_tecnica",  // "por descanso longo"
   "aptidao:aura_anuladora",  // "Você recupera esses usos em um descanso longo"
 ]);
@@ -3289,7 +3292,14 @@ export function descansar(sessao, derived, { marioneteId = null, tipo = "longo" 
     rodada: 0,
     propriedadesArmas: iniciaTurnoArmas(sessao, { novaRodada: true }).propriedadesArmas,
     ...(sessao.lutadorEcl ? { lutadorEcl: preferenciasLutador(sessao) } : {}),
-    ...(sessao.combatenteEcl ? { combatenteEcl: { golpePessoal: sessao.combatenteEcl.golpePessoal } } : {}),
+    ...(sessao.combatenteEcl ? { combatenteEcl: {
+      golpePessoal: sessao.combatenteEcl.golpePessoal,
+      ambienteAtual: sessao.combatenteEcl.ambienteAtual,
+      planejamento: sessao.combatenteEcl.planejamento,
+      pistasExplorador: sessao.combatenteEcl.pistasExplorador,
+      armadilhas: sessao.combatenteEcl.armadilhas,
+      instalacoesArmadilha: sessao.combatenteEcl.instalacoesArmadilha,
+    } } : {}),
     // A Guarda volta a zero com a rodada: fora de combate não há guarda erguida,
     // e o próximo `iniciaCombate` (ou a saída da rodada 0) a reergue cheia.
     guardaGolpes: 0,
@@ -3948,7 +3958,12 @@ function semAmpliacoesRecursos(combate, derived = null) {
 
 /** A mudança de combate encerra o Ápice e cobra a Exaustão da rodada aberta. */
 export function aplicaPatchCombate(sessao, parcial, derived = null) {
-  if (parcial?.ativo === true && !sessao.combate?.ativo) sessao = novaCenaMahoraga(sessao, derived);
+  if (parcial?.ativo === true && !sessao.combate?.ativo) {
+    sessao = novaCenaMahoraga(sessao, derived);
+    if (temPoderCombatente(derived, "c184")) {
+      sessao = iniciaDiscursoMotivador(sessao, derived);
+    }
+  }
   if (parcial?.ativo === false) {
     const fontes = { ...(sessao.pvTempFontes ?? {}) };
     delete fontes["slime:vigor"];
@@ -3958,8 +3973,12 @@ export function aplicaPatchCombate(sessao, parcial, derived = null) {
   if (parcial?.ativo === false && sessao.lutadorEcl) sessao = encerrarCenaLutador(sessao);
   if (parcial?.ativo === false && sessao.combatenteEcl) {
     sessao = { ...sessao, combatenteEcl: { ...sessao.combatenteEcl, acaoAtacar: null, duelo: null,
-      fluxoTemp: 0, fluxoPendente: 0, ataques: 0, acertosConfirmados: 0, renovacaoRodada: null, ultimaDeclaracaoDuelo: null,
-      golpeNaRodada: null, golpeEmCurso: null, autossuficienteUsado: false } };
+      fluxoTemp: 0, fluxoPendente: 0, ataques: 0, acertosConfirmados: 0, renovacaoRodada: null,
+      duelosPendentes: {}, duelosDeMesa: 0, golpeNaRodada: null, golpeEmCurso: null, autossuficienteUsado: false,
+      ataqueEspecial: null, fioDoVazio: null, disparoUnico: false, surtoRodada: null,
+      acoesEstrategista: [], cargasPistoleiro: {}, mirasPorArma: {}, devastacao: null, arremessosPotentes: null,
+      percursoEscaramuca: null, sucessoAtraiSucesso: null, remotoArmadilhaRodada: null,
+      discursoEntrada: null, retiradaRecebida: null, ultimoAtaqueArsenal: null, trocaArsenal: null } };
   }
   /* O fim do combate desmancha a Expansão no ar, com a Exaustão de Técnica de
      sempre (Etapa 9): fora de combate a bancada zera o estado, e deixá-la

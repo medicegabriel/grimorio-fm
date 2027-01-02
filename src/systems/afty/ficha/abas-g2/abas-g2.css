@@ -156,7 +156,7 @@
 .e-g2 .m-secao-dano .m-linha-topo > .m-metas { grid-row: 1; grid-column: metas; }
 .e-g2 .m-secao-dano .m-acoes > .m-rolar { grid-row: 1; grid-column: acerto; }
 .e-g2 .m-secao-dano .m-acoes > .m-rolar-dano { grid-column: dano; }
-.e-g2 .m-secao-dano :is(.m-motivos, .m-detalhe) { grid-column: 1 / -1; }
+.e-g2 .m-secao-dano :is(.m-motivos, .m-detalhe, .ecl-ataque-modos) { grid-column: 1 / -1; }
 @container dano (max-width: 719px) {
   .e-g2 .m-secao-dano > .m-secao-corpo { grid-template-columns: [nome metas] minmax(0, 1fr) [acerto] auto [dano] auto [fim]; }
   .e-g2 .m-secao-dano .m-linha { grid-template-rows: auto auto; row-gap: 2px; }

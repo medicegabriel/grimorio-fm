@@ -82,7 +82,8 @@ import {
 } from "../eclesiastes/lutador/catalogo";
 import { APRIMORAMENTOS_FURIA } from "../eclesiastes/lutador/furia-v2";
 import {
-  COMBATENTE_ECL_POR_ID, HABILIDADES_COMBATENTE_ECL, ehHabilidadeCombatenteAntiga, ehHabilidadeCombatenteEcl,
+  COMBATENTE_ECL_POR_ID, HABILIDADES_COMBATENTE_ECL, ID_FUNDAMENTO_ARMADILHAS, ehModeloArmadilha,
+  ehHabilidadeCombatenteAntiga, ehHabilidadeCombatenteEcl,
 } from "../eclesiastes/combatente/catalogo";
 import { avaliarRequisitoCombatente } from "../eclesiastes/combatente/requisitos";
 import { fonteDeAprimoramentoValida } from "../eclesiastes/combatente/progressao";
@@ -6357,7 +6358,7 @@ export function habilidadesConcedidasPelasEspecializacoes(escolhidasEspec = [], 
   const nivelLutador = niveis.lutador ?? 0;
   const nativas = eclesiastes ? [
     ...HABILIDADES_LUTADOR_ECL.filter((h) => h.automatica && nivelLutador >= h.nivel),
-    ...HABILIDADES_COMBATENTE_ECL.filter((h) => h.automatica && (niveis.combatente ?? 0) >= h.nivel),
+    ...HABILIDADES_COMBATENTE_ECL.filter((h) => h.tipo === "base" && (niveis.combatente ?? 0) >= h.nivel),
   ] : [];
   return [...AFTY_HABILIDADES
     .filter((h) => (h.automatica || (todaBase && h.tipo === "base"))
@@ -6526,8 +6527,11 @@ export function resolveEscolhasHabilidade({
     const original = BY_ID[habId];
     const hab = original && { ...original, escolha: escolhasPorHabilidade[habId] ?? original.escolha };
     if (!hab?.escolha) continue;
+    const distintaDe = hab.escolha.distintaDe;
+    const outraEscolha = distintaDe && escolhidasIds.includes(distintaDe) && Array.isArray(escolhasHabilidade?.[distintaDe])
+      ? escolhasHabilidade[distintaDe].find((id) => BY_ID[distintaDe]?.escolha?.opcoes.some((o) => o.id === id)) : null;
     const opcoesValidas = new Set(hab.escolha.opcoes
-      .filter((o) => !vetaTREclesiastes(ficha, o.resistenciaId) && !vetaOpcaoEclesiastes(ficha, o.id)).map((o) => o.id));
+      .filter((o) => o.id !== outraEscolha && !vetaTREclesiastes(ficha, o.resistenciaId) && !vetaOpcaoEclesiastes(ficha, o.id)).map((o) => o.id));
     const brutas = Array.isArray(escolhasHabilidade?.[habId]) ? escolhasHabilidade[habId] : [];
     const vistos = new Set();
     const opcoes = [];
@@ -6548,6 +6552,7 @@ export function resolveEscolhasHabilidade({
     const motivosBloqueio = {};
     for (const o of hab.escolha.opcoes) {
       if (bloqueadasNivel.includes(o.id)) motivosBloqueio[o.id] = `Requer Nível ${o.nivelMin}`;
+      if (o.id === outraEscolha) motivosBloqueio[o.id] = `Já Escolhido em ${BY_ID[distintaDe].nome}`;
       if ((HERANCA_ORIGEM[habId] ?? habId) !== "res_roubo_de_habilidade") continue;
       const faltantes = (BY_ID[o.id]?.requisitos ?? [])
         .filter((r) => r.tipo === "habilidade")
@@ -6645,6 +6650,9 @@ export function gruposDeHabilidade(espId, creature = null) {
   const bases = lista.filter((h) => h.tipo === "base");
   if (eclesiastes && espId === "combatente") bases.sort((a, b) => a.nivel - b.nivel);
   if (bases.length) grupos.push({ id: "base", titulo: "Habilidades Base", habilidades: bases });
+  const fundamentos = lista.filter((h) => h.tipo === "fundamento" && creature?.habilidades?.some((id) =>
+    id === h.id || ehModeloArmadilha(id)));
+  if (fundamentos.length) grupos.push({ id: "fundamento", titulo: "Fundamentos", habilidades: fundamentos });
 
   const porNivel = lista.filter((h) => h.tipo === "nivel");
   const niveis = [...new Set(porNivel.map((h) => h.nivel))].sort((a, b) => a - b);
@@ -7751,7 +7759,7 @@ export function resolveHabilidades(
     nd = 1, almaLivreEspecializacao = null, almaLivreNivelAjuste = 0, concedidasSessao = [],
     escolhasConcedidasSessao = {}, sistema = undefined, niveisHabilidadesConcedidas = {}, imitadas = [], escolhasPorHabilidade = {},
     concedidasTreino = [], concedidasTalento = [], concedidasCatarse = [], vetadas = [], vagasEscolha = {},
-    talentosSemVaga = 0, semEnergia = false, concedidasAdaptacao = new Set(),
+    talentosSemVaga = 0, semEnergia = false, concedidasAdaptacao = new Set(), planejamentoCombatente = null,
   } = {},
 ) {
   const niveisPorEspec = niveisPorEspecializacao(escolhidasEspec);
@@ -7770,6 +7778,8 @@ export function resolveHabilidades(
     : !eclesiastes || !(ehHabilidadeLutadorAntiga(id) || ehHabilidadeCombatenteAntiga(id));
   const gravadas = Array.isArray(creature?.habilidades) ? creature.habilidades : [];
   const basesNormais = habilidadesConcedidasPelasEspecializacoes(escolhidasEspec, sistema, pacotesDaFicha(creature), creature, { semEnergia });
+  const fundamentoArmadilhas = eclesiastes && (niveisPorEspec.combatente ?? 0) >= 2
+    && gravadas.some((id) => id === ID_FUNDAMENTO_ARMADILHAS || (ehModeloArmadilha(id) && !vetadasSet.has(id)));
   const escolhaNormalDaRoda = (id) => {
     const h = BY_ID[id];
     return concedidasAdaptacao.has(id) && !h.automatica && gravadas.includes(id)
@@ -7778,6 +7788,7 @@ export function resolveHabilidades(
   const concedidasNaRoda = new Set();
   const concedidas = [...new Set([
     ...basesNormais,
+    ...(fundamentoArmadilhas ? [ID_FUNDAMENTO_ARMADILHAS] : []),
     ...(Array.isArray(concedidasSessao) ? concedidasSessao.filter((id) => BY_ID[id] && !escolhaNormalDaRoda(id)) : []),
     ...(Array.isArray(concedidasTreino) ? concedidasTreino.filter((id) => BY_ID[id]) : []),
     ...(Array.isArray(concedidasTalento) ? concedidasTalento.filter((id) => BY_ID[id]) : []),
@@ -7920,6 +7931,16 @@ export function resolveHabilidades(
   // contrário), e a marcada ✦ quando a ficha é sem energia.
   const inacessiveis = escolhidas.filter((id) => !habilidadeValeNaFicha(BY_ID[id], creature)
     || (!daRoda(id) && !avaliarAcessoHabilidade(BY_ID[id], ctx).ok));
+  const planejamentoValido = efetivas.includes("ecl_cmb_c152") && !inacessiveis.includes("ecl_cmb_c152");
+  const planejamentoDisponiveis = !planejamentoValido ? [] : HABILIDADES_COMBATENTE_ECL.filter((h) =>
+    h.tipo === "nivel" && h.linhagem === "Gerais" && !escolhidas.includes(h.id) && !efetivas.includes(h.id)
+    && !vetadasSet.has(h.id) && avaliarAcessoHabilidade(h, { ...ctx, ...planejamentoCombatente?.contexto,
+      escolhidas: efetivas.filter((id) => !concedidasNaRoda.has(id) && !inacessiveis.includes(id)),
+    }).ok).map((h) => h.id);
+  const idsPlanejamento = Array.isArray(planejamentoCombatente?.ids) ? planejamentoCombatente.ids : [];
+  const emprestadasCombatente = [...new Set(idsPlanejamento)]
+    .filter((id) => planejamentoDisponiveis.includes(id))
+    .slice(0, efetivas.includes("ecl_cmb_grande_estrategista") ? 2 : 1);
 
   // Cada Melhoria de Controlador (repetível) além da 1ª consome uma vaga
   // extra. Talentos entram no MESMO orçamento ("obtidos no lugar de
@@ -7956,8 +7977,10 @@ export function resolveHabilidades(
   return {
     escolhidas,
     selecionadas,
-    efetivas,
+    efetivas: [...efetivas, ...emprestadasCombatente],
     canonicas: expandeHerdadas(efetivas),
+    planejamentoDisponiveis,
+    emprestadasCombatente,
     roubadas,
     imitadas,
     nivelPorHabilidade,

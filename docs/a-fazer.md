@@ -691,15 +691,19 @@ arquivo md. Para outros colaboradores usarem ele também e ir anotando oq for pr
 
 ---
 
-## Combatente do Eclesiastes: o que a revisão de 09/12 deixou (2026-12-10)
+<a id="combatente-de-eclesiastes-fila-da-v15-2027-01-01"></a>
 
-As decisões tomadas sem o autor estão em `docs/eclesiastes-combatente.md`, seção "Revisão de 09/12/2026". Confirmar ou trocar.
+## Combatente de Eclesiastes, pendências da V16 (2027-01-02)
 
-1. **Fila A10.2 e rotas A10.4** do planejamento: 15 poderes ainda sem reformulação.
-2. **Estilo Único lista todas as posturas**, não só as conhecidas. A escolha de uma postura que a ficha não tem só não
-   desconta nada. Filtrar pelas conhecidas pede escolha dependente da ficha, que o motor de escolhas ainda não tem.
-3. **Efeitos que ficaram em texto**: Devastação (acúmulo até o BT), Aríete Sísmico, Sequência Blindada, Provocação,
-   Alicerce (RD contra Feitiços), Quebra-Técnica e Foco de Batalha. O painel cobra a entrada, a mesa aplica o resto.
+A [matriz V16](eclesiastes-combatente-v16.md) registra as alterações da branch local, os IDs e os recursos que ainda dependem da mesa.
+
+- **Estrategista.** Ligar Flanco, Guerra, vantagens, ataques aliados e Ruptura ao Encontro. Fechar quebra de guarda, duração de efeitos emitidos por poderes emprestados e janelas e proteção de Ruptura. A mesa ainda confirma alcance e elegibilidade e realiza os deslocamentos de Retirada.
+- **Pistoleiro.** Integrar Ferimentos Complexos e levar as transições próprias da ficha ao ataque direto no VTT onde forem elegíveis. Demais fontes de Concentração Absoluta precisam declarar os ataques elegíveis.
+- **Explorador, Bucaneiro e Arsenal.** Integrar o relógio de interlúdio, testes não combativos durante a luta, deslocamento real no mapa e trajetórias. Resolver nível e requisito de Escaramuça Perfeita, PP de Fluxo, seleção e consumo das marcas de Furioso e reinício de Crescendo.
+- **Armadilhas.** Confirmar inventário, PE em falha, desarme, fixo dos dados comprados, teto de recuperação da Redundância e inscrição de Feitiços. Ligar dano, condições e TR às vítimas. Campo Preparado, Ocultação e as três inscrições aguardam fechamento.
+- **Posturas e Investidas.** Confirmar Estilo Único no interlúdio, a janela de Concentração de Quebra-Técnica e a elegibilidade situacional de posturas. V17 segue para Avanço Contínuo, Zigue-Zague, Cadeia e Ricochete. O restante da auditoria de ataques no VTT permanece aberto.
+
+As decisões de 01/01 reconfirmadas pelo autor foram incorporadas. Recuo Impune e Desvio de Lâmina continuam no N17, Bater e Correr usa +1,5 m × B, Investigador vale em qualquer ambiente e Mira Destrutiva conserva −5. Sequência Blindada usa +2 passos iniciais e +2 a cada quatro níveis.
 
 ## Quimera: gatilho herdado (triagem de 2026-12-03)
 

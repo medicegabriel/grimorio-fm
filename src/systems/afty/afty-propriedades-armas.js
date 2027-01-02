@@ -171,7 +171,7 @@ export function registraRolagemArma(sessao, desc, r) {
     return { ...e,
       ataques: ataque ? numero : e.ataques,
       gastos: e.gastos + (ataque && tem(linha, "recarga") ? 1 : 0),
-      emperrada: e.emperrada || (desc.tipo === "teste" && r.pifia && tem(linha, "emperrar")),
+      emperrada: e.emperrada || (desc.tipo === "teste" && (r.pifia || r.emperrou) && tem(linha, "emperrar")),
       pendente,
       ...(desc.tipo === "dano" ? { ultimo: { dano: r.total,
         acerto: e.pendente?.acerto ?? null, errou: e.pendente?.errou ?? false } } : {}),

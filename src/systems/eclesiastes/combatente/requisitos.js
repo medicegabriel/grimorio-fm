@@ -1,4 +1,4 @@
-import { ID_TALENTO_ATAQUE_EXTRA_ECL } from "../pacotes-nativos";
+import { ID_TALENTO_ATAQUE_EXTRA_ECL, ID_TALENTO_SURTO_ECL } from "../pacotes-nativos";
 
 export const chaveCombatente = (texto) => String(texto).normalize("NFD").replace(/\p{M}/gu, "")
   .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -10,7 +10,7 @@ const linhagensAlternativas = {
 const afinidades = {
   Duelista: ["Extensão do Corpo", "Valentão", "En Garde", "Sincronia Perfeita", "Duelista Escudado"],
   Bucaneiro: ["Ataque Acrobático", "Corte Ágil", "Passo Entre Ameaças", "Dança de Evasão", "Passo Fluido", "Evasão", "Equilíbrio Sob Pressão"],
-  Esgrimista: ["Audácia", "Equilíbrio Sob Pressão", "Escaramuça", "Escaramuça Superior", "Evasão", "Esquiva Sagaz", "Manobra Dupla"],
+  Esgrimista: ["Desafiar a Sorte", "Equilíbrio Sob Pressão", "Escaramuçador", "Mobilidade Incessante", "Evasão", "Esquiva Sagaz", "Manobra Dupla"],
   Assassino: ["Último Sangue", "Crítico Melhorado", "Crítico Aperfeiçoado", "Crítico Potente", "Camuflagem"],
   Arqueiro: ["Marca da Presa", "Espreitar", "Olho do Falcão", "Ponto Fraco", "Posicionamento Ameaçador", "Disparos Sincronizados"],
   Pistoleiro: ["Olhos de Águia", "Mira Destrutiva", "Disparos Sincronizados", "Tiro de Abate"],
@@ -67,6 +67,10 @@ export function requisitosCombatente(texto, idsPorNome) {
       requisitos.push({ tipo: "talento", id: ID_TALENTO_ATAQUE_EXTRA_ECL, nome: "Ataque Extra" });
       continue;
     }
+    if (chave === "talento surto de acao") {
+      requisitos.push({ tipo: "talento", id: ID_TALENTO_SURTO_ECL, nome: "Surto de Ação" });
+      continue;
+    }
     const ids = encontrarIds(trecho);
     if (ids.length) {
       antecedentes.push(...ids);
@@ -87,7 +91,6 @@ export function requisitosCombatente(texto, idsPorNome) {
       for (const pericia of pericias.split(" e ")) {
         if (pericia === "oficio alquimista") requisitos.push({ tipo: "oficio", nome: "Alquimista", nivel });
         else if (["luta", "pontaria", "iniciativa"].includes(pericia)) requisitos.push({ tipo: "cmbEclTreino", pericia, nivel });
-        else if (pericia === "guerra") requisitos.push({ tipo: "nota", texto: trecho });
         else requisitos.push({ tipo: "pericia", pericia, nivel });
       }
       continue;
@@ -109,7 +112,9 @@ export function requisitosCombatente(texto, idsPorNome) {
       continue;
     }
     if (tiposEquipamento.has(chave)) requisitos.push({ tipo: "cmbEclEquipamento", chave: tiposEquipamento.get(chave), label: trecho });
-    else if (chave === "uma armadilha escolhida") requisitos.push({ tipo: "cmbEclArmadilha", label: trecho });
+    else if (chave === "uma armadilha escolhida" || chave === "dois modelos de armadilha") {
+      requisitos.push({ tipo: "cmbEclArmadilha", qtd: chave.startsWith("dois") ? 2 : 1, label: trecho });
+    }
     else requisitos.push({ tipo: "nota", texto: trecho });
   }
   return requisitos.map((r) => r.excluirNomes ? { ...r, excluir: antecedentes } : r);
@@ -130,7 +135,7 @@ export function avaliarRequisitoCombatente(requisito, ctx, catalogo) {
       return resposta(poderes.filter((p) => p.postura || (requisito.linhagem
         && requisito.linhagem.split(/\s+ou\s+/).some((linhagem) => pertenceALinhagem(p, linhagem)))).length >= requisito.qtd);
     case "cmbEclArmadilha":
-      return resposta(poderes.some((p) => /^Armadilha:/.test(p.nome)));
+      return resposta(poderes.filter((p) => /^Armadilha:/.test(p.nome)).length >= (requisito.qtd ?? 1));
     case "cmbEclEquipamento":
       return resposta(ctx.equipamentoCombatente?.[requisito.chave] ?? true, requisito.label, !!ctx.equipamentoCombatente);
     case "cmbEclTreino": {

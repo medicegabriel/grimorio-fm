@@ -702,9 +702,9 @@ const textoDaLinha = (grupos, fixo) => {
 function linhaDeDanoJogador({
   dadoBase, niveis, modChave, atributo, bonus, fonteDado, grauRank = 0,
   dadosExtras = 0, margemBase = 20, reducaoMargem = 0, ignoraRD = 0,
-  removeResistencia = false, fontes = [], fonteSemAtributo = null, fonteDoAtributo = null,
+  removeResistencia = false, fontes = [], fonteSemAtributo = null, fonteDoAtributo = null, semTeto = false,
 }) {
-  const movido = moverNivel(dadoBase, niveis) ?? moverNivel("1d3", 0);
+  const movido = moverNivel(dadoBase, niveis, { semTeto }) ?? moverNivel("1d3", 0);
   const maiorDado = maiorDadoDe(movido) || 3;
   const extras = Math.max(0, Math.trunc(dadosExtras));
   // O extra cai no grupo do maior dado. Se por algum motivo não houver grupo
@@ -733,6 +733,8 @@ function linhaDeDanoJogador({
     dado: `d${maiorDado}`,
     dados: dadosTotais,
     dadosBase: dadosTotais - extras,
+    gruposBase: movido.dados,
+    fixoBase: movido.fixo,
     dadosExtras: extras,
     dadosGrupos: grupos,
     fixo,
@@ -1001,6 +1003,7 @@ export function resolveDano(creature, ctx = {}) {
       : [];
     const linha = danoPorArma ? linhaDeDanoJogador({
       dadoBase: dadoBase ?? "1d3",
+      semTeto: ehFichaEclesiastes(creature),
       fonteDado,
       grauRank: RANK_DO_GRAU[grauArma] ?? 0,
       atributo, modChave: semAtributo.length ? 0 : modDe(atributo),
@@ -1180,6 +1183,7 @@ export function resolveDano(creature, ctx = {}) {
           dados: g.faces === facesDoDado ? Math.max(0, g.qtd - dadosAtroz) : g.qtd,
           dadosConcentraveis: g.faces === facesDoDado
             ? Math.max(0, g.qtd - dadosAtroz - dadosForaConcentrado) : g.qtd,
+          dadosBaseArma: linha.gruposBase?.find((base) => base.faces === g.faces)?.qtd ?? 0,
           faces: g.faces,
           fixo: i === 0 ? linha.fixo : 0,
           momento: "durante", multiplica: true,

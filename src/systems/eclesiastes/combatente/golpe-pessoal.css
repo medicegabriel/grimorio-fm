@@ -1,0 +1,35 @@
+.ecl-golpe-pessoal {
+  container: golpe-pessoal / inline-size;
+  min-inline-size: 0;
+}
+
+.ecl-golpe-arma {
+  max-inline-size: 28rem;
+}
+
+.ecl-golpe-opcoes > .afty-botao[aria-pressed="true"] {
+  border-color: var(--afty-destaque);
+  background: var(--afty-destaque-fundo);
+  color: var(--afty-destaque-texto);
+}
+
+.ecl-golpe-rodape {
+  border-block-start: 1px solid var(--afty-borda);
+}
+
+@container golpe-pessoal (min-width: 30rem) {
+  .ecl-golpe-opcoes,
+  .ecl-golpe-elementos {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container golpe-pessoal (min-width: 42rem) {
+  .ecl-golpe-grupos {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .ecl-golpe-elementos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

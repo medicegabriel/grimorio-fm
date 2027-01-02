@@ -154,6 +154,8 @@ import {
 } from "../eclesiastes/feiticos/derivar";
 import { CONJURADOR_ECLESIASTES, idCj } from "../eclesiastes/conjurador/catalogo";
 import { feiticosEclDaFicha } from "../eclesiastes/feiticos/modelo";
+import { CHAVE_FIO_DO_VAZIO } from "../eclesiastes/pacotes-nativos";
+import { vinculoFioDoVazioEcl } from "../eclesiastes/feiticos/fio-do-vazio";
 import { estadosManipulacaoCeu, resolveManipulacaoCeu } from "./afty-manipulacao-ceu";
 import {
   resolveTestes, escalaNivelDoAtaque, resolveDano, catalogoPericiasDaFicha, ehPericiaOficio,
@@ -1298,6 +1300,8 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     {
       nd,
       talentosSemVaga: vagasDeGrupo.semVaga,
+      planejamentoCombatente: { ids: opcoes.combatenteEcl?.planejamento?.ids,
+        contexto: { talentos: talentosPre.escolhidas, attrEff: attrBase } },
       almaLivreEspecializacao: talentosPre.almaLivreEspecializacao,
       almaLivreNivelAjuste: getTalento("tal_alma_livre")?.nivelAlmaLivreAjuste ?? 0,
       concedidasSessao: concedido.habilidades,
@@ -1485,6 +1489,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
          Arma fora do treino continua utilizável e só não soma o BT. */
       atributoAtaque: e.def.atributoAtaque,
       treinada: !!e.def.treinadaPadrao || armaTreinadaPor(e.def, treinamentosEquipamento.armas)
+        || (ehFichaEclesiastes(creature) && e.def.grupo === "tiro" && habilidades.efetivas.includes("ecl_cmb_c025"))
         || (
           talentosPre.escolhidas.includes("tal_mestre_das_armas")
           && creature?.talentosConfig?.tal_mestre_das_armas?.modo === "armas"
@@ -2465,7 +2470,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
     } : {}),
     ...(nivelCombatenteEcl || temCombatenteDaRoda ? variaveisCombatenteEcl({
       estado: opcoes.combatenteEcl, habilidades, nivel: nivelCombatenteEcl, bt,
-      modTecnica: mods[tecnicaAttr] ?? 0, ...condicoesEcl,
+      modTecnica: mods[tecnicaAttr] ?? 0, emCombate: opcoes.combateCombatenteEcl, ...condicoesEcl,
     }) : {}),
     ...Object.fromEntries((habilidades.concedidasNaRoda ?? []).filter((id) => COMBATENTE_ECL_POR_ID[id]).flatMap((id) =>
       Object.entries(faixasCombatente(niveisDaRoda[id], bt, mods[tecnicaAttr] ?? 0))
@@ -4446,6 +4451,16 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
       const reducoesCustoPE = partesCustoPE.filter((p) => p.valor < 0 && !p.suplantado).map((p) => ({ fonte: p.label, valor: -p.valor }));
       return { ...f, custoPE, reducoesCustoPE, partesCustoPE };
     };
+    const fioDoVazio = acoesDoAddon(creature).find((acao) => acao.estado === CHAVE_FIO_DO_VAZIO);
+    const vinculaFio = (linha) => {
+      if (!linha.tecnicaMaxima || linha.id !== fioDoVazio?.feiticoId) return linha;
+      const calc = feiticosEclComClasse.find(({ f }) => f.id === linha.id)?.calc;
+      const arma = creature.addons?.find((addon) => addon.id === "ciel-lucielus")?.acrescenta?.armas?.find((item) => item.id === "sniper");
+      const viaArma = vinculoFioDoVazioEcl(fioDoVazio, arma, calc);
+      if (!viaArma) return linha;
+      return { ...linha, rolagens: [], acertoFeitico: null, liberacao: null,
+        tecnicaMaxima: { ...linha.tecnicaMaxima, valida: calc.valido, viaArma } };
+    };
     feiticos = {
       ...feiticos,
       ecl: feiticosEclComClasse,
@@ -4457,7 +4472,7 @@ function deriveAftyUmaPassada(creature, opcoes = {}, auraDaOrigem = null, talent
         cd: cdFeitico,
         trLabel: (id) => trs.find((r) => r.value === id)?.label ?? id,
         tipoDanoLabel: (id) => TIPOS_DANO[id] ?? id,
-      }).map(comCdDoFamiliar).map(comPreparacao).map(comCuraDoMotor).map(comAcertoDeFeitico)],
+      }).map(comCdDoFamiliar).map(comPreparacao).map(comCuraDoMotor).map(comAcertoDeFeitico).map(vinculaFio)],
     };
   }
 

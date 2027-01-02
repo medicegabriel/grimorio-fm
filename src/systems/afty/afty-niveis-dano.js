@@ -197,14 +197,31 @@ export function nivelDoDado(dado) {
  * O piso é o degrau 0 ("1 de dano", como o livro fecha a descida) e o teto é o
  * fim da escada gerada.
  */
-export function moverNivel(dado, n = 0) {
+export function moverNivel(dado, n = 0, { semTeto = false } = {}) {
   const d = typeof dado === "string" ? lerDado(dado) : dado;
   if (!d) return null;
   const passos = Math.trunc(Number(n) || 0);
   if (!passos) return { ...d, texto: textoDe(d), max: maximoDe(d) };
-  const i = nivelDoDado(d);
+  let i = nivelDoDado(d);
   if (i == null) return { ...d, texto: textoDe(d), max: maximoDe(d) };
-  const alvo = ESCADA_DANO[Math.max(0, Math.min(ESCADA_DANO.length - 1, i + passos))];
+  const teto = ESCADA_DANO.length - 1;
+  const maximo = semTeto ? maximoDe(d) : 0;
+  if (maximo > ESCADA_DANO[teto].max) {
+    const resto = maximo % 12;
+    const maximos = [0, ...FACES];
+    const indice = maximos.reduce((melhor, faces, atual) => Math.abs(resto - faces) < Math.abs(resto - maximos[melhor]) ? atual : melhor, 0);
+    i = 2 + FACES.length * Math.floor(maximo / 12) + indice;
+  }
+  if (semTeto && i + passos > teto) {
+    const degrau = i + passos - 2;
+    const cheios = Math.floor(degrau / FACES.length);
+    const resto = degrau % FACES.length;
+    const dados = [...(cheios ? [{ qtd: cheios, faces: 12 }] : []),
+      ...(resto ? [{ qtd: 1, faces: FACES[resto - 1] }] : [])];
+    const expressao = expr(dados);
+    return { ...expressao, texto: textoDe(expressao), max: maximoDe(expressao) };
+  }
+  const alvo = ESCADA_DANO[Math.max(0, Math.min(teto, i + passos))];
   return { dados: alvo.dados, fixo: alvo.fixo, texto: alvo.texto, max: alvo.max };
 }
 

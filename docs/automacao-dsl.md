@@ -99,14 +99,27 @@ linha de dano. O elemento é uma escolha permanente da habilidade.
 As entradas `ecl_cmb_*` leem o nível real de Combatente em
 `nivel_combatente`. As fontes numéricas leem o valor da faixa em
 `ecl_cmb_faixa_t` a `ecl_cmb_faixa_a`. As parcelas somam mesmo quando
-usam a mesma faixa. T e B usam as metades arredondadas para baixo da
-Técnica e do BT. Cada aprimoramento E, M ou A soma sua própria parcela
-enquanto a fonte escolhida estiver ativa e válida. Acerto, Defesa, Dano e
-perícias também somam as parcelas das demais especializações, sem teto
-acumulado. As marcas de Artes e Posturas vêm da sessão nesta edição.
-O canal `pontosPreparo` soma o nível real de Combatente e o BT da ficha.
-Fluxo, Duelo, Durão e Golpe Pessoal usam rotinas da ficha e do Encontro.
-Duelo concede dano registrado contra o alvo, sem parcela de Acerto T.
+usam a mesma faixa. T usa metade do modificador de Técnica e B usa metade
+do BT, arredondadas para baixo. B vale desde a aquisição do poder. As faixas
+E, M e A permanecem no contexto para compatibilidade do Motor. A lista de
+aprimoramentos genéricos está vazia. Acerto, Defesa, Dano e perícias somam
+as parcelas elegíveis de especializações, sem teto acumulado.
+
+O canal `pontosPreparo` soma o nível real de Combatente e o BT. As marcas de
+Posturas vêm da sessão. `ecl_cmb_ambiente_explorado` ativa Experiência de Campo
+fora de combate no ambiente selecionado, depois de escolher dois ambientes
+distintos. Os bônus de Guerra, Atletismo, Acrobacia e Sobrevivência aprovados
+em A19 usam `piso(bt / 2)`. En Garde usa a mesma expressão na Defesa. Fluxo,
+Duelo, Durão, Golpe Pessoal, Carga Amaldiçoada e Devastação também usam as
+rotinas de sessão e resolução da linha de ataque. A penetração de Devastação
+e Arremessos Potentes acompanha a rolagem de dano para o Encontro.
+
+`ecl_cmb_escaramuca` registra o limiar de percurso confirmado pelo jogador,
+sem deduzir deslocamento do total da ficha. Passos Evasivos e Reflexos
+Acrobáticos expiram no início do próximo turno. O primeiro crítico após a
+preparação ativa `ecl_cmb_sucesso_ativo` para os danos seguintes. Os poderes
+gerais emprestados por Planejamento entram nos efeitos da ficha enquanto a
+sessão os mantém. A elegibilidade para aquisição usa as escolhas permanentes.
 
 ### Ofícios concedidos por Talento (2026-11-14)
 
